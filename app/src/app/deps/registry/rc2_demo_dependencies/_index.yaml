@@ -71,6 +71,9 @@ entries:
         value: spiralscout.storage.definable:administrator
       - name: kickside.google:import_receiver_binding
         value: spiralscout.storage.loadable:receiver
+      # The importer trait is hidden unless a host binds a store; this demo does.
+      - name: kickside.google:sheets_importer_public
+        value: true
 
   # wippy/dashboards depends on wippy-swiss/markdown for the text tile. Like chartjs it
   # serves its bundle from a server requirement named `server`.
