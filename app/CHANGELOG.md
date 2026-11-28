@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.67](https://github.com/kicksideai/kickside/compare/kickside-v0.2.66...kickside-v0.2.67) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
 ## [0.2.66](https://github.com/kicksideai/kickside/compare/kickside-v0.2.65...kickside-v0.2.66) (2026-11-28)
 
 

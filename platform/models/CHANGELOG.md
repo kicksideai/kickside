@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.101](https://github.com/kicksideai/kickside/compare/models-v0.1.100...models-v0.1.101) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
 ## [0.1.100](https://github.com/kicksideai/kickside/compare/models-v0.1.99...models-v0.1.100) (2026-11-28)
 
 
