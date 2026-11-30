@@ -10,6 +10,13 @@ local PUBLIC = {
     meta = { type = "agent.gen1", public = true, name = "public_agent", title = "Public Agent" },
     data = { start_prompts = { "Hello" } },
 }
+-- An agent that no list shows, declared the way the Keeper agents are: a class
+-- tag and no meta.public. A session can run it, so a lookup answers for it.
+local UNLISTED = {
+    id = "keeper.agents:keeper",
+    meta = { type = "agent.gen1", title = "Keeper", class = { "public", "keeper" } },
+    data = { start_prompts = { "Show the registry tree" } },
+}
 
 local function failure(kind: string, message: string): any
     return errors.new({ kind = kind, message = message })
@@ -99,12 +106,14 @@ end
 local function no_agent_requests(): {any}
     -- Public and private at once: only the private flag hides this agent.
     local private_entry = { id = "app:private_agent", meta = { type = "agent.gen1", public = true, private = true }, data = {} }
+    local not_agent = { id = "app:some_tool", meta = { type = "tool", public = true, title = "Some Tool" }, data = {} }
     local function registry_get(kind: string): any
         return { registry = registry_double(function() return nil, failure(kind, "x") end) }
     end
     return {
         { label = "missing registry id", deps = registry_get(errors.NOT_FOUND), agent = "app:x" },
         { label = "denied registry id", deps = registry_get(errors.PERMISSION_DENIED), agent = "app:x" },
+        { label = "registry entry that is not an agent", deps = { registry = registry_double(function() return not_agent, nil end) }, agent = not_agent.id },
         { label = "private registry agent", deps = { registry = registry_double(function() return private_entry, nil end) }, agent = private_entry.id },
         { label = "private registry agent by name", deps = { registry = registry_double(nil, function() return { private_entry }, nil end) }, agent = "private_agent" },
         { label = "unknown name", deps = { registry = registry_double() }, agent = "nobody" },
@@ -307,6 +316,22 @@ local function define_tests()
             test.eq(nullable.body.agent.id, PUBLIC.id)
             test.eq(call_route({}, { nullable = "true" }).status, 400)
             test.eq(call_route({}, { agent = PUBLIC.id, nullable = "true" }, false).status, 401)
+        end)
+
+        test.it("answers for an agent that no list shows, by id and by name", function()
+            local by_id = call_route({ registry = registry_double(function() return UNLISTED, nil end) }, { agent = UNLISTED.id })
+            test.eq(by_id.status, 200)
+            test.eq(by_id.body.agent.id, UNLISTED.id)
+            test.eq(by_id.body.agent.title, "Keeper")
+            test.eq(by_id.body.agent.start_prompts[1], "Show the registry tree")
+
+            local by_name = call_route({ registry = registry_double(nil, function() return { UNLISTED }, nil end) }, { agent = "keeper", nullable = "true" })
+            test.eq(by_name.status, 200)
+            test.eq(by_name.body.agent.id, UNLISTED.id)
+
+            local titles = lookup.new({ registry = registry_double(function() return UNLISTED, nil end) })
+                .resolve_identifiers({ UNLISTED.id })
+            test.eq(titles[UNLISTED.id], "Keeper")
         end)
 
         test.it("leaves a failing agent out of agents/by-name and resolves the others", function()

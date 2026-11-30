@@ -26,11 +26,14 @@ local function is_agent_id(str)
     return str:find(":")
 end
 
-local function is_public_system_agent(entry)
+-- A lookup by id or name answers for every agent entry that the caller's scope
+-- may read. meta.public governs the agent lists only: an agent that is not
+-- listed can still run in a session, and the chat then needs its title and
+-- start prompts. meta.private still hides an agent from a lookup.
+local function is_lookup_visible(entry)
     local meta = entry and entry.meta
     return type(meta) == "table"
         and meta.type == "agent.gen1"
-        and meta.public == true
         and (meta.private == nil or meta.private == false)
 end
 
@@ -51,7 +54,7 @@ local function get_agent_by_id(agent_id)
         if means_no_agent(err) then return nil end
         return nil, err
     end
-    if not is_public_system_agent(entry) then return nil end
+    if not is_lookup_visible(entry) then return nil end
     return entry
 end
 
@@ -67,7 +70,7 @@ local function get_agent_by_name(name, key)
     end
 
     for _, entry in ipairs(entries or {}) do
-        if is_public_system_agent(entry) then
+        if is_lookup_visible(entry) then
             return entry
         end
     end
@@ -246,7 +249,7 @@ return {
     handler = handler,
     details = details,
     describe_agent = describe_agent,
-    is_public_system_agent = is_public_system_agent,
+    is_lookup_visible = is_lookup_visible,
     resolve_identifiers = resolve_identifiers,
 }
 end
