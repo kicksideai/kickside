@@ -97,3 +97,15 @@ entries:
     parameters:
       - name: server
         value: app:gateway
+
+  # wippy/dashboards 0.0.5 depends on wippy-swiss/echarts for the chart.echarts tile. The
+  # module serves its bundle from a server requirement named `server`, which has no
+  # default; without a binding the boot stops with "wippy-swiss.echarts:static: server not found".
+  - name: wc-echarts
+    kind: ns.dependency
+    meta: {}
+    component: wippy-swiss/echarts
+    version: ">=0.3.0"
+    parameters:
+      - name: server
+        value: app:gateway
