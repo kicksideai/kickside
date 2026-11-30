@@ -582,6 +582,11 @@ entries:
       discovery_common: kickside.models.discovery:common
       model_mapper: kickside.models.discovery:mapper
       sigv4: wippy.llm.bedrock:sigv4
+      bedrock_credentials: app:bedrock_credentials_fixture
+
+  - name: bedrock_credentials_fixture
+    kind: library.lua
+    source: file://bedrock_credentials_fixture.lua
 
   - name: diagnostics_discover_profile
     kind: library.lua
@@ -599,6 +604,21 @@ entries:
       http: app:card_save_fake_http
       model_discovery: kickside.models.discovery:model_discovery
 
+  - name: listed_provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: listed, title: Listed provider, model_list: app:listed_models }
+    driver: { id: app:listed_models, options: {} }
+
+  - name: unlisted_provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: unlisted, title: Unlisted provider }
+    driver: { id: app:listed_models, options: {} }
+
+  - name: listed_models
+    kind: function.lua
+    source: file://listed_models.lua
+    method: models
+
   - name: discovery_diagnostics_test
     kind: function.lua
     meta: {type: test, suite: kickside_models}
@@ -608,6 +628,7 @@ entries:
     imports:
       test: wippy.test:test
       repo: kickside.models.persist:repo
+      profile_service: kickside.models.catalog:profile_service
       discovery: kickside.models.discovery:model_discovery
       http_fixture: app:discovery_http_fixture
       fake_http: app:card_save_fake_http
@@ -617,3 +638,4 @@ entries:
       anthropic: app:diagnostics_anthropic
       google: app:diagnostics_google_genai
       bedrock: app:diagnostics_bedrock
+      bedrock_credentials: app:bedrock_credentials_fixture

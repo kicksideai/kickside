@@ -518,17 +518,22 @@ local function define_tests()
                     -- SQLite serializes access to the application connection.
                     update_config()
                 end
-                local ok, status, result = pcall(post_import, document)
+                local ok, imported = pcall(function()
+                    local status, result = post_import(document)
+                    return { status = status, result = result }
+                end)
                 policy.clean_profile_input = clean
-                if not ok then error(status, 0) end
-                test.eq(status, postgres and 400 or 200, tostring(result and result.error))
+                if not ok then error(imported, 0) end
+                local result = imported.result
+                test.eq(imported.status, postgres and 400 or 200, tostring(result and result.error))
 
                 assert(models_repo.reload())
                 local after = assert(models_repo.get_profile(id))
                 test.eq(after.config.extra.label, "concurrent label")
                 test.eq(after.config.timeout, postgres and initial_timeout or 46)
                 if postgres then
-                    test.is_false(result.committed)
+                    local response = assert(result)
+                    test.is_false(response.committed)
                     test.is_nil(models_repo.get_profile("io-import-concurrent"))
                 else
                     test.not_nil(models_repo.get_profile("io-import-concurrent"))

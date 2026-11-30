@@ -168,9 +168,15 @@ logs each write (action, actor, profile id, names of the secrets set) on the
 `kickside.models.profiles` logger. Replies are the public projection: settings,
 `*_env` pointers, `has_api_key` and `secret_fields` (names only). The contract
 is granted through the `kickside.models.security:profile_registrar` policy.
+`served_models({ id })` answers the provider models a profile serves now, read
+from the provider's model list without recording anything; a module that only
+reads profiles and what they serve holds `kickside.models.security:profile_reader`.
+A provider without a discovery adapter answers its model list through the
+function its `llm.provider` entry names in `meta.model_list` (called with
+`{ profile_id }`, answering `{ models }`).
 
 The `kickside.models.traits:profile_manager` trait carries `ModelProfilesRead`
-(`profiles_read`, MCP scope `state.read`: list, get) and `ModelProfilesManage`
+(`profiles_read`, MCP scope `state.read`: list, get, served) and `ModelProfilesManage`
 (`profiles_manage`, MCP scope `state.write`: create, update, delete), assigned
 to a group through the `kickside.models.security:profile_tools` tool capability.
 
@@ -252,6 +258,11 @@ surface: OpenAI/OpenAI-compatible `/models`, Anthropic `/v1/models`, Gemini
 Developer API `models.list`, and Bedrock `ListFoundationModels`. Google Vertex
 AI profiles can still be used by explicit model-card overlays, but the current
 publisher-model REST surface does not expose a list method.
+
+Bedrock discovery and connection testing use the profile's explicit credentials
+when provided. A profile without keys can use the runtime's EC2 instance role
+or container credentials at the standard regional AWS endpoint. The role needs
+`bedrock:ListFoundationModels` for discovery and connection testing.
 
 The connection test for first-party OpenAI probes generation through Responses.
 When the authenticated model list has no Responses-capable generation model,

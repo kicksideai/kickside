@@ -19,10 +19,8 @@
   --km-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6 -6'/></svg>");
 }
 :host > div { height: 100%; min-height: 0; }
-/* The wrapper's loader takes the viewport height as an only child, so it is held to this
-   surface. A reconnect during a pending import can leave a second loader until the mount. */
+/* Keep page feedback within the allocated surface. */
 wippy-loading, wippy-error { height: 100%; }
-wippy-loading ~ wippy-loading { display: none; }
 /* The loaded height, reserved while the implementation loads or fails. Width is never reserved. */
 :host(kickside-onboard-modules) > div:empty, :host(kickside-onboard-modules) > div:has(> [data-lazy-state]) { min-height: 200px; }
 *, *::before, *::after { box-sizing: border-box; }
@@ -769,3 +767,20 @@ wippy-loading ~ wippy-loading { display: none; }
 .km-dialog::backdrop { background: var(--p-mask-background); }
 .km-ai-proposal { margin-top: 12px; padding: 12px; border: 1px solid var(--p-primary-color); border-radius: var(--kx-radius-8); background: color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)); }
 .km-ai-proposal p { margin: 8px 0; color: var(--p-text-muted-color); }
+
+/* first-boot install state */
+.km-first-boot {
+  margin: 12px var(--system-surface-gutter) 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--p-content-border-color);
+  font-size: 13px;
+}
+.km-first-boot-title { margin: 0 0 6px; font-weight: 600; }
+.km-first-boot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.km-first-boot-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.km-first-boot-name { font-family: var(--p-font-mono, monospace); }
+.km-first-boot-state { color: var(--p-text-muted-color); }
+.km-first-boot-msg { margin: 0; color: var(--p-text-muted-color); flex-basis: 100%; }
+.km-first-boot-installed { color: var(--p-success-600, var(--p-success-500)); }
+.km-first-boot-failed { color: var(--p-danger-600, var(--p-danger-500)); }

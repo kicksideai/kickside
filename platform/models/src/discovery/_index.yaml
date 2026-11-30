@@ -38,7 +38,7 @@ entries:
     meta:
       comment: Anthropic /v1/models discovery adapter.
     source: file://providers/anthropic.lua
-    modules: [http_client]
+    modules: [http_client, json]
     imports:
       discovery_common: kickside.models.discovery:common
 
@@ -47,7 +47,7 @@ entries:
     meta:
       comment: Google Gemini Developer API models.list adapter.
     source: file://providers/google_genai.lua
-    modules: [http_client]
+    modules: [http_client, json]
     imports:
       discovery_common: kickside.models.discovery:common
 
@@ -60,6 +60,7 @@ entries:
     imports:
       discovery_common: kickside.models.discovery:common
       sigv4: wippy.llm.bedrock:sigv4
+      bedrock_credentials: wippy.llm.bedrock:credentials
 
   - name: provider_registry
     kind: library.lua
@@ -94,7 +95,7 @@ entries:
     meta:
       comment: Connector-level model discovery port for DB-backed provider profiles.
     source: file://service.lua
-    modules: [logger]
+    modules: [logger, registry, funcs]
     imports:
       models_repo: kickside.models.persist:repo
       models_types: kickside.models:models_types

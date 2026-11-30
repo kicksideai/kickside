@@ -8,7 +8,9 @@ local fake_http = require("fake_http")
 local discover_handler = require("discover_handler")
 local test_handler = require("test_handler")
 local openai = require("openai")
-local adapters = {openai, require("anthropic"), require("google"), require("bedrock")}
+local bedrock = require("bedrock")
+local bedrock_credentials = require("bedrock_credentials")
+local adapters = {openai, require("anthropic"), require("google"), bedrock}
 local sentinel = "provider-body-credential-sentinel"
 
 local function profile()
@@ -30,6 +32,63 @@ local function check(message, diagnostics, kind, retryable, status)
 end
 
 return {run = test.run_cases(function()
+    test.describe("Bedrock discovery credentials", function()
+        local function prepare()
+            bedrock_credentials.prepare({
+                access_key = "role-access", secret_key = "role-secret", session_token = "role-session",
+            })
+            http_fixture.prepare({ status_code = 200, body = '{"modelSummaries":[]}' }, nil)
+        end
+
+        test.it("signs the discovery request with temporary credentials for a role-only profile", function()
+            prepare()
+            assert(bedrock.fetch({ config = { region = "us-west-2" } }))
+            local request = assert(http_fixture.last_get())
+            test.eq(request.url, "https://bedrock.us-west-2.amazonaws.com/foundation-models")
+            test.eq(request.headers["x-amz-security-token"], "role-session")
+            test.contains(request.headers.Authorization, "Credential=role-access/")
+            test.contains(request.headers.Authorization, "/us-west-2/bedrock/aws4_request")
+            test.eq(bedrock_credentials.calls(), 1)
+        end)
+
+        test.it("keeps explicit credentials and the configured endpoint", function()
+            prepare()
+            local configured = profile()
+            configured.secret_config.session_token = "profile-session"
+            assert(bedrock.fetch(configured))
+            local request = assert(http_fixture.last_get())
+            test.eq(request.url, "https://example.invalid/foundation-models")
+            test.eq(request.headers["x-amz-security-token"], "profile-session")
+            test.contains(request.headers.Authorization, "Credential=test-access/")
+            test.eq(bedrock_credentials.calls(), 0)
+        end)
+
+        test.it("reports incomplete and unavailable credentials without contacting Bedrock", function()
+            prepare()
+            local rows, _, diagnostics = bedrock.fetch({ config = {}, secret_config = { access_key = "profile-access" } })
+            test.is_nil(rows)
+            test.eq(diagnostics.code, "aws_credentials_incomplete")
+            test.eq(bedrock_credentials.calls(), 0)
+            test.is_nil(http_fixture.last_get())
+
+            bedrock_credentials.prepare(nil)
+            rows, _, diagnostics = bedrock.fetch({ config = {} })
+            test.is_nil(rows)
+            test.eq(diagnostics.code, "aws_credentials_unavailable")
+            test.eq(bedrock_credentials.calls(), 1)
+            test.is_nil(http_fixture.last_get())
+        end)
+
+        test.it("does not sign a custom destination with the host role", function()
+            prepare()
+            local rows, _, diagnostics = bedrock.fetch({ config = { base_url = "https://example.invalid" } })
+            test.is_nil(rows)
+            test.eq(diagnostics.code, "aws_role_endpoint_required")
+            test.eq(bedrock_credentials.calls(), 0)
+            test.is_nil(http_fixture.last_get())
+        end)
+    end)
+
     test.describe("provider discovery references", function()
         test.it("fails a discovery whose api_key_env names a variable that does not resolve, naming the reference", function()
             local saved = assert(repo.create_profile({name = "Provider discovery unresolved key",
@@ -46,6 +105,90 @@ return {run = test.run_cases(function()
             end)
             discovery.adapter_for = original
             assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+    end)
+
+    test.describe("served models", function()
+        test.it("answers the provider models a profile serves from the provider's model list, recording nothing", function()
+            local saved = assert(repo.create_profile({name = "Provider served models",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "test-key",
+                config = {base_url = "https://example.invalid"}}))
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ok, err = pcall(function()
+                local before = assert(repo.get_profile(saved.id))
+                http_fixture.prepare({status_code = 200, body = '{"data":[{"id":"served-a"},{"id":"served-b"}]}'}, nil)
+                local models = assert(discovery.served(saved.id))
+                test.eq(#models, 2)
+                test.eq(models[1], "served-a")
+                test.eq(models[2], "served-b")
+                for _, body in ipairs({ "{}", '{"data":{}}', '{"data":[{}]}', '{"data":[false]}',
+                        '{"data":[],"has_more":true}', '{"models":[],"nextPageToken":"page-2"}' }) do
+                    http_fixture.prepare({status_code = 200, body = body}, nil)
+                    local rejected, rejection = discovery.served(saved.id)
+                    test.is_nil(rejected)
+                    test.not_nil(rejection)
+                end
+                http_fixture.prepare({status_code = 200, body = '{"data":[]}'}, nil)
+                test.eq(#assert(discovery.served(saved.id)), 0)
+                local after = assert(repo.get_profile(saved.id))
+                test.eq(after.status, before.status)
+                for _, card in ipairs(assert(repo.list_card_overlays())) do
+                    test.neq(card.provider_profile_id, saved.id)
+                end
+                http_fixture.prepare({status_code = 500, body = "{}"}, nil)
+                local none, failure = discovery.served(saved.id)
+                test.is_nil(none)
+                test.contains(tostring(failure), "model list failed")
+                test.eq(assert(repo.get_profile(saved.id)).status, before.status)
+            end)
+            discovery.adapter_for = original
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+    end)
+
+    test.describe("declared model list", function()
+        test.it("keeps provider exception details out of the public error", function()
+            local profile = assert(repo.create_profile({id = "fixture-failing-list", name = "Failure",
+                provider_id = "app:listed_provider", config = {}}))
+            local models, failure = discovery.served(profile.id)
+            assert(repo.delete_profile(profile.id))
+            test.is_nil(models)
+            test.contains(tostring(failure), "model list failed")
+            local private_detail = tostring(failure):find("private provider detail", 1, true)
+            test.is_nil(private_detail)
+        end)
+
+        test.it("distinguishes an empty model list from invalid provider replies", function()
+            for _, id in ipairs({"fixture-empty-list", "fixture-missing-list", "fixture-map-list", "fixture-invalid-id"}) do
+                local profile = assert(repo.create_profile({id = id, name = id, provider_id = "app:listed_provider", config = {}}))
+                local models, failure = discovery.served(profile.id)
+                assert(repo.delete_profile(profile.id))
+                if id == "fixture-empty-list" then
+                    test.is_nil(failure)
+                    test.eq(#assert(models), 0)
+                else
+                    test.is_nil(models)
+                    test.contains(tostring(failure), "invalid model list")
+                end
+            end
+        end)
+
+        test.it("answers the model list a provider without a discovery adapter declares, and refuses a provider declaring none", function()
+            local listed = assert(repo.create_profile({name = "Declared model list", provider_id = "app:listed_provider", config = {}}))
+            local bare = assert(repo.create_profile({name = "No model list", provider_id = "app:unlisted_provider", config = {}}))
+            local ok, err = pcall(function()
+                local models = assert(discovery.served(listed.id))
+                test.eq(#models, 1)
+                test.eq(models[1], "listed-model")
+                local none, failure = discovery.served(bare.id)
+                test.is_nil(none)
+                test.contains(tostring(failure), "provider has no model list")
+            end)
+            assert(repo.delete_profile(listed.id))
+            assert(repo.delete_profile(bare.id))
             if not ok then error(err, 0) end
         end)
     end)
@@ -130,7 +273,9 @@ return {run = test.run_cases(function()
             local result = assert(openai.test(profile(), {}))
             test.eq(result.model, "babbage-002")
             test.eq(result.mode, "chat_completions")
-            test.eq(assert(http_fixture.probe()).url, "https://example.invalid/chat/completions")
+            local request = assert(http_fixture.probe())
+            test.eq(request.url, "https://example.invalid/chat/completions")
+            test.is_nil(assert(json.decode(request.body)).temperature)
 
             local explicit = first_party()
             explicit.config.test_model = "configured-chat-model"
@@ -138,6 +283,125 @@ return {run = test.run_cases(function()
             test.eq(result.model, "configured-chat-model")
             result = assert(openai.test(explicit, { model = "requested-chat-model" }))
             test.eq(result.model, "requested-chat-model")
+        end)
+    end)
+
+    test.describe("provider error classification", function()
+        local anthropic, google = adapters[2], adapters[3]
+        local cases = {
+            {"HTTP 401", openai, 401, "{}", "invalid_key"},
+            {"HTTP 403", openai, 403, "{}", "invalid_key"},
+            {"HTTP 402", openai, 402, "{}", "insufficient_credits"},
+            {"Anthropic 400 low credit balance", anthropic, 400,
+                '{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}',
+                "insufficient_credits"},
+            {"OpenAI 429 insufficient_quota", openai, 429,
+                '{"error":{"message":"You exceeded your current quota.","type":"insufficient_quota","code":"insufficient_quota"}}',
+                "insufficient_credits"},
+            {"plain 429", openai, 429, '{"error":{"message":"Rate limit reached","type":"requests"}}', "rate_limited"},
+            {"429 linking to billing help", openai, 429,
+                '{"error":{"code":"rate_limit_exceeded","message":"Rate limit reached. See the billing page for limits."}}',
+                "rate_limited"},
+            {"400 mentioning a billing field", openai, 400,
+                '{"error":{"code":"invalid_request_error","message":"Invalid billing address field"}}', nil},
+            {"403 invalid key linking to billing help", openai, 403,
+                '{"error":{"code":"invalid_api_key","message":"Check your project key and billing settings."}}',
+                "invalid_key"},
+            {"Google 400 invalid key", google, 400,
+                '{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}',
+                "invalid_key"},
+            {"other 400", anthropic, 400, '{"error":{"type":"invalid_request_error","message":"max_tokens"}}', nil},
+        }
+        for _, row in ipairs(cases) do
+            test.it("classifies " .. row[1], function()
+                http_fixture.prepare({status_code = row[3], body = row[4]}, nil)
+                local probe = row[2].test_generation or row[2].test
+                local result, message, diagnostics = probe(profile(), {model = "probe-model"})
+                test.is_nil(result)
+                test.not_nil(diagnostics)
+                test.eq(diagnostics.status_code, row[3])
+                test.eq(diagnostics.error_type, row[5])
+                test.is_nil((assert(json.encode({message, diagnostics})):find("credit balance is too low", 1, true)))
+            end)
+        end
+
+        test.it("runs exactly the requested check when creating an enabled profile", function()
+            local service = require("profile_service")
+            local calls = {}
+            local original = discovery.adapter_for
+            discovery.adapter_for = function()
+                return {
+                    test = function()
+                        calls[#calls + 1] = "connection"
+                        return {success = true}
+                    end,
+                    test_generation = function()
+                        calls[#calls + 1] = "generation"
+                        return nil, "fixture", {status_code = 429, error_type = "rate_limited"}
+                    end,
+                }
+            end
+            local ids = {}
+            local ok, err = pcall(function()
+                for _, generation in ipairs({false, true}) do
+                    local saved, save_err, check = service.create({name = "Onboarding check",
+                        provider_id = "wippy.llm.openai_compat:provider", api_key = "test-key"}, generation)
+                    test.is_nil(save_err)
+                    ids[#ids + 1] = saved.id
+                    test.eq(check.success, not generation)
+                    test.eq(check.error_type, generation and "rate_limited" or nil)
+                    test.eq(saved.status, generation and "unhealthy" or "healthy")
+                end
+                test.eq(table.concat(calls, ","), "connection,generation")
+            end)
+            discovery.adapter_for = original
+            for _, id in ipairs(ids) do assert(repo.delete_profile(id)) end
+            if not ok then error(err) end
+        end)
+
+        test.it("does not return the provider body", function()
+            http_fixture.prepare({status_code = 402, body = sentinel}, nil)
+            local _, message, diagnostics = openai.test(profile(), {model = "probe-model"})
+            test.eq(diagnostics.error_type, "insufficient_credits")
+            test.is_nil((assert(json.encode({message, diagnostics})):find(sentinel, 1, true)))
+        end)
+
+        test.it("keeps ordinary connection checks list-only for Anthropic and Google", function()
+            local saved = assert(repo.create_profile({name = "List-only connection check",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "test-key",
+                config = {base_url = "https://example.invalid"}}))
+            local original = discovery.adapter_for
+            local ok, err = pcall(function()
+                for _, adapter in ipairs({anthropic, google}) do
+                    discovery.adapter_for = function() return adapter end
+                    http_fixture.prepare_probe('{"models":[{"id":"sample","supportedActions":["generateContent"]}]}')
+                    test.eq(assert(discovery.test(saved.id, {})).mode, "models")
+                    test.is_nil(http_fixture.probe())
+                    assert(discovery.test(saved.id, {generation = true}))
+                    test.not_nil(http_fixture.probe())
+                end
+            end)
+            discovery.adapter_for = original
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+
+        test.it("probes Anthropic and Google with one generated token", function()
+            http_fixture.prepare_probe('{"data":[{"id":"claude-opus-x"},{"id":"claude-haiku-x"}]}')
+            local result = assert(anthropic.test_generation(profile(), {}))
+            test.eq(result.model, "claude-haiku-x")
+            local request = assert(http_fixture.probe())
+            test.eq(request.url, "https://example.invalid/v1/messages")
+            test.eq(assert(json.decode(request.body)).max_tokens, 1)
+
+            http_fixture.prepare_probe('{"models":[{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]},'
+                .. '{"name":"models/gemini-pro-x","supportedGenerationMethods":["generateContent"]},'
+                .. '{"name":"models/gemini-flash-x","supportedGenerationMethods":["generateContent"]}]}')
+            result = assert(google.test_generation(profile(), {}))
+            test.eq(result.model, "gemini-flash-x")
+            request = assert(http_fixture.probe())
+            test.eq(request.url, "https://example.invalid/models/gemini-flash-x:generateContent")
+            test.eq(assert(json.decode(request.body)).generationConfig.maxOutputTokens, 1)
         end)
     end)
 
