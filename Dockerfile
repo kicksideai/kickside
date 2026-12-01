@@ -21,6 +21,7 @@ COPY platform/ui-kit/package/ ./app/frontend/applications/main/.wippy/npm/@kicks
 RUN --mount=type=cache,target=/root/.npm \
     cd app/frontend/applications/main && npm ci
 COPY app/frontend/ ./app/frontend/
+COPY app/templates/plugin/ui/web-host.import-map.snapshot.json ./app/templates/plugin/ui/
 COPY platform/widgets/ui/ ./platform/widgets/ui/
 RUN cd app/frontend/applications/main \
     && npm run build -- --outDir /src/static-dist --emptyOutDir
