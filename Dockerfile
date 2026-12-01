@@ -46,12 +46,14 @@ RUN meta=$(curl --proto '=https' --tlsv1.2 -fsSL --retry 3 "$WIPPY_HUB_URL/api/v
     && test "$actual" = "$expected" \
     && chmod +x /usr/local/bin/wippy
 
-FROM docker.io/ubuntu:24.04 AS app-install
+FROM docker.io/ubuntu:24.04 AS app-validate
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates python3 python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=wippy-dl /usr/local/bin/wippy /usr/local/bin/wippy
 WORKDIR /app
 COPY app/ ./
+RUN python3 scripts/check_dependency_pins.py --app-dir .
+FROM app-validate AS app-install
 # The kickside/* hub modules are private: wippy install authenticates with a
 # hub token passed as a BuildKit secret (never written to a layer; login and
 # logout happen inside a single RUN).
@@ -64,8 +66,7 @@ COPY app/ ./
 # artifact activation, whose rename cannot replace a directory baked into a lower
 # image layer.
 RUN --mount=type=secret,id=wippy_token \
-    python3 scripts/check_dependency_pins.py --app-dir . \
-    && wippy auth login --token "$(cat /run/secrets/wippy_token)" \
+    wippy auth login --token "$(cat /run/secrets/wippy_token)" \
     && wippy init \
     && wippy update \
     && wippy auth logout \
