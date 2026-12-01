@@ -247,6 +247,46 @@ local function define_tests()
             if not ok then error(failure) end
         end)
 
+        test.it("plans a large module changeset before the install reply budget expires", function()
+            local pid = spawn()
+            local ready, ready_err = request(pid)
+            test.is_nil(ready_err)
+            test.is_true(ready.success)
+
+            -- This is deliberately a plan, not an apply: the install path must
+            -- budget for a full incoming module changeset without retaining
+            -- any fixture data or adding database rows.  The same cardinality
+            -- has historically crossed the ordinary 15-second reply budget on
+            -- a one-CPU preview environment.
+            local planned = {}
+            for index = 1, 12000 do
+                planned[#planned + 1] = {
+                    op = "create",
+                    entry = {
+                        id = "app:before_apply_barrier_" .. index,
+                        kind = "security.policy",
+                        meta = {intent = "module_access"},
+                        data = {
+                            groups = {"app:before_apply_barrier_group_" .. (index % 12)},
+                            policy = {
+                                actions = {"access", "registry.get"},
+                                resources = {"app:before_apply_barrier_endpoint_" .. index,
+                                    "app:before_apply_barrier_view_" .. index},
+                                effect = "allow",
+                            },
+                        },
+                    },
+                }
+            end
+            local result, plan_err = funcs.call("kickside.security.binding:registry_before_apply", {
+                phase = "before_apply", request_id = "large-before-apply", planned = planned,
+            })
+            test.is_nil(plan_err, tostring(plan_err))
+            test.not_nil(result)
+            test.is_false(result.deferred == true)
+            test.is_true(type(result.ops) == "table")
+        end)
+
         test.it("propagates a delegation fence failure from a covered registry receipt", function()
             local original = assert(registry.current_version())
             local ok, failure = pcall(function()

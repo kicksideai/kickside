@@ -6,7 +6,14 @@ local consts = require("security_consts")
 
 local REQUEST = "kickside.security.service:reconcile_request"
 
+-- A normal reconciliation is small, but a before-apply plan has to inspect
+-- the complete incoming registry changeset and its effective policy groups.
+-- Keep ordinary callers responsive while giving that atomic install boundary
+-- a budget that covers a supported module changeset on the 1-CPU preview
+-- profile.  A caller still has a finite wait and tears down its reply channel
+-- on expiry.
 local REPLY_TIMEOUT = "15s"
+local PLAN_REPLY_TIMEOUT = "45s"
 
 -- trigger(extra) -> (stats, err). extra (e.g. {slug=...} or {source="boot"})
 -- is merged into the reconcile request payload.
@@ -27,7 +34,8 @@ local function trigger(extra: { [string]: any }?): (any?, error?)
         return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true, message = message}) :: error)
     end
 
-    local tick, timer_err = time.after(REPLY_TIMEOUT)
+    local reply_timeout = extra and extra.plan == true and PLAN_REPLY_TIMEOUT or REPLY_TIMEOUT
+    local tick, timer_err = time.after(reply_timeout)
     if timer_err or not tick then
         process.unlisten(reply_ch)
         if timer_err then return nil, timer_err end
