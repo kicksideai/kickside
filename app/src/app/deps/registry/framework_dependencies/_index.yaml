@@ -85,6 +85,19 @@ entries:
       - name: wippy.session:gc_interval
         value: 300s
 
+  # app.deps:session_util
+  # The Web Host asks this API for an agent's title and optional start prompts.
+  # It returns a neutral success response for an inaccessible registry agent,
+  # rather than probing the user-agent configuration endpoint.
+  - version: ">=0.0.1"
+    name: session_util
+    kind: ns.dependency
+    meta: {}
+    component: wippy/session-util
+    parameters:
+      - name: wippy.session_util:api_router
+        value: app:api
+
   # app.deps:terminal
   - version: ">=0.4.6"
     name: terminal
