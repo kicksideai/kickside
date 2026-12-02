@@ -432,6 +432,10 @@ local function attempt(connection: sql.DB, db_id: string, job: table, current: t
         local acl: any = nil
         local execution_frame: table? = nil
         local checkpoint_owner: table? = nil
+        -- Keep the owner returned by private/registered admission separate from
+        -- the generic local. A filtered checkpoint must carry this exact
+        -- admission proof through any later pin retirement.
+        local filtered_checkpoint_owner: table? = nil
         local registered: boolean? = nil
         if component_backed or needs_declaration or needs_owned_declaration then
             local release_err = release(db, nil)
@@ -481,9 +485,13 @@ local function attempt(connection: sql.DB, db_id: string, job: table, current: t
         end
         if binding.filtered_checkpoint then
             types = event_types(body)
-            if not checkpoint_owner or not types or (pinned and not binding.filtered_continuation) then
+            if type(checkpoint_owner) ~= "table" or type(checkpoint_owner.incarnation) ~= "string" or checkpoint_owner.incarnation == ""
+                or type(checkpoint_owner.generation) ~= "number" or checkpoint_owner.generation < 0
+                or checkpoint_owner.generation ~= math.floor(checkpoint_owner.generation)
+                or not types or (pinned and not binding.filtered_continuation) then
                 return nil, release(db, response_error("filtered checkpoint declaration"))
             end
+            filtered_checkpoint_owner = checkpoint_owner
             target = pinned and pinned.seq or math.min(head, last + page_size)
         end
         local fence, fence_err = input_fence(db, current, job, acl, owned)
@@ -498,8 +506,18 @@ local function attempt(connection: sql.DB, db_id: string, job: table, current: t
         if pinned and pinned.filtered and binding.filtered_continuation and eligible_seq and eligible_seq < pinned.seq then
             local release_err = release(db, nil)
             if release_err then return nil, release_err end
-            local reselected, reselect_err = apply.reselect_filtered_pin(db_id, job, current, checkpoint_owner)
-            return reselected, reselect_err, (not reselected and current or nil), checkpoint_owner
+            local owner = filtered_checkpoint_owner
+            -- Continuations belong only to the declared primary-owner path.
+            -- Registered filtered checkpoints may be non-primary, so narrow
+            -- the proof only before scheduler-side reselection.
+            if type(owner) ~= "table" or owner.component_id ~= current.thread_id
+                or type(owner.incarnation) ~= "string" or owner.incarnation == ""
+                or type(owner.generation) ~= "number" or owner.generation < 0
+                or owner.generation ~= math.floor(owner.generation) then
+                return nil, response_error("filtered checkpoint admission"), current, checkpoint_owner
+            end
+            local reselected, reselect_err = apply.reselect_filtered_pin(db_id, job, current, owner)
+            return reselected, reselect_err, (not reselected and current or nil), owner
         end
         if pinned and binding.filtered_checkpoint and (#batch ~= 1 or batch[1].id ~= pinned.event_id
             or tonumber(batch[1].seq) ~= pinned.seq) then
