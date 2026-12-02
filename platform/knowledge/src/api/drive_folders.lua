@@ -8,6 +8,7 @@ local component = require("component")
 local http_errors = require("http_errors")
 
 local BROWSE = "kickside.google.source:browse_drive_folders"
+local RESOLVE = "kickside.google.source:resolve_drive_item"
 local SINK = "kickside.knowledge.sink:kb_upload"
 
 local function sync_requires_reconcile_delays(): boolean
@@ -37,12 +38,16 @@ local function available(): boolean
         and schema.properties.attachment ~= nil
 end
 
+local function link_available(): boolean
+    return available() and registry.get(RESOLVE) ~= nil
+end
+
 local function reject(res: any, status: number, message: string)
     res:set_status(status)
     res:write_json({success = false, error = message})
 end
 
-local function handle(browse: boolean)
+local function handle(action: string)
     local req, res = http.request(), http.response()
     if not req or not res then return nil, "no HTTP context" end
     res:set_content_type(http.CONTENT.JSON)
@@ -60,13 +65,16 @@ local function handle(browse: boolean)
     if access_err then
         return reject(res, http_errors.classify(access_err), tostring(access_err))
     end
-    if not browse then
+    if action == "availability" then
         local enabled = available()
-        res:write_json({success = true, available = enabled, actor_id = enabled and actor:id() or nil})
+        res:write_json({success = true, available = enabled, link_available = link_available(), actor_id = enabled and actor:id() or nil})
         return
     end
     if not available() then
         return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Google Drive folder sync is unavailable")
+    end
+    if action == "resolve" and not link_available() then
+        return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Google Drive link lookup is unavailable")
     end
 
     local body, read_err = req:body_json()
@@ -75,16 +83,22 @@ local function handle(browse: boolean)
     end
     -- Inherit the authenticated caller. The provider opens this connection with
     -- component READ and checks the granted Google OAuth scope on each request.
-    local result, err = funcs.call(BROWSE, {
+    local target = action == "resolve" and RESOLVE or BROWSE
+    local input = action == "resolve" and {connection_id = body.connection_id, value = body.value} or {
         action = body.action, connection_id = body.connection_id, drive_id = body.drive_id,
         parent_id = body.parent_id, cursor = body.cursor,
-    })
+    }
+    local result, err = funcs.call(target, input)
     if err then return reject(res, http_errors.classify(err), err:message()) end
-    if not result then return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Drive returned no folders") end
+    if not result then return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Drive returned no result") end
+    if action == "resolve" then
+        return res:write_json({success = true, item = result})
+    end
     res:write_json({success = true, items = result.items, parent = result.parent, next_cursor = result.next_cursor})
 end
 
 return {
-    availability = function() return handle(false) end,
-    browse = function() return handle(true) end,
+    availability = function() return handle("availability") end,
+    browse = function() return handle("browse") end,
+    resolve = function() return handle("resolve") end,
 }

@@ -106,6 +106,7 @@ entries:
     policy:
       resources:
         - kickside.google.source:browse_drive_folders
+        - kickside.google.source:resolve_drive_item
         - kickside.knowledge.sink:kb_upload
         - kickside.sync:dep.kickside.automation
         - kickside.sync:sync_prepare_install
@@ -116,7 +117,7 @@ entries:
     kind: security.policy
     meta: {private: true}
     policy:
-      resources: [kickside.google.source:browse_drive_folders]
+      resources: [kickside.google.source:browse_drive_folders, kickside.google.source:resolve_drive_item]
       actions: [funcs.call, funcs.security]
       effect: allow
 
@@ -153,6 +154,22 @@ entries:
     method: POST
     func: browse_drive_folders
     path: /knowledge/{id}/drive-folders
+
+  - name: resolve_drive_item
+    kind: function.lua
+    security:
+      policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
+    source: file://drive_folders.lua
+    modules: [http, security, registry, funcs, json]
+    imports: *drive_folder_imports
+    method: resolve
+
+  - name: resolve_drive_item.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: resolve_drive_item
+    path: /knowledge/{id}/drive-items
 
   # Delete KB
 
