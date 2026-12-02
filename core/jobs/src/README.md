@@ -22,7 +22,10 @@ and is replaced by a slot on the new code; idle slots are replaced at once. The
 drain of an in-flight execution is bounded by that execution's own declared
 `max_execution` ceiling (payload `max_execution_ms`, else policy
 `proc.max_execution`); past it the ordinary timeout termination and retry policy
-apply. An upgrade never terminates or re-runs an execution.
+apply. The next worker receives `job.previous_execution_timed_out = true`
+when the claimed row retains the Jobs execution-timeout diagnostic. A control
+wake may reset the attempt count while preserving that diagnostic. A successful
+worker completion clears it. An upgrade never terminates or re-runs an execution.
 
 The pool has five seconds for shutdown coordination, including dispatch,
 assignment release and cleanup waits in the database or runtime. A CANCEL
@@ -127,6 +130,10 @@ concurrency keys from its claimable backlog.
 
 `jobs.enqueue` and `jobs.enqueue_tx` accept optional `demand = true` with `slot = true`. Enrollment and control demand commit together: parked work becomes due, and a running attempt retains a follow-up. Reusing an active one-shot identity with demand returns a conflict. Omitting demand retains the existing enqueue behavior.
 
+Enqueue stores an explicit `max_attempts` immediately. Otherwise job reads
+omit the limit until the first claim stores the current `retry.max_attempts`.
+That limit applies to later attempts of the same job.
+
 An independent job's optional `thread_id` is omitted when a retained fence shows that thread cleanup has started. The job retains its own owner, canonical identity, and payload. A write that overlaps an in-progress cleanup transaction can return a retryable conflict before admission.
 
 `jobs.enqueue` and `jobs.enqueue_tx` accept optional boolean `replace`. Identical
@@ -150,6 +157,10 @@ See [lease ownership and progress](../README.md#lease-ownership-and-progress) fo
 heartbeat declaration, fencing, deadlines, and failure semantics.
 
 ### Dead outcomes
+
+A native worker error with `retryable = false` is deterministic. It ends a
+one-shot job dead and parks a slot unless a control wake is pending. When the
+flag is omitted, Jobs classifies the error by kind.
 
 A worker entry names the function that receives its dead jobs:
 
@@ -283,6 +294,13 @@ prelock without waking it unless it independently qualifies for a supplied key.
 With no fan-out job locks, completion takes its sole job lock itself. Wake keys
 are published before any job row is locked.
 
+Within one transaction, Jobs locks wake rows by ascending key before job rows by
+ascending ID. `enqueue_tx` changes to an existing slot and `wake_job` lock the
+job's current and requested wake rows before the job row. A caller transaction
+can therefore combine them with a later `wake_tx` of the same key, while a
+concurrent wake of that key waits on the wake row and does not hold its job
+rows. A transaction that wakes several keys wakes them in one `wake_multi` call.
+
 ## Live performance policy
 
 The editable policy paths are Settings definitions in namespace
@@ -296,9 +314,10 @@ The editable policy paths are Settings definitions in namespace
 Precedence is administrator override, then the host assignment, then the
 shipped default. The complete host policy stays in `kickside.core.jobs:policy`
 meta so active workers can read it while a new module version is applied.
-Settings stores only overrides; Jobs reads the keys `get_namespace` reports as
-`overridden`, so a value without an override follows the host configuration
-rather than the Settings default. Each override is validated by
+Settings stores only overrides. Jobs reads the keys `get_namespace` reports as
+`overridden`. With older Settings releases, Jobs reads the Jobs namespace's
+`list` rows marked `is_default: false`. In both cases, a value without an
+override follows the host configuration. Each override is validated by
 `kickside.core.jobs.policy:validate`, which resolves the whole policy with the
 candidate: durations are positive, the lease timeout is a whole number of
 seconds and at least 1s, and the heartbeat is strictly shorter. Edits that move
@@ -316,7 +335,7 @@ assigning surplus slots, lets busy slots finish, then retires them. An in-place
 upgrade hands the live slots, their assignments and the last good policy to the
 new code.
 
-Out-of-pool readers (enqueue attempt defaults and recovery batch limits) resolve
+Out-of-pool claim and recovery entry points resolve
 the same committed policy through `kickside.core.jobs.policy:settings_overrides`,
 which reads Settings under its own policy, so callers need no Settings access.
 Fixed registry reads (`config.policy`) never include overrides.
@@ -329,6 +348,6 @@ Migration 24 leaves pre-upgrade running rows with NULL `lease_policy`. Those job
 started before live policy existed, so the shared execution-policy reader
 resolves NULL to the registry/host policy on every execution path. It never
 guesses timing from heartbeat/deadline timestamps or adopts later overrides.
-New executions use the new lease pair and execution ceiling; new one-shot jobs
-inherit the new attempt limit. Retry delays travel with the claim and apply when
+New executions use the new lease pair and execution ceiling. First claims
+resolve unspecified attempt limits. Retry delays travel with the claim and apply when
 that execution fails. Job-specific attempt/execution limits retain precedence.

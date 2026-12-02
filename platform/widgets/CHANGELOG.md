@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.1.78](https://github.com/kicksideai/kickside/compare/widgets-v0.1.77...widgets-v0.1.78) (2026-11-28)
+
+
+### Bug Fixes
+
+* **widgets:** restore catalog routing and theme tokens ([#999](https://github.com/kicksideai/kickside/issues/999)) ([a2bf952](https://github.com/kicksideai/kickside/commit/a2bf95249ffd97d0db94051a155afcd221d3923f))
+
+## [0.1.77](https://github.com/kicksideai/kickside/compare/widgets-v0.1.76...widgets-v0.1.77) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.76](https://github.com/kicksideai/kickside/compare/widgets-v0.1.75...widgets-v0.1.76) (2026-11-24)
+
+
+### Bug Fixes
+
+* **widgets:** honor schema-owned component selections ([#982](https://github.com/kicksideai/kickside/issues/982)) ([2a03673](https://github.com/kicksideai/kickside/commit/2a03673caeaa5e1faec2e778bf9b89a8f10832cd))
+
+## [0.1.75](https://github.com/kicksideai/kickside/compare/widgets-v0.1.74...widgets-v0.1.75) (2026-11-24)
+
+
+### Features
+
+* **widgets:** host choice sets and disabled state for the schema form ([#973](https://github.com/kicksideai/kickside/issues/973)) ([6d5ba3a](https://github.com/kicksideai/kickside/commit/6d5ba3aeb3360c52a87f5a29c48589dbef9ad7fa))
+
+## [0.1.74](https://github.com/kicksideai/kickside/compare/widgets-v0.1.73...widgets-v0.1.74) (2026-11-24)
+
+
+### Features
+
+* **ui-kit:** grouped settings lists and schema form list controls ([#969](https://github.com/kicksideai/kickside/issues/969)) ([de3a935](https://github.com/kicksideai/kickside/commit/de3a935bd70987a8f7602a7fe10e0110fedb2569))
+
+## [0.1.73](https://github.com/kicksideai/kickside/compare/widgets-v0.1.72...widgets-v0.1.73) (2026-11-24)
+
+
+### Bug Fixes
+
+* restore frontend checks and Share focus styling ([#960](https://github.com/kicksideai/kickside/issues/960)) ([1ca06ea](https://github.com/kicksideai/kickside/commit/1ca06ea0d174bd0572373c15515cda026f2fbfe3))
+
+## [0.1.72](https://github.com/kicksideai/kickside/compare/widgets-v0.1.71...widgets-v0.1.72) (2026-11-23)
+
+
+### Bug Fixes
+
+* **widgets:** preserve schema picker keyboard focus ([#943](https://github.com/kicksideai/kickside/issues/943)) ([5256f0c](https://github.com/kicksideai/kickside/commit/5256f0c6130fc300ff3ec2fd3eed4fe770513e6b))
+
+## [0.1.71](https://github.com/kicksideai/kickside/compare/widgets-v0.1.70...widgets-v0.1.71) (2026-11-23)
+
+
+### Bug Fixes
+
+* **widgets:** expose schema form field validation ([#941](https://github.com/kicksideai/kickside/issues/941)) ([204871f](https://github.com/kicksideai/kickside/commit/204871faaad886a995db981a2e0e9ba86b1fc2b4))
+
+## [0.1.70](https://github.com/kicksideai/kickside/compare/widgets-v0.1.69...widgets-v0.1.70) (2026-11-21)
+
+
+### Bug Fixes
+
+* **widgets:** declare the chat intro markdown dependencies ([#867](https://github.com/kicksideai/kickside/issues/867)) ([80fdd3d](https://github.com/kicksideai/kickside/commit/80fdd3d6416d3a3adf1e6137847a64ecafc2abca))
+
 ## [0.1.69](https://github.com/kicksideai/kickside/compare/widgets-v0.1.68...widgets-v0.1.69) (2026-11-21)
 
 

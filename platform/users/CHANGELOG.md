@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.2.35](https://github.com/kicksideai/kickside/compare/users-v0.2.34...users-v0.2.35) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
+## [0.2.34](https://github.com/kicksideai/kickside/compare/users-v0.2.33...users-v0.2.34) (2026-11-28)
+
+
+### Bug Fixes
+
+* **users:** keep SSO sign-in facts under session metadata ([#996](https://github.com/kicksideai/kickside/issues/996)) ([a280ad4](https://github.com/kicksideai/kickside/commit/a280ad4883e455d45177a034585ad677c509890d))
+
+## [0.2.33](https://github.com/kicksideai/kickside/compare/users-v0.2.32...users-v0.2.33) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.2.32](https://github.com/kicksideai/kickside/compare/users-v0.2.31...users-v0.2.32) (2026-11-25)
+
+
+### Bug Fixes
+
+* **users:** align sharing permission choices in a row ([#985](https://github.com/kicksideai/kickside/issues/985)) ([aca8ddf](https://github.com/kicksideai/kickside/commit/aca8ddff3dbc8093fafb1db7c8ae9d200c65dccc))
+
+## [0.2.31](https://github.com/kicksideai/kickside/compare/users-v0.2.30...users-v0.2.31) (2026-11-24)
+
+
+### Bug Fixes
+
+* restore frontend checks and Share focus styling ([#960](https://github.com/kicksideai/kickside/issues/960)) ([1ca06ea](https://github.com/kicksideai/kickside/commit/1ca06ea0d174bd0572373c15515cda026f2fbfe3))
+
+## [0.2.30](https://github.com/kicksideai/kickside/compare/users-v0.2.29...users-v0.2.30) (2026-11-22)
+
+
+### Bug Fixes
+
+* **users:** show permission effects beside Share choices ([#912](https://github.com/kicksideai/kickside/issues/912)) ([6d2705a](https://github.com/kicksideai/kickside/commit/6d2705a5f1ffbae6da90b785b98aa5d1263e7536))
+
 ## [0.2.29](https://github.com/kicksideai/kickside/compare/users-v0.2.28...users-v0.2.29) (2026-11-21)
 
 

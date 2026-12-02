@@ -73,7 +73,8 @@ function M.get(args: any): settings_types.GetResponse
     if not map then return { success = false, error = oerr } end
     local value, err = effective_value(def, map)
     if err then return { success = false, error = err } end
-    return { success = true, value = value }
+    local rec = map[tostring(def.namespace) .. "\0" .. tostring(def.key)]
+    return { success = true, value = value, revision = rec and rec.revision or 0 }
 end
 
 -- get_namespace({ namespace }) -> { success, values = { key = value } }.
@@ -100,23 +101,18 @@ function M.get_namespace(args: any): settings_types.NamespaceResponse
     return { success = true, values = values, overridden = overridden }
 end
 
--- set({ namespace, key, value }) -> { success, error? }. Delegates to
--- the canonical writer; never writes the DB or cache directly.
-function M.set(args: any): settings_types.BasicResponse
-    args = args or {}
-    local actor_id = current_actor_id()
-    if not actor_id then
-        return { success = false, error = "authenticated actor is required" }
+-- write_response maps a writer outcome to the contract envelope.
+local function write_response(ok: boolean, err: any, outcome: any): settings_types.WriteResponse
+    if outcome and outcome.conflict then
+        return { success = false, error = err, conflict = true, revision = outcome.revision }
     end
-    local auth_err = require_admin_write()
-    if auth_err then return { success = false, error = auth_err } end
-    local ok, err = writer.set(args.namespace, args.key, args.value, actor_id)
     if not ok then return { success = false, error = err } end
-    return { success = true }
+    return { success = true, revision = outcome and outcome.revision or nil }
 end
 
--- unset({ namespace, key }) -> { success, error? }. Reverts to the default.
-function M.unset(args: any): settings_types.BasicResponse
+-- set({ namespace, key, value, expected_revision? }) -> { success, revision, conflict?, error? }.
+-- Delegates to the canonical writer; never writes the DB or cache directly.
+function M.set(args: any): settings_types.WriteResponse
     args = args or {}
     local actor_id = current_actor_id()
     if not actor_id then
@@ -124,9 +120,20 @@ function M.unset(args: any): settings_types.BasicResponse
     end
     local auth_err = require_admin_write()
     if auth_err then return { success = false, error = auth_err } end
-    local ok, err = writer.clear(args.namespace, args.key, actor_id)
-    if not ok then return { success = false, error = err } end
-    return { success = true }
+    return write_response(writer.set(args.namespace, args.key, args.value, actor_id, args.expected_revision))
+end
+
+-- unset({ namespace, key, expected_revision? }) -> { success, revision, conflict?, error? }.
+-- Reverts to the default.
+function M.unset(args: any): settings_types.WriteResponse
+    args = args or {}
+    local actor_id = current_actor_id()
+    if not actor_id then
+        return { success = false, error = "authenticated actor is required" }
+    end
+    local auth_err = require_admin_write()
+    if auth_err then return { success = false, error = auth_err } end
+    return write_response(writer.clear(args.namespace, args.key, actor_id, args.expected_revision))
 end
 
 -- list({ namespace? }) -> { success, settings = [...] } merging declarations with
@@ -179,6 +186,36 @@ function M.list(args: any): settings_types.ListResponse
         end
     end
     return { success = true, settings = out }
+end
+
+-- definitions({ namespace }) -> { success, definitions = [...] }: declaration
+-- metadata for one namespace, including backend-only (visible=false) and
+-- read_access=admin declarations, without any value. The scan runs under the
+-- caller's own registry policy (this function carries no registry grant), and
+-- the registry answers only the entries the caller may registry.get.
+function M.definitions(args: any): settings_types.DefinitionsResponse
+    args = args or {}
+    if type(args.namespace) ~= "string" or args.namespace == "" then
+        return { success = false, error = "namespace is required" }
+    end
+    local out: { settings_types.DefinitionRow } = {}
+    for _, def in pairs(defs.all()[args.namespace] or {}) do
+        local default: settings_types.SettingValue? = nil
+        if settings_types.SECRET_TYPES[def.value_type] ~= true then default = def.default end
+        out[#out + 1] = {
+            namespace = def.namespace, key = def.key,
+            value_type = def.value_type, description = def.description,
+            scope = def.scope, editable = def.editable, visible = def.visible,
+            read_access = def.read_access,
+            default = default,
+            schema = def.schema,
+            title = def.title, category = def.category, order = def.order,
+            ui = def.ui, owner = def.owner, control = def.control,
+            confirm_decrease = def.confirm_decrease,
+        }
+    end
+    table.sort(out, function(a, b) return a.key < b.key end)
+    return { success = true, definitions = out }
 end
 
 return M

@@ -664,11 +664,20 @@ entries:
       comment: Lease releases and execution revocations reach their recipients from a principal without process messaging authority.
     source: file://suites/service_signal_test.lua
     method: run
-    modules: [uuid, security, funcs, process, channel, time]
+    modules: [uuid, security, funcs, process, channel, time, sql]
     imports:
       test: wippy.test:test
       lease_release: kickside.core.jobs:lease_release
       proc_supervisor: kickside.core.jobs:proc_supervisor
+      jobs: kickside.core.jobs:jobs
+      job_types: kickside.core.jobs:types
+      job_fixture: app:job_fixture
+      lifecycle: kickside.core.jobs.persist:lifecycle
+      lease_manager: kickside.core.jobs.persist:lease_heartbeat
+      reclaim: kickside.core.jobs.persist:reclaim
+      worker: kickside.core.jobs.service:loop
+      worker_fence: kickside.core.jobs.service:worker_fence
+      worker_child: kickside.core.jobs.service:worker_child
 
   - name: delivery_notification_test
     kind: function.lua
@@ -731,6 +740,22 @@ entries:
       wake: kickside.core.jobs.persist:wake
       config: kickside.core.jobs:config
       job_fixture: app:job_fixture
+
+  - name: wake_lock_order_test
+    kind: function.lua
+    meta:
+      title: Job Wake Lock Order
+      type: test
+      suite: kickside_core
+      group: KickSide Core / Jobs
+      comment: Single-job writes keep the wake-row then job-row lock order and report a moved wake key as a retryable conflict.
+    source: file://suites/persist/wake_lock_order_test.lua
+    method: run
+    modules: [sql, uuid, time, channel]
+    imports:
+      test: wippy.test:test
+      jobs: kickside.core.jobs:jobs
+      wake: kickside.core.jobs.persist:wake
 
   - name: lease_test
     kind: function.lua
@@ -1857,6 +1882,7 @@ entries:
       lease_release: app:worker_completion_native_release
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       error_envelope: kickside.contract:error_envelope
+      canonical_json: kickside.contract:canonical_json
 
   - name: worker_completion_native_test
     kind: function.lua
@@ -2250,7 +2276,6 @@ entries:
     source: file://enqueue_native_source.lua
     modules: [uuid, time]
     imports:
-      runtime_policy: app:enqueue_native_fixture
       execution_policy: kickside.core.jobs.policy:execution
       sql: app:enqueue_native_sql
       json: app:enqueue_native_json_adapter
@@ -2265,6 +2290,7 @@ entries:
       lifecycle_cancel: kickside.core.jobs.persist:lifecycle_cancel
       capacity: app:enqueue_capacity_native_source
       dead_outcome: app:enqueue_dead_outcome_native_source
+      wake_rows: kickside.core.jobs.persist:wake_rows
 
   - name: enqueue_native_test
     kind: function.lua
@@ -3444,11 +3470,17 @@ entries:
     source: file://wake_native_dependency.lua
     imports:
       fixture: app:wake_native_fixture
+  - name: wake_native_release
+    kind: library.lua
+    source: file://wake_native_dependency.lua
+    imports:
+      fixture: app:wake_native_fixture
   - name: wake_native_source
     kind: library.lua
     source: file://wake_native_source.lua
     imports:
       job_types: kickside.core.jobs:types
+      lease_release: app:wake_native_release
       sql: app:wake_native_sql
       clock: app:wake_native_clock
       lifecycle: app:wake_native_lifecycle
@@ -3456,6 +3488,7 @@ entries:
       row_bytes: app:wake_native_row_bytes
       funcs: app:wake_native_funcs
       sql_boundary: kickside.core.jobs.persist:sql_boundary
+      wake_rows: kickside.core.jobs.persist:wake_rows
   - name: wake_native_test
     kind: function.lua
     source: file://wake_native_test.lua
@@ -4068,6 +4101,7 @@ entries:
     method: run
     modules: [sql, funcs, uuid, json]
     imports:
+      policy_settings_fixture: app:policy_settings_fixture
       test: wippy.test:test
 
   - name: claim_policy_test
@@ -4499,7 +4533,9 @@ entries:
     method: run
     modules:
     - sql
+    - uuid
     imports:
+      lifecycle: kickside.core.jobs.persist:lifecycle
       clock: kickside.core.jobs:clock
       test: wippy.test:test
       jobs: app:health_bounded_source

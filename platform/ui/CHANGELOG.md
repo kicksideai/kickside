@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.19](https://github.com/kicksideai/kickside/compare/ui-v0.2.18...ui-v0.2.19) (2026-11-28)
+
+
+### Features
+
+* connect accounts from the chat; nav fan-out, surface base-path and shell link fixes ([#998](https://github.com/kicksideai/kickside/issues/998)) ([ae4a7df](https://github.com/kicksideai/kickside/commit/ae4a7df5ee8fdc77a93d88b1d3834c9599d008ce))
+
+## [0.2.18](https://github.com/kicksideai/kickside/compare/ui-v0.2.17...ui-v0.2.18) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.2.17](https://github.com/kicksideai/kickside/compare/ui-v0.2.16...ui-v0.2.17) (2026-11-24)
+
+
+### Bug Fixes
+
+* **ui:** round-trip inherited chat appearance ([#957](https://github.com/kicksideai/kickside/issues/957)) ([5f8bc4c](https://github.com/kicksideai/kickside/commit/5f8bc4ce367d89f5fd78a24e27cbb0ca9fba9321))
+
 ## [0.2.16](https://github.com/kicksideai/kickside/compare/ui-v0.2.15...ui-v0.2.16) (2026-11-20)
 
 

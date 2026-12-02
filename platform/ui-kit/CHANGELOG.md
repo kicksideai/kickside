@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.7.11](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.10...ui-kit-v1.7.11) (2026-11-28)
+
+
+### Bug Fixes
+
+* **widgets:** restore catalog routing and theme tokens ([#999](https://github.com/kicksideai/kickside/issues/999)) ([a2bf952](https://github.com/kicksideai/kickside/commit/a2bf95249ffd97d0db94051a155afcd221d3923f))
+
+## [1.7.10](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.9...ui-kit-v1.7.10) (2026-11-24)
+
+
+### Bug Fixes
+
+* **ui-kit:** keep settings row actions beside the text at narrow widths ([#971](https://github.com/kicksideai/kickside/issues/971)) ([5a0e3aa](https://github.com/kicksideai/kickside/commit/5a0e3aac700d87583b4e00b462731282e77bd239))
+
+## [1.7.9](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.8...ui-kit-v1.7.9) (2026-11-24)
+
+
+### Features
+
+* **ui-kit:** grouped settings lists and schema form list controls ([#969](https://github.com/kicksideai/kickside/issues/969)) ([de3a935](https://github.com/kicksideai/kickside/commit/de3a935bd70987a8f7602a7fe10e0110fedb2569))
+
+## [1.7.8](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.7...ui-kit-v1.7.8) (2026-11-22)
+
+
+### Bug Fixes
+
+* **ui-kit:** make mobile settings rail highlights full width ([#910](https://github.com/kicksideai/kickside/issues/910)) ([dcc1d4e](https://github.com/kicksideai/kickside/commit/dcc1d4e97ee41e4718b888391c414b34f4eb7459))
+
+## [1.7.7](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.6...ui-kit-v1.7.7) (2026-11-22)
+
+
+### Bug Fixes
+
+* **ui-kit:** align mobile settings rails and collapsed disclosures ([#900](https://github.com/kicksideai/kickside/issues/900)) ([de95118](https://github.com/kicksideai/kickside/commit/de951186ad7352bd211998f34224237cedf3dc6d))
+
 ## [1.7.6](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.5...ui-kit-v1.7.6) (2026-11-21)
 
 

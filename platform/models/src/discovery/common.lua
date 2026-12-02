@@ -41,6 +41,24 @@ function M.env_value(ref: any): string?
     return nil
 end
 
+-- The first *_env reference of the profile config, in key order, whose variable
+-- does not resolve to a value, described with the reason; nil when all resolve.
+function M.unresolved_env(profile: any): string?
+    local config = type(profile) == "table" and profile.config or {}
+    local keys = {}
+    for key, value in pairs(config) do
+        if type(key) == "string" and key:match("_env$") and type(value) == "string" and value ~= "" then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local name = config[key]
+        local value, err = env.get(name)
+        if err then return key .. " " .. name .. " does not resolve: " .. tostring(err) end
+        if type(value) ~= "string" or value == "" then return key .. " " .. name .. " does not resolve: the variable holds no value" end
+    end
+    return nil
+end
+
 function M.resolve_value(profile: any, key: string, default_env: string?): string?
     local secret = type(profile) == "table" and profile.secret_config or {}
     local config = type(profile) == "table" and profile.config or {}
@@ -115,6 +133,7 @@ function M.failure_message(label: string, diagnostics: any): string
     if not diagnostics then return label end
     local fields = {}
     if diagnostics.kind then table.insert(fields, diagnostics.kind) end
+    if diagnostics.code then table.insert(fields, diagnostics.code) end
     if diagnostics.retryable ~= nil then
         table.insert(fields, "retryable=" .. tostring(diagnostics.retryable))
     end
@@ -130,18 +149,61 @@ function M.transport_error(err: any, label: string?): (string, any?)
     return M.failure_message(label or "provider request failed", diagnostics), diagnostics
 end
 
+M.ERROR_TYPES = {
+    NO_CREDITS = "insufficient_credits",
+    INVALID_KEY = "invalid_key",
+    RATE_LIMITED = "rate_limited",
+}
+
+-- Provider error bodies carry error.type/code/message (Anthropic, OpenAI) or
+-- error.status/details[].reason (Google). The status code alone cannot tell an
+-- empty balance from a bad key: Anthropic answers 400 and OpenAI 429.
+function M.classify_response(status: number?, body: any): string?
+    local parsed = type(body) == "string" and json.decode(body) or nil
+    local err = type(parsed) == "table" and type(parsed.error) == "table" and parsed.error or {}
+    local code = tostring(err.code or ""):lower()
+    local kind = tostring(err.type or err.status or ""):lower()
+    local message = tostring(err.message or ""):lower()
+    local reasons = {}
+    for _, detail in ipairs(type(err.details) == "table" and err.details or {}) do
+        if type(detail) == "table" and detail.reason then reasons[tostring(detail.reason)] = true end
+    end
+
+    if status == 402 or code == "insufficient_quota" or kind == "insufficient_quota"
+        or message:find("credit balance is too low", 1, true) then
+        return M.ERROR_TYPES.NO_CREDITS
+    end
+    if status == 401 or status == 403 or reasons.API_KEY_INVALID or kind == "authentication_error"
+        or code == "invalid_api_key" then
+        return M.ERROR_TYPES.INVALID_KEY
+    end
+    if status == 429 then return M.ERROR_TYPES.RATE_LIMITED end
+    return nil
+end
+
 function M.response_error(response: any, label: string?): (string, any?)
     local status = response and tonumber(response.status_code)
     local diagnostics = nil
     if status then
         local error_type = llm_mapper.classify_error({status_code = status})
         local mapping = llm_output.ERROR_KIND_MAP[error_type]
-        diagnostics = {kind = mapping.kind, retryable = mapping.retryable, status_code = status}
+        diagnostics = {kind = mapping.kind, retryable = mapping.retryable, status_code = status,
+            error_type = M.classify_response(status, response.body)}
     end
     return M.failure_message(label or "provider request failed", diagnostics), diagnostics
 end
 
-function M.decode_response(response: any, label: string?): (any?, string?, any?)
+-- Validate the original JSON when an authoritative list is requested. Lua tables
+-- alone cannot distinguish an empty array from an empty object.
+local model_array = { type = "array", items = { type = "object" } }
+local list_schema = { anyOf = { model_array, {
+    type = "object", properties = { data = model_array, models = model_array },
+    anyOf = { { required = { "data" } }, { required = { "models" } } },
+} } }
+local bedrock_schema = { type = "object", required = { "modelSummaries" },
+    properties = { modelSummaries = model_array } }
+
+function M.decode_response(response: any, label: string?, require_list: boolean?, bedrock: boolean?): (any?, string?, any?)
     if not response then return nil, "empty response" end
     local status = tonumber(response.status_code)
     if not status or status < 200 or status >= 300 then
@@ -153,6 +215,13 @@ function M.decode_response(response: any, label: string?): (any?, string?, any?)
         diagnostics = diagnostics or {}
         diagnostics.status_code = status
         return nil, "failed to parse model list", diagnostics
+    end
+    if require_list and not json.validate_string(bedrock and bedrock_schema or list_schema, response.body) then
+        return nil, "provider returned an invalid model list"
+    end
+    if require_list and type(parsed) == "table" and (parsed.has_more == true
+            or (type(parsed.nextPageToken) == "string" and parsed.nextPageToken ~= "")) then
+        return nil, "provider returned a partial model list"
     end
     return parsed
 end
@@ -184,7 +253,7 @@ function M.has_modality(list: any, value: string): boolean
 end
 
 function M.supported_action(item: any, action: string): boolean
-    local list = item.supportedActions or item.supported_actions
+    local list = item.supportedGenerationMethods or item.supported_generation_methods or item.supportedActions or item.supported_actions
     if type(list) ~= "table" then return false end
     for _, value in ipairs(list) do
         if tostring(value) == action then return true end

@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.1.104](https://github.com/kicksideai/kickside/compare/jobs-v0.1.103...jobs-v0.1.104) (2026-11-28)
+
+
+### Bug Fixes
+
+* **jobs:** correct completion, worker retries and claim defaults ([#995](https://github.com/kicksideai/kickside/issues/995)) ([201c0ba](https://github.com/kicksideai/kickside/commit/201c0bab39c2c394782215cd17aa1a23360e1a52))
+* **jobs:** lock wake rows before job rows for single-job writes ([#1000](https://github.com/kicksideai/kickside/issues/1000)) ([22b6435](https://github.com/kicksideai/kickside/commit/22b643513674acea0a18fb8f2fbdd9483c30f80f))
+
+## [0.1.103](https://github.com/kicksideai/kickside/compare/jobs-v0.1.102...jobs-v0.1.103) (2026-11-24)
+
+
+### Bug Fixes
+
+* **jobs:** hold cancellation until the execution child exits ([#961](https://github.com/kicksideai/kickside/issues/961)) ([8600126](https://github.com/kicksideai/kickside/commit/8600126f308d5c5accf832fb043b87590f3c9cf7))
+
+## [0.1.102](https://github.com/kicksideai/kickside/compare/jobs-v0.1.101...jobs-v0.1.102) (2026-11-24)
+
+
+### Bug Fixes
+
+* **jobs:** commit run history with job outcomes and notify owners ([#956](https://github.com/kicksideai/kickside/issues/956)) ([a0c6c5c](https://github.com/kicksideai/kickside/commit/a0c6c5c73552d6bf0a07ef5e5f4aee6af377721b))
+* **jobs:** read override provenance from older Settings releases ([#958](https://github.com/kicksideai/kickside/issues/958)) ([9427266](https://github.com/kicksideai/kickside/commit/942726652171dacded7b7a46884fdeb1f0d73068))
+
+## [0.1.101](https://github.com/kicksideai/kickside/compare/jobs-v0.1.100...jobs-v0.1.101) (2026-11-22)
+
+
+### Bug Fixes
+
+* **jobs:** expose the previous watchdog timeout to the next claim ([#892](https://github.com/kicksideai/kickside/issues/892)) ([578e216](https://github.com/kicksideai/kickside/commit/578e2163debd8beb98a59b2907c40e814a1e9cdc))
+
 ## [0.1.100](https://github.com/kicksideai/kickside/compare/jobs-v0.1.99...jobs-v0.1.100) (2026-11-21)
 
 

@@ -147,6 +147,92 @@ local function define_tests()
             test.is_nil(delete_err, tostring(delete_err))
             assert(ok, tostring(err))
         end)
+        test.it("calls the route a resolved call pins among a card's profile routes", function()
+            local first = assert(models_repo.create_profile({id = "route-first", name = "Route first",
+                provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret"}))
+            local second = assert(models_repo.create_profile({id = "route-second", name = "Route second",
+                provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret"}))
+            local get_all, model = registry_models.get_all, fixture.model
+            registry_models.get_all = function() return {{name = "pinned-route-model", providers = {
+                {id = first.provider_id, provider_model = "first-wire", provider_profile_id = first.id},
+                {id = second.provider_id, provider_model = "second-wire", provider_profile_id = second.id}}}} end
+            local original_context = context.context
+            local ok, err = pcall(function()
+                local card, resolve_err = resolver.resolve({model = "pinned-route-model"})
+                test.is_nil(resolve_err, tostring(resolve_err))
+                test.eq(#card.providers, 2)
+                for index, wire in ipairs({"first-wire", "second-wire"}) do
+                    context.context = card.providers[index].context
+                    fixture.model = wire
+                    local response, call_err = driver.generate({})
+                    test.is_nil(call_err, tostring(call_err))
+                    test.is_true(response.success, "route " .. index .. " calls " .. wire)
+                end
+            end)
+            context.context, registry_models.get_all, fixture.model = original_context, get_all, model
+            for _, id in ipairs({first.id, second.id}) do
+                local _, delete_err = models_repo.delete_profile(id)
+                test.is_nil(delete_err, tostring(delete_err))
+            end
+            assert(ok, tostring(err))
+        end)
+        test.it("keeps distinct route options when profile route identities repeat", function()
+            local profile = assert(models_repo.create_profile({id = "same-route-profile", name = "Same route",
+                provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret"}))
+            local get_all, model = registry_models.get_all, fixture.model
+            registry_models.get_all = function() return {{name = "same-route-model", providers = {
+                {id = profile.provider_id, provider_model = "same-wire", provider_profile_id = profile.id,
+                    options = {timeout = 11}},
+                {id = profile.provider_id, provider_model = "same-wire", provider_profile_id = profile.id,
+                    options = {timeout = 22}}}}} end
+            local original_context = context.context
+            local ok, err = pcall(function()
+                local card, resolve_err = resolver.resolve({model = "same-route-model"})
+                test.is_nil(resolve_err, tostring(resolve_err))
+                fixture.model = "same-wire"
+                for index, expected_timeout in ipairs({11, 22}) do
+                    context.context = card.providers[index].context
+                    local response, call_err = driver.generate({})
+                    test.is_nil(call_err, tostring(call_err))
+                    test.is_true(response.success)
+                    test.eq(fixture.context.timeout, expected_timeout)
+                end
+                local stale = card.providers[1].context
+                stale.provider_route_index = 2
+                context.context = stale
+                local result, call_err = driver.generate({})
+                test.is_nil(call_err, tostring(call_err))
+                test.is_true(result.success)
+                test.eq(fixture.context.timeout, 22)
+            end)
+            context.context, registry_models.get_all, fixture.model = original_context, get_all, model
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err, tostring(delete_err))
+            assert(ok, tostring(err))
+        end)
+        test.it("runs a plain chat profile on the upstream driver with string text content", function()
+            local profile = assert(models_repo.create_profile({id = "plain-profile", name = "Plain profile",
+                provider_id = "kickside.models:openai_compat_plain.provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret"}))
+            assert(models_repo.upsert_card({name = "cached-profile-model", provider_profile_id = profile.id,
+                provider_id = profile.provider_id, provider_model = "wire-model", capabilities = {"generate"},
+                max_tokens = 8192, output_tokens = 1024, enabled = true}))
+            fixture.provider_id = profile.provider_id
+            local ok, err = pcall(function()
+                local response, call_err = driver.generate({})
+                test.is_nil(call_err, tostring(call_err))
+                test.is_true(response.success)
+                test.eq(fixture.context.text_content, "string")
+                test.eq(fixture.context.base_url_env, "wippy.llm.openai_compat:base_url")
+            end)
+            fixture.provider_id = "wippy.llm.openai_compat:provider"
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err, tostring(delete_err))
+            assert(ok, tostring(err))
+        end)
         test.it("invalidates decoded routes and profiles on publication", function()
             local profile = assert(models_repo.create_profile({id = "cached-profile", name = "Cached profile",
                 provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
@@ -155,14 +241,15 @@ local function define_tests()
                 provider_id = profile.provider_id, provider_model = "wire-model", capabilities = {"generate"},
                 max_tokens = 8192, output_tokens = 1024, enabled = true}))
             local ok, err = pcall(function()
-                assert(driver.generate({}))
+                local before = assert(driver.generate({})).metadata.managed_dispatch.revision
                 assert(models_repo.update_profile(profile.id, {api_key = "fixture-updated-secret"}))
                 fixture.api_key = "fixture-updated-secret"
-                assert(driver.generate({}))
+                local changed = assert(driver.generate({})).metadata.managed_dispatch.revision
+                test.is_true(changed ~= before)
                 test.eq(fixture.context.api_key, "fixture-updated-secret")
                 assert(models_repo.upsert_card({name = "cached-profile-model", provider_model = "updated-model"}))
                 fixture.model = "updated-model"
-                assert(driver.generate({}))
+                test.is_true(assert(driver.generate({})).metadata.managed_dispatch.revision ~= changed)
                 assert(models_repo.delete_card("cached-profile-model"))
                 local result, call_err = driver.generate({})
                 test.is_nil(result)
@@ -172,6 +259,62 @@ local function define_tests()
             local _, delete_err = models_repo.delete_profile(profile.id)
             test.is_nil(delete_err, tostring(delete_err))
             assert(ok, tostring(err))
+        end)
+        test.it("identifies the actual managed dispatch through generate and embed", function()
+            local llm = require("llm")
+            local models_cache = require("models_cache")
+            local provider = "kickside.models.providers:fixture_provider"
+            local id = "dispatch-profile"
+            local profile = assert(models_repo.create_profile({id = id, name = "Dispatch", provider_id = provider,
+                api_key = "fixture-provider-secret", base_url = "https://first.example.test/v1"}))
+            for _, row in ipairs({{"dispatch-first", 20}, {"dispatch-second", 10}}) do
+                assert(models_repo.upsert_card({name = row[1], provider_profile_id = id, provider_id = provider,
+                    provider_model = row[1], class = {"dispatch"}, priority = row[2],
+                    capabilities = {"generate", "embed"}, dimensions = 2, max_tokens = 8192}))
+            end
+            local function receipt(response, card)
+                test.eq(response.metadata.route.provider_id, "kickside.models:provider")
+                test.eq(response.metadata.route.model, card)
+                local dispatch = response.metadata.managed_dispatch
+                test.eq(dispatch.model, card)
+                test.eq(dispatch.provider_id, provider)
+                test.eq(dispatch.provider_model, card)
+                test.eq(#dispatch.revision, 64)
+                test.is_nil(dispatch.revision:find("[^0-9a-f]"))
+                return dispatch.revision
+            end
+            local ok, failure = pcall(function()
+                local opts = {model = "class:dispatch", dimensions = 2}
+                local a: any = assert(llm.embed({"same"}, opts))
+                local first = receipt(a, "dispatch-first")
+                test.eq(a.result[1][1], 1)
+                test.eq(receipt(assert(llm.embed({"different"}, opts)), "dispatch-first"), first)
+                assert(models_repo.update_profile(id, {base_url = "https://second.example.test/v1"}))
+                -- Hold the public timestamp constant, even if the clock ticks during the test.
+                local db = assert(require("sql").get("app:db"))
+                local _, err = db:execute("UPDATE kickside_model_provider_profiles SET updated_at=$1 WHERE id=$2",
+                    {profile.updated_at, id})
+                db:release()
+                assert(not err, tostring(err))
+                assert(models_repo.reload())
+                local b: any = assert(llm.embed({"same"}, opts))
+                test.eq(b.result[1][2], 1)
+                local second = receipt(b, "dispatch-first")
+                test.is_true(first ~= second)
+                models_cache.clear()
+                test.eq(receipt(assert(llm.embed({"same"}, opts)), "dispatch-first"), second)
+                local fallback = assert(llm.generate("hello", {model = "class:dispatch"}))
+                local winner = receipt(fallback, "dispatch-second")
+                test.eq(fallback.metadata.fallbacks[1].model, "dispatch-first")
+                test.eq(receipt(assert(llm.generate("hello", {model = "dispatch-second"})), "dispatch-second"), winner)
+                assert(models_repo.upsert_card({name = "dispatch-second", class = {}}))
+                local rejected, reason = llm.generate("hello", {model = "class:dispatch"})
+                test.is_nil(rejected)
+                test.not_nil(reason)
+                test.eq(receipt(assert(llm.generate("hello", {model = "dispatch-second"})), "dispatch-second"), winner)
+            end)
+            assert(models_repo.delete_profile(id))
+            assert(ok, tostring(failure))
         end)
         test.it("adds zero SQL opens, full decodes or catalog traversals across warm provider calls", function()
             local profile = assert(models_repo.create_profile({id = "cached-profile", name = "Cached profile",

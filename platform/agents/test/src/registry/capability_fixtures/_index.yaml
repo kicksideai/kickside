@@ -61,6 +61,18 @@ entries:
     model: class:fast
     temperature: 0.25
 
+  - name: fixture_private_system_agent
+    kind: registry.entry
+    meta:
+      type: agent.gen1
+      name: fixture_private
+      title: Private Fixture Agent
+      private: true
+    prompt: A private fixture system agent for the agents harness suite.
+    start_prompts: ["Never shown"]
+    model: class:fast
+    temperature: 0.25
+
   - name: checkpoint_policy_model
     kind: registry.entry
     meta:

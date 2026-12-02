@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.83](https://github.com/kicksideai/kickside/compare/inbox-v0.1.82...inbox-v0.1.83) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.82](https://github.com/kicksideai/kickside/compare/inbox-v0.1.81...inbox-v0.1.82) (2026-11-24)
+
+
+### Bug Fixes
+
+* **inbox:** show unavailable folders with a retry action ([#959](https://github.com/kicksideai/kickside/issues/959)) ([e03a179](https://github.com/kicksideai/kickside/commit/e03a1796f98f108e414f5e6aa22ecb3d1500731e))
+
+## [0.1.81](https://github.com/kicksideai/kickside/compare/inbox-v0.1.80...inbox-v0.1.81) (2026-11-22)
+
+
+### Bug Fixes
+
+* **inbox:** identify the review arm on completion ([#906](https://github.com/kicksideai/kickside/issues/906)) ([a98d7cb](https://github.com/kicksideai/kickside/commit/a98d7cb72004a18b6fb6a05cd2bb73bee0a56bbf))
+
 ## [0.1.80](https://github.com/kicksideai/kickside/compare/inbox-v0.1.79...inbox-v0.1.80) (2026-11-21)
 
 

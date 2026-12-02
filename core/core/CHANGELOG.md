@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.3.56](https://github.com/kicksideai/kickside/compare/core-v0.3.55...core-v0.3.56) (2026-11-28)
+
+
+### Bug Fixes
+
+* **core:** reject mismatched subjects throughout guarded append batches ([#1009](https://github.com/kicksideai/kickside/issues/1009)) ([c247b4f](https://github.com/kicksideai/kickside/commit/c247b4f2cf9f7d02e91b7b37783432507c30d2eb))
+
+
+### Performance Improvements
+
+* **core:** bound append retries by full external identity ([#1008](https://github.com/kicksideai/kickside/issues/1008)) ([5440847](https://github.com/kicksideai/kickside/commit/54408476ef22f822ad199c805cb2c988a40f8bf5))
+
+## [0.3.55](https://github.com/kicksideai/kickside/compare/core-v0.3.54...core-v0.3.55) (2026-11-24)
+
+
+### Performance Improvements
+
+* **core:** check member WRITE once for a primary-thread append ([#945](https://github.com/kicksideai/kickside/issues/945)) ([542b617](https://github.com/kicksideai/kickside/commit/542b617fea5779e9a981937dd3f6c06b9b37188e))
+* **core:** normalize event payloads once per append ([#947](https://github.com/kicksideai/kickside/issues/947)) ([a8f209c](https://github.com/kicksideai/kickside/commit/a8f209cb6e376448e95891a980f2a1219b66300b))
+
+## [0.3.54](https://github.com/kicksideai/kickside/compare/core-v0.3.53...core-v0.3.54) (2026-11-22)
+
+
+### Bug Fixes
+
+* **core:** honor completed primary thread reap before fallback ([#925](https://github.com/kicksideai/kickside/issues/925)) ([b3a4c71](https://github.com/kicksideai/kickside/commit/b3a4c716fef9215002d5aacb94c6ad40c875c0bd))
+
+## [0.3.53](https://github.com/kicksideai/kickside/compare/core-v0.3.52...core-v0.3.53) (2026-11-22)
+
+
+### Bug Fixes
+
+* **core:** convey the watchdog outcome to ordinary projection workers ([#893](https://github.com/kicksideai/kickside/issues/893)) ([44c3e6f](https://github.com/kicksideai/kickside/commit/44c3e6fdc7fa4a029cfb0fc43157295259b3af78))
+
+## [0.3.52](https://github.com/kicksideai/kickside/compare/core-v0.3.51...core-v0.3.52) (2026-11-22)
+
+
+### Bug Fixes
+
+* **core:** keep projection handoff cutoffs stable across aliases ([#890](https://github.com/kicksideai/kickside/issues/890)) ([d4a6a47](https://github.com/kicksideai/kickside/commit/d4a6a473d7f65240a0be33d2fbf98bdf2c6b1a6a))
+
 ## [0.3.51](https://github.com/kicksideai/kickside/compare/core-v0.3.50...core-v0.3.51) (2026-11-21)
 
 

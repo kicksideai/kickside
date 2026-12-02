@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.80](https://github.com/kicksideai/kickside/compare/hub-v0.1.79...hub-v0.1.80) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
+## [0.1.79](https://github.com/kicksideai/kickside/compare/hub-v0.1.78...hub-v0.1.79) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.78](https://github.com/kicksideai/kickside/compare/hub-v0.1.77...hub-v0.1.78) (2026-11-24)
+
+
+### Bug Fixes
+
+* **hub:** list readable private modules in the module catalog ([#954](https://github.com/kicksideai/kickside/issues/954)) ([70ecfa3](https://github.com/kicksideai/kickside/commit/70ecfa3b564739157ee62dbcab9f4d2c4e1c5128))
+
 ## [0.1.77](https://github.com/kicksideai/kickside/compare/hub-v0.1.76...hub-v0.1.77) (2026-11-19)
 
 

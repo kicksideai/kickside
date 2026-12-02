@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.1.101](https://github.com/kicksideai/kickside/compare/models-v0.1.100...models-v0.1.101) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
+## [0.1.100](https://github.com/kicksideai/kickside/compare/models-v0.1.99...models-v0.1.100) (2026-11-28)
+
+
+### Features
+
+* **models:** answer every route of a card from the cards contract ([#991](https://github.com/kicksideai/kickside/issues/991)) ([0e91c29](https://github.com/kicksideai/kickside/commit/0e91c2963e7ad96768d2bac84197bb922da98ad1))
+* **models:** answer the provider models a profile serves ([#984](https://github.com/kicksideai/kickside/issues/984)) ([0912d60](https://github.com/kicksideai/kickside/commit/0912d60042e9a238f1c55b35e48e7bc1f83cd786))
+
+
+### Bug Fixes
+
+* **app:** restore locked boot and correct foundation regressions ([#1004](https://github.com/kicksideai/kickside/issues/1004)) ([5186e31](https://github.com/kicksideai/kickside/commit/5186e3128bac9e920e168c93e7a3110fe57541fa))
+* **models:** omit temperature from generation health probes ([#1005](https://github.com/kicksideai/kickside/issues/1005)) ([faf28b3](https://github.com/kicksideai/kickside/commit/faf28b3ea21e8c76094ac484a6ed9f0f73c2f4fd))
+
+## [0.1.99](https://github.com/kicksideai/kickside/compare/models-v0.1.98...models-v0.1.99) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.98](https://github.com/kicksideai/kickside/compare/models-v0.1.97...models-v0.1.98) (2026-11-25)
+
+
+### Bug Fixes
+
+* **models:** name unresolved env reference in discovery; test profiles on create ([#983](https://github.com/kicksideai/kickside/issues/983)) ([0791c31](https://github.com/kicksideai/kickside/commit/0791c31f00e45608510012b436cfb040def3e2b6))
+* **models:** use host role credentials for Bedrock discovery ([#989](https://github.com/kicksideai/kickside/issues/989)) ([22b495b](https://github.com/kicksideai/kickside/commit/22b495bd3dda41a2f91cdae86e9c6ce17050dd94))
+
+## [0.1.97](https://github.com/kicksideai/kickside/compare/models-v0.1.96...models-v0.1.97) (2026-11-24)
+
+
+### Features
+
+* **models:** agent tools and a trait for provider profiles ([#976](https://github.com/kicksideai/kickside/issues/976)) ([4960a48](https://github.com/kicksideai/kickside/commit/4960a48f6c139138c3d759bd16f286991af36c91))
+
+## [0.1.96](https://github.com/kicksideai/kickside/compare/models-v0.1.95...models-v0.1.96) (2026-11-24)
+
+
+### Bug Fixes
+
+* **models:** call the route a resolved call pins ([#966](https://github.com/kicksideai/kickside/issues/966)) ([da5b455](https://github.com/kicksideai/kickside/commit/da5b4555c1b998db4e038a3db2cf8c17c8b88b56))
+
+## [0.1.95](https://github.com/kicksideai/kickside/compare/models-v0.1.94...models-v0.1.95) (2026-11-24)
+
+
+### Bug Fixes
+
+* **models:** expose caller setup access in discovery ([#964](https://github.com/kicksideai/kickside/issues/964)) ([0db7c73](https://github.com/kicksideai/kickside/commit/0db7c73a196542999526ef3aec1600e9e756935c))
+
+## [0.1.94](https://github.com/kicksideai/kickside/compare/models-v0.1.93...models-v0.1.94) (2026-11-22)
+
+
+### Features
+
+* **models:** identify the configuration used by a managed dispatch ([#926](https://github.com/kicksideai/kickside/issues/926)) ([2274eee](https://github.com/kicksideai/kickside/commit/2274eeed061a8366949d099f0b9112a7072264a9))
+
+## [0.1.93](https://github.com/kicksideai/kickside/compare/models-v0.1.92...models-v0.1.93) (2026-11-22)
+
+
+### Bug Fixes
+
+* **models:** preserve route options in the plain chat provider ([#916](https://github.com/kicksideai/kickside/issues/916)) ([3be9b20](https://github.com/kicksideai/kickside/commit/3be9b20354f26ea9161f369d380050bc7f0d9f9d))
+
 ## [0.1.92](https://github.com/kicksideai/kickside/compare/models-v0.1.91...models-v0.1.92) (2026-11-21)
 
 

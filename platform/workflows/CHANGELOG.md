@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.2.27](https://github.com/kicksideai/kickside/compare/workflows-v0.2.26...workflows-v0.2.27) (2026-11-28)
+
+
+### Bug Fixes
+
+* **app:** restore locked boot and correct foundation regressions ([#1004](https://github.com/kicksideai/kickside/issues/1004)) ([5186e31](https://github.com/kicksideai/kickside/commit/5186e3128bac9e920e168c93e7a3110fe57541fa))
+
+## [0.2.26](https://github.com/kicksideai/kickside/compare/workflows-v0.2.25...workflows-v0.2.26) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.2.25](https://github.com/kicksideai/kickside/compare/workflows-v0.2.24...workflows-v0.2.25) (2026-11-24)
+
+
+### Bug Fixes
+
+* **widgets:** honor schema-owned component selections ([#982](https://github.com/kicksideai/kickside/issues/982)) ([2a03673](https://github.com/kicksideai/kickside/commit/2a03673caeaa5e1faec2e778bf9b89a8f10832cd))
+
+## [0.2.24](https://github.com/kicksideai/kickside/compare/workflows-v0.2.23...workflows-v0.2.24) (2026-11-24)
+
+
+### Bug Fixes
+
+* **workflows:** name safe values in config validation errors ([#950](https://github.com/kicksideai/kickside/issues/950)) ([189bafd](https://github.com/kicksideai/kickside/commit/189bafdbf8b22127ddaef19d08e0a21fbd97d64c))
+
+## [0.2.23](https://github.com/kicksideai/kickside/compare/workflows-v0.2.22...workflows-v0.2.23) (2026-11-22)
+
+
+### Bug Fixes
+
+* preserve the workflow arm in resume handoffs ([#914](https://github.com/kicksideai/kickside/issues/914)) ([4b09779](https://github.com/kicksideai/kickside/commit/4b097790959c2a43a50a80b2bd1cbc04ce898295))
+
 ## [0.2.22](https://github.com/kicksideai/kickside/compare/workflows-v0.2.21...workflows-v0.2.22) (2026-11-21)
 
 

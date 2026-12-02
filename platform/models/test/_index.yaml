@@ -12,7 +12,22 @@ entries:
       test: wippy.test:test
       repo: kickside.models.persist:repo
       migration_runner: wippy.migration:runner
-      plain_generate: kickside.models.providers.openai_compat_plain:generate_implementation
+      plain_generate: wippy.llm.openai_compat:generate
+
+  - name: openai_compat_plain_provider_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_models}
+    source: file://openai_compat_plain_provider_test.lua
+    method: run
+    modules: [json, registry]
+    imports:
+      test: wippy.test:test
+      generate: wippy.llm.openai_compat:generate
+      structured_output: wippy.llm.openai_compat:structured_output
+      models_repo: kickside.models.persist:repo
+      profile_driver: app:profile_driver_fixture
+      profile_execution: app:profile_execution_fixture
+      profile_context: app:profile_context_fixture
 
   - name: cipher_compatibility_test
     kind: function.lua
@@ -121,6 +136,14 @@ entries:
     default: '{"project_id":"vertex-b"}'
     variable: MODELS_VERTEX_CREDS_B
 
+  - name: io_gateway_api_key
+    kind: env.variable
+    meta:
+      comment: Test-only key the model-setup import suite's gateway profile references.
+    storage: app:env_storage
+    default: "io-gateway-test-key"
+    variable: IO_GATEWAY_API_KEY
+
   - name: discovery_timeout
     kind: env.variable
     storage: app:env_storage
@@ -195,7 +218,6 @@ entries:
       models_types: kickside.models:models_types
       provider_registry: kickside.models.discovery:provider_registry
       provider_openai_like: kickside.models.discovery:provider.openai_like
-      openai_compat_plain_generate: kickside.models.providers.openai_compat_plain:openai_compat_plain.generate
     method: run
 
   - name: dep.kickside.models
@@ -274,6 +296,7 @@ entries:
   - name: models_list_fixture
     kind: library.lua
     source: file://fixtures/list_models.lua
+    modules: [security]
     imports:
       http: app:models_list_fixture_state
       models: app:models_catalog_fixture
@@ -282,6 +305,7 @@ entries:
   - name: native_models_list_fixture
     kind: library.lua
     source: file://fixtures/list_models.lua
+    modules: [security]
     imports:
       http: app:models_list_fixture_state
       models: kickside.models.catalog:model_catalog
@@ -415,8 +439,10 @@ entries:
     meta: {type: test, suite: kickside_models}
     source: file://profile_driver_test.lua
     method: run
-    modules: [base64, json]
+    modules: [base64, json, sql]
     imports:
+      models_cache: kickside.models.service:models_cache
+      llm: wippy.llm:llm
       test: wippy.test:test
       models_repo: kickside.models.persist:repo
       driver: app:profile_driver_fixture
@@ -433,8 +459,9 @@ entries:
   - name: profile_driver_fixture
     kind: library.lua
     source: file://fixtures/profile_driver.lua
-    modules: [base64, json, registry]
+    modules: [base64, crypto, json, registry]
     imports:
+      canonical: kickside.contract:canonical_json
       model_catalog: app:profile_catalog_fixture
       ctx: app:profile_context_fixture
       models_repo: app:profile_repo_fixture
@@ -555,6 +582,11 @@ entries:
       discovery_common: kickside.models.discovery:common
       model_mapper: kickside.models.discovery:mapper
       sigv4: wippy.llm.bedrock:sigv4
+      bedrock_credentials: app:bedrock_credentials_fixture
+
+  - name: bedrock_credentials_fixture
+    kind: library.lua
+    source: file://bedrock_credentials_fixture.lua
 
   - name: diagnostics_discover_profile
     kind: library.lua
@@ -572,6 +604,21 @@ entries:
       http: app:card_save_fake_http
       model_discovery: kickside.models.discovery:model_discovery
 
+  - name: listed_provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: listed, title: Listed provider, model_list: app:listed_models }
+    driver: { id: app:listed_models, options: {} }
+
+  - name: unlisted_provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: unlisted, title: Unlisted provider }
+    driver: { id: app:listed_models, options: {} }
+
+  - name: listed_models
+    kind: function.lua
+    source: file://listed_models.lua
+    method: models
+
   - name: discovery_diagnostics_test
     kind: function.lua
     meta: {type: test, suite: kickside_models}
@@ -581,6 +628,7 @@ entries:
     imports:
       test: wippy.test:test
       repo: kickside.models.persist:repo
+      profile_service: kickside.models.catalog:profile_service
       discovery: kickside.models.discovery:model_discovery
       http_fixture: app:discovery_http_fixture
       fake_http: app:card_save_fake_http
@@ -590,3 +638,4 @@ entries:
       anthropic: app:diagnostics_anthropic
       google: app:diagnostics_google_genai
       bedrock: app:diagnostics_bedrock
+      bedrock_credentials: app:bedrock_credentials_fixture

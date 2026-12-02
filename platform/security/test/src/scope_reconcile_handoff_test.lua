@@ -42,23 +42,90 @@ local function spawn(): string
 end
 
 local function stop_spawned(): ()
+    if #spawned == 0 then return end
     local events = process.events()
+    local waiting = {}
+    local failures = {}
     for _, pid in ipairs(spawned) do
+        waiting[tostring(pid)] = true
         local cancelled, cancel_err = process.cancel(pid)
-        test.is_nil(cancel_err)
-        test.is_true(cancelled)
-        local timer = time.after(REPLY_TIMEOUT)
-        while true do
-            local selected = channel.select({ events:case_receive(), timer:case_receive() })
-            test.is_false(selected.channel == timer, "scope projector stops before the next fixture starts")
-            local event = selected.value
-            if event.kind == process.event.EXIT and event.from == pid then
-                test.is_nil(event.result.error)
-                break
+        if cancel_err or not cancelled then
+            failures[#failures + 1] = "scope projector cancel " .. tostring(pid) .. ": " .. tostring(cancel_err or "not cancelled")
+        end
+    end
+    -- Even an unsuccessful cancel may mean the monitored process exited
+    -- before cleanup. Keep all exits, including those arriving out of order.
+    local timer = time.after(REPLY_TIMEOUT)
+    while next(waiting) do
+        local selected = channel.select({ events:case_receive(), timer:case_receive() })
+        if selected.channel == timer then break end
+        local event = selected.value
+        local key = tostring(event.from)
+        if event.kind == process.event.EXIT and waiting[key] then
+            waiting[key] = nil
+            if not event.result then
+                failures[#failures + 1] = "scope projector exit has no result: " .. key
+            elseif event.result.error then
+                failures[#failures + 1] = "scope projector exited with error " .. key .. ": " .. tostring(event.result.error)
             end
         end
     end
-    spawned = {}
+    local pending = {}
+    for _, pid in ipairs(spawned) do
+        if waiting[tostring(pid)] then
+            pending[#pending + 1] = pid
+            failures[#failures + 1] = "scope projector exit not observed: " .. tostring(pid)
+        end
+    end
+    spawned = pending
+    if #failures > 0 then error(table.concat(failures, "; ")) end
+end
+
+-- A registry snapshot must never be restored while a projector can still
+-- write. Keep an unconfirmed writer and its original failure for after_each
+-- to retry, rather than hiding the failure behind a second cancellation.
+local pending_restore: any = nil
+
+local function finish_registry_case(): ()
+    local stopped, stop_err = pcall(stop_spawned)
+    local cleanup_error = nil
+    if pending_restore.cleanup then
+        local cleaned, cleanup_err = pcall(pending_restore.cleanup)
+        if cleaned then
+            pending_restore.cleanup = nil
+        else
+            cleanup_error = tostring(cleanup_err)
+        end
+    end
+    local restore_error = nil
+    if #spawned == 0 and not cleanup_error then
+        local applied, restored, restore_err = pcall(registry.apply_version, pending_restore.original)
+        if not applied or not restored or restore_err then
+            restore_error = tostring(applied and (restore_err or "registry restore returned false") or restored)
+        elseif pending_restore.verify then
+            local verified, verify_err = pcall(pending_restore.verify)
+            if not verified then restore_error = "restored fixture verification: " .. tostring(verify_err) end
+        end
+    elseif #spawned > 0 then
+        restore_error = "registry restore deferred: projector exit not observed"
+    else
+        restore_error = "registry restore deferred: fixture cleanup failed"
+    end
+    local failures = {}
+    if not pending_restore.ok then failures[#failures + 1] = "case failed: " .. tostring(pending_restore.failure) end
+    if not stopped then failures[#failures + 1] = "projector cleanup failed: " .. tostring(stop_err) end
+    if cleanup_error then failures[#failures + 1] = "fixture cleanup failed: " .. cleanup_error end
+    if restore_error then failures[#failures + 1] = "restore failed: " .. restore_error end
+    if not restore_error then pending_restore = nil end
+    if #failures > 0 then error(table.concat(failures, "; ")) end
+end
+
+local function after_each(): ()
+    if pending_restore then
+        finish_registry_case()
+    else
+        stop_spawned()
+    end
 end
 
 local function execute(db: any, statement: string): ()
@@ -68,7 +135,7 @@ end
 
 local function define_tests()
     test.describe("scope reconcile handoff", function()
-        test.after_each(stop_spawned)
+        test.after_each(after_each)
         test.it("declares scope projector startup after the migration boot chain", function()
             local entry, err = registry.get("kickside.security.service:scope_projection.service")
             test.is_nil(err)
@@ -195,6 +262,15 @@ local function define_tests()
 
         test.it("acknowledges a committed registry observer after its event-driven projection", function()
             local original = assert(registry.current_version())
+            pending_restore = {original = original, ok = true, verify = function()
+                local policies, find_err = registry.find({[".kind"] = "security.policy"})
+                if find_err then error(find_err) end
+                for _, policy in ipairs(policies) do
+                    if tostring(policy.id):match("^app:observer_barrier_%d+$") then
+                        error("observer fixture policy survived restoration: " .. tostring(policy.id))
+                    end
+                end
+            end}
             local ok, failure = pcall(function()
                 local pid = spawn()
                 local ready, ready_err = request(pid)
@@ -239,16 +315,53 @@ local function define_tests()
             end)
             -- Stop the registry writer before restoring the fixture version.
             -- Otherwise it can react to the restore and start another pass.
-            local stopped, stop_err = pcall(stop_spawned)
-            local restored, restore_err = registry.apply_version(original)
-            test.is_nil(restore_err)
-            test.is_true(restored)
-            if not stopped then error(stop_err) end
-            if not ok then error(failure) end
+            pending_restore.ok, pending_restore.failure = ok, failure
+            finish_registry_case()
+        end)
+
+        test.it("plans a large module changeset before the install reply budget expires", function()
+            local pid = spawn()
+            local ready, ready_err = request(pid)
+            test.is_nil(ready_err)
+            test.is_true(ready.success)
+
+            -- This is deliberately a plan, not an apply: the install path must
+            -- budget for a full incoming module changeset without retaining
+            -- any fixture data or adding database rows.  The same cardinality
+            -- has historically crossed the ordinary 15-second reply budget on
+            -- a one-CPU preview environment.
+            local planned = {}
+            for index = 1, 12000 do
+                planned[#planned + 1] = {
+                    op = "create",
+                    entry = {
+                        id = "app:before_apply_barrier_" .. index,
+                        kind = "security.policy",
+                        meta = {intent = "module_access"},
+                        data = {
+                            groups = {"app:before_apply_barrier_group_" .. (index % 12)},
+                            policy = {
+                                actions = {"access", "registry.get"},
+                                resources = {"app:before_apply_barrier_endpoint_" .. index,
+                                    "app:before_apply_barrier_view_" .. index},
+                                effect = "allow",
+                            },
+                        },
+                    },
+                }
+            end
+            local result, plan_err = funcs.call("kickside.security.binding:registry_before_apply", {
+                phase = "before_apply", request_id = "large-before-apply", planned = planned,
+            })
+            test.is_nil(plan_err, tostring(plan_err))
+            test.not_nil(result)
+            test.is_false(result.deferred == true)
+            test.is_true(type(result.ops) == "table")
         end)
 
         test.it("propagates a delegation fence failure from a covered registry receipt", function()
             local original = assert(registry.current_version())
+            pending_restore = {original = original, ok = true}
             local ok, failure = pcall(function()
                 local pid = spawn()
                 local ready, ready_err = request(pid)
@@ -283,12 +396,8 @@ local function define_tests()
                 test.is_false(reply.success)
                 test.contains(tostring(reply.error), "host delegation fencer is unconfigured")
             end)
-            local stopped, stop_err = pcall(stop_spawned)
-            local restored, restore_err = registry.apply_version(original)
-            test.is_nil(restore_err)
-            test.is_true(restored)
-            if not stopped then error(stop_err) end
-            if not ok then error(failure) end
+            pending_restore.ok, pending_restore.failure = ok, failure
+            finish_registry_case()
         end)
 
         for _, fixture in ipairs({
@@ -392,27 +501,46 @@ local function define_tests()
 
         test.it("retains native reconciliation causes through a source scope request", function()
             local original = assert(registry.current_version())
-            local suffix = uuid.v7():gsub("-", "")
-            local group = "app:native_materialize_" .. suffix
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = group .. "_policy", kind = "security.policy", data = {
-                groups = {group}, policy = {actions = "access", resources = group, effect = "allow"}}})
-            test.is_nil(select(2, changes:apply()))
-            local pid = spawn()
-            local ready, ready_err = request(pid)
-            test.is_nil(ready_err, "materialization setup: " .. tostring(ready_err))
-            test.is_true(ready.success)
-            assert(trigger.trigger({groups = {group}}))
-            local checked, check_err = projection.group_set({group})
-            test.is_nil(check_err)
-            test.is_true(checked.current)
-            local db = assert(sql.get("app:db"))
-            local slug = "native_materialize_" .. suffix
-            local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes
-                (slug,label,description,policies,target,internal,enabled,created_at,updated_at)
-                VALUES ($1,'','','{','','0','1','before','before')]], {slug})
-            test.is_nil(seed_err)
+            pending_restore = {original = original, ok = true}
             local ok, failure = pcall(function()
+                local suffix = uuid.v7():gsub("-", "")
+                local group = "app:native_materialize_" .. suffix
+                local changes = assert(registry.snapshot()):changes()
+                changes:create({id = group .. "_policy", kind = "security.policy", data = {
+                    groups = {group}, policy = {actions = "access", resources = group, effect = "allow"}}})
+                test.is_nil(select(2, changes:apply()))
+                local pid = spawn()
+                local ready, ready_err = request(pid)
+                test.is_nil(ready_err, "materialization setup: " .. tostring(ready_err))
+                test.is_true(ready.success)
+                assert(trigger.trigger({groups = {group}}))
+                local checked, check_err = projection.group_set({group})
+                test.is_nil(check_err)
+                test.is_true(checked.current)
+                local slug = "native_materialize_" .. suffix
+                local db = assert(sql.get("app:db"))
+                -- Register cleanup before inserting: even an ambiguous insert
+                -- failure may have left the exact row behind.
+                pending_restore.cleanup = function()
+                    if not db then db = assert(sql.get("app:db")) end
+                    local deleted, _, delete_err = pcall(function()
+                        return db:execute("DELETE FROM kickside_security_scopes WHERE slug=$1", {slug})
+                    end)
+                    local released, released_ok, release_err = pcall(function() return db:release() end)
+                    if released and released_ok and not release_err then db = nil end
+                    local failures = {}
+                    if not deleted or delete_err then
+                        failures[#failures + 1] = "delete " .. slug .. ": " .. tostring(deleted and delete_err or _)
+                    end
+                    if not released or not released_ok or release_err then
+                        failures[#failures + 1] = "database release: " .. tostring(released and (release_err or "returned false") or released_ok)
+                    end
+                    if #failures > 0 then error(table.concat(failures, "; ")) end
+                end
+                local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes
+                    (slug,label,description,policies,target,internal,enabled,created_at,updated_at)
+                    VALUES ($1,'','','{','','0','1','before','before')]], {slug})
+                test.is_nil(seed_err)
                 local _, direct_err = trigger.trigger({groups = {group}})
                 test.is_true(errors.is(direct_err, errors.INTERNAL))
                 test.eq(direct_err:retryable(), false)
@@ -422,15 +550,14 @@ local function define_tests()
                 test.is_true(errors.is(err, errors.INTERNAL))
                 test.eq(err:retryable(), direct_err:retryable())
                 test.eq(assert(canonical_json.encode(err:details())), assert(canonical_json.encode(direct_err:details())))
+                pending_restore.cleanup()
+                pending_restore.cleanup = nil
+                local cleared, clear_err = request(pid)
+                test.is_nil(clear_err, "materialization cleanup: " .. tostring(clear_err))
+                test.is_true(cleared.success)
             end)
-            test.is_nil(select(2, db:execute("DELETE FROM kickside_security_scopes WHERE slug=$1", {slug})))
-            db:release()
-            local cleared, clear_err = request(pid)
-            test.is_nil(clear_err, "materialization cleanup: " .. tostring(clear_err))
-            test.is_true(cleared.success)
-            stop_spawned()
-            test.is_nil(select(2, registry.apply_version(original)))
-            if not ok then error(failure) end
+            pending_restore.ok, pending_restore.failure = ok, failure
+            finish_registry_case()
         end)
 
         test.it("returns schema reconciliation errors to the request caller", function()

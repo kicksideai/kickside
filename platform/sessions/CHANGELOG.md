@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.47](https://github.com/kicksideai/kickside/compare/sessions-v0.1.46...sessions-v0.1.47) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.46](https://github.com/kicksideai/kickside/compare/sessions-v0.1.45...sessions-v0.1.46) (2026-11-21)
+
+
+### Bug Fixes
+
+* **sessions:** use the published danger token for error messages ([#866](https://github.com/kicksideai/kickside/issues/866)) ([43551e8](https://github.com/kicksideai/kickside/commit/43551e8c65352531035f0ab8124c95c5b5dedd9c))
+
 ## [0.1.45](https://github.com/kicksideai/kickside/compare/sessions-v0.1.44...sessions-v0.1.45) (2026-11-20)
 
 

@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.2.48](https://github.com/kicksideai/kickside/compare/automation-v0.2.47...automation-v0.2.48) (2026-11-28)
+
+
+### Bug Fixes
+
+* **app:** restore locked boot and correct foundation regressions ([#1004](https://github.com/kicksideai/kickside/issues/1004)) ([5186e31](https://github.com/kicksideai/kickside/commit/5186e3128bac9e920e168c93e7a3110fe57541fa))
+
+## [0.2.47](https://github.com/kicksideai/kickside/compare/automation-v0.2.46...automation-v0.2.47) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.2.46](https://github.com/kicksideai/kickside/compare/automation-v0.2.45...automation-v0.2.46) (2026-11-24)
+
+
+### Bug Fixes
+
+* restore frontend checks and Share focus styling ([#960](https://github.com/kicksideai/kickside/issues/960)) ([1ca06ea](https://github.com/kicksideai/kickside/commit/1ca06ea0d174bd0572373c15515cda026f2fbfe3))
+
+## [0.2.45](https://github.com/kicksideai/kickside/compare/automation-v0.2.44...automation-v0.2.45) (2026-11-22)
+
+
+### Bug Fixes
+
+* **automation:** report pending deliveries on retained pre-drive automations ([#929](https://github.com/kicksideai/kickside/issues/929)) ([671dcd7](https://github.com/kicksideai/kickside/commit/671dcd70ce53e1c3d39e089abf1677821cddd2cb))
+
+## [0.2.44](https://github.com/kicksideai/kickside/compare/automation-v0.2.43...automation-v0.2.44) (2026-11-22)
+
+
+### Bug Fixes
+
+* **automation:** expose delivery attempt generation ([#924](https://github.com/kicksideai/kickside/issues/924)) ([3398c08](https://github.com/kicksideai/kickside/commit/3398c08c5d50a8b7f5099c78d821f06d4a89b4d4))
+* **models:** preserve route options in the plain chat provider ([#916](https://github.com/kicksideai/kickside/issues/916)) ([3be9b20](https://github.com/kicksideai/kickside/commit/3be9b20354f26ea9161f369d380050bc7f0d9f9d))
+
+## [0.2.43](https://github.com/kicksideai/kickside/compare/automation-v0.2.42...automation-v0.2.43) (2026-11-22)
+
+
+### Bug Fixes
+
+* **automation:** upgrade retained trigger ledger before eligibility indexes ([#857](https://github.com/kicksideai/kickside/issues/857)) ([ccb3991](https://github.com/kicksideai/kickside/commit/ccb39917eaaa4622cff1722280ca517338ac618b))
+
 ## [0.2.42](https://github.com/kicksideai/kickside/compare/automation-v0.2.41...automation-v0.2.42) (2026-11-21)
 
 

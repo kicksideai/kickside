@@ -25,6 +25,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.settings.migrations:02_settings_revision
         path: .meta.target_db
+      - entry: kickside.settings.migrations:03_settings_key_revision
+        path: .meta.target_db
       - entry: kickside.settings:db_config
         path: .meta.db_id
       - entry: kickside.settings:reader_db
@@ -214,7 +216,7 @@ entries:
     meta: { comment: settings — get one value. }
     source: file://settings.lua
     method: get
-    modules: [store, security]
+    modules: [store, security, json]
     imports:
       settings_defs: kickside.settings:settings_defs
       settings_cache: kickside.settings:settings_cache
@@ -232,7 +234,7 @@ entries:
     meta: { comment: settings — set (override) one value via the canonical writer. }
     source: file://settings.lua
     method: set
-    modules: [store, security]
+    modules: [store, security, json]
     imports:
       settings_defs: kickside.settings:settings_defs
       settings_cache: kickside.settings:settings_cache
@@ -249,7 +251,7 @@ entries:
     meta: { comment: "settings — clear an override, reverting to the default." }
     source: file://settings.lua
     method: unset
-    modules: [store, security]
+    modules: [store, security, json]
     imports:
       settings_defs: kickside.settings:settings_defs
       settings_cache: kickside.settings:settings_cache
@@ -266,7 +268,7 @@ entries:
     meta: { comment: settings — list declarations merged with overrides + provenance. }
     source: file://settings.lua
     method: list
-    modules: [store, security]
+    modules: [store, security, json]
     imports:
       settings_defs: kickside.settings:settings_defs
       settings_cache: kickside.settings:settings_cache
@@ -284,7 +286,7 @@ entries:
     meta: { comment: settings — effective values for every key in a namespace. }
     source: file://settings.lua
     method: get_namespace
-    modules: [store, security]
+    modules: [store, security, json]
     imports:
       settings_defs: kickside.settings:settings_defs
       settings_cache: kickside.settings:settings_cache
@@ -296,6 +298,18 @@ entries:
         - kickside.settings:reader_registry
         - kickside.settings:reader_db
         - kickside.settings:reader_secrets
+
+  - name: definitions
+    kind: function.lua
+    meta: { comment: "settings — declaration metadata for one namespace, scoped by the caller's own registry policy (no registry grant of its own)." }
+    source: file://settings.lua
+    method: definitions
+    modules: [store, security, json]
+    imports:
+      settings_defs: kickside.settings:settings_defs
+      settings_cache: kickside.settings:settings_cache
+      settings_writer: kickside.settings.persist:settings_writer
+      settings_types: kickside.settings:settings_types
 
   # ─── Boot warmer ─────────────────────────────────────────────────────
 
@@ -470,32 +484,32 @@ entries:
         output_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "success": { "type": "boolean" }, "value": { "description": "Stored value or declared default" }, "error": { "type": "string" } },
+                "properties": { "success": { "type": "boolean" }, "value": { "description": "Stored value or declared default" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the stored override; 0 while the setting holds its declared default" }, "error": { "type": "string" } },
                 "required": ["success"] }
             format: application/schema+json
       - name: set
-        description: set({ namespace, key, value }) -> { success }. Validates against the declaration.
+        description: set({ namespace, key, value, expected_revision? }) -> { success, revision }. Validates against the declaration. With expected_revision the write applies only while the stored override is at that revision (0 = no override); otherwise it is refused with { success = false, conflict = true, revision = <current> }.
         input_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "namespace": { "type": "string" }, "key": { "type": "string" }, "value": { "description": "Value to store; validated against the setting declaration" } },
+                "properties": { "namespace": { "type": "string" }, "key": { "type": "string" }, "value": { "description": "Value to store; validated against the setting declaration" }, "expected_revision": { "type": "integer", "minimum": 0, "description": "Revision of the override the caller read; 0 expects the declared default" } },
                 "required": ["namespace", "key", "value"] }
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" } }, "required": ["success"] }
+              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
             format: application/schema+json
       - name: unset
-        description: unset({ namespace, key }) -> { success }. Reverts to the declared default.
+        description: unset({ namespace, key, expected_revision? }) -> { success, revision }. Reverts to the declared default; expected_revision applies as for set.
         input_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "namespace": { "type": "string" }, "key": { "type": "string" } },
+                "properties": { "namespace": { "type": "string" }, "key": { "type": "string" }, "expected_revision": { "type": "integer", "minimum": 0 } },
                 "required": ["namespace", "key"] }
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" } }, "required": ["success"] }
+              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
             format: application/schema+json
       - name: list
         description: list({ namespace? }) -> { success, settings[] }
@@ -522,6 +536,19 @@ entries:
                 "required": ["success"] }
             format: application/schema+json
 
+      - name: definitions
+        description: definitions({ namespace }) -> { success, definitions[] }. Declaration metadata (never values; no default for a secret) of one namespace, including visible=false and read_access=admin declarations. Answers only the definitions the caller's own registry policy grants (registry.get on the definition entry); a caller with no grant receives an empty list.
+        input_schemas:
+          - definition: |
+              { "type": "object", "properties": { "namespace": { "type": "string" } }, "required": ["namespace"] }
+            format: application/schema+json
+        output_schemas:
+          - definition: |
+              { "type": "object",
+                "properties": { "success": { "type": "boolean" }, "definitions": { "type": "array", "items": { "type": "object" } }, "error": { "type": "string" } },
+                "required": ["success"] }
+            format: application/schema+json
+
   - name: settings_binding
     kind: contract.binding
     meta:
@@ -536,6 +563,7 @@ entries:
           unset: kickside.settings:unset
           list: kickside.settings:list
           get_namespace: kickside.settings:get_namespace
+          definitions: kickside.settings:definitions
 
   - name: dep.wippy.migration
     version: '*'

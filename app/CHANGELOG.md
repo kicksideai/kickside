@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.2.67](https://github.com/kicksideai/kickside/compare/kickside-v0.2.66...kickside-v0.2.67) (2026-11-28)
+
+
+### Features
+
+* add signup handoff, first-boot modules and opt-in generation checks ([#978](https://github.com/kicksideai/kickside/issues/978)) ([34b1159](https://github.com/kicksideai/kickside/commit/34b115990df4bd9c37770a0b4c6df1f730fc8a2c))
+
+## [0.2.66](https://github.com/kicksideai/kickside/compare/kickside-v0.2.65...kickside-v0.2.66) (2026-11-28)
+
+
+### Features
+
+* connect accounts from the chat; nav fan-out, surface base-path and shell link fixes ([#998](https://github.com/kicksideai/kickside/issues/998)) ([ae4a7df](https://github.com/kicksideai/kickside/commit/ae4a7df5ee8fdc77a93d88b1d3834c9599d008ce))
+
+
+### Bug Fixes
+
+* **app:** restore locked boot and correct foundation regressions ([#1004](https://github.com/kicksideai/kickside/issues/1004)) ([5186e31](https://github.com/kicksideai/kickside/commit/5186e3128bac9e920e168c93e7a3110fe57541fa))
+* **widgets:** restore catalog routing and theme tokens ([#999](https://github.com/kicksideai/kickside/issues/999)) ([a2bf952](https://github.com/kicksideai/kickside/commit/a2bf95249ffd97d0db94051a155afcd221d3923f))
+
+## [0.2.65](https://github.com/kicksideai/kickside/compare/kickside-v0.2.64...kickside-v0.2.65) (2026-11-26)
+
+
+### Bug Fixes
+
+* **agents:** distinguish lookup failures while preserving missing-agent responses ([#955](https://github.com/kicksideai/kickside/issues/955)) ([ef14039](https://github.com/kicksideai/kickside/commit/ef140393853559e5599f02226d632f515437fb0a))
+
+## [0.2.64](https://github.com/kicksideai/kickside/compare/kickside-v0.2.63...kickside-v0.2.64) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.2.63](https://github.com/kicksideai/kickside/compare/kickside-v0.2.62...kickside-v0.2.63) (2026-11-24)
+
+
+### Bug Fixes
+
+* **frontend:** preserve modal and resource card keyboard access ([#962](https://github.com/kicksideai/kickside/issues/962)) ([a7267f6](https://github.com/kicksideai/kickside/commit/a7267f61db4d6f4598b25631810c1438f68a5361))
+* **jobs:** commit run history with job outcomes and notify owners ([#956](https://github.com/kicksideai/kickside/issues/956)) ([a0c6c5c](https://github.com/kicksideai/kickside/commit/a0c6c5c73552d6bf0a07ef5e5f4aee6af377721b))
+
+## [0.2.62](https://github.com/kicksideai/kickside/compare/kickside-v0.2.61...kickside-v0.2.62) (2026-11-22)
+
+
+### Bug Fixes
+
+* **app:** require the shared plugin schema resolver ([#939](https://github.com/kicksideai/kickside/issues/939)) ([138a227](https://github.com/kicksideai/kickside/commit/138a227d839405bcbc16236b26e694929352acef))
+
+## [0.2.61](https://github.com/kicksideai/kickside/compare/kickside-v0.2.60...kickside-v0.2.61) (2026-11-22)
+
+
+### Bug Fixes
+
+* **app:** update the delivery runtime dependency ([#931](https://github.com/kicksideai/kickside/issues/931)) ([a8277bd](https://github.com/kicksideai/kickside/commit/a8277bd8cf32a161c70133d650c0cd5cdf087f33))
+
+## [0.2.60](https://github.com/kicksideai/kickside/compare/kickside-v0.2.59...kickside-v0.2.60) (2026-11-22)
+
+
+### Bug Fixes
+
+* **app:** use one System dirty-state event ([#921](https://github.com/kicksideai/kickside/issues/921)) ([61c5260](https://github.com/kicksideai/kickside/commit/61c52606d459470414bd74f117e55c79932cdb07))
+* **models:** preserve route options in the plain chat provider ([#916](https://github.com/kicksideai/kickside/issues/916)) ([3be9b20](https://github.com/kicksideai/kickside/commit/3be9b20354f26ea9161f369d380050bc7f0d9f9d))
+
+## [0.2.59](https://github.com/kicksideai/kickside/compare/kickside-v0.2.58...kickside-v0.2.59) (2026-11-22)
+
+
+### Bug Fixes
+
+* **app:** preserve System admin routes and guard unsaved changes ([#904](https://github.com/kicksideai/kickside/issues/904)) ([9236833](https://github.com/kicksideai/kickside/commit/9236833392f1dea4373792a5139aed886667635a))
+
 ## [0.2.58](https://github.com/kicksideai/kickside/compare/kickside-v0.2.57...kickside-v0.2.58) (2026-11-21)
 
 

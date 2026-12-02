@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.3.40](https://github.com/kicksideai/kickside/compare/uploads-v0.3.39...uploads-v0.3.40) (2026-11-28)
+
+
+### Bug Fixes
+
+* **uploads:** preserve page failures after a successful render probe ([#1014](https://github.com/kicksideai/kickside/issues/1014)) ([455b310](https://github.com/kicksideai/kickside/commit/455b310ec8c2445871d0b55ef691e8d83ac940c1))
+* **uploads:** select OCR pages from one artifact snapshot ([#1016](https://github.com/kicksideai/kickside/issues/1016)) ([eba6b99](https://github.com/kicksideai/kickside/commit/eba6b9927fd4bd55dc7ae0b0f8c8b88d42867544))
+
+## [0.3.39](https://github.com/kicksideai/kickside/compare/uploads-v0.3.38...uploads-v0.3.39) (2026-11-28)
+
+
+### Bug Fixes
+
+* **uploads:** retry reads when the storage resource is unavailable ([#1006](https://github.com/kicksideai/kickside/issues/1006)) ([3772a7b](https://github.com/kicksideai/kickside/commit/3772a7b70dd2571c715f0971b7b640be70f2f30b))
+
+## [0.3.38](https://github.com/kicksideai/kickside/compare/uploads-v0.3.37...uploads-v0.3.38) (2026-11-26)
+
+
+### Bug Fixes
+
+* **uploads:** fit oversized PDF pages and render incompatible scan attachments ([#1001](https://github.com/kicksideai/kickside/issues/1001)) ([7ed0edf](https://github.com/kicksideai/kickside/commit/7ed0edff4073cd25804bab871a0f02f1939afc5c))
+
+## [0.3.37](https://github.com/kicksideai/kickside/compare/uploads-v0.3.36...uploads-v0.3.37) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.3.36](https://github.com/kicksideai/kickside/compare/uploads-v0.3.35...uploads-v0.3.36) (2026-11-22)
+
+
+### Bug Fixes
+
+* **uploads:** stabilize offset pagination for tied timestamps ([af24904](https://github.com/kicksideai/kickside/commit/af24904e409bb54cf1987db3e259f230c6464a56))
+
 ## [0.3.35](https://github.com/kicksideai/kickside/compare/uploads-v0.3.34...uploads-v0.3.35) (2026-11-21)
 
 

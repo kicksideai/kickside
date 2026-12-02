@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.109](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.108...knowledge-v0.1.109) (2026-11-25)
+
+
+### Bug Fixes
+
+* **frontend:** adopt Web Host 1.0.70 and mount readiness ([#537](https://github.com/kicksideai/kickside/issues/537)) ([5d36990](https://github.com/kicksideai/kickside/commit/5d369902003a72720e2008663a2a798e595fc0a2))
+
+## [0.1.108](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.107...knowledge-v0.1.108) (2026-11-24)
+
+
+### Bug Fixes
+
+* **knowledge:** act only on knowledge base components ([#977](https://github.com/kicksideai/kickside/issues/977)) ([bfd788a](https://github.com/kicksideai/kickside/commit/bfd788a014ae6eabaaf7c01cd615a6997134279f))
+* **knowledge:** reject updates to components that are not knowledge bases ([#975](https://github.com/kicksideai/kickside/issues/975)) ([4580702](https://github.com/kicksideai/kickside/commit/4580702235dd6fa89029ccac206c4585017ce276))
+* **knowledge:** require the page with every citation in answers ([#979](https://github.com/kicksideai/kickside/issues/979)) ([ffc35d7](https://github.com/kicksideai/kickside/commit/ffc35d7d9871c85cf37db2411a3ede8ce52569ab))
+
+## [0.1.107](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.106...knowledge-v0.1.107) (2026-11-24)
+
+
+### Bug Fixes
+
+* **frontend:** preserve modal and resource card keyboard access ([#962](https://github.com/kicksideai/kickside/issues/962)) ([a7267f6](https://github.com/kicksideai/kickside/commit/a7267f61db4d6f4598b25631810c1438f68a5361))
+* **knowledge:** cite the file and page of KB passages ([#948](https://github.com/kicksideai/kickside/issues/948)) ([07a892e](https://github.com/kicksideai/kickside/commit/07a892e66c58ab5237a46eae0dfe1720696adc70))
+* **knowledge:** distinguish read failures and collaborator access ([#965](https://github.com/kicksideai/kickside/issues/965)) ([a0e2aba](https://github.com/kicksideai/kickside/commit/a0e2aba059c3a31f2e5c9751f7a9f7beb50ef892))
+
 ## [0.1.106](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.105...knowledge-v0.1.106) (2026-11-21)
 
 

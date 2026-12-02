@@ -1,36 +1,37 @@
-import { W as t, u as o } from "./wc-runtime-BOOCbdbY.js";
-import { l as r } from "./lazy-BTFbj8TG.js";
-import { s as i } from "./styles-Bly5VSV3.js";
-import "@iconify/vue";
-import { define as n } from "@wippy-fe/proxy";
-const s = r(
-  () => import("./SchemaForm-DzeCXBzI.js"),
-  { loading: "Loading schema form…", failed: "Could not load the schema form. Reload the page to try again." },
-  o
-), m = {
+import { W as o, l as i } from "./wc-runtime-Vcu3yWjv.js";
+import { s as r } from "./styles-CjMSijHF.js";
+import { define as s } from "@wippy-fe/proxy";
+const n = {
   type: "object",
   properties: {
     schema: { type: "object", description: "JSON Schema describing the config fields (object or JSON string)." },
-    config: { type: "object", description: "Current config values." }
+    config: { type: "object", description: "Current config values." },
+    "field-errors": { type: "object", description: "Server validation messages by field key." },
+    "allow-unset": { type: "boolean", description: "Allow missing overrides to inherit from the host." },
+    choices: { type: "object", description: "Named choice sets of {value, label} that fields select through x-choices." },
+    disabled: { type: "boolean", description: "Disable every control." }
   }
 };
-class e extends t {
+class t extends o {
+  reportValidity() {
+    return this.shadowRoot?.querySelector("form.sf")?.dispatchEvent(new Event("schema-form-report", { cancelable: !0 })) ?? !1;
+  }
   static get wippyConfig() {
     return {
-      propsSchema: m,
+      propsSchema: n,
       hostCssKeys: ["themeConfigUrl"],
-      inlineCss: i
+      inlineCss: r
     };
   }
   static get vueConfig() {
-    return { rootComponent: s };
+    return i(() => import("./SchemaForm-D6SdLeOR.js").then((e) => ({ rootComponent: e.default })), { surface: "compact", loading: "Loading schema form…", failed: "Could not load the schema form. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
-async function d() {
-  return e;
+async function p() {
+  return t;
 }
-n(import.meta.url, e);
+s(import.meta.url, t);
 export {
-  d as webComponent
+  p as webComponent
 };
 //# sourceMappingURL=schema_form.js.map

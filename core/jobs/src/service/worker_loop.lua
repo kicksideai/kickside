@@ -21,7 +21,6 @@ local dispatch = require("worker_dispatch")
 local worker_child = require("worker_child")
 local worker_fence = require("worker_fence")
 local worker_completion = require("worker_completion")
-local lease_release = require("lease_release")
 local sql_boundary = require("sql_boundary")
 local error_envelope = require("error_envelope")
 
@@ -91,21 +90,20 @@ local function settle_child_exit(db: sql.DB, dbtype: string, job: table, run_ctx
         if not changed then
             local _, settle_err = reclaim.settle_confirmed(db, dbtype, {
                 id = job.id, token = job.lease_token, execution_seq = job.execution_seq,
-                failure = child_err and {cause = child_err, error_text = tostring(child_err), failure_class = failure_class_for(child_err),
+                failure = child_err and {cause = child_err, error_text = tostring(child_err), failure_class = failure_class_for(child_err, false),
                     retry_floor = retry_floor_for(child_err)} or nil,
             })
             if settle_err then return settle_err end
             return nil
         end
-        return lease_release.notify(tostring(job.id), tonumber(job.execution_seq),
-            { kind = job.owner_kind, id = job.owner_id })
+        return nil
     elseif control == "shutdown" and not child_err then
         local _, settle_err = reclaim.settle_confirmed(db, dbtype, {
             id = job.id, token = job.lease_token, execution_seq = job.execution_seq,
         })
         return settle_err
     elseif child_err then
-        local fail_err = fail_job(db, dbtype, job, {}, tostring(child_err), failure_class_for(child_err), run_ctx, retry_floor_for(child_err))
+        local fail_err = fail_job(db, dbtype, job, {}, tostring(child_err), failure_class_for(child_err, false), run_ctx, retry_floor_for(child_err))
         if fail_err and job_types.is_lease_lost_error(fail_err) then
             return settle_child_exit(db, dbtype, job, run_ctx, child_err, "revoked")
         end
@@ -153,33 +151,34 @@ local function process_job(db: sql.DB, dbtype: string, pid: string, job: table, 
     local heartbeat_pid, hb_err = lease.start(job, lease_deadline)
     if hb_err or type(heartbeat_pid) ~= "string" or heartbeat_pid == "" then
         local primary = hb_err or worker_response_error("heartbeat.id")
-        local park_err = lifecycle.fail_job(db, job, dbtype, "lease heartbeat spawn failed: " .. tostring(primary), failure_class_for(primary), retry_floor_for(primary))
-        if park_err then primary = error_envelope.wrap_secondary(park_err, primary, "heartbeat failure persistence failed") end
-        return nil, finalize(job_types.RUN_STATE.FAILED, {}, tostring(primary), primary)
+        local fail_err = fail_job(db, dbtype, job, {}, "lease heartbeat spawn failed: " .. tostring(primary),
+            failure_class_for(primary, false), run_ctx, retry_floor_for(primary))
+        if fail_err then primary = error_envelope.wrap_secondary(fail_err, primary, "heartbeat failure persistence failed") end
+        return nil, primary
     end
     local output: any = nil
     local execution_err: error? = nil
     local error_text: string? = nil
     local failure_class: string? = nil
     local control: string? = nil
+    local worker_reported: boolean? = nil
     local proc_binding = dispatch.proc_binding_for(job)
     if proc_binding then
         local supervised_run_id: string? = nil
         if type(run_ctx) == "table" and type((run_ctx :: any).id) == "string" then
             supervised_run_id = (run_ctx :: any).id :: string
         end
-        local result, proc_err, ctl = dispatch.run_supervised_proc(db, dbtype, job, proc_binding, nil, supervised_run_id)
+        local result, proc_err, ctl, reported = dispatch.run_supervised_proc(db, dbtype, job, proc_binding, nil, supervised_run_id)
         control = ctl
         output = result
         execution_err = proc_err
+        worker_reported = reported
     else
-        local exec_output, exec_err = dispatch.execute_job(db, dbtype, job)
-        output = exec_output
-        execution_err = exec_err
+        output, execution_err, worker_reported = dispatch.execute_job(db, dbtype, job, run_ctx)
     end
     if execution_err then
         error_text = tostring(execution_err)
-        failure_class = failure_class_for(execution_err)
+        failure_class = failure_class_for(execution_err, worker_reported == true)
     end
     local stop_err = lease.stop(heartbeat_pid)
     local function finish(ctl: string?, primary: error?): (string?, error?)
@@ -192,7 +191,11 @@ local function process_job(db: sql.DB, dbtype: string, pid: string, job: table, 
     end
     if control == "shutdown" then return finish("shutdown", nil) end
 
+    local self_completed = type(output) == "table" and (output :: any).self_completed == true
+    local history_settled = self_completed and type((output :: any).completion) == "table"
+        and (output :: any).completion.run_history_settled == true
     if error_text then
+        if history_settled then return finish(control, execution_err) end
         logger:error("job_worker " .. pid .. " execute error job=" .. tostring(job.id) .. ": " .. error_text)
         local fail_err, recorded = fail_job(db, dbtype, job, output, error_text,
             failure_class, run_ctx, retry_floor_for(execution_err))
@@ -207,21 +210,15 @@ local function process_job(db: sql.DB, dbtype: string, pid: string, job: table, 
         return finish(control, fail_err)
     end
 
-    local done_err: error? = nil
-    if not (type(output) == "table" and (output :: any).self_completed == true) then
-        done_err = complete_job(db, dbtype, job, output, run_ctx)
+    if not self_completed then
+        local done_err, recorded = complete_job(db, dbtype, job, output, run_ctx)
+        if done_err then
+            if recorded then return finish(control, done_err) end
+            local status = job_types.is_lease_lost_error(done_err) and job_types.RUN_STATE.LEASE_LOST or job_types.RUN_STATE.FAILED
+            return finish(control, finalize(status, output, tostring(done_err), done_err))
+        end
     end
-    if done_err then
-        local status = job_types.is_lease_lost_error(done_err) and job_types.RUN_STATE.LEASE_LOST or job_types.RUN_STATE.FAILED
-        return finish(control, finalize(status, output, tostring(done_err), done_err))
-    end
-    -- A target using jobs.complete already settled its retained run history,
-    -- including an idle slot's parked attempt.
-    -- Other self-completing targets (such as wake continuations) only update
-    -- the job and still need the worker to finalize their run row.
-    if type(output) == "table" and (output :: any).self_completed == true
-        and not (type((output :: any).completion) == "table"
-            and (output :: any).completion.run_history_settled == true) then
+    if self_completed and not history_settled then
         return finish(control, finalize(job_types.RUN_STATE.SUCCESS, output, nil, nil))
     end
     return finish(control, nil)

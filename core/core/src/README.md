@@ -46,6 +46,12 @@ The budget starts immediately before process spawn. A worker can stop before
 that deadline and return the last sequence whose effects are complete as
 `last_seq`.
 
+For an ordinary process worker, `previous_execution_timed_out` is true when
+the retained Jobs or projection diagnostic records its watchdog timeout.
+An outer Jobs timeout can leave the cursor diagnostic empty or older than the
+last claim. Workers can use the flag to reduce the next batch. Successful
+projection settlement clears both diagnostics.
+
 ## Unicode case folding
 
 Import `kickside.core:casefold` and call `fold(s)` to build case-insensitive
@@ -212,7 +218,9 @@ A filtered destination may declare a `transition_from` with the exact
 predecessor `worker_ref` and its `target_db_config` registry entry. Core
 switches a caught-up predecessor while its existing Jobs slot is pending and
 unleased. If the slot is busy or backlogged, lifecycle records the current
-thread head as the handoff position. The predecessor continues processing
+thread head as the handoff position. Equivalent descriptors for the same
+cursor and destination share that position, including when another installed
+descriptor takes over from a retired locator. The predecessor continues processing
 through that position, including any in-flight fold. Subsequent appends keep
 their existing Jobs demand. Ordinary completion retries the transition after
 the predecessor's post-commit callback. A paused cursor keeps its pause and

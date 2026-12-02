@@ -10,7 +10,10 @@ local AGENTS_NS = "kickside.agents.registry"
 local PROC_SCOPE = "wippy.security:process"
 local APP_DB = "app:db"
 local PUBLIC_SYSTEM_AGENT = "app:fixture_public_system_agent"
-local PRIVATE_SYSTEM_AGENT = "app:fixture_system_agent"
+-- Not listed (no meta.public), but a lookup by id or name still answers for it.
+local UNLISTED_SYSTEM_AGENT = "app:fixture_system_agent"
+local PRIVATE_SYSTEM_AGENT = "app:fixture_private_system_agent"
+local REGISTRY_DENY_SCOPE = "app:agents_details_registry_deny_scope"
 
 local function uuid(): string
     local id, err = crypto.random.uuid()
@@ -109,9 +112,18 @@ local function define_tests()
             test.eq(resolved[PUBLIC_SYSTEM_AGENT], "Public Fixture Agent")
         end)
 
-        test.it("keeps non-public system agents unresolved", function()
-            local resolved = resolve_as(owner, { PRIVATE_SYSTEM_AGENT })
+        -- An agent can run in a session without being listed, so the chat needs
+        -- its title. meta.public gates the lists, not this lookup.
+        test.it("resolves an unlisted system agent by registry id and by title", function()
+            local resolved = resolve_as(owner, { UNLISTED_SYSTEM_AGENT, "Fixture Agent" })
+            test.eq(resolved[UNLISTED_SYSTEM_AGENT], "Fixture Agent")
+            test.eq(resolved["Fixture Agent"], "Fixture Agent")
+        end)
+
+        test.it("keeps private system agents unresolved", function()
+            local resolved = resolve_as(owner, { PRIVATE_SYSTEM_AGENT, "Private Fixture Agent" })
             test.is_nil(resolved[PRIVATE_SYSTEM_AGENT])
+            test.is_nil(resolved["Private Fixture Agent"])
         end)
 
         test.it("resolves a public system agent by title", function()
@@ -140,9 +152,62 @@ local function define_tests()
             local named, named_err = new_executor(owner):call(PROBE, {detail = "fixture_public"})
             test.is_nil(named_err)
             test.eq(named.id, PUBLIC_SYSTEM_AGENT)
-            local private, private_err = new_executor(owner):call(PROBE, {detail = PRIVATE_SYSTEM_AGENT})
-            test.is_nil(private_err)
-            test.is_nil(private)
+            for _, identifier in ipairs({ UNLISTED_SYSTEM_AGENT, "fixture" }) do
+                local unlisted, unlisted_err = new_executor(owner):call(PROBE, {detail = identifier})
+                test.is_nil(unlisted_err, identifier .. ": " .. tostring(unlisted_err))
+                test.eq(unlisted.id, UNLISTED_SYSTEM_AGENT, identifier)
+                test.eq(unlisted.title, "Fixture Agent", identifier)
+                test.eq(#unlisted.start_prompts, 0, identifier)
+            end
+            for _, identifier in ipairs({ PRIVATE_SYSTEM_AGENT, "fixture_private" }) do
+                local private, private_err = new_executor(owner):call(PROBE, {detail = identifier})
+                test.is_nil(private_err, identifier .. ": " .. tostring(private_err))
+                test.is_nil(private, identifier)
+            end
+        end)
+
+        -- A stored user agent without a title is bad data: the details lookup
+        -- returns an error for it, and the batch title route leaves it out.
+        test.it("returns an error for a stored user agent without a title", function()
+            local cid = uuid()
+            created[#created + 1] = cid
+            local enc, _ = json.encode({ prompt = "You are a test agent." })
+            db:execute(
+                [[INSERT INTO kickside_components (component_id, impl_id, private_context, created_at, updated_at)
+                  VALUES ($1, 'kickside.agents:user_agent', $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)]],
+                { cid, enc })
+            db:execute(
+                [[INSERT INTO kickside_component_access (access_id, subject_id, component_id, source_component_id, subject_type, access_mask, created_at)
+                  VALUES ($1, $2, $3, $4, 'user', 15, CURRENT_TIMESTAMP)]],
+                { uuid(), owner, cid, cid })
+
+            local ref = "user_agent:" .. cid
+            local details, err = new_executor(owner):call(PROBE, {detail = ref})
+            test.is_nil(details)
+            test.not_nil(err)
+            test.contains(tostring(err), ref .. " has no title")
+
+            local resolved = resolve_as(owner, { ref, PUBLIC_SYSTEM_AGENT })
+            test.is_nil(resolved[ref])
+            test.eq(resolved[PUBLIC_SYSTEM_AGENT], "Public Fixture Agent")
+        end)
+
+        -- The runtime reports a registry read that the caller's scope denies as
+        -- PERMISSION_DENIED. For agent details that means "no agent", not a
+        -- failed lookup, so a member never gets a 500 for an agent it cannot see.
+        test.it("returns no agent and no error when the caller's scope denies the registry read", function()
+            local actor: any = security.new_actor(owner, {})
+            local denied: any = funcs.new():with_actor(actor):with_scope(security.named_scope(REGISTRY_DENY_SCOPE))
+            for _, identifier in ipairs({ PUBLIC_SYSTEM_AGENT, "fixture_public", UNLISTED_SYSTEM_AGENT, "fixture" }) do
+                local details, err = denied:call(PROBE, {detail = identifier})
+                test.is_nil(err, identifier .. ": " .. tostring(err))
+                test.is_nil(details, identifier)
+            end
+            -- The registry read access is what keeps an unlisted agent's title
+            -- from a caller, so the title lookup must honor the same denial.
+            local titles, titles_err = denied:call(PROBE, { identifiers = { PUBLIC_SYSTEM_AGENT, UNLISTED_SYSTEM_AGENT, "Fixture Agent" } })
+            test.is_nil(titles_err, tostring(titles_err))
+            test.is_nil(next(titles or {}))
         end)
     end)
 end

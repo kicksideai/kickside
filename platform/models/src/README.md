@@ -20,12 +20,33 @@ The shipped class vocabulary is intentionally small: `fast`, `nano`,
 receive broad inferred aliases; admins can assign classes explicitly when a
 model should participate in a class target.
 
+## Managed dispatch metadata
+
+Successful `llm.generate` and `llm.embed` calls whose `metadata.route.provider_id` is
+`kickside.models:provider` can return `metadata.managed_dispatch`. Its `model`,
+`provider_id` and `provider_model` identify the card, native adapter and wire model
+that executed the request, including a successful fallback. `revision` identifies
+that method's managed routing configuration. It covers the saved profile settings
+and credentials, native binding ID and defaults, and merged route options. It stays
+stable across a cache reload with the same configuration and installation key.
+Without the Models encryption key, the field is absent.
+
+Compare revisions together with the actual rendered request when auditing repeated
+work. Model aliases, remote deployment changes, native implementation updates and
+changes to the values of environment references can affect output independently of
+this revision. Comparing embeddings across deployments requires an embedding-space
+contract from the provider or operator.
+
 ## Providers
 
 The settings UI exposes dedicated provider-profile web components for:
 
 - OpenAI-compatible endpoints, including OpenRouter, Ollama, LM Studio, vLLM,
   Together AI, Groq, Fireworks, Mistral, DeepInfra, xAI, and Cerebras presets.
+  The plain-chat variant (`kickside.models:openai_compat_plain.provider`) binds
+  the same `wippy.llm.openai_compat:driver` with `text_content: string`, so
+  text-only messages go out as string content for endpoints that reject
+  content part arrays.
 - OpenAI native.
 - Anthropic Claude.
 - Google Gemini Developer API.
@@ -138,6 +159,33 @@ are outside the member module grant; administrators assign them to a group
 through the `kickside.models.security:card_tools` tool capability, which
 includes `card_registrar`.
 
+## Profiles contract and agent tools
+
+`kickside.models.profiles:profiles` lets a module list, read, create, update and
+delete provider profiles without the admin HTTP surface. Writes share
+`catalog/profile_service` with `POST/PUT/DELETE /models/provider-profiles`, which
+logs each write (action, actor, profile id, names of the secrets set) on the
+`kickside.models.profiles` logger. Replies are the public projection: settings,
+`*_env` pointers, `has_api_key` and `secret_fields` (names only). The contract
+is granted through the `kickside.models.security:profile_registrar` policy.
+`served_models({ id })` answers the provider models a profile serves now, read
+from the provider's model list without recording anything; a module that only
+reads profiles and what they serve holds `kickside.models.security:profile_reader`.
+A provider without a discovery adapter answers its model list through the
+function its `llm.provider` entry names in `meta.model_list` (called with
+`{ profile_id }`, answering `{ models }`).
+
+The `kickside.models.traits:profile_manager` trait carries `ModelProfilesRead`
+(`profiles_read`, MCP scope `state.read`: list, get, served) and `ModelProfilesManage`
+(`profiles_manage`, MCP scope `state.write`: create, update, delete), assigned
+to a group through the `kickside.models.security:profile_tools` tool capability.
+
+Credentials: a profile setting named `api_key_env` (or the provider's other
+`*_env` setting) holds the name of an environment variable the runtime resolves,
+so no secret passes through the tool. A credential supplied as `api_key`,
+`access_key`, `secret_key`, `session_token`, `google_credentials`,
+`access_token` or `headers` is stored encrypted and never returned.
+
 ## Runtime resolution
 
 `kickside.models:model_resolver` binds `wippy.llm:model_resolver`, so
@@ -210,6 +258,11 @@ surface: OpenAI/OpenAI-compatible `/models`, Anthropic `/v1/models`, Gemini
 Developer API `models.list`, and Bedrock `ListFoundationModels`. Google Vertex
 AI profiles can still be used by explicit model-card overlays, but the current
 publisher-model REST surface does not expose a list method.
+
+Bedrock discovery and connection testing use the profile's explicit credentials
+when provided. A profile without keys can use the runtime's EC2 instance role
+or container credentials at the standard regional AWS endpoint. The role needs
+`bedrock:ListFoundationModels` for discovery and connection testing.
 
 The connection test for first-party OpenAI probes generation through Responses.
 When the authenticated model list has no Responses-capable generation model,
