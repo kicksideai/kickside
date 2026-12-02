@@ -1,5 +1,5 @@
 import { W as o, l as n, P as i } from "./wc-runtime-CPT3aEO7.js";
-import { s } from "./styles-hpMJ42Qq.js";
+import { s } from "./styles-DF2PeKiZ.js";
 import { define as a } from "@wippy-fe/proxy";
 const r = {
   type: "object",
@@ -16,7 +16,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./KbCreate-BnJfhrA0.js").then((t) => ({ rootComponent: t.default, plugins: [i] })), { surface: "compact", loading: "Loading the new knowledge base dialog…", failed: "Could not load the new knowledge base dialog. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./KbCreate-B1ZdRQFP.js").then((t) => ({ rootComponent: t.default, plugins: [i] })), { surface: "compact", loading: "Loading the new knowledge base dialog…", failed: "Could not load the new knowledge base dialog. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function d() {

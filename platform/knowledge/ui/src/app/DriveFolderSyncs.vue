@@ -8,7 +8,7 @@ import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import DriveSyncActivity from './DriveSyncActivity.vue'
 import { DATA_SYNC_TYPE, DRIVE_FOLDER_SOURCE, KNOWLEDGE_UPLOAD_SINK, type DriveSync } from './driveSync'
 
-const props = defineProps<{ kbId: string; linkedFolder: string }>()
+const props = defineProps<{ kbId: string; linkedSource: string }>()
 const syncs = ref<DriveSync[]>([])
 const loading = ref(false)
 const error = ref('')
@@ -73,18 +73,18 @@ async function load(more = false) {
 }
 
 useComponentDeletion(syncs, row => row.id, undefined, () => { void load() })
-watch(() => [props.kbId, props.linkedFolder], () => { void load() }, { immediate: true })
+watch(() => [props.kbId, props.linkedSource], () => { void load() }, { immediate: true })
 onBeforeUnmount(() => { generation += 1 })
 </script>
 
 <template>
   <div v-if="syncs.length || loading || error || hasMore" class="kx-form">
     <DriveSyncActivity v-for="sync in syncs" :key="sync.id" :sync="sync" />
-    <p v-if="loading" role="status" class="kx-2p-r-note">Loading linked folders…</p>
+    <p v-if="loading" role="status" class="kx-2p-r-note">Loading linked Google Drive sources…</p>
     <p v-if="error" role="alert" class="kx-err inline">{{ error }}</p>
     <div v-if="hasMore || error" class="kx-drive-actions">
       <Button v-if="error" type="button" label="Try again" severity="secondary" size="small" outlined @click="load()" />
-      <Button v-else type="button" label="More linked folders" severity="secondary" size="small" outlined :disabled="loading" @click="load(true)" />
+      <Button v-else type="button" label="More linked Google Drive sources" severity="secondary" size="small" outlined :disabled="loading" @click="load(true)" />
     </div>
   </div>
 </template>
