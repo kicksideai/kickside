@@ -486,12 +486,31 @@ local function define_tests()
     end)
 
     test.describe("kickside.sync reconfigure", function()
+        test.it("requires explicit confirmation before excluding Drive sub-folders", function()
+            local function settings(include: boolean): Map
+                return declaration({reconcile = true, sink_port = "kickside.knowledge.sink:kb_upload",
+                    trigger = {v = 2, source = "kickside.google.source:drive_folder", backfill = "all",
+                        schedule = {type = "interval", expression = "1h"}, config = {include_subfolders = include}}})
+            end
+            local installed = install_ok(settings(true))
+            local refused, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = settings(false)})
+            test.is_nil(refused); test.not_nil(err); test.contains(tostring(err), "Confirm removal")
+            test.is_true(automations_lib.read_state(installed.id).source.config.include_subfolders)
+            local confirmed = settings(false)
+            confirmed.confirm_remove_subfolders = true
+            local applied, apply_err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = confirmed})
+            test.is_nil(apply_err, tostring(apply_err)); test.not_nil(applied)
+            test.is_false(automations_lib.read_state(installed.id).source.config.include_subfolders)
+        end)
+
         test.it("keeps the Data Sync declaration and source unchanged on a stale revision", function()
             local installed = install_ok(declaration())
             local db = assert(sql.get(DB))
             local rows = assert(db:query("SELECT context_revision FROM kickside_components WHERE component_id=$1", {installed.id}))
             local revision = assert(tonumber(rows[1].context_revision))
             db:release()
+            local observed = assert(automations_lib.read_config(installed.id))
+            test.eq(observed._context_revision, revision)
             local function edit(title, expression)
                 return exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure", args = {
                     declaration = declaration({title = title, trigger = {v = 2, source = "app.fixture:records",

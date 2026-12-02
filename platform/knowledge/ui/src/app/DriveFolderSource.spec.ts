@@ -17,6 +17,28 @@ const stubs = {
 afterEach(() => { vi.clearAllMocks(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('DriveFolderSource', () => {
+  it('enables recursion for a resolved folder without changing file links', async () => {
+    vi.stubGlobal('crypto', { randomUUID: vi.fn(() => 'sync-id') })
+    get.mockResolvedValue({ data: { available: true, link_available: true, recursive_available: true, actor_id: 'actor' } })
+    post.mockImplementation(async (url: string) => url.endsWith('/drive-items')
+      ? { data: { success: true, item: { id: 'folder-id', name: 'Design', kind: 'folder', source_url: 'https://drive.google.com/drive/folders/folder-id' } } }
+      : { data: { success: true, id: 'sync-id' } })
+    const wrapper = mount(DriveFolderSource, { props: { kbId: 'kb' }, global: { stubs } })
+    const button = (text: string) => wrapper.findAll('button').find(row => row.text().includes(text))!
+    await flushPromises()
+    await button('Choose connection').trigger('click')
+    await wrapper.get('#drive-link').setValue('https://drive.google.com/drive/folders/folder-id')
+    await button('Check link').trigger('click'); await flushPromises()
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    await button('Link this folder').trigger('click'); await flushPromises()
+    expect(post).toHaveBeenLastCalledWith('/api/v1/automations/selected', expect.objectContaining({
+      input: expect.objectContaining({ trigger: expect.objectContaining({ config: {
+        connection_id: 'connection', folder_id: 'folder-id', propagate_removals: true, include_subfolders: true,
+      } }) }),
+    }))
+    wrapper.unmount()
+  })
+
   it('resolves a file before creating one durable Data Sync source', async () => {
     vi.stubGlobal('crypto', { randomUUID: vi.fn(() => 'sync-id') })
     get.mockResolvedValue({ data: { available: true, link_available: true, actor_id: 'actor' } })

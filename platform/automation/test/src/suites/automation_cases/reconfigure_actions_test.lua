@@ -324,9 +324,10 @@ local function define_tests()
                             test.eq(req.access_mask, 1)
                             return { { component_id = "auto-1", impl_id = "ns:automation", meta = { title = "Renamed" } } }, nil
                         end,
-                        get_context = function(_id, access)
+                        get_context_snapshot = function(_id, access, include)
                             test.eq(access, 1)
-                            return { component_id = "auto-1", code = "return 1", title = "Stale", _rollback = {} }, nil
+                            test.is_true(include)
+                            return {context_revision = 5, context = { component_id = "auto-1", code = "return 1", title = "Stale", _rollback = {} }}, nil
                         end,
                     },
                 }, function()
@@ -336,6 +337,19 @@ local function define_tests()
                     test.eq(config.title, "Renamed")
                     test.eq(config.component_id, nil)
                     test.eq(config._rollback, nil)
+                    test.eq(config._context_revision, 5)
+                end)
+            end)
+
+            test.it("keeps config reads available with an older component module", function()
+                with_loaded_modules({
+                    registry = { get = function(id) return reconfigurable_entry(id) end },
+                    component = { ACCESS = { READ = 1, WRITE = 2 },
+                        query = function() return {{component_id = "auto-1", impl_id = "ns:automation"}}, nil end,
+                        get_context = function() return {code = "return 1"}, nil end },
+                }, function()
+                    local config, err = automations_lib.read_config("auto-1")
+                    test.is_nil(err, tostring(err)); test.eq(config.code, "return 1"); test.is_nil(config._context_revision)
                 end)
             end)
 
@@ -359,9 +373,9 @@ local function define_tests()
                             test.eq(req.access_mask, 1)
                             return { { component_id = "sync-1", impl_id = "kickside.sync:sync", meta = { title = "Renamed" } } }, nil
                         end,
-                        get_context = function(_id, access)
+                        get_context_snapshot = function(_id, access)
                             test.eq(access, 1)
-                            return {
+                            return { context_revision = 5, context = {
                                 component_id = "sync-1",
                                 title = "Stale",
                                 sink = { port = "ns:sink", config = { kb_id = "kb-1" } },
@@ -379,7 +393,7 @@ local function define_tests()
                                     sink_config = { kb_id = "kb-1" },
                                     transform = { kind = "none" },
                                 },
-                            }, nil
+                            } }, nil
                         end,
                     },
                 }, function()
@@ -405,12 +419,12 @@ local function define_tests()
                         query = function()
                             return { { component_id = "auto-1", impl_id = "ns:automation", meta = { title = "Private" } } }, nil
                         end,
-                        get_context = function()
-                            return {
+                        get_context_snapshot = function()
+                            return { context_revision = 5, context = {
                                 component_id = "auto-1",
                                 code = "return 1",
                                 _portable_input = { code = "return 1" },
-                            }, nil
+                            } }, nil
                         end,
                     },
                 }, function()

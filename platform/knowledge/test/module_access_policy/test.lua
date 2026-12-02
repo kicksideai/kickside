@@ -1,8 +1,40 @@
 local test = require("test")
 local registry = require("registry")
 local security = require("security")
+local capabilities = require("drive_capabilities")
 local function define_tests()
     test.describe("Module access composition", function()
+        test.it("offers recursive sync only with the complete compatible component set", function()
+            local missing = ""
+            local registry_stub = {get = function(id) return id ~= missing and {} or nil end}
+            local engine = "kickside.kb10:embeddable"
+            local components = {ACCESS = {WRITE = 2}, get_context_snapshot = function() end,
+                query = function(request)
+                    test.eq(request.component_ids[1], "kb"); test.eq(request.access_mask, 2)
+                    return {{impl_id = engine}}
+                end}
+            test.is_true(capabilities.recursive(registry_stub, components, "kb"))
+            for _, id in ipairs({"kickside.google.source:drive_tree", "kickside.uploads:attachment_relative_path_capability",
+                "kickside.automation:config_revision_capability", "kickside.sync:confirm_subfolder_removal_capability",
+                "kickside.kb10:document_relative_path_capability"}) do
+                missing = id; test.is_false(capabilities.recursive(registry_stub, components, "kb"))
+            end
+            missing = ""; engine = "another.engine:binding"
+            test.is_false(capabilities.recursive(registry_stub, components, "kb"))
+            engine = "kickside.kb10:embeddable"; components.get_context_snapshot = nil
+            test.is_false(capabilities.recursive(registry_stub, components, "kb"))
+        end)
+        test.it("permits the Drive availability check to read only its capability markers", function()
+            local policy, err = security.policy("kickside.knowledge.api:drive_folder_access")
+            test.is_nil(err); test.not_nil(policy)
+            local actor = security.new_actor("drive-capability-check", {})
+            for _, id in ipairs({"kickside.google.source:drive_tree", "kickside.uploads:attachment_relative_path_capability",
+                "kickside.automation:config_revision_capability", "kickside.sync:confirm_subfolder_removal_capability",
+                "kickside.kb10:document_relative_path_capability"}) do
+                test.eq(policy:evaluate(actor, "registry.get", id), "allow", id)
+                test.eq(policy:evaluate(actor, "registry.get", id .. ".other"), "undefined", id)
+            end
+        end)
         test.it("admits exactly the listed endpoint identities", function()
             local policy_id = "kickside.knowledge.security:module_access"
             local declaration, declaration_err = registry.get(policy_id)

@@ -93,6 +93,13 @@ original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.3
    older links use a separate reconciliation pass to remove missing files. That pass
    also provides a fallback for new links and runs every 24 hours by default; host
    configuration may change that cadence.
+   Select **Include sub-folders** when linking a folder to include descendants;
+   otherwise only direct children are read. Recursive sync is limited to 5,000
+   folders, 64 levels, and a bounded traversal cursor. An oversized or
+   unverifiable tree reports an error and is not used to remove documents.
+   Turning recursion off requires confirmation and starts reconciliation of
+   files no longer in scope. If a sub-folder moves out of the selected tree,
+   its documents can remain searchable until the next reconciliation pass.
    Select **Sync now** to request an immediate collection, or
    **Show failed files** to see failed deliveries and their reasons when you have
    access to the sync history. Open **Automations** to manage the link.

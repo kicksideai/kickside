@@ -262,7 +262,16 @@ function M.reconfigure(args: any, options: Map?): (Map?, any)
     local cur = current :: Map
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}
     if cur_sink.port ~= (s.sink :: Map).port then return nil, invalid("destination changes require reinstalling the data sync") end
+    local cur_source = type(cur.source) == "table" and (cur.source :: Map) or {}
+    local cur_config = type(cur_source.config) == "table" and (cur_source.config :: Map) or {}
+    local next_config = type((s.source :: Map).config) == "table" and ((s.source :: Map).config :: Map) or {}
+    if cur_source.port == "kickside.google.source:drive_folder" and cur_sink.port == "kickside.knowledge.sink:kb_upload"
+        and cur_config.include_subfolders == true and next_config.include_subfolders ~= true
+        and input.confirm_remove_subfolders ~= true then
+        return nil, invalid("Confirm removal of files from sub-folders before turning off sub-folder sync", "confirm_remove_subfolders")
+    end
     local declaration = copy(input)
+    declaration.confirm_remove_subfolders = nil
     declaration.component_id = nil
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title
