@@ -88,8 +88,17 @@ local pending_restore: any = nil
 
 local function finish_registry_case(): ()
     local stopped, stop_err = pcall(stop_spawned)
+    local cleanup_error = nil
+    if pending_restore.cleanup then
+        local cleaned, cleanup_err = pcall(pending_restore.cleanup)
+        if cleaned then
+            pending_restore.cleanup = nil
+        else
+            cleanup_error = tostring(cleanup_err)
+        end
+    end
     local restore_error = nil
-    if #spawned == 0 then
+    if #spawned == 0 and not cleanup_error then
         local applied, restored, restore_err = pcall(registry.apply_version, pending_restore.original)
         if not applied or not restored or restore_err then
             restore_error = tostring(applied and (restore_err or "registry restore returned false") or restored)
@@ -97,12 +106,15 @@ local function finish_registry_case(): ()
             local verified, verify_err = pcall(pending_restore.verify)
             if not verified then restore_error = "restored fixture verification: " .. tostring(verify_err) end
         end
-    else
+    elseif #spawned > 0 then
         restore_error = "registry restore deferred: projector exit not observed"
+    else
+        restore_error = "registry restore deferred: fixture cleanup failed"
     end
     local failures = {}
     if not pending_restore.ok then failures[#failures + 1] = "case failed: " .. tostring(pending_restore.failure) end
-    if not stopped then failures[#failures + 1] = "cleanup failed: " .. tostring(stop_err) end
+    if not stopped then failures[#failures + 1] = "projector cleanup failed: " .. tostring(stop_err) end
+    if cleanup_error then failures[#failures + 1] = "fixture cleanup failed: " .. cleanup_error end
     if restore_error then failures[#failures + 1] = "restore failed: " .. restore_error end
     if not restore_error then pending_restore = nil end
     if #failures > 0 then error(table.concat(failures, "; ")) end
@@ -250,6 +262,15 @@ local function define_tests()
 
         test.it("acknowledges a committed registry observer after its event-driven projection", function()
             local original = assert(registry.current_version())
+            pending_restore = {original = original, ok = true, verify = function()
+                local policies, find_err = registry.find({[".kind"] = "security.policy"})
+                if find_err then error(find_err) end
+                for _, policy in ipairs(policies) do
+                    if tostring(policy.id):match("^app:observer_barrier_%d+$") then
+                        error("observer fixture policy survived restoration: " .. tostring(policy.id))
+                    end
+                end
+            end}
             local ok, failure = pcall(function()
                 local pid = spawn()
                 local ready, ready_err = request(pid)
@@ -294,15 +315,7 @@ local function define_tests()
             end)
             -- Stop the registry writer before restoring the fixture version.
             -- Otherwise it can react to the restore and start another pass.
-            pending_restore = {original = original, ok = ok, failure = failure, verify = function()
-                local policies, find_err = registry.find({[".kind"] = "security.policy"})
-                if find_err then error(find_err) end
-                for _, policy in ipairs(policies) do
-                    if tostring(policy.id):match("^app:observer_barrier_%d+$") then
-                        error("observer fixture policy survived restoration: " .. tostring(policy.id))
-                    end
-                end
-            end}
+            pending_restore.ok, pending_restore.failure = ok, failure
             finish_registry_case()
         end)
 
@@ -348,6 +361,7 @@ local function define_tests()
 
         test.it("propagates a delegation fence failure from a covered registry receipt", function()
             local original = assert(registry.current_version())
+            pending_restore = {original = original, ok = true}
             local ok, failure = pcall(function()
                 local pid = spawn()
                 local ready, ready_err = request(pid)
@@ -382,7 +396,7 @@ local function define_tests()
                 test.is_false(reply.success)
                 test.contains(tostring(reply.error), "host delegation fencer is unconfigured")
             end)
-            pending_restore = {original = original, ok = ok, failure = failure}
+            pending_restore.ok, pending_restore.failure = ok, failure
             finish_registry_case()
         end)
 
@@ -487,27 +501,46 @@ local function define_tests()
 
         test.it("retains native reconciliation causes through a source scope request", function()
             local original = assert(registry.current_version())
-            local suffix = uuid.v7():gsub("-", "")
-            local group = "app:native_materialize_" .. suffix
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = group .. "_policy", kind = "security.policy", data = {
-                groups = {group}, policy = {actions = "access", resources = group, effect = "allow"}}})
-            test.is_nil(select(2, changes:apply()))
-            local pid = spawn()
-            local ready, ready_err = request(pid)
-            test.is_nil(ready_err, "materialization setup: " .. tostring(ready_err))
-            test.is_true(ready.success)
-            assert(trigger.trigger({groups = {group}}))
-            local checked, check_err = projection.group_set({group})
-            test.is_nil(check_err)
-            test.is_true(checked.current)
-            local db = assert(sql.get("app:db"))
-            local slug = "native_materialize_" .. suffix
-            local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes
-                (slug,label,description,policies,target,internal,enabled,created_at,updated_at)
-                VALUES ($1,'','','{','','0','1','before','before')]], {slug})
-            test.is_nil(seed_err)
+            pending_restore = {original = original, ok = true}
             local ok, failure = pcall(function()
+                local suffix = uuid.v7():gsub("-", "")
+                local group = "app:native_materialize_" .. suffix
+                local changes = assert(registry.snapshot()):changes()
+                changes:create({id = group .. "_policy", kind = "security.policy", data = {
+                    groups = {group}, policy = {actions = "access", resources = group, effect = "allow"}}})
+                test.is_nil(select(2, changes:apply()))
+                local pid = spawn()
+                local ready, ready_err = request(pid)
+                test.is_nil(ready_err, "materialization setup: " .. tostring(ready_err))
+                test.is_true(ready.success)
+                assert(trigger.trigger({groups = {group}}))
+                local checked, check_err = projection.group_set({group})
+                test.is_nil(check_err)
+                test.is_true(checked.current)
+                local slug = "native_materialize_" .. suffix
+                local db = assert(sql.get("app:db"))
+                -- Register cleanup before inserting: even an ambiguous insert
+                -- failure may have left the exact row behind.
+                pending_restore.cleanup = function()
+                    if not db then db = assert(sql.get("app:db")) end
+                    local deleted, _, delete_err = pcall(function()
+                        return db:execute("DELETE FROM kickside_security_scopes WHERE slug=$1", {slug})
+                    end)
+                    local released, released_ok, release_err = pcall(function() return db:release() end)
+                    if released and released_ok and not release_err then db = nil end
+                    local failures = {}
+                    if not deleted or delete_err then
+                        failures[#failures + 1] = "delete " .. slug .. ": " .. tostring(deleted and delete_err or _)
+                    end
+                    if not released or not released_ok or release_err then
+                        failures[#failures + 1] = "database release: " .. tostring(released and (release_err or "returned false") or released_ok)
+                    end
+                    if #failures > 0 then error(table.concat(failures, "; ")) end
+                end
+                local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes
+                    (slug,label,description,policies,target,internal,enabled,created_at,updated_at)
+                    VALUES ($1,'','','{','','0','1','before','before')]], {slug})
+                test.is_nil(seed_err)
                 local _, direct_err = trigger.trigger({groups = {group}})
                 test.is_true(errors.is(direct_err, errors.INTERNAL))
                 test.eq(direct_err:retryable(), false)
@@ -517,13 +550,13 @@ local function define_tests()
                 test.is_true(errors.is(err, errors.INTERNAL))
                 test.eq(err:retryable(), direct_err:retryable())
                 test.eq(assert(canonical_json.encode(err:details())), assert(canonical_json.encode(direct_err:details())))
+                pending_restore.cleanup()
+                pending_restore.cleanup = nil
+                local cleared, clear_err = request(pid)
+                test.is_nil(clear_err, "materialization cleanup: " .. tostring(clear_err))
+                test.is_true(cleared.success)
             end)
-            test.is_nil(select(2, db:execute("DELETE FROM kickside_security_scopes WHERE slug=$1", {slug})))
-            db:release()
-            local cleared, clear_err = request(pid)
-            test.is_nil(clear_err, "materialization cleanup: " .. tostring(clear_err))
-            test.is_true(cleared.success)
-            pending_restore = {original = original, ok = ok, failure = failure}
+            pending_restore.ok, pending_restore.failure = ok, failure
             finish_registry_case()
         end)
 
