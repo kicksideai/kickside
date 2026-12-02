@@ -42,23 +42,78 @@ local function spawn(): string
 end
 
 local function stop_spawned(): ()
+    if #spawned == 0 then return end
     local events = process.events()
+    local waiting = {}
+    local failures = {}
     for _, pid in ipairs(spawned) do
+        waiting[tostring(pid)] = true
         local cancelled, cancel_err = process.cancel(pid)
-        test.is_nil(cancel_err)
-        test.is_true(cancelled)
-        local timer = time.after(REPLY_TIMEOUT)
-        while true do
-            local selected = channel.select({ events:case_receive(), timer:case_receive() })
-            test.is_false(selected.channel == timer, "scope projector stops before the next fixture starts")
-            local event = selected.value
-            if event.kind == process.event.EXIT and event.from == pid then
-                test.is_nil(event.result.error)
-                break
+        if cancel_err or not cancelled then
+            failures[#failures + 1] = "scope projector cancel " .. tostring(pid) .. ": " .. tostring(cancel_err or "not cancelled")
+        end
+    end
+    -- Even an unsuccessful cancel may mean the monitored process exited
+    -- before cleanup. Keep all exits, including those arriving out of order.
+    local timer = time.after(REPLY_TIMEOUT)
+    while next(waiting) do
+        local selected = channel.select({ events:case_receive(), timer:case_receive() })
+        if selected.channel == timer then break end
+        local event = selected.value
+        local key = tostring(event.from)
+        if event.kind == process.event.EXIT and waiting[key] then
+            waiting[key] = nil
+            if not event.result then
+                failures[#failures + 1] = "scope projector exit has no result: " .. key
+            elseif event.result.error then
+                failures[#failures + 1] = "scope projector exited with error " .. key .. ": " .. tostring(event.result.error)
             end
         end
     end
-    spawned = {}
+    local pending = {}
+    for _, pid in ipairs(spawned) do
+        if waiting[tostring(pid)] then
+            pending[#pending + 1] = pid
+            failures[#failures + 1] = "scope projector exit not observed: " .. tostring(pid)
+        end
+    end
+    spawned = pending
+    if #failures > 0 then error(table.concat(failures, "; ")) end
+end
+
+-- A registry snapshot must never be restored while a projector can still
+-- write. Keep an unconfirmed writer and its original failure for after_each
+-- to retry, rather than hiding the failure behind a second cancellation.
+local pending_restore: any = nil
+
+local function finish_registry_case(): ()
+    local stopped, stop_err = pcall(stop_spawned)
+    local restore_error = nil
+    if #spawned == 0 then
+        local applied, restored, restore_err = pcall(registry.apply_version, pending_restore.original)
+        if not applied or not restored or restore_err then
+            restore_error = tostring(applied and (restore_err or "registry restore returned false") or restored)
+        elseif pending_restore.verify then
+            local verified, verify_err = pcall(pending_restore.verify)
+            if not verified then restore_error = "restored fixture verification: " .. tostring(verify_err) end
+        end
+    else
+        restore_error = "registry restore deferred: projector exit not observed"
+    end
+    local failures = {}
+    if not pending_restore.ok then failures[#failures + 1] = "case failed: " .. tostring(pending_restore.failure) end
+    if not stopped then failures[#failures + 1] = "cleanup failed: " .. tostring(stop_err) end
+    if restore_error then failures[#failures + 1] = "restore failed: " .. restore_error end
+    if not restore_error then pending_restore = nil end
+    if #failures > 0 then error(table.concat(failures, "; ")) end
+end
+
+local function after_each(): ()
+    if pending_restore then
+        finish_registry_case()
+    else
+        stop_spawned()
+    end
 end
 
 local function execute(db: any, statement: string): ()
@@ -68,7 +123,7 @@ end
 
 local function define_tests()
     test.describe("scope reconcile handoff", function()
-        test.after_each(stop_spawned)
+        test.after_each(after_each)
         test.it("declares scope projector startup after the migration boot chain", function()
             local entry, err = registry.get("kickside.security.service:scope_projection.service")
             test.is_nil(err)
@@ -239,12 +294,16 @@ local function define_tests()
             end)
             -- Stop the registry writer before restoring the fixture version.
             -- Otherwise it can react to the restore and start another pass.
-            local stopped, stop_err = pcall(stop_spawned)
-            local restored, restore_err = registry.apply_version(original)
-            test.is_nil(restore_err)
-            test.is_true(restored)
-            if not stopped then error(stop_err) end
-            if not ok then error(failure) end
+            pending_restore = {original = original, ok = ok, failure = failure, verify = function()
+                local policies, find_err = registry.find({[".kind"] = "security.policy"})
+                if find_err then error(find_err) end
+                for _, policy in ipairs(policies) do
+                    if tostring(policy.id):match("^app:observer_barrier_%d+$") then
+                        error("observer fixture policy survived restoration: " .. tostring(policy.id))
+                    end
+                end
+            end}
+            finish_registry_case()
         end)
 
         test.it("plans a large module changeset before the install reply budget expires", function()
@@ -323,12 +382,8 @@ local function define_tests()
                 test.is_false(reply.success)
                 test.contains(tostring(reply.error), "host delegation fencer is unconfigured")
             end)
-            local stopped, stop_err = pcall(stop_spawned)
-            local restored, restore_err = registry.apply_version(original)
-            test.is_nil(restore_err)
-            test.is_true(restored)
-            if not stopped then error(stop_err) end
-            if not ok then error(failure) end
+            pending_restore = {original = original, ok = ok, failure = failure}
+            finish_registry_case()
         end)
 
         for _, fixture in ipairs({
@@ -468,9 +523,8 @@ local function define_tests()
             local cleared, clear_err = request(pid)
             test.is_nil(clear_err, "materialization cleanup: " .. tostring(clear_err))
             test.is_true(cleared.success)
-            stop_spawned()
-            test.is_nil(select(2, registry.apply_version(original)))
-            if not ok then error(failure) end
+            pending_restore = {original = original, ok = ok, failure = failure}
+            finish_registry_case()
         end)
 
         test.it("returns schema reconciliation errors to the request caller", function()
