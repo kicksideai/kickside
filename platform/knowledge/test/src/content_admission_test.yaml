@@ -25,6 +25,7 @@ entries:
       provision: kickside.core.threads:provision
       upload_types: kickside.uploads:types
       uploads: kickside.uploads:uploads
+      upload_links: kickside.uploads.persist:upload_link_repo
       upload_records: kickside.uploads.persist:upload_record_repo
       artifacts: kickside.uploads.persist:artifact_content_repo
   - name: published_upload_admission_test

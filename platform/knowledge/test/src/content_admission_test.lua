@@ -14,6 +14,7 @@ local component = require("component")
 local cleanup = require("fixture_cleanup")
 local provision = require("provision")
 local uploads = require("uploads")
+local upload_links = require("upload_links")
 local upload_types = require("upload_types")
 local upload_records = require("upload_records")
 local artifacts = require("artifacts")
@@ -185,6 +186,98 @@ local function define_tests()
             test.eq(#events, 1)
             local body = assert(json.decode(events[1].body))
             test.eq(body.content, CONTENT)
+        end)
+        test.it("reaps the exact published upload when its source is deleted", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            local publications = rows([[SELECT id, body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})
+            test.eq(#publications, 1)
+            local published_body = assert(json.decode(publications[1].body))
+            local relation, relation_err = upload_links.get_for_publish(published_body.metadata.upload_link_id,
+                upload_id, user, "knowledge.content", id, result.external_id, published_body.metadata.external_version)
+            test.is_nil(relation_err, tostring(relation_err))
+            test.eq(relation.link_id, publications[1].id)
+            test.eq(relation.state, "published")
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
+        end)
+        test.it("releases a receipt engine's explicitly unpublished upload relation", function()
+            local user = owner()
+            local id = target(user, "receipt")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+        end)
+        test.it("releases a failed reservation so the same upload can be retried", function()
+            local user = owner()
+            local id = target(user, "document")
+            execute("UPDATE kickside_components SET impl_id = 'app:admission_refusing_engine' WHERE component_id = $1", {id})
+            local refused = admit(user, id, "existing_upload", true)
+            test.is_false(refused.success)
+            local upload_id = upload_ids[#upload_ids]
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0,
+                "a refused engine must not retain a pending reservation")
+
+            execute("UPDATE kickside_components SET impl_id = 'test.kb:embeddable' WHERE component_id = $1", {id})
+            local response = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest-upload",
+                assert(json.encode({upload_id = upload_id})))
+            test.eq(response.status_code, 200, response.body)
+            local retried = assert(json.decode(response.body)).results[1]
+            test.is_true(retried.success, assert(json.encode(retried)))
+            local links = rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
+            test.eq(#links, 1)
+            test.eq(links[1].state, "published")
+        end)
+        test.it("runs universal cleanup for a legacy upload with no type", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            -- type_id was nullable in the original Uploads schema. Its old
+            -- type-specific stages cannot be reconstructed, but universal
+            -- consumers must still clean their fenced publications.
+            execute("UPDATE kickside_uploads SET type_id = NULL WHERE uuid = $1", {upload_id})
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+        end)
+        test.it("cleans a fenced publication after the uploader loses KB write access", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            -- Deletion is Uploads-owned maintenance. It must not replay the
+            -- uploader's authority or depend on a still-valid KB grant.
+            execute("DELETE FROM kickside_component_access WHERE component_id = $1 AND subject_id = $2", {id, user})
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id,
+                rows([[SELECT id FROM kickside_event WHERE thread_id = $1
+                    AND type = 'kickside.knowledge.events:content.upserted']], {id})[1].id)
         end)
         test.it("ingests a legacy binary-labelled table into a text-only knowledge base", function()
             local user = owner()

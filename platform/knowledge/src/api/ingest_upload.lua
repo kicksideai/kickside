@@ -7,7 +7,9 @@ local errors = require("errors")
 local upload_query_repo = require("upload_query_repo")
 local engines = require("engines")
 local thread_ingest = require("thread_ingest")
+local thread_ingest_base = require("thread_ingest_base")
 local kb_access = require("kb_access")
+local upload_links = require("upload_link_repo")
 
 -- Shared "ingest an upload into a KB" core. One path turns a processed upload
 -- (its primary artifact + original-file provenance) into a KB content event,
@@ -63,6 +65,22 @@ local function shallow_copy(input: any): { [string]: any }
         for key, value in pairs(input) do out[key] = value end
     end
     return out
+end
+
+local function actor_id(): string?
+    local actor = security.actor()
+    if not actor then return nil end
+    local id = actor:id()
+    return type(id) == "string" and id ~= "" and id or nil
+end
+
+-- A pending relation means no durable publication exists yet, so it can be
+-- released on an ordinary engine refusal or an explicit no-publication result.
+-- A published relation is never released: it is the deletion proof.
+local function release_pending_link(link: any, upload_id: string, owner_id: string?): any?
+    if type(link) ~= "table" or type(link.link_id) ~= "string" or not owner_id then return nil end
+    local _, release_err = upload_links.release(link.link_id, upload_id, owner_id)
+    return release_err
 end
 
 local PRIVATE_UPLOAD_LOCATOR_KEYS = {
@@ -290,6 +308,9 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
     end
     local metadata = shallow_copy(primary.metadata)
     strip_upload_locators(metadata)
+    -- This internal field is installed only after Uploads has accepted the
+    -- source relation. Never forward a caller- or artifact-supplied proof.
+    metadata.upload_link_id = nil
     metadata.upload_id = upload_id
     metadata.artifact_id = artifact.artifact_id
     put_default(metadata, "source", "upload")
@@ -346,6 +367,22 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         source_ref = source_ref,
         trace_context = file.trace_context,
     }
+    -- Match the canonical producer's implicit version before reserving. The
+    -- engine receives the opaque relation in metadata and append_content
+    -- revalidates every coordinate before it uses the stored CAS head.
+    external_version = thread_ingest_base.external_version_for(params, metadata, content)
+    params.external_version = external_version
+    metadata.external_version = external_version
+    source_ref.external_version = external_version
+    local upload_link = nil
+    local upload_owner_id = actor_id()
+    if not reingest_key then
+        local expected_head = upload_delivery and upload_delivery.expected_head or nil
+        local link_err
+        upload_link, link_err = thread_ingest.reserve_upload_link(kb_id, params, upload_id, expected_head)
+        if link_err or not upload_link then return nil, link_err or typed(errors.UNAVAILABLE, "failed to reserve upload publication") end
+        metadata.upload_link_id = upload_link.link_id
+    end
     if upload_delivery then return thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head) end
     if reingest_key then
         local queued, err = thread_ingest.append_content(kb_id, params, reingest_key)
@@ -362,12 +399,42 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
     end
 
     local engine, open_err = component.open(kb_id, component.ACCESS.WRITE, "kickside.contract:embeddable")
-    if open_err then return nil, open_err end
-    if not engine then return nil, errors.new({ message = "knowledge base has no embeddable engine binding", kind = errors.INTERNAL }) end
+    if open_err then
+        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+        return nil, release_err or open_err
+    end
+    if not engine then
+        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+        return nil, release_err or errors.new({ message = "knowledge base has no embeddable engine binding", kind = errors.INTERNAL })
+    end
     local result, ingest_err = engine:embed_content(params)
     if ingest_err or not result or result.success ~= true then
         ingest_err = ingest_err or (result and result.error)
+        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+        if release_err then return nil, release_err end
         return nil, "failed to queue upload artifact: " .. tostring(ingest_err)
+    end
+
+    -- An engine either appends through thread_ingest (which marks this proof
+    -- published) or explicitly declares that it accepted work without creating
+    -- a Knowledge publication. Silent success would otherwise leak a pending
+    -- relation and make future upload deletion ambiguous.
+    if upload_link then
+        local observed, observed_err = upload_links.get_for_publish(upload_link.link_id, upload_id, upload_owner_id,
+            "knowledge.content", kb_id, external_id, external_version)
+        if observed_err or not observed then return nil, observed_err or typed(errors.CONFLICT, "upload publication was fenced") end
+        if observed.state == "published" then
+            -- Canonical append_content acknowledged the exact relation.
+        elseif result.publication == "not_published" then
+            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+            if release_err then return nil, release_err end
+            result.publication = nil
+        else
+            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+            if release_err then return nil, release_err end
+            return nil, typed(errors.INVALID,
+                "embeddable engine accepted an upload without publishing or declaring publication=not_published")
+        end
     end
 
     return result, nil

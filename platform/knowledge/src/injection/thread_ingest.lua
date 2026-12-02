@@ -9,6 +9,7 @@ local component = require("component")
 local security = require("security")
 local contract = require("contract")
 local engines = require("engines")
+local upload_links = require("upload_link_repo")
 local M = {
     EVENT_CONTENT_UPSERTED = base.EVENT_CONTENT_UPSERTED,
     EVENT_CONTENT_DELETED = base.EVENT_CONTENT_DELETED,
@@ -51,6 +52,40 @@ local projection_cursor = status.projection_cursor
 local status_result = status.status_result
 local load_status = status.load_status
 local emit_event = status.emit_event
+
+local UPLOAD_LINK_CONSUMER = "knowledge.content"
+
+-- Reserve the Uploads-owned proof before an engine receives an upload source.
+-- The relation's head is later enforced by append_content, so a concurrent
+-- upload deletion can either append its tombstone at that head or make this
+-- publication's CAS fail. This is intentionally not exposed as a general
+-- linking API: all document coordinates come from the producer parameters.
+function M.reserve_upload_link(kb_id: string, params: any, upload_id: string, expected_head: integer?): (any?, any?)
+    kb_id = trim(kb_id)
+    if kb_id == "" then return nil, "kb_id is required" end
+    if trim(upload_id) == "" then return nil, "upload_id is required" end
+    params = type(params) == "table" and params or {}
+    local access_err, kb = validate_kb_access(kb_id, component.ACCESS.WRITE)
+    if access_err or not kb then return nil, access_err end
+    local owner_id = current_actor_id()
+    if not owner_id then return nil, errors.new({kind = errors.PERMISSION_DENIED,
+        retryable = false, message = "upload publication requires its original owner"}) end
+    local metadata = type(params.metadata) == "table" and params.metadata or {}
+    local external_id = external_id_for(params, metadata)
+    local external_version = external_version_for(params, metadata, params.content)
+    local head = expected_head
+    if head == nil then
+        local exec, exec_err = current_executor()
+        if exec_err or not exec then return nil, exec_err end
+        local thread, thread_err = find_primary_thread(exec, kb_id)
+        if thread_err then return nil, thread_err end
+        head = thread and math.tointeger(thread.event_count) or nil
+    end
+    if head == nil then return nil, errors.new({kind = errors.NOT_FOUND, retryable = false,
+        message = "upload publication has no Knowledge thread"}) end
+    return upload_links.reserve(upload_id, owner_id, UPLOAD_LINK_CONSUMER, kb_id,
+        external_id, external_version, head)
+end
 
 function M.request_digest(kb_id: string): (any?, any?)
     local access_err = validate_kb_access(kb_id, component.ACCESS.WRITE)
@@ -372,9 +407,6 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
 
     local metadata = shallow_copy(params.metadata)
     strip_private_upload_locators(metadata)
-    -- Only the fenced upload sink assigns this immutable publication identity.
-    local publication_id = expect_head ~= nil and uuid.v7() or nil
-    metadata.upload_publication_id = publication_id
     metadata.kb_id = kb_id
     metadata.source = trim(metadata.source) ~= "" and metadata.source or "manual"
 
@@ -390,6 +422,30 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
 
     local external_id = external_id_for(params, metadata)
     local external_version = external_version_for(params, metadata, content)
+    local upload_link = nil
+    local supplied_link_id = trim(metadata.upload_link_id)
+    if supplied_link_id ~= "" then
+        local source = source_input(params, metadata)
+        local upload_id = trim(source.upload_id)
+        local owner_id = current_actor_id()
+        if upload_id == "" or not owner_id or not uuid.validate(supplied_link_id) then
+            return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
+                message = "upload link publication proof is invalid"})
+        end
+        local link_err
+        upload_link, link_err = upload_links.get_for_publish(supplied_link_id, upload_id, owner_id,
+            UPLOAD_LINK_CONSUMER, kb_id, external_id, external_version)
+        if link_err or type(upload_link) ~= "table" then return nil, link_err or "upload link publication proof is invalid" end
+        if expect_head ~= nil and expect_head ~= math.tointeger(upload_link.expected_head) then
+            return nil, errors.new({kind = errors.CONFLICT, retryable = false,
+                message = "upload link head does not match publication head"})
+        end
+        expect_head = math.tointeger(upload_link.expected_head)
+    end
+    -- An Uploads-owned relation assigns the durable publication ID. Ordinary
+    -- appends retain their existing random ID only when a caller supplied a CAS.
+    local publication_id = upload_link and upload_link.link_id or (expect_head ~= nil and uuid.v7() or nil)
+    metadata.upload_publication_id = publication_id
     metadata.external_source = EXTERNAL_SOURCE
     metadata.external_id = external_id
     metadata.external_version = external_version
@@ -471,6 +527,15 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
         end
     end
     if append_err then return nil, append_err end
+
+    if upload_link then
+        local acknowledged, acknowledge_err = upload_links.mark_published(upload_link.link_id,
+            upload_link.upload_id, current_actor_id())
+        if acknowledge_err or not acknowledged then
+            return nil, acknowledge_err or errors.new({kind = errors.UNAVAILABLE, retryable = true,
+                message = "upload publication committed but its delete proof was not acknowledged"})
+        end
+    end
 
     local cursor = projection_cursor(projection)
     return {
@@ -584,6 +649,63 @@ function M.delete_content(kb_id, params, expect_head: integer?, expected_publica
         trace_context = event_trace,
         append = appended,
     }, nil
+end
+
+-- Maintenance-only exact upload cleanup. The caller supplies just an opaque
+-- Uploads relation id; all target/document coordinates are reloaded from a
+-- source that has already won Uploads' delete fence. This deliberately avoids
+-- a document search, arbitrary KB deletion API, or a synthetic user actor.
+function M.delete_fenced_upload_link(link_id: string): (any?, any?)
+    local link, link_err = upload_links.get_fenced(link_id)
+    if link_err then return nil, link_err end
+    if type(link) ~= "table" then
+        return nil, errors.new({kind = errors.NOT_FOUND, retryable = false,
+            message = "fenced upload link not found"})
+    end
+    if link.consumer ~= UPLOAD_LINK_CONSUMER then
+        return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
+            message = "upload link consumer is not eligible for Knowledge cleanup"})
+    end
+    local kb_id, external_id, external_version = trim(link.target_id), trim(link.external_id), trim(link.external_version)
+    if kb_id == "" or external_id == "" or external_version == "" or not uuid.validate(link.link_id) then
+        return nil, errors.new({kind = errors.INVALID, retryable = false,
+            message = "fenced upload link is incomplete"})
+    end
+    local exec, exec_err = current_executor()
+    if exec_err or not exec then return nil, exec_err end
+    local delete_version = "upload-link:" .. link.link_id
+    local source_ref = {kind = "upload", upload_id = link.upload_id, external_source = EXTERNAL_SOURCE,
+        external_id = external_id, external_version = external_version}
+    local event_body = {kb_id = kb_id, metadata = {kb_id = kb_id, source = "upload.delete",
+        upload_id = link.upload_id, upload_link_id = link.link_id, external_source = EXTERNAL_SOURCE,
+        external_id = external_id, external_version = delete_version}, source_ref = source_ref,
+        actor_id = current_actor_id(), expected_publication_id = link.link_id}
+    local args = {thread_id = kb_id, event = {
+        type = M.EVENT_CONTENT_DELETED, role = "system", body = event_body,
+        external = {external_source = base.UPLOAD_DELETE_SOURCE, external_id = external_id,
+            external_version = delete_version},
+    }}
+    -- A fenced relation is the sole authority needed here: the link id was the
+    -- immutable source publication id, and the external tuple was fixed while
+    -- holding the Upload row lock.  Do not read the user-owned KB just to
+    -- rediscover that proof.  Besides being cheaper, this remains valid after
+    -- the uploader's KB access has been revoked.  The tombstone's external key
+    -- makes retries idempotent; expected_publication_id is the downstream CAS
+    -- fence, so a replacement is never removed.  A reservation whose source
+    -- append is still in flight additionally uses its recorded head, making the
+    -- source append lose rather than publishing after deletion won.
+    if link.state == "pending" then args.expect = {head = math.tointeger(link.expected_head)} end
+    local appended, append_err = call_threads(exec, "append_event", args)
+    if append_err then
+        -- Component lifecycle may have erased the target between the proof
+        -- lookup and this append. There is no publication left to retain.
+        if errors.is(append_err, errors.NOT_FOUND)
+            or tostring(append_err):find("thread not found", 1, true) then
+            return {success = true, status = "target_gone"}, nil
+        end
+        return nil, append_err
+    end
+    return {success = true, status = "deleted", append = appended}, nil
 end
 
 function M.append_graph_change(kb_id, params)

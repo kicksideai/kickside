@@ -70,6 +70,15 @@ entries:
       uploads_resources: kickside.uploads.binding:uploads_resources
       persisted_json: kickside.contract:persisted_json
 
+  - name: upload_link_repo
+    kind: library.lua
+    meta:
+      comment: Upload-owned fenced reservations for exact linked consumer publications.
+    source: file://upload_link_repo.lua
+    modules: [sql, time, uuid]
+    imports:
+      uploads_resources: kickside.uploads.binding:uploads_resources
+
   - name: processing_intent_repo
     kind: library.lua
     meta:
