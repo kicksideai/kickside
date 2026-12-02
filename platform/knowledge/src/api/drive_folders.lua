@@ -6,6 +6,7 @@ local funcs = require("funcs")
 local json = require("json")
 local component = require("component")
 local http_errors = require("http_errors")
+local drive_capabilities = require("drive_capabilities")
 
 local BROWSE = "kickside.google.source:browse_drive_folders"
 local RESOLVE = "kickside.google.source:resolve_drive_item"
@@ -67,7 +68,10 @@ local function handle(action: string)
     end
     if action == "availability" then
         local enabled = available()
-        res:write_json({success = true, available = enabled, link_available = link_available(), actor_id = enabled and actor:id() or nil})
+        local recursive = enabled and drive_capabilities.recursive(registry, component, kb_id)
+        res:write_json({success = true, available = enabled, link_available = link_available(), recursive_available = recursive,
+            actor_id = enabled and actor:id() or nil})
+
         return
     end
     if not available() then

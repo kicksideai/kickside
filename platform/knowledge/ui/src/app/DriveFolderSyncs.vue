@@ -8,7 +8,7 @@ import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import DriveSyncActivity from './DriveSyncActivity.vue'
 import { DATA_SYNC_TYPE, DRIVE_FOLDER_SOURCE, KNOWLEDGE_UPLOAD_SINK, type DriveSync } from './driveSync'
 
-const props = defineProps<{ kbId: string; linkedSource: string }>()
+const props = defineProps<{ kbId: string; linkedSource: string; recursiveAvailable?: boolean }>()
 const syncs = ref<DriveSync[]>([])
 const loading = ref(false)
 const error = ref('')
@@ -18,7 +18,7 @@ let offset = 0
 let generation = 0
 
 interface Config {
-  source?: { port?: string }
+  source?: { port?: string; config?: { folder_id?: string; file_id?: string; include_subfolders?: boolean } }
   sink?: { port?: string; config?: { kb_id?: string } }
 }
 
@@ -28,8 +28,11 @@ async function belongsToDrive(sync: DriveSync, kbId: string) {
       `/api/v1/automations/${encodeURIComponent(sync.id)}/config`,
     )
     if (!data.success) throw new Error(errMsg({ response: { data } }, 'Could not read sync settings'))
-    return data.config?.source?.port === DRIVE_FOLDER_SOURCE && data.config.sink?.port === KNOWLEDGE_UPLOAD_SINK
-      && data.config.sink.config?.kb_id === kbId
+    if (data.config?.source?.port !== DRIVE_FOLDER_SOURCE || data.config.sink?.port !== KNOWLEDGE_UPLOAD_SINK
+      || data.config.sink.config?.kb_id !== kbId) return false
+    sync.include_subfolders = data.config.source.config?.include_subfolders === true
+    sync.supports_subfolders = !!data.config.source.config?.folder_id && !data.config.source.config?.file_id
+    return true
   } catch (cause) {
     const status = (cause as { response?: { status?: number } })?.response?.status
     if (status === 403 || status === 404) return false
@@ -79,7 +82,7 @@ onBeforeUnmount(() => { generation += 1 })
 
 <template>
   <div v-if="syncs.length || loading || error || hasMore" class="kx-form">
-    <DriveSyncActivity v-for="sync in syncs" :key="sync.id" :sync="sync" />
+    <DriveSyncActivity v-for="sync in syncs" :key="sync.id" :sync="sync" :recursive-available="recursiveAvailable" />
     <p v-if="loading" role="status" class="kx-2p-r-note">Loading linked Google Drive sources…</p>
     <p v-if="error" role="alert" class="kx-err inline">{{ error }}</p>
     <div v-if="hasMore || error" class="kx-drive-actions">

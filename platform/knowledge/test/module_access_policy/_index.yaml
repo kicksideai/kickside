@@ -13,3 +13,4 @@ entries:
   - security
   imports:
     test: wippy.test:test
+    drive_capabilities: kickside.knowledge.api:drive_capabilities

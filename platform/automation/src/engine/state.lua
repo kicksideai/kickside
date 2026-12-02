@@ -346,11 +346,21 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if meta.type ~= AUTOMATION_TYPE then return nil, errors.new({ kind = errors.INTERNAL, message = "binding is not an automation type" }) end
         if meta.reconfigurable ~= true then return nil, errors.new({ message = "automation type does not support reconfigure", kind = errors.INVALID }) end
 
-        local raw_state, state_err = component.get_context(component_id, component.ACCESS.READ)
+        local snapshot: Map? = nil
+        local raw_state: any = nil
+        local state_err: any = nil
+        if type(component.get_context_snapshot) == "function" then
+            snapshot, state_err = component.get_context_snapshot(component_id, component.ACCESS.READ, true)
+            raw_state = type(snapshot) == "table" and snapshot.context or nil
+        else
+            raw_state, state_err = component.get_context(component_id, component.ACCESS.READ)
+        end
         if state_err then return nil, state_err end
         if type(raw_state) ~= "table" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation not found" }) end
         local context = raw_state :: Map
+        context.component_id = component_id
         local out: Map = copy_private_state(context, true) :: Map
+        if snapshot then out._context_revision = snapshot.context_revision end
         local live_title = row.meta and (row.meta :: Map).title
         if type(live_title) == "string" and live_title ~= "" then out.title = live_title end
 

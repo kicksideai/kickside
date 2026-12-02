@@ -2,21 +2,24 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import { api } from '@wippy-fe/proxy'
+import { api, host } from '@wippy-fe/proxy'
 import { subscribeComponentMeta } from '@kickside/ui-kit/componentRealtime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import type { DriveSync, DriveSyncStatus } from './driveSync'
 
-const props = defineProps<{ sync: DriveSync }>()
+const props = defineProps<{ sync: DriveSync; recursiveAvailable?: boolean }>()
 const endpoint = computed(() => `/api/v1/automations/${encodeURIComponent(props.sync.id)}`)
 const status = ref(props.sync.drive_status)
 const collection = computed(() => status.value?.drives?.find(row => row.source_kind === 'collection'))
 const lastSync = computed(() => collection.value?.last_round_at)
 const failureCount = computed(() => status.value?.delivery_failures?.count || 0)
 const lastFailure = computed(() => status.value?.delivery_failures?.last_error)
-const canRun = computed(() => !props.sync.deleting_at && ((props.sync.access_level || 0) & 2) !== 0 && !!collection.value?.drive_key && collection.value.enabled !== false)
+const canManage = computed(() => !props.sync.deleting_at && ((props.sync.access_level || 0) & 2) !== 0)
+const canRun = computed(() => canManage.value && !!collection.value?.drive_key && collection.value.enabled !== false)
 const canReadHistory = computed(() => ((props.sync.access_level || 0) & 8) !== 0)
+const includeSubfolders = ref(props.sync.include_subfolders === true)
+const changingSubfolders = ref(false)
 
 const loadingStatus = ref(false)
 const statusError = ref('')
@@ -27,6 +30,38 @@ const running = ref(false)
 const nextStatusRequest = latestRequest()
 let requestId = ''
 let disposed = false
+
+async function changeSubfolders() {
+  if (changingSubfolders.value || !canManage.value) return
+  changingSubfolders.value = true
+  controlError.value = ''
+  try {
+    const { data } = await api.get<{ success: boolean; config?: Record<string, any> }>(`${endpoint.value}/config`)
+    const config = data.config
+    const stored = config?._portable_input
+    if (!data.success || !stored || !stored.trigger || !stored.trigger.config || typeof config?.enabled !== 'boolean'
+      || !Number.isInteger(config?._context_revision)) {
+      throw new Error('Could not read the current sync settings')
+    }
+    const wasIncluded = stored.trigger.config.include_subfolders === true
+    if (wasIncluded) {
+      const ok = await host.confirm({ header: 'Stop syncing sub-folders',
+        message: 'Files from sub-folders will be removed from this knowledge base when the sync reconciles. Continue?',
+        acceptLabel: 'Stop syncing', rejectLabel: 'Cancel', acceptClass: 'p-button-danger' })
+      if (!ok) return
+    }
+    const input = { ...stored, enabled: config.enabled,
+      trigger: { ...stored.trigger, config: { ...stored.trigger.config, include_subfolders: !wasIncluded } },
+      ...(wasIncluded ? { confirm_remove_subfolders: true } : {}) }
+    const result = await api.put<{ success: boolean; error?: unknown }>(endpoint.value, { input, expected_revision: config._context_revision })
+    if (!result.data.success) throw new Error(errMsg({ response: { data: result.data } }, 'Could not change sub-folder sync'))
+    includeSubfolders.value = !wasIncluded
+  } catch (cause) {
+    if (!disposed) controlError.value = errMsg(cause, 'Could not change sub-folder sync')
+  } finally {
+    changingSubfolders.value = false
+  }
+}
 
 async function refreshStatus() {
   const current = nextStatusRequest()
@@ -151,7 +186,10 @@ onBeforeUnmount(() => {
   <section class="kx-drive-sync" :aria-label="sync.title || 'Linked Drive folder'">
     <h4 class="kx-field-lbl">{{ sync.title || 'Linked Drive folder' }}</h4>
     <p class="kx-2p-r-note">Last sync <time v-if="lastSync" :datetime="lastSync">{{ formatTime(lastSync) }}</time><span v-else>Never</span></p>
+    <p v-if="sync.supports_subfolders !== false" class="kx-2p-r-note">{{ includeSubfolders ? 'Sub-folders are included.' : 'Only files directly in this folder are synced.' }}</p>
     <div class="kx-drive-actions">
+      <Button v-if="canManage && recursiveAvailable !== false && sync.supports_subfolders !== false" type="button" size="small" severity="secondary" outlined :loading="changingSubfolders"
+        :label="includeSubfolders ? 'Stop syncing sub-folders' : 'Include sub-folders'" @click="changeSubfolders" />
       <Button v-if="canRun" type="button" size="small" :label="requestPending ? 'Check sync request' : 'Sync now'" :loading="running" @click="runNow" />
       <Button type="button" size="small" severity="secondary" text label="Refresh status" :disabled="loadingStatus" @click="refreshStatus" />
     </div>

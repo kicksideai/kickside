@@ -1,0 +1,9 @@
+version: "1.0"
+namespace: kickside.google.source
+entries:
+  - name: drive_folder
+    kind: registry.entry
+    meta: {type: kickside.automation.port, title: Fixture Drive folder}
+    binding: app.fixture:records_source
+    reconcile:
+      pull_keys: app.fixture:record_keys

@@ -207,6 +207,7 @@ type ComponentModule = {
     query: (Map) -> ({ ComponentRow }?, ErrorValue?),
     list_system: (Map) -> ({ ComponentRow }?, ErrorValue?),
     get_context: (string, integer) -> (AutomationPrivateContext?, ErrorValue?),
+    get_context_snapshot: ((string, integer, boolean) -> (Map?, ErrorValue?))?,
     get_private_context: (string) -> (AutomationPrivateContext?, ErrorValue?),
     get_identity_receipt: ((string) -> (Map?, ErrorValue?))?,
     component_owner: (string) -> (string?, ErrorValue?),

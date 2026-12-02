@@ -100,6 +100,10 @@ entries:
     func: get_kb
     path: /knowledge/{id}
 
+  - name: drive_capabilities
+    kind: library.lua
+    source: file://drive_capabilities.lua
+
   - name: drive_folder_access
     kind: security.policy
     meta: {private: true}
@@ -110,6 +114,11 @@ entries:
         - kickside.knowledge.sink:kb_upload
         - kickside.sync:dep.kickside.automation
         - kickside.sync:sync_prepare_install
+        - kickside.google.source:drive_tree
+        - kickside.uploads:attachment_relative_path_capability
+        - kickside.automation:config_revision_capability
+        - kickside.sync:confirm_subfolder_removal_capability
+        - kickside.kb10:document_relative_path_capability
       actions: [registry.get]
       effect: allow
 
@@ -130,6 +139,7 @@ entries:
     imports: &drive_folder_imports
       component: kickside.component:component
       http_errors: kickside.contract:http_errors
+      drive_capabilities: kickside.knowledge.api:drive_capabilities
     method: availability
 
   - name: drive_folder_availability.endpoint

@@ -43,15 +43,18 @@ const driveLink = ref('')
 const resolving = ref(false)
 const resolved = ref<DriveItem>()
 const linkAvailable = ref(false)
+const includeSubfolders = ref(false)
+const recursiveAvailable = ref(false)
 let generation = 0
 let install: { component_id: string; request_id: string } | undefined
 
 onMounted(async () => {
   try {
-    const { data } = await api.get<{ available: boolean; link_available?: boolean; actor_id?: string }>(endpoint.value)
+    const { data } = await api.get<{ available: boolean; link_available?: boolean; recursive_available?: boolean; actor_id?: string }>(endpoint.value)
     if (data.available && data.actor_id) {
       actorId.value = data.actor_id
       linkAvailable.value = data.link_available === true
+      recursiveAvailable.value = data.recursive_available === true
     }
   } catch { /* The source controls are optional and require write access. */ }
 })
@@ -145,7 +148,7 @@ async function linkFolder() {
           source: DRIVE_FOLDER_SOURCE,
           backfill: 'all',
           schedule: { type: 'interval', expression: '15m' },
-          config: { connection_id: connectionId.value, folder_id: folder.id, propagate_removals: true },
+          config: { connection_id: connectionId.value, folder_id: folder.id, propagate_removals: true, include_subfolders: includeSubfolders.value },
         },
         sink_port: KNOWLEDGE_UPLOAD_SINK,
         sink_config: { kb_id: props.kbId },
@@ -198,7 +201,7 @@ async function linkResolved() {
   try {
     const config = item.kind === 'file'
       ? { connection_id: connectionId.value, file_id: item.id, source_url: item.source_url }
-      : { connection_id: connectionId.value, folder_id: item.id }
+      : { connection_id: connectionId.value, folder_id: item.id, propagate_removals: true, include_subfolders: includeSubfolders.value }
     const { data } = await api.post<{ success: boolean; id?: string; error?: string }>('/api/v1/automations/selected', {
       ...install,
       principal: { kind: 'user', id: actorId.value },
@@ -238,7 +241,7 @@ async function linkResolved() {
 <template>
   <section v-if="actorId" class="kx-form kx-drive-source" aria-label="Google Drive source">
     <h3 class="kx-field-lbl">Google Drive source</h3>
-    <DriveFolderSyncs :kb-id="kbId" :linked-source="linkedSource" />
+    <DriveFolderSyncs :kb-id="kbId" :linked-source="linkedSource" :recursive-available="recursiveAvailable" />
     <p v-if="linkedSource" role="status">
       {{ linkedSource }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
     </p>
@@ -260,6 +263,7 @@ async function linkResolved() {
       </div>
       <p v-if="resolved" class="kx-2p-r-note" role="status">
         {{ resolved.kind === 'file' ? 'File' : 'Folder' }} found: <strong>{{ resolved.name }}</strong>
+        <label v-if="resolved.kind === 'folder' && recursiveAvailable"><input v-model="includeSubfolders" type="checkbox" :disabled="linking" /> Include sub-folders</label>
         <Button type="button" :label="`Link this ${resolved.kind}`" size="small" :loading="linking" :disabled="resolving" @click="linkResolved" />
       </p>
     </div>
@@ -286,9 +290,10 @@ async function linkResolved() {
         </ul>
         <div class="kx-drive-actions">
           <Button v-if="browseError || cursor" type="button" :label="browseError ? 'Try again' : 'Load more'" size="small" outlined :disabled="loading || linking" @click="loadPage(!!cursor)" />
+          <label v-if="parent && recursiveAvailable"><input v-model="includeSubfolders" type="checkbox" :disabled="linking" /> Include sub-folders</label>
           <Button v-if="parent" type="button" :label="linkError ? 'Retry linking folder' : 'Link this folder'" size="small" :loading="linking" :disabled="loading" @click="linkFolder" />
         </div>
-        <p v-if="parent" class="kx-2p-r-note">File changes directly in this folder sync every 15 minutes. A separate reconciliation also checks for missing files.</p>
+        <p v-if="parent" class="kx-2p-r-note">{{ includeSubfolders ? 'Files in this folder and its sub-folders' : 'Only files directly in this folder' }} sync every 15 minutes. A separate reconciliation also checks for missing files.</p>
       </template>
     </template>
   </section>
