@@ -364,7 +364,7 @@ local function append_filters(sql_parts: { string }, args: { any }, actor_id: st
         local like = "%" .. q .. "%"
         args[#args + 1] = like
         args[#args + 1] = like
-        sql_parts[#sql_parts + 1] = "(u.mime_type LIKE $" .. tostring(#args - 1) .. " OR u.metadata LIKE $" .. tostring(#args) .. ")"
+        sql_parts[#sql_parts + 1] = "(LOWER(u.mime_type) LIKE LOWER($" .. tostring(#args - 1) .. ") OR LOWER(u.metadata) LIKE LOWER($" .. tostring(#args) .. "))"
     end
 
     local status = normalize_status_filter(opts.status)
