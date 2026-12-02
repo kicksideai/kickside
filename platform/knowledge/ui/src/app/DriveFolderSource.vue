@@ -38,7 +38,7 @@ const loading = ref(false)
 const linking = ref(false)
 const browseError = ref('')
 const linkError = ref('')
-const linkedFolder = ref('')
+const linkedSource = ref('')
 const driveLink = ref('')
 const resolving = ref(false)
 const resolved = ref<DriveItem>()
@@ -156,7 +156,7 @@ async function linkFolder() {
     if (!data.success || data.id !== install.component_id) {
       throw new Error(errMsg({ response: { data } }, 'Could not confirm the Drive folder link'))
     }
-    linkedFolder.value = folder.name
+    linkedSource.value = folder.name
     install = undefined
   } catch (cause) {
     if (request === generation) linkError.value = errMsg(cause, 'Could not link the Drive folder')
@@ -223,7 +223,7 @@ async function linkResolved() {
     if (!data.success || data.id !== install.component_id) {
       throw new Error(errMsg({ response: { data } }, 'Could not confirm the Drive link'))
     }
-    linkedFolder.value = item.name
+    linkedSource.value = item.name
     resolved.value = undefined
     driveLink.value = ''
     install = undefined
@@ -238,9 +238,9 @@ async function linkResolved() {
 <template>
   <section v-if="actorId" class="kx-form kx-drive-source" aria-label="Google Drive source">
     <h3 class="kx-field-lbl">Google Drive source</h3>
-    <DriveFolderSyncs :kb-id="kbId" :linked-folder="linkedFolder" />
-    <p v-if="linkedFolder" role="status">
-      {{ linkedFolder }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
+    <DriveFolderSyncs :kb-id="kbId" :linked-source="linkedSource" />
+    <p v-if="linkedSource" role="status">
+      {{ linkedSource }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
     </p>
     <div :inert="linking || resolving">
       <WcMount
