@@ -60,6 +60,11 @@
 .wf-run-ver.is-draft { background: color-mix(in srgb, var(--wf-amber) 16%, transparent); color: color-mix(in srgb, var(--wf-amber) 35%, var(--p-text-color)); }
 .wf-panel-how .wf-run-ver { margin-right: 6px; vertical-align: middle; }
 .wf-run-tabs { margin-top: 14px; }
+/* The shared facade keeps the primary underline bright, but its primary text
+   token is only 2.78:1 on this panel's light surface. Blend it toward the
+   semantic text token so the selected Run-inspector tab stays recognisable and
+   clears normal-text contrast in both product themes. */
+.wf-run-tabs .p-tab.p-tab-active { color: color-mix(in srgb, var(--p-primary-color) 50%, var(--p-text-color)); }
 .wf-run-select-hint { margin-top: 16px; }
 .wf-run-timeline { margin-top: 16px; }
 .wf-timeline-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
