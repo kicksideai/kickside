@@ -89,7 +89,11 @@ original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.3
    and open the folder you want to import. Select **Link this folder**. This
    requires write access to the knowledge base and read access to the connection.
 3. The link creates a Data Sync that imports and reconciles the folder. It polls
-   every 15 minutes. Select **Sync now** to request an immediate collection, or
+   every 15 minutes. Newly linked folders propagate observed removals during polling;
+   older links use a separate reconciliation pass to remove missing files. That pass
+   also provides a fallback for new links and runs every 24 hours by default; host
+   configuration may change that cadence.
+   Select **Sync now** to request an immediate collection, or
    **Show failed files** to see failed deliveries and their reasons when you have
    access to the sync history. Open **Automations** to manage the link.
 4. Open the KB10 knowledge base and search for text from an imported file. Open
