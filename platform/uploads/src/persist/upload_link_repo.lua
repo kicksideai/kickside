@@ -27,10 +27,19 @@ local function nonempty(value: any, label: string): (string?, error?)
 end
 
 local function expected_head(value: any): (integer?, error?)
-    if type(value) ~= "number" or value < 0 or value ~= math.floor(value) then
+    local integer = type(value) == "number" and math.tointeger(value) or nil
+    if not integer or integer < 0 then
         return nil, invalid("expected_head must be a non-negative integer")
     end
-    return value :: integer, nil
+    return integer, nil
+end
+
+local function expected_subject_version(value: any): (integer?, error?)
+    local integer = type(value) == "number" and math.tointeger(value) or nil
+    if not integer or integer < 0 then
+        return nil, invalid("expected_subject_version must be a non-negative integer")
+    end
+    return integer, nil
 end
 
 local function now(): string
@@ -51,7 +60,7 @@ end
 -- fence_delete serialize on the same upload row, so either the reservation is
 -- committed before deletion can enumerate it, or deletion wins and refuses it.
 function M.reserve(upload_id: any, owner_id: any, consumer: any, target_id: any,
-        external_id: any, external_version: any, head: any): (any?, any?)
+        external_id: any, external_version: any, head: any?, subject_version: any?): (any?, any?)
     local source, source_err = nonempty(upload_id, "upload_id")
     if source_err then return nil, source_err end
     local owner, owner_err = nonempty(owner_id, "owner_id")
@@ -64,8 +73,16 @@ function M.reserve(upload_id: any, owner_id: any, consumer: any, target_id: any,
     if external_err then return nil, external_err end
     local version, version_err = nonempty(external_version, "external_version")
     if version_err then return nil, version_err end
-    local guard, guard_err = expected_head(head)
-    if guard_err then return nil, guard_err end
+    local guard, guard_err
+    local subject_guard, subject_guard_err
+    if head ~= nil then
+        guard, guard_err = expected_head(head)
+        if guard_err then return nil, guard_err end
+        if subject_version ~= nil then return nil, invalid("only one publication fence is allowed") end
+    else
+        subject_guard, subject_guard_err = expected_subject_version(subject_version)
+        if subject_guard_err then return nil, subject_guard_err end
+    end
 
     local db, db_err = resources.get_db()
     if db_err or not db then return nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
@@ -81,7 +98,7 @@ function M.reserve(upload_id: any, owner_id: any, consumer: any, target_id: any,
         return rollback(db, tx, errors.new({kind = errors.CONFLICT, retryable = false,
             message = "upload is unavailable for a new linked publication"}))
     end
-    local existing, existing_err = tx:query([[SELECT link_id, state, expected_head FROM kickside_upload_links
+    local existing, existing_err = tx:query([[SELECT link_id, state, expected_head, expected_subject_version FROM kickside_upload_links
         WHERE upload_id=$1 AND consumer=$2 AND target_id=$3 AND external_id=$4 AND external_version=$5]],
         {source, kind, target, external, version})
     if existing_err then return rollback(db, tx, unavailable("could not read upload link reservation: " .. tostring(existing_err))) end
@@ -90,20 +107,22 @@ function M.reserve(upload_id: any, owner_id: any, consumer: any, target_id: any,
         if commit_err then return nil, unavailable("could not commit upload link reservation: " .. tostring(commit_err)) end
         local row = existing[1]
         return {link_id = row.link_id, upload_id = source, consumer = kind, target_id = target,
-            external_id = external, external_version = version, expected_head = tonumber(row.expected_head), state = row.state}, nil
+            external_id = external, external_version = version, expected_head = tonumber(row.expected_head),
+            expected_subject_version = tonumber(row.expected_subject_version), state = row.state}, nil
     end
     local link_id = uuid.v7()
     local result, insert_err = tx:execute([[INSERT INTO kickside_upload_links
-        (link_id, upload_id, consumer, target_id, external_id, external_version, expected_head, state, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)]],
-        {link_id, source, kind, target, external, version, guard, now()})
+        (link_id, upload_id, consumer, target_id, external_id, external_version, expected_head, expected_subject_version, state, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9)]],
+        {link_id, source, kind, target, external, version, guard or sql.NULL, subject_guard or sql.NULL, now()})
     if insert_err or not result or tonumber(result.rows_affected) ~= 1 then
         return rollback(db, tx, unavailable("could not reserve upload link: " .. tostring(insert_err or "insert returned no row")))
     end
     local _, commit_err = tx:commit(); db:release()
     if commit_err then return nil, unavailable("could not commit upload link reservation: " .. tostring(commit_err)) end
     return {link_id = link_id, upload_id = source, consumer = kind, target_id = target,
-        external_id = external, external_version = version, expected_head = guard, state = "pending"}, nil
+        external_id = external, external_version = version, expected_head = guard,
+        expected_subject_version = subject_guard, state = "pending"}, nil
 end
 
 -- Marking is a separate, idempotent acknowledgement because the consumer's
@@ -149,7 +168,7 @@ function M.get_for_publish(link_id: any, upload_id: any, owner_id: any, consumer
     local db, db_err = resources.get_db()
     if db_err or not db then return nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
     local rows, query_err = db:query([[SELECT l.link_id, l.upload_id, l.consumer, l.target_id,
-        l.external_id, l.external_version, l.expected_head, l.state
+        l.external_id, l.external_version, l.expected_head, l.expected_subject_version, l.state
         FROM kickside_upload_links l
         JOIN kickside_uploads u ON u.uuid = l.upload_id
         WHERE l.link_id=$1 AND l.upload_id=$2 AND u.actor_id=$3 AND u.delete_fence=0
@@ -194,7 +213,7 @@ function M.get_fenced(link_id: any, consumer: any): (any?, any?)
     local db, db_err = resources.get_db()
     if db_err or not db then return nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
     local rows, query_err = db:query([[SELECT l.link_id, l.upload_id, l.consumer, l.target_id,
-        l.external_id, l.external_version, l.expected_head, l.state
+        l.external_id, l.external_version, l.expected_head, l.expected_subject_version, l.state
         FROM kickside_upload_links l
         JOIN kickside_uploads u ON u.uuid = l.upload_id
         WHERE l.link_id=$1 AND l.consumer=$2 AND u.delete_fence=1]], {id, kind})

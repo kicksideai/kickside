@@ -71,6 +71,25 @@ local run_cases = test.run_cases(function()
             test.not_nil(assert(records.delete(upload_id)))
         end)
 
+        test.it("stores the bounded subject fence without a nullable-parameter hole", function()
+            local upload_id, owner = uuid.v7(), "link-subject-owner-" .. uuid.v7()
+            test.not_nil(assert(records.create(upload_id, owner, 1, "text/plain", "app:uploads",
+                "links/" .. upload_id, "text", {}, "completed")))
+            local first, first_err = links.reserve(upload_id, owner, "knowledge.content", "kb-" .. uuid.v7(),
+                "document:" .. upload_id, "v1", nil, 4)
+            test.is_nil(first_err, tostring(first_err))
+            test.not_nil(first)
+            test.is_nil(first.expected_head)
+            test.eq(first.expected_subject_version, 4)
+            local retry, retry_err = links.reserve(upload_id, owner, "knowledge.content", first.target_id,
+                first.external_id, first.external_version, nil, 99)
+            test.is_nil(retry_err, tostring(retry_err))
+            test.eq(retry.link_id, first.link_id)
+            test.is_nil(retry.expected_head)
+            test.eq(retry.expected_subject_version, 4)
+            test.not_nil(assert(records.delete(upload_id)))
+        end)
+
         test.it("uses one durable opaque relation, fences new reservations, and cascades it on final delete", function()
             local upload_id, owner = uuid.v7(), "link-owner-" .. uuid.v7()
             local created, create_err = records.create(upload_id, owner, 1, "text/plain", "app:uploads",

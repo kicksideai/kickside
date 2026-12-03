@@ -54,12 +54,19 @@ local load_status = status.load_status
 local emit_event = status.emit_event
 
 local UPLOAD_LINK_CONSUMER = "knowledge.content"
+-- This is deliberately one fence per Knowledge thread, not one subject per
+-- upload. Tombstones advance it; direct sources only check it. That fences an
+-- in-flight linked source against its deletion without serializing normal
+-- uploads, and lets KB10's digest/treatment proceed independently. Subject
+-- rows live with their KB, so this cannot accumulate per-upload state.
+local UPLOAD_LINK_SUBJECT = "knowledge.upload-publication"
 
 -- Reserve the Uploads-owned proof before an engine receives an upload source.
--- The relation's head is later enforced by append_content, so a concurrent
--- upload deletion can either append its tombstone at that head or make this
--- publication's CAS fail. This is intentionally not exposed as a general
--- linking API: all document coordinates come from the producer parameters.
+-- Automation delivery keeps its sequence-derived head guard. Direct uploads
+-- use the bounded publication subject version: unrelated thread events cannot
+-- invalidate work, while a concurrent tombstone still makes the source CAS
+-- fail. This is intentionally not exposed as a general linking API: all
+-- document coordinates come from the producer parameters.
 function M.reserve_upload_link(kb_id: string, params: any, upload_id: string, expected_head: integer?): (any?, any?)
     kb_id = trim(kb_id)
     if kb_id == "" then return nil, "kb_id is required" end
@@ -74,17 +81,20 @@ function M.reserve_upload_link(kb_id: string, params: any, upload_id: string, ex
     local external_id = external_id_for(params, metadata)
     local external_version = external_version_for(params, metadata, params.content)
     local head = expected_head
+    local subject_version = nil
     if head == nil then
         local exec, exec_err = current_executor()
         if exec_err or not exec then return nil, exec_err end
-        local thread, thread_err = find_primary_thread(exec, kb_id)
+        local thread, thread_err = call_threads(exec, "find", {
+            thread_id = kb_id, subject = UPLOAD_LINK_SUBJECT,
+        })
         if thread_err then return nil, thread_err end
-        head = thread and math.tointeger(thread.event_count) or nil
+        subject_version = thread and math.tointeger(thread.subject_version) or nil
     end
-    if head == nil then return nil, errors.new({kind = errors.NOT_FOUND, retryable = false,
+    if (head == nil and subject_version == nil) then return nil, errors.new({kind = errors.NOT_FOUND, retryable = false,
         message = "upload publication has no Knowledge thread"}) end
     return upload_links.reserve(upload_id, owner_id, UPLOAD_LINK_CONSUMER, kb_id,
-        external_id, external_version, head)
+        external_id, external_version, head, subject_version)
 end
 
 function M.request_digest(kb_id: string): (any?, any?)
@@ -425,6 +435,7 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
     local external_id = external_id_for(params, metadata)
     local external_version = external_version_for(params, metadata, content)
     local upload_link = nil
+    local expect_subject = nil
     local supplied_link_id = trim(metadata.upload_link_id)
     if supplied_link_id ~= "" then
         local source = source_input(params, metadata)
@@ -438,11 +449,24 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
         upload_link, link_err = upload_links.get_for_publish(supplied_link_id, upload_id, owner_id,
             UPLOAD_LINK_CONSUMER, kb_id, external_id, external_version)
         if link_err or type(upload_link) ~= "table" then return nil, link_err or "upload link publication proof is invalid" end
-        if expect_head ~= nil and expect_head ~= math.tointeger(upload_link.expected_head) then
-            return nil, errors.new({kind = errors.CONFLICT, retryable = false,
-                message = "upload link head does not match publication head"})
+        local link_head = math.tointeger(upload_link.expected_head)
+        local link_subject_version = math.tointeger(upload_link.expected_subject_version)
+        if link_head ~= nil then
+            if expect_head ~= nil and expect_head ~= link_head then
+                return nil, errors.new({kind = errors.CONFLICT, retryable = false,
+                    message = "upload link head does not match publication head"})
+            end
+            expect_head = link_head
+        elseif link_subject_version ~= nil then
+            if expect_head ~= nil then
+                return nil, errors.new({kind = errors.CONFLICT, retryable = false,
+                    message = "upload link publication fence does not match delivery guard"})
+            end
+            expect_subject = {subject = UPLOAD_LINK_SUBJECT, version = link_subject_version}
+        else
+            return nil, errors.new({kind = errors.INTERNAL, retryable = false,
+                message = "upload link has no publication fence"})
         end
-        expect_head = math.tointeger(upload_link.expected_head)
     end
     -- An Uploads-owned relation assigns the durable publication ID. Ordinary
     -- appends retain their existing random ID only when a caller supplied a CAS.
@@ -501,7 +525,9 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
         trace_context = event_trace,
     }
     local function append(): (any?, any?)
-        if expect_head ~= nil then
+        if expect_subject then
+            return call_threads(exec, "append_event", {thread_id = kb_id, event = event, expect = expect_subject})
+        elseif expect_head ~= nil then
             return call_threads(exec, "append_event", {thread_id = kb_id, event = event, expect = {head = expect_head}})
         end
         return emit_event(exec, kb_id, event)
@@ -692,7 +718,13 @@ function M.delete_fenced_upload_link(link_id: string): (any?, any?)
         external_id = external_id, external_version = delete_version}, source_ref = source_ref,
         actor_id = current_actor_id(), expected_publication_id = link.link_id}
     local args = {thread_id = kb_id, event = {
-        type = M.EVENT_CONTENT_DELETED, role = "system", body = event_body,
+        type = M.EVENT_CONTENT_DELETED, role = "system",
+        -- Direct sources and their tombstones share this bounded lane. The
+        -- tombstone intentionally has no version expectation: it either wins
+        -- first (making the source stale) or follows the already-published
+        -- source. Delivery sources retain their separate head guard.
+        subject = math.tointeger(link.expected_subject_version) and UPLOAD_LINK_SUBJECT or nil,
+        body = event_body,
         external = {external_source = base.UPLOAD_DELETE_SOURCE, external_id = external_id,
             external_version = delete_version},
     }}

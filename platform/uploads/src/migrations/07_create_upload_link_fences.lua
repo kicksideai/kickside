@@ -22,9 +22,16 @@ return require("migration").define(function()
                         target_id TEXT NOT NULL,
                         external_id TEXT NOT NULL,
                         external_version TEXT NOT NULL,
-                        expected_head INTEGER NOT NULL,
+                        -- Delivery publications retain their explicit thread
+                        -- head fence. Direct uploads use the one bounded
+                        -- consumer-owned subject lane instead: unrelated KB
+                        -- maintenance events must not make their publication
+                        -- stale.
+                        expected_head INTEGER,
+                        expected_subject_version INTEGER,
                         state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'published')),
                         created_at TEXT NOT NULL,
+                        CHECK ((expected_head IS NOT NULL) <> (expected_subject_version IS NOT NULL)),
                         FOREIGN KEY (upload_id) REFERENCES kickside_uploads(uuid) ON DELETE CASCADE,
                         UNIQUE (upload_id, consumer, target_id, external_id, external_version)
                     )]])

@@ -20,6 +20,7 @@ local upload_records = require("upload_records")
 local artifacts = require("artifacts")
 
 local CONTENT = "The reference describes accessible travel."
+local UPLOAD_LINK_SUBJECT = "knowledge.upload-publication"
 local targets: { string } = {}
 local upload_ids: { string } = {}
 local users: { string } = {}
@@ -73,6 +74,26 @@ end
 local function executor(user: string, context: any?): any
     local e = funcs.new():with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
     return context and e:with_context(context) or e
+end
+
+local function upload_fence_version(kb_id: string): integer
+    local found = rows("SELECT version FROM kickside_thread_subject WHERE thread_id=$1 AND subject=$2",
+        {kb_id, UPLOAD_LINK_SUBJECT})
+    return found[1] and tonumber(found[1].version) or 0
+end
+
+-- This drives Core's exact prevalidated append boundary. A direct linked
+-- source checks the fence but does not advance it; only the Upload-delete
+-- tombstone advances the bounded per-KB subject.
+local function append_fence_probe(user: string, kb_id: string, key: string,
+        version: integer?, tombstone: boolean?): (any?, any?)
+    return executor(user):call("app:thread_ingest_append_probe", {
+        fence_probe = true,
+        kb_id = kb_id,
+        key = key,
+        tombstone = tombstone == true,
+        expect_fence = version ~= nil,
+    })
 end
 
 local function owner(): string
@@ -277,38 +298,55 @@ local function define_tests()
             test.contains(result.error, "thread head mismatch")
             test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
         end)
-        test.it("tombstones a pending source after unrelated progress and rejects its late CAS append", function()
+        test.it("admits a direct linked upload after unrelated KB progress", function()
             local user = owner()
             local id = target(user, "document")
             local upload_id = upload(user)
-            local head = tonumber(rows("SELECT event_count FROM kickside_thread WHERE id = $1", {id})[1].event_count)
-            local pending, pending_err = upload_links.reserve(upload_id, user, "knowledge.content", id,
-                "pending:" .. upload_id, "v1", head)
-            test.is_nil(pending_err, tostring(pending_err))
-            test.not_nil(pending)
             local unrelated, unrelated_err = executor(user):call("app:thread_ingest_append_probe", {
                 kb_id = id, content = "unrelated progress", external_id = "unrelated:" .. upload_id,
                 external_version = "v1",
             })
             test.is_nil(unrelated_err, tostring(unrelated_err))
             test.not_nil(unrelated)
-
-            local deleted, delete_err = uploads.delete_upload(upload_id)
-            test.is_nil(delete_err, tostring(delete_err))
-            test.not_nil(deleted)
-            upload_ids[#upload_ids] = nil
-            local tombstones = rows([[SELECT body FROM kickside_event
-                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
-            test.eq(#tombstones, 1)
-            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, pending.link_id)
-            -- This models the producer after it has already validated the
-            -- reservation but loses the per-thread append race to deletion.
-            local late, late_err = executor(user):call("app:thread_ingest_append_probe", {
-                kb_id = id, content = "late source", external_id = "pending:" .. upload_id,
-                external_version = "v1", expected_head = head,
+            local result, ingest_err = executor(user):call("app:ingest_upload_probe", {
+                kb_id = id, upload_id = upload_id,
             })
+            test.is_nil(ingest_err, tostring(ingest_err))
+            test.not_nil(result.result, result.error)
+            local source = rows([[SELECT subject FROM kickside_event
+                WHERE thread_id=$1 AND type='kickside.knowledge.events:content.upserted'
+                ORDER BY seq DESC LIMIT 1]], {id})
+            test.is_nil(source[1].subject)
+            local link = rows("SELECT expected_head, expected_subject_version FROM kickside_upload_links WHERE upload_id=$1", {upload_id})
+            test.is_nil(link[1].expected_head)
+            test.eq(tonumber(link[1].expected_subject_version), 0)
+        end)
+        test.it("allows prepared direct sources together and fences either append/delete ordering", function()
+            local user = owner()
+            local id = target(user, "document")
+            local version = upload_fence_version(id)
+            local first, first_err = append_fence_probe(user, id, "source-first", version)
+            test.is_nil(first_err, tostring(first_err))
+            test.not_nil(first)
+            local second, second_err = append_fence_probe(user, id, "source-second", version)
+            test.is_nil(second_err, tostring(second_err))
+            test.not_nil(second)
+            local tombstone, tombstone_err = append_fence_probe(user, id, "delete-after-sources", nil, true)
+            test.is_nil(tombstone_err, tostring(tombstone_err))
+            test.not_nil(tombstone)
+            test.eq(upload_fence_version(id), version + 1)
+            local late, late_err = append_fence_probe(user, id, "source-after-delete", version)
             test.is_nil(late)
-            test.contains(tostring(late_err), "thread head mismatch")
+            test.contains(tostring(late_err), "subject version mismatch")
+
+            local other = target(user, "document")
+            local other_version = upload_fence_version(other)
+            local delete_first, delete_first_err = append_fence_probe(user, other, "delete-first", nil, true)
+            test.is_nil(delete_first_err, tostring(delete_first_err))
+            test.not_nil(delete_first)
+            local stale, stale_err = append_fence_probe(user, other, "source-after-delete-first", other_version)
+            test.is_nil(stale)
+            test.contains(tostring(stale_err), "subject version mismatch")
         end)
         test.it("releases a receipt engine's explicitly unpublished upload relation", function()
             local user = owner()
