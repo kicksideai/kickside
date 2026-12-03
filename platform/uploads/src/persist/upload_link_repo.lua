@@ -227,9 +227,9 @@ end
 -- buffering another consumer's ledger or imposing a total cleanup cap.
 function M.list_fenced_page(upload_id: any, consumer: any, after_link_id: any?, page_size: any?): ({any}?, string?, any?)
     local source, source_err = nonempty(upload_id, "upload_id")
-    if source_err then return nil, source_err end
+    if source_err then return nil, nil, source_err end
     local kind, kind_err = nonempty(consumer, "consumer")
-    if kind_err then return nil, kind_err end
+    if kind_err then return nil, nil, kind_err end
     local after = after_link_id == nil and "" or after_link_id
     if type(after) ~= "string" then return nil, nil, invalid("after_link_id must be a string") end
     local size = page_size == nil and MAX_FENCED_PAGE or page_size

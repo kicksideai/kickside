@@ -16,6 +16,18 @@ end
 
 local run_cases = test.run_cases(function()
     test.describe("upload link reservations", function()
+        test.it("keeps validation errors in the fenced-page error position", function()
+            local page, after, page_err = links.list_fenced_page("", "knowledge.content")
+            test.is_nil(page)
+            test.is_nil(after)
+            test.is_true(errors.is(page_err, errors.INVALID), tostring(page_err))
+
+            page, after, page_err = links.list_fenced_page("upload-id", "")
+            test.is_nil(page)
+            test.is_nil(after)
+            test.is_true(errors.is(page_err, errors.INVALID), tostring(page_err))
+        end)
+
         test.it("pages only one consumer's fenced relations by opaque link ID", function()
             local upload_id, owner = uuid.v7(), "link-page-owner-" .. uuid.v7()
             test.not_nil(assert(records.create(upload_id, owner, 1, "text/plain", "app:uploads",
