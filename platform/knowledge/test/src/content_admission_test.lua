@@ -39,6 +39,37 @@ local function execute(statement: string, params: any?)
     if err then error(tostring(err)) end
 end
 
+-- Exercise the real cross-database boundary after Core has committed its
+-- source event but before Uploads can acknowledge the deletion proof. The
+-- injector is removed before assertions so it cannot affect another case.
+local function reject_upload_link_ack(upload_id: string): () -> ()
+    local token = uuid.v7():gsub("-", "_")
+    local trigger = "reject_upload_link_ack_" .. token
+    local fn = trigger .. "_fn"
+    local db = assert(sql.get("app:db"))
+    local postgres = db:type() == sql.type.POSTGRES
+    db:release()
+    if postgres then
+        execute("CREATE FUNCTION " .. fn .. "() RETURNS trigger AS '"
+            .. "BEGIN RAISE EXCEPTION ''fixture rejected upload link acknowledgement''; END' LANGUAGE plpgsql")
+        execute("CREATE TRIGGER " .. trigger .. " BEFORE UPDATE OF state ON kickside_upload_links"
+            .. " FOR EACH ROW WHEN (NEW.upload_id = '" .. upload_id .. "' AND NEW.state = 'published')"
+            .. " EXECUTE FUNCTION " .. fn .. "()")
+    else
+        execute("CREATE TRIGGER " .. trigger .. " BEFORE UPDATE OF state ON kickside_upload_links"
+            .. " WHEN NEW.upload_id = '" .. upload_id .. "' AND NEW.state = 'published'"
+            .. " BEGIN SELECT RAISE(ABORT, 'fixture rejected upload link acknowledgement'); END")
+    end
+    return function()
+        if postgres then
+            execute("DROP TRIGGER IF EXISTS " .. trigger .. " ON kickside_upload_links")
+            execute("DROP FUNCTION IF EXISTS " .. fn .. "()")
+        else
+            execute("DROP TRIGGER IF EXISTS " .. trigger)
+        end
+    end
+end
+
 local function executor(user: string, context: any?): any
     local e = funcs.new():with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
     return context and e:with_context(context) or e
@@ -306,6 +337,37 @@ local function define_tests()
             local links = rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
             test.eq(#links, 1)
             test.eq(links[1].state, "published")
+        end)
+        test.it("retains a pending deletion proof when publication commits before acknowledgement fails", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local remove_fault = reject_upload_link_ack(upload_id)
+            local ok, response_or_err = pcall(content_request, user, "POST", "/api/knowledge/" .. id .. "/ingest-upload",
+                assert(json.encode({upload_id = upload_id})))
+            remove_fault()
+            test.is_true(ok, tostring(response_or_err))
+            local response = response_or_err
+            test.eq(response.status_code, 200, response.body)
+            local failed = assert(json.decode(response.body)).results[1]
+            test.is_false(failed.success, assert(json.encode(failed)))
+
+            local publications = rows([[SELECT id FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})
+            test.eq(#publications, 1)
+            local links = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
+            test.eq(#links, 1)
+            test.eq(links[1].state, "pending")
+            test.eq(links[1].link_id, publications[1].id)
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
         end)
         test.it("runs universal cleanup for a legacy upload with no type", function()
             local user = owner()

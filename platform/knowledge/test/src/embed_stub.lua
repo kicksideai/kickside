@@ -35,7 +35,7 @@ local function handle(request: any): any
     metadata.source = trim(metadata.source) ~= "" and metadata.source or "test.kb.embed"
     local title = trim(req.title or metadata.title)
 
-    local queued, ingest_err = thread_ingest.append_content(component_id, {
+    local queued, ingest_err, publication = thread_ingest.append_content(component_id, {
         content = content,
         content_type = content_type,
         metadata = metadata,
@@ -46,7 +46,10 @@ local function handle(request: any): any
         trace_context = req.trace_context,
     })
     if ingest_err or not queued then
-        return { success = false, error = "ingest enqueue failed: " .. tostring(ingest_err) }
+        -- Preserve the canonical producer's outcome across the contract
+        -- boundary: a post-commit acknowledgement fault must retain its
+        -- Uploads deletion proof, while a proved rollback can release it.
+        return { success = false, error = "ingest enqueue failed: " .. tostring(ingest_err), publication = publication }
     end
 
     return {

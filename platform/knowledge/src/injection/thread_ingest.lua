@@ -391,6 +391,8 @@ function M.control(args)
     return result, nil
 end
 
+-- On failure, the optional third result is `not_published`, `committed`, or
+-- `unknown`; embeddable adapters must preserve it for Uploads-linked sources.
 function M.append_content(kb_id, params, reingest_key, expect_head)
     kb_id = trim(kb_id)
     if kb_id == "" then return nil, "kb_id is required" end
@@ -453,7 +455,7 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
         metadata.content_hash = trim(metadata.content_hash) ~= "" and metadata.content_hash or external_version
     end
     local event_trace, trace_err = trace_for("kb.ingest", kb_id, external_id, params.trace_context)
-    if trace_err then return nil, trace_err end
+    if trace_err then return nil, trace_err, "not_published" end
 
     local actor_id = current_actor_id()
     if actor_id then
@@ -461,16 +463,16 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
     end
 
     local exec, exec_err = current_executor()
-    if exec_err or not exec then return nil, exec_err end
+    if exec_err or not exec then return nil, exec_err, "not_published" end
     local projection, projection_err = source_projection(exec, kb_id, kb.impl_id)
-    if projection_err then return nil, projection_err end
+    if projection_err then return nil, projection_err, "not_published" end
 
     local title = trim(params.title)
     if title == "" then title = trim(metadata.title or metadata.filename or metadata.source_url) end
     local content_type = trim(params.content_type)
     if content_type == "" then content_type = "text/plain" end
     local source_ref, source_ref_err = source_ref_for(params, metadata, content_type, title, external_id, external_version)
-    if source_ref_err or not source_ref then return nil, source_ref_err end
+    if source_ref_err or not source_ref then return nil, source_ref_err, "not_published" end
     metadata.source_ref = source_ref
 
     local body = {
@@ -522,18 +524,28 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
             body.content_omitted = true
             body.content_bytes = #content
             body.content_sha256 = content_sha(content)
-            if not body.content_sha256 then return nil, "failed to hash omitted artifact content" end
+            if not body.content_sha256 then return nil, "failed to hash omitted artifact content", "not_published" end
             appended, append_err = append()
         end
     end
-    if append_err then return nil, append_err end
+    if append_err then
+        -- An engine adapter must distinguish a refusal that Core proves was
+        -- rolled back from an unavailable append whose commit is unknowable.
+        -- The latter keeps the Uploads relation as the deletion proof.
+        local outcome = (errors.is(append_err, errors.CONFLICT) or errors.is(append_err, errors.INVALID))
+            and "not_published" or "unknown"
+        return nil, append_err, outcome
+    end
 
     if upload_link then
         local acknowledged, acknowledge_err = upload_links.mark_published(upload_link.link_id,
             upload_link.upload_id, current_actor_id())
         if acknowledge_err or not acknowledged then
+            -- The source event is already durable. The pending relation must
+            -- survive this acknowledgement failure so deletion can tombstone
+            -- the exact publication.
             return nil, acknowledge_err or errors.new({kind = errors.UNAVAILABLE, retryable = true,
-                message = "upload publication committed but its delete proof was not acknowledged"})
+                message = "upload publication committed but its delete proof was not acknowledged"}), "committed"
         end
     end
 

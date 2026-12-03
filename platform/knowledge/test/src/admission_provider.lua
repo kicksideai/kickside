@@ -14,6 +14,6 @@ local function accept(request: any): any
         external_id = "admitted:" .. component_id, publication = "not_published" }
 end
 local function refuse()
-    return { success = false, error = "content admission refused" }
+    return { success = false, error = "content admission refused", publication = "not_published" }
 end
 return { get_content = get_content, accept = accept, refuse = refuse }

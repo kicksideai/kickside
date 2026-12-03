@@ -384,12 +384,11 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         metadata.upload_link_id = upload_link.link_id
     end
     if upload_delivery then
-        local queued, append_err = thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head)
-        -- A typed conflict is rejected before Core commits the source event, so
-        -- it cannot leave a reservation behind to poison a delivery retry. Do
-        -- not release indeterminate transport/commit errors: their source
-        -- append may already be durable and the relation remains its proof.
-        if append_err and errors.is(append_err, errors.CONFLICT) then
+        local queued, append_err, publication = thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head)
+        -- Only the canonical producer's explicit rollback outcome can release
+        -- this reservation. Transport/commit errors and post-commit
+        -- acknowledgement failures retain the relation as deletion proof.
+        if append_err and publication == "not_published" then
             local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
             if release_err then return nil, release_err end
         end
@@ -421,8 +420,15 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
     local result, ingest_err = engine:embed_content(params)
     if ingest_err or not result or result.success ~= true then
         ingest_err = ingest_err or (result and result.error)
-        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-        if release_err then return nil, release_err end
+        -- Only an explicit producer rollback outcome is safe to release. A
+        -- raw contract error, an unmarked negative result, or a canonical
+        -- committed/unknown outcome may follow a durable source append.
+        local publication = type(result) == "table" and result.publication or nil
+        local known_not_published = publication == "not_published"
+        if known_not_published then
+            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+            if release_err then return nil, release_err end
+        end
         return nil, "failed to queue upload artifact: " .. tostring(ingest_err)
     end
 
