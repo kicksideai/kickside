@@ -184,8 +184,6 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
                 return nil, (errors.new({ message = "expect-only guard requires expect.head", kind = errors.INVALID,
                     retryable = false, details = {code = "thread_ingest_guard_expect_required"} }) :: error)
             end
-        elseif #(w.events :: { table }) == 0 then
-            return nil, (errors.new({ message = "events array is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_events_required"} }) :: error)
         end
         if member_primary then
             local _, access_err = component_access.validate_access(w.thread_id, (masks.ACCESS.WRITE :: integer))
