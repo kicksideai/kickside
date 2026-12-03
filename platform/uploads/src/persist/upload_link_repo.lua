@@ -11,6 +11,7 @@ local uuid = require("uuid")
 local resources = require("uploads_resources")
 
 local M = {}
+local MAX_FENCED_PAGE = 64
 
 local function invalid(message: string): error
     return errors.new({kind = errors.INVALID, retryable = false, message = message})
@@ -163,24 +164,6 @@ function M.get_for_publish(link_id: any, upload_id: any, owner_id: any, consumer
     return rows[1], nil
 end
 
--- The maintenance delete consumer receives only this opaque ID.  It cannot
--- select a target or external document: those values are returned solely from
--- a relation whose source has already won Uploads' deletion fence.
-function M.get_fenced(link_id: any): (any?, any?)
-    local id, id_err = nonempty(link_id, "link_id")
-    if id_err then return nil, id_err end
-    local db, db_err = resources.get_db()
-    if db_err or not db then return nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
-    local rows, query_err = db:query([[SELECT l.link_id, l.upload_id, l.consumer, l.target_id,
-        l.external_id, l.external_version, l.expected_head, l.state
-        FROM kickside_upload_links l
-        JOIN kickside_uploads u ON u.uuid = l.upload_id
-        WHERE l.link_id=$1 AND u.delete_fence=1]], {id})
-    db:release()
-    if query_err then return nil, unavailable("could not resolve fenced upload link: " .. tostring(query_err)) end
-    return rows and rows[1] or nil, nil
-end
-
 -- A reservation can be released only while still pending. A consumer that has
 -- committed a publication must acknowledge it, never delete its proof.
 function M.release(link_id: any, upload_id: any, owner_id: any): (boolean?, any?)
@@ -200,22 +183,57 @@ function M.release(link_id: any, upload_id: any, owner_id: any): (boolean?, any?
     return result and tonumber(result.rows_affected) == 1 or false, nil
 end
 
--- Deletion consumers may resolve a relation only through a source already
--- fenced by Uploads.  This is intentionally not a public lookup by target.
-function M.list_fenced(upload_id: any): ({any}?, any?)
-    local source, source_err = nonempty(upload_id, "upload_id")
-    if source_err then return nil, source_err end
+-- The maintenance delete consumer receives only an opaque relation ID. It
+-- cannot select a target or external document: those values are returned only
+-- from a relation whose source has already won Uploads' deletion fence.
+function M.get_fenced(link_id: any, consumer: any): (any?, any?)
+    local id, id_err = nonempty(link_id, "link_id")
+    if id_err then return nil, id_err end
+    local kind, kind_err = nonempty(consumer, "consumer")
+    if kind_err then return nil, kind_err end
     local db, db_err = resources.get_db()
     if db_err or not db then return nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
     local rows, query_err = db:query([[SELECT l.link_id, l.upload_id, l.consumer, l.target_id,
         l.external_id, l.external_version, l.expected_head, l.state
         FROM kickside_upload_links l
         JOIN kickside_uploads u ON u.uuid = l.upload_id
-        WHERE l.upload_id = $1 AND u.delete_fence = 1
-        ORDER BY l.link_id]], {source})
+        WHERE l.link_id=$1 AND l.consumer=$2 AND u.delete_fence=1]], {id, kind})
     db:release()
-    if query_err then return nil, unavailable("could not read fenced upload links: " .. tostring(query_err)) end
-    return rows or {}, nil
+    if query_err then return nil, unavailable("could not resolve fenced upload link: " .. tostring(query_err)) end
+    return rows and rows[1] or nil, nil
+end
+
+-- A consumer pages only its own fenced link IDs. The upload delete fence stops
+-- new reservations, so link_id keyset paging visits a stable finite set without
+-- buffering another consumer's ledger or imposing a total cleanup cap.
+function M.list_fenced_page(upload_id: any, consumer: any, after_link_id: any?, page_size: any?): ({any}?, string?, any?)
+    local source, source_err = nonempty(upload_id, "upload_id")
+    if source_err then return nil, source_err end
+    local kind, kind_err = nonempty(consumer, "consumer")
+    if kind_err then return nil, kind_err end
+    local after = after_link_id == nil and "" or after_link_id
+    if type(after) ~= "string" then return nil, nil, invalid("after_link_id must be a string") end
+    local size = page_size == nil and MAX_FENCED_PAGE or page_size
+    if type(size) ~= "number" or size < 1 or size > MAX_FENCED_PAGE or size ~= math.floor(size) then
+        return nil, nil, invalid("page_size must be an integer in [1, " .. tostring(MAX_FENCED_PAGE) .. "]")
+    end
+    local db, db_err = resources.get_db()
+    if db_err or not db then return nil, nil, unavailable("upload link storage unavailable: " .. tostring(db_err)) end
+    local rows, query_err = db:query([[SELECT l.link_id
+        FROM kickside_upload_links l
+        JOIN kickside_uploads u ON u.uuid = l.upload_id
+        WHERE l.upload_id = $1 AND l.consumer = $2 AND l.link_id > $3 AND u.delete_fence = 1
+        ORDER BY l.link_id
+        LIMIT $4]], {source, kind, after, size + 1})
+    db:release()
+    if query_err then return nil, nil, unavailable("could not read fenced upload links: " .. tostring(query_err)) end
+    rows = rows or {}
+    local next_after = nil
+    if #rows > size then
+        table.remove(rows)
+        next_after = rows[#rows].link_id
+    end
+    return rows, next_after, nil
 end
 
 return M

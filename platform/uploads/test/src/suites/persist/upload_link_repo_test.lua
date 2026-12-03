@@ -16,6 +16,33 @@ end
 
 local run_cases = test.run_cases(function()
     test.describe("upload link reservations", function()
+        test.it("pages only one consumer's fenced relations by opaque link ID", function()
+            local upload_id, owner = uuid.v7(), "link-page-owner-" .. uuid.v7()
+            test.not_nil(assert(records.create(upload_id, owner, 1, "text/plain", "app:uploads",
+                "links/" .. upload_id, "text", {}, "completed")))
+            local first = assert(links.reserve(upload_id, owner, "knowledge.content", "kb-1",
+                "document:1", "v1", 1))
+            local second = assert(links.reserve(upload_id, owner, "knowledge.content", "kb-2",
+                "document:2", "v1", 2))
+            test.not_nil(assert(links.reserve(upload_id, owner, "example.consumer", "other-target",
+                "other-document", "v1", 3)))
+            test.is_true(assert(records.fence_delete(upload_id)))
+
+            local page_one, after_one, page_one_err = links.list_fenced_page(upload_id, "knowledge.content", nil, 1)
+            test.is_nil(page_one_err, tostring(page_one_err))
+            test.eq(#page_one, 1)
+            test.not_nil(after_one)
+            local page_two, after_two, page_two_err = links.list_fenced_page(upload_id, "knowledge.content", after_one, 1)
+            test.is_nil(page_two_err, tostring(page_two_err))
+            test.eq(#page_two, 1)
+            test.is_nil(after_two)
+            test.is_false(page_one[1].link_id == page_two[1].link_id)
+            test.is_true(page_one[1].link_id == first.link_id or page_one[1].link_id == second.link_id)
+            test.is_true(page_two[1].link_id == first.link_id or page_two[1].link_id == second.link_id)
+
+            test.not_nil(assert(records.delete(upload_id)))
+        end)
+
         test.it("releases an abandoned reservation and refuses a forged publication tuple", function()
             local upload_id, owner = uuid.v7(), "link-retry-owner-" .. uuid.v7()
             local created, create_err = records.create(upload_id, owner, 1, "text/plain", "app:uploads",
@@ -70,8 +97,9 @@ local run_cases = test.run_cases(function()
             test.is_false(released, "published proof must not be released")
 
             test.is_true(assert(records.fence_delete(upload_id)))
-            local fenced, fenced_err = links.list_fenced(upload_id)
+            local fenced, next_after, fenced_err = links.list_fenced_page(upload_id, "knowledge.content")
             test.is_nil(fenced_err, tostring(fenced_err))
+            test.is_nil(next_after)
             test.eq(#fenced, 1)
             test.eq(fenced[1].link_id, first.link_id)
             local late, late_err = links.reserve(upload_id, owner, "knowledge.content", "kb-late",

@@ -651,12 +651,11 @@ function M.delete_content(kb_id, params, expect_head: integer?, expected_publica
     }, nil
 end
 
--- Maintenance-only exact upload cleanup. The caller supplies just an opaque
--- Uploads relation id; all target/document coordinates are reloaded from a
--- source that has already won Uploads' delete fence. This deliberately avoids
--- a document search, arbitrary KB deletion API, or a synthetic user actor.
+-- Maintenance-only exact upload cleanup. The caller supplies an opaque
+-- Uploads link ID; immutable target coordinates are reloaded from the fenced
+-- relation so a caller cannot forge a Knowledge deletion target.
 function M.delete_fenced_upload_link(link_id: string): (any?, any?)
-    local link, link_err = upload_links.get_fenced(link_id)
+    local link, link_err = upload_links.get_fenced(link_id, UPLOAD_LINK_CONSUMER)
     if link_err then return nil, link_err end
     if type(link) ~= "table" then
         return nil, errors.new({kind = errors.NOT_FOUND, retryable = false,
@@ -691,10 +690,10 @@ function M.delete_fenced_upload_link(link_id: string): (any?, any?)
     -- rediscover that proof.  Besides being cheaper, this remains valid after
     -- the uploader's KB access has been revoked.  The tombstone's external key
     -- makes retries idempotent; expected_publication_id is the downstream CAS
-    -- fence, so a replacement is never removed.  A reservation whose source
-    -- append is still in flight additionally uses its recorded head, making the
-    -- source append lose rather than publishing after deletion won.
-    if link.state == "pending" then args.expect = {head = math.tointeger(link.expected_head)} end
+    -- fence, so a replacement is never removed. Do not reuse the pending
+    -- source head here: an unrelated append could advance it after fencing and
+    -- otherwise strand deletion forever. Core serializes this append against
+    -- the source CAS: the tombstone either wins first or follows that source.
     local appended, append_err = call_threads(exec, "append_event", args)
     if append_err then
         -- Component lifecycle may have erased the target between the proof

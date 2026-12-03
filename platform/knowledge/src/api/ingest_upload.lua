@@ -383,7 +383,18 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         if link_err or not upload_link then return nil, link_err or typed(errors.UNAVAILABLE, "failed to reserve upload publication") end
         metadata.upload_link_id = upload_link.link_id
     end
-    if upload_delivery then return thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head) end
+    if upload_delivery then
+        local queued, append_err = thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head)
+        -- A typed conflict is rejected before Core commits the source event, so
+        -- it cannot leave a reservation behind to poison a delivery retry. Do
+        -- not release indeterminate transport/commit errors: their source
+        -- append may already be durable and the relation remains its proof.
+        if append_err and errors.is(append_err, errors.CONFLICT) then
+            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
+            if release_err then return nil, release_err end
+        end
+        return queued, append_err
+    end
     if reingest_key then
         local queued, err = thread_ingest.append_content(kb_id, params, reingest_key)
         if err or not queued then return nil, err end

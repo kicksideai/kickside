@@ -213,6 +213,72 @@ local function define_tests()
             test.eq(#tombstones, 1)
             test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
         end)
+        test.it("does not let another consumer's link block Knowledge cleanup", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            local foreign, foreign_err = upload_links.reserve(upload_id, user, "example.consumer", "other-target",
+                "other-document", "v1", 0)
+            test.is_nil(foreign_err, tostring(foreign_err))
+            test.not_nil(foreign)
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+        end)
+        test.it("releases a delivery reservation when its source CAS conflicts", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local result, probe_err = executor(user):call("app:ingest_upload_probe", {
+                kb_id = id, upload_id = upload_id,
+                delivery = {key = "stale-" .. upload_id, external_id = "delivery:" .. upload_id,
+                    external_version = "delivery:v1", source_version = "1", expected_head = 999},
+            })
+            test.is_nil(probe_err, tostring(probe_err))
+            test.is_nil(result.result)
+            test.contains(result.error, "thread head mismatch")
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+        end)
+        test.it("tombstones a pending source after unrelated progress and rejects its late CAS append", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local head = tonumber(rows("SELECT event_count FROM kickside_thread WHERE id = $1", {id})[1].event_count)
+            local pending, pending_err = upload_links.reserve(upload_id, user, "knowledge.content", id,
+                "pending:" .. upload_id, "v1", head)
+            test.is_nil(pending_err, tostring(pending_err))
+            test.not_nil(pending)
+            local unrelated, unrelated_err = executor(user):call("app:thread_ingest_append_probe", {
+                kb_id = id, content = "unrelated progress", external_id = "unrelated:" .. upload_id,
+                external_version = "v1",
+            })
+            test.is_nil(unrelated_err, tostring(unrelated_err))
+            test.not_nil(unrelated)
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, pending.link_id)
+            -- This models the producer after it has already validated the
+            -- reservation but loses the per-thread append race to deletion.
+            local late, late_err = executor(user):call("app:thread_ingest_append_probe", {
+                kb_id = id, content = "late source", external_id = "pending:" .. upload_id,
+                external_version = "v1", expected_head = head,
+            })
+            test.is_nil(late)
+            test.contains(tostring(late_err), "thread head mismatch")
+        end)
         test.it("releases a receipt engine's explicitly unpublished upload relation", function()
             local user = owner()
             local id = target(user, "receipt")

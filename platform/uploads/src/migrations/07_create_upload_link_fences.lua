@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 -- Upload consumers reserve an exact source relation before publishing work that
 -- depends on an upload.  The reservation is deliberately owned by Uploads:
 -- deletion can fence new reservations and enumerate only the relations it owns,
@@ -26,7 +28,7 @@ return require("migration").define(function()
                         FOREIGN KEY (upload_id) REFERENCES kickside_uploads(uuid) ON DELETE CASCADE,
                         UNIQUE (upload_id, consumer, target_id, external_id, external_version)
                     )]])
-                    execute(db, "CREATE INDEX idx_kickside_upload_links_upload ON kickside_upload_links(upload_id, link_id)")
+                    execute(db, "CREATE INDEX idx_kickside_upload_links_consumer ON kickside_upload_links(upload_id, consumer, link_id)")
                 end)
                 down(function(db)
                     -- This migration is transactional on supported engines, so a
