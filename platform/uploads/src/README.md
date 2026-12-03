@@ -173,9 +173,9 @@ delete stages that only cascade to another upload of the same owner can declare
 A universal `upload.delete_stage` can declare `owner_func` for owner teardown,
 or `maintenance_func` for a narrow static-identity operation required on every
 deletion. Either receives only `upload_id` and `owner_id` from the stored upload
-row. Its ordinary `func` still runs as the recorded uploader on a single-file
-deletion. Stages without a maintenance entry retain their existing uploader
-authority.
+row. When neither maintenance function applies, the ordinary `func` runs as
+the recorded uploader. Stages without a maintenance entry retain their existing
+uploader authority.
 
 ## Packed storage and delivery
 
