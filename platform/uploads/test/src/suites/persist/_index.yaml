@@ -52,6 +52,21 @@ entries:
       upload_read_model: kickside.uploads.persist:upload_read_model
       upload_types: kickside.uploads:types
 
+  - name: upload_link_repo_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_uploads
+      comment: Upload-owned link reservations fence deletion and retain no rows after final cleanup.
+    source: file://upload_link_repo_test.lua
+    method: run
+    modules: [uuid]
+    imports:
+      test: wippy.test:test
+      uploads_resources: kickside.uploads.binding:uploads_resources
+      upload_record_repo: kickside.uploads.persist:upload_record_repo
+      upload_link_repo: kickside.uploads.persist:upload_link_repo
+
   - name: uploads_projection_test
     kind: function.lua
     meta:

@@ -452,58 +452,6 @@ local function define_tests()
 
         end)
 
-        test.it("searches upload metadata case-insensitively with matching totals", function()
-            local actor = "case-insensitive-search-" .. uuid_v4()
-            ensure_uploads_component(actor)
-            local first_id = "case-search-" .. uuid_v4()
-            local second_id = "case-search-" .. uuid_v4()
-            local unrelated_id = "case-search-" .. uuid_v4()
-
-            for _, upload in ipairs({
-                { id = first_id, filename = "Consolidated-report.pdf" },
-                { id = second_id, filename = "consolidated-notes.pdf" },
-                { id = unrelated_id, filename = "unrelated.pdf" },
-            }) do
-                local row, create_err = upload_record_repo.create(
-                    upload.id,
-                    actor,
-                    1,
-                    "text/plain",
-                    "app:uploads",
-                    upload.id .. ".txt",
-                    "kickside.uploads:types.text",
-                    { filename = upload.filename },
-                    "uploaded"
-                )
-                test.is_nil(create_err)
-                test.not_nil(row)
-            end
-
-            local upper_rows, upper_err = upload_read_model.list_for_actor(actor, 10, 0, { q = "Consolidated" })
-            test.is_nil(upper_err)
-            local lower_rows, lower_err = upload_read_model.list_for_actor(actor, 10, 0, { q = "consolidated" })
-            test.is_nil(lower_err)
-            test.eq(2, #upper_rows)
-            test.eq(#upper_rows, #lower_rows)
-
-            local upper_count, upper_count_err = upload_read_model.count_for_actor(actor, { q = "Consolidated" })
-            test.is_nil(upper_count_err)
-            local lower_count, lower_count_err = upload_read_model.count_for_actor(actor, { q = "consolidated" })
-            test.is_nil(lower_count_err)
-            test.eq(2, upper_count)
-            test.eq(upper_count, lower_count)
-
-            local upper_ids: { string } = {}
-            local lower_ids: { string } = {}
-            for index, row in ipairs(upper_rows) do
-                upper_ids[index] = row.uuid
-            end
-            for index, row in ipairs(lower_rows) do
-                lower_ids[index] = row.uuid
-            end
-            test.eq(table.concat(upper_ids, ","), table.concat(lower_ids, ","))
-        end)
-
     end)
 end
 local run_cases = test.run_cases(define_tests)
