@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.70](https://github.com/kicksideai/kickside/compare/kickside-v0.2.69...kickside-v0.2.70) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** allow the verified Web Host 1.0.74 login stylesheet ([#1036](https://github.com/kicksideai/kickside/issues/1036)) ([c109cbd](https://github.com/kicksideai/kickside/commit/c109cbde25d8d3a4f7c400740095ad52f35bd4cc))
+
 ## [0.2.69](https://github.com/kicksideai/kickside/compare/kickside-v0.2.68...kickside-v0.2.69) (2026-12-03)
 
 
