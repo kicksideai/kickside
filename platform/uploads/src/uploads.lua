@@ -160,10 +160,11 @@ local function release_storage(upload: any, storage_override: any?): error?
 end
 
 local function invoke_on_delete(upload, owner_teardown: boolean): error?
-    if not upload.type_id or upload.type_id == "" then
-        return nil
-    end
-
+    -- Legacy rows predate mandatory type routing and can therefore have no
+    -- type_id.  Their type-specific stages are unavailable, but universal
+    -- stages still own cross-module cleanup and must run on every deletion.
+    -- get_on_delete deliberately accepts an empty type and returns only those
+    -- universally registered stages in that case.
     local on_delete, err = upload_type.get_on_delete(upload.type_id, owner_teardown)
     if err then return typed(err, errors.UNAVAILABLE, "infrastructure", "upload delete stages unavailable: ") end
     if type(on_delete) ~= "table" then
@@ -173,14 +174,19 @@ local function invoke_on_delete(upload, owner_teardown: boolean): error?
 
     local executor
     for i, stage in ipairs(on_delete) do
-        local owner_func = owner_teardown and stage.owner_func or nil
-        local func_id = owner_func or stage.func
+        -- `owner_func` remains specific to principal/component teardown. A
+        -- universal stage can additionally declare a `maintenance_func` for a
+        -- narrow, static-identity lifecycle action needed on every deletion.
+        -- This avoids replaying stale uploader authority while retaining the
+        -- historical semantics of ordinary type-specific stages.
+        local maintenance_func = (owner_teardown and stage.owner_func) or stage.maintenance_func
+        local func_id = maintenance_func or stage.func
         if func_id then
             local result, call_err
-            if owner_func then
-                -- A registered owner cleanup owns a narrow maintenance operation.
+            if maintenance_func then
+                -- A registered maintenance cleanup owns a narrow lifecycle operation.
                 -- It receives the stored owner and upload ID, with no user credentials or private metadata.
-                result, call_err = funcs.call(tostring(owner_func), { upload_id = upload.uuid, owner_id = upload.actor_id })
+                result, call_err = funcs.call(tostring(maintenance_func), { upload_id = upload.uuid, owner_id = upload.actor_id })
             else
                 -- Ordinary stages use the execution identity frozen when the file was uploaded.
                 if not executor then
@@ -212,7 +218,9 @@ local function invoke_on_delete(upload, owner_teardown: boolean): error?
                     "upload delete stage " .. tostring(i) .. " failed: ")
             end
             if type(result) ~= "table" or result.success ~= true then
-                return failure("upload delete stage " .. tostring(i) .. " reported no success",
+                local reported = type(result) == "table" and result.error or nil
+                local suffix = reported and ": " .. tostring(reported) or ""
+                return failure("upload delete stage " .. tostring(i) .. " reported no success" .. suffix,
                     errors.UNAVAILABLE, "infrastructure", true)
             end
         end
@@ -560,6 +568,14 @@ local function delete_upload(uuid, teardown_owner: string?, owner_impl: string?)
     if component_owner and upload.storage_state == upload_types.ASSET_STAGING
         and time.now():unix_nano() // 1000000 < (tonumber(upload.metadata._component_write_until_ms) or 0) then
         return nil, failure("asset version is still being stored", errors.CONFLICT, "subject", true)
+    end
+    -- Fence first. Universal delete stages can now enumerate a stable, bounded
+    -- set of Uploads-owned links; concurrent ingestion either reserved before
+    -- this point (and is visible) or is refused after it.
+    local deletion_fenced, fence_err = upload_record_repo.fence_delete(uuid)
+    if fence_err or not deletion_fenced then
+        return nil, typed(fence_err or "upload was removed while deletion started", errors.UNAVAILABLE,
+            "infrastructure", "could not fence upload deletion: ")
     end
     if component_owner then
         local fence_err = upload_record_repo.fence_component_reap(uuid, upload.actor_id, upload.storage_path)

@@ -23,6 +23,17 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+  - name: 07_create_upload_link_fences
+    kind: function.lua
+    meta:
+      type: migration
+      tags: [uploads, database]
+      comment: Fence upload deletion and retain exact cross-module source relations.
+      timestamp: "2026-12-02T22:15:00Z"
+    source: file://07_create_upload_link_fences.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate
   - name: 05_scope_archive_deduplication
     kind: function.lua
     meta:
