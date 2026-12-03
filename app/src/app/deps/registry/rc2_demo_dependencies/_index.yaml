@@ -17,6 +17,9 @@ entries:
       # lists it in the navigation (same base as the plugin's nav_base).
       - name: wippy.dashboards:page_link_base
         value: /dashboards
+      # Expose chart.echarts in discovery and agent tools. wippy-swiss/echarts is bound below.
+      - name: wippy.dashboards:echarts_tiles
+        value: true
 
   - name: rc2_kickside_dashboards_plugin
     kind: ns.dependency
