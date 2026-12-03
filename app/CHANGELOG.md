@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.69](https://github.com/kicksideai/kickside/compare/kickside-v0.2.68...kickside-v0.2.69) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update agent-onboarding to 0.1.16 ([#1034](https://github.com/kicksideai/kickside/issues/1034)) ([0f78d4b](https://github.com/kicksideai/kickside/commit/0f78d4b1254d6d8b10aab0d1e237b5e4c7fef927))
+
 ## [0.2.68](https://github.com/kicksideai/kickside/compare/kickside-v0.2.67...kickside-v0.2.68) (2026-12-03)
 
 
