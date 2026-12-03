@@ -14,6 +14,7 @@ entries:
   imports:
     error_envelope: kickside.contract:error_envelope
     threads_writer: kickside.core.threads.persist:writer
+    subjects: kickside.core.threads.persist:subjects
     component_client: app:authorization_release_component
     core_types: kickside.core:types
     contract_common: app:authorization_release_common

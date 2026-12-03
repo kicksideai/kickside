@@ -28,6 +28,8 @@ entries:
       jobs_wake: kickside.core.jobs.persist:wake
       projection_writer: kickside.core.projections.persist:writer
       writer: kickside.core.threads.persist:writer
+      append: kickside.core.threads.persist:append
+      scaffold: app:prune_scaffold
 
   - name: lifecycle_test
     kind: function.lua

@@ -289,7 +289,7 @@ function M.append_events(args: any): (any?, error?)
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID }) :: error)
     end
 
-    local raw_shape_err = event_authorization.normalize_writes(raw_writes)
+    local raw_shape_err = event_authorization.normalize_writes(raw_writes, multi)
     if raw_shape_err then return nil, raw_shape_err end
 
     -- Framework publishers carry a function-scoped security capability. The

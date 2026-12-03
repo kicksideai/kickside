@@ -450,6 +450,7 @@ entries:
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       error_envelope: kickside.contract:error_envelope
       threads_writer: kickside.core.threads.persist:writer
+      subjects: kickside.core.threads.persist:subjects
       component_client: kickside.component:component
       core_types: kickside.core:types
       contract_common: kickside.core.threads:contract_common
@@ -1056,6 +1057,7 @@ entries:
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       error_envelope: kickside.contract:error_envelope
       threads_writer: kickside.core.threads.persist:writer
+      subjects: kickside.core.threads.persist:subjects
       component_client: kickside.component:component
       core_types: kickside.core:types
       contract_common: kickside.core.threads:contract_common

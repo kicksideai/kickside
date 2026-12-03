@@ -9,6 +9,7 @@ local event_declaration = require("event_declaration")
 local uuid = require("uuid")
 local json = require("json")
 local writer = require("threads_writer")
+local subjects = require("subjects")
 local component_client = require("component_client")
 local core_types = require("core_types")
 local common = require("contract_common")
@@ -236,14 +237,25 @@ local function dense_array(value: any): boolean
 end
 
 -- Shape checks precede authority and persistence reads for every target.
-function M.normalize_writes(writes: any): error?
+-- An empty event array is a multi-write-only, expect-head guard. It lets a
+-- caller fence an event-bearing write on another thread without manufacturing
+-- a durable event on the guarded thread.
+function M.normalize_writes(writes: any, allow_expect_only: boolean?): error?
     if not dense_array(writes) or #writes == 0 then return invalid("writes must be a non-empty dense array") end
     for _, write in ipairs(writes) do
         if type(write) ~= "table" then return invalid("write must be an object") end
         local id, id_err = M.normalize_id(write.thread_id)
         if id_err then return id_err end
         write.thread_id = id
-        if not dense_array(write.events) or #write.events == 0 then return invalid("events must be a non-empty dense array") end
+        if not dense_array(write.events) then return invalid("events must be a dense array") end
+        if #write.events == 0 then
+            if allow_expect_only ~= true then return invalid("events must be a non-empty dense array") end
+            local expect_err = subjects.validate_expect(write.expect)
+            if expect_err then return invalid("expect-only guard requires a valid expectation", expect_err) end
+            if type(write.expect) ~= "table" or write.expect.head == nil then
+                return invalid("expect-only guard requires expect.head")
+            end
+        end
         for _, event in ipairs(write.events) do
             if type(event) ~= "table" or not is_str(event.type) then return invalid("event type is required") end
             if event.id ~= nil then
@@ -269,6 +281,7 @@ local function authorize_normalized_writes(db: sql.DB, writes: { table }, check_
     local user_append, authority_err = authority()
     if authority_err then return false, authority_err end
     local output_only = true
+    local has_expect_only = false
     for _, write in ipairs(writes) do
         local rows, thread_err = db:query("SELECT id,component_id,thread_class FROM kickside_thread WHERE id=$1", { write.thread_id })
         if thread_err then return false, registry_failure("thread lookup failed", thread_err) end
@@ -287,6 +300,11 @@ local function authorize_normalized_writes(db: sql.DB, writes: { table }, check_
         local impl_id = tostring(components[1].impl_id or "")
         local producer_write = true
         local declaration: Declaration? = nil
+        local expect_only = #write.events == 0
+        if expect_only then
+            producer_write = false
+            has_expect_only = true
+        end
         for _, event in ipairs(write.events) do
             local timestamp_err = validate_user_timestamp(event, user_append == true)
             if timestamp_err then return false, timestamp_err end
@@ -311,6 +329,9 @@ local function authorize_normalized_writes(db: sql.DB, writes: { table }, check_
             end
         end
     end
+    -- A guard has no event type, so it cannot be an output-only system write.
+    -- It must pass the normal writer-side WRITE gate even for maintenance actors.
+    if has_expect_only then return false, nil end
     return user_append == false or output_only, nil
 end
 

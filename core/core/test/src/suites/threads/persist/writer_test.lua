@@ -18,6 +18,8 @@ local process = require("process")
 local channel = require("channel")
 local time = require("time")
 local jobs_wake = require("jobs_wake")
+local append = require("append")
+local scaffold = require("scaffold")
 
 local DB = "app:db"
 local THREADS = "kickside.core:threads"
@@ -107,6 +109,14 @@ local function define_tests()
             d:release()
             if qerr then error(tostring(qerr)) end
             return rows or {}
+        end
+
+        local function wake_count(thread_id)
+            local db = assert(sql.get(DB))
+            local rows, err = db:query("SELECT COUNT(*) AS n FROM kickside_wake_fanout WHERE key=$1", { "thread:" .. thread_id })
+            db:release()
+            if err then error(tostring(err)) end
+            return tonumber(rows[1].n)
         end
 
         for _, subscribed in ipairs({ false, true }) do
@@ -260,6 +270,104 @@ local function define_tests()
             test.is_nil(rows_err)
             test.eq(tonumber(rows[1].wake_generation), 1)
             test.not_nil(rows[1].scheduled_at)
+        end)
+
+        test.it("multi-write expect-only guards fence another append without durable guard traffic", function()
+            local guarded_thread = new_thread()
+            local target_thread = new_thread()
+            local result, append_err = as_owner(MULTI, { writes = {
+                { thread_id = guarded_thread, expect = { head = 0 }, events = {} },
+                { thread_id = target_thread, events = { { type = "app:threads_note", body_json = "{}" } } },
+            } })
+            test.is_nil(append_err)
+            test.is_true(result.ok)
+            test.eq(#result.result, 2)
+            local guarded, target = nil, nil
+            for _, write in ipairs(result.result) do
+                if write.thread_id == guarded_thread then guarded = write else target = write end
+            end
+            test.not_nil(guarded)
+            test.not_nil(target)
+            test.eq(guarded.inserted, 0)
+            test.eq(guarded.duplicates, 0)
+            test.eq(guarded.max_seq, 0)
+            test.eq(#guarded.events, 0)
+            test.eq(target.inserted, 1)
+            test.eq(#events_of(guarded_thread), 0)
+            test.eq(wake_count(guarded_thread), 0)
+            test.eq(#events_of(target_thread), 1)
+        end)
+
+        test.it("a stale expect-only guard rolls back its paired append", function()
+            local guarded_thread = new_thread()
+            local target_thread = new_thread()
+            local initial, initial_err = as_owner(POST, { thread_id = guarded_thread, text = "advance head" })
+            test.is_nil(initial_err)
+            test.is_true(initial.ok)
+            local result, append_err = as_owner(MULTI, { writes = {
+                { thread_id = guarded_thread, expect = { head = 0 }, events = {} },
+                { thread_id = target_thread, events = { { type = "app:threads_note", body_json = "{}" } } },
+            } })
+            test.is_nil(append_err)
+            test.is_false(result.ok == true)
+            test.eq(result.kind, errors.CONFLICT)
+            test.eq(#events_of(guarded_thread), 1)
+            test.eq(#events_of(target_thread), 0)
+            test.eq(wake_count(target_thread), 0)
+        end)
+
+        test.it("a guard rechecks its head after a concurrent writer releases the row lock", function()
+            local guarded_thread = new_thread()
+            local target_thread = new_thread()
+            local db = assert(sql.get(DB))
+            local dialect = tostring(db:type())
+            local tx = assert(db:begin())
+            local locked = assert(writer.lock_thread_rows_tx(tx, dialect, { guarded_thread }))
+            local advanced, advance_err = writer.append_system_tx(tx, dialect, guarded_thread,
+                { { type = "test:advance_guard" } }, nil, { defer_wake = true, locked_threads = locked })
+            test.is_nil(advance_err)
+            test.eq(advanced.inserted, 1)
+            local done = channel.new(1)
+            coroutine.spawn(function()
+                local result, err = as_owner(MULTI, { writes = {
+                    { thread_id = guarded_thread, expect = { head = 0 }, events = {} },
+                    { thread_id = target_thread, events = { { type = "app:threads_note", body_json = "{}" } } },
+                } })
+                done:send({ result = result, err = err })
+            end)
+            scaffold.await_lock_waiter(dialect)
+            local _, commit_err = tx:commit()
+            db:release()
+            test.is_nil(commit_err)
+            local guarded = done:receive()
+            test.is_nil(guarded.err)
+            test.is_false(guarded.result.ok == true)
+            test.eq(guarded.result.kind, errors.CONFLICT)
+            test.eq(#events_of(guarded_thread), 1)
+            test.eq(#events_of(target_thread), 0)
+        end)
+
+        test.it("expect-only guards require a head expectation and WRITE authority", function()
+            local thread_id = new_thread()
+            local missing, missing_err = as_owner(MULTI, { writes = {
+                { thread_id = thread_id, events = {} },
+            } })
+            test.is_nil(missing_err)
+            test.is_false(missing.ok == true)
+            test.eq(missing.kind, errors.INVALID)
+            local subject_only, subject_only_err = as_owner(MULTI, { writes = {
+                { thread_id = thread_id, expect = { subject = "settings", version = 0 }, events = {} },
+            } })
+            test.is_nil(subject_only_err)
+            test.is_false(subject_only.ok == true)
+            test.eq(subject_only.kind, errors.INVALID)
+            local denied, denied_err = run_as(stranger, MULTI, { writes = {
+                { thread_id = thread_id, expect = { head = 0 }, events = {} },
+            } })
+            test.is_nil(denied_err)
+            test.is_false(denied.ok == true)
+            test.eq(denied.kind, errors.PERMISSION_DENIED)
+            test.eq(#events_of(thread_id), 0)
         end)
 
         test.it("a message append dedups on the external identity triple", function()

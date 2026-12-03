@@ -115,6 +115,30 @@ local function define_tests()
             test.is_nil(hidden)
         end)
 
+        test.it("permits expect-head guards only inside an atomic multi-write", function()
+            local guarded, guarded_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            local target, target_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(guarded_err)
+            test.is_nil(target_err)
+            local appended, append_err = as_owner(APPEND_EVENTS, { writes = {
+                { thread_id = guarded.thread_id, expect = { head = 0 }, events = {} },
+                { thread_id = target.thread_id, events = { { type = "app:threads_test_external", body = {} } } },
+            } })
+            test.is_nil(append_err)
+            test.eq(#appended.writes, 2)
+            local guard = appended.writes[1].thread_id == guarded.thread_id and appended.writes[1] or appended.writes[2]
+            test.eq(guard.inserted, 0)
+            test.eq(#guard.events, 0)
+            local guarded_events, guarded_read_err = as_owner(LIST_EVENTS, { thread_id = guarded.thread_id })
+            test.is_nil(guarded_read_err)
+            test.eq(#guarded_events.events, 0)
+            local target_events, target_read_err = as_owner(LIST_EVENTS, { thread_id = target.thread_id })
+            test.is_nil(target_read_err)
+            test.eq(#target_events.events, 1)
+            local _, singular_err = as_owner(APPEND_EVENTS, { thread_id = guarded.thread_id, events = {} })
+            test.is_true(errors.is(singular_err, errors.INVALID))
+        end)
+
         test.it("preserves a nested table through an identity-bound contract call", function()
             -- This deliberately uses the production contract path rather than a
             -- stub: contract.get -> with_actor -> with_scope -> open -> method call.

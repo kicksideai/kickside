@@ -18,6 +18,7 @@ local component = require("threads_component")
 local component_access = require("component_access")
 local masks = require("core_types")
 local retention_notifier = require("retention_notifier")
+local subjects = require("subjects")
 
 local writer = {}
 
@@ -132,6 +133,24 @@ end
 -- the per-event answers and the published wake generation (threads.persist.append).
 type BatchResult = { [string]: any }
 
+local function expect_only_guard(write: table): boolean
+    return type(write.events) == "table" and #write.events == 0
+end
+
+local function guard_result(tx: sql.Transaction, thread_id: string, snapshot: table?, expect: any): (BatchResult?, error?)
+    if not snapshot then
+        return nil, errors.new({message = "thread not found", kind = errors.NOT_FOUND,
+            retryable = false, details = {code = "thread_writer_not_found"}})
+    end
+    if snapshot.deleting_at ~= nil then
+        return nil, errors.new({message = "thread deletion is in progress", kind = errors.CONFLICT, retryable = false})
+    end
+    local head = math.floor(tonumber(snapshot.event_count) or 0)
+    local expect_err = subjects.check(tx, thread_id, head, expect)
+    if expect_err then return nil, expect_err end
+    return {thread_id = thread_id, inserted = 0, duplicates = 0, max_seq = head, events = {}}, nil
+end
+
 -- ingest_multi appends one or more per-thread event batches { thread_id, events } in a
 -- SINGLE transaction, so a write spanning several threads commits atomically. Each
 -- thread is validated + WRITE-gated (skipped for the system engine) and then locked +
@@ -155,7 +174,17 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
         if trim(w.thread_id) == "" then
             return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_thread_required"} }) :: error)
         end
-        if type(w.events) ~= "table" or #(w.events :: { table }) == 0 then
+        if type(w.events) ~= "table" then
+            return nil, (errors.new({ message = "events array is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_events_required"} }) :: error)
+        end
+        if expect_only_guard(w) then
+            local expect_err = subjects.validate_expect(w.expect)
+            if expect_err then return nil, expect_err end
+            if type(w.expect) ~= "table" or w.expect.head == nil then
+                return nil, (errors.new({ message = "expect-only guard requires expect.head", kind = errors.INVALID,
+                    retryable = false, details = {code = "thread_ingest_guard_expect_required"} }) :: error)
+            end
+        elseif #(w.events :: { table }) == 0 then
             return nil, (errors.new({ message = "events array is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_events_required"} }) :: error)
         end
         if member_primary then
@@ -203,8 +232,13 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
                     kind = errors.INVALID, retryable = false, details = {code = "thread_event_invalid"}}))
             end
         end
-        local result, append_err = append.append_events_tx(transaction, trim(w.thread_id), (w.events :: { table }),
-            {defer_wake = true, expect = w.expect, locked_thread = snapshot, check_receipts = exposed and not system})
+        local result, append_err
+        if expect_only_guard(w) then
+            result, append_err = guard_result(transaction, trim(w.thread_id), snapshot, w.expect)
+        else
+            result, append_err = append.append_events_tx(transaction, trim(w.thread_id), (w.events :: { table }),
+                {defer_wake = true, expect = w.expect, locked_thread = snapshot, check_receipts = exposed and not system})
+        end
         result, append_err = error_envelope.binding(result, append_err, nil, "append event ingest", "thread_writer_response")
         if append_err then return nil, rollback(transaction, append_err) end
         if snapshot then snapshot.event_count = result.max_seq end
@@ -250,6 +284,10 @@ end
 -- lifecycle engine path).
 function writer.ingest_events_batch(db: DB, thread_id: string, params: table, actor_id: string?): (BatchResult?, error?)
     params = type(params) == "table" and params or {}
+    if type(params.events) ~= "table" or #(params.events :: { table }) == 0 then
+        return nil, (errors.new({ message = "events array is required", kind = errors.INVALID, retryable = false,
+            details = {code = "thread_ingest_events_required"} }) :: error)
+    end
     local results, err = writer.ingest_multi(db, { { thread_id = thread_id, events = params.events, expect = params.expect } }, actor_id, params.system == true)
     if err then return nil, err end
     return (results :: { BatchResult })[1], nil

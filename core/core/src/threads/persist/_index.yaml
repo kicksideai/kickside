@@ -80,6 +80,7 @@ entries:
       threads_component: kickside.core.threads:component
       core_types: kickside.core:types
       retention_notifier: kickside.core.retention:notifier
+      subjects: kickside.core.threads.persist:subjects
       jobs_wake: kickside.core.jobs.persist:wake
       threads_append: kickside.core.threads.persist:append
 
