@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34](https://github.com/kicksideai/kickside/compare/security-v0.2.33...security-v0.2.34) (2026-12-03)
+
+
+### Bug Fixes
+
+* **security:** budget large registry projection plans ([#1023](https://github.com/kicksideai/kickside/issues/1023)) ([ab16e55](https://github.com/kicksideai/kickside/commit/ab16e55e45f8bdf173280e12bb1bbaa2f47ca398))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/security-v0.2.32...security-v0.2.33) (2026-11-28)
 
 

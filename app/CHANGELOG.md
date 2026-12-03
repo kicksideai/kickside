@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.68](https://github.com/kicksideai/kickside/compare/kickside-v0.2.67...kickside-v0.2.68) (2026-12-03)
+
+
+### Bug Fixes
+
+* **build:** restore Docker dependency validation ([#1021](https://github.com/kicksideai/kickside/issues/1021)) ([e666c74](https://github.com/kicksideai/kickside/commit/e666c740176b13b0f9aee5d2ee0aab22ec61646e))
+
 ## [0.2.67](https://github.com/kicksideai/kickside/compare/kickside-v0.2.66...kickside-v0.2.67) (2026-11-28)
 
 

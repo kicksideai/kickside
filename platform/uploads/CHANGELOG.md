@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.41](https://github.com/kicksideai/kickside/compare/uploads-v0.3.40...uploads-v0.3.41) (2026-12-03)
+
+
+### Features
+
+* **uploads:** fence linked publications on deletion ([#1032](https://github.com/kicksideai/kickside/issues/1032)) ([69cba42](https://github.com/kicksideai/kickside/commit/69cba425335bd9d0f8c5cddb91ce654f7cc00050))
+
+
+### Bug Fixes
+
+* **uploads:** normalize file search casing ([#1026](https://github.com/kicksideai/kickside/issues/1026)) ([afe3a50](https://github.com/kicksideai/kickside/commit/afe3a50159b0a2ef272a43ab2609016da8bc0ee5))
+
 ## [0.3.40](https://github.com/kicksideai/kickside/compare/uploads-v0.3.39...uploads-v0.3.40) (2026-11-28)
 
 
