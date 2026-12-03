@@ -138,6 +138,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.uploads.migrations:06_index_terminal_checkpoints
         path: .meta.target_db
+      - entry: kickside.uploads.migrations:07_create_upload_link_fences
+        path: .meta.target_db
 
   - name: storage_id
     kind: ns.requirement
