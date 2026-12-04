@@ -178,36 +178,9 @@ its component. Inbox publishes summary counts from a declared post-commit
 callback through its scoped publisher. Each effect uses the authority required
 by its destination. [Channel responder](https://github.com/kicksideai/kickside/blob/channel-v0.2.15/platform/channel/src/responder/responder_projection.lua) · [Inbox fold and callback](https://github.com/kicksideai/kickside/blob/inbox-v0.1.79/platform/inbox/src/persist/_index.yaml)
 
-Use `get_projection_position({ thread_id = id, kind = kind })` when a caller
-needs the cursor's committed progress. It returns
-`{ id, generation, last_seq, status }` and leaves the worker slot untouched.
-Grant `threads.projection_position.read` on the stored thread class. The caller
-also needs live component READ. Read projection content through the module's
-authorized read model.
-
-A durable writer that needs projection acknowledgment can call
-`catch_up_projection_position({ thread_id = id, kind = kind, target_seq = seq, deadline = deadline })`.
-It returns the same four fields once the cursor covers the committed target.
-Grant `threads.projection_position.wake` on the stored thread class. The caller
-also needs live component WRITE or ADMIN. Both methods address an exact
-projection and cursor. Blank or omitted `projection_key` and `cursor_key`
-select `default`.
-
-The default target is the thread head sampled at entry. A target above that
-head returns InvalidArgument. Pass the enclosing job or round's RFC3339 work
-deadline to bound the wait. Catch-up leaves a covered slot alone. For a
-lagging cursor it can wake the slot once, then observes committed progress
-under the caller's current authority. Core's projection slot job runs under
-its registered identity and has `meta.job_class: awaited` for reserved worker capacity.
-
 Use `get_projection_cursor` when a caller needs the projection and cursor
 records or a pending event count. `catch_up_projection` reports the full
 catch-up receipt. Both apply the thread's event-read policy.
-
-For WRITE-only keyed replay, `get_subject_version({ thread_id = id, subject = key })`
-returns the integer to use in the atomic append expectation. An unseen subject
-returns zero. The method requires live component WRITE and
-`threads.subject_version.read` on the stored thread class.
 
 ### Fold a framework-created component's primary thread
 

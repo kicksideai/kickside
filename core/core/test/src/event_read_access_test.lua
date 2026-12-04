@@ -256,6 +256,19 @@ return {run = test.run_cases(function()
             for key, value in pairs(denied_details) do test.eq(value, missing_details[key]) end
         end)
 
+        test.it("retains the released position and subject results under their class actions", function()
+            local id = position_fixture()
+            local cursor = position_projection(id, true)
+            local address = {thread_id = id, kind = "count", projection_key = "", cursor_key = ""}
+            local read = position_client(READER, true)
+            local write = position_client(WRITER, true)
+            position_shape(assert(read:get_projection_position(address)), cursor.cursor_id, 1)
+            position_shape(assert(write:catch_up_projection_position(address)), cursor.cursor_id, 1)
+            test.eq(assert(write:get_subject_version({thread_id = id, subject = "missing"})), 0)
+            denied(position_client(READER):get_projection_position(address))
+            denied(position_client(WRITER):catch_up_projection_position(address))
+            denied(position_client(WRITER):get_subject_version({thread_id = id, subject = "missing"}))
+        end)
         for _, route in ipairs(routes) do
             test.it(route.name .. " denies READ and permits ADMIN on declared kinds", function()
                 local id = fixture("event.read.test:admin_kind")

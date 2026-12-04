@@ -111,11 +111,11 @@ entries:
             definition: |
               {"type":"object","properties":{"thread_id":{"type":"string"},"retired":{"type":"integer","minimum":0,"maximum":100}},"required":["thread_id","retired"]}
       - name: get_subject_version
-        description: Return the integer version of an exact subject, or zero for an unseen subject. Requires live component WRITE and threads.subject_version.read on the stored thread class. Use for an append expectation when replaying an idempotent write.
+        description: Deprecated along with threads.subject_version.read. Return the integer version of an exact subject, or zero for an unseen subject. Requires live component WRITE and threads.subject_version.read on the stored thread class. Use for an append expectation when replaying an idempotent write.
         input_schemas:
           - format: application/schema+json
             definition: |
-              {"type":"object","properties":{"thread_id":{"type":"string","minLength":1},"subject":{"type":"string","minLength":1,"maxLength":256}},"required":["thread_id","subject"]}
+              {"type":"object","deprecated":true,"properties":{"thread_id":{"type":"string","minLength":1},"subject":{"type":"string","minLength":1,"maxLength":256}},"required":["thread_id","subject"]}
         output_schemas:
           - format: application/schema+json
             definition: |
@@ -481,11 +481,11 @@ entries:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
       - name: get_projection_position
-        description: Read committed cursor position without waking Jobs. Requires live component READ and threads.projection_position.read on the stored thread class. Omitted or blank address keys select default. Absence returns NOT_FOUND.
+        description: Deprecated along with threads.projection_position.read. Read committed cursor position without waking Jobs. Requires live component READ and threads.projection_position.read on the stored thread class. Omitted or blank address keys select default. Absence returns NOT_FOUND.
         input_schemas:
           - format: application/schema+json
             definition: |
-              { "type": "object", "additionalProperties": false, "properties": {
+              { "type": "object", "deprecated": true, "additionalProperties": false, "properties": {
                 "thread_id": { "type": "string", "minLength": 1 },
                 "kind": { "type": "string", "minLength": 1 },
                 "projection_key": { "type": "string", "default": "default" },
@@ -499,11 +499,11 @@ entries:
                 "last_seq": { "type": "integer", "minimum": 0 }, "status": { "type": "string" }
               }, "required": ["id", "generation", "last_seq", "status"] }
       - name: catch_up_projection_position
-        description: Wait for the exact addressed cursor to cover the committed target sequence. Requires live component WRITE or ADMIN and threads.projection_position.wake on the stored thread class. Omitted or blank address keys select default. The target defaults to the sampled thread head. An already-covered target leaves Jobs alone. An RFC3339 deadline can further bound the wait.
+        description: Deprecated along with threads.projection_position.wake. Wait for the exact addressed cursor to cover the committed target sequence. Requires live component WRITE or ADMIN and threads.projection_position.wake on the stored thread class. Omitted or blank address keys select default. The target defaults to the sampled thread head. An already-covered target leaves Jobs alone. An RFC3339 deadline can further bound the wait.
         input_schemas:
           - format: application/schema+json
             definition: |
-              { "type": "object", "additionalProperties": false, "properties": {
+              { "type": "object", "deprecated": true, "additionalProperties": false, "properties": {
                 "thread_id": { "type": "string", "minLength": 1 },
                 "kind": { "type": "string", "minLength": 1 },
                 "projection_key": { "type": "string", "default": "default" },
