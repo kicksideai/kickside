@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.57](https://github.com/kicksideai/kickside/compare/core-v0.3.56...core-v0.3.57) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** expose authorized projection positions and subject versions ([#1041](https://github.com/kicksideai/kickside/issues/1041)) ([fa75c72](https://github.com/kicksideai/kickside/commit/fa75c728fd64f76c7749856f5506aac9b0d7954c))
+
 ## [0.3.56](https://github.com/kicksideai/kickside/compare/core-v0.3.55...core-v0.3.56) (2026-11-28)
 
 
