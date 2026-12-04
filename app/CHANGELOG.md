@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.2.73](https://github.com/kicksideai/kickside/compare/kickside-v0.2.72...kickside-v0.2.73) (2026-12-04)
+
+
+### Features
+
+* **settings:** claim plugin namespaces through registry selectors ([#1046](https://github.com/kicksideai/kickside/issues/1046)) ([47f207f](https://github.com/kicksideai/kickside/commit/47f207fff4f55755f4f7228692f142f20f696955))
+
+## [0.2.72](https://github.com/kicksideai/kickside/compare/kickside-v0.2.71...kickside-v0.2.72) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** check compound subject expectations on thread append ([#1045](https://github.com/kicksideai/kickside/issues/1045)) ([5473b3f](https://github.com/kicksideai/kickside/commit/5473b3f0d61fba2361c44a28f2f4436cd76246cb))
+
+## [0.2.71](https://github.com/kicksideai/kickside/compare/kickside-v0.2.70...kickside-v0.2.71) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** expose authorized projection positions and subject versions ([#1041](https://github.com/kicksideai/kickside/issues/1041)) ([fa75c72](https://github.com/kicksideai/kickside/commit/fa75c728fd64f76c7749856f5506aac9b0d7954c))
+
+## [0.2.70](https://github.com/kicksideai/kickside/compare/kickside-v0.2.69...kickside-v0.2.70) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** allow the verified Web Host 1.0.74 login stylesheet ([#1036](https://github.com/kicksideai/kickside/issues/1036)) ([c109cbd](https://github.com/kicksideai/kickside/commit/c109cbde25d8d3a4f7c400740095ad52f35bd4cc))
+
+## [0.2.69](https://github.com/kicksideai/kickside/compare/kickside-v0.2.68...kickside-v0.2.69) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update agent-onboarding to 0.1.16 ([#1034](https://github.com/kicksideai/kickside/issues/1034)) ([0f78d4b](https://github.com/kicksideai/kickside/commit/0f78d4b1254d6d8b10aab0d1e237b5e4c7fef927))
+
+## [0.2.68](https://github.com/kicksideai/kickside/compare/kickside-v0.2.67...kickside-v0.2.68) (2026-12-03)
+
+
+### Bug Fixes
+
+* **build:** restore Docker dependency validation ([#1021](https://github.com/kicksideai/kickside/issues/1021)) ([e666c74](https://github.com/kicksideai/kickside/commit/e666c740176b13b0f9aee5d2ee0aab22ec61646e))
+
 ## [0.2.67](https://github.com/kicksideai/kickside/compare/kickside-v0.2.66...kickside-v0.2.67) (2026-11-28)
 
 

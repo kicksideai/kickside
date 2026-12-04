@@ -1304,7 +1304,7 @@ entries:
   - name: reaper_native_source
     kind: library.lua
     source: file://reaper_native_source.lua
-    modules: [security]
+    modules: [security, time]
     imports:
       component_teardown: kickside.component.persist:teardown
       persisted_json: kickside.contract:persisted_json
@@ -3842,7 +3842,7 @@ entries:
   - name: projection_api_native_fixture
     kind: library.lua
     source: file://projection_api_native_fixture.lua
-    modules: [sql]
+    modules: [sql, time]
 
   - name: projection_api_native_source
     kind: library.lua
@@ -3868,6 +3868,7 @@ entries:
     meta: {type: test, suite: projection_api_native}
     source: file://projection_api_native_test.lua
     method: run
+    modules: [time]
     imports:
       test: wippy.test:test
       api: app:projection_api_native_source
@@ -4270,6 +4271,7 @@ entries:
       job_reclaim: kickside.core.jobs.persist:reclaim
       job_lifecycle_cancel: kickside.core.jobs.persist:lifecycle_cancel
       jobs_wake: kickside.core.jobs.persist:wake
+      job_wake_rows: kickside.core.jobs.persist:wake_rows
       cursor_waiters: app:projection_transaction_fixture
       retention_notifier: kickside.core.retention:notifier
       retention_pin: kickside.core.retention:pin
@@ -4351,6 +4353,7 @@ entries:
       job_reclaim: app:projection_postcommit_job_reclaim
       job_lifecycle_cancel: app:projection_postcommit_job_lifecycle_cancel
       jobs_wake: app:projection_postcommit_jobs_wake
+      job_wake_rows: kickside.core.jobs.persist:wake_rows
       cursor_waiters: app:projection_postcommit_cursor_waiters
       retention_notifier: app:projection_postcommit_retention_notifier
       retention_pin: app:projection_postcommit_fixture

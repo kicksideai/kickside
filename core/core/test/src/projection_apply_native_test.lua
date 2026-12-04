@@ -87,6 +87,22 @@ local function outcomes()
             test.eq(fixture.releases, 1)
         end)
     end
+    test.it("honors an explicit ordinary rearm below head and parks at head", function()
+        local job = {id = "job", lease_token = "token", execution_seq = 1}
+        local snapshot = {id = "cursor", thread_id = "thread", projection_id = "projection",
+            generation = 1, last_seq = 0, body = {}}
+        local deadline = "2026-10-10T00:00:01Z"
+        for _, seq in ipairs({0, 1}) do
+            fixture.reset("", nil, "advance")
+            local value, err = apply.advance("app:db", job, snapshot, 1, {last_seq = seq, rearm = deadline})
+            test.is_nil(err)
+            test.eq(value.last_seq, seq)
+            test.eq(fixture.complete_options.rearm, seq == 0 and deadline or nil)
+            test.eq(fixture.complete_options.defer_demand, seq == 0 and true or nil)
+            test.eq(fixture.complete_options.demand_satisfied, seq == 1 and true or nil)
+            test.eq(fixture.commits, 1)
+        end
+    end)
     test.it("an absent process host remains a retryable dependency failure", function()
         for _, config in ipairs({{}, {meta = {}}, {meta = {host_id = ""}}, {meta = {host_id = false}}}) do
             fixture.reset("registry", nil, "host")

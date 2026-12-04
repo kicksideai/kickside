@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.28](https://github.com/kicksideai/kickside/compare/workflows-v0.2.27...workflows-v0.2.28) (2026-12-03)
+
+
+### Bug Fixes
+
+* **workflows:** improve active run tab contrast ([#1022](https://github.com/kicksideai/kickside/issues/1022)) ([dbe0d87](https://github.com/kicksideai/kickside/commit/dbe0d8709c5564a5c0eed78e49662a0eb4907e2b))
+
 ## [0.2.27](https://github.com/kicksideai/kickside/compare/workflows-v0.2.26...workflows-v0.2.27) (2026-11-28)
 
 

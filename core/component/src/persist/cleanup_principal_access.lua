@@ -1,7 +1,6 @@
 -- The component store owns direct grants. A principal deletion must also
 -- remove its grants on components that remain owned by someone else.
--- The lifecycle reaper retries this callback without advancing its cursor
--- until every indexed page has been removed.
+-- The lifecycle cursor holds its position until every indexed page is removed.
 local sql = require("sql")
 local component_types = require("component_types")
 local error_envelope = require("error_envelope")
@@ -64,7 +63,7 @@ local function run(request: any): any
     if commit_err then return failure(errors.wrap(commit_err, "component grant cleanup commit failed")) end
     if #rows > BATCH then
         return failure(errors.new({kind = errors.CONFLICT, retryable = true,
-            message = "component grant cleanup has another bounded page", details = {code = "component_grant_cleanup_pending"}}))
+            message = "component grant cleanup has another bounded page", details = {code = "component_grant_cleanup_pending", cleanup_pending = true, needs_continue = true}}))
     end
 
     return { success = true, deleted = count }

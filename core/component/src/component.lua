@@ -310,30 +310,30 @@ local function emit_singleton_event(class: string, event: { [string]: any }): (a
 end
 
 -- Trusted lifecycle callers enqueue the same deletion as the request path.
--- An absent component succeeds; active work retains the cleanup_pending contract.
-local function system_delete(component_id: string, child_policy: string?): (boolean, error?)
+-- An absent component succeeds. Guarded calls return an admission outcome
+-- after checking ownership under the tree lock; other calls return cleanup_pending.
+local function system_delete(component_id: string, child_policy: string?, expected_owner: string?): (boolean, error?, string?)
     if type(component_id) ~= "string" or component_id == "" then
         return false, (errors.new({ message = "component_id is required", kind = errors.INVALID }) :: error)
     end
 
-    -- Trusted read of impl + private context, mirroring list_system (no actor scoping).
-    local component, read_err = component_reader.new()
-        :with_components(component_id)
-        :include_options({ meta = false, private_context = true })
-        :one()
-    if read_err then
-        return false, envelope.call_error(read_err, "system_delete read failed")
-    end
-    if not component then
-        return true, nil
+    if expected_owner == nil then
+        local component, read_err = component_reader.new()
+            :with_components(component_id)
+            :include_options({ meta = false, private_context = true })
+            :one()
+        if read_err then return false, envelope.call_error(read_err, "system_delete read failed") end
+        if not component then return true, nil end
     end
 
-    local preflight_ok, preflight_step, preflight_err = teardown.begin_delete(component_id, nil, child_policy)
+    local preflight_ok, preflight_step, preflight_err = teardown.begin_delete(component_id, nil, child_policy, nil, expected_owner)
     if preflight_step == "absent" and type(preflight_err) == "userdata"
         and errors.is(preflight_err, errors.NOT_FOUND) then return true, nil end
     if not preflight_ok or preflight_err then
         return false, envelope.call_error(preflight_err, "system_delete preflight (" .. tostring(preflight_step) .. ")")
     end
+
+    if expected_owner ~= nil then return false, nil, preflight_step end
 
     return false, errors.new({message = "component deletion is in progress", kind = errors.CONFLICT,
         retryable = true, details = {cleanup_pending = true, wait_for = "deletion_job"}})

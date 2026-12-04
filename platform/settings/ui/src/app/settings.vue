@@ -27,6 +27,11 @@ interface Block {
   config?: Record<string, unknown>
 }
 
+interface Diagnostic {
+  message: string
+  details: { block_id: string }
+}
+
 const hostProps = useComponentProps()
 // Optional deep-link: a host-supplied `route` selects the block with that key.
 const routeKey = computed(() => {
@@ -35,6 +40,7 @@ const routeKey = computed(() => {
 })
 
 const blocks = ref<Block[]>([])
+const diagnostics = ref<Diagnostic[]>([])
 const loading = ref(true)
 const error = ref('')
 const selectedKey = ref('')
@@ -66,10 +72,12 @@ function select(key: string) {
 async function load() {
   loading.value = true
   error.value = ''
+  diagnostics.value = []
   try {
     const { data } = await api.get('/api/v1/settings/blocks')
     if (!data?.success) throw new Error(data?.error || 'failed to load settings blocks')
     blocks.value = Array.isArray(data.blocks) ? (data.blocks as Block[]) : []
+    diagnostics.value = Array.isArray(data.diagnostics) ? (data.diagnostics as Diagnostic[]) : []
     const preferred = routeKey.value && blocks.value.some(b => b.key === routeKey.value)
       ? routeKey.value
       : blocks.value.some(b => b.key === selectedKey.value)
@@ -90,6 +98,11 @@ useHostVisibilityRefresh(load)
 <template>
   <div class="ks">
     <div v-if="error" class="ks-err">{{ error }}</div>
+    <div v-if="diagnostics.length" class="ks-err" role="status">
+      <p v-for="(diagnostic, index) in diagnostics" :key="index">
+        {{ diagnostic.details.block_id }} — {{ diagnostic.message }}
+      </p>
+    </div>
     <div v-if="loading" class="ks-loading">Loading…</div>
     <div v-else-if="!blocks.length" class="ks-empty">No settings declared.</div>
 

@@ -78,8 +78,8 @@ local function refuse(id, route)
         local actor = assert(security.new_actor("system:lifecycle", {}))
         local scope = assert(security.new_scope({assert(security.policy("app:workflows_suite_policy"))}))
         _, err = funcs.new():with_actor(actor):with_scope(scope):call("kickside.core.lifecycle:reaper", {
-            thread_id=reaper_consts.thread_id(), events={{type=reaper_consts.EVENT.COMPONENT_DELETED,
-                body={subject_id="delete-owner:" .. id}}}, range={to_seq=1}, projection={body={}}})
+            thread_id=reaper_consts.thread_id(), events={{seq=1,type=reaper_consts.EVENT.COMPONENT_DELETED,
+                body={subject_id="delete-owner:" .. id}}}, cursor={last_seq=0}, range={to_seq=1}, projection={body={}}})
     end
     test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
     test.eq(err:details().code, "automation_runs_active")

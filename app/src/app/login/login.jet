@@ -114,7 +114,7 @@
     <link
       rel="stylesheet"
       href="{{ hostBase }}/@wippy-fe/assets/tailwind.css"
-      integrity="sha384-fz89ldHB4I+aXvbsWrdcmFwR/hSZ1NZSrig4NTQAVkJkTY+yPacdRw7E/1wNCKQ1"
+      integrity="sha384-fz89ldHB4I+aXvbsWrdcmFwR/hSZ1NZSrig4NTQAVkJkTY+yPacdRw7E/1wNCKQ1 sha384-a8snrcrDYblO6G7E/xFifwcOPCTFhZaBp7h9H4AFUdsquBhlhuQscc5nfkG9vc4X"
       crossorigin="anonymous"
     />
     {{ end }}

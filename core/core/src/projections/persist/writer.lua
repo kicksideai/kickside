@@ -11,6 +11,7 @@ local reader = require("reader")
 local register = require("register")
 local job_reclaim = require("job_reclaim")
 local job_lifecycle_cancel = require("job_lifecycle_cancel")
+local job_wake_rows = require("job_wake_rows")
 local jobs_wake = require("jobs_wake")
 local cursor_waiters = require("cursor_waiters")
 local retention_notifier = require("retention_notifier")
@@ -153,20 +154,60 @@ function M.resume(db: sql.DB, thread_id: string, params: table, enforce_access: 
     return result, nil
 end
 
-function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table): (table?, error?)
+type LockBudget = () -> (number?, error?)
+
+local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budget: LockBudget?): error?
+    if dialect ~= sql.type.POSTGRES or not lock_budget then return nil end
+    local remaining_ms, expired = lock_budget()
+    if expired then return expired end
+    if not remaining_ms then return nil end
+    -- PostgreSQL's lock_timeout is a signed 32-bit millisecond setting.
+    local timeout_ms = math.max(1, math.min(2147483647, math.floor(remaining_ms)))
+    local _, err = tx:execute(string.format("SET LOCAL lock_timeout = %d", timeout_ms))
+    return err
+end
+
+function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table, target: integer?,
+    check_deadline: (() -> error?)?, lock_budget: LockBudget?): (table?, error?)
     local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
+        local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
-        local rows, read_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
+        local rows, read_err = tx:query("SELECT last_seq FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
         if read_err then return nil, read_err end
         if type(rows) ~= "table" then return nil, transaction_response("cursor lock") end
+        local deadline_err = check_deadline and check_deadline()
+        if deadline_err then return nil, deadline_err end
+        local slot_available = true
+        if target and rows[1] and (tonumber(rows[1].last_seq) or 0) < target then
+            -- Job contention must clear before the live authorization check.
+            timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+            if timeout_err then return nil, timeout_err end
+            local job, lock_err = job_wake_rows.lock_job_id(tx, dialect, selected.job_id, "projection catch-up", transaction_response)
+            if lock_err then return nil, lock_err end
+            slot_available = job ~= nil
+        end
         local current, progress_err = reader.catch_up_progress(tx, thread_id, selected, authorize)
         if progress_err then return nil, progress_err end
+        deadline_err = check_deadline and check_deadline()
+        if deadline_err then return nil, deadline_err end
         if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        if not slot_available or (target and (tonumber(current.last_seq) or 0) >= target) then return {woken = false}, nil end
+        timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
+        local woken, wake_err = jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        if wake_err then return nil, wake_err end
+        deadline_err = check_deadline and check_deadline()
+        if deadline_err then return nil, deadline_err end
+        return woken, nil
     end)
-    if err or not result or not result.woken then return result, err end
-    local _, nudge_err = jobs_wake.nudge_workers(db)
-    if nudge_err then return nil, committed_error.new(nudge_err) end
+    if err or not result then return result, err end
+    if result.woken then
+        local _, nudge_err = jobs_wake.nudge_workers(db)
+        if nudge_err then return nil, committed_error.new(nudge_err) end
+    end
+    local deadline_err = check_deadline and check_deadline()
+    if deadline_err then return nil, deadline_err end
     return result, nil
 end
 

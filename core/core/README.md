@@ -101,30 +101,58 @@ fold, output events and cursor together.
 | --- | --- |
 | [`kickside.core:source_delete_fence`](src/_index.yaml) | `fence` |
 | [`kickside.core:read_models`](src/registry/read_models/_index.yaml) | `get` |
-| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `get_subject_version`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `get_projection_position`, `catch_up_projection_position`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
-`expect`. A write guarded by a subject version can also check a second subject
-in the same thread.
+`expect`. When passing `writes` to `append_events`, put `expect` inside each
+guarded write. A top-level `expect` with `writes` returns INVALID. A write
+guarded by a subject version can also check up to 64
+additional subjects in the same thread.
 
 ```lua
 expect = {
     subject = item_subject,
     version = item_version,
-    also = { subject = "schema", version = schema_version },
+    also = {
+        { subject = "schema", version = schema_version },
+        { subject = parent_subject, version = parent_version },
+    },
 }
 ```
 
-`also` requires a complete primary subject/version pair and a distinct subject
-name. Both versions must be non-negative integers. An absent subject reads as
-zero. Core checks any supplied `head` first, followed by the primary and
-secondary versions under the append transaction's thread lock. A version
+`also` accepts a single `{ subject, version }` object or an array of 1–64
+of those objects. It requires a primary subject/version pair. All subjects in
+the expectation must be distinct, use 1–256 UTF-8 bytes, and contain no ASCII
+control characters. All versions must be non-negative integers.
+An absent subject reads as zero. Under the append transaction's thread lock,
+Core checks any supplied `head` first and reads all expected subject versions
+in one query. It checks the primary version first, then each additional version
+in array order, and reports the first mismatch. A version
 mismatch returns CONFLICT with `reason = "version_mismatch"` and, for callers
 with event-read access, the failing `subject`, current `version`, and
 `expected` version. A failed expectation rolls back the entire append
 transaction. A fully duplicate retry identified by event IDs or external
-identities returns its original event receipts even after either version
+identities returns its original event receipts even after a guarded version
 advances, subject to event-read access.
+
+Use `get_subject_version({thread_id, subject})` to obtain an exact subject's
+integer version for an append expectation. An unseen subject returns zero.
+The caller needs live component WRITE and `threads.subject_version.read` on
+the stored thread class.
+
+Use `get_projection_position` to observe committed progress without waking a
+worker. It requires live component READ and `threads.projection_position.read`
+on the stored thread class. Use `catch_up_projection_position` to acknowledge
+a committed sequence. It requires live component WRITE or ADMIN and
+`threads.projection_position.wake` on the stored thread class. Both methods take
+`thread_id`, `kind`, and optional `projection_key` and `cursor_key`. Blank or
+omitted keys select `default`. Both return `{id, generation, last_seq, status}`.
+Catch-up accepts `target_seq`, `deadline` and `max_ticks`. An omitted target uses
+the sampled thread head. Success means the cursor covers the target before the
+caller deadline, which also bounds PostgreSQL lock waits when requesting a wake.
+A catch-up that needs to wake the worker checks access after
+acquiring the job lock. Both catch-up entries carry their own permissions to
+register a waiter and notify the worker pool.
 
 ### Host requirements
 
@@ -197,6 +225,12 @@ return their original identity/version without a new write.
 ## License
 
 [KickSide Community License 1.0](LICENSE). Vendored dependencies retain their own licenses.
+
+The lifecycle reaper advances in report order. While owned components still
+have live delete jobs, the reaper rearms its existing slot and holds the
+cursor. A committed principal-cleanup page with more rows rearms immediately.
+A dead or missing assigned child job leaves the cursor in place and reports the
+component and job diagnostic.
 
 ## Review retained lifecycle custody before upgrading
 

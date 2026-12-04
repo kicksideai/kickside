@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.19](https://github.com/kicksideai/kickside/compare/settings-v0.3.18...settings-v0.3.19) (2026-12-04)
+
+
+### Features
+
+* **settings:** claim plugin namespaces through registry selectors ([#1046](https://github.com/kicksideai/kickside/issues/1046)) ([47f207f](https://github.com/kicksideai/kickside/commit/47f207fff4f55755f4f7228692f142f20f696955))
+
 ## [0.3.18](https://github.com/kicksideai/kickside/compare/settings-v0.3.17...settings-v0.3.18) (2026-11-28)
 
 
