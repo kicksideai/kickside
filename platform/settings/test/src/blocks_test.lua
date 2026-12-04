@@ -64,7 +64,7 @@ local function define_tests()
                 local by_key = {}
                 for _, block in ipairs(catalog) do by_key[block.key] = block end
                 local expected = {"app.fixture.literal", claimed, "app.fixture.extension"}
-                eq_namespaces(expected, by_key["fixture-composite"].namespaces)
+                eq_namespaces(expected, assert(by_key["fixture-composite"].namespaces))
                 eq_namespaces(expected, by_key["fixture-composite"].config.namespaces)
                 test.is_nil(by_key[claimed])
                 test.not_nil(by_key[unclaimed])
