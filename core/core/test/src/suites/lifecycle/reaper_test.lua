@@ -785,6 +785,38 @@ local function define_tests()
             test.is_true((finish_owner(principal)))
         end)
 
+        for _, status in ipairs({"dead", "missing"}) do
+            test.it("enrolls a healthy sibling after a " .. status .. " assignment", function()
+                local principal = "blocked-sibling-" .. uuid.v4()
+                local blocked = register("first", principal)
+                local healthy = register("second", principal)
+                if blocked > healthy then blocked, healthy = healthy, blocked end
+                local accepted = as_owner(principal):delete({component_id = blocked})
+                test.is_true(accepted.in_progress)
+                local db = assert(sql.get("app:db"))
+                if status == "dead" then
+                    assert(db:execute("UPDATE kickside_job SET status='dead' WHERE id=$1", {accepted.job_id}))
+                else
+                    assert(db:execute("DELETE FROM kickside_job WHERE id=$1", {accepted.job_id}))
+                end
+                assert(db:release())
+
+                local result, err = tick(principal)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+                test.eq(err:details().component_id, blocked)
+                test.eq(err:details().job_id, accepted.job_id)
+                test.eq(err:details().status, status)
+                local visible = as_owner(principal):get({component_id = healthy})
+                test.not_nil(visible.deletion_job_id)
+                test.eq(visible.deletion_job.status, "pending")
+                test.is_true(assert(deletion_worker.run(healthy)).deleted)
+                local retry = as_owner(principal):delete({component_id = blocked})
+                test.is_true(retry.in_progress)
+                test.is_true(assert(deletion_worker.run(blocked)).deleted)
+            end)
+        end
+
         test.it("holds the ordered prefix across productive and waiting pages", function()
             local principal = "page-reap-" .. uuid.v4():sub(1, 8)
             local later = "later-reap-" .. uuid.v4():sub(1, 8)

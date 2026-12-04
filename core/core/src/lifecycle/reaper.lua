@@ -26,7 +26,7 @@ local function cleanup_error(message: string, cause: any?): error
     return (errors.new({message = message, kind = errors.INTERNAL, retryable = true}) :: error)
 end
 
-type Budget = {remaining: integer, admitted: integer}
+type Budget = {remaining: integer, admitted: integer, assignment_error: error?}
 
 local function owner_rows(owner_id: string, limit: integer): ({ any }?, error?)
     local rows, err = component.list_system({
@@ -52,10 +52,16 @@ local function reap_owner(owner_id: string, depth: integer, budget: Budget): (st
         if nested_err then return nil, nested_err end
         if not nested then
             local absent, delete_err, outcome = component.system_delete(id, "reparent_root", owner_id)
-            if delete_err then return nil, cleanup_error("component owner delete failed for " .. id, delete_err) end
             budget.remaining = budget.remaining - 1
             if outcome == "enrolled" then budget.admitted = budget.admitted + 1 end
-            if absent or outcome == "has_children" or outcome == "owner_changed" then
+            if delete_err then
+                local details = delete_err:details()
+                local failure = cleanup_error("component owner delete failed for " .. id, delete_err)
+                if type(details) ~= "table" or details.code ~= "component_delete_assignment"
+                    or (details.status ~= "dead" and details.status ~= "missing") then return nil, failure end
+                budget.assignment_error = budget.assignment_error or failure
+                nested = "wait"
+            elseif absent or outcome == "has_children" or outcome == "owner_changed" then
                 nested = "scan"
             elseif outcome == "enrolled" or outcome == "waiting" then
                 nested = "wait"
@@ -150,6 +156,7 @@ local function run(input: table): (table?, error?)
             end
             local pending, reap_err = reap_owner(owner_id, 0, budget)
             if reap_err then return nil, reap_err end
+            if budget.assignment_error then return nil, budget.assignment_error end
             if not pending and etype == consts.EVENT.PRINCIPAL_DELETED then
                 pending, reap_err = run_principal_cleanups(owner_id)
                 if reap_err then return nil, reap_err end
