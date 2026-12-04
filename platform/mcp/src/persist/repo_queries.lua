@@ -78,7 +78,7 @@ return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
             return false, errors.new({message = db_err or "MCP database unavailable", kind = errors.UNAVAILABLE, retryable = true})
         end
         local function close(err: error?): error?
-            return error_envelope.cleanup(function() return db:release() end, err, "release MCP cleanup database")
+            return error_envelope.cleanup(function(): (any, error?) return db:release() end, err, "release MCP cleanup database")
         end
         local tx, begin_err = db:begin({ isolation = sql.isolation.SERIALIZABLE })
         if begin_err or not tx then
@@ -86,7 +86,7 @@ return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
                 kind = errors.UNAVAILABLE, retryable = true}))
         end
         local function abort(err: error?): error?
-            return close(error_envelope.cleanup(function() return tx:rollback() end, err, "rollback MCP cleanup page"))
+            return close(error_envelope.cleanup(function(): (any, error?) return tx:rollback() end, err, "rollback MCP cleanup page"))
         end
         local table_name = consts.TABLES.CREDENTIALS
         local result, del_err = tx:execute("WITH page AS (SELECT credential_id FROM " .. table_name
