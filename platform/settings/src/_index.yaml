@@ -149,6 +149,7 @@ entries:
     source: file://blocks.lua
     modules: [registry, logger]
     imports:
+      canonical_json: kickside.contract:canonical_json
       error_envelope: kickside.contract:error_envelope
 
   - name: settings_cache

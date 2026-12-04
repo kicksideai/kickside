@@ -6,6 +6,7 @@
 -- auto-block so no namespace is unreachable from the UI.
 
 local registry = require("registry")
+local canonical_json = require("canonical_json")
 local error_envelope = require("error_envelope")
 local log = require("logger"):named("kickside.settings.blocks")
 
@@ -31,7 +32,9 @@ type Block = {
 }
 
 type Config = { [string]: any }
-type CachedBlock = { block: Block, matches: {string}? }
+type MatchIds = { [string]: boolean }
+type Selection = { entries: {registry.Entry}?, ids: MatchIds?, err: error? }
+type CachedBlock = { block: Block, matches: MatchIds? }
 type Diagnostics = { { [string]: any } }
 
 local function text(value: any): string?
@@ -121,11 +124,14 @@ end
 local cached_version: integer? = nil
 local cached: { [string]: CachedBlock } = {}
 
-local function same_matches(a: {string}?, b: {string}?): boolean
-    if not a or not b then return a == b end
-    if #a ~= #b then return false end
-    for index, id in ipairs(a) do
-        if b[index] ~= id then return false end
+local function same_matches(a: MatchIds?, b: MatchIds?): boolean
+    if rawequal(a, b) then return true end
+    if not a or not b then return false end
+    for id in pairs(a) do
+        if not b[id] then return false end
+    end
+    for id in pairs(b) do
+        if not a[id] then return false end
     end
     return true
 end
@@ -143,22 +149,32 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
     local entries, err = snapshot:find({ [".kind"] = "registry.entry", ["meta.type"] = M.BLOCK_TYPE })
     if err then return nil, err end
 
+    local queries: { [string]: Selection } = {}
     local diagnostics: Diagnostics = {}
     local out: { Block } = {}
     for _, entry in ipairs(entries) do
         local e = entry.data
         local filter, field, invalid = selector(e)
-        local matches, ids
+        local selection: Selection? = nil
         if filter then
-            local found, find_err = snapshot:find(filter)
-            if find_err then
-                if not errors.is(find_err, errors.INVALID) then return nil, find_err end
-                invalid = find_err:message()
+            local query, encode_err = canonical_json.encode(filter)
+            if encode_err then
+                invalid = encode_err:message()
             else
-                matches = found
-                ids = {}
-                for _, match in ipairs(matches) do ids[#ids + 1] = match.id end
-                table.sort(ids)
+                local query_key = query :: string
+                selection = queries[query_key]
+                if not selection then
+                    local matches, find_err = snapshot:find(filter)
+                    local ids: MatchIds = {}
+                    for _, match in ipairs(matches or {}) do ids[match.id] = true end
+                    selection = {entries = matches, ids = ids, err = find_err}
+                    queries[query_key] = selection
+                end
+                local find_err = selection.err
+                if find_err then
+                    if not errors.is(find_err, errors.INVALID) then return nil, find_err end
+                    invalid = find_err:message()
+                end
             end
         end
         if invalid then
@@ -166,9 +182,10 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
         else
             local key = text(e.key)
             if key then
+                local ids = selection and selection.ids or nil
                 local record = cached[entry.id]
                 if not record or not same_matches(record.matches, ids) then
-                    local namespaces, config = resolve_namespaces(e, matches, field)
+                    local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field)
                     record = { matches = ids, block = {
                         key = key,
                         title = text(e.title) or key,
