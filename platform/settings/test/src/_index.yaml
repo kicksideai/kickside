@@ -112,7 +112,7 @@ entries:
       comment: Block catalog composition — auto-block synthesis, explicit-block precedence, humanized titles, ordering.
     source: file://blocks_test.lua
     method: run
-    modules: [registry]
+    modules: [registry, http_client, json, security, system]
     imports:
       test: wippy.test:test
       settings_blocks: kickside.settings:settings_blocks

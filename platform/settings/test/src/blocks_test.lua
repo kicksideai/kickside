@@ -1,4 +1,8 @@
+local http_client = require("http_client")
+local json = require("json")
 local registry = require("registry")
+local security = require("security")
+local system = require("system")
 local test = require("test")
 local blocks = require("settings_blocks")
 
@@ -35,21 +39,56 @@ local function define_tests()
             test.not_nil(other)
         end)
 
-        test.it("refuses a non-filter selector after a registry change", function()
-            assert(blocks.declared())
-            local id = "app:block.invalid_selector"
+        test.it("omits malformed blocks and serves healthy blocks and auto-blocks", function()
+            local invalid = {
+                invalid_selector = {select = "test.settings.extension", select_field = "settings_ns"},
+                empty_selector = {select = {}, select_field = "settings_ns"},
+                no_meta_field = {select = {[".ns"] = "app"}, select_field = "settings_ns"},
+                invalid_field = {select = {["meta.type"] = "test.settings.extension"}, select_field = false},
+            }
+            local scope = assert(security.new_scope({assert(security.policy("app:settings_admin_policy"))}))
+            local store = assert(security.token_store("app:tokens"))
+            local token = assert(store:create(security.new_actor("admin", {}), scope, {expiration = "1h"}))
+            local gateway = assert(system.supervisor.state("app:gateway"))
+            local port = assert(gateway.details:match(":(%d+)$"))
             local changes = assert(registry.snapshot()):changes()
-            changes:create({id = id, kind = "registry.entry", meta = {type = "kickside.settings:block"},
-                data = {key = "invalid-selector", select = "app.fixture.descriptor", select_field = "settings_ns"}})
+            for key, data in pairs(invalid) do
+                data.key = key
+                data.namespace = "kickside.settings.test"
+                changes:create({id = "app:block." .. key, kind = "registry.entry",
+                    meta = {type = "kickside.settings:block"}, data = data})
+            end
             assert(changes:apply())
-            local declared, err = blocks.declared()
+            local response, request_err = http_client.get("http://127.0.0.1:" .. port .. "/api/settings/blocks",
+                {headers = {Authorization = "Bearer " .. token}})
             local cleanup = assert(registry.snapshot()):changes()
-            cleanup:delete(id)
+            for key in pairs(invalid) do cleanup:delete("app:block." .. key) end
             assert(cleanup:apply())
-            test.is_nil(declared)
-            test.is_true(errors.is(err, errors.INVALID))
-            test.is_true(err:message():find(id, 1, true) ~= nil)
-            assert(blocks.declared())
+
+            assert(not request_err, request_err)
+            test.eq(200, response.status_code, response.body)
+            local body = assert(json.decode(response.body))
+            test.is_true(body.success)
+            local by_key = {}
+            for _, block in ipairs(body.blocks) do by_key[block.key] = block end
+            test.not_nil(by_key["fixture-composite"])
+            test.not_nil(by_key["fixture-literal"])
+            test.eq("kickside.settings.test", by_key["kickside.settings.test"].namespace)
+            test.eq(4, #body.diagnostics)
+            local expected = {
+                invalid_selector = "registry filter",
+                empty_selector = "meta field",
+                no_meta_field = "meta field",
+                invalid_field = "descriptor field",
+            }
+            for _, diagnostic in ipairs(body.diagnostics) do
+                local key = assert(diagnostic.details.block_id:match("^app:block%.(.+)$"))
+                test.is_nil(by_key[key])
+                test.eq(errors.INVALID, diagnostic.kind)
+                test.not_nil(diagnostic.message:find(assert(expected[key]), 1, true))
+                expected[key] = nil
+            end
+            test.is_nil(next(expected))
         end)
 
         test.it("synthesizes an auto-block for a visible namespace with no explicit block", function()

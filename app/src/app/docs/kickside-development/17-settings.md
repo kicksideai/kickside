@@ -188,7 +188,7 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
   - **Type:** {string}?
   - **Meaning:** extra namespaces a bespoke block claims
 - **`select`**, **`select_field`**
-  - **Type:** registry meta filter and descriptor field name, both optional together
+  - **Type:** registry filter with at least one `meta.*` field and a descriptor field name, both optional together
   - **Meaning:** let a composite block claim namespaces from installed plugins or drivers. Use
     `select: { meta.type: example.provider }` and `select_field: settings_ns` to claim
     each matching descriptor's settings namespace. Matching namespaces join the literal
@@ -492,7 +492,7 @@ fails, and it never returns partial data.
    entirely - no list rows, no auto-block. Build a bespoke panel or flip
    `visible: true`.
 7. A bespoke block spanning several namespaces claims them with `namespaces:` or with a
-   registry filter in `select:` and the descriptor field in `select_field:`.
+   registry filter in `select:` and the descriptor field in `select_field:`. Settings reports an invalid block in the catalog diagnostics and continues serving other sections.
 8. A block's `component_tag` must resolve to a registered `view.component`
    `tag_name`. Bundle owner and entry owner can differ; keep
    `base_path`/`entry_point` pointed at whoever serves the bundle.

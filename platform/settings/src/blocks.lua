@@ -6,6 +6,8 @@
 -- auto-block so no namespace is unreachable from the UI.
 
 local registry = require("registry")
+local error_envelope = require("error_envelope")
+local log = require("logger"):named("kickside.settings.blocks")
 
 local M = {}
 
@@ -30,30 +32,41 @@ type Block = {
 
 type Config = { [string]: any }
 type CachedBlock = { block: Block, matches: {string}? }
+type Diagnostics = { { [string]: any } }
 
 local function text(value: any): string?
     return type(value) == "string" and value ~= "" and value or nil
 end
 
-local function select_entries(entry: any, snapshot: any): (any?, string?, error?)
-    local data = entry.data
+local function selector(data: any): ({[string]: any}?, string?, string?)
     if data.select == nil and data.select_field == nil then return nil, nil, nil end
-    local function invalid(message: string): (any?, string?, error?)
-        return nil, nil, errors.new({kind = errors.INVALID, retryable = false,
-            message = message .. ": " .. (entry.id :: string)})
-    end
     if type(data.select) ~= "table" then
-        return invalid("settings block select must be a registry filter")
+        return nil, nil, "settings block select must be a registry filter"
     end
     local field = text(data.select_field)
-    if not field then return invalid("settings block select_field must name a descriptor field") end
-    local filter = {}
-    for key, value in pairs(data.select) do filter[key] = value end
-    filter[".kind"] = "registry.entry"
+    if not field or not field:find("%S") then
+        return nil, nil, "settings block select_field must name a descriptor field"
+    end
 
-    local matches, err = snapshot:find(filter)
-    if err then return nil, nil, err end
-    return matches, field, nil
+    local filter = {}
+    local has_meta = false
+    for key, value in pairs(data.select) do
+        if type(key) ~= "string" or not key:find("%S") then
+            return nil, nil, "settings block select must be a registry filter with string keys"
+        end
+        if key:match("^meta%.[^%s%.]") then has_meta = true end
+        filter[key] = value
+    end
+    if not has_meta then return nil, nil, "settings block select must name at least one meta field" end
+    filter[".kind"] = "registry.entry"
+    return filter, field, nil
+end
+
+local function diagnose(diagnostics: Diagnostics, block_id: string, reason: string)
+    local diagnostic = error_envelope.encode(errors.new({kind = errors.INVALID, retryable = false,
+        message = reason, details = {block_id = block_id}}))
+    diagnostics[#diagnostics + 1] = diagnostic
+    log:warn("Invalid Settings block declaration", {block_id = block_id, reason = reason})
 end
 
 local function resolve_namespaces(data: any, matches: any?, field: string?): ({string}?, Config?)
@@ -119,7 +132,7 @@ end
 
 -- Reuse resolved blocks for the current registry version. Snapshot queries
 -- retain the caller's access checks, including on cache hits.
-function M.declared(): ({Block}?, error?)
+function M.declared(): ({Block}?, error?, Diagnostics?)
     local snapshot, snapshot_err = registry.snapshot()
     if snapshot_err then return nil, snapshot_err end
     local version = snapshot:version():id()
@@ -129,40 +142,51 @@ function M.declared(): ({Block}?, error?)
     end
     local entries, err = snapshot:find({ [".kind"] = "registry.entry", ["meta.type"] = M.BLOCK_TYPE })
     if err then return nil, err end
+
+    local diagnostics: Diagnostics = {}
     local out: { Block } = {}
     for _, entry in ipairs(entries) do
         local e = entry.data
-        local key = text(e.key)
-        if key then
-            local matches, field, select_err = select_entries(entry, snapshot)
-            if select_err then return nil, select_err end
-            local ids: {string}? = nil
-            if matches then
-                local list: {string} = {}
-                for _, match in ipairs(matches) do list[#list + 1] = match.id end
-                table.sort(list)
-                ids = list
+        local filter, field, invalid = selector(e)
+        local matches, ids
+        if filter then
+            local found, find_err = snapshot:find(filter)
+            if find_err then
+                if not errors.is(find_err, errors.INVALID) then return nil, find_err end
+                invalid = find_err:message()
+            else
+                matches = found
+                ids = {}
+                for _, match in ipairs(matches) do ids[#ids + 1] = match.id end
+                table.sort(ids)
             end
-            local record = cached[entry.id]
-            if not record or not same_matches(record.matches, ids) then
-                local namespaces, config = resolve_namespaces(e, matches, field)
-                record = { matches = ids, block = {
-                    key = key,
-                    title = text(e.title) or key,
-                    icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
-                    order = tonumber(e.order),
-                    group = text(e.group),
-                    component_tag = text(e.component_tag),
-                    namespace = text(e.namespace),
-                    namespaces = namespaces,
-                    config = config,
-                } }
-                cached[entry.id] = record
+        end
+        if invalid then
+            diagnose(diagnostics, entry.id, invalid)
+        else
+            local key = text(e.key)
+            if key then
+                local record = cached[entry.id]
+                if not record or not same_matches(record.matches, ids) then
+                    local namespaces, config = resolve_namespaces(e, matches, field)
+                    record = { matches = ids, block = {
+                        key = key,
+                        title = text(e.title) or key,
+                        icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
+                        order = tonumber(e.order),
+                        group = text(e.group),
+                        component_tag = text(e.component_tag),
+                        namespace = text(e.namespace),
+                        namespaces = namespaces,
+                        config = config,
+                    } }
+                    cached[entry.id] = record
+                end
+                out[#out + 1] = record.block
             end
-            out[#out + 1] = record.block
         end
     end
-    return out, nil
+    return out, nil, #diagnostics > 0 and diagnostics or nil
 end
 
 -- Order blocks by (group, order, title). Ungrouped blocks sort after grouped
