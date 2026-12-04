@@ -121,7 +121,7 @@ entries:
             definition: |
               {"type":"integer","minimum":0}
       - name: prune_boundary
-        description: Return a thread's highest pruned event sequence and no event content. The caller's scope must hold threads.prune_boundary.read on the thread's class; a missing thread is NOT_FOUND.
+        description: Return a thread's highest pruned event sequence. The caller's scope must hold threads.prune_boundary.read on the thread's class. Missing and inaccessible threads return PERMISSION_DENIED.
         input_schemas:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\"]\n}\n"

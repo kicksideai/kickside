@@ -149,9 +149,7 @@ function reader.gate_projection_registration(db: Executor, thread_id: string, ad
     return request, nil
 end
 
--- prune_boundary returns a thread's class and highest pruned sequence without an
--- access check; the contract authorizes the caller against the class. A missing
--- thread is a NOT_FOUND.
+-- The contract authorizes the prune boundary against the stored thread class.
 function reader.prune_boundary(db_or_tx: Executor, thread_id: string): (table?, error?)
     local id = trim(thread_id)
     if id == "" then
@@ -166,9 +164,7 @@ function reader.prune_boundary(db_or_tx: Executor, thread_id: string): (table?, 
     local read_err = rows_error(rows, err, "failed to read the prune boundary", "prune.rows")
     if read_err then return nil, read_err end
     local row = (rows :: { table })[1]
-    if not row then
-        return nil, (errors.new({ message = "thread not found", kind = errors.NOT_FOUND }) :: error)
-    end
+    if not row then return nil, event_access.denied() end
     return { thread_id = id, thread_class = trim(row.thread_class),
         max_pruned_seq = math.floor(tonumber(row.max_pruned_seq) or 0) }, nil
 end

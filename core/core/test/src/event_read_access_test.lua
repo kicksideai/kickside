@@ -242,6 +242,20 @@ return {run = test.run_cases(function()
                 execute("DELETE FROM kickside_thread WHERE id=$1", {lifecycle_log.thread_id(deleted.component_id)})
             end
         end)
+        test.it("answers identically for missing and unauthorized prune boundaries", function()
+            local id = fixture("event.read.test:admin_kind", "event.read.test:position")
+            local client = position_client(WRITER, true)
+            local missing, missing_err = client:prune_boundary({thread_id = uuid.v4()})
+            local denied_result, denied_err = client:prune_boundary({thread_id = id})
+            denied(missing, missing_err)
+            denied(denied_result, denied_err)
+            test.eq(missing_err:message(), denied_err:message())
+            test.eq(missing_err:retryable(), denied_err:retryable())
+            local missing_details, denied_details = missing_err:details(), denied_err:details()
+            for key, value in pairs(missing_details) do test.eq(value, denied_details[key]) end
+            for key, value in pairs(denied_details) do test.eq(value, missing_details[key]) end
+        end)
+
         for _, route in ipairs(routes) do
             test.it(route.name .. " denies READ and permits ADMIN on declared kinds", function()
                 local id = fixture("event.read.test:admin_kind")
