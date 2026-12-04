@@ -42,18 +42,14 @@ local function select_entries(entry: any, snapshot: any): (any?, string?, error?
         return nil, nil, errors.new({kind = errors.INVALID, retryable = false,
             message = message .. ": " .. (entry.id :: string)})
     end
-    if type(data.select) ~= "table" or next(data.select) == nil then
-        return invalid("settings block select must be a registry meta filter")
+    if type(data.select) ~= "table" then
+        return invalid("settings block select must be a registry filter")
     end
     local field = text(data.select_field)
     if not field then return invalid("settings block select_field must name a descriptor field") end
-    local filter = { [".kind"] = "registry.entry" }
-    for key, value in pairs(data.select) do
-        if type(key) ~= "string" or not key:match("^[~*^$]?meta%..+") then
-            return invalid("settings block select must use registry meta keys")
-        end
-        filter[key] = value
-    end
+    local filter = {}
+    for key, value in pairs(data.select) do filter[key] = value end
+    filter[".kind"] = "registry.entry"
 
     local matches, err = snapshot:find(filter)
     if err then return nil, nil, err end

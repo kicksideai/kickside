@@ -518,7 +518,7 @@ entries:
     key: fixture-composite
     component_tag: kickside-settings
     namespaces: [app.fixture.literal]
-    select: { meta.type: test.settings.extension }
+    select: { meta.type: test.settings.extension, .ns: app }
     select_field: settings_ns
     config: { label: preserved }
 
