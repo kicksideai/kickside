@@ -177,7 +177,7 @@ local function define_tests()
             local changes = assert(registry.snapshot()):changes()
             local ids = {"app:block.a_second", "app:block.foreign", "app.foreign:descriptor"}
             changes:create({id = ids[1], kind = "registry.entry", meta = {type = "kickside.settings:block"}, data = {
-                key = "second", order = 20, namespace = "app.fixture.extension",
+                key = "second", order = 20,
                 select = {["meta.type"] = "test.settings.extension"},
             }})
             changes:create({id = ids[2], kind = "registry.entry", meta = {type = "kickside.settings:block"}, data = {
@@ -204,6 +204,46 @@ local function define_tests()
             test.not_nil(problems[1].message:find("Fixture composite", 1, true))
             test.eq(ids[2], problems[2].details.block_id)
             test.not_nil(problems[2].message:find("outside", 1, true))
+        end)
+
+        test.it("keeps primary namespaces when earlier blocks claim them as extras", function()
+            local namespace = "app.fixture.extension"
+            local ids = {"app:block.literal_claim", "app:block.primary", "app:block.other_primary"}
+            local changes = assert(registry.snapshot()):changes()
+            local declarations = {
+                {key = "literal-claim", order = 5, namespaces = {namespace, "app.fixture.remaining"}},
+                {key = "primary", order = 20, namespace = namespace},
+                {key = "other-primary", order = 30, namespace = namespace},
+            }
+            for index, data in ipairs(declarations) do
+                changes:create({id = ids[index], kind = "registry.entry", meta = {type = "kickside.settings:block"},
+                    data = data})
+            end
+            assert(changes:apply())
+            local declared, err, diagnostics = blocks.declared()
+            local cleanup = assert(registry.snapshot()):changes()
+            cleanup:delete(ids)
+            assert(cleanup:apply())
+
+            test.is_nil(err)
+            local catalog = by_key(blocks.build(assert(declared), {[namespace] = true}))
+            test.is_nil(catalog[namespace])
+            for _, key in ipairs({"primary", "other-primary"}) do
+                test.eq(namespace, catalog[key].namespace)
+                eq_namespaces({namespace}, catalog[key].config.namespaces)
+            end
+            for key, remaining in pairs({["literal-claim"] = "app.fixture.remaining",
+                ["fixture-composite"] = "app.fixture.literal"}) do
+                eq_namespaces({remaining}, assert(catalog[key].namespaces))
+                eq_namespaces({remaining}, catalog[key].config.namespaces)
+            end
+            local problems = assert(diagnostics)
+            test.eq(2, #problems)
+            test.eq(ids[1], problems[1].details.block_id)
+            test.eq("app:block.fixture_composite", problems[2].details.block_id)
+            for _, problem in ipairs(problems) do
+                test.not_nil(problem.message:find("already claimed by primary", 1, true))
+            end
         end)
 
         test.it("synthesizes an auto-block for a visible namespace with no explicit block", function()

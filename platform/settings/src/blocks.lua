@@ -110,6 +110,8 @@ local function resolve_namespaces(block: Block, declaration: Declaration, select
     owners: {[string]: Block}, diagnostics: Diagnostics)
     local data = declaration.data
     local seen: {[string]: boolean} = {}
+    local primary = block.namespace
+    if primary then seen[primary] = true end
     local extras: {string} = {}
     local function claim(namespace: string?): string?
         if not namespace or seen[namespace] then return nil end
@@ -124,7 +126,6 @@ local function resolve_namespaces(block: Block, declaration: Declaration, select
         return namespace
     end
 
-    local primary = claim(text(data.namespace))
     local candidates = type(data.namespaces) == "table" and data.namespaces or {}
     for _, value in ipairs(candidates) do
         local namespace = claim(text(value))
@@ -134,7 +135,6 @@ local function resolve_namespaces(block: Block, declaration: Declaration, select
         local namespace = claim(value)
         if namespace then extras[#extras + 1] = namespace end
     end
-    block.namespace = primary
     block.namespaces = #extras > 0 and extras or nil
 
     local config: Config? = type(data.config) == "table" and data.config or nil
@@ -189,6 +189,7 @@ function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagno
                 order = tonumber(data.order),
                 group = text(data.group),
                 component_tag = text(data.component_tag),
+                namespace = text(data.namespace),
             }
             out[#out + 1] = block
             declarations[block] = {id = entry.id, data = data, filter = filter}
@@ -198,6 +199,10 @@ function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagno
     M.sort(out)
     local queries: {[string]: Selection} = {}
     local owners: {[string]: Block} = {}
+    for _, block in ipairs(out) do
+        local primary = block.namespace
+        if primary and not owners[primary] then owners[primary] = block end
+    end
     for _, block in ipairs(out) do
         local declaration = declarations[block]
         local selected: {string} = {}

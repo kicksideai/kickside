@@ -212,10 +212,13 @@ access to see the catalog. An editor that independently queries descriptors or
 mounts declared components needs registry access to those entries in its own
 scope. Definitions in claimed namespaces stay visible in All settings.
 
-If several blocks claim a namespace, the first in catalog order keeps it. A
-foreign claim, competing claim, or selector query failure produces a diagnostic
-for the affected block. A query failure leaves the block's literal claims and
-the rest of the catalog available.
+Every block keeps its primary `namespace`, including blocks that share the
+same primary namespace. An extra claim from `namespaces` or `select` yields
+to a primary namespace declared by any block. If several blocks claim the
+same extra namespace, the first in catalog order keeps it. A rejected
+descriptor claim, competing extra claim, or selector query failure produces a
+diagnostic for the affected block. A query failure leaves the block's literal
+claims and the rest of the catalog available.
 
 Auto-block synthesis: every namespace with at least one visible definition
 and no explicit claim gets a synthesized block
