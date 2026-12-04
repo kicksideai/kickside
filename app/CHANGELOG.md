@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.72](https://github.com/kicksideai/kickside/compare/kickside-v0.2.71...kickside-v0.2.72) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** check compound subject expectations on thread append ([#1045](https://github.com/kicksideai/kickside/issues/1045)) ([5473b3f](https://github.com/kicksideai/kickside/commit/5473b3f0d61fba2361c44a28f2f4436cd76246cb))
+
 ## [0.2.71](https://github.com/kicksideai/kickside/compare/kickside-v0.2.70...kickside-v0.2.71) (2026-12-04)
 
 
