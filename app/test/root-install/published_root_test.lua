@@ -10,10 +10,32 @@ local function define_tests()
         test.it("resolves every deployment default into its declared target", function()
             local entries, err = registry.find({ [".kind"] = "ns.requirement" })
             test.is_nil(err)
-            local count = 0
+            local expected = {
+                deployment_admin_email = true,
+                deployment_admin_password = true,
+                deployment_admin_password_secret = true,
+                deployment_application = true,
+                deployment_application_data = true,
+                deployment_database = true,
+                deployment_database_data = true,
+                deployment_database_password_secret = true,
+                deployment_encryption_key_secret = true,
+                deployment_endpoint = true,
+                deployment_handoff_secret = true,
+                deployment_handoff_secret_secret = true,
+                deployment_hub_modules = true,
+                deployment_hub_token = true,
+                deployment_hub_token_secret = true,
+                deployment_network = true,
+                deployment_platform_secret_material = true,
+                deployment_runtime_image = true,
+                deployment_secret_material = true,
+            }
             for _, entry in ipairs(entries or {}) do
-                if tostring(entry.id):match("^app%.deployment:") then
-                    count = count + 1
+                local name = tostring(entry.id):match("^app%.deployment:(.*)$")
+                if name then
+                    test.eq(expected[name], true)
+                    expected[name] = nil
                     test.not_nil(entry.data.default)
                     test.eq(#entry.data.targets, 1)
                     local target, target_err = registry.get(entry.data.targets[1].entry)
@@ -22,7 +44,7 @@ local function define_tests()
                     test.not_nil(target.data.value)
                 end
             end
-            test.eq(count, 15)
+            test.is_nil(next(expected))
         end)
         test.it("retains the published documentation address and uploaded branding bytes", function()
             local catalog, err = registry.get("app:documentation.rfc-document-catalog")
