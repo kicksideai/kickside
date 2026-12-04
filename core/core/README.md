@@ -141,7 +141,8 @@ omitted keys select `default`. Both return `{id, generation, last_seq, status}`.
 Catch-up accepts `target_seq`, `deadline` and `max_ticks`. An omitted target uses
 the sampled thread head. Success means the cursor covers the target before the
 caller deadline. A catch-up that needs to wake the worker checks access after
-acquiring the job lock.
+acquiring the job lock. Both catch-up entries carry their own permissions to
+register a waiter and notify the worker pool.
 
 ### Host requirements
 

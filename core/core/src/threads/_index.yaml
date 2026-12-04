@@ -358,6 +358,16 @@ entries:
       actions: process.send
       effect: allow
 
+  - name: cursor_waiter_signal_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Lets catch-up entries register and remove a cursor waiter.
+    policy:
+      resources: kickside.core.threads:cursor_waiter_signal
+      actions: funcs.call
+      effect: allow
+
   - name: cursor_waiter_signal
     kind: function.lua
     meta:
@@ -953,7 +963,10 @@ entries:
     meta:
       comment: kickside.core:threads catch_up_projection — READ-gated synchronous projection catch-up.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies:
+        - kickside.core.threads:event_policy_read
+        - kickside.core.threads:cursor_waiter_signal_access
+        - kickside.core.jobs.persist:pool_nudge_access
     source: file://contract/projections.lua
     method: catch_up_projection
     modules: [sql, time]
@@ -996,6 +1009,10 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads catch_up_projection_position — synchronous catch-up at the exact address with WRITE or ADMIN and class authorization.
+    security:
+      policies:
+        - kickside.core.threads:cursor_waiter_signal_access
+        - kickside.core.jobs.persist:pool_nudge_access
     source: file://contract/projections.lua
     method: catch_up_projection_position
     modules: [sql, time]

@@ -204,6 +204,18 @@ entries:
       resources: "event.read.test:position"
       actions: [threads.projection_position.read, threads.projection_position.wake, threads.subject_version.read]
       effect: allow
+  - name: position_catch_up_calls
+    kind: security.policy
+    policy:
+      resources: [kickside.core.threads:catch_up_projection_position_method, kickside.core.threads:catch_up_projection_method]
+      actions: [funcs.call, funcs.security]
+      effect: allow
+  - name: position_catch_up_database
+    kind: security.policy
+    policy:
+      resources: [app:db, kickside.core:db_config, kickside.core.jobs:policy]
+      actions: [db.get, registry.get]
+      effect: allow
   - name: reader_scope
     kind: security.policy
     policy:

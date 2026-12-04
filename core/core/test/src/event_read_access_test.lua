@@ -1097,6 +1097,35 @@ return {run = test.run_cases(function()
             test.is_nil(err:message():find(hidden, 1, true))
             test.eq(assert(json.encode(slot_state(selected.job_id))), assert(json.encode(before)))
         end)
+        for _, method in ipairs({"catch_up_projection_position", "catch_up_projection"}) do
+            test.it(method .. " drives a lagging cursor with only entry, class and database grants", function()
+                local id = fixture("event.read.test:public_kind", "event.read.test:position")
+                local selected = position_projection(id)
+                park_projection(selected)
+                local scoped = assert(security.new_scope({
+                    assert(security.policy("event.read.test:position_access")),
+                    assert(security.policy("event.read.test:position_catch_up_calls")),
+                    assert(security.policy("event.read.test:position_catch_up_database")),
+                }))
+                local caller = actor(WRITER)
+                for _, private in ipairs({"kickside.core.threads:cursor_waiter_signal", "kickside.core.jobs.persist:pool_nudge"}) do
+                    test.is_false(scoped:evaluate(caller, "funcs.call", private) == "allow")
+                end
+                local future = assert(funcs.new():with_actor(caller):with_scope(scoped):async(
+                    "kickside.core.threads:" .. method .. "_method",
+                    {thread_id = id, kind = "count", max_ticks = 3, deadline = "9999-12-31T23:59:59Z"}))
+                local bound = time.now():add("2s")
+                while slot_state(selected.job_id).dispatch_requested_at == nil and time.now():before(bound) do
+                    time.sleep("5ms")
+                end
+                if slot_state(selected.job_id).dispatch_requested_at then
+                    test.eq(assert(run_projection(selected)).last_seq, 1)
+                end
+                local result, err = catch_up_result(future)
+                test.is_nil(err)
+                test.eq(result.last_seq, 1)
+            end)
+        end
         test.it("reads WRITE after Jobs acquires the slot lock", function()
             local id = position_fixture()
             local registered = position_projection(id)
