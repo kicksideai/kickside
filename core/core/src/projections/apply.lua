@@ -495,7 +495,15 @@ local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_la
         if lease_err then return abort(lease_err) end
     else
         local options: table = {}
-        if last < current_head then options.rearm = now else options.demand_satisfied = true end
+        if last < current_head then
+            options.rearm = now
+            if not checkpoint and output.rearm ~= nil then
+                options.rearm = output.rearm
+                options.defer_demand = true
+            end
+        else
+            options.demand_satisfied = true
+        end
         if last > (checkpoint and checkpoint.first_seq or prior) then options.record = { status = "completed" } end
         local done_err
         done, done_err = completion(tx, job, options)
