@@ -115,6 +115,60 @@ local function define_tests()
             test.is_nil(hidden)
         end)
 
+        test.it("appends an ordered batch only when all subject expectations match", function()
+            local created, create_err = as_owner(CREATE, { title = "Compound append", impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local expect: any = { subject = "item", version = 0, also = {
+                { subject = "schema", version = 0 },
+                { subject = "zeta", version = 0 },
+                { subject = "alpha", version = 0 },
+            } }
+            local events = {
+                { type = "app:threads_test_external", subject = "item", body = {} },
+                { type = "app:threads_test_external", subject = "zeta", body = {} },
+                { type = "app:threads_test_external", subject = "alpha", body = {} },
+            }
+            local first, err = as_owner(APPEND_EVENTS, { writes = {
+                { thread_id = id, expect = expect, events = events },
+            } })
+            test.is_nil(err)
+            test.eq(first.writes[1].inserted, 3)
+            for i, event in ipairs(first.writes[1].events) do
+                test.eq(event.seq, i)
+                test.eq(event.subject, events[i].subject)
+                test.eq(event.subject_version, 1)
+            end
+
+            expect.version = 1
+            expect.also[3].version = 1
+            local refused, stale = as_owner(APPEND_EVENTS, { thread_id = id, expect = expect, events = events })
+            test.is_nil(refused)
+            test.is_true(errors.is(stale, errors.CONFLICT))
+            test.is_false(stale:retryable())
+            test.eq(stale:details().reason, "version_mismatch")
+            test.eq(stale:details().subject, "zeta")
+            test.eq(stale:details().version, 1)
+            test.eq(stale:details().expected, 0)
+            local found, find_err = as_owner(FIND, { thread_id = id, subject = "item" })
+            test.is_nil(find_err)
+            test.eq(found.subject_version, 1)
+            local page, list_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(list_err)
+            test.eq(#page.events, 3)
+
+            expect.also[3].version = 0
+            local _, two_stale = as_owner(APPEND_EVENT, { thread_id = id, expect = expect, event = events[1] })
+            test.is_true(errors.is(two_stale, errors.CONFLICT))
+            test.eq(two_stale:details().subject, "zeta")
+            expect.also[2].version, expect.also[3].version = 1, 1
+            local next, next_err = as_owner(APPEND_EVENT, { thread_id = id, expect = expect,
+                type = "app:threads_test_external", subject = "item", body = {} })
+            test.is_nil(next_err)
+            test.eq(next.events[1].seq, 4)
+            test.eq(next.events[1].subject_version, 2)
+        end)
+
         test.it("preserves a nested table through an identity-bound contract call", function()
             -- This deliberately uses the production contract path rather than a
             -- stub: contract.get -> with_actor -> with_scope -> open -> method call.

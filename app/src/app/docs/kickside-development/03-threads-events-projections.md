@@ -102,12 +102,19 @@ if err then return nil, err end
 ```
 
 Each write accepts `expect = { subject = S, version = N }`, `expect = { head = H }`,
-or both checks in the same object. Versions and heads are non-negative integers;
-version 0 requires an absent subject. `head` is the thread's `event_count`.
-Expectations are checked under the thread lock. Different subjects can advance
-independently. A stale head returns CONFLICT with
+or both checks in the same object. With a primary subject and version, `also`
+accepts a single `{ subject, version }` object or an array of 1–64 such objects.
+Each subject in the expectation must be distinct. Versions and heads are
+non-negative integers. Version 0 requires an absent subject. `head` is the
+thread's `event_count`.
+
+Under the thread lock, Threads checks the head first and reads all guarded
+subject versions together. It checks the primary subject, then the additional
+subjects in array order, and reports the first mismatch. Different subjects
+can advance independently. A stale head returns CONFLICT with
 `{ reason = "head_mismatch", head, expected_head }`; a stale subject returns
-CONFLICT with `{ reason = "version_mismatch", subject, version, expected }`.
+CONFLICT with `{ reason = "version_mismatch", subject, version, expected }`
+for callers with event-read access. Here `version` is the current version.
 Malformed expectations return INVALID. A conflict in any entry of
 `append_events({ writes = { ... } })` rolls back every write and stream version.
 `append_event` accepts the same write-level `expect`.

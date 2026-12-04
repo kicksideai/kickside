@@ -104,26 +104,32 @@ fold, output events and cursor together.
 | [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `get_subject_version`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `get_projection_position`, `catch_up_projection_position`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
-`expect`. A write guarded by a subject version can also check a second subject
-in the same thread.
+`expect`. A write guarded by a subject version can also check up to 64
+additional subjects in the same thread.
 
 ```lua
 expect = {
     subject = item_subject,
     version = item_version,
-    also = { subject = "schema", version = schema_version },
+    also = {
+        { subject = "schema", version = schema_version },
+        { subject = parent_subject, version = parent_version },
+    },
 }
 ```
 
-`also` requires a complete primary subject/version pair and a distinct subject
-name. Both versions must be non-negative integers. An absent subject reads as
-zero. Core checks any supplied `head` first, followed by the primary and
-secondary versions under the append transaction's thread lock. A version
+`also` accepts a single `{ subject, version }` object or an array of 1–64
+of those objects. It requires a primary subject/version pair. All subjects in
+the expectation must be distinct and all versions must be non-negative integers.
+An absent subject reads as zero. Under the append transaction's thread lock,
+Core checks any supplied `head` first and reads all expected subject versions
+in one query. It checks the primary version first, then each additional version
+in array order, and reports the first mismatch. A version
 mismatch returns CONFLICT with `reason = "version_mismatch"` and, for callers
 with event-read access, the failing `subject`, current `version`, and
 `expected` version. A failed expectation rolls back the entire append
 transaction. A fully duplicate retry identified by event IDs or external
-identities returns its original event receipts even after either version
+identities returns its original event receipts even after a guarded version
 advances, subject to event-read access.
 
 Use `get_subject_version({thread_id, subject})` to obtain an exact subject's
