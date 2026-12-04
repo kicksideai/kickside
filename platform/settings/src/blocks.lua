@@ -32,7 +32,8 @@ type Block = {
 }
 
 type Config = { [string]: any }
-type Selection = { entries: {registry.Entry}?, err: error? }
+type Descriptor = { id: string, data: any, meta: { [string]: any } }
+type Selection = { entries: {Descriptor}?, err: error? }
 type Diagnostics = { { [string]: any } }
 type Declaration = { id: string, data: any, filter: {[string]: any}? }
 
@@ -81,7 +82,7 @@ local function diagnose(diagnostics: Diagnostics, block_id: string, title: strin
     }))
 end
 
-local function selected_namespaces(matches: {registry.Entry}, visible_ns: {[string]: boolean}?,
+local function selected_namespaces(matches: {Descriptor}, visible_ns: {[string]: boolean}?,
     declaration: Declaration, title: string, diagnostics: Diagnostics): {string}
     local selected: {string} = {}
     for _, match in ipairs(matches) do
@@ -209,7 +210,7 @@ function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagno
                 local selection = queries[query_key]
                 if not selection then
                     local matches, find_err = snapshot:find(filter)
-                    selection = {entries = matches, err = find_err}
+                    selection = {entries = matches :: {Descriptor}?, err = find_err}
                     queries[query_key] = selection
                 end
                 if selection.err then

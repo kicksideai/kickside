@@ -23,8 +23,8 @@ local function list_blocks(policy_ids: {string})
         {headers = {Authorization = "Bearer " .. token}})
 end
 
-local function by_key(block_list)
-    local result = {}
+local function by_key(block_list: {any}): {[string]: any}
+    local result: {[string]: any} = {}
     for _, block in ipairs(block_list) do result[block.key] = block end
     return result
 end
