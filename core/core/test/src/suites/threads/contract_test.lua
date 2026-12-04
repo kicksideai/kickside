@@ -156,6 +156,30 @@ local function define_tests()
             test.is_false((json.validate_string(schema, assert(json.encode({ writes = { write }, expect = { head = 0 } })))))
         end)
 
+        test.it("rejects malformed writes even with a valid single append", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local args: any = { thread_id = id,
+                events = { { type = "app:threads_test_external", subject = "item", body = {} } } }
+            for _, writes in ipairs({ false, "writes", 1, { invalid = true } }) do
+                args.writes = writes
+                args.expect = { subject = "item", version = 0 }
+                local result, err = as_owner(APPEND_EVENTS, args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+                test.eq(err:message(), "put expect inside each write when using writes")
+
+                args.expect = nil
+                result, err = as_owner(APPEND_EVENTS, args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+            end
+            local page, read_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(read_err)
+            test.eq(#page.events, 0)
+        end)
+
         test.it("declares the additional subject rules on both append schemas", function()
             local event = { type = "app:threads_test_external" }
             for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do

@@ -283,12 +283,12 @@ end
 -- append_events is the canonical contract seam for one or many atomic thread writes.
 function M.append_events(args: any): (any?, error?)
     args = type(args) == "table" and args or {}
-    local multi = type(args.writes) == "table"
+    local multi = args.writes ~= nil
     if multi and args.expect ~= nil then
         return nil, errors.new({ message = "put expect inside each write when using writes", kind = errors.INVALID })
     end
-    local raw_writes = (multi and args.writes or { args }) :: { any }
-    if #raw_writes == 0 then
+    local raw_writes = (not multi and { args } or args.writes) :: { any }
+    if type(raw_writes) ~= "table" or #raw_writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID }) :: error)
     end
 
