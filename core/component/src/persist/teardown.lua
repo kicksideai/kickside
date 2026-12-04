@@ -230,11 +230,13 @@ local function assigned_delete_error(tx: any, component_id: string, job_id: any)
             status = job.status or "inconsistent"
         end
     end
-    return errors.new({kind = errors.CONFLICT, retryable = true,
-        message = "component " .. component_id .. " has a " .. status .. " deletion job"
-            .. (type(job_id) == "string" and (" (" .. job_id .. ")") or ""),
+    local last_error = job and job.last_error
+    local message = "component " .. component_id .. " has a " .. status .. " deletion job"
+    if type(job_id) == "string" then message = message .. " (" .. job_id .. ")" end
+    if type(last_error) == "string" and last_error ~= "" then message = message .. ": " .. last_error end
+    return errors.new({kind = errors.CONFLICT, retryable = true, message = message,
         details = {code = "component_delete_assignment", component_id = component_id,
-            job_id = job_id, status = status, job_status = job and job.status, last_error = job and job.last_error}})
+            job_id = job_id, status = status, job_status = job and job.status, last_error = last_error}})
 end
 
 -- Admit the provider before opening the Component write transaction. The

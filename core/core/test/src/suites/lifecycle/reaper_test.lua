@@ -861,14 +861,15 @@ local function define_tests()
 
             local thread_id = lifecycle_thread_id()
             local db = assert(sql.get("app:db"))
-            local cursor = assert(db:query([[SELECT c.id AS cursor_id,c.job_id,c.generation,c.projection_id
+            local cursor: any = assert(db:query([[SELECT c.id AS cursor_id,c.job_id,c.generation,c.projection_id
                 FROM kickside_projection_cursor c JOIN kickside_projection p ON p.id=c.projection_id
                 WHERE p.thread_id=$1 AND p.kind='lifecycle.reap']], {thread_id}))[1]
             local report = assert(db:query([[SELECT seq FROM kickside_event
                 WHERE thread_id=$1 AND external_source='lifecycle' AND external_id=$2 AND external_version='1']],
                 {thread_id, lifecycle_consts.EVENT.PRINCIPAL_DELETED .. ":" .. deleted}))[1]
             assert(db:release())
-            local report_seq = assert(tonumber(report.seq))
+            local report_seq = assert(tonumber(report.seq)) :: integer
+            local generation = assert(tonumber(cursor.generation)) :: integer
             local function grant_count(): integer
                 local handle = assert(sql.get("app:db"))
                 local rows = assert(handle:query([[SELECT COUNT(*) AS n FROM kickside_component_access
@@ -877,10 +878,10 @@ local function define_tests()
                 return tonumber(rows[1].n) :: integer
             end
             for _, remaining in ipairs({101, 51, 1}) do
-                advance_lifecycle_cursor(cursor, report_seq - 1, tonumber(cursor.generation))
+                advance_lifecycle_cursor(cursor, (report_seq - 1) :: integer, generation)
                 test.eq(grant_count(), remaining)
             end
-            advance_lifecycle_cursor(cursor, report_seq, tonumber(cursor.generation))
+            advance_lifecycle_cursor(cursor, report_seq, generation)
             test.eq(grant_count(), 0)
             db = assert(sql.get("app:db"))
             local survivors = assert(db:query("SELECT COUNT(*) AS n FROM kickside_component_meta WHERE key='owner' AND value=$1", {sharer}))
