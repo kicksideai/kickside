@@ -10,7 +10,8 @@ function M.probe(input)
     local result, err = reaper.run({thread_id = consts.thread_id(), cursor = {last_seq = 41}, range = {to_seq = 42},
         events = {{seq = 42, type = consts.EVENT.PRINCIPAL_DELETED, body = {subject_id = "owner"}}}})
     local calls = dependency.calls
-    if input.stage == "scan" or input.stage == "delete" or input.stage == "continuation" then
+    if input.stage == "scan" or input.stage == "delete" or input.stage == "continuation"
+        or input.stage == "budget_after_recursion" then
         test.eq(calls.discovery, 0)
         test.eq(calls.dispatch, 0)
     elseif input.stage == "discovery" then test.eq(calls.dispatch, 0)
@@ -57,6 +58,13 @@ local function define_tests()
                 test.eq(result.body.stats.reaped, 0)
             end)
         end
+        test.it("keeps the admission bound when a nested page finishes during the scan", function()
+            local result, err = M.probe({stage = "budget_after_recursion", kind = errors.INTERNAL})
+            test.is_nil(err)
+            test.eq(dependency.calls.delete, 50)
+            test.eq(result.last_seq, 41)
+            test.eq(type(result.rearm), "string")
+        end)
         test.it("retains successful cleanup and cursor advancement", function()
             local result, err = M.probe({stage = "valid", kind = errors.INTERNAL})
             test.is_nil(err)

@@ -51,6 +51,7 @@ local function reap_owner(owner_id: string, depth: integer, budget: Budget): (st
         local nested, nested_err = reap_owner(id, depth + 1, budget)
         if nested_err then return nil, nested_err end
         if not nested then
+            if budget.remaining == 0 then break end
             local absent, delete_err, outcome = component.system_delete(id, "reparent_root", owner_id)
             budget.remaining = budget.remaining - 1
             if outcome == "enrolled" then budget.admitted = budget.admitted + 1 end
