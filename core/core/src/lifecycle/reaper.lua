@@ -1,13 +1,4 @@
--- reaper: the lifecycle thread's projection worker. Each tick prefetches the new
--- deletion reports (kickside.lifecycle.events:principal.deleted / kickside.lifecycle.events:component.deleted) and, for every named owner,
--- deletes each component that owner still owns via the trusted component.system_delete
--- (which runs the impl's own deletable cleanup). Ownership is nested-safe: deleting a
--- component recurses into anything IT owns, so a single principal report tears the
--- whole owned subtree down to its leaves' backing data.
---
--- Idempotent + retriable: list_system shrinks as components go, system_delete no-ops on
--- an already-gone component, and the cursor only advances when the tick returns -- so a
--- failed tick safely re-runs the same window.
+-- The lifecycle reaper settles deletion reports in source order.
 
 local component = require("component")
 local component_teardown = require("component_teardown")
@@ -18,6 +9,7 @@ local funcs = require("funcs")
 local security = require("security")
 local execution_identity = require("execution_identity")
 local component_envelope = require("component_envelope")
+local time = require("time")
 
 local M = {}
 
@@ -31,55 +23,55 @@ local function cleanup_error(message: string, cause: any?): error
     if type(cause) == "userdata" then
         return (errors.wrap(cause, message) :: error)
     end
-    return (errors.new({ message = message .. (cause ~= nil and (": " .. tostring(cause)) or ""),
-        kind = errors.INTERNAL, retryable = true }) :: error)
+    return (errors.new({message = message, kind = errors.INTERNAL, retryable = true}) :: error)
 end
 
--- Delete children before their owning parent. If a page or child cleanup
--- fails, the parent still names the unfinished subtree on the next tick.
-local function reap_owner(owner_id: string, depth: integer, budget: { remaining: integer, deleted: integer }): error?
-    if depth > MAX_DEPTH then return cleanup_error("component ownership depth exceeds " .. tostring(MAX_DEPTH)) end
-    if type(owner_id) ~= "string" or owner_id == "" then return cleanup_error("component owner id is required") end
-    local limit = math.max(1, budget.remaining)
-    local rows, list_err = component.list_system({
+type Budget = {remaining: integer, admitted: integer}
+
+local function owner_rows(owner_id: string, limit: integer): ({ any }?, error?)
+    local rows, err = component.list_system({
         meta = { [consts.OWNER_META_KEY] = owner_id }, include = { meta = false },
         limit = limit, order_by = { field = "component_id", direction = "ASC" },
     })
-    if list_err or type(rows) ~= "table" then return cleanup_error("component owner scan failed", list_err or "no rows result") end
-    if budget.remaining == 0 and #rows > 0 then
-        return cleanup_error("component owner cleanup has another bounded page", owner_id)
-    end
-    local pending_error: error? = nil
-    for _, row in ipairs(rows :: { any }) do
-        local cid = (row :: any).component_id
-        if type(cid) ~= "string" or cid == "" then return cleanup_error("component owner scan returned an invalid id") end
-        local child_err = reap_owner(cid :: string, depth + 1, budget)
-        if child_err then
-            if not component_teardown.cleanup_pending(child_err) then return child_err end
-            pending_error = pending_error or child_err
-        else
-            if budget.remaining == 0 then
-                return cleanup_error("component owner cleanup has another bounded page", owner_id)
-            end
-            local ok, delete_err = component.system_delete(cid :: string, "reparent_root")
-            if delete_err or ok ~= true then
-                if not component_teardown.cleanup_pending(delete_err) then
-                    return cleanup_error("component owner delete failed for " .. cid, delete_err or "no deletion proof")
-                end
-                pending_error = pending_error or delete_err
-            else
-                budget.deleted = budget.deleted + 1
-            end
+    if err or type(rows) ~= "table" then return nil, cleanup_error("component owner scan failed", err) end
+    return rows, nil
+end
+
+-- Follow ownership to its leaves before admitting a delete.
+local function reap_owner(owner_id: string, depth: integer, budget: Budget): (string?, error?)
+    if depth > MAX_DEPTH then return nil, cleanup_error("component ownership depth exceeds " .. tostring(MAX_DEPTH)) end
+    local rows, list_err = owner_rows(owner_id, math.max(1, budget.remaining))
+    if list_err then return nil, list_err end
+    if #rows == 0 then return nil, nil end
+    local wait: string? = nil
+    for _, row in ipairs(rows) do
+        if budget.remaining == 0 then break end
+        local id = row.component_id
+        if type(id) ~= "string" or id == "" then return nil, cleanup_error("component owner scan returned an invalid id") end
+        local nested, nested_err = reap_owner(id, depth + 1, budget)
+        if nested_err then return nil, nested_err end
+        if not nested then
+            local absent, delete_err, outcome = component.system_delete(id, "reparent_root", owner_id)
+            if delete_err then return nil, cleanup_error("component owner delete failed for " .. id, delete_err) end
             budget.remaining = budget.remaining - 1
+            if outcome == "enrolled" then budget.admitted = budget.admitted + 1 end
+            if absent or outcome == "has_children" or outcome == "owner_changed" then
+                nested = "scan"
+            elseif outcome == "enrolled" or outcome == "waiting" then
+                nested = "wait"
+            else
+                return nil, cleanup_error("component owner delete returned no outcome for " .. id)
+            end
         end
+        if nested == "scan" or wait == nil then wait = nested end
     end
     if budget.remaining == 0 then
-        local more, more_err = component.list_system({ meta = { [consts.OWNER_META_KEY] = owner_id },
-            include = { meta = false }, limit = 1 })
-        if more_err or type(more) ~= "table" then return cleanup_error("component owner continuation scan failed", more_err or "no rows result") end
-        if #more > 0 then return cleanup_error("component owner cleanup has another bounded page", owner_id) end
+        local more, more_err = owner_rows(owner_id, 1)
+        if more_err then return nil, more_err end
+        if #more == 0 then return nil, nil end
+        if budget.admitted > 0 then return "scan", nil end
     end
-    return pending_error
+    return wait or "wait", nil
 end
 
 local function cleanup_target(entry: any): string
@@ -91,11 +83,10 @@ local function cleanup_target(entry: any): string
     return ""
 end
 
-local function run_principal_cleanups(owner_id: string): error?
-    if type(owner_id) ~= "string" or owner_id == "" then return nil end
+local function run_principal_cleanups(owner_id: string): (string?, error?)
     local entries, find_err = registry.find({ ["meta.type"] = CLEANUP_META_TYPE })
     if find_err then
-        return (errors.wrap(find_err, "principal cleanup discovery failed") :: error)
+        return nil, (errors.wrap(find_err, "principal cleanup discovery failed") :: error)
     end
     for _, entry in ipairs(entries or {}) do
         local target = cleanup_target(entry)
@@ -104,19 +95,24 @@ local function run_principal_cleanups(owner_id: string): error?
                 principal_id = owner_id,
                 user_id = owner_id,
             })
-            if call_err then
-                return (errors.wrap(call_err, "principal cleanup failed (" .. target .. ")") :: error)
+            local hook_err = call_err
+            if not hook_err and type(result) == "table" then
+                if type((result :: any).error) == "userdata" then
+                    hook_err = (result :: any).error
+                elseif (result :: any).success == false then
+                    hook_err = component_envelope.error_of(result, target)
+                end
             end
-            if type(result) == "table" and (result :: any).success == false then
-                return component_envelope.error_of(result, target, "principal cleanup failed (" .. target .. ")")
+            if hook_err then
+                local _, committed_page = component_teardown.cleanup_pending(hook_err)
+                if committed_page then return "scan", nil end
+                return nil, errors.wrap(hook_err, "principal cleanup failed (" .. target .. ")")
             end
         end
     end
-    return nil
+    return nil, nil
 end
 
--- run is the func:// projection worker entry. input.events holds the prefetched batch;
--- input.range.to_seq is the cursor advance. Returns the patched body + the new last_seq.
 local function run(input: table): (table?, error?)
     local input_tbl: table = type(input) == "table" and input or {}
     local actor = security.actor()
@@ -129,38 +125,49 @@ local function run(input: table): (table?, error?)
             kind = errors.PERMISSION_DENIED }) :: error)
     end
     local events: { any } = type(input_tbl.events) == "table" and input_tbl.events or {}
-    local range: table = type(input_tbl.range) == "table" and input_tbl.range or {}
+    local cursor: table = type(input_tbl.cursor) == "table" and input_tbl.cursor or {}
+    local settled = tonumber(cursor.last_seq)
+    if not settled then return nil, cleanup_error("lifecycle reaper requires a cursor position") end
     local projection: table = type(input_tbl.projection) == "table" and input_tbl.projection or {}
     local body: table = type(projection.body) == "table" and projection.body or {}
 
-    local budget = { remaining = MAX_COMPONENTS_PER_TICK, deleted = 0 }
+    local stats: table = type(body.stats) == "table" and body.stats or {}
+    stats.reaped = tonumber(stats.reaped) or 0
+    body.stats = stats
+
+    local budget: Budget = {remaining = MAX_COMPONENTS_PER_TICK, admitted = 0}
     for _, ev in ipairs(events) do
-        local etype = type((ev :: any).type) == "string" and (ev :: any).type or ""
+        local seq = tonumber(ev.seq)
+        if not seq or seq <= settled then return nil, cleanup_error("lifecycle event position is invalid") end
+        local etype = ev.type
         if etype == consts.EVENT.PRINCIPAL_DELETED or etype == consts.EVENT.COMPONENT_DELETED then
-            local payload, decode_err = persisted_json.decode_table((ev :: any).body, "lifecycle.event.body")
+            local payload, decode_err = persisted_json.decode_table(ev.body, "lifecycle.event.body")
             if decode_err then return nil, decode_err end
             local owner_id = payload.subject_id
             if type(owner_id) ~= "string" or owner_id == "" then
                 return nil, (errors.new({ message = "lifecycle event subject_id must be a non-empty string",
                     kind = errors.INVALID }) :: error)
             end
-            local reap_err = reap_owner(owner_id, 0, budget)
+            local pending, reap_err = reap_owner(owner_id, 0, budget)
             if reap_err then return nil, reap_err end
-            if etype == consts.EVENT.PRINCIPAL_DELETED then
-                local cleanup_err = run_principal_cleanups(owner_id)
-                if cleanup_err then return nil, cleanup_err end
+            if not pending and etype == consts.EVENT.PRINCIPAL_DELETED then
+                pending, reap_err = run_principal_cleanups(owner_id)
+                if reap_err then return nil, reap_err end
+                if not pending then
+                    local more, probe_err = owner_rows(owner_id, 1)
+                    if probe_err then return nil, probe_err end
+                    if #more > 0 then pending = "scan" end
+                end
+            end
+            if pending then
+                local due = time.now():utc()
+                if pending == "wait" then due = due:add(math.random(750, 1250) * time.MILLISECOND) end
+                return {body = body, last_seq = settled, rearm = due:format(time.RFC3339NANO)}
             end
         end
+        settled = seq
     end
-
-    local stats: table = type(body.stats) == "table" and body.stats or {}
-    stats.reaped = (tonumber(stats.reaped) or 0) + budget.deleted
-    body.stats = stats
-
-    return {
-        body = body,
-        last_seq = tonumber(range.to_seq) or nil,
-    }
+    return {body = body, last_seq = settled}
 end
 
 M.run = run

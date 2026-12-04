@@ -7,8 +7,8 @@ local M = {}
 
 function M.probe(input)
     dependency.configure(input)
-    local result, err = reaper.run({thread_id = consts.thread_id(), range = {to_seq = 42},
-        events = {{type = consts.EVENT.PRINCIPAL_DELETED, body = {subject_id = "owner"}}}})
+    local result, err = reaper.run({thread_id = consts.thread_id(), cursor = {last_seq = 41}, range = {to_seq = 42},
+        events = {{seq = 42, type = consts.EVENT.PRINCIPAL_DELETED, body = {subject_id = "owner"}}}})
     local calls = dependency.calls
     if input.stage == "scan" or input.stage == "delete" or input.stage == "continuation" then
         test.eq(calls.discovery, 0)
@@ -47,6 +47,15 @@ local function define_tests()
                     end
                 end
             end
+        end
+        for _, shape in ipairs({"dispatch", "native", "envelope"}) do
+            test.it("holds the prefix for a committed hook page/" .. shape, function()
+                local result, err = M.probe({stage = shape, kind = errors.CONFLICT, retryable = true, page = true})
+                test.is_nil(err)
+                test.eq(result.last_seq, 41)
+                test.eq(type(result.rearm), "string")
+                test.eq(result.body.stats.reaped, 0)
+            end)
         end
         test.it("retains successful cleanup and cursor advancement", function()
             local result, err = M.probe({stage = "valid", kind = errors.INTERNAL})

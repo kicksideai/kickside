@@ -226,6 +226,12 @@ return their original identity/version without a new write.
 
 [KickSide Community License 1.0](LICENSE). Vendored dependencies retain their own licenses.
 
+The lifecycle reaper advances in report order. While owned components still
+have live delete jobs, the reaper rearms its existing slot and holds the
+cursor. A committed principal-cleanup page with more rows rearms immediately.
+A dead or missing assigned child job leaves the cursor in place and reports the
+component and job diagnostic.
+
 ## Review retained lifecycle custody before upgrading
 
 From the host's authenticated API router, an instance operator can request one

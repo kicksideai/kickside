@@ -85,13 +85,14 @@ local function define_tests(group: integer)
                 return funcs.new():with_actor(framework_actor):with_scope(framework_scope)
                     :call("kickside.core.lifecycle:reaper", {
                         thread_id = lifecycle_consts.thread_id(),
-                        events = { { type = "kickside.lifecycle.events:principal.deleted", body = { subject_id = owner } } },
-                        range = { to_seq = 1 }, projection = { body = {} },
+                        events = { { seq = 1, type = "kickside.lifecycle.events:principal.deleted", body = { subject_id = owner } } },
+                        cursor = {last_seq = 0}, range = { to_seq = 1 }, projection = { body = {} },
                     })
             end
             local pending, pending_err = reap()
-            test.is_nil(pending)
-            test.is_true(errors.is(pending_err, errors.CONFLICT), tostring(pending_err))
+            test.is_nil(pending_err, tostring(pending_err))
+            test.eq(pending.last_seq, 0)
+            test.eq(type(pending.rearm), "string")
             local finished, finish_err = deletion_worker.run(id)
             test.is_nil(finish_err, tostring(finish_err))
             test.is_true(finished.deleted)
