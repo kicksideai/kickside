@@ -258,16 +258,23 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
         return refuse("delete", internal("component admission read failed", read_err or "missing rows"))
     end
     local admission_err: error? = nil
+    local preflight_conflict: error? = nil
     if admission_rows[1] and admission_rows[1].deleting_at == nil then
         if gate_user_id ~= nil then
             local allowed, access_err = ops.check_user_access(db, gate_user_id, component_id, ops.ACCESS.DELETE)
             if access_err or not allowed then return refuse("access", access_err) end
         end
         local _, validation_err = ops.validate_delete_tx(db, {component_id=component_id, child_policy=child_policy})
-        if validation_err then return refuse("delete", validation_err) end
-        admission_err = delete_admission.validate({component_id=component_id,
-            impl_id=admission_rows[1].impl_id, child_policy=child_policy, options=delete_options})
-        if admission_err and expected_owner == nil then return refuse("delete", admission_err) end
+        if validation_err then
+            if expected_owner == nil or not errors.is(validation_err, errors.CONFLICT) then
+                return refuse("delete", validation_err)
+            end
+            preflight_conflict = validation_err
+        else
+            admission_err = delete_admission.validate({component_id=component_id,
+                impl_id=admission_rows[1].impl_id, child_policy=child_policy, options=delete_options})
+            if admission_err and expected_owner == nil then return refuse("delete", admission_err) end
+        end
     end
     local tx, tx_err = db:begin()
     if tx_err then
@@ -314,6 +321,8 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
         local skipped: string? = nil
         if not owner[1] or owner[1].value ~= expected_owner then
             skipped = "owner_changed"
+        elseif preflight_conflict then
+            return false, "delete", abort_transaction(db, tx, preflight_conflict)
         else
             local children, child_err = tx:query([[SELECT 1 FROM kickside_component_meta m
                 JOIN kickside_components c ON c.component_id=m.component_id
