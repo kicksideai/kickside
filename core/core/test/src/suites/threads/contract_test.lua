@@ -8,6 +8,7 @@
 local test = require("test")
 local security = require("security")
 local json = require("json")
+local registry = require("registry")
 local uuid = require("uuid")
 local sql = require("sql")
 local pin = require("pin")
@@ -34,6 +35,14 @@ local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
 local TEST_WORKER = "app:test_count_worker"
 local fixture = require("fixture")
+
+local function append_input_schema(method_name: string): string
+    local entry = assert(registry.get("kickside.core:threads"))
+    for _, method in ipairs(entry.data.methods) do
+        if method.name == method_name then return method.input_schemas[1].definition end
+    end
+    error("missing Threads contract method " .. method_name)
+end
 
 local function define_tests()
     test.describe("Threads Contract", function()
@@ -113,6 +122,38 @@ local function define_tests()
             local hidden, hidden_err = run_as(stranger, FIND, { thread_id = id, subject = "settings" })
             test.is_nil(hidden_err)
             test.is_nil(hidden)
+        end)
+
+        test.it("refuses a top-level expectation alongside writes before appending", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local _, seed_err = as_owner(APPEND_EVENT, { thread_id = id,
+                event = { type = "app:threads_test_external", subject = "schema", body = {} } })
+            test.is_nil(seed_err)
+
+            local args = {
+                writes = { { thread_id = id,
+                    events = { { type = "app:threads_test_external", subject = "item", body = {} } },
+                } },
+                expect = { subject = "item", version = 0, also = { { subject = "schema", version = 0 } } },
+            }
+            local result, err = as_owner(APPEND_EVENTS, args)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID))
+            test.eq(err:message(), "put expect inside each write when using writes")
+            local page, read_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(read_err)
+            test.eq(#page.events, 1)
+        end)
+
+        test.it("declares expectations at write level for the writes input", function()
+            local schema = append_input_schema(APPEND_EVENTS)
+            local write = { thread_id = "thread", events = { { type = "app:threads_test_external" } },
+                expect = { head = 0 } }
+            test.is_true((json.validate_string(schema, assert(json.encode(write)))))
+            test.is_true((json.validate_string(schema, assert(json.encode({ writes = { write } })))))
+            test.is_false((json.validate_string(schema, assert(json.encode({ writes = { write }, expect = { head = 0 } })))))
         end)
 
         test.it("appends an ordered batch only when all subject expectations match", function()

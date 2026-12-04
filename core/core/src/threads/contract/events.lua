@@ -284,6 +284,9 @@ end
 function M.append_events(args: any): (any?, error?)
     args = type(args) == "table" and args or {}
     local multi = type(args.writes) == "table"
+    if multi and args.expect ~= nil then
+        return nil, errors.new({ message = "put expect inside each write when using writes", kind = errors.INVALID })
+    end
     local raw_writes = (multi and args.writes or { args }) :: { any }
     if #raw_writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID }) :: error)

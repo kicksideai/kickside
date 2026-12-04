@@ -146,10 +146,11 @@ entries:
                 "properties": {
                   "thread_id": { "type": "string" },
                   "events": { "$ref": "#/$defs/events" },
-                  "expect": { "$ref": "#/$defs/expect" },
+                  "expect": { "$ref": "#/$defs/expect", "description": "For a single write. With writes, put expect inside each guarded write." },
                   "writes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/write" } }
                 },
                 "anyOf": [{ "required": ["thread_id", "events"] }, { "required": ["writes"] }],
+                "not": { "required": ["writes", "expect"] },
                 "$defs": {
                   "expect": {
                     "type": "object",

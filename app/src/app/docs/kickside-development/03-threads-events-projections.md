@@ -117,6 +117,8 @@ CONFLICT with `{ reason = "version_mismatch", subject, version, expected }`
 for callers with event-read access. Here `version` is the current version.
 Malformed expectations return INVALID. A conflict in any entry of
 `append_events({ writes = { ... } })` rolls back every write and stream version.
+Put `expect` inside each guarded entry in `writes`. A top-level `expect`
+with `writes` returns INVALID.
 `append_event` accepts the same write-level `expect`.
 
 An exact retry whose every event matches an existing ID or external identity

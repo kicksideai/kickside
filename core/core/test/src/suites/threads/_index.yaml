@@ -35,7 +35,7 @@ entries:
       comment: binding orchestration — create registers a component, list access-filtered, non-member excluded, upsert idempotency, projection rollback.
     source: file://contract_test.lua
     method: run
-    modules: [json, uuid, sql, security]
+    modules: [json, uuid, sql, security, registry]
     imports:
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture

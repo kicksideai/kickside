@@ -104,7 +104,9 @@ fold, output events and cursor together.
 | [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `get_subject_version`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `get_projection_position`, `catch_up_projection_position`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
-`expect`. A write guarded by a subject version can also check up to 64
+`expect`. When passing `writes` to `append_events`, put `expect` inside each
+guarded write. A top-level `expect` with `writes` returns INVALID. A write
+guarded by a subject version can also check up to 64
 additional subjects in the same thread.
 
 ```lua
