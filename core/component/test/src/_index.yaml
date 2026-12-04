@@ -1783,6 +1783,7 @@ entries:
   - name: grant_cleanup_sql
     kind: library.lua
     source: file://grant_cleanup_sql.lua
+    modules: [sql, process, time]
     imports:
       fixture: app:grant_cleanup_fixture
 
@@ -1801,6 +1802,17 @@ entries:
     meta:
       type: test
       suite: component_grant_cleanup_native
+    modules: [sql, uuid, time, process, channel, funcs]
+    imports:
+      test: wippy.test:test
+      cleanup: app:grant_cleanup_source
+      fixture: app:grant_cleanup_fixture
+
+  - name: grant_cleanup_crash_probe
+    kind: process.lua
+    source: file://grant_cleanup_native_test.lua
+    method: crash_probe
+    modules: [sql, uuid, time, process, channel, funcs]
     imports:
       test: wippy.test:test
       cleanup: app:grant_cleanup_source

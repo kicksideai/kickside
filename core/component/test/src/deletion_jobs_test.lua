@@ -41,7 +41,21 @@ local function member_scope(no_reader: boolean?)
     return scope
 end
 function M.request(args: any): any
-    return service(args.owner):delete({component_id = args.id, delete_options = args.options})
+    if args.mode == "guarded" then
+        local _, err, outcome = component.system_delete(args.id, "reparent_root", args.owner)
+        if err then return nil, err end
+        return {outcome = outcome}
+    end
+    local svc = service(args.owner)
+    if args.mode == "transfer" then
+        return svc:set_meta({component_id = args.id, fields = {owner = "replacement"}})
+    end
+    if args.mode == "remove" then
+        return svc:update({component_id = args.id, commands = {
+            {type = "SET_META", payload = {fields = {race_probe = "owner removed"}, delete_keys = {"owner"}}},
+        }})
+    end
+    return svc:delete({component_id = args.id, delete_options = args.options})
 end
 local function query(statement: string, args: any?): any
     local db = assert(sql.get("app:db"))
@@ -283,6 +297,43 @@ M.run = test.run_cases(function()
             test.eq(err:details().job_id, job_id)
             test.eq(#jobs(id), 0)
         end)
+        for _, mode in ipairs({"transfer", "remove"}) do
+            test.it("serializes guarded admission against a concurrent owner " .. mode, function()
+                local owner = "delete-race-" .. uuid.v4()
+                local id = seed("retention", owner)
+                local events, deadline = process.events(), time.after("10s")
+                local guarded = tostring(assert(process.spawn_monitored("app:deletion_jobs_request", "app:processes",
+                    {id = id, owner = owner, mode = "guarded"})))
+                local writer = tostring(assert(process.spawn_monitored("app:deletion_jobs_request", "app:processes",
+                    {id = id, owner = owner, mode = mode})))
+                local results = {}
+                while not results[guarded] or not results[writer] do
+                    local selected = channel.select({events:case_receive(), deadline:case_receive()})
+                    test.eq(selected.channel, events, "owner race does not finish")
+                    local event = selected.value
+                    local from = tostring(event.from)
+                    if event.kind == process.event.EXIT and (from == guarded or from == writer) then
+                        test.is_nil(event.result.error, tostring(event.result.error))
+                        results[from] = event.result.value
+                    end
+                end
+                local rows = query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='owner'", {id})
+                if results[writer].success then
+                    test.eq(results[guarded].outcome, "owner_changed")
+                    test.eq(#jobs(id), 0)
+                    if mode == "transfer" then test.eq(rows[1].value, "replacement") else test.eq(#rows, 0) end
+                    test.is_true(service(owner):delete({component_id = id}).in_progress)
+                else
+                    test.eq(results[guarded].outcome, "enrolled")
+                    test.eq(#jobs(id), 1)
+                    test.eq(rows[1].value, owner)
+                    local probe = query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='race_probe'", {id})
+                    test.eq(#probe, 0)
+                end
+                local finished, err = deletion_worker.run(id)
+                test.is_nil(err, tostring(err)); test.is_true(finished.deleted)
+            end)
+        end
         test.it("keeps the owner visible through a committed auxiliary page", function()
             local owner = "delete-job-" .. uuid.v4()
             local id = seed("retention", owner)

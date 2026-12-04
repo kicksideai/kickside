@@ -774,6 +774,7 @@ local function define_tests()
                 test.eq(err:details().status, "dead")
                 test.not_nil(err:details().job_id)
                 test.not_nil(err:details().last_error)
+                test.is_true(err:message():find(err:details().last_error, 1, true) ~= nil)
             end
             db = assert(sql.get("app:db"))
             local jobs = assert(db:query("SELECT id,status FROM kickside_job WHERE owner_kind='component' AND owner_id=$1", {id}))
@@ -868,6 +869,7 @@ local function define_tests()
                 WHERE thread_id=$1 AND external_source='lifecycle' AND external_id=$2 AND external_version='1']],
                 {thread_id, lifecycle_consts.EVENT.PRINCIPAL_DELETED .. ":" .. deleted}))[1]
             assert(db:release())
+            local job_id = tostring(cursor.job_id)
             local report_seq = assert(tonumber(report.seq)) :: integer
             local generation = assert(tonumber(cursor.generation)) :: integer
             local function grant_count(): integer
@@ -885,7 +887,7 @@ local function define_tests()
             test.eq(grant_count(), 0)
             db = assert(sql.get("app:db"))
             local survivors = assert(db:query("SELECT COUNT(*) AS n FROM kickside_component_meta WHERE key='owner' AND value=$1", {sharer}))
-            local failed = assert(db:query("SELECT id FROM kickside_job_run WHERE job_id=$1 AND status='failed'", {cursor.job_id}))
+            local failed = assert(db:query("SELECT id FROM kickside_job_run WHERE job_id=$1 AND status='failed'", {job_id}))
             test.eq(tonumber(survivors[1].n), 151, "the shared components survive")
             test.eq(#failed, 0)
             assert(db:release())
