@@ -8,7 +8,7 @@
 local registry = require("registry")
 local canonical_json = require("canonical_json")
 local error_envelope = require("error_envelope")
-local log = require("logger"):named("kickside.settings.blocks")
+local settings_types = require("settings_types")
 
 local M = {}
 
@@ -34,81 +34,118 @@ type Block = {
 type Config = { [string]: any }
 type Selection = { entries: {registry.Entry}?, err: error? }
 type Diagnostics = { { [string]: any } }
+type Declaration = { id: string, data: any, filter: {[string]: any}? }
 
 local function text(value: any): string?
     return type(value) == "string" and value ~= "" and value or nil
 end
 
-local function selector(data: any): ({[string]: any}?, string?, string?)
-    if type(data) ~= "table" then return nil, nil, "Settings block declaration requires a data table" end
-    if data.select == nil and data.select_field == nil then return nil, nil, nil end
-    if type(data.select) ~= "table" then
-        return nil, nil, "settings block select must be a registry filter"
-    end
-    local field = text(data.select_field)
-    if not field or not field:find("%S") then
-        return nil, nil, "settings block select_field must name a descriptor field"
-    end
+local function reserved_descriptor(entry_type: any): boolean
+    return entry_type == M.BLOCK_TYPE or entry_type == settings_types.DEFINITION_TYPE
+end
 
-    local filter = {}
+local function selector(data: any): ({[string]: any}?, string?)
+    if type(data) ~= "table" then return nil, "Settings block declaration requires a data table" end
+    if data.select == nil then return nil, nil end
+    if type(data.select) ~= "table" then return nil, "Select must be a registry filter" end
+    local filter: {[string]: any} = {}
     local has_meta = false
     for key, value in pairs(data.select) do
         if type(key) ~= "string" or not key:find("%S") then
-            return nil, nil, "settings block select must be a registry filter with string keys"
+            return nil, "Select must be a registry filter with string keys"
         end
         if key:match("^meta%.[^%s%.]") then has_meta = true end
         filter[key] = value
     end
-    if not has_meta then return nil, nil, "settings block select must name at least one meta field" end
-    filter[".kind"] = "registry.entry"
-    return filter, field, nil
-end
-
-local function diagnose(diagnostics: Diagnostics, block_id: string, reason: string)
-    local diagnostic = error_envelope.encode(errors.new({kind = errors.INVALID, retryable = false,
-        message = reason, details = {block_id = block_id}}))
-    diagnostics[#diagnostics + 1] = diagnostic
-    log:warn("Invalid Settings block declaration", {block_id = block_id, reason = reason})
-end
-
-local function resolve_namespaces(data: any, matches: any?, field: string?, block_id: string,
-    diagnostics: Diagnostics): ({string}?, Config?)
-    local list: {string} = {}
-    if type(data.namespaces) == "table" then
-        for _, value in ipairs(data.namespaces) do
-            local namespace = text(value)
-            if namespace then list[#list + 1] = namespace end
-        end
+    if not has_meta then return nil, "Select must name at least one meta field" end
+    if filter[".kind"] ~= nil and filter[".kind"] ~= "registry.entry" then
+        return nil, "Select .kind must be registry.entry"
     end
-    local config = type(data.config) == "table" and data.config or nil
-    if not field then return #list > 0 and list or nil, config end
+    if reserved_descriptor(filter["meta.type"]) then
+        return nil, "Select cannot claim settings definitions or blocks"
+    end
+    filter[".kind"] = "registry.entry"
+    return filter, nil
+end
 
-    local seen: { [string]: boolean } = {}
-    local primary = text(data.namespace)
-    if primary then seen[primary] = true end
-    for _, namespace in ipairs(list) do seen[namespace] = true end
+local function diagnose(diagnostics: Diagnostics, block_id: string, title: string?, reason: string,
+    cause: error?, descriptor_id: string?)
+    diagnostics[#diagnostics + 1] = error_envelope.encode(errors.new({
+        kind = cause and cause:kind() or errors.INVALID,
+        retryable = cause and cause:retryable() or false,
+        message = reason,
+        details = {
+            block_id = block_id, block_title = title, descriptor_id = descriptor_id,
+            cause = cause and error_envelope.encode(cause) or nil,
+        },
+    }))
+end
+
+local function selected_namespaces(matches: {registry.Entry}, visible_ns: {[string]: boolean}?,
+    declaration: Declaration, title: string, diagnostics: Diagnostics): {string}
     local selected: {string} = {}
     for _, match in ipairs(matches) do
-        if type(match.data) ~= "table" then
-            diagnose(diagnostics, block_id, "Selected descriptor " .. match.id .. " requires a data table")
-        else
-            local namespace = text(match.data[field])
-            if namespace and not seen[namespace] then
-                seen[namespace] = true
-                selected[#selected + 1] = namespace
-            end
+        local namespace = type(match.data) == "table" and text(match.data.settings_ns) or nil
+        local owner = registry.parse_id(match.id).ns
+        local reason: string? = nil
+        if reserved_descriptor(match.meta.type) then
+            reason = "Select cannot claim settings definitions or blocks"
+        elseif not namespace or not namespace:find("%S") or registry.parse_id(namespace .. ":setting").ns ~= namespace then
+            reason = "Selected descriptor requires a settings_ns namespace"
+        elseif owner == "" or (namespace ~= owner and namespace:sub(1, #owner + 1) ~= owner .. ".") then
+            -- Registry package addresses include the root and its dotted child namespaces.
+            reason = "Selected descriptor claims a settings namespace outside its own package"
+        elseif not visible_ns or visible_ns[namespace] then
+            selected[#selected + 1] = namespace
         end
+        if reason then diagnose(diagnostics, declaration.id, title, reason, nil, match.id) end
     end
     table.sort(selected)
-    for _, namespace in ipairs(selected) do list[#list + 1] = namespace end
+    return selected
+end
 
-    local merged: Config = {}
-    for key, value in pairs(config or {}) do merged[key] = value end
-    local editor_namespaces: {string} = {}
-    if primary then editor_namespaces[1] = primary end
-    for _, namespace in ipairs(list) do editor_namespaces[#editor_namespaces + 1] = namespace end
-    merged.namespaces = editor_namespaces
-    return #list > 0 and list or nil, merged
+local function resolve_namespaces(block: Block, declaration: Declaration, selected: {string},
+    owners: {[string]: Block}, diagnostics: Diagnostics)
+    local data = declaration.data
+    local seen: {[string]: boolean} = {}
+    local extras: {string} = {}
+    local function claim(namespace: string?): string?
+        if not namespace or seen[namespace] then return nil end
+        seen[namespace] = true
+        local owner = owners[namespace]
+        if owner then
+            diagnose(diagnostics, declaration.id, block.title,
+                "Settings namespace " .. namespace .. " is already claimed by " .. owner.title)
+            return nil
+        end
+        owners[namespace] = block
+        return namespace
+    end
+
+    local primary = claim(text(data.namespace))
+    local candidates = type(data.namespaces) == "table" and data.namespaces or {}
+    for _, value in ipairs(candidates) do
+        local namespace = claim(text(value))
+        if namespace then extras[#extras + 1] = namespace end
+    end
+    for _, value in ipairs(selected) do
+        local namespace = claim(value)
+        if namespace then extras[#extras + 1] = namespace end
+    end
+    block.namespace = primary
+    block.namespaces = #extras > 0 and extras or nil
+
+    local config: Config? = type(data.config) == "table" and data.config or nil
+    if data.namespace ~= nil or data.namespaces ~= nil or declaration.filter then
+        local merged: Config = {}
+        for key, value in pairs(config or {}) do merged[key] = value end
+        local namespaces: {string} = {}
+        if primary then namespaces[1] = primary end
+        for _, namespace in ipairs(extras) do namespaces[#namespaces + 1] = namespace end
+        merged.namespaces = namespaces
+        config = merged
+    end
+    block.config = config
 end
 
 -- Last-resort title for a namespace with no declared block: drop a leading
@@ -125,59 +162,64 @@ function M.humanize(ns: string): string
     return table.concat(words, " ")
 end
 
--- Resolve blocks and selectors in the caller's registry snapshot.
-function M.declared(): ({Block}?, error?, Diagnostics?)
+-- Resolve block declarations from one registry snapshot.
+function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagnostics?)
     local snapshot, snapshot_err = registry.snapshot()
     if snapshot_err then return nil, snapshot_err end
     local entries, err = snapshot:find({ [".kind"] = "registry.entry", ["meta.type"] = M.BLOCK_TYPE })
     if err then return nil, err end
 
-    local queries: { [string]: Selection } = {}
     local diagnostics: Diagnostics = {}
-    local out: { Block } = {}
+    local out: {Block} = {}
+    local declarations: {[Block]: Declaration} = {}
     for _, entry in ipairs(entries) do
-        local e = entry.data
-        local filter, field, invalid = selector(e)
-        local selection: Selection? = nil
+        local data = entry.data
+        local key = type(data) == "table" and text(data.key) or nil
+        local title = type(data) == "table" and text(data.title) or nil
+        local filter, invalid = selector(data)
+        if invalid or not key then
+            diagnose(diagnostics, entry.id, title or key, invalid or "Settings block requires a key")
+        else
+            local block: Block = {
+                key = key,
+                title = title or key,
+                icon = text(data.icon),
+                order = tonumber(data.order),
+                group = text(data.group),
+                component_tag = text(data.component_tag),
+            }
+            out[#out + 1] = block
+            declarations[block] = {id = entry.id, data = data, filter = filter}
+        end
+    end
+
+    M.sort(out)
+    local queries: {[string]: Selection} = {}
+    local owners: {[string]: Block} = {}
+    for _, block in ipairs(out) do
+        local declaration = declarations[block]
+        local selected: {string} = {}
+        local filter = declaration.filter
         if filter then
             local query, encode_err = canonical_json.encode(filter)
             if encode_err then
-                invalid = encode_err:message()
+                diagnose(diagnostics, declaration.id, block.title, "Select filter could not be encoded", encode_err)
             else
                 local query_key = query :: string
-                selection = queries[query_key]
+                local selection = queries[query_key]
                 if not selection then
                     local matches, find_err = snapshot:find(filter)
                     selection = {entries = matches, err = find_err}
                     queries[query_key] = selection
                 end
-                local find_err = selection.err
-                if find_err then
-                    if not errors.is(find_err, errors.INVALID) then return nil, find_err end
-                    invalid = find_err:message()
+                if selection.err then
+                    diagnose(diagnostics, declaration.id, block.title, "Settings selector could not be read", selection.err)
+                else
+                    selected = selected_namespaces(selection.entries or {}, visible_ns, declaration, block.title, diagnostics)
                 end
             end
         end
-        if invalid then
-            diagnose(diagnostics, entry.id, invalid)
-        else
-            local key = text(e.key)
-            if key then
-                local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field,
-                    entry.id, diagnostics)
-                out[#out + 1] = {
-                    key = key,
-                    title = text(e.title) or key,
-                    icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
-                    order = tonumber(e.order),
-                    group = text(e.group),
-                    component_tag = text(e.component_tag),
-                    namespace = text(e.namespace),
-                    namespaces = namespaces,
-                    config = config,
-                }
-            end
-        end
+        resolve_namespaces(block, declaration, selected, owners, diagnostics)
     end
     return out, nil, #diagnostics > 0 and diagnostics or nil
 end
@@ -193,7 +235,8 @@ function M.sort(blocks: { Block })
         local oa = a.order or 100
         local ob = b.order or 100
         if oa ~= ob then return oa < ob end
-        return a.title < b.title
+        if a.title ~= b.title then return a.title < b.title end
+        return a.key < b.key
     end)
 end
 
