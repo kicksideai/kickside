@@ -56,6 +56,14 @@ local function remaining_ms(deadline_ns: number): integer
     return math.ceil(remaining / 1000000) :: integer
 end
 
+function M.close_wait(waiter: table): ()
+    if not waiter.reply_ch then return end
+    if waiter.timer then waiter.timer:stop() end
+    send(REMOVE_TOPIC, { request_id = waiter.request_id })
+    process.unlisten(waiter.reply_ch)
+    waiter.reply_ch = nil
+end
+
 -- begin_wait installs the broker waiter and receives its acknowledgment before
 -- returning. The caller must do its initial cursor read only after this point.
 function M.begin_wait(cursor_id: string, target_seq: integer, timeout_ms: integer, caller_deadline_ns: integer?): (table?, error?)
@@ -90,41 +98,47 @@ function M.begin_wait(cursor_id: string, target_seq: integer, timeout_ms: intege
         end
         return nil, unavailable("projection cursor waiter broker is not registered")
     end
+    local waiter = {
+        request_id = request_id,
+        cursor_id = cursor_id,
+        target_seq = target_seq,
+        reply_topic = reply_topic,
+        reply_ch = reply_ch,
+        events_ch = events_ch,
+        deadline_ns = deadline_ns,
+    }
+    local remaining = remaining_ms(deadline_ns)
+    if remaining == 0 then
+        M.close_wait(waiter)
+        return nil, unavailable("projection cursor waiter registration exceeded its deadline")
+    end
+    local timer, timer_err = time.timer(tostring(remaining) .. "ms")
+    if timer_err or not timer then
+        M.close_wait(waiter)
+        return nil, timer_err or unavailable("projection cursor waiter timer returned no timer")
+    end
+    local timer_ch = timer:response()
+    waiter.timer, waiter.timer_ch = timer, timer_ch
+    local cases = { reply_ch:case_receive(), events_ch:case_receive(), timer_ch:case_receive() }
     while true do
-        local remaining = remaining_ms(deadline_ns)
-        if remaining == 0 then
-            send(REMOVE_TOPIC, { request_id = request_id })
-            process.unlisten(reply_ch)
-            return nil, unavailable("projection cursor waiter registration exceeded its deadline")
-        end
-        local timer = time.after(tostring(remaining) .. "ms")
-        local registered = channel.select({ reply_ch:case_receive(), events_ch:case_receive(), timer:case_receive() })
-        if registered.channel == timer then
-            process.unlisten(reply_ch)
+        local registered = channel.select(cases)
+        if registered.channel == timer_ch then
+            M.close_wait(waiter)
             return nil, unavailable("projection cursor waiter registration exceeded its deadline")
         elseif registered.channel == events_ch then
             local event = registered.value
             if type(event) == "table" and ((event :: any).kind == process.event.CANCEL
                 or (event :: any).kind == process.event.OUTDATED) then
-                send(REMOVE_TOPIC, { request_id = request_id })
-                process.unlisten(reply_ch)
+                M.close_wait(waiter)
                 return nil, unavailable("projection cursor waiter caller is stopping")
             end
         else
             local reply = registered.value
             if type(reply) == "table" and (reply :: any).request_id == request_id
                 and (reply :: any).kind == "registered" then
-                return {
-                    request_id = request_id,
-                    cursor_id = cursor_id,
-                    target_seq = target_seq,
-                    reply_topic = reply_topic,
-                    reply_ch = reply_ch,
-                    events_ch = events_ch,
-                    deadline_ns = deadline_ns,
-                }, nil
+                return waiter, nil
             end
-            process.unlisten(reply_ch)
+            M.close_wait(waiter)
             return nil, unavailable("projection cursor waiter registration was rejected")
         end
     end
@@ -133,35 +147,39 @@ end
 -- wait_until_reached returns (notice, timed_out, error). Its absolute deadline
 -- is inherited from begin_wait, so work before the wait consumes the same bound.
 function M.wait_until_reached(waiter: table): (table?, boolean, error?)
+    if remaining_ms(waiter.deadline_ns) == 0 then
+        M.close_wait(waiter)
+        return nil, true, nil
+    end
+    if not waiter.reply_ch then return nil, false, unavailable("projection cursor waiter listener closed") end
+    local cases = {
+        waiter.reply_ch:case_receive(),
+        waiter.events_ch:case_receive(),
+        waiter.timer_ch:case_receive(),
+    }
     while true do
-        local remaining = remaining_ms(waiter.deadline_ns)
-        if remaining == 0 then return nil, true, nil end
-        local timer = time.after(tostring(remaining) .. "ms")
-        local selected = channel.select({
-            waiter.reply_ch:case_receive(),
-            waiter.events_ch:case_receive(),
-            timer:case_receive(),
-        })
-        if selected.channel == timer then return nil, true, nil end
-        if selected.channel == waiter.reply_ch then
+        local selected = channel.select(cases)
+        if selected.channel == waiter.timer_ch then
+            M.close_wait(waiter)
+            return nil, true, nil
+        elseif selected.channel == waiter.reply_ch then
             local message = selected.value
             if type(message) == "table" and (message :: any).request_id == waiter.request_id then
                 return message, false, nil
             end
-            if selected.ok == false then return nil, false, unavailable("projection cursor waiter listener closed") end
+            if selected.ok == false then
+                M.close_wait(waiter)
+                return nil, false, unavailable("projection cursor waiter listener closed")
+            end
         else
             local event = selected.value
             if type(event) == "table" and ((event :: any).kind == process.event.CANCEL
                 or (event :: any).kind == process.event.OUTDATED) then
+                M.close_wait(waiter)
                 return nil, false, unavailable("projection cursor waiter caller is stopping")
             end
         end
     end
-end
-
-function M.close_wait(waiter: table): ()
-    send(REMOVE_TOPIC, { request_id = waiter.request_id })
-    process.unlisten(waiter.reply_ch)
 end
 
 -- notify_cursor is called by a transaction owner only after its cursor change
