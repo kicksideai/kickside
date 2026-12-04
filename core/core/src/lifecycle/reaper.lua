@@ -100,7 +100,7 @@ local function run_principal_cleanups(owner_id: string): (string?, error?)
                 if type((result :: any).error) == "userdata" then
                     hook_err = (result :: any).error
                 elseif (result :: any).success == false then
-                    hook_err = component_envelope.error_of(result, target)
+                    hook_err = component_envelope.error_of(result :: any, target)
                 end
             end
             if hook_err then

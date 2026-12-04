@@ -38,6 +38,9 @@ function M.transaction(): any
             elseif statement:find("SET parent_id=NULL", 1, true) then
                 return M.result("detach", {rows_affected = 1})
             end
+            if statement:find("AND key='owner'", 1, true) then
+                return M.result("owner_final", {rows_affected = 1})
+            end
             return M.result("delete", {rows_affected = 1})
         end,
     }

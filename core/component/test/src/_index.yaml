@@ -2822,8 +2822,6 @@ entries:
   - name: notification_access_fixture
     kind: library.lua
     source: file://notification_access_fixture.lua
-    imports:
-      meta_ops: kickside.component.persist:meta_ops
 
   - name: notification_access_policy
     kind: library.lua
