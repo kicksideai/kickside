@@ -492,7 +492,9 @@ fails, and it never returns partial data.
    entirely - no list rows, no auto-block. Build a bespoke panel or flip
    `visible: true`.
 7. A bespoke block spanning several namespaces claims them with `namespaces:` or with a
-   registry filter in `select:` and the descriptor field in `select_field:`. Settings reports an invalid block in the catalog diagnostics and continues serving other sections.
+   registry filter in `select:` and the descriptor field in `select_field:`. Settings
+   shows catalog diagnostics with the declaration's block ID and reason above the
+   sections and continues serving healthy sections.
 8. A block's `component_tag` must resolve to a registered `view.component`
    `tag_name`. Bundle owner and entry owner can differ; keep
    `base_path`/`entry_point` pointed at whoever serves the bundle.
