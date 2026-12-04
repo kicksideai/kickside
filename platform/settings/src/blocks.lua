@@ -28,6 +28,73 @@ type Block = {
     config: { [string]: any }?,
 }
 
+type Config = { [string]: any }
+type CachedBlock = { block: Block, matches: {string}? }
+
+local function text(value: any): string?
+    return type(value) == "string" and value ~= "" and value or nil
+end
+
+local function select_entries(entry: any, snapshot: any): (any?, string?, error?)
+    local data = entry.data
+    if data.select == nil and data.select_field == nil then return nil, nil, nil end
+    local function invalid(message: string): (any?, string?, error?)
+        return nil, nil, errors.new({kind = errors.INVALID, retryable = false,
+            message = message .. ": " .. (entry.id :: string)})
+    end
+    if type(data.select) ~= "table" or next(data.select) == nil then
+        return invalid("settings block select must be a registry meta filter")
+    end
+    local field = text(data.select_field)
+    if not field then return invalid("settings block select_field must name a descriptor field") end
+    local filter = { [".kind"] = "registry.entry" }
+    for key, value in pairs(data.select) do
+        if type(key) ~= "string" or not key:match("^[~*^$]?meta%..+") then
+            return invalid("settings block select must use registry meta keys")
+        end
+        filter[key] = value
+    end
+
+    local matches, err = snapshot:find(filter)
+    if err then return nil, nil, err end
+    return matches, field, nil
+end
+
+local function resolve_namespaces(data: any, matches: any?, field: string?): ({string}?, Config?)
+    local list: {string} = {}
+    if type(data.namespaces) == "table" then
+        for _, value in ipairs(data.namespaces) do
+            local namespace = text(value)
+            if namespace then list[#list + 1] = namespace end
+        end
+    end
+    local config = type(data.config) == "table" and data.config or nil
+    if not field then return #list > 0 and list or nil, config end
+
+    local seen: { [string]: boolean } = {}
+    local primary = text(data.namespace)
+    if primary then seen[primary] = true end
+    for _, namespace in ipairs(list) do seen[namespace] = true end
+    local selected: {string} = {}
+    for _, match in ipairs(matches) do
+        local namespace = text(match.data[field])
+        if namespace and not seen[namespace] then
+            seen[namespace] = true
+            selected[#selected + 1] = namespace
+        end
+    end
+    table.sort(selected)
+    for _, namespace in ipairs(selected) do list[#list + 1] = namespace end
+
+    local merged: Config = {}
+    for key, value in pairs(config or {}) do merged[key] = value end
+    local editor_namespaces: {string} = {}
+    if primary then editor_namespaces[1] = primary end
+    for _, namespace in ipairs(list) do editor_namespaces[#editor_namespaces + 1] = namespace end
+    merged.namespaces = editor_namespaces
+    return #list > 0 and list or nil, merged
+end
+
 -- Last-resort title for a namespace with no declared block: drop a leading
 -- "kickside." segment, split on separators, capitalize each token. Modules that
 -- want a real title/group declare a kickside.settings:block instead of relying
@@ -42,40 +109,64 @@ function M.humanize(ns: string): string
     return table.concat(words, " ")
 end
 
--- Explicit blocks declared in the registry.
-function M.declared(): { Block }
-    local entries, err = registry.find({ ["meta.type"] = M.BLOCK_TYPE })
+local cached_version: integer? = nil
+local cached: { [string]: CachedBlock } = {}
+
+local function same_matches(a: {string}?, b: {string}?): boolean
+    if not a or not b then return a == b end
+    if #a ~= #b then return false end
+    for index, id in ipairs(a) do
+        if b[index] ~= id then return false end
+    end
+    return true
+end
+
+-- Reuse resolved blocks for the current registry version. Snapshot queries
+-- retain the caller's access checks, including on cache hits.
+function M.declared(): ({Block}?, error?)
+    local snapshot, snapshot_err = registry.snapshot()
+    if snapshot_err then return nil, snapshot_err end
+    local version = snapshot:version():id()
+    if cached_version ~= version then
+        cached_version = version
+        cached = {}
+    end
+    local entries, err = snapshot:find({ [".kind"] = "registry.entry", ["meta.type"] = M.BLOCK_TYPE })
+    if err then return nil, err end
     local out: { Block } = {}
-    if err or type(entries) ~= "table" then return out end
     for _, entry in ipairs(entries) do
-        local e = (entry :: { data: { [string]: any } }).data
-        if type(e.key) == "string" and (e.key :: string) ~= "" then
-            local extra: { string }? = nil
-            if type(e.namespaces) == "table" then
-                local list: { string } = {}
-                for _, v in ipairs(e.namespaces :: { any }) do
-                    if type(v) == "string" and (v :: string) ~= "" then list[#list + 1] = v :: string end
-                end
-                if #list > 0 then extra = list end
+        local e = entry.data
+        local key = text(e.key)
+        if key then
+            local matches, field, select_err = select_entries(entry, snapshot)
+            if select_err then return nil, select_err end
+            local ids: {string}? = nil
+            if matches then
+                local list: {string} = {}
+                for _, match in ipairs(matches) do list[#list + 1] = match.id end
+                table.sort(list)
+                ids = list
             end
-            out[#out + 1] = {
-                key = e.key :: string,
-                title = (type(e.title) == "string" and (e.title :: string) ~= "")
-                    and (e.title :: string) or (e.key :: string),
-                icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
-                order = tonumber(e.order),
-                group = (type(e.group) == "string" and (e.group :: string) ~= "")
-                    and (e.group :: string) or nil,
-                component_tag = (type(e.component_tag) == "string" and (e.component_tag :: string) ~= "")
-                    and (e.component_tag :: string) or nil,
-                namespace = (type(e.namespace) == "string" and (e.namespace :: string) ~= "")
-                    and (e.namespace :: string) or nil,
-                namespaces = extra,
-                config = (type(e.config) == "table") and (e.config :: { [string]: any }) or nil,
-            }
+            local record = cached[entry.id]
+            if not record or not same_matches(record.matches, ids) then
+                local namespaces, config = resolve_namespaces(e, matches, field)
+                record = { matches = ids, block = {
+                    key = key,
+                    title = text(e.title) or key,
+                    icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
+                    order = tonumber(e.order),
+                    group = text(e.group),
+                    component_tag = text(e.component_tag),
+                    namespace = text(e.namespace),
+                    namespaces = namespaces,
+                    config = config,
+                } }
+                cached[entry.id] = record
+            end
+            out[#out + 1] = record.block
         end
     end
-    return out
+    return out, nil
 end
 
 -- Order blocks by (group, order, title). Ungrouped blocks sort after grouped

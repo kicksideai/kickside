@@ -112,6 +112,7 @@ entries:
       comment: Block catalog composition — auto-block synthesis, explicit-block precedence, humanized titles, ordering.
     source: file://blocks_test.lua
     method: run
+    modules: [registry]
     imports:
       test: wippy.test:test
       settings_blocks: kickside.settings:settings_blocks
@@ -510,6 +511,39 @@ entries:
     validate_func: app:validate_false_transition
 
   # ─── Settings block fixture ──────────────────────────────────────────
+
+  - name: block.fixture_composite
+    kind: registry.entry
+    meta: { type: "kickside.settings:block" }
+    key: fixture-composite
+    component_tag: kickside-settings
+    namespaces: [app.fixture.literal]
+    select: { meta.type: test.settings.extension }
+    select_field: settings_ns
+    config: { label: preserved }
+
+  - name: block.fixture_literal
+    kind: registry.entry
+    meta: { type: "kickside.settings:block" }
+    key: fixture-literal
+    component_tag: kickside-settings
+    namespaces: [app.fixture.other_literal]
+    config: { namespaces: [untouched] }
+
+  - name: fixture_extension
+    kind: registry.entry
+    meta: { type: test.settings.extension }
+    settings_ns: app.fixture.extension
+
+  - name: fixture_extension_duplicate
+    kind: registry.entry
+    meta: { type: test.settings.extension }
+    settings_ns: app.fixture.extension
+
+  - name: fixture_other
+    kind: registry.entry
+    meta: { type: test.settings.unrelated }
+    settings_ns: app.fixture.other
 
   - name: block.settings
     kind: registry.entry

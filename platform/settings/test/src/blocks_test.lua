@@ -1,11 +1,56 @@
+local registry = require("registry")
 local test = require("test")
 local blocks = require("settings_blocks")
 
--- Unit-tests the block catalog composition: auto-block synthesis, explicit-block
--- precedence, humanized titles, and (group, order, title) ordering. Pure logic
--- over hand-built inputs — no registry or HTTP context required.
+local function eq_namespaces(expected: {string}, actual: {string})
+    test.eq(#expected, #actual)
+    for index, namespace in ipairs(expected) do test.eq(namespace, actual[index]) end
+end
+
 local function define_tests()
     test.describe("KickSide Settings Blocks", function()
+        test.it("claims selected namespaces and passes them to the editor", function()
+            local declared = assert(blocks.declared())
+            local repeated = assert(blocks.declared())
+            for index, block in ipairs(declared) do
+                test.is_true(rawequal(block, repeated[index]), "reuses the block at the same registry version")
+            end
+            local catalog = blocks.build(declared, {
+                ["app.fixture.literal"] = true, ["app.fixture.extension"] = true, ["app.fixture.other"] = true,
+            })
+            local composite, literal, other
+            for _, block in ipairs(catalog) do
+                if block.key == "fixture-composite" then composite = block end
+                if block.key == "fixture-literal" then literal = block end
+                if block.namespace == "app.fixture.other" then other = block end
+                test.neq("app.fixture.extension", block.namespace)
+                test.neq("app.fixture.literal", block.namespace)
+            end
+            eq_namespaces({"app.fixture.literal", "app.fixture.extension"}, composite.namespaces)
+            eq_namespaces(composite.namespaces, composite.config.namespaces)
+            test.eq("preserved", composite.config.label)
+            eq_namespaces({"app.fixture.other_literal"}, literal.namespaces)
+            eq_namespaces({"untouched"}, literal.config.namespaces)
+            test.not_nil(other)
+        end)
+
+        test.it("refuses a non-filter selector after a registry change", function()
+            assert(blocks.declared())
+            local id = "app:block.invalid_selector"
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = id, kind = "registry.entry", meta = {type = "kickside.settings:block"},
+                data = {key = "invalid-selector", select = "app.fixture.descriptor", select_field = "settings_ns"}})
+            assert(changes:apply())
+            local declared, err = blocks.declared()
+            local cleanup = assert(registry.snapshot()):changes()
+            cleanup:delete(id)
+            assert(cleanup:apply())
+            test.is_nil(declared)
+            test.is_true(errors.is(err, errors.INVALID))
+            test.is_true(err:message():find(id, 1, true) ~= nil)
+            assert(blocks.declared())
+        end)
+
         test.it("synthesizes an auto-block for a visible namespace with no explicit block", function()
             local out = blocks.build({}, { ["kickside.atlassian"] = true })
             test.eq(#out, 1)
