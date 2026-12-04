@@ -42,6 +42,7 @@ local function text(value: any): string?
 end
 
 local function selector(data: any): ({[string]: any}?, string?, string?)
+    if type(data) ~= "table" then return nil, nil, "Settings block declaration requires a data table" end
     if data.select == nil and data.select_field == nil then return nil, nil, nil end
     if type(data.select) ~= "table" then
         return nil, nil, "settings block select must be a registry filter"
@@ -72,7 +73,8 @@ local function diagnose(diagnostics: Diagnostics, block_id: string, reason: stri
     log:warn("Invalid Settings block declaration", {block_id = block_id, reason = reason})
 end
 
-local function resolve_namespaces(data: any, matches: any?, field: string?): ({string}?, Config?)
+local function resolve_namespaces(data: any, matches: any?, field: string?, block_id: string,
+    diagnostics: Diagnostics): ({string}?, Config?)
     local list: {string} = {}
     if type(data.namespaces) == "table" then
         for _, value in ipairs(data.namespaces) do
@@ -89,10 +91,14 @@ local function resolve_namespaces(data: any, matches: any?, field: string?): ({s
     for _, namespace in ipairs(list) do seen[namespace] = true end
     local selected: {string} = {}
     for _, match in ipairs(matches) do
-        local namespace = text(match.data[field])
-        if namespace and not seen[namespace] then
-            seen[namespace] = true
-            selected[#selected + 1] = namespace
+        if type(match.data) ~= "table" then
+            diagnose(diagnostics, block_id, "Selected descriptor " .. match.id .. " requires a data table")
+        else
+            local namespace = text(match.data[field])
+            if namespace and not seen[namespace] then
+                seen[namespace] = true
+                selected[#selected + 1] = namespace
+            end
         end
     end
     table.sort(selected)
@@ -185,7 +191,9 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
                 local ids = selection and selection.ids or nil
                 local record = cached[entry.id]
                 if not record or not same_matches(record.matches, ids) then
-                    local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field)
+                    local before = #diagnostics
+                    local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field,
+                        entry.id, diagnostics)
                     record = { matches = ids, block = {
                         key = key,
                         title = text(e.title) or key,
@@ -197,7 +205,7 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
                         namespaces = namespaces,
                         config = config,
                     } }
-                    cached[entry.id] = record
+                    if #diagnostics == before then cached[entry.id] = record end
                 end
                 out[#out + 1] = record.block
             end

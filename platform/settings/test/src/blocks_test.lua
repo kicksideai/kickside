@@ -58,11 +58,15 @@ local function define_tests()
                 changes:create({id = "app:block." .. key, kind = "registry.entry",
                     meta = {type = "kickside.settings:block"}, data = data})
             end
+            local metadata_ids = {"app:block.metadata_only", "app:metadata_only_extension"}
+            changes:create({id = metadata_ids[1], kind = "registry.entry", meta = {type = "kickside.settings:block"}})
+            changes:create({id = metadata_ids[2], kind = "registry.entry", meta = {type = "test.settings.extension"}})
             assert(changes:apply())
             local response, request_err = http_client.get("http://127.0.0.1:" .. port .. "/api/settings/blocks",
                 {headers = {Authorization = "Bearer " .. token}})
             local cleanup = assert(registry.snapshot()):changes()
             for key in pairs(invalid) do cleanup:delete("app:block." .. key) end
+            cleanup:delete(metadata_ids)
             assert(cleanup:apply())
 
             assert(not request_err, request_err)
@@ -74,12 +78,15 @@ local function define_tests()
             test.not_nil(by_key["fixture-composite"])
             test.not_nil(by_key["fixture-literal"])
             test.eq("kickside.settings.test", by_key["kickside.settings.test"].namespace)
-            test.eq(4, #body.diagnostics)
+            eq_namespaces({"app.fixture.literal", "app.fixture.extension"}, by_key["fixture-composite"].namespaces)
+            test.eq(6, #body.diagnostics)
             local expected = {
                 invalid_selector = "registry filter",
                 empty_selector = "meta field",
                 no_meta_field = "meta field",
                 invalid_field = "descriptor field",
+                metadata_only = "data table",
+                fixture_composite = "app:metadata_only_extension",
             }
             for _, diagnostic in ipairs(body.diagnostics) do
                 local key = assert(diagnostic.details.block_id:match("^app:block%.(.+)$"))
