@@ -22,14 +22,14 @@ function M.delete_for_actor(actor_id: string): (integer?, error?)
     if db_err then return nil, errors.wrap(db_err, "upload database unavailable") end
     if not db then return nil, failure("upload database unavailable", errors.UNAVAILABLE) end
     local function close(err: error?): error?
-        return error_envelope.cleanup(function() return db:release() end, err, "release uploads cleanup database")
+        return error_envelope.cleanup(function(): (any, error?) return db:release() end, err, "release uploads cleanup database")
     end
     local tx, begin_err = db:begin({ isolation = sql.isolation.SERIALIZABLE })
     if begin_err or not tx then
         return nil, close(begin_err or failure("upload model delete begin returned no transaction", errors.UNAVAILABLE))
     end
     local function abort(err: error?): error?
-        return close(error_envelope.cleanup(function() return tx:rollback() end, err, "rollback uploads cleanup page"))
+        return close(error_envelope.cleanup(function(): (any, error?) return tx:rollback() end, err, "rollback uploads cleanup page"))
     end
     local result, delete_err = tx:execute([[WITH page AS (
         SELECT upload_id FROM kickside_upload_read_model WHERE component_id=$1
