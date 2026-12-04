@@ -471,7 +471,6 @@ entries:
     source: file://contract/events.lua
     modules: [sql, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -744,7 +743,6 @@ entries:
     method: list_events
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -778,7 +776,6 @@ entries:
     method: prune_boundary
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -800,7 +797,6 @@ entries:
     method: find_event_by_external
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -822,7 +818,6 @@ entries:
     method: append_events
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -844,7 +839,6 @@ entries:
     method: append_event
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope

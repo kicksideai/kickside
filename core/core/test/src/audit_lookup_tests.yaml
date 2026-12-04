@@ -8,7 +8,6 @@ entries:
   - sql
   - json
   imports:
-    event_access: kickside.core.threads:event_access
     sql_boundary: kickside.core.jobs.persist:sql_boundary
     committed_error: kickside.contract:committed_error
     error_envelope: kickside.contract:error_envelope

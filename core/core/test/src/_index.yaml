@@ -3818,7 +3818,6 @@ entries:
     source: file://marker_native_source.lua
     modules: [sql, json, security, registry]
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       contract_common: kickside.core.threads:contract_common
@@ -4197,7 +4196,6 @@ entries:
     - json
     - registry
     imports:
-      event_access: kickside.core.threads:event_access
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope

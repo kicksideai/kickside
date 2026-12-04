@@ -180,7 +180,8 @@ function M.prune_boundary(args: any): (any?, error?)
     if proof_err then return nil, proof_err end
     boundary = verified
     if security.can(PRUNE_BOUNDARY_READ_ACTION, boundary.thread_class) ~= true then
-        return nil, require("event_access").denied()
+        return nil, (errors.new({ message = "prune boundary read denied for thread class "
+            .. boundary.thread_class, kind = errors.PERMISSION_DENIED }) :: error)
     end
     return { thread_id = boundary.thread_id, max_pruned_seq = boundary.max_pruned_seq }, nil
 end
