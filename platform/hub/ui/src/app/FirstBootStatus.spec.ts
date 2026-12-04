@@ -20,9 +20,11 @@ it('keeps a failed install visible through a temporary status outage and observe
   try {
     await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Setup failed')
-    await vi.advanceTimersToNextTimerAsync()
+    // Failed installs retry after 2 × the 3-second base interval; advancing
+    // to the next timer can instead run an unrelated component timer.
+    await vi.advanceTimersByTimeAsync(6000)
     expect(wrapper.text()).toContain('Setup failed')
-    await vi.advanceTimersToNextTimerAsync()
+    await vi.advanceTimersByTimeAsync(6000)
     expect(wrapper.text()).toBe('')
     expect(changed).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(60000)
