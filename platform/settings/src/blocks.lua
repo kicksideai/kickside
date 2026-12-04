@@ -32,9 +32,7 @@ type Block = {
 }
 
 type Config = { [string]: any }
-type MatchIds = { [string]: boolean }
-type Selection = { entries: {registry.Entry}?, ids: MatchIds?, err: error? }
-type CachedBlock = { block: Block, matches: MatchIds? }
+type Selection = { entries: {registry.Entry}?, err: error? }
 type Diagnostics = { { [string]: any } }
 
 local function text(value: any): string?
@@ -127,31 +125,10 @@ function M.humanize(ns: string): string
     return table.concat(words, " ")
 end
 
-local cached_version: integer? = nil
-local cached: { [string]: CachedBlock } = {}
-
-local function same_matches(a: MatchIds?, b: MatchIds?): boolean
-    if rawequal(a, b) then return true end
-    if not a or not b then return false end
-    for id in pairs(a) do
-        if not b[id] then return false end
-    end
-    for id in pairs(b) do
-        if not a[id] then return false end
-    end
-    return true
-end
-
--- Reuse resolved blocks for the current registry version. Snapshot queries
--- retain the caller's access checks, including on cache hits.
+-- Resolve blocks and selectors in the caller's registry snapshot.
 function M.declared(): ({Block}?, error?, Diagnostics?)
     local snapshot, snapshot_err = registry.snapshot()
     if snapshot_err then return nil, snapshot_err end
-    local version = snapshot:version():id()
-    if cached_version ~= version then
-        cached_version = version
-        cached = {}
-    end
     local entries, err = snapshot:find({ [".kind"] = "registry.entry", ["meta.type"] = M.BLOCK_TYPE })
     if err then return nil, err end
 
@@ -171,9 +148,7 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
                 selection = queries[query_key]
                 if not selection then
                     local matches, find_err = snapshot:find(filter)
-                    local ids: MatchIds = {}
-                    for _, match in ipairs(matches or {}) do ids[match.id] = true end
-                    selection = {entries = matches, ids = ids, err = find_err}
+                    selection = {entries = matches, err = find_err}
                     queries[query_key] = selection
                 end
                 local find_err = selection.err
@@ -188,26 +163,19 @@ function M.declared(): ({Block}?, error?, Diagnostics?)
         else
             local key = text(e.key)
             if key then
-                local ids = selection and selection.ids or nil
-                local record = cached[entry.id]
-                if not record or not same_matches(record.matches, ids) then
-                    local before = #diagnostics
-                    local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field,
-                        entry.id, diagnostics)
-                    record = { matches = ids, block = {
-                        key = key,
-                        title = text(e.title) or key,
-                        icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
-                        order = tonumber(e.order),
-                        group = text(e.group),
-                        component_tag = text(e.component_tag),
-                        namespace = text(e.namespace),
-                        namespaces = namespaces,
-                        config = config,
-                    } }
-                    if #diagnostics == before then cached[entry.id] = record end
-                end
-                out[#out + 1] = record.block
+                local namespaces, config = resolve_namespaces(e, selection and selection.entries or nil, field,
+                    entry.id, diagnostics)
+                out[#out + 1] = {
+                    key = key,
+                    title = text(e.title) or key,
+                    icon = (type(e.icon) == "string") and (e.icon :: string) or nil,
+                    order = tonumber(e.order),
+                    group = text(e.group),
+                    component_tag = text(e.component_tag),
+                    namespace = text(e.namespace),
+                    namespaces = namespaces,
+                    config = config,
+                }
             end
         end
     end

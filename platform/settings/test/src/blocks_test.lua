@@ -15,10 +15,6 @@ local function define_tests()
     test.describe("KickSide Settings Blocks", function()
         test.it("claims selected namespaces and passes them to the editor", function()
             local declared = assert(blocks.declared())
-            local repeated = assert(blocks.declared())
-            for index, block in ipairs(declared) do
-                test.is_true(rawequal(block, repeated[index]), "reuses the block at the same registry version")
-            end
             local catalog = blocks.build(declared, {
                 ["app.fixture.literal"] = true, ["app.fixture.extension"] = true, ["app.fixture.other"] = true,
             })
@@ -37,6 +33,44 @@ local function define_tests()
             eq_namespaces({"app.fixture.other_literal"}, assert(literal.namespaces))
             eq_namespaces({"untouched"}, literal.config.namespaces)
             test.not_nil(other)
+        end)
+
+        test.it("reads an updated overlay namespace at the same registry version", function()
+            local owner = "app:block_catalog_test"
+            local entry = {id = "app:overlay_extension", kind = "registry.entry",
+                meta = {type = "test.settings.extension"}, data = {settings_ns = "app.fixture.before"}}
+            local function catalog()
+                return blocks.build(assert(blocks.declared()), {
+                    ["app.fixture.before"] = true, ["app.fixture.after"] = true,
+                })
+            end
+            local add = assert(registry.overlay(owner)):changes()
+            add:create(entry)
+            assert(add:apply())
+            local version = assert(registry.snapshot()):version():id()
+            local before = catalog()
+            entry.data.settings_ns = "app.fixture.after"
+            local update = assert(registry.overlay(owner)):changes()
+            update:update(entry)
+            assert(update:apply())
+            local current_version = assert(registry.snapshot()):version():id()
+            local after = catalog()
+            local cleanup = assert(registry.overlay(owner)):changes()
+            cleanup:delete(entry.id)
+            assert(cleanup:apply())
+
+            test.eq(version, current_version)
+            local function check(catalog, claimed, unclaimed)
+                local by_key = {}
+                for _, block in ipairs(catalog) do by_key[block.key] = block end
+                local expected = {"app.fixture.literal", claimed, "app.fixture.extension"}
+                eq_namespaces(expected, by_key["fixture-composite"].namespaces)
+                eq_namespaces(expected, by_key["fixture-composite"].config.namespaces)
+                test.is_nil(by_key[claimed])
+                test.not_nil(by_key[unclaimed])
+            end
+            check(before, "app.fixture.before", "app.fixture.after")
+            check(after, "app.fixture.after", "app.fixture.before")
         end)
 
         test.it("omits malformed blocks and serves healthy blocks and auto-blocks", function()
