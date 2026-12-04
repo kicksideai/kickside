@@ -287,6 +287,9 @@ function M.append_events(args: any): (any?, error?)
     if multi and args.expect ~= nil then
         return nil, errors.new({ message = "put expect inside each write when using writes", kind = errors.INVALID })
     end
+    if multi and (args.thread_id ~= nil or args.events ~= nil) then
+        return nil, errors.new({ message = "put thread_id and events inside each write when using writes", kind = errors.INVALID })
+    end
     local raw_writes = (not multi and { args } or args.writes) :: { any }
     if type(raw_writes) ~= "table" or #raw_writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID }) :: error)
@@ -375,6 +378,9 @@ function M.append_event(args: any): (any?, error?)
     end
 
     local raw = type(args.event) == "table" and args.event or args
+    if args.writes ~= nil or (raw ~= args and raw.expect ~= nil) then
+        return nil, errors.new({ message = "append_event accepts one event and a top-level expect", kind = errors.INVALID })
+    end
     local event = writer_event(raw)
     return M.append_events({ thread_id = args.thread_id, events = { event }, audit = args.audit,
         audit_thread = args.audit_thread, expect = args.expect })

@@ -147,11 +147,15 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
     end
 
     local ordered: { table } = table.create(#writes, 0)
-    for i, w in ipairs(writes) do ordered[i] = w end
-    table.sort(ordered, function(a, b) return trim(a.thread_id) < trim(b.thread_id) end)
+    for i, w in ipairs(writes) do ordered[i] = { index = i, write = w, thread_id = trim(w.thread_id) } end
+    table.sort(ordered, function(a, b)
+        if a.thread_id == b.thread_id then return a.index < b.index end
+        return a.thread_id < b.thread_id
+    end)
 
     local member_primary = exposed and not system and #ordered == 1
-    for _, w in ipairs(ordered) do
+    for _, entry in ipairs(ordered) do
+        local w = entry.write
         if trim(w.thread_id) == "" then
             return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_thread_required"} }) :: error)
         end
@@ -183,7 +187,7 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
     local transaction = tx :: sql.Transaction
 
     local thread_ids: { string } = table.create(#ordered, 0)
-    for i, w in ipairs(ordered) do thread_ids[i] = trim(w.thread_id) end
+    for i, entry in ipairs(ordered) do thread_ids[i] = entry.thread_id end
     local snapshots, lock_err = writer.lock_thread_rows_tx(transaction, dt, thread_ids, exposed)
     if lock_err then
         return nil, rollback(transaction, lock_err)
@@ -191,7 +195,8 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
 
     local results: { BatchResult } = table.create(#ordered, 0)
     local wake_keys: { string } = {}
-    for _, w in ipairs(ordered) do
+    for _, entry in ipairs(ordered) do
+        local w = entry.write
         local snapshot = snapshots[thread_key(dt, trim(w.thread_id))]
         if member_primary then
             if not snapshot then

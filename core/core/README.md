@@ -104,30 +104,27 @@ fold, output events and cursor together.
 | [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `get_subject_version`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `get_projection_position`, `catch_up_projection_position`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
-`expect`. When passing `writes` to `append_events`, put `expect` inside each
-guarded write. A top-level `expect` with `writes` returns INVALID. A write
-guarded by a subject version can also check up to 64
-additional subjects in the same thread.
+`expect`. When passing `writes` to `append_events`, put `thread_id`, `events`,
+and `expect` inside each entry. Writes to the same thread run in input order.
+A write can check up to 65 subjects in the same thread.
 
 ```lua
 expect = {
-    subject = item_subject,
-    version = item_version,
-    also = {
+    subjects = {
+        { subject = item_subject, version = item_version },
         { subject = "schema", version = schema_version },
         { subject = parent_subject, version = parent_version },
     },
 }
 ```
 
-`also` accepts a single `{ subject, version }` object or an array of 1–64
-of those objects. It requires a primary subject/version pair. All subjects in
-the expectation must be distinct, use 1–256 UTF-8 bytes, and contain no ASCII
+The legacy form accepts `subject`, `version`, and an optional `also` object or
+array of 1–64 entries. Use one form per write. All subjects in the expectation
+must be distinct, use 1–256 UTF-8 bytes, and contain no ASCII
 control characters. All versions must be non-negative integers.
 An absent subject reads as zero. Under the append transaction's thread lock,
 Core checks any supplied `head` first and reads all expected subject versions
-in one query. It checks the primary version first, then each additional version
-in array order, and reports the first mismatch. A version
+in one query. It checks subjects in array order and reports the first mismatch. A version
 mismatch returns CONFLICT with `reason = "version_mismatch"` and, for callers
 with event-read access, the failing `subject`, current `version`, and
 `expected` version. A failed expectation rolls back the entire append

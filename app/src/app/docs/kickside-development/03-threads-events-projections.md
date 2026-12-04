@@ -95,32 +95,32 @@ existing thread access check applies.
 ```lua
 local saved, err = threads:append_events({
     thread_id = id,
-    expect = { subject = "settings", version = current_version },
+    expect = { subjects = { { subject = "settings", version = current_version } } },
     events = { { type = "acme.settings.events:saved", subject = "settings", body = values } },
 })
 if err then return nil, err end
 ```
 
-Each write accepts `expect = { subject = S, version = N }`, `expect = { head = H }`,
-or both checks in the same object. With a primary subject and version, `also`
-accepts a single `{ subject, version }` object or an array of 1–64 such objects.
+Each write accepts `expect = { subjects = { { subject = S, version = N } } }`,
+`expect = { head = H }`, or both checks in the same object. `subjects` accepts
+1–65 entries. The legacy `subject` and `version` fields, with optional `also`,
+remain valid when `subjects` is absent.
 Each subject in the expectation must be distinct, use 1–256 UTF-8 bytes, and
 contain no ASCII control characters. Versions and heads are
 non-negative integers. Version 0 requires an absent subject. `head` is the
 thread's `event_count`.
 
 Under the thread lock, Threads checks the head first and reads all guarded
-subject versions together. It checks the primary subject, then the additional
-subjects in array order, and reports the first mismatch. Different subjects
+subject versions together. It checks subjects in array order and reports the
+first mismatch. Different subjects
 can advance independently. A stale head returns CONFLICT with
 `{ reason = "head_mismatch", head, expected_head }`; a stale subject returns
 CONFLICT with `{ reason = "version_mismatch", subject, version, expected }`
 for callers with event-read access. Here `version` is the current version.
 Malformed expectations return INVALID. A conflict in any entry of
 `append_events({ writes = { ... } })` rolls back every write and stream version.
-Put `expect` inside each guarded entry in `writes`. A top-level `expect`
-with `writes` returns INVALID.
-`append_event` accepts the same write-level `expect`.
+Put `thread_id`, `events`, and `expect` inside each entry in `writes`. Writes to
+the same thread run in input order. For `append_event`, put `expect` beside `event`.
 
 An exact retry whose every event matches an existing ID or external identity
 returns duplicates even after the head or subject version advances. Callers
