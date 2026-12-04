@@ -172,6 +172,21 @@ local function define_tests()
             end
         end)
 
+        test.it("declares the same string rules for the primary subject on both append schemas", function()
+            local event = { type = "app:threads_test_external" }
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local schema = append_input_schema(method)
+                local expect = { subject = string.rep("é", 128), version = 0 }
+                local args = { thread_id = "thread", expect = expect }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                test.is_true((json.validate_string(schema, assert(json.encode(args)))))
+                for _, invalid in ipairs({ "", "line\nbreak", "control\127", string.rep("a", 257) }) do
+                    expect.subject = invalid
+                    test.is_false((json.validate_string(schema, assert(json.encode(args)))))
+                end
+            end
+        end)
+
         test.it("rejects control characters and enforces the UTF-8 byte limit on additional subjects", function()
             local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
             test.is_nil(create_err)

@@ -157,7 +157,7 @@ entries:
                     "description": "Check the head and subject versions under the thread lock before appending.",
                     "properties": {
                       "head": { "type": "integer", "minimum": 0 },
-                      "subject": { "type": "string", "minLength": 1, "maxLength": 256 },
+                      "subject": { "$ref": "#/$defs/subjectVersion/properties/subject" },
                       "version": { "type": "integer", "minimum": 0 },
                       "also": {
                         "description": "Additional versions in check order. Subjects must be distinct from one another and from the primary subject.",
@@ -267,7 +267,7 @@ entries:
                     "description": "Check the head and subject versions under the thread lock before appending.",
                     "properties": {
                       "head": { "type": "integer", "minimum": 0 },
-                      "subject": { "type": "string", "minLength": 1, "maxLength": 256 },
+                      "subject": { "$ref": "#/$defs/subjectVersion/properties/subject" },
                       "version": { "type": "integer", "minimum": 0 },
                       "also": {
                         "description": "Additional versions in check order. Subjects must be distinct from one another and from the primary subject.",
