@@ -36,7 +36,7 @@ end
 
 -- Insert a thread plus one event carrying raw_body verbatim (as the storage layer
 -- writes it -- a JSON string), returning the thread id.
-local function thread_with_event(db: sql.DB, raw_body: string): string
+local function thread_with_event(db: sql.DB, raw_body: string, subject: string?, subject_version: integer?): string
     local thread_id = uuid.v7()
     local now = now_string(db)
     local _, terr = sql.builder.insert("kickside_thread")
@@ -51,6 +51,8 @@ local function thread_with_event(db: sql.DB, raw_body: string): string
             role = "user",
             body = raw_body,
             seq = 1,
+            subject = subject,
+            subject_version = subject_version,
             trace_id = "trace-" .. thread_id,
             run_id = "run-" .. thread_id,
             correlation_key = "kb:test:" .. thread_id,
@@ -311,6 +313,16 @@ local function define_tests()
                 test.eq(ev.trace_context.run_id, "run-" .. thread_id)
                 test.eq(ev.trace_context.correlation_key, "kb:test:" .. thread_id)
                 test.is_nil(ev.trace_id)
+            end)
+        end)
+
+        test.it("delivers the persisted subject and version in a prefetched event", function()
+            with_db(function(db)
+                local thread_id = thread_with_event(db, "{}", "schema", 3)
+                local events = assert(worker.query_event_rows(db, thread_id, 1, 10, 100))
+                test.eq(#events, 1)
+                test.eq(events[1].subject, "schema")
+                test.eq(events[1].subject_version, 3)
             end)
         end)
 

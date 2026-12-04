@@ -163,7 +163,8 @@ checks. [Work plugin registration](https://github.com/kicksideai/components/blob
 In `prefetch_events` mode, `run(input)` receives `thread_id`, `cursor`,
 `projection`, `events`, `trace_context`, and `range = { from_seq, to_seq,
 target_seq, processed_count }`. Each event has a sequence, type, decoded body,
-role, timestamp, external identity, and trace. Return `{ body = next_fold,
+role, timestamp, external identity, and trace. Events on a subject also carry
+`subject` and `subject_version`. Return `{ body = next_fold,
 last_seq = input.range.to_seq }` only after read-model writes commit. Make SQL
 writes idempotent by thread and sequence or stable domain keys; a leased batch
 may run again. Check source gaps against retention before advancing. A worker
