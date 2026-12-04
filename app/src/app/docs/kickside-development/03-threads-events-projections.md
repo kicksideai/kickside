@@ -104,7 +104,8 @@ if err then return nil, err end
 Each write accepts `expect = { subject = S, version = N }`, `expect = { head = H }`,
 or both checks in the same object. With a primary subject and version, `also`
 accepts a single `{ subject, version }` object or an array of 1–64 such objects.
-Each subject in the expectation must be distinct. Versions and heads are
+Each subject in the expectation must be distinct, use 1–256 UTF-8 bytes, and
+contain no ASCII control characters. Versions and heads are
 non-negative integers. Version 0 requires an absent subject. `head` is the
 thread's `event_count`.
 

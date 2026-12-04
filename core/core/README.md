@@ -122,7 +122,8 @@ expect = {
 
 `also` accepts a single `{ subject, version }` object or an array of 1–64
 of those objects. It requires a primary subject/version pair. All subjects in
-the expectation must be distinct and all versions must be non-negative integers.
+the expectation must be distinct, use 1–256 UTF-8 bytes, and contain no ASCII
+control characters. All versions must be non-negative integers.
 An absent subject reads as zero. Under the append transaction's thread lock,
 Core checks any supplied `head` first and reads all expected subject versions
 in one query. It checks the primary version first, then each additional version

@@ -156,6 +156,45 @@ local function define_tests()
             test.is_false((json.validate_string(schema, assert(json.encode({ writes = { write }, expect = { head = 0 } })))))
         end)
 
+        test.it("declares the additional subject rules on both append schemas", function()
+            local event = { type = "app:threads_test_external" }
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local schema = append_input_schema(method)
+                local also = { { subject = string.rep("é", 128), version = 0 } }
+                local args = { thread_id = "thread", expect = { subject = "item", version = 0, also = also } }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                test.is_true((json.validate_string(schema, assert(json.encode(args)))))
+                also[1].subject = "line\nbreak"
+                test.is_false((json.validate_string(schema, assert(json.encode(args)))))
+                local definition = assert(json.decode(schema))
+                test.eq(definition["$defs"].subjectVersion.properties.subject.description,
+                    "Exact subject of 1–256 UTF-8 bytes, without ASCII control characters.")
+            end
+        end)
+
+        test.it("rejects control characters and enforces the UTF-8 byte limit on additional subjects", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local event = { type = "app:threads_test_external", subject = "item", body = {} }
+            local id = created.thread_id
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local pair = { subject = "", version = 0 }
+                local args = { thread_id = id, expect = { subject = "item", version = 0, also = { pair } } }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                for _, subject in ipairs({ "line\nbreak", string.rep("é", 129) }) do
+                    pair.subject = subject
+                    local result, err = as_owner(method, args)
+                    test.is_nil(result)
+                    test.is_true(errors.is(err, errors.INVALID))
+                    test.eq(err:message(), "append event ingest: subject must be a non-empty string of at most 256 bytes without control characters")
+                end
+            end
+            local saved, err = as_owner(APPEND_EVENT, { thread_id = id, event = event,
+                expect = { subject = "item", version = 0, also = { { subject = string.rep("é", 128), version = 0 } } } })
+            test.is_nil(err)
+            test.eq(saved.events[1].seq, 1)
+        end)
+
         test.it("appends an ordered batch only when all subject expectations match", function()
             local created, create_err = as_owner(CREATE, { title = "Compound append", impl_id = "app:threads_test_event_kind" })
             test.is_nil(create_err)
