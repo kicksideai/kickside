@@ -55,6 +55,27 @@ it('uses the host route and switches between grouped sections and All settings',
   view.unmount()
 })
 
+it('shows declaration diagnostics above healthy sections', async () => {
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      success: true,
+      blocks,
+      diagnostics: [{ message: 'Settings block declaration requires a data table', details: { block_id: 'app:broken' } }],
+    },
+  })
+  const view = mount(Settings)
+  await flushPromises()
+
+  const notice = view.get('[role="status"]')
+  const nav = view.get('nav')
+  expect(notice.text()).toContain('app:broken')
+  expect(notice.text()).toContain('Settings block declaration requires a data table')
+  expect(notice.element.compareDocumentPosition(nav.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(nav.text()).toContain('General')
+  expect(nav.text()).toContain('Uploads')
+  view.unmount()
+})
+
 it.each([
   ['unknown', blocks, 'General', 'Generaltest.general'],
   ['all-settings', blocks, 'All settings', 'All settingsAll values'],

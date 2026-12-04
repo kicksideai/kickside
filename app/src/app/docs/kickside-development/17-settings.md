@@ -187,6 +187,13 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
 - **`namespaces`**
   - **Type:** {string}?
   - **Meaning:** extra namespaces a bespoke block claims
+- **`select`**, **`select_field`**
+  - **Type:** registry filter with at least one `meta.*` field and a descriptor field name, both optional together
+  - **Meaning:** let a composite block claim namespaces from installed plugins or drivers. Use
+    `select: { meta.type: example.provider }` and `select_field: settings_ns` to claim
+    each matching descriptor's settings namespace. Matching namespaces join the literal
+    claims, and the editor receives the complete list in `config.namespaces`.
+    The definitions stay visible in All settings.
 - **`config`**
   - **Type:** table?
   - **Meaning:** opaque JSON handed to the `component_tag` editor
@@ -484,8 +491,10 @@ fails, and it never returns partial data.
 6. A namespace with only `visible: false` definitions vanishes from the UI
    entirely - no list rows, no auto-block. Build a bespoke panel or flip
    `visible: true`.
-7. A bespoke block spanning several namespaces must list them all in
-   `namespaces:`, or each uncovered namespace gets a duplicate auto-block.
+7. A bespoke block spanning several namespaces claims them with `namespaces:` or with a
+   registry filter in `select:` and the descriptor field in `select_field:`. Settings
+   shows catalog diagnostics with the declaration's block ID and reason above the
+   sections and continues serving healthy sections.
 8. A block's `component_tag` must resolve to a registered `view.component`
    `tag_name`. Bundle owner and entry owner can differ; keep
    `base_path`/`entry_point` pointed at whoever serves the bundle.

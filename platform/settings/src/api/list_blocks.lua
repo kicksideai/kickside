@@ -8,6 +8,7 @@ local http = require("http")
 local contract = require("contract")
 local security = require("security")
 local blocks = require("settings_blocks")
+local error_envelope = require("error_envelope")
 
 local CONTRACT_ID = "kickside.settings:settings"
 
@@ -50,10 +51,16 @@ local function handler()
         if type(s.namespace) == "string" then visible_ns[s.namespace] = true end
     end
 
-    local catalog = blocks.build(blocks.declared(), visible_ns)
+    local declared, declaration_err, diagnostics = blocks.declared()
+    if declaration_err then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({success = false, error = error_envelope.encode(declaration_err)})
+        return
+    end
+    local catalog = blocks.build(declared, visible_ns)
 
     res:set_status(http.STATUS.OK)
-    res:write_json({ success = true, blocks = catalog })
+    res:write_json({ success = true, blocks = catalog, diagnostics = diagnostics })
 end
 
 return { handler = handler }
