@@ -75,7 +75,7 @@ it('shows declaration diagnostics above healthy sections', async () => {
   expect(notice.text()).toContain('Selector could not be read')
   expect(notice.text()).not.toContain('app:broken')
   expect(notice.text()).not.toContain('42')
-  expect(notice.classes()).toContain('ks-warn')
+  expect(notice.classes()).toEqual(expect.arrayContaining(['kx-notice', 'warn']))
   expect(notice.text()).toContain('Settings block declaration requires a data table')
   expect(notice.element.compareDocumentPosition(nav.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(nav.text()).toContain('General')

@@ -105,10 +105,13 @@ useHostVisibilityRefresh(load)
 <template>
   <div class="ks">
     <div v-if="error" class="ks-err">{{ error }}</div>
-    <div v-if="diagnostics.length" class="ks-warn" role="status">
-      <p v-for="(diagnostic, index) in diagnostics" :key="index">
-        <strong>{{ diagnostic.title }}</strong> {{ diagnostic.message }}
-      </p>
+    <div v-if="diagnostics.length" class="ks-warn kx-notice warn" role="status">
+      <Icon icon="tabler:alert-triangle" aria-hidden="true" />
+      <div>
+        <p v-for="(diagnostic, index) in diagnostics" :key="index">
+          <strong>{{ diagnostic.title }}</strong> {{ diagnostic.message }}
+        </p>
+      </div>
     </div>
     <div v-if="loading" class="ks-loading">Loading…</div>
     <div v-else-if="!blocks.length" class="ks-empty">No settings declared.</div>

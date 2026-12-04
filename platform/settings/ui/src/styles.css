@@ -1,4 +1,6 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
+@import "@kickside/ui-kit/kx-overlay.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-settings-rail.css";
@@ -40,18 +42,13 @@ wippy-loading, wippy-error { height: 100%; }
   display: flex; align-items: center; gap: 8px;
   color: var(--p-text-muted-color); font-size: 13px; padding: 24px;
 }
-.ks-err, .ks-warn {
-  margin: 14px var(--system-surface-gutter) 0; padding: 9px 12px; border-radius: 10px; font-size: 13px;
-}
 .ks-err {
+  margin: 14px var(--system-surface-gutter) 0; padding: 9px 12px; border-radius: 10px; font-size: 13px;
   background: color-mix(in srgb, var(--p-danger-500) 12%, transparent);
   color: var(--p-danger-600, var(--p-danger-500));
 }
 
-.ks-warn {
-  background: var(--p-message-warn-background);
-  color: var(--p-message-warn-color);
-}
+.ks-warn { margin: 14px var(--system-surface-gutter) 0; }
 
 /* Two-pane Settings shell: a scrollable block nav on the left, a scrollable
    content pane on the right. Each scrolls independently; the shell itself does
