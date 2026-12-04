@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.36](https://github.com/kicksideai/kickside/compare/component-v0.3.35...component-v0.3.36) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** keep lifecycle reports pending during cleanup ([#1048](https://github.com/kicksideai/kickside/issues/1048)) ([c04d3b2](https://github.com/kicksideai/kickside/commit/c04d3b20ab0684f2ebc39bf8ac111e1cb24db266))
+
 ## [0.3.35](https://github.com/kicksideai/kickside/compare/component-v0.3.34...component-v0.3.35) (2026-11-23)
 
 

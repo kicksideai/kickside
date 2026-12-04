@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.73](https://github.com/kicksideai/kickside/compare/kickside-v0.2.72...kickside-v0.2.73) (2026-12-04)
+
+
+### Features
+
+* **settings:** claim plugin namespaces through registry selectors ([#1046](https://github.com/kicksideai/kickside/issues/1046)) ([47f207f](https://github.com/kicksideai/kickside/commit/47f207fff4f55755f4f7228692f142f20f696955))
+
 ## [0.2.72](https://github.com/kicksideai/kickside/compare/kickside-v0.2.71...kickside-v0.2.72) (2026-12-04)
 
 
