@@ -8,6 +8,7 @@
 local test = require("test")
 local security = require("security")
 local json = require("json")
+local registry = require("registry")
 local uuid = require("uuid")
 local sql = require("sql")
 local pin = require("pin")
@@ -34,6 +35,14 @@ local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
 local TEST_WORKER = "app:test_count_worker"
 local fixture = require("fixture")
+
+local function append_input_schema(method_name: string): string
+    local entry = assert(registry.get("kickside.core:threads"))
+    for _, method in ipairs(entry.data.methods) do
+        if method.name == method_name then return method.input_schemas[1].definition end
+    end
+    error("missing Threads contract method " .. method_name)
+end
 
 local function define_tests()
     test.describe("Threads Contract", function()
@@ -113,6 +122,170 @@ local function define_tests()
             local hidden, hidden_err = run_as(stranger, FIND, { thread_id = id, subject = "settings" })
             test.is_nil(hidden_err)
             test.is_nil(hidden)
+        end)
+
+        test.it("refuses a top-level expectation alongside writes before appending", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local _, seed_err = as_owner(APPEND_EVENT, { thread_id = id,
+                event = { type = "app:threads_test_external", subject = "schema", body = {} } })
+            test.is_nil(seed_err)
+
+            local args = {
+                writes = { { thread_id = id,
+                    events = { { type = "app:threads_test_external", subject = "item", body = {} } },
+                } },
+                expect = { subject = "item", version = 0, also = { { subject = "schema", version = 0 } } },
+            }
+            local result, err = as_owner(APPEND_EVENTS, args)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID))
+            test.eq(err:message(), "put expect inside each write when using writes")
+            local page, read_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(read_err)
+            test.eq(#page.events, 1)
+        end)
+
+        test.it("declares expectations at write level for the writes input", function()
+            local schema = append_input_schema(APPEND_EVENTS)
+            local write = { thread_id = "thread", events = { { type = "app:threads_test_external" } },
+                expect = { head = 0 } }
+            test.is_true((json.validate_string(schema, assert(json.encode(write)))))
+            test.is_true((json.validate_string(schema, assert(json.encode({ writes = { write } })))))
+            test.is_false((json.validate_string(schema, assert(json.encode({ writes = { write }, expect = { head = 0 } })))))
+        end)
+
+        test.it("rejects malformed writes even with a valid single append", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local args: any = { thread_id = id,
+                events = { { type = "app:threads_test_external", subject = "item", body = {} } } }
+            for _, writes in ipairs({ false, "writes", 1, { invalid = true } }) do
+                args.writes = writes
+                args.expect = { subject = "item", version = 0 }
+                local result, err = as_owner(APPEND_EVENTS, args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+                test.eq(err:message(), "put expect inside each write when using writes")
+
+                args.expect = nil
+                result, err = as_owner(APPEND_EVENTS, args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+            end
+            local page, read_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(read_err)
+            test.eq(#page.events, 0)
+        end)
+
+        test.it("declares the additional subject rules on both append schemas", function()
+            local event = { type = "app:threads_test_external" }
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local schema = append_input_schema(method)
+                local also = { { subject = string.rep("é", 128), version = 0 } }
+                local args = { thread_id = "thread", expect = { subject = "item", version = 0, also = also } }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                test.is_true((json.validate_string(schema, assert(json.encode(args)))))
+                also[1].subject = "line\nbreak"
+                test.is_false((json.validate_string(schema, assert(json.encode(args)))))
+                local definition = assert(json.decode(schema))
+                test.eq(definition["$defs"].subjectVersion.properties.subject.description,
+                    "Exact subject of 1–256 UTF-8 bytes, without ASCII control characters.")
+            end
+        end)
+
+        test.it("declares the same string rules for the primary subject on both append schemas", function()
+            local event = { type = "app:threads_test_external" }
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local schema = append_input_schema(method)
+                local expect = { subject = string.rep("é", 128), version = 0 }
+                local args = { thread_id = "thread", expect = expect }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                test.is_true((json.validate_string(schema, assert(json.encode(args)))))
+                for _, invalid in ipairs({ "", "line\nbreak", "control\127", string.rep("a", 257) }) do
+                    expect.subject = invalid
+                    test.is_false((json.validate_string(schema, assert(json.encode(args)))))
+                end
+            end
+        end)
+
+        test.it("rejects control characters and enforces the UTF-8 byte limit on additional subjects", function()
+            local created, create_err = as_owner(CREATE, { impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local event = { type = "app:threads_test_external", subject = "item", body = {} }
+            local id = created.thread_id
+            for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
+                local pair = { subject = "", version = 0 }
+                local args = { thread_id = id, expect = { subject = "item", version = 0, also = { pair } } }
+                if method == APPEND_EVENT then args.event = event else args.events = { event } end
+                for _, subject in ipairs({ "line\nbreak", string.rep("é", 129) }) do
+                    pair.subject = subject
+                    local result, err = as_owner(method, args)
+                    test.is_nil(result)
+                    test.is_true(errors.is(err, errors.INVALID))
+                    test.eq(err:message(), "append event ingest: subject must be a non-empty string of at most 256 bytes without control characters")
+                end
+            end
+            local saved, err = as_owner(APPEND_EVENT, { thread_id = id, event = event,
+                expect = { subject = "item", version = 0, also = { { subject = string.rep("é", 128), version = 0 } } } })
+            test.is_nil(err)
+            test.eq(saved.events[1].seq, 1)
+        end)
+
+        test.it("appends an ordered batch only when all subject expectations match", function()
+            local created, create_err = as_owner(CREATE, { title = "Compound append", impl_id = "app:threads_test_event_kind" })
+            test.is_nil(create_err)
+            local id = created.thread_id
+            local expect: any = { subject = "item", version = 0, also = {
+                { subject = "schema", version = 0 },
+                { subject = "zeta", version = 0 },
+                { subject = "alpha", version = 0 },
+            } }
+            local events = {
+                { type = "app:threads_test_external", subject = "item", body = {} },
+                { type = "app:threads_test_external", subject = "zeta", body = {} },
+                { type = "app:threads_test_external", subject = "alpha", body = {} },
+            }
+            local first, err = as_owner(APPEND_EVENTS, { writes = {
+                { thread_id = id, expect = expect, events = events },
+            } })
+            test.is_nil(err)
+            test.eq(first.writes[1].inserted, 3)
+            for i, event in ipairs(first.writes[1].events) do
+                test.eq(event.seq, i)
+                test.eq(event.subject, events[i].subject)
+                test.eq(event.subject_version, 1)
+            end
+
+            expect.version = 1
+            expect.also[3].version = 1
+            local refused, stale = as_owner(APPEND_EVENTS, { thread_id = id, expect = expect, events = events })
+            test.is_nil(refused)
+            test.is_true(errors.is(stale, errors.CONFLICT))
+            test.is_false(stale:retryable())
+            test.eq(stale:details().reason, "version_mismatch")
+            test.eq(stale:details().subject, "zeta")
+            test.eq(stale:details().version, 1)
+            test.eq(stale:details().expected, 0)
+            local found, find_err = as_owner(FIND, { thread_id = id, subject = "item" })
+            test.is_nil(find_err)
+            test.eq(found.subject_version, 1)
+            local page, list_err = as_owner(LIST_EVENTS, { thread_id = id })
+            test.is_nil(list_err)
+            test.eq(#page.events, 3)
+
+            expect.also[3].version = 0
+            local _, two_stale = as_owner(APPEND_EVENT, { thread_id = id, expect = expect, event = events[1] })
+            test.is_true(errors.is(two_stale, errors.CONFLICT))
+            test.eq(two_stale:details().subject, "zeta")
+            expect.also[2].version, expect.also[3].version = 1, 1
+            local next, next_err = as_owner(APPEND_EVENT, { thread_id = id, expect = expect,
+                type = "app:threads_test_external", subject = "item", body = {} })
+            test.is_nil(next_err)
+            test.eq(next.events[1].seq, 4)
+            test.eq(next.events[1].subject_version, 2)
         end)
 
         test.it("preserves a nested table through an identity-bound contract call", function()

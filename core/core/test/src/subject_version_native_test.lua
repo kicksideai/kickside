@@ -113,6 +113,19 @@ local function define()
         test.is_nil(subjects.check(tx, "thread", 7, nil))
         test.eq(#calls, 2)
     end)
+    test.it("reads all compound subject versions with one indexed query", function()
+        local calls: {table} = {}
+        local tx = executor({{subject = "zeta", version = 7}, {subject = "item", version = 4},
+            {subject = "alpha", version = 5}}, nil, calls)
+        test.is_nil(subjects.check(tx, "thread", 7, {subject = "item", version = 4, also = {
+            {subject = "schema", version = 0}, {subject = "zeta", version = 7}, {subject = "alpha", version = 5},
+        }}))
+        test.eq(#calls, 1)
+        test.eq(calls[1].statement,
+            "SELECT subject, version FROM kickside_thread_subject WHERE thread_id=$1 AND subject IN ($2, $3, $4, $5)")
+        test.eq(#calls[1].args, 5)
+        test.eq(table.concat(calls[1].args, ","), "thread,item,schema,zeta,alpha")
+    end)
     test.it("checks the head first and compares versions in expectation order", function()
         local calls: {table} = {}
         local tx = executor({{subject = "schema", version = 9}, {subject = "subject", version = 4}}, nil, calls)

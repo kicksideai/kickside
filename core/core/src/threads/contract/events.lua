@@ -283,9 +283,12 @@ end
 -- append_events is the canonical contract seam for one or many atomic thread writes.
 function M.append_events(args: any): (any?, error?)
     args = type(args) == "table" and args or {}
-    local multi = type(args.writes) == "table"
-    local raw_writes = (multi and args.writes or { args }) :: { any }
-    if #raw_writes == 0 then
+    local multi = args.writes ~= nil
+    if multi and args.expect ~= nil then
+        return nil, errors.new({ message = "put expect inside each write when using writes", kind = errors.INVALID })
+    end
+    local raw_writes = (not multi and { args } or args.writes) :: { any }
+    if type(raw_writes) ~= "table" or #raw_writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID }) :: error)
     end
 
@@ -364,8 +367,7 @@ function M.append_events(args: any): (any?, error?)
     return appended[1], nil
 end
 
--- append_event is a single-event convenience over append_events. Callers may pass
--- { thread_id, event = {...} } or put the event fields beside thread_id.
+-- append_event accepts nested or inline event fields and forwards the write's expectation.
 function M.append_event(args: any): (any?, error?)
     args = type(args) == "table" and args or {}
     if not is_str(args.thread_id) then
@@ -373,12 +375,7 @@ function M.append_event(args: any): (any?, error?)
     end
 
     local raw = type(args.event) == "table" and args.event or args
-    local event: { [string]: any } = {}
-    for key, value in pairs(raw :: table) do
-        if key ~= "thread_id" and key ~= "event" then
-            event[key] = value
-        end
-    end
+    local event = writer_event(raw)
     return M.append_events({ thread_id = args.thread_id, events = { event }, audit = args.audit,
         audit_thread = args.audit_thread, expect = args.expect })
 end
