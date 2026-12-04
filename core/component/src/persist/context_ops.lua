@@ -339,7 +339,7 @@ end
 local function lock_and_read_identity(tx: any, component_id: string): (any?, error?)
     local stored, read_err = lock_and_read(tx, component_id)
     if read_err or not stored then return nil, read_err end
-    local rows, gen_err = sql.builder.select("identity_generation", "identity_hash"):from(TABLE)
+    local rows, gen_err = sql.builder.select("identity_generation", "identity_hash", "deleting_at"):from(TABLE)
         :where("component_id = ?", component_id):limit(1):run_with(tx):query()
     if gen_err then
         return nil, dependency_error(gen_err, "failed to read identity fence", true)
@@ -349,6 +349,7 @@ local function lock_and_read_identity(tx: any, component_id: string): (any?, err
         context = stored,
         generation = tonumber((rows[1] :: any).identity_generation) or 0,
         hash = (rows[1] :: any).identity_hash,
+        deleting_at = (rows[1] :: any).deleting_at,
     }, nil
 end
 

@@ -170,6 +170,12 @@ originally accepted child policy and options. The Component retention sweep leav
 in place. Follow the new job and verify the component
 has been removed when cleanup completes.
 
+The guarded form `system_delete(id, child_policy, expected_owner)` checks the
+current recorded owner and looks for owned children under the tree lock. It
+reports an owner change or newly visible children as a rescan outcome. An
+existing intent keeps its exact job assignment. An owner link stays visible
+until the component row is removed, and owner writes refuse a marked component.
+
 ## Deleting placement dependents
 
 `component.delete_children(parent_id)` requires DELETE access to the parent and

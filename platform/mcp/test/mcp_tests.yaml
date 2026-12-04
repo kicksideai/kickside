@@ -12,7 +12,11 @@ entries:
   modules:
   - sql
   - uuid
+  - funcs
+  - security
+  - contract
   imports:
+    lifecycle_consts: kickside.core.lifecycle:consts
     test: wippy.test:test
     mcp_oauth_repo: kickside.mcp.oauth:repo
     mcp_retention: kickside.mcp:retention

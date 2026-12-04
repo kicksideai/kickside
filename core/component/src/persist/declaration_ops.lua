@@ -9,6 +9,7 @@ local json = require("json")
 local security = require("security")
 local context_ops = require("context_ops")
 local meta_ops = require("meta_ops")
+local placement = require("placement")
 local declaration_fence = require("declaration_fence")
 local execution_identity = require("execution_identity")
 local lifecycle_rollback = require("lifecycle_rollback")
@@ -117,6 +118,10 @@ function M.write_declaration_tx(tx: any, input: any): (any?, error?)
         or input.generation ~= math.floor(input.generation)
         or type(input.declaration) ~= "table" then
         return nil, failure("validated declaration command is required", errors.INVALID)
+    end
+    if meta_ops.changes_owner(input.public_meta) then
+        local tree_err = placement.lock_tree(tx)
+        if tree_err then return nil, tree_err end
     end
     local stored, err, _, row = context_ops.lock_and_read_tx(tx, input.component_id :: string)
     if err then return nil, err end

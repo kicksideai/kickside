@@ -638,6 +638,7 @@ entries:
     modules:
     - sql
     - uuid
+    - fs
     imports:
       test: wippy.test:test
       upload_record_repo: kickside.uploads.persist:upload_record_repo

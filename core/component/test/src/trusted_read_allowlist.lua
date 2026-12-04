@@ -264,7 +264,7 @@ M.ALLOW = {
     },
     ["core/core/src/lifecycle/reaper.lua"] = {
         list_system = {
-            count = 2,
+            count = 1,
             why = "the lifecycle reaper is the trusted teardown engine and enumerates owned components to delete",
             entry = "kickside.core.lifecycle:reaper",
         },
