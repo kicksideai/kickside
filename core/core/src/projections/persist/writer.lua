@@ -154,11 +154,11 @@ function M.resume(db: sql.DB, thread_id: string, params: table, enforce_access: 
     return result, nil
 end
 
-type CheckDeadline = () -> (error?, number?)
+type LockBudget = () -> (number?, error?)
 
-local function set_lock_timeout(tx: sql.Transaction, dialect: string, check_deadline: CheckDeadline?): error?
-    if dialect ~= sql.type.POSTGRES or not check_deadline then return nil end
-    local expired, remaining_ms = check_deadline()
+local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budget: LockBudget?): error?
+    if dialect ~= sql.type.POSTGRES or not lock_budget then return nil end
+    local remaining_ms, expired = lock_budget()
     if expired then return expired end
     if not remaining_ms then return nil end
     -- PostgreSQL's lock_timeout is a signed 32-bit millisecond setting.
@@ -168,9 +168,9 @@ local function set_lock_timeout(tx: sql.Transaction, dialect: string, check_dead
 end
 
 function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table, target: integer?,
-    check_deadline: CheckDeadline?): (table?, error?)
+    check_deadline: (() -> error?)?, lock_budget: LockBudget?): (table?, error?)
     local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
-        local timeout_err = set_lock_timeout(tx, dialect, check_deadline)
+        local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
         local rows, read_err = tx:query("SELECT last_seq FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
@@ -181,7 +181,7 @@ function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authori
         local slot_available = true
         if target and rows[1] and (tonumber(rows[1].last_seq) or 0) < target then
             -- Job contention must clear before the live authorization check.
-            timeout_err = set_lock_timeout(tx, dialect, check_deadline)
+            timeout_err = set_lock_timeout(tx, dialect, lock_budget)
             if timeout_err then return nil, timeout_err end
             local job, lock_err = job_wake_rows.lock_job_id(tx, dialect, selected.job_id, "projection catch-up", transaction_response)
             if lock_err then return nil, lock_err end
@@ -193,7 +193,7 @@ function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authori
         if deadline_err then return nil, deadline_err end
         if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
         if not slot_available or (target and (tonumber(current.last_seq) or 0) >= target) then return {woken = false}, nil end
-        timeout_err = set_lock_timeout(tx, dialect, check_deadline)
+        timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
         local woken, wake_err = jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
         if wake_err then return nil, wake_err end

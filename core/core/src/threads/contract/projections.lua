@@ -310,11 +310,15 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
     local target = target_seq or head
     local position = target_seq and "the target sequence" or "the thread head"
     local caller_deadline = position_only and deadline or nil
-    local function check_deadline(): (error?, number?)
+    local function lock_budget(): (number?, error?)
         if not caller_deadline then return nil, nil end
         local now = time.now()
-        if not now:before(caller_deadline) then return deadline_passed(position), nil end
-        return nil, ((caller_deadline:sub(now)) :: any):milliseconds()
+        if not now:before(caller_deadline) then return nil, deadline_passed(position) end
+        return ((caller_deadline:sub(now)) :: any):milliseconds(), nil
+    end
+    local function check_deadline(): error?
+        local _, expired = lock_budget()
+        return expired
     end
     local tick_limit = max_ticks :: integer
     local bound_ms = tick_limit * CATCH_UP_MS_PER_TICK
@@ -352,7 +356,7 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
         local current, read_err
         if wake then
             local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize,
-                position_only and target or nil, caller_deadline and check_deadline or nil)
+                position_only and target or nil, caller_deadline and check_deadline or nil, caller_deadline and lock_budget or nil)
             local details = caller_deadline and wake_err and wake_err:details()
             if details and details.sqlstate == "55P03" then wake_err = deadline_passed(position) end
             read_err = wake_err
