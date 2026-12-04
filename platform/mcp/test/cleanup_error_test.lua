@@ -44,13 +44,13 @@ return test.run_cases(function()
         test.it("drains actor credentials one bounded page per principal retry", function()
             local actor_id = "mcp-page-" .. uuid.v4()
             local db = assert(sql.get("app:db"))
-            for i = 1, 101 do
+            for i = 1, 102 do
                 local id = actor_id .. ":" .. tostring(i)
                 local _, insert_err = db:execute([[INSERT INTO kickside_mcp_credentials
                     (credential_id,token_hash,token_prefix,actor_id,whitelist_json,label,status,
                      policy_json,context_json,created_at,updated_at)
                     VALUES ($1,$2,'ksmcp_page',$3,'[]','page','active','{}','{}',1,1)]],
-                    { id, "hash:" .. id, actor_id })
+                    { id, "hash:" .. id, i == 102 and "unrelated:" .. actor_id or actor_id })
                 test.is_nil(insert_err, tostring(insert_err))
             end
             db:release()
@@ -61,9 +61,17 @@ return test.run_cases(function()
             db:release()
             local remaining = rows and rows[1] and tonumber(rows[1].n)
             local second = repo.cleanup_principal({ principal_id = actor_id })
+            db = assert(sql.get("app:db"))
+            local survivors = assert(db:query("SELECT actor_id FROM kickside_mcp_credentials WHERE actor_id IN ($1,$2)",
+                {actor_id, "unrelated:" .. actor_id}))
+            assert(db:release())
+            test.eq(#survivors, 1)
+            test.eq(survivors[1].actor_id, "unrelated:" .. actor_id)
             test.is_nil(read_err)
             test.is_false(first.success)
             test.is_true(errors.is(first.error, errors.CONFLICT), tostring(first.error))
+            test.is_true(first.error:details().cleanup_pending)
+            test.is_true(first.error:details().needs_continue)
             test.eq(remaining, 1)
             test.is_true(second.success, tostring(second.error))
         end)
