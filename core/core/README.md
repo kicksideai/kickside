@@ -139,7 +139,8 @@ a committed sequence. It requires live component WRITE or ADMIN and
 `thread_id`, `kind`, and optional `projection_key` and `cursor_key`. Blank or
 omitted keys select `default`. Both return `{id, generation, last_seq, status}`.
 Catch-up accepts `target_seq`, `deadline` and `max_ticks`. An omitted target uses
-the sampled thread head. Success means the cursor covers the target.
+the sampled thread head. Success means the cursor covers the target. A catch-up
+that needs to wake the worker checks access after acquiring the job lock.
 
 ### Host requirements
 

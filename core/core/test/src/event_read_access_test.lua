@@ -149,6 +149,53 @@ end
 local function run_projection(registration: table): (table?, error?)
     return invoke.run(claim_projection(registration))
 end
+local function park_projection(selected: table)
+    execute("UPDATE kickside_job SET dispatch_requested_at=NULL,wake_enabled=FALSE,scheduled_at='2099-01-01' WHERE id=$1",
+        {selected.job_id})
+end
+local function wait_until_blocked(blocker_pid: integer): boolean
+    local db = assert(sql.get("app:db"))
+    local finish = time.now():add("2s")
+    repeat
+        local rows = assert(db:query([[SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+            WHERE datname=current_database() AND CAST($1 AS INTEGER)=ANY(pg_blocking_pids(pid))) AS waiting]],
+            {blocker_pid}))
+        if rows[1].waiting then
+            assert(db:release())
+            return true
+        end
+        time.sleep("5ms")
+    until not time.now():before(finish)
+    assert(db:release())
+    return false
+end
+local function catch_up_result(future: any): (any?, error?)
+    assert(select(2, future:response():receive()))
+    local payload, err = future:result()
+    if err then return nil, err end
+    return payload:data()
+end
+local function intercepted_wake_query(db: sql.DB, after_query: (any, string, any) -> ()): any
+    return {
+        type = function(): (any?, error?) return db:type() end,
+        begin = function(): (any?, error?)
+            local tx = assert(db:begin())
+            return {
+                db_type = function(): (any?, error?) return tx:db_type() end,
+                query = function(_self: any, statement: string, args: table): (any?, error?)
+                    local rows, err = tx:query(statement, args)
+                    if not err then after_query(tx, statement, rows) end
+                    return rows, err
+                end,
+                execute = function(_self: any, statement: string, args: table): (any?, error?)
+                    return tx:execute(statement, args)
+                end,
+                commit = function(): (any?, error?) return tx:commit() end,
+                rollback = function(): (any?, error?) return tx:rollback() end,
+            }, nil
+        end,
+    }
+end
 local function grant_reader(id: string)
     local _, err = service("kickside.component:component_service", OWNER):grant_subtree({
         root_component_id = id, subject = {subject_type = "user", subject_id = READER}, access_mask = 1,
@@ -1049,6 +1096,63 @@ return {run = test.run_cases(function()
             test.eq(err:kind(), errors.CONFLICT)
             test.is_nil(err:message():find(hidden, 1, true))
             test.eq(assert(json.encode(slot_state(selected.job_id))), assert(json.encode(before)))
+        end)
+        test.it("reads WRITE after Jobs acquires the slot lock", function()
+            local id = position_fixture()
+            local registered = position_projection(id)
+            park_projection(registered)
+            local client = service("kickside.component:component_service", OWNER)
+            local caller = assert(security.actor()):id()
+            assert(client:grant_subtree({root_component_id = id, access_mask = 2,
+                subject = {subject_type = "user", subject_id = caller}}))
+            local address = {thread_id = id, kind = "count"}
+            local request = {class_action = "threads.projection_position.wake", mask = 2, or_admin = true, address = address}
+            local before = assert(json.encode(slot_state(registered.job_id)))
+            local db = assert(sql.get("app:db"))
+            local selected = assert(projection_reader.select_projection_position(db, id, address, request))
+            local locked = false
+            local intercepted = intercepted_wake_query(db, function(tx: any, statement: string, rows: any)
+                -- SQLite serializes transactions. Change the grant in the locked transaction to exercise
+                -- the same authorization order on both engines.
+                if locked or not statement:find("SELECT * FROM kickside_job WHERE id=", 1, true) then return end
+                locked = true
+                assert(tx:execute("DELETE FROM kickside_component_access WHERE component_id=$1 AND subject_id=$2",
+                    {id, caller}))
+                -- The slot already has dispatch demand, so this test exercises the
+                -- authorization order without requiring a Jobs update through the proxy.
+                rows[1].status, rows[1].dispatch_requested_at = "running", rows[1].scheduled_at
+            end)
+            local result, err = projection_writer.wake_catch_up(intercepted, id, selected, request, 1)
+            assert(db:release())
+            test.is_true(locked)
+            denied(result, err)
+            test.eq(assert(json.encode(slot_state(registered.job_id))), before)
+        end)
+        test.it("does not record a wake when WRITE is revoked while waiting for the PostgreSQL job lock", function()
+            local db = assert(sql.get("app:db"))
+            local dialect = assert(db:type())
+            assert(db:release())
+            if dialect ~= sql.type.POSTGRES then return end
+            local id = position_fixture()
+            local selected = position_projection(id)
+            park_projection(selected)
+            local before = assert(json.encode(slot_state(selected.job_id)))
+            db = assert(sql.get("app:db"))
+            local blocker = assert(db:begin())
+            local pid = assert(blocker:query("SELECT pg_backend_pid() AS pid"))[1].pid
+            assert(blocker:query("SELECT id FROM kickside_job WHERE id=$1 FOR UPDATE", {selected.job_id}))
+            local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope(true)):async(
+                "kickside.core.threads:catch_up_projection_position_method", {thread_id = id, kind = "count"}))
+            local waiting = wait_until_blocked(pid)
+            local _, revoke_err = service("kickside.component:component_service", OWNER):revoke_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = WRITER},
+            })
+            assert(blocker:commit())
+            assert(db:release())
+            test.is_true(waiting)
+            test.is_nil(revoke_err)
+            denied(catch_up_result(future))
+            test.eq(assert(json.encode(slot_state(selected.job_id))), before)
         end)
         for _, change in ipairs({"ACL", "class", "binding", "generation", "replacement", "job", "status"}) do
             test.it("fences a changed " .. change .. " inside the position wake transaction", function()
