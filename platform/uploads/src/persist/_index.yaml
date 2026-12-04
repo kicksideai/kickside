@@ -187,6 +187,7 @@ entries:
     - sql
     imports:
       uploads_resources: kickside.uploads.binding:uploads_resources
+      error_envelope: kickside.contract:error_envelope
       types: kickside.uploads:types
 
   - name: publish_summary
