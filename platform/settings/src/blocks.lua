@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Settings block catalog. A block is the unit of the Settings page's left-nav:
 -- either a bespoke editor (component_tag) or the generic per-value_type form
 -- scoped to one settings namespace. Blocks are declared as
