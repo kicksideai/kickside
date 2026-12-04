@@ -1154,6 +1154,63 @@ return {run = test.run_cases(function()
             denied(catch_up_result(future))
             test.eq(assert(json.encode(slot_state(selected.job_id))), before)
         end)
+        test.it("rejects coverage inside a wake transaction that runs past its deadline", function()
+            local id = position_fixture()
+            local registered = position_projection(id)
+            park_projection(registered)
+            local client = service("kickside.component:component_service", OWNER)
+            assert(client:grant_subtree({root_component_id = id, access_mask = 2,
+                subject = {subject_type = "user", subject_id = assert(security.actor()):id()}}))
+            local address = {thread_id = id, kind = "count"}
+            local request = {class_action = "threads.projection_position.wake", mask = 2, or_admin = true, address = address}
+            local db = assert(sql.get("app:db"))
+            local selected = assert(projection_reader.select_projection_position(db, id, address, request))
+            local expired = false
+            local intercepted = intercepted_wake_query(db, function(tx: any, statement: string, _rows: any)
+                if not statement:find("FROM kickside_projection_cursor WHERE id=", 1, true) then return end
+                assert(tx:execute("UPDATE kickside_projection_cursor SET last_seq=1 WHERE id=$1", {selected.id}))
+                expired = true
+            end)
+            local result, err = projection_writer.wake_catch_up(intercepted, id, selected, request, 1, function(): error?
+                if expired then return errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "test deadline"}) end
+                return nil
+            end)
+            assert(db:release())
+            test.is_true(expired)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.UNAVAILABLE)
+            test.is_true(err:retryable())
+            position_shape(assert(position_client(READER, true):get_projection_position(address)), registered.cursor_id, 0)
+        end)
+        test.it("refuses progress committed after the deadline while waiting for the PostgreSQL cursor lock", function()
+            local db = assert(sql.get("app:db"))
+            local dialect = assert(db:type())
+            assert(db:release())
+            if dialect ~= sql.type.POSTGRES then return end
+            local id = position_fixture()
+            local selected = position_projection(id)
+            park_projection(selected)
+            local before = assert(json.encode(slot_state(selected.job_id)))
+            db = assert(sql.get("app:db"))
+            local blocker = assert(db:begin())
+            local pid = assert(blocker:query("SELECT pg_backend_pid() AS pid"))[1].pid
+            assert(blocker:execute("UPDATE kickside_projection_cursor SET last_seq=1 WHERE id=$1", {selected.cursor_id}))
+            local deadline = time.now():add("1s")
+            local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope(true)):async(
+                "kickside.core.threads:catch_up_projection_position_method",
+                {thread_id = id, kind = "count", deadline = deadline:utc():format("2006-01-02T15:04:05.999999999Z07:00")}))
+            local waiting = wait_until_blocked(pid)
+            while time.now():before(deadline) do time.sleep("5ms") end
+            assert(blocker:commit())
+            assert(db:release())
+            test.is_true(waiting)
+            local result, err = catch_up_result(future)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.UNAVAILABLE)
+            test.is_true(err:retryable())
+            test.eq(err:message(), "projection catch-up reached the caller's deadline before the cursor reached the thread head")
+            test.eq(assert(json.encode(slot_state(selected.job_id))), before)
+        end)
         for _, change in ipairs({"ACL", "class", "binding", "generation", "replacement", "job", "status"}) do
             test.it("fences a changed " .. change .. " inside the position wake transaction", function()
                 local id = position_fixture()

@@ -58,7 +58,7 @@ end
 
 -- begin_wait installs the broker waiter and receives its acknowledgment before
 -- returning. The caller must do its initial cursor read only after this point.
-function M.begin_wait(cursor_id: string, target_seq: integer, timeout_ms: integer): (table?, error?)
+function M.begin_wait(cursor_id: string, target_seq: integer, timeout_ms: integer, caller_deadline_ns: integer?): (table?, error?)
     if type(cursor_id) ~= "string" or cursor_id == "" or type(target_seq) ~= "number"
         or target_seq < 0 or target_seq ~= math.floor(target_seq)
         or type(timeout_ms) ~= "number" or timeout_ms < 1 or timeout_ms ~= math.floor(timeout_ms) then
@@ -73,6 +73,7 @@ function M.begin_wait(cursor_id: string, target_seq: integer, timeout_ms: intege
     if not reply_ch then return nil, unavailable("projection cursor waiter listener returned no channel") end
     local events_ch = process.events()
     local deadline_ns = time.now():unix_nano() + timeout_ms * 1000000
+    if caller_deadline_ns then deadline_ns = math.min(deadline_ns, caller_deadline_ns) end
     local request = {
         request_id = request_id,
         cursor_id = cursor_id,

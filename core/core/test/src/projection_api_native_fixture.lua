@@ -1,4 +1,5 @@
 local sql = require("sql")
+local time = require("time")
 local M = {stage = "", source = nil, release_source = nil, opens = 0, releases = 0, closes = 0, effects = 0}
 function M.reset(stage: string, source: error?, release_source: error?): ()
     M.stage, M.source, M.release_source = stage, source, release_source
@@ -35,6 +36,10 @@ function M.open_db(): (any, error?)
             if err then return nil, err end
             local seq = M.stage == "target" and M.waits == 0 and 0 or 1
             if M.stage == "position_target" then seq = M.waits end
+            if M.stage == "position_late_progress" then
+                while time.now():before(M.deadline) do time.sleep("1ms") end
+                seq = 2
+            end
             return {{last_seq = seq, status = "active", generation = M.stage == "changed_progress" and 2 or 1,
                 job_id = "job"}}, nil
         end,
@@ -94,7 +99,7 @@ function M.select_projection_position(...: any): (any, error?, number)
     local result, err = M.select_projection_cursor(...)
     return result, err, 2
 end
-function M.begin_wait(_cursor_id: string, target_seq: integer, _timeout_ms: integer): (any, error?)
+function M.begin_wait(_cursor_id: string, target_seq: integer, _timeout_ms: integer, _deadline_ns: integer?): (any, error?)
     M.target_seq = target_seq
     return {}, failure("begin_wait")
 end

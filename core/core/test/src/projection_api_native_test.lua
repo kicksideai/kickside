@@ -1,6 +1,7 @@
 local test = require("test")
 local api = require("api")
 local fixture = require("fixture")
+local time = require("time")
 local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED,
     errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED, errors.CONFLICT, errors.TIMEOUT, errors.RATE_LIMITED, errors.UNKNOWN}
 local methods = {"register_projection", "list_projections", "get_projection_cursor", "catch_up_projection",
@@ -134,6 +135,19 @@ return {run = test.run_cases(function()
             test.eq(result.id, "cursor")
             test.eq(fixture.wakes, 1)
             test.eq(fixture.waits, 2)
+            test.eq(fixture.closes, 1)
+        end)
+        test.it("position catch-up refuses a covered observation after the caller deadline", function()
+            fixture.reset("position_late_progress", nil, nil)
+            fixture.deadline = time.now():add("150ms")
+            local result, err = api.catch_up_projection_position({
+                thread_id = "thread", kind = "kind", target_seq = 2,
+                deadline = fixture.deadline:utc():format("2006-01-02T15:04:05.999999999Z07:00"),
+            })
+            test.is_nil(result)
+            test.eq(required(err):kind(), errors.UNAVAILABLE)
+            test.is_true(err:retryable())
+            test.eq(fixture.releases, 2)
             test.eq(fixture.closes, 1)
         end)
         test.it("waits for the requested sequence and closes the waiter when that position commits", function()

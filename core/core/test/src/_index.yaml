@@ -3842,7 +3842,7 @@ entries:
   - name: projection_api_native_fixture
     kind: library.lua
     source: file://projection_api_native_fixture.lua
-    modules: [sql]
+    modules: [sql, time]
 
   - name: projection_api_native_source
     kind: library.lua
@@ -3868,6 +3868,7 @@ entries:
     meta: {type: test, suite: projection_api_native}
     source: file://projection_api_native_test.lua
     method: run
+    modules: [time]
     imports:
       test: wippy.test:test
       api: app:projection_api_native_source

@@ -309,6 +309,11 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
     end
     local target = target_seq or head
     local position = target_seq and "the target sequence" or "the thread head"
+    local caller_deadline = position_only and deadline or nil
+    local function check_deadline(): error?
+        if caller_deadline and not time.now():before(caller_deadline) then return deadline_passed(position) end
+        return nil
+    end
     local tick_limit = max_ticks :: integer
     local bound_ms = tick_limit * CATCH_UP_MS_PER_TICK
     local bounded_by_deadline = false
@@ -326,12 +331,15 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
         }
     end
     if initial_seq >= target then return covered(selected, initial_seq, 0), nil end
-    local waiter, waiter_err = cursor_waiters.begin_wait(cursor_id, target, bound_ms)
-    if waiter_err or not waiter then return nil, waiter_err end
+    local waiter, waiter_err = cursor_waiters.begin_wait(cursor_id, target, bound_ms,
+        bounded_by_deadline and caller_deadline and caller_deadline:unix_nano() or nil)
+    if waiter_err or not waiter then return nil, check_deadline() or waiter_err end
     local function close_wait(): () cursor_waiters.close_wait(waiter :: table) end
     local observations = 0
     local wake = true
     while true do
+        local expired = check_deadline()
+        if expired then close_wait(); return nil, expired end
         -- Registration is acknowledged before this authoritative snapshot, so
         -- a commit racing the read is either visible here or queued to waiter.
         local progress_db, progress_db_err = open_db()
@@ -341,13 +349,16 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
         end
         local current, read_err
         if wake then
-            local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize, position_only and target or nil)
+            local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize,
+                position_only and target or nil, caller_deadline and check_deadline or nil)
             read_err = wake_err
             wake = false
         end
         if not read_err then current, read_err = proj_reader.catch_up_progress(progress_db, args.thread_id, selected, authorize) end
         read_err = release(progress_db :: sql.DB, read_err)
         if read_err then close_wait(); return nil, read_err end
+        expired = check_deadline()
+        if expired then close_wait(); return nil, expired end
         if not current then
             close_wait()
             return nil, (errors.new({ message = "projection cursor was removed", kind = errors.NOT_FOUND }) :: error)
@@ -355,6 +366,8 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
         local last_seq = tonumber(current.last_seq) or 0
         if last_seq >= target and (not position_only or current.status == "active") then
             close_wait()
+            expired = check_deadline()
+            if expired then return nil, expired end
             return covered(current, last_seq, observations), nil
         end
         if current.status ~= "active" then
@@ -367,9 +380,11 @@ local function catch_up(args: table, select_cursor: (sql.DB, string, table, tabl
         end
 
         local _, timed_out, wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-        if wait_err then close_wait(); return nil, wait_err end
+        if wait_err then close_wait(); return nil, check_deadline() or wait_err end
         if timed_out then
             close_wait()
+            expired = check_deadline()
+            if expired then return nil, expired end
             if bounded_by_deadline then return nil, deadline_passed(position) end
             return nil, (errors.new({ message = "projection cursor did not reach " .. position .. " within the wait bound", kind = errors.INTERNAL, retryable = true }) :: error)
         end
