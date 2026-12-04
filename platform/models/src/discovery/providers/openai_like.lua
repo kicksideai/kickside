@@ -4,6 +4,7 @@ local common = require("discovery_common")
 local mapper = require("model_mapper")
 
 local M = {}
+local OPENAI_BASE = "https://api.openai.com/v1"
 
 M.provider_ids = {
     common.PROVIDERS.OPENAI,
@@ -80,7 +81,7 @@ end
 function M.fetch(profile: any, require_list: boolean?): ({ any }?, string?, any?)
     local headers = auth_headers(profile)
 
-    local base_url = common.configured_base_url(profile, "https://api.openai.com/v1")
+    local base_url = common.configured_base_url(profile, OPENAI_BASE)
     local response, err = http_client.get(common.join_endpoint(base_url, "/models"), {
         headers = headers,
         timeout = common.timeout(profile, 30),
@@ -101,7 +102,7 @@ local function test_model(profile: any, opts: any): string
     return ""
 end
 
-local function auto_test_model(rows: any, profile: any): string
+local function auto_test_model(rows: any, profile: any, openai_chat: boolean): string
     if type(rows) ~= "table" then return "" end
     local first_party = profile.provider_id == common.PROVIDERS.OPENAI
     local fallback = ""
@@ -113,9 +114,12 @@ local function auto_test_model(rows: any, profile: any): string
             id = item
         end
         if id ~= "" then
-            if first_party then
+            if first_party or openai_chat then
                 local metadata = type(item) == "table" and item or {}
-                if common.table_has(M.capabilities(id, metadata, profile), "generate") then return id end
+                -- Some reasoning models are only available on Responses. An
+                -- automatic Chat Completions probe must avoid those IDs.
+                local eligible = not openai_chat or (supports_generation(id) and not is_reasoning_family(id))
+                if eligible and common.table_has(M.capabilities(id, metadata, profile), "generate") then return id end
             else
                 if fallback == "" then fallback = id end
                 if not id:lower():find("embed", 1, true) then return id end
@@ -126,11 +130,14 @@ local function auto_test_model(rows: any, profile: any): string
 end
 
 function M.test(profile: any, opts: any): (any?, string?, any?)
+    local first_party = profile.provider_id == common.PROVIDERS.OPENAI
+    local base_url = common.configured_base_url(profile, OPENAI_BASE)
+    local openai_chat = not first_party and base_url:lower() == OPENAI_BASE
     local model = test_model(profile, opts)
     if model == "" then
         local rows, err, diagnostics = M.fetch(profile)
         if err then return nil, err, diagnostics end
-        model = auto_test_model(rows, profile)
+        model = auto_test_model(rows, profile, openai_chat)
         if model == "" then
             return {
                 success = true,
@@ -141,7 +148,6 @@ function M.test(profile: any, opts: any): (any?, string?, any?)
         end
     end
 
-    local first_party = profile.provider_id == common.PROVIDERS.OPENAI
     local endpoint, mode, failure, body
     if first_party then
         -- The native OpenAI provider generates through Responses, including reasoning models.
@@ -149,14 +155,18 @@ function M.test(profile: any, opts: any): (any?, string?, any?)
         body = json.encode({ model = model, input = "ping", max_output_tokens = 16, store = false })
     else
         endpoint, mode, failure = "/chat/completions", "chat_completions", "chat completion probe failed"
-        body = json.encode({
+        local request = {
             model = model,
             messages = { { role = "user", content = "ping" } },
-            max_tokens = 1,
             stream = false,
-        })
+        } :: any
+        if openai_chat then
+            request.max_completion_tokens = 16
+        else
+            request.max_tokens = 1
+        end
+        body = json.encode(request)
     end
-    local base_url = common.configured_base_url(profile, "https://api.openai.com/v1")
     local response, err = http_client.post(common.join_endpoint(base_url, endpoint), {
         headers = auth_headers(profile),
         timeout = common.timeout(profile, 30),
