@@ -215,9 +215,9 @@ local function define_tests()
                 {key = "primary", order = 20, namespace = namespace},
                 {key = "other-primary", order = 30, namespace = namespace},
             }
-            for index, data in ipairs(declarations) do
-                changes:create({id = ids[index], kind = "registry.entry", meta = {type = "kickside.settings:block"},
-                    data = data})
+            for index, id in ipairs(ids) do
+                changes:create({id = id, kind = "registry.entry", meta = {type = "kickside.settings:block"},
+                    data = declarations[index]})
             end
             assert(changes:apply())
             local declared, err, diagnostics = blocks.declared()
