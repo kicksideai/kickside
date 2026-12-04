@@ -21,10 +21,12 @@ entries:
           kb_ids:
             type: array
             title: Knowledge bases
-            description: Accessible knowledge base component ids. Resolve names with FindKnowledgeBases in Knowledge Base Explorer before activation. Names are not ids.
+            description: Activate kickside.knowledge.traits:kb_explorer, call FindKnowledgeBases, and use its returned kb_id UUIDs.
             role: picker
             web_component: wc-kb-picker
-            items: { type: string }
+            items:
+              type: string
+              pattern: '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
         additionalProperties: false
     prompt: |
       You can read and explore the knowledge bases configured for this trait,

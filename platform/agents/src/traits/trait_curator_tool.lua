@@ -187,16 +187,23 @@ local function handler(args: any): (any, error?)
             return { message = "Capability `" .. trait_id .. "` is part of this agent's base configuration and is already active." }
         end
         local active = active_set()
+        local supplied_context = (args :: any).context
         if id_set.has(active, trait_id) then
-            return { message = "Capability `" .. trait_id .. "` is already active." }
+            local message = "Capability `" .. trait_id .. "` is already active."
+            if supplied_context ~= nil then
+                message = message .. " To change its context, deactivate it and then activate it with the new context."
+            end
+            return { message = message }
         end
         local contexts = active_contexts()
-        local supplied_context = (args :: any).context
         if supplied_context ~= nil then
             local validation = capability_context.validate((meta :: any).context_schema, supplied_context)
             if validation.ok ~= true then
+                local message = capability_context.error_message(validation)
+                local guidance = capability_context.summary((meta :: any).context_schema)
+                if guidance ~= "" then message = message .. ". " .. guidance end
                 return nil, errors.new({ message = "capability context invalid for `" .. trait_id .. "`: " ..
-                    capability_context.error_message(validation), kind = errors.INVALID })
+                    message, kind = errors.INVALID })
             end
             contexts[trait_id] = curator_specs.copy_trait_context(trait_id, supplied_context)
         else
