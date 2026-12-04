@@ -248,6 +248,10 @@ function M.set_meta(request_dto: { [string]: any }?)
     local changed: any = false
     local public_meta_snapshot: component_types.JsonMap? = nil
     local _, transaction_err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
+        if ops.changes_owner(fields, request_dto.delete_keys) then
+            local tree_err = ops.lock_tree(tx)
+            if tree_err then return nil, tree_err end
+        end
         local trusted_runtime = false
         local summary: any = nil
         if request_dto.trusted_runtime == true then

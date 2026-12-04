@@ -5,4 +5,5 @@ end
 function M.reaching_grants(...)
     M.grants = M.grants + 1; return {}, nil
 end
+M.changes_owner = require("meta_ops").changes_owner
 return M

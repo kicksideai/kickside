@@ -26,6 +26,12 @@ return {run = test.run_cases(function()
                 end
             end
         end
+        test.it("refuses to adopt a marked component", function()
+            fixture.reset("", nil); fixture.deleting_at = "marked"
+            local value, err = invoke()
+            test.is_nil(value); test.is_true(errors.is(err, errors.CONFLICT))
+            test.eq(fixture.owner_updates, 0); test.eq(fixture.grants, 0); test.eq(fixture.identity_writes, 0)
+        end)
         test.it("missing successful codec result remains permanent infrastructure failure", function()
             fixture.reset("", nil); fixture.missing_encoding = true
             local value, err = invoke(); test.is_nil(value); test.not_nil(err)
