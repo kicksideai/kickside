@@ -65,6 +65,21 @@ local function define_tests()
             test.eq(result.last_seq, 41)
             test.eq(type(result.rearm), "string")
         end)
+        for _, input in ipairs({
+            {stage = "dispatch", kind = errors.PERMISSION_DENIED, retryable = false},
+            {stage = "native", kind = errors.PERMISSION_DENIED, retryable = true},
+            {stage = "envelope", kind = errors.CONFLICT, retryable = false},
+        }) do
+            test.it("keeps a flagged hook failure as an error/" .. input.stage, function()
+                input.page = true
+                local result, err = M.probe(input)
+                test.is_nil(result)
+                test.is_true(errors.is(err, input.kind), tostring(err))
+                test.eq(err:retryable(), input.retryable)
+                test.is_true(err:details().cleanup_pending)
+                test.is_true(err:details().needs_continue)
+            end)
+        end
         test.it("retains successful cleanup and cursor advancement", function()
             local result, err = M.probe({stage = "valid", kind = errors.INTERNAL})
             test.is_nil(err)
