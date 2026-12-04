@@ -145,7 +145,7 @@ entries:
   - name: event_access
     kind: library.lua
     source: file://event_access.lua
-    modules: [sql, uuid]
+    modules: [sql, uuid, security]
     imports:
       event_declaration: kickside.core.threads:event_declaration
       threads_consts: kickside.core.threads:consts
@@ -356,6 +356,16 @@ entries:
     policy:
       resources: '*'
       actions: process.send
+      effect: allow
+
+  - name: cursor_waiter_signal_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Lets catch-up entries register and remove a cursor waiter.
+    policy:
+      resources: kickside.core.threads:cursor_waiter_signal
+      actions: funcs.call
       effect: allow
 
   - name: cursor_waiter_signal
@@ -744,6 +754,20 @@ entries:
       component_client: kickside.component:component
       contract_event_authorization: kickside.core.threads:contract_event_authorization
 
+  - name: get_subject_version_method
+    kind: function.lua
+    meta:
+      comment: kickside.core:threads get_subject_version — the version of an exact subject with WRITE and class authorization.
+    source: file://contract/subject_version.lua
+    method: get_subject_version
+    modules: [sql]
+    imports:
+      contract_common: kickside.core.threads:contract_common
+      error_envelope: kickside.contract:error_envelope
+      event_access: kickside.core.threads:event_access
+      core_types: kickside.core:types
+      subjects: kickside.core.threads.persist:subjects
+
   - name: prune_boundary_method
     kind: function.lua
     meta:
@@ -939,7 +963,10 @@ entries:
     meta:
       comment: kickside.core:threads catch_up_projection — READ-gated synchronous projection catch-up.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies:
+        - kickside.core.threads:event_policy_read
+        - kickside.core.threads:cursor_waiter_signal_access
+        - kickside.core.jobs.persist:pool_nudge_access
     source: file://contract/projections.lua
     method: catch_up_projection
     modules: [sql, time]
@@ -950,6 +977,50 @@ entries:
       contract_common: kickside.core.threads:contract_common
       core_types: kickside.core:types
       jobs: kickside.core.jobs:jobs
+      cursor_waiters: kickside.core.threads:cursor_waiters
+      proj_reader: kickside.core.projections.persist:reader
+      page_cursor: kickside.core.projections.persist:page_cursor
+      proj_worker: kickside.core.projections.persist:worker
+      proj_writer: kickside.core.projections.persist:writer
+      threads_reader: kickside.core.threads.persist:reader
+      threads_writer: kickside.core.threads.persist:writer
+
+  - name: get_projection_position_method
+    kind: function.lua
+    meta:
+      comment: kickside.core:threads get_projection_position — four position fields at the exact address with READ and class authorization.
+    source: file://contract/projections.lua
+    method: get_projection_position
+    modules: [sql, time]
+    imports:
+      committed_error: kickside.contract:committed_error
+      error_envelope: kickside.contract:error_envelope
+      contract_common: kickside.core.threads:contract_common
+      core_types: kickside.core:types
+      cursor_waiters: kickside.core.threads:cursor_waiters
+      proj_reader: kickside.core.projections.persist:reader
+      page_cursor: kickside.core.projections.persist:page_cursor
+      proj_worker: kickside.core.projections.persist:worker
+      proj_writer: kickside.core.projections.persist:writer
+      threads_reader: kickside.core.threads.persist:reader
+      threads_writer: kickside.core.threads.persist:writer
+
+  - name: catch_up_projection_position_method
+    kind: function.lua
+    meta:
+      comment: kickside.core:threads catch_up_projection_position — synchronous catch-up at the exact address with WRITE or ADMIN and class authorization.
+    security:
+      policies:
+        - kickside.core.threads:cursor_waiter_signal_access
+        - kickside.core.jobs.persist:pool_nudge_access
+    source: file://contract/projections.lua
+    method: catch_up_projection_position
+    modules: [sql, time]
+    imports:
+      committed_error: kickside.contract:committed_error
+      error_envelope: kickside.contract:error_envelope
+      contract_common: kickside.core.threads:contract_common
+      core_types: kickside.core:types
       cursor_waiters: kickside.core.threads:cursor_waiters
       proj_reader: kickside.core.projections.persist:reader
       page_cursor: kickside.core.projections.persist:page_cursor

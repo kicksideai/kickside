@@ -110,6 +110,16 @@ entries:
           - format: application/schema+json
             definition: |
               {"type":"object","properties":{"thread_id":{"type":"string"},"retired":{"type":"integer","minimum":0,"maximum":100}},"required":["thread_id","retired"]}
+      - name: get_subject_version
+        description: Return the integer version of an exact subject, or zero for an unseen subject. Requires live component WRITE and threads.subject_version.read on the stored thread class. Use for an append expectation when replaying an idempotent write.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              {"type":"object","properties":{"thread_id":{"type":"string","minLength":1},"subject":{"type":"string","minLength":1,"maxLength":256}},"required":["thread_id","subject"]}
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              {"type":"integer","minimum":0}
       - name: prune_boundary
         description: Return a thread's highest pruned event sequence and no event content. The caller's scope must hold threads.prune_boundary.read on the thread's class; a missing thread is NOT_FOUND.
         input_schemas:
@@ -294,6 +304,45 @@ entries:
         output_schemas:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
+      - name: get_projection_position
+        description: Read committed cursor position without waking Jobs. Requires live component READ and threads.projection_position.read on the stored thread class. Omitted or blank address keys select default. Absence returns NOT_FOUND.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1 },
+                "projection_key": { "type": "string", "default": "default" },
+                "cursor_key": { "type": "string", "default": "default" }
+              }, "required": ["thread_id", "kind"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "id": { "type": "string" }, "generation": { "type": "integer" },
+                "last_seq": { "type": "integer", "minimum": 0 }, "status": { "type": "string" }
+              }, "required": ["id", "generation", "last_seq", "status"] }
+      - name: catch_up_projection_position
+        description: Wait for the exact addressed cursor to cover the committed target sequence. Requires live component WRITE or ADMIN and threads.projection_position.wake on the stored thread class. Omitted or blank address keys select default. The target defaults to the sampled thread head. An already-covered target leaves Jobs alone. An RFC3339 deadline can further bound the wait.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1 },
+                "projection_key": { "type": "string", "default": "default" },
+                "cursor_key": { "type": "string", "default": "default" },
+                "target_seq": { "type": "integer", "minimum": 0 },
+                "max_ticks": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 20 },
+                "deadline": { "type": "string", "format": "date-time" }
+              }, "required": ["thread_id", "kind"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "id": { "type": "string" }, "generation": { "type": "integer" },
+                "last_seq": { "type": "integer", "minimum": 0 }, "status": { "type": "string" }
+              }, "required": ["id", "generation", "last_seq", "status"] }
       - name: pause_projection
         description: Pause a projection cursor by cursor_id or natural address. Requires WRITE and also ADMIN when the kind declares events.read as admin.
         input_schemas:

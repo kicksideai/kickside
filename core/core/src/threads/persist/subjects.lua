@@ -61,7 +61,7 @@ function M.validate_expect(value: any): error?
     return nil
 end
 
-local function read_version(row: any): (integer?, error?)
+function M.read_version(row: any): (integer?, error?)
     if type(row) ~= "table" or (type(row.version) ~= "number" and type(row.version) ~= "string") then
         return nil, response_error("version")
     end
@@ -78,7 +78,7 @@ function M.version(tx: any, thread_id: string, subject: string): (integer?, erro
     end
     if type(rows) ~= "table" then return nil, response_error("rows") end
     if #rows == 0 then return 0, nil end
-    return read_version(rows[1])
+    return M.read_version(rows[1])
 end
 
 local function versions(tx: any, thread_id: string, subject: string, also: string): (integer?, integer?, error?)
@@ -97,7 +97,7 @@ local function versions(tx: any, thread_id: string, subject: string, also: strin
         if (key ~= subject and key ~= also) or found[key] ~= nil then
             return nil, nil, response_error("subject")
         end
-        local version, version_err = read_version(row)
+        local version, version_err = M.read_version(row)
         if version_err then return nil, nil, version_err end
         found[key] = version :: integer
     end

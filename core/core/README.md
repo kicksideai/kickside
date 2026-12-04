@@ -101,7 +101,7 @@ fold, output events and cursor together.
 | --- | --- |
 | [`kickside.core:source_delete_fence`](src/_index.yaml) | `fence` |
 | [`kickside.core:read_models`](src/registry/read_models/_index.yaml) | `get` |
-| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `get_subject_version`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `get_projection_position`, `catch_up_projection_position`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
 `expect`. A write guarded by a subject version can also check a second subject
@@ -125,6 +125,25 @@ with event-read access, the failing `subject`, current `version`, and
 transaction. A fully duplicate retry identified by event IDs or external
 identities returns its original event receipts even after either version
 advances, subject to event-read access.
+
+Use `get_subject_version({thread_id, subject})` to obtain an exact subject's
+integer version for an append expectation. An unseen subject returns zero.
+The caller needs live component WRITE and `threads.subject_version.read` on
+the stored thread class.
+
+Use `get_projection_position` to observe committed progress without waking a
+worker. It requires live component READ and `threads.projection_position.read`
+on the stored thread class. Use `catch_up_projection_position` to acknowledge
+a committed sequence. It requires live component WRITE or ADMIN and
+`threads.projection_position.wake` on the stored thread class. Both methods take
+`thread_id`, `kind`, and optional `projection_key` and `cursor_key`. Blank or
+omitted keys select `default`. Both return `{id, generation, last_seq, status}`.
+Catch-up accepts `target_seq`, `deadline` and `max_ticks`. An omitted target uses
+the sampled thread head. Success means the cursor covers the target before the
+caller deadline, which also bounds PostgreSQL lock waits when requesting a wake.
+A catch-up that needs to wake the worker checks access after
+acquiring the job lock. Both catch-up entries carry their own permissions to
+register a waiter and notify the worker pool.
 
 ### Host requirements
 
