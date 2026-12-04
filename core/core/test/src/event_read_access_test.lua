@@ -1240,6 +1240,47 @@ return {run = test.run_cases(function()
             test.eq(err:message(), "projection catch-up reached the caller's deadline before the cursor reached the thread head")
             test.eq(assert(json.encode(slot_state(selected.job_id))), before)
         end)
+        for _, lock in ipairs({
+            {name = "cursor", table_name = "kickside_projection_cursor", key = "cursor_id"},
+            {name = "Jobs slot", table_name = "kickside_job", key = "job_id"},
+        }) do
+            test.it("returns at the deadline while the PostgreSQL " .. lock.name .. " row remains locked", function()
+                local db = assert(sql.get("app:db"))
+                local dialect = assert(db:type())
+                assert(db:release())
+                if dialect ~= sql.type.POSTGRES then return end
+                local id = position_fixture()
+                local cursor = position_projection(id)
+                park_projection(cursor)
+                local before = assert(json.encode(slot_state(cursor.job_id)))
+                db = assert(sql.get("app:db"))
+                local blocker = assert(db:begin())
+                local pid = assert(blocker:query("SELECT pg_backend_pid() AS pid"))[1].pid
+                assert(blocker:query("SELECT id FROM " .. lock.table_name .. " WHERE id=$1 FOR UPDATE", {cursor[lock.key]}))
+                local deadline = time.now():add("1s")
+                local limit = time.after("1400ms")
+                local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope(true)):async(
+                    "kickside.core.threads:catch_up_projection_position_method",
+                    {thread_id = id, kind = "count", deadline = deadline:utc():format("2006-01-02T15:04:05.999999999Z07:00")}))
+                local waiting = wait_until_blocked(pid)
+                local response = future:response()
+                local completed = channel.select({response:case_receive(), limit:case_receive()}).channel == response
+                local result, err
+                if completed then result, err = future:result() end
+                assert(blocker:rollback())
+                assert(db:release())
+                if not completed then catch_up_result(future) end
+                test.is_true(waiting)
+                test.is_true(completed, "catch-up returns within 400 ms of the deadline while the blocker holds the row")
+                if completed then
+                    test.is_nil(result)
+                    test.eq(err:kind(), errors.UNAVAILABLE)
+                    test.is_true(err:retryable())
+                    test.eq(err:message(), "projection catch-up reached the caller's deadline before the cursor reached the thread head")
+                end
+                test.eq(assert(json.encode(slot_state(cursor.job_id))), before)
+            end)
+        end
         for _, change in ipairs({"ACL", "class", "binding", "generation", "replacement", "job", "status"}) do
             test.it("fences a changed " .. change .. " inside the position wake transaction", function()
                 local id = position_fixture()
