@@ -3,7 +3,7 @@ local waiters = require("waiters")
 local process = require("process")
 local M = setmetatable({}, {__index = writer})
 
-function M.wake_catch_up(db: any, thread_id: string, selected: table, authorize: table): (any?, error?)
+function M.wake_catch_up(db: any, thread_id: string, selected: table, authorize: table, _target: integer?): (any?, error?)
     local rows, read_err = db:query("SELECT event_count FROM kickside_thread WHERE id=$1", {thread_id})
     if read_err then return nil, read_err end
     if #rows ~= 1 then return nil, errors.new({ kind = errors.INTERNAL, message = "catch-up cursor missing" }) end

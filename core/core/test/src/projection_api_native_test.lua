@@ -124,6 +124,18 @@ return {run = test.run_cases(function()
             test.eq(fixture.releases, 2)
             test.eq(fixture.closes, 1)
         end)
+        test.it("position catch-up wakes at most once while observing multiple commits", function()
+            fixture.reset("position_target", nil, nil)
+            local result, err = api.catch_up_projection_position({
+                thread_id = "thread", kind = "kind", target_seq = 2, max_ticks = 3,
+            })
+            test.is_nil(err)
+            test.eq(result.last_seq, 2)
+            test.eq(result.id, "cursor")
+            test.eq(fixture.wakes, 1)
+            test.eq(fixture.waits, 2)
+            test.eq(fixture.closes, 1)
+        end)
         test.it("waits for the requested sequence and closes the waiter when that position commits", function()
             fixture.reset("target", nil, nil)
             local result, err = api.catch_up_projection({

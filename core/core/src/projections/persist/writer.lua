@@ -153,7 +153,7 @@ function M.resume(db: sql.DB, thread_id: string, params: table, enforce_access: 
     return result, nil
 end
 
-function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table): (table?, error?)
+function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table, target: integer?): (table?, error?)
     local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
         local rows, read_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
@@ -162,6 +162,7 @@ function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authori
         local current, progress_err = reader.catch_up_progress(tx, thread_id, selected, authorize)
         if progress_err then return nil, progress_err end
         if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
+        if target and (tonumber(current.last_seq) or 0) >= target then return {woken = false}, nil end
         return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
     end)
     if err or not result or not result.woken then return result, err end

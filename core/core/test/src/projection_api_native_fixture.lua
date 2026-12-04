@@ -6,7 +6,7 @@ function M.reset(stage: string, source: error?, release_source: error?): ()
     M.progress_release_source = nil
     M.effect_id = nil
     M.target_seq = nil
-    M.waits = 0
+    M.waits, M.wakes = 0, 0
 end
 local function failure(stage: string): error?
     if M.stage == stage then return M.source end
@@ -34,6 +34,7 @@ function M.open_db(): (any, error?)
             local err = failure("progress_read")
             if err then return nil, err end
             local seq = M.stage == "target" and M.waits == 0 and 0 or 1
+            if M.stage == "position_target" then seq = M.waits end
             return {{last_seq = seq, status = "active", generation = M.stage == "changed_progress" and 2 or 1,
                 job_id = "job"}}, nil
         end,
@@ -89,6 +90,10 @@ function M.select_projection_cursor(...: any): (any, error?, number)
     return {id = "cursor", projection_id = "projection", job_id = "job", status = "active", generation = 1, last_seq = 0},
         failure("gate") or failure("select"), M.stage == "target" and 2 or 1
 end
+function M.select_projection_position(...: any): (any, error?, number)
+    local result, err = M.select_projection_cursor(...)
+    return result, err, 2
+end
 function M.begin_wait(_cursor_id: string, target_seq: integer, _timeout_ms: integer): (any, error?)
     M.target_seq = target_seq
     return {}, failure("begin_wait")
@@ -98,12 +103,16 @@ function M.wait_until_reached(...: any): (any, boolean, error?)
     M.waits = M.waits + 1
     return true, false, failure("wait")
 end
-function M.wake_job(...: any): (any, error?) return true, failure("wake") end
+function M.wake_job(...: any): (any, error?)
+    M.wakes = M.wakes + 1
+    return true, failure("wake")
+end
 M.wake_catch_up = M.wake_job
 function M.catch_up_progress(db: any, _thread_id: string, selected: table, _authorize: table): (any, error?)
     local rows, err = db:query("test progress", {selected.id})
     if err then return nil, err end
     local row = rows[1]
+    row.id = selected.id
     if row.generation ~= selected.generation or row.job_id ~= selected.job_id then
         return nil, errors.new({kind = errors.CONFLICT, retryable = true, message = "projection catch-up cursor changed"})
     end

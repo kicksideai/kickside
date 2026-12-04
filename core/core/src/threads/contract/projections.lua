@@ -200,6 +200,47 @@ function M.get_projection_cursor(args: any): (any?, error?)
     return pair, nil
 end
 
+local POSITION_READ = "threads.projection_position.read"
+local POSITION_WAKE = "threads.projection_position.wake"
+local ADDRESS_FIELDS = {thread_id = true, kind = true, projection_key = true, cursor_key = true}
+local CATCH_UP_FIELDS = {target_seq = true, deadline = true, max_ticks = true}
+
+local function validate_position_address(args: table, catch_up: boolean): error?
+    for _, key in ipairs({"thread_id", "kind"}) do
+        if not is_str(args[key]) or trim(args[key]) == "" then
+            return errors.new({message = key .. " is required", kind = errors.INVALID})
+        end
+    end
+    for _, key in ipairs({"projection_key", "cursor_key"}) do
+        if args[key] ~= nil and type(args[key]) ~= "string" then
+            return errors.new({message = key .. " must be a string", kind = errors.INVALID})
+        end
+    end
+    for key in pairs(args) do
+        if not ADDRESS_FIELDS[key] and not (catch_up and CATCH_UP_FIELDS[key]) then
+            return errors.new({message = "invalid projection position option", kind = errors.INVALID})
+        end
+    end
+    return nil
+end
+
+local function projection_position(cursor: table): table
+    return {id = cursor.id, generation = cursor.generation, last_seq = cursor.last_seq, status = cursor.status}
+end
+
+function M.get_projection_position(args: any): (table?, error?)
+    args = type(args) == "table" and args or {}
+    local invalid = validate_position_address(args, false)
+    if invalid then return nil, invalid end
+    local db, db_err = open_db()
+    if db_err then return nil, db_err end
+    local selected, read_err = proj_reader.select_projection_position(db :: sql.DB, args.thread_id, args,
+        {class_action = POSITION_READ, mask = masks.ACCESS.READ})
+    read_err = release(db :: sql.DB, read_err)
+    if read_err or not selected then return nil, read_err end
+    return projection_position(selected), nil
+end
+
 local function deadline_passed(position: string): error
     return (errors.new({ message = "projection catch-up reached the caller's deadline before the cursor reached " .. position,
         kind = errors.UNAVAILABLE, retryable = true }) :: error)
@@ -225,15 +266,9 @@ end
 -- A caller waits on the cursor's jobs slot (the pool runs awaited slots on
 -- their own reserved capacity) at most until its own deadline when it names
 -- one, else for max_ticks observation periods.
-function M.catch_up_projection(args: any): (any?, error?)
+local function catch_up(args: table, select_cursor: (sql.DB, string, table, table) -> (table?, error?, number?),
+    authorize: table, position_only: boolean): (table?, error?)
     local cursor_waiters = require("cursor_waiters")
-    args = type(args) == "table" and args or {}
-    if not is_str(args.thread_id) then
-        return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
-    end
-    if not is_str(args.kind) then
-        return nil, (errors.new({ message = "kind is required", kind = errors.INVALID }) :: error)
-    end
     local max_ticks, max_err = normalize_int_arg(args.max_ticks, "max_ticks", 1, 1000)
     if max_err then return nil, max_err end
     max_ticks = max_ticks or 20
@@ -251,9 +286,7 @@ function M.catch_up_projection(args: any): (any?, error?)
     if db_err then return nil, db_err end
     local _db = db :: sql.DB
 
-    local authorize = {}
-    local selected, select_err, event_count =
-        proj_reader.select_projection_cursor(_db, args.thread_id :: string, args, authorize)
+    local selected, select_err, event_count = select_cursor(_db, args.thread_id :: string, args, authorize)
     select_err = release(_db, select_err)
     if select_err or not selected then return nil, select_err end
     local head = math.floor(event_count or 0)
@@ -284,13 +317,15 @@ function M.catch_up_projection(args: any): (any?, error?)
         if remaining_ms < 1 then return nil, deadline_passed(position) end
         if remaining_ms < bound_ms then bound_ms, bounded_by_deadline = remaining_ms, true end
     end
-    if initial_seq >= target then
+    local function covered(cursor: table, last_seq: number, ticks: integer): table
+        if position_only then return projection_position(cursor) end
         return {
             thread_id = args.thread_id, projection_id = projection_id, cursor_id = cursor_id,
-            event_count = head, target_seq = target_seq, last_seq = initial_seq, status = current_status,
-            ticks = 0, max_ticks = max_ticks, processed = 0, done = true,
-        }, nil
+            event_count = head, target_seq = target_seq, last_seq = last_seq, status = cursor.status,
+            ticks = ticks, max_ticks = max_ticks, processed = last_seq - initial_seq, done = true,
+        }
     end
+    if initial_seq >= target then return covered(selected, initial_seq, 0), nil end
     local waiter, waiter_err = cursor_waiters.begin_wait(cursor_id, target, bound_ms)
     if waiter_err or not waiter then return nil, waiter_err end
     local function close_wait(): () cursor_waiters.close_wait(waiter :: table) end
@@ -306,7 +341,7 @@ function M.catch_up_projection(args: any): (any?, error?)
         end
         local current, read_err
         if wake then
-            local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize)
+            local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize, position_only and target or nil)
             read_err = wake_err
             wake = false
         end
@@ -318,15 +353,9 @@ function M.catch_up_projection(args: any): (any?, error?)
             return nil, (errors.new({ message = "projection cursor was removed", kind = errors.NOT_FOUND }) :: error)
         end
         local last_seq = tonumber(current.last_seq) or 0
-        if last_seq >= target then
+        if last_seq >= target and (not position_only or current.status == "active") then
             close_wait()
-            return {
-                thread_id = args.thread_id, projection_id = projection_id, cursor_id = cursor_id,
-                event_count = head, target_seq = target_seq, last_seq = last_seq, status = current.status,
-                ticks = observations, max_ticks = max_ticks,
-                processed = last_seq - initial_seq,
-                done = true,
-            }, nil
+            return covered(current, last_seq, observations), nil
         end
         if current.status ~= "active" then
             close_wait()
@@ -346,6 +375,25 @@ function M.catch_up_projection(args: any): (any?, error?)
         end
         observations = observations + 1
     end
+end
+
+function M.catch_up_projection(args: any): (any?, error?)
+    args = type(args) == "table" and args or {}
+    if not is_str(args.thread_id) then
+        return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
+    end
+    if not is_str(args.kind) then
+        return nil, (errors.new({ message = "kind is required", kind = errors.INVALID }) :: error)
+    end
+    return catch_up(args, proj_reader.select_projection_cursor, {}, false)
+end
+
+function M.catch_up_projection_position(args: any): (table?, error?)
+    args = type(args) == "table" and args or {}
+    local invalid = validate_position_address(args, true)
+    if invalid then return nil, invalid end
+    return catch_up(args, proj_reader.select_projection_position,
+        {class_action = POSITION_WAKE, mask = masks.ACCESS.WRITE, or_admin = true, address = args}, true)
 end
 
 function M.pause_projection(args: any): (any?, error?)

@@ -22,6 +22,7 @@ local claim = require("claim")
 local invoke = require("invoke")
 local event_access = require("event_access")
 local projection_reader = require("projection_reader")
+local projection_writer = require("projection_writer")
 
 local OWNER = "event-read-admin"
 local READER = "event-read-reader"
@@ -44,8 +45,8 @@ end
 local function call(id: string, target: string, args: table)
     return funcs.new():with_actor(actor(id)):with_scope(scope()):call(target, args)
 end
-local function fixture(kind: string): string
-    local created, err = threads(OWNER):create({id = uuid.v4(), impl_id = kind})
+local function fixture(kind: string, thread_class: string?): string
+    local created, err = threads(OWNER):create({id = uuid.v4(), impl_id = kind, thread_class = thread_class})
     test.is_nil(err)
     local id = created.thread_id
     ids[#ids + 1] = id
@@ -61,6 +62,38 @@ local function fixture(kind: string): string
     }})
     test.is_nil(append_err)
     return id
+end
+local function position_scope(allowed: boolean?)
+    local policies = {assert(security.policy("app:test_constrained_writer_policy"))}
+    if allowed then policies[#policies + 1] = assert(security.policy("event.read.test:position_access")) end
+    return assert(security.new_scope(policies))
+end
+local function position_client(id: string, allowed: boolean?)
+    return assert(assert(contract.get("kickside.core:threads")):with_actor(actor(id))
+        :with_scope(position_scope(allowed)):open())
+end
+local function position_fixture(): string
+    return fixture("event.read.test:admin_kind", "event.read.test:position")
+end
+local function position_shape(result: table, id: string, seq: integer)
+    test.eq(result.id, id)
+    test.eq(result.last_seq, seq)
+    test.eq(result.generation, 1)
+    test.eq(result.status, "active")
+    local count = 0
+    for _ in pairs(result) do count = count + 1 end
+    test.eq(count, 4)
+end
+local function position_projection(id: string, at_head: boolean?)
+    return assert(threads(OWNER):register_projection({thread_id = id, kind = "count",
+        worker_ref = "func://app:test_count_worker", start_at_head = at_head})).projection
+end
+local function slot_state(id: string): table
+    local db = assert(sql.get("app:db"))
+    local rows = assert(db:query([[SELECT scheduled_at, dispatch_requested_at, wake_enabled, attempts
+        FROM kickside_job WHERE id=$1]], {id}))
+    assert(db:release())
+    return assert(rows[1])
 end
 local function http(id: string, user: string, path: string?, method: string?, body: table?)
     local gateway = assert(system.supervisor.state("app:gateway"))
@@ -891,6 +924,189 @@ return {run = test.run_cases(function()
             denied(service("kickside.core:read_models", READER):get({owner_id = id, kind = "count"}))
             local model, err = service("kickside.core:read_models", ADMIN):get({owner_id = id, kind = "count"})
             test.is_nil(err); test.eq(next(model.body), nil)
+        end)
+        test.it("reads exactly the position without touching the slot or exposing restricted content", function()
+            local id = position_fixture()
+            local selected = position_projection(id, true)
+            local hidden = "restricted_projection_fixture"
+            execute("UPDATE kickside_projection SET body=$1,state='invalid' WHERE id=$2",
+                {assert(json.encode({hidden = hidden})), selected.projection_id})
+            execute("UPDATE kickside_projection_cursor SET last_error=$1 WHERE id=$2", {hidden, selected.cursor_id})
+            execute("UPDATE kickside_job SET dispatch_requested_at=NULL,wake_enabled=FALSE,scheduled_at='2099-01-01' WHERE id=$1",
+                {selected.job_id})
+            local reader = position_client(READER, true)
+            local address = {thread_id = id, kind = " count ", projection_key = " ", cursor_key = ""}
+            local before = slot_state(selected.job_id)
+            position_shape(assert(reader:get_projection_position(address)), selected.cursor_id, 1)
+            test.eq(assert(json.encode(slot_state(selected.job_id))), assert(json.encode(before)))
+            denied(reader:get_projection_cursor({thread_id = id, kind = "count",
+                pending_event_types = {"kickside.threads:message.created"}}))
+            denied(reader:list_events({thread_id = id}))
+            for _, key in ipairs({"pending_event_types", "target_seq", "deadline", "max_ticks", "wake"}) do
+                address[key] = hidden
+                local result, err = reader:get_projection_position(address)
+                test.is_nil(result)
+                test.eq(err:kind(), errors.INVALID)
+                test.is_nil(err:message():find(hidden, 1, true))
+                address[key] = nil
+            end
+        end)
+        test.it("gates position by the stored class and the addressed component before cursor lookup", function()
+            local id = position_fixture()
+            position_projection(id, true)
+            local address = {thread_id = id, kind = "count"}
+            denied(position_client(READER):get_projection_position(address))
+            denied(position_client(WRITER):catch_up_projection_position(address))
+            local ungranted = position_client("event-read-ungranted", true)
+            local _, existing_err = ungranted:get_projection_position(address)
+            denied(ungranted:get_projection_position(address))
+            address.kind = "absent"
+            local _, absent_err = ungranted:get_projection_position(address)
+            denied(ungranted:get_projection_position(address))
+            test.eq(absent_err:message(), existing_err:message())
+            local value, missing_err = position_client(READER, true):get_projection_position(address)
+            test.is_nil(value)
+            test.eq(missing_err:kind(), errors.NOT_FOUND)
+            execute("UPDATE kickside_thread SET thread_class=$1 WHERE id=$2", {"foreign_position_class", id})
+            address.kind = "count"
+            denied(position_client(READER, true):get_projection_position(address))
+            denied(position_client(WRITER, true):catch_up_projection_position(address))
+        end)
+        test.it("selects an exact cursor address and defaults blank keys", function()
+            local id = position_fixture()
+            local selected = assert(threads(OWNER):register_projection({thread_id = id, kind = "count",
+                projection_key = "source", cursor_key = "ingest", worker_ref = "func://app:test_count_worker",
+                start_at_head = true})).projection
+            local writer = position_client(WRITER, true)
+            local address = {thread_id = id, kind = "count", projection_key = " ", cursor_key = ""}
+            local result, err = writer:catch_up_projection_position(address)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.NOT_FOUND)
+            address.projection_key, address.cursor_key = " source ", " ingest "
+            position_shape(assert(writer:get_projection_position(address)), selected.cursor_id, 1)
+            position_shape(assert(writer:catch_up_projection_position(address)), selected.cursor_id, 1)
+        end)
+        test.it("requires WRITE or ADMIN to catch up and leaves a covered slot untouched", function()
+            local id = position_fixture()
+            local selected = position_projection(id, true)
+            local address = {thread_id = id, kind = "count"}
+            execute("UPDATE kickside_job SET dispatch_requested_at=NULL,wake_enabled=FALSE,scheduled_at='2099-01-01' WHERE id=$1",
+                {selected.job_id})
+            local before = slot_state(selected.job_id)
+            denied(position_client(READER, true):catch_up_projection_position(address))
+            local write_only = "event-read-position-writer-only"
+            assert(service("kickside.component:component_service", OWNER):grant_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = write_only}, access_mask = 2}))
+            denied(position_client(write_only, true):get_projection_position(address))
+            for _, writer in ipairs({write_only, ADMIN}) do
+                position_shape(assert(position_client(writer, true):catch_up_projection_position(address)),
+                    selected.cursor_id, 1)
+            end
+            address.target_seq = 2
+            local value, err = position_client(WRITER, true):catch_up_projection_position(address)
+            test.is_nil(value)
+            test.eq(err:kind(), errors.INVALID)
+            test.eq(assert(json.encode(slot_state(selected.job_id))), assert(json.encode(before)))
+        end)
+        test.it("wakes a lagging slot and returns only committed progress after a delayed fold", function()
+            local id = position_fixture()
+            local selected = position_projection(id)
+            execute("UPDATE kickside_job SET dispatch_requested_at=NULL,wake_enabled=FALSE,scheduled_at='2099-01-01' WHERE id=$1",
+                {selected.job_id})
+            local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope(true)):async(
+                "kickside.core.threads:catch_up_projection_position_method", {thread_id = id, kind = "count", max_ticks = 3}))
+            local deadline = time.now():add("2s")
+            local slot = slot_state(selected.job_id)
+            while slot.dispatch_requested_at == nil and time.now():before(deadline) do
+                time.sleep("10ms")
+                slot = slot_state(selected.job_id)
+            end
+            test.not_nil(slot.dispatch_requested_at)
+            position_shape(assert(position_client(READER, true):get_projection_position({thread_id = id, kind = "count"})),
+                selected.cursor_id, 0)
+            test.eq(assert(run_projection(selected)).last_seq, 1)
+            assert(select(2, future:response():receive()))
+            local payload = assert(future:result())
+            position_shape(assert(payload:data()), selected.cursor_id, 1)
+        end)
+        test.it("rejects paused and expired catch-up without exposing the cursor error", function()
+            local id = position_fixture()
+            local selected = position_projection(id)
+            local writer = position_client(WRITER, true)
+            local address = {thread_id = id, kind = "count"}
+            local before = slot_state(selected.job_id)
+            address.deadline = "2000-01-01T00:00:00Z"
+            local result, err = writer:catch_up_projection_position(address)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.UNAVAILABLE)
+            test.is_true(err:retryable())
+            address.deadline = nil
+            local hidden = "projection_secret_error_fixture"
+            execute("UPDATE kickside_projection_cursor SET status='paused',last_error=$1 WHERE id=$2",
+                {hidden, selected.cursor_id})
+            result, err = writer:catch_up_projection_position(address)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.CONFLICT)
+            test.is_nil(err:message():find(hidden, 1, true))
+            test.eq(assert(json.encode(slot_state(selected.job_id))), assert(json.encode(before)))
+        end)
+        for _, change in ipairs({"ACL", "class", "binding", "generation", "replacement", "job", "status"}) do
+            test.it("fences a changed " .. change .. " inside the position wake transaction", function()
+                local id = position_fixture()
+                local registered = position_projection(id)
+                local client = service("kickside.component:component_service", OWNER)
+                local grant = {root_component_id = id, access_mask = 2,
+                    subject = {subject_type = "user", subject_id = assert(security.actor()):id()}}
+                assert(client:grant_subtree(grant))
+                local address = {thread_id = id, kind = "count"}
+                local request = {class_action = "threads.projection_position.wake", mask = 2, or_admin = true, address = address}
+                local db = assert(sql.get("app:db"))
+                local selected = assert(projection_reader.select_projection_position(db, id, address, request))
+                assert(db:release())
+                local before = slot_state(registered.job_id)
+                if change == "ACL" then
+                    assert(client:revoke_subtree(grant))
+                elseif change == "class" then
+                    execute("UPDATE kickside_thread SET thread_class='changed_class' WHERE id=$1", {id})
+                elseif change == "binding" then
+                    local other = position_fixture()
+                    execute("UPDATE kickside_thread SET component_id=$1 WHERE id=$2", {other, id})
+                elseif change == "generation" then
+                    execute("UPDATE kickside_projection_cursor SET generation=generation+1 WHERE id=$1", {selected.id})
+                elseif change == "replacement" then
+                    execute("UPDATE kickside_projection_cursor SET id=$1 WHERE id=$2", {uuid.v4(), selected.id})
+                elseif change == "job" then
+                    execute("UPDATE kickside_projection_cursor SET job_id=NULL WHERE id=$1", {selected.id})
+                else
+                    execute("UPDATE kickside_projection_cursor SET status='paused' WHERE id=$1", {selected.id})
+                end
+                db = assert(sql.get("app:db"))
+                local result, err = projection_writer.wake_catch_up(db, id, selected, request, 1)
+                assert(db:release())
+                if change == "binding" then execute("UPDATE kickside_thread SET component_id=$1 WHERE id=$2", {id, id}) end
+                test.is_nil(result)
+                test.eq(err:kind(), change == "ACL" and errors.PERMISSION_DENIED or errors.CONFLICT)
+                test.eq(assert(json.encode(slot_state(registered.job_id))), assert(json.encode(before)))
+            end)
+        end
+        test.it("returns the indexed subject version to WRITE-only callers with the class action", function()
+            local id = position_fixture()
+            local writer = "event-read-position-writer-only"
+            assert(service("kickside.component:component_service", OWNER):grant_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = writer}, access_mask = 2}))
+            local args = {thread_id = id, subject = "command:fixture"}
+            local client = position_client(writer, true)
+            local thread, find_err = client:find(args)
+            test.is_nil(thread)
+            test.is_nil(find_err)
+            denied(position_client(writer):get_subject_version(args))
+            denied(position_client(READER, true):get_subject_version(args))
+            denied(position_client(ADMIN, true):get_subject_version(args))
+            test.eq(assert(client:get_subject_version(args)), 0)
+            assert(threads(OWNER):append_event({thread_id = id, event = {
+                type = "kickside.threads:message.created", subject = args.subject, body = {text = "subject secret"},
+            }}))
+            test.eq(assert(client:get_subject_version(args)), 1)
         end)
         test.it("gates catch-up progress on the same policy as cursor reads", function()
             local id = fixture("event.read.test:admin_kind")
