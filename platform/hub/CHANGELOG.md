@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.81](https://github.com/kicksideai/kickside/compare/hub-v0.1.80...hub-v0.1.81) (2026-12-04)
+
+
+### Bug Fixes
+
+* **hub:** use published mono font token ([eb5f92d](https://github.com/kicksideai/kickside/commit/eb5f92de50c76f273beded76fef948e2b1b0772c))
+
 ## [0.1.80](https://github.com/kicksideai/kickside/compare/hub-v0.1.79...hub-v0.1.80) (2026-11-28)
 
 
