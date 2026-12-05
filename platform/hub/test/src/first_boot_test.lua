@@ -4,6 +4,10 @@ local installer = require("installer")
 local funcs = require("funcs")
 local security = require("security")
 local state = require("state")
+local channel = require("channel")
+local process = require("process")
+local retry_fixture = require("retry_fixture")
+local time = require("time")
 
 local function fake(options)
     local calls = { plan = {}, install = {}, setup = {}, writes = {} }
@@ -205,8 +209,56 @@ local function define_readiness_tests()
     end)
 end
 
+local function define_process_tests()
+    test.describe("first boot retry process", function()
+        local pid
+        local notices
+        local registered = false
+        test.after_each(function()
+            if pid then
+                process.terminate(pid)
+                pid = nil
+            end
+            if notices then
+                process.unlisten(notices)
+                notices = nil
+            end
+            if registered then
+                process.registry.unregister(retry_fixture.OBSERVER, process.registry.CONSISTENT)
+                registered = false
+            end
+        end)
+
+        test.it("exits during retry backoff when the supervisor cancels it", function()
+            local lifecycle = process.events()
+            assert(process.registry.register(retry_fixture.OBSERVER, nil, process.registry.CONSISTENT))
+            registered = true
+            notices = assert(process.listen(retry_fixture.BACKOFF))
+            pid = assert(process.spawn_monitored("app:first_boot_retry_process", "app:processes"))
+            local ready = channel.select({ notices:case_receive(), time.after("3s"):case_receive() })
+            test.eq(ready.channel, notices, "the first failed attempt has entered backoff")
+            test.eq(ready.value, 1)
+            assert(process.cancel(pid, "service stopping"))
+
+            local deadline = time.after("3s")
+            while true do
+                local selected = channel.select({ lifecycle:case_receive(), deadline:case_receive() })
+                test.eq(selected.channel, lifecycle, "the installer exits before its retry deadline")
+                local event = selected.value
+                if event.kind == process.event.EXIT and event.from == pid then
+                    pid = nil
+                    test.is_nil(event.result.error)
+                    test.eq(event.result.value, 0)
+                    break
+                end
+            end
+        end)
+    end)
+end
+
 local run_cases = test.run_cases(function()
     define_tests()
     define_readiness_tests()
+    define_process_tests()
 end)
 return { run = function(options) return run_cases(options) end }

@@ -17,7 +17,7 @@ local log = logger:named("kickside.hub.first_boot")
 local RETRY_FIRST_SECONDS = 10
 local RETRY_MAX_SECONDS = 300
 
-local function main(): any
+local function main(): number
     local actor = "kickside.hub.first_boot:installer"
     local deps = {
         env_modules = function() return env.get("kickside.hub.first_boot:install_modules") end,
