@@ -207,6 +207,7 @@ entries:
   - name: subjects
     kind: library.lua
     source: file://subjects.lua
+    modules: [sql]
 
   - name: natural_key
     kind: library.lua
