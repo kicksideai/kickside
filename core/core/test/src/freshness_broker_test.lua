@@ -119,6 +119,30 @@ return {run = test.run_cases(function()
             test.eq(outcomes.bound, "covered")
         end)
 
+        test.it("uses a shared read after the deadline if the prior snapshot straddles it", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            fixture.after_read = function()
+                fixture.clock = 1100000000
+                fixture.snapshot.last_seq = 10
+                fixture.after_read = nil
+            end
+            for n = 1, 100 do register(tostring(n), 1100000000) end
+            enqueue("timer", nil, 1010000000)
+            enqueue("events", {kind = "outdated"})
+            local handover = assert(broker.main())
+            local covered = 0
+            for _, message in ipairs(fixture.replies) do
+                if message.terminal then
+                    test.eq(message.kind, "covered")
+                    covered = covered + 1
+                end
+            end
+            test.eq(covered, 100)
+            test.eq(fixture.reads, 2)
+            test.is_nil(next(handover.waiters))
+        end)
+
         test.it("hands over only live unexpired waiters and drains them at deadline", function()
             fixture.reset()
             register("dead", 3000000000)

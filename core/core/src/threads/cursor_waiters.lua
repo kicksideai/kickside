@@ -430,7 +430,9 @@ local function broker_main(handover: any?): (any?, error?)
             unindex(checks, cursor)
             cursor.check_at = nil
         end
-        local current, err = read_progress(cursor.deadlines.entries[1])
+        -- Only a read that starts at or after a deadline can prove expiry.
+        local checked_at = time.now():unix_nano()
+        local current, err = read_progress(cursor)
         local now = time.now():unix_nano()
         local failure = err and require("error_envelope").encode(err) or nil
         for gen, cohort in pairs(cursor.cohorts) do
@@ -457,7 +459,7 @@ local function broker_main(handover: any?): (any?, error?)
             end
         end
         local first = cursor.deadlines.entries[1]
-        while first and first.deadline_ns <= now do
+        while first and first.deadline_ns <= checked_at do
             reply(first, {kind = "uncovered", terminal = true})
             remove(first.request_id)
             first = cursor.deadlines.entries[1]
@@ -524,8 +526,12 @@ local function broker_main(handover: any?): (any?, error?)
         end
         while deadlines.entries[1] and deadlines.entries[1].deadline_ns <= now do
             local waiter = deadlines.entries[1]
-            if waiter.generation then reply(waiter, {kind = "timeout", terminal = true}) end
-            remove(waiter.request_id)
+            if waiter.generation then
+                verify(cursor_for(waiter) :: table)
+                now = time.now():unix_nano()
+            else
+                remove(waiter.request_id)
+            end
         end
         local first = deadlines.entries[1]
         local check = checks.entries[1]
