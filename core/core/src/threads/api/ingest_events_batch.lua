@@ -68,7 +68,7 @@ local function handler(): ()
         }
     end
 
-    local result, ingest_err = contract.append_events({ thread_id = thread_id, events = events })
+    local result, ingest_err = contract.append_events({ thread_id = thread_id, events = events }, true)
     if not ingest_err then
         _, ingest_err = error_envelope.binding(result, nil, nil, "Write ingest events batch", "core_http_write_response")
     end

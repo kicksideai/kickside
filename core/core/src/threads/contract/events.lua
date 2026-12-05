@@ -281,7 +281,7 @@ local function release_append_database(db: sql.DB, primary: error?, committed: b
 end
 
 -- append_events is the canonical contract seam for one or many atomic thread writes.
-function M.append_events(args: any): (any?, error?)
+function M.append_events(args: any, omit_token: boolean?): (any?, error?)
     args = type(args) == "table" and args or {}
     local multi = args.writes ~= nil
     if multi and args.expect ~= nil then
@@ -341,51 +341,37 @@ function M.append_events(args: any): (any?, error?)
             return nil, release_append_database(_db, ensure_err, false)
         end
     end
-    local results, append_err, precondition = writer.ingest_multi(_db, writes, actor_id(), system_write, true)
+    local codec = require("freshness_token")
+    local key: table? = nil
+    local function prepare(): error?
+        local key_err
+        key, key_err = codec.prepare(_db)
+        return key_err
+    end
+    local prepare_receipt: (() -> error?)? = nil
+    if not omit_token then prepare_receipt = prepare end
+    local results, append_err, precondition = writer.ingest_multi(_db, writes, actor_id(), system_write, true, prepare_receipt)
     if append_err then
-        if precondition then
-            local codec = require("freshness_token")
-            local token, seal_err = codec.seal(_db, codec.position(precondition.binding, precondition.seq))
-            if seal_err then
-                append_err = error_envelope.wrap_secondary(seal_err, append_err :: error, "seal append conflict token")
-            else
-                local conflict = append_err :: error
-                local details: { [string]: any } = {}
-                for key, value in pairs(conflict:details() or {}) do details[key] = value end
-                details.token = token
-                append_err = errors.new({kind = conflict:kind(), message = conflict:message(),
-                    retryable = conflict:retryable(), details = details :: { [string]: any }})
-            end
+        if precondition and key then
+            local token = codec.seal(codec.position(precondition.binding, precondition.seq), key)
+            local conflict = append_err :: error
+            local details: { [string]: any } = {}
+            for field, value in pairs(conflict:details() or {}) do details[field] = value end
+            details.token = token
+            append_err = errors.new({kind = conflict:kind(), message = conflict:message(),
+                retryable = conflict:retryable(), details = details :: { [string]: any }})
         end
         return nil, release_append_database(_db, append_err, false)
     end
     results, append_err = append_results(results, #writes)
     if append_err or not results then return nil, release_append_database(_db, append_err, false) end
-    local tokens: { [number]: string } = {}
-    local token_err: error? = nil
-    local codec = require("freshness_token")
-    for index, result in ipairs(results :: {table}) do
-        if result.inserted_seq then
-            local token, seal_err = codec.seal(_db, codec.position(result.binding, result.inserted_seq))
-            if seal_err then
-                token_err = seal_err
-                break
-            end
-            tokens[index] = token
-        end
-    end
 
     local release_err = release_append_database(_db, nil, true)
-    if release_err then
-        if token_err then
-            return nil, committed_error.new(error_envelope.wrap_secondary(release_err, token_err, "release append database"))
-        end
-        return nil, release_err
-    end
+    if release_err then return nil, release_err end
 
     local appended: { table } = table.create(#(results :: { any }), 0)
     local emit_err: error? = nil
-    for index, result in ipairs(results :: { any }) do
+    for _, result in ipairs(results :: { any }) do
         local tid = (result :: any).thread_id :: string
         local one = {
             thread_id = tid,
@@ -400,13 +386,12 @@ function M.append_events(args: any): (any?, error?)
         end
         local response: { [string]: any } = {}
         for key, value in pairs(one) do response[key] = value end
-        response.token = tokens[index]
+        if key and result.inserted_seq then
+            response.token = codec.seal(codec.position(result.binding, result.inserted_seq), key)
+        end
         table.insert(appended, response)
     end
-    if emit_err and token_err then
-        return nil, committed_error.new(error_envelope.wrap_secondary(emit_err, token_err, "emit thread append update"))
-    end
-    if emit_err or token_err then return nil, committed_error.new((emit_err or token_err) :: error) end
+    if emit_err then return nil, committed_error.new(emit_err) end
 
     -- Single-batch callers get the batch result directly; multi callers get the list.
     if multi then return { writes = appended }, nil end
@@ -414,7 +399,7 @@ function M.append_events(args: any): (any?, error?)
 end
 
 -- append_event accepts nested or inline event fields and forwards the write's expectation.
-function M.append_event(args: any): (any?, error?)
+function M.append_event(args: any, omit_token: boolean?): (any?, error?)
     args = type(args) == "table" and args or {}
     if not is_str(args.thread_id) then
         return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
@@ -426,7 +411,7 @@ function M.append_event(args: any): (any?, error?)
     end
     local event = writer_event(raw)
     return M.append_events({ thread_id = args.thread_id, events = { event }, audit = args.audit,
-        audit_thread = args.audit_thread, expect = args.expect })
+        audit_thread = args.audit_thread, expect = args.expect }, omit_token)
 end
 
 return M

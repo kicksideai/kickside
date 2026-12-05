@@ -348,6 +348,47 @@ M.run = test.run_cases(function()
             test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
         end)
 
+        test.it("fails before committing if the freshness key store is unavailable", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, TOKEN_LIBRARY, function(data: table)
+                local count
+                data.source, count = data.source:gsub("(local function read_key[^\n]+)", [[%1
+    if create then return nil, errors.new({kind = errors.UNAVAILABLE, message = "key store unavailable"}) end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local event = {type = "kickside.threads:message.created",
+                external = {external_source = "actor:" .. OWNER, external_id = "key-error"}}
+            local value, err = owner:append_event({thread_id = id, event = event})
+            test.is_nil(value)
+            test.is_true(errors.is(err, errors.UNAVAILABLE))
+            local receipt = assert(owner:find_event_by_external({thread_id = id, event_type = event.type,
+                external_source = event.external.external_source, external_id = event.external.external_id}))
+            test.is_nil(receipt.event)
+        end)
+
+        test.it("returns a committed receipt if sealing fails", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, TOKEN_LIBRARY, function(data: table)
+                local count
+                data.source, count = data.source:gsub("(function M.seal[^\n]+)", [[%1
+    if claim.seq > 0 then return nil, errors.new({kind = errors.INTERNAL, message = "seal failed"}) end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local result, err = owner:append_event({thread_id = id, type = "kickside.threads:message.created"})
+            test.is_nil(err)
+            test.eq(result.inserted, 1)
+            test.eq(result.max_seq, 2)
+            test.is_nil(result.token)
+        end)
+
         test.it("keeps token lengths fixed and conceals inactive projections from write bearers", function()
             local id = position_fixture()
             local owner = threads(OWNER)

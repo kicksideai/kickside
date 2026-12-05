@@ -27,7 +27,9 @@ local function observe_projection(args: any): (table?, error?)
     claim.cursor_id, claim.generation = current.cursor_id, current.generation
     for key, value in pairs(selected :: table) do claim[key] = value end
     local token, seal_err = freshness.in_db(function(db: sql.DB): (string?, error?)
-        return codec.seal(db, claim)
+        local key, key_err = codec.prepare(db)
+        if key_err then return nil, key_err end
+        return codec.seal(claim, key :: table)
     end)
     if seal_err then return nil, seal_err end
     return {token = token}, nil

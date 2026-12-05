@@ -55,10 +55,11 @@ local function load(db: sql.DB, create: boolean, requested: string?): (table?, e
     return cached, nil
 end
 
-function M.seal(db: sql.DB, claim: table): (string?, error?)
-    local codec, key_err = load(db, true, nil)
-    if key_err then return nil, key_err end
-    local key = codec :: table
+function M.prepare(db: sql.DB): (table?, error?)
+    return load(db, true, nil)
+end
+
+function M.seal(claim: table, key: table): (string?, error?)
     claim.kid = key.id
     claim.exp = time.now():unix() + (claim.cursor_id and 900 or 86400)
     if claim.cursor_id then
