@@ -315,6 +315,21 @@ local function define_recovery_tests()
             end
         end)
 
+        test.it("holds a Keeper receipt with non-boolean success or dry-run flags", function()
+            for _, flags in ipairs({ { success = "false" }, { dry_run = "true" } }) do
+                local deps, calls = fake({ env = module, install_reply = function(component)
+                    local malformed: unknown = { operation_id = "keeper:malformed", dependency = { component = component },
+                        plan = plan, success = flags.success, dry_run = flags.dry_run }
+                    return malformed :: installer.InstallResult
+                end })
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "failed")
+                test.eq(result.modules[1].code, "INSTALL_UNCERTAIN")
+                test.is_nil(result.modules[1].operation_id)
+                test.eq(#calls.setup, 0)
+            end
+        end)
+
         test.it("retries a timed-out plan before any apply", function()
             local options = { env = module, plan_errors = { [module] = native(errors.TIMEOUT, "PLAN_TIMEOUT") } }
             local deps, calls = fake(options)
@@ -405,6 +420,25 @@ local function define_recovery_tests()
             test.eq(invoked.setup[3], descriptor .. ":status")
         end)
 
+        local sparse = { requirements = {
+            [1] = { name = "first" }, [3] = plan.requirements[1], [4] = { name = "last" },
+        } }
+        test.it("rejects holes in preview requirements before installing", function()
+            local preview, preview_calls = fake({ env = module, plans = { [module] = sparse } })
+            local rejected = assert(installer.run(preview))
+            test.eq(rejected.modules[1].code, "INSTALL_PLAN_INVALID")
+            test.eq(#preview_calls.install, 0)
+        end)
+
+        test.it("retains the Keeper receipt when applied requirements are sparse", function()
+            local applied, applied_calls = fake({ env = module, applied_plans = { [module] = sparse } })
+            local acknowledged = assert(installer.run(applied))
+            test.eq(acknowledged.modules[1].code, "INSTALL_PLAN_INVALID")
+            test.eq(acknowledged.modules[1].operation_id, "keeper:" .. module)
+            test.eq(#applied_calls.install, 1)
+            test.eq(#applied_calls.setup, 0)
+        end)
+
         test.it("keeps the install acknowledgement when applied setup cannot be used", function()
             local options = { env = module, applied_plans = { [module] = { requirements = {
                 { name = "required_setup", value = "registry:v1:invalid" },
@@ -488,7 +522,7 @@ local function define_recovery_tests()
         test.it("keeps an ambiguous setup apply read-only on restart", function()
             local options = { env = module, plans = { [module] = plan }, setup_reply = function(_, action)
                 if action == "apply" then return nil, { code = "SETUP_FAILED" }, unavailable end
-                return { success = true, status = "pending" }
+                return { success = true, ready = false, status = "pending" }
             end }
             local deps, calls = fake(options)
             local result = assert(installer.run(deps))
@@ -498,6 +532,85 @@ local function define_recovery_tests()
             test.eq(assert(installer.run(resume)).status, "failed")
             test.eq(#replayed.setup, 0)
             test.eq(#replayed.install, 0)
+        end)
+
+        test.it("blocks a second apply of the same descriptor including across a selection change", function()
+            local other = "acme/docs"
+            local later = "acme/wiki"
+            local verified = "acme/drive"
+            local options = {
+                env = module .. "," .. other,
+                applied_plans = { [module] = plan, [other] = plan, [later] = plan, [verified] = plan },
+                setup_reply = function(_, action)
+                    if action == "apply" then return nil, { code = "SETUP_FAILED" }, unavailable end
+                    return { success = true, ready = false, status = "pending" }
+                end,
+            }
+            local deps, calls = fake(options)
+            local first = assert(installer.run(deps))
+            test.eq(first.modules[1].code, "SETUP_APPLY_UNCERTAIN")
+            test.eq(first.modules[2].code, "SETUP_APPLY_UNCERTAIN")
+            test.eq(#calls.install, 2)
+            test.eq(#calls.setup, 4)
+            test.eq(calls.setup[4], descriptor .. ":status")
+            test.is_nil(first.modules[2].setup_attempt)
+
+            options.env = later
+            local restart, restarted = fake(options)
+            local resumed = assert(installer.run(restart))
+            test.eq(resumed.modules[1].code, "SETUP_APPLY_UNCERTAIN")
+            test.eq(#restarted.setup, 1)
+            test.eq(restarted.setup[1], descriptor .. ":status")
+
+            options.env = verified
+            options.setup_reply = function(_, action)
+                test.eq(action, "status")
+                return { success = true, ready = true, status = "ready" }
+            end
+            local ready_deps, ready_calls = fake(options)
+            test.eq(assert(installer.run(ready_deps)).status, "completed")
+            test.eq(#ready_calls.setup, 1)
+        end)
+
+        test.it("waits for a selected module's active attempt of the same descriptor", function()
+            local other = "acme/docs"
+            local status_calls = 0
+            local options = {
+                env = module .. "," .. other,
+                applied_plans = { [module] = plan, [other] = plan },
+                setup_reply = function(_, action)
+                    if action == "apply" then return { success = true, ready = false, status = "building" } end
+                    status_calls = status_calls + 1
+                    return { success = true, ready = status_calls > 2, status = status_calls > 2 and "ready" or "pending" }
+                end,
+            }
+            local deps, calls = fake(options)
+            local first = assert(installer.run(deps))
+            test.eq(first.status, "running")
+            test.eq(calls.setup[3], descriptor .. ":status")
+            test.eq(#calls.setup, 3)
+
+            local retry, retried = fake(options)
+            test.eq(assert(installer.run(retry)).status, "completed")
+            test.eq(#retried.install, 0)
+            test.eq(#retried.setup, 2)
+        end)
+
+        test.it("requires a consistent setup status before applying", function()
+            local states = {
+                { success = true, ready = true, status = "pending" },
+                { success = true, ready = false, status = "ready" },
+                { success = true, status = "pending" },
+                { success = true, ready = false },
+            }
+            for _, status in ipairs(states) do
+                local deps, calls = fake({ env = module, plans = { [module] = plan },
+                    setup_reply = function() return status end })
+                local result = assert(installer.run(deps))
+                test.eq(result.modules[1].code, "SETUP_STATUS_INVALID")
+                test.eq(#calls.setup, 1)
+                test.eq(calls.setup[1], descriptor .. ":status")
+            end
         end)
 
         test.it("does not write or install when the Settings read is unavailable", function()
@@ -574,6 +687,23 @@ local function define_recovery_tests()
             local legacy, requests = fake(options)
             test.eq(assert(installer.run(legacy)).status, "completed")
             test.eq(#requests.plan, 1)
+        end)
+
+        test.it("rechecks legacy completed modules against inventory when the selection changes", function()
+            local other = "acme/docs"
+            for _, present in ipairs({ false, true }) do
+                local options = {
+                    env = module .. "," .. other,
+                    state = { source = module, status = "completed", modules = {
+                        { component = module, status = "installed" },
+                    } },
+                    installed = { [module] = present, [other] = true },
+                }
+                local deps, calls = fake(options)
+                test.eq(assert(installer.run(deps)).status, "completed")
+                test.eq(#calls.install, present and 0 or 1)
+                if not present then test.eq(calls.install[1], module) end
+            end
         end)
     end)
 end
