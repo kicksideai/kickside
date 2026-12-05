@@ -153,7 +153,7 @@ async function save() {
       // The server signs out every session after a password change.
       me.value.current_password_required = true
       host.toast?.({ severity: 'success', summary: 'Password changed', detail: 'Sign in again with your new password.' })
-      host.handleError?.('auth-expired', { message: 'Password changed' })
+      host.logout?.()
     } else {
       host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
     }
