@@ -2454,7 +2454,8 @@ M.run_load = test.run_cases(function()
     test.describe("Projection freshness load", function()
         local version, inbox, folds, wake_transactions
         local started = {}
-        local memory_limit, gc_percent
+        local memory_limit, gc_percent, postgres
+        local audit = "load_dispatch_" .. uuid.v4():gsub("-", "")
         test.before_all(function()
             -- Public dispatch holds a Lua worker per caller for this load test.
             memory_limit = assert(system.memory.get_limit())
@@ -2463,10 +2464,26 @@ M.run_load = test.run_cases(function()
                 assert(system.memory.set_limit(load_limit))
             end
             gc_percent = assert(system.gc.set_percent(200))
+            local db = assert(sql.get("app:db"))
+            postgres = assert(db:type()) == sql.type.POSTGRES
+            assert(db:release())
+            execute("CREATE TABLE " .. audit .. " (job_id TEXT NOT NULL)", {})
+            local record = "INSERT INTO " .. audit .. " (job_id) VALUES (CAST(NEW.id AS TEXT));"
+            if postgres then
+                execute("CREATE FUNCTION " .. audit .. "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+                    .. record .. " RETURN NEW; END; $$", {})
+            end
+            -- Claims and completions change status. An addressed wake publishes dispatch on the pending slot.
+            execute("CREATE TRIGGER " .. audit .. " AFTER UPDATE OF dispatch_requested_at ON kickside_job"
+                .. " FOR EACH ROW WHEN (OLD.status='pending' AND NEW.status='pending' AND NEW.dispatch_requested_at IS NOT NULL)"
+                .. (postgres and " EXECUTE FUNCTION " .. audit .. "()" or " BEGIN " .. record .. " END"), {})
         end)
         test.after_all(function()
             assert(system.gc.set_percent(gc_percent))
             assert(system.memory.set_limit(memory_limit))
+            execute("DROP TRIGGER IF EXISTS " .. audit .. (postgres and " ON kickside_job" or ""), {})
+            if postgres then execute("DROP FUNCTION IF EXISTS " .. audit .. "()", {}) end
+            execute("DROP TABLE IF EXISTS " .. audit, {})
         end)
         test.after_each(function()
             for pid in pairs(started) do process.terminate(pid) end
@@ -2573,27 +2590,31 @@ M.run_load = test.run_cases(function()
                 test.eq(after.cursors, 0)
                 test.is_true(after.empty)
                 local wake_count = 0
-                local drained = time.after("20ms")
-                while channel.select({wake_transactions:case_receive(), drained:case_receive()}).channel ~= drained do
+                assert(process.send(tostring(process.pid()), wake_topic, "drained"))
+                while receive_notice(wake_transactions) ~= "drained" do
                     wake_count = wake_count + 1
                 end
                 local wake_offers = after.wakes + first_session.wakes
-                test.eq(wake_count, 1, "the cohort opens one wake transaction")
+                test.is_true(wake_count >= 1 and wake_count <= wake_offers, "writers require a broker offer")
+                local db = assert(sql.get("app:db"))
+                local publications = assert(db:query("SELECT COUNT(*) AS total FROM " .. audit .. " WHERE job_id=$1",
+                    {registration.job_id}))
+                local engine = assert(db:type())
+                assert(db:release())
+                local committed_wakes = tonumber(publications[1].total)
+                test.eq(committed_wakes, 1, "the cohort publishes one durable dispatch request")
                 test.is_true(after.reads + first_session.reads < 120)
                 if not restart then per_fold[4] = after.reads - checked end
                 local metrics = assert(json.encode({waiters = #samples, restart = restart, broker_before = before,
                     broker_after = after, broker_before_restart = first_session, folds = #commits,
                     reads_between_folds = per_fold, p50_ms = samples[5000], p99_ms = samples[9900],
-                    wake_transactions = wake_count, wake_offers = wake_offers,
+                    wake_transactions = wake_count, wake_offers = wake_offers, committed_wakes = committed_wakes,
                     admission_p50_ms = (admission_p50.at - launched_at) / 1000000,
                     admission_p99_ms = (admission_p99.at - launched_at) / 1000000,
                     admission_all_ms = (admitted.at - launched_at) / 1000000,
                     runtime_heap_before = memory_before, runtime_heap_parked = memory_parked,
                     runtime_heap_after = assert(system.memory.stats()).heap_alloc}))
                 local storage = assert(require("fs").get("app:uploads"))
-                local db = assert(sql.get("app:db"))
-                local engine = assert(db:type())
-                assert(db:release())
                 assert(storage:writefile("freshness-load-" .. engine .. "-" .. tostring(restart) .. ".json", metrics))
             end)
         end
