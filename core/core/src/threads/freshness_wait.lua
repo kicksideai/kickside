@@ -22,7 +22,7 @@ end
 -- The caller monitors the broker. The broker owns the shared progress checks
 -- and expires registrations even when a caller cannot send its removal.
 local function wait(cursor: table, target: number, deadline_ns: number, observed: boolean,
-    expedite: boolean, wake: () -> error?): (table?, error?)
+    expedite: boolean, wake: (number) -> error?): (table?, error?)
     local remaining = remaining_ms(deadline_ns)
     if remaining == 0 then return {kind = "timeout"}, nil end
     local timer, timer_err = time.timer(tostring(remaining) .. "ms")
@@ -87,8 +87,17 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
                     return finish({kind = "timeout"}, nil)
                 elseif type(message) == "table" and message.request_id == request_id then
                     if message.kind == "wake" then
-                        local err = wake()
-                        if err and remaining_ms(deadline_ns) > 0 then return finish(nil, err) end
+                        if type(message.deadline_ns) ~= "number" then
+                            return finish(nil, errors.new({kind = errors.INTERNAL, message = "projection wake has no deadline"}))
+                        end
+                        local wake_deadline = math.min(message.deadline_ns, deadline_ns)
+                        if remaining_ms(wake_deadline) > 0 then
+                            local err = wake(wake_deadline)
+                            if err and remaining_ms(deadline_ns) > 0
+                                and not (errors.is(err, errors.TIMEOUT) and remaining_ms(wake_deadline) == 0) then
+                                return finish(nil, err)
+                            end
+                        end
                     elseif message.terminal then
                         return finish(message, nil)
                     end

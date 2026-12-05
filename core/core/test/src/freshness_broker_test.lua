@@ -66,6 +66,25 @@ return {run = test.run_cases(function()
             test.eq(leaders[2], "next")
         end)
 
+        test.it("gives an expired wake lease to another live caller", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            register("unresponsive", 6000000000, false, 8)
+            register("available", 6000000000, false, 9)
+            enqueue("timer", nil, 1010000000)
+            enqueue("timer", nil, 3010000000)
+            enqueue("events", {kind = "outdated"})
+            assert(broker.main())
+            local leaders = {}
+            for _, message in ipairs(fixture.replies) do
+                if message.kind == "wake" then leaders[#leaders + 1] = message end
+            end
+            test.eq(#leaders, 2)
+            test.eq(leaders[1].request_id, "unresponsive")
+            test.eq(leaders[2].request_id, "available")
+            test.eq(leaders[1].deadline_ns, 3010000000)
+        end)
+
         test.it("reaches the live leader when the in-flight leader and its successor die", function()
             fixture.reset()
             fixture.snapshot.last_seq = 0
