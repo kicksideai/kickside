@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local sql = require("sql")
+local uuid = require("uuid")
 local codec = require("freshness_token")
 local trim = require("text_trim").trim
 local envelope = require("error_envelope")
@@ -35,6 +36,12 @@ function M.read_access(component_id: string): error?
             details = {cause_kind = err:kind()}})
     end
     return nil
+end
+
+function M.thread_id(value: any): (string?, string?)
+    if type(value) ~= "string" then return nil, nil end
+    local canonical = uuid.format(value)
+    return canonical, canonical and canonical ~= value and value or nil
 end
 
 function M.address(args: table, claim: table?): (table?, error?)

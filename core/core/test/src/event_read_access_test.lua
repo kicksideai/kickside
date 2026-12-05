@@ -389,6 +389,18 @@ M.run = test.run_cases(function()
             test.is_nil(result.token)
         end)
 
+        test.it("normalizes UUID spelling for observation and write tokens", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local observe = assert(owner:observe_projection({thread_id = id:upper(), kind = "count"}))
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            assert(run_projection(registration))
+            for _, token in ipairs({observe.token, write.token}) do
+                test.is_true(assert(owner:await_projection({thread_id = id:upper(), kind = "count", token = token})).covered)
+            end
+        end)
+
         test.it("returns retryable UNAVAILABLE if READ fails on an inactive cursor", function()
             local id = position_fixture()
             local owner = threads(OWNER)

@@ -1055,7 +1055,7 @@ entries:
     kind: library.lua
     meta: {private: true}
     source: file://contract/freshness_common.lua
-    modules: [sql]
+    modules: [sql, uuid]
     imports:
       core_db: kickside.core:db
       freshness_token: kickside.core.threads:freshness_token
@@ -1068,7 +1068,7 @@ entries:
     kind: function.lua
     source: file://contract/observe_projection.lua
     method: observe_projection
-    modules: [sql, uuid]
+    modules: [sql]
     imports:
       freshness_common: kickside.core.threads:freshness_common
       freshness_token: kickside.core.threads:freshness_token
@@ -1089,7 +1089,7 @@ entries:
     pool: {type: lazy, max_size: 10000}
     source: file://contract/freshness.lua
     method: await_projection
-    modules: [sql, time, uuid, funcs]
+    modules: [sql, time, funcs]
     imports:
       freshness_common: kickside.core.threads:freshness_common
       freshness_token: kickside.core.threads:freshness_token

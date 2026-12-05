@@ -1,5 +1,4 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-local uuid = require("uuid")
 local codec = require("freshness_token")
 local readers = require("projection_reader")
 local freshness = require("freshness_common")
@@ -64,17 +63,18 @@ end
 
 function M.await_projection(args: any): (table?, error?)
     args = type(args) == "table" and args or {}
-    if type(args.thread_id) ~= "string" or not uuid.validate(args.thread_id) then return nil, codec.invalid() end
+    local thread_id, alias = freshness.thread_id(args.thread_id)
+    if not thread_id then return nil, codec.invalid() end
     local initial, err = freshness.in_db(function(db: sql.DB): (table?, error?)
         local claim, token_err = codec.open(db, args.token)
         if token_err or not claim then return nil, token_err end
-        if claim.thread_id ~= args.thread_id then return nil, codec.invalid() end
+        if claim.thread_id ~= thread_id and claim.thread_id ~= alias then return nil, codec.invalid() end
         local selected, address_err = freshness.address(args, claim.cursor_id and claim or nil)
         if address_err then return nil, address_err end
         local deadline, deadline_err = deadline_ns(args.deadline, claim.exp)
         if deadline_err then return nil, deadline_err end
         local checked_at = time.now():unix_nano()
-        local current, read_err = readers.freshness_snapshot(db, claim.thread_id, selected :: table)
+        local current, read_err = readers.freshness_snapshot(db, thread_id, selected :: table, alias)
         if read_err then return nil, read_err end
         return {claim = claim, selected = selected, deadline = deadline, current = current, checked_at = checked_at}, nil
     end)
