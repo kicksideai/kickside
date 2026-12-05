@@ -2367,9 +2367,9 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
         report("start")
     ]], cursor_id, topic, tostring(process.pid()))
         insert('    local checks = index("check_at")', diagnostic)
-        insert('        local current, err = read_progress(cursor.deadlines.entries[1])',
-            '        if cursor.request_id == watch_cursor then reads = reads + 1 end')
-        insert('                    cohort.wake_at_seq = covered_through',
+        insert('        local current, err = read_progress(cursor)',
+            '        if cursor.id == watch_cursor then reads = reads + 1 end')
+        insert('                    cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
             '                    wakes = wakes + 1; report("wake")')
         insert('        add(request, now)', [[
             if #deadlines.entries == 10000 then
@@ -2382,7 +2382,7 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
         ]])
         local settle = '        if not first then return end'
         data.source = data.source:gsub(settle, [[
-            if cursor.request_id == watch_cursor then
+            if cursor.id == watch_cursor then
                 report(first and "checked" or "drained", current and current.last_seq)
             end
     ]] .. settle, 1)
@@ -2553,7 +2553,7 @@ M.run_load = test.run_cases(function()
                 while next(started) do
                     local selected = channel.select({outcomes:case_receive(), timer:case_receive()})
                     test.eq(selected.channel, outcomes, "the callers finish")
-                    local event = selected.value
+                    local event = selected.value :: process.Event
                     local pid = tostring(event.from)
                     if event.kind == process.event.EXIT and started[pid] then
                         started[pid] = nil
