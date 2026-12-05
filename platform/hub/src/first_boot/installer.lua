@@ -459,7 +459,7 @@ end
 
 function M.run(deps: Dependencies): (Run?, unknown?)
     local raw, env_err = deps.env_modules()
-    if env_err then return nil, env_err end
+    if env_err and failure.inspect(env_err).kind ~= errors.NOT_FOUND then return nil, env_err end
     local modules, parse_err = M.parse(raw)
     if not modules then return { status = "failed", retryable = false, message = parse_err }, nil end
     if #modules == 0 then return { status = "none" }, nil end
