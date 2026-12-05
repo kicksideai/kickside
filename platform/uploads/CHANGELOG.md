@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.44](https://github.com/kicksideai/kickside/compare/uploads-v0.3.43...uploads-v0.3.44) (2026-12-05)
+
+
+### Bug Fixes
+
+* **uploads:** fence component reap at its exact address ([edb86ee](https://github.com/kicksideai/kickside/commit/edb86ee1b3f20c472ce851ee2a90a8a2eabdec9a))
+* **uploads:** fence component reap at its exact address ([b9631a3](https://github.com/kicksideai/kickside/commit/b9631a3a2553c8e40a3e090b92e7c2153eac302e))
+
 ## [0.3.43](https://github.com/kicksideai/kickside/compare/uploads-v0.3.42...uploads-v0.3.43) (2026-12-05)
 
 
