@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /threads/{id}/events/batch — ingest a batch of events idempotently. Body:
 -- { events: [ { type?, role?, body?, seq?, content?, external?, created_at? } ] }.
 -- Each event body is serialized to body_json. Response: { success, inserted,

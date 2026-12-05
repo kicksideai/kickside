@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /threads/{id}/events — append one typed event. Body: { type?, role?,
 -- body?, seq?, content?, external?, created_at? }. Unlike post_message this carries
 -- an arbitrary event type and a structured body. Response: { success, inserted,
