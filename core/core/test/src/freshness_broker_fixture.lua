@@ -21,7 +21,6 @@ function M.listen(topic: string): table return new_channel(topic) end
 function M.unlisten(_listener: table): () end
 function M.pid(): string return "broker" end
 function M.upgrade(_entry: any?, handover: table?): (table?, error?) return handover, nil end
-function M.claim_singleton(): (boolean, boolean, error?) return true, false, nil end
 
 function M.send(pid: string, topic: string, payload: table): (boolean, error?)
     if M.dead[pid] then return false, nil end
