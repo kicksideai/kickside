@@ -48,8 +48,11 @@ end
 
 local function selector(data: any): ({[string]: any}?, string?)
     if type(data) ~= "table" then return nil, "Settings block declaration requires a data table" end
-    if data.select == nil then return nil, nil end
+    if data.select == nil and data.select_field == nil then return nil, nil end
     if type(data.select) ~= "table" then return nil, "Select must be a registry filter" end
+    if data.select_field ~= nil and (type(data.select_field) ~= "string" or not data.select_field:find("%S")) then
+        return nil, "Select field must name a descriptor field"
+    end
     local filter: {[string]: any} = {}
     local has_meta = false
     for key, value in pairs(data.select) do
@@ -85,15 +88,17 @@ end
 
 local function selected_namespaces(matches: {Descriptor}, visible_ns: {[string]: boolean}?,
     declaration: Declaration, title: string, diagnostics: Diagnostics): {string}
+    -- Released block declarations can specify the descriptor field explicitly.
+    local field = text(declaration.data.select_field) or "settings_ns"
     local selected: {string} = {}
     for _, match in ipairs(matches) do
-        local namespace = type(match.data) == "table" and text(match.data.settings_ns) or nil
+        local namespace = type(match.data) == "table" and text(match.data[field]) or nil
         local owner = registry.parse_id(match.id).ns
         local reason: string? = nil
         if reserved_descriptor(match.meta.type) then
             reason = "Select cannot claim settings definitions or blocks"
         elseif not namespace or not namespace:find("%S") or registry.parse_id(namespace .. ":setting").ns ~= namespace then
-            reason = "Selected descriptor requires a settings_ns namespace"
+            reason = "Selected descriptor requires a " .. field .. " namespace"
         elseif owner == "" or (namespace ~= owner and namespace:sub(1, #owner + 1) ~= owner .. ".") then
             -- Registry package addresses include the root and its dotted child namespaces.
             reason = "Selected descriptor claims a settings namespace outside its own package"

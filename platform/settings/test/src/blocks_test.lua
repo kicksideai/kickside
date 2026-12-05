@@ -53,6 +53,29 @@ local function define_tests()
             test.not_nil(other)
         end)
 
+        test.it("uses the declared namespace field for each block sharing a selector", function()
+            local ids = {"app:block.retained_field", "app:block.default_field", "app:two_namespaces"}
+            local filter = {["meta.type"] = "test.settings.two_fields"}
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = ids[1], kind = "registry.entry", meta = {type = "kickside.settings:block"},
+                data = {key = "retained-field", select = filter, select_field = "config_namespace"}})
+            changes:create({id = ids[2], kind = "registry.entry", meta = {type = "kickside.settings:block"},
+                data = {key = "default-field", select = filter}})
+            changes:create({id = ids[3], kind = "registry.entry", meta = {type = "test.settings.two_fields"},
+                data = {config_namespace = "app.retained", settings_ns = "app.current"}})
+            assert(changes:apply())
+            local declared, err, diagnostics = blocks.declared({["app.retained"] = true, ["app.current"] = true})
+            local cleanup = assert(registry.snapshot()):changes()
+            cleanup:delete(ids)
+            assert(cleanup:apply())
+
+            test.is_nil(err)
+            test.is_nil(diagnostics)
+            local catalog = by_key(assert(declared))
+            eq_namespaces({"app.retained"}, assert(catalog["retained-field"].namespaces))
+            eq_namespaces({"app.current"}, assert(catalog["default-field"].namespaces))
+        end)
+
         test.it("reads an updated overlay namespace at the same registry version", function()
             local owner = "app:block_catalog_test"
             local entry = {id = "app:overlay_extension", kind = "registry.entry",
@@ -95,6 +118,8 @@ local function define_tests()
             local invalid = {
                 invalid_selector = {select = "test.settings.extension"},
                 empty_selector = {select = {}},
+                invalid_field = {select = {["meta.type"] = "test.settings.extension"}, select_field = false},
+                orphan_field = {select_field = "config_namespace"},
                 no_meta_field = {select = {[".ns"] = "app"}},
                 wrong_kind = {select = {["meta.type"] = "test.settings.extension", [".kind"] = "contract.binding"}},
                 definition_selector = {select = {["meta.type"] = "kickside.settings:definition"}},
@@ -126,10 +151,12 @@ local function define_tests()
             test.not_nil(catalog["fixture-literal"])
             test.eq("kickside.settings.test", catalog["kickside.settings.test"].namespace)
             eq_namespaces({"app.fixture.literal", "app.fixture.extension"}, catalog["fixture-composite"].namespaces)
-            test.eq(8, #body.diagnostics)
+            test.eq(10, #body.diagnostics)
             local expected = {
                 invalid_selector = "registry filter",
                 empty_selector = "meta field",
+                invalid_field = "descriptor field",
+                orphan_field = "registry filter",
                 no_meta_field = "meta field",
                 wrong_kind = "registry.entry",
                 definition_selector = "settings definitions or blocks",
