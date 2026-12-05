@@ -986,6 +986,103 @@ M.run = test.run_cases(function()
             process.unlisten(inbox)
         end)
 
+        local function delayed_projection_writes(count: number): (string, table, {string})
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local tokens: {string} = {}
+            for index = 1, count do
+                local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+                tokens[index] = assert(write.token)
+            end
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), registration.job_id})
+            return id, registration, tokens
+        end
+
+        for _, lock in ipairs({
+            {name = "cursor", table_name = "kickside_projection_cursor", key = "cursor_id"},
+            {name = "Jobs slot", table_name = "kickside_job", key = "job_id"},
+        }) do
+            test.it("keeps awaiting after the PostgreSQL " .. lock.name .. " wake times out", function()
+                local db = assert(sql.get("app:db"))
+                local dialect = assert(db:type())
+                assert(db:release())
+                if dialect ~= sql.type.POSTGRES then return end
+
+                local id, registration, tokens = delayed_projection_writes(2)
+                db = assert(sql.get("app:db"))
+                local blocker = assert(db:begin())
+                local pid = assert(blocker:query("SELECT pg_backend_pid() AS pid"))[1].pid
+                assert(blocker:query("SELECT id FROM " .. lock.table_name .. " WHERE id=$1 FOR UPDATE",
+                    {registration[lock.key]}))
+                local caller = funcs.new():with_actor(actor(WRITER)):with_scope(position_scope())
+                local method = "kickside.core.threads:await_projection_method"
+                local deadline = time.now():add("15s"):format_rfc3339()
+                local first = assert(caller:async(method,
+                    {thread_id = id, kind = "count", token = tokens[1], deadline = deadline}))
+                local waiting = wait_until_blocked(pid)
+                local second = assert(caller:async(method,
+                    {thread_id = id, kind = "count", token = tokens[2], deadline = deadline}))
+                -- The broker gives each wake offer up to two seconds.
+                time.sleep("2300ms")
+                local requested_while_locked = slot_state(registration.job_id).dispatch_requested_at
+                assert(blocker:rollback())
+                assert(db:release())
+
+                local bound = time.now():add("5s")
+                local requested
+                repeat
+                    requested = slot_state(registration.job_id).dispatch_requested_at
+                    if not requested then time.sleep("5ms") end
+                until requested or not time.now():before(bound)
+                test.is_true(waiting, "the first wake is blocked on the PostgreSQL row")
+                test.is_nil(requested_while_locked)
+                test.not_nil(requested)
+                test.eq(assert(run_projection(registration)).last_seq, 3)
+                test.is_true(assert(catch_up_result(first)).covered)
+                test.is_true(assert(catch_up_result(second)).covered)
+            end)
+        end
+
+        for _, failure in ipairs({
+            {message = "serialization conflict", fixture = "event.read.test:freshness_wake_conflict", committed = false},
+            {message = "post-commit conflict", fixture = "event.read.test:freshness_nudge_conflict", committed = true},
+        }) do
+            test.it("propagates a wake " .. failure.message, function()
+                local id, registration, tokens = delayed_projection_writes(1)
+                original_version = assert(registry.current_version())
+                local changes = assert(registry.snapshot()):changes()
+                local writer = assert(registry.get("kickside.core.projections.persist:writer"))
+                local data, imports = {}, {}
+                for key, value in pairs(writer.data) do data[key] = value end
+                for key, value in pairs(data.imports) do imports[key] = value end
+                imports.jobs_wake = failure.fixture
+                data.imports = imports
+                changes:update({id = writer.id, kind = writer.kind, meta = writer.meta, data = data})
+                assert(changes:apply())
+                local result, err = position_client(WRITER):await_projection({
+                    thread_id = id, kind = "count", token = tokens[1], deadline = time.now():add("5s"):format_rfc3339(),
+                })
+                test.is_nil(result)
+                local wake_err = assert(err)
+                test.eq(wake_err:kind(), errors.CONFLICT)
+                test.eq(wake_err:message(), failure.message)
+                test.eq(slot_state(registration.job_id).dispatch_requested_at ~= nil, failure.committed)
+            end)
+        end
+
+        test.it("ends at the caller's deadline if the projection stays behind", function()
+            local id, _, tokens = delayed_projection_writes(1)
+            local deadline = time.now():add("500ms")
+            local result = assert(position_client(WRITER):await_projection({
+                thread_id = id, kind = "count", token = tokens[1],
+                deadline = deadline:utc():format("2006-01-02T15:04:05.999999999Z07:00"),
+            }))
+            test.is_false(result.covered)
+            test.is_false(time.now():before(deadline))
+        end)
+
         test.it("retains the released position and subject results under their class actions", function()
             local id = position_fixture()
             local cursor = position_projection(id, true)

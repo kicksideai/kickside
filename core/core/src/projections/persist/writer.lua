@@ -235,7 +235,12 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         if deadline_err then return nil, deadline_err end
         return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
     end)
-    if err then return err end
+    if err then
+        -- This lock budget bounds the wake offer, while the caller can continue awaiting coverage.
+        local details = err:details()
+        if details and details.sqlstate == "55P03" then return nil end
+        return err
+    end
     if result and result.woken and not result.already_due then
         local _, nudge_err = jobs_wake.nudge_workers(db)
         if nudge_err then return committed_error.new(nudge_err) end
