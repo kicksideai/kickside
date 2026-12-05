@@ -7,6 +7,7 @@
 -- auto-block so no namespace is unreachable from the UI.
 
 local registry = require("registry")
+local security = require("security")
 local canonical_json = require("canonical_json")
 local error_envelope = require("error_envelope")
 local settings_types = require("settings_types")
@@ -169,6 +170,13 @@ function M.humanize(ns: string): string
     return table.concat(words, " ")
 end
 
+local function visible_block(data: unknown): boolean
+    -- Malformed declarations still receive the catalog's normal diagnostics.
+    if type(data) ~= "table" or data.access == nil then return true end
+    local access = data.access
+    return type(access) == "string" and access ~= "" and security.can("access", access)
+end
+
 -- Resolve block declarations from one registry snapshot.
 function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagnostics?)
     local snapshot, snapshot_err = registry.snapshot()
@@ -181,23 +189,25 @@ function M.declared(visible_ns: {[string]: boolean}?): ({Block}?, error?, Diagno
     local declarations: {[Block]: Declaration} = {}
     for _, entry in ipairs(entries) do
         local data = entry.data
-        local key = type(data) == "table" and text(data.key) or nil
-        local title = type(data) == "table" and text(data.title) or nil
-        local filter, invalid = selector(data)
-        if invalid or not key then
-            diagnose(diagnostics, entry.id, title or key, invalid or "Settings block requires a key")
-        else
-            local block: Block = {
-                key = key,
-                title = title or key,
-                icon = text(data.icon),
-                order = tonumber(data.order),
-                group = text(data.group),
-                component_tag = text(data.component_tag),
-                namespace = text(data.namespace),
-            }
-            out[#out + 1] = block
-            declarations[block] = {id = entry.id, data = data, filter = filter}
+        if visible_block(data) then
+            local key = type(data) == "table" and text(data.key) or nil
+            local title = type(data) == "table" and text(data.title) or nil
+            local filter, invalid = selector(data)
+            if invalid or not key then
+                diagnose(diagnostics, entry.id, title or key, invalid or "Settings block requires a key")
+            else
+                local block: Block = {
+                    key = key,
+                    title = title or key,
+                    icon = text(data.icon),
+                    order = tonumber(data.order),
+                    group = text(data.group),
+                    component_tag = text(data.component_tag),
+                    namespace = text(data.namespace),
+                }
+                out[#out + 1] = block
+                declarations[block] = {id = entry.id, data = data, filter = filter}
+            end
         end
     end
 

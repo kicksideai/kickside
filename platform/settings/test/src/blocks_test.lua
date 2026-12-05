@@ -23,7 +23,8 @@ local function list_blocks(policy_ids: {string})
         {headers = {Authorization = "Bearer " .. token}})
 end
 
-local function by_key(block_list: {any}): {[string]: any}
+local function by_key(block_list: unknown): {[string]: any}
+    assert(type(block_list) == "table", "expected an array of Settings blocks")
     local result: {[string]: any} = {}
     for _, block in ipairs(block_list) do result[block.key] = block end
     return result
@@ -147,6 +148,7 @@ local function define_tests()
             local body = assert(json.decode(response.body))
             test.is_true(body.success)
             local catalog = by_key(body.blocks)
+            test.eq("kickside-settings-about", catalog.about.component_tag)
             test.not_nil(catalog["fixture-composite"])
             test.not_nil(catalog["fixture-literal"])
             test.eq("kickside.settings.test", catalog["kickside.settings.test"].namespace)
@@ -194,10 +196,36 @@ local function define_tests()
             assert(not err, err)
             test.eq(200, response.status_code, response.body)
             local catalog = by_key(assert(json.decode(response.body)).blocks)
+            test.is_nil(catalog.about)
             eq_namespaces({"app.fixture.literal", "app.fixture.extension"}, catalog["fixture-composite"].config.namespaces)
             test.is_nil(catalog["app.fixture.extension"])
             test.is_nil(catalog["app.fixture.hidden"])
             test.is_nil(catalog["fixture-hidden"].namespaces)
+        end)
+
+        test.it("claims a visible namespace only when the caller can open its editor", function()
+            local id = "app:block.restricted_editor"
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = id, kind = "registry.entry", meta = {type = "kickside.settings:block"}, data = {
+                key = "restricted-editor", namespace = "kickside.settings.test", component_tag = "fixture-editor",
+                access = "kickside.settings.api:get_about.endpoint",
+            }})
+            assert(changes:apply())
+            local admin = list_blocks({"app:settings_admin_policy"})
+            local delegated = list_blocks({"app:settings_catalog_policy", "app:settings_catalog_binding", "app:settings_reader_policy"})
+            local cleanup = assert(registry.snapshot()):changes()
+            cleanup:delete(id)
+            assert(cleanup:apply())
+
+            test.eq(200, admin.status_code)
+            test.eq(200, delegated.status_code)
+            local allowed = by_key(assert(json.decode(admin.body)).blocks)
+            local restricted = by_key(assert(json.decode(delegated.body)).blocks)
+            test.eq("fixture-editor", allowed["restricted-editor"].component_tag)
+            test.is_nil(allowed["kickside.settings.test"])
+            test.is_nil(restricted["restricted-editor"])
+            test.eq("kickside.settings.test", restricted["kickside.settings.test"].namespace)
+            test.is_nil(restricted["kickside.settings.test"].component_tag)
         end)
 
         test.it("rejects foreign claims and awards shared claims by block order", function()

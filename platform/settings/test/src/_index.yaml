@@ -129,6 +129,7 @@ entries:
   - name: blocks_probe
     kind: library.lua
     source: file://blocks_source.lua
+    modules: [security]
     imports:
       settings_types: kickside.settings:settings_types
       registry: app:blocks_registry_fixture
