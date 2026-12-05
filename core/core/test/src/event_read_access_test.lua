@@ -1072,6 +1072,31 @@ M.run = test.run_cases(function()
             end)
         end
 
+        test.it("propagates PostgreSQL 55P03 raised during wake commit", function()
+            local db = assert(sql.get("app:db"))
+            local dialect = assert(db:type())
+            assert(db:release())
+            if dialect ~= sql.type.POSTGRES then return end
+
+            local id, registration, tokens = delayed_projection_writes(1)
+            local fixture = "test_wake_commit_" .. uuid.v4():gsub("-", "")
+            execute("CREATE FUNCTION " .. fixture .. "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+                .. "RAISE EXCEPTION 'deferred wake commit fixture' USING ERRCODE = '55P03'; END; $$", {})
+            execute("CREATE CONSTRAINT TRIGGER " .. fixture .. " AFTER UPDATE ON kickside_job "
+                .. "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.id = '" .. registration.job_id
+                .. "' AND NEW.dispatch_requested_at IS NOT NULL) EXECUTE FUNCTION " .. fixture .. "()", {})
+            local result, err = position_client(WRITER):await_projection({
+                thread_id = id, kind = "count", token = tokens[1], deadline = time.now():add("5s"):format_rfc3339(),
+            })
+            execute("DROP TRIGGER " .. fixture .. " ON kickside_job", {})
+            execute("DROP FUNCTION " .. fixture .. "()", {})
+            test.is_nil(result)
+            local commit_err = assert(err)
+            test.eq(commit_err:details().sqlstate, "55P03")
+            test.is_false(commit_err:retryable())
+            test.is_nil(slot_state(registration.job_id).dispatch_requested_at)
+        end)
+
         test.it("ends at the caller's deadline if the projection stays behind", function()
             local id, _, tokens = delayed_projection_writes(1)
             local deadline = time.now():add("500ms")

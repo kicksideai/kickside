@@ -213,13 +213,17 @@ end
 
 function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
     local freshness = require("freshness_reader")
+    local wake_lock_error: error? = nil
     local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (any?, error?)
         local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
         local locked, lock_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock,
             {selected.cursor_id})
-        if lock_err then return nil, lock_err end
+        if lock_err then
+            wake_lock_error = lock_err
+            return nil, lock_err
+        end
         if not locked or not locked[1] then return {woken = false}, nil end
         local current, read_err = freshness.freshness_snapshot(tx, selected.id, {id = selected.cursor_id})
         if read_err then return nil, read_err end
@@ -233,11 +237,13 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         if timeout_err then return nil, timeout_err end
         local _, deadline_err = lock_budget()
         if deadline_err then return nil, deadline_err end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        local result, wake_err = jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        wake_lock_error = wake_err
+        return result, wake_lock_error
     end)
     if err then
-        -- This lock budget bounds the wake offer, while the caller can continue awaiting coverage.
-        local details = err:details()
+        -- A timed-out wake can be skipped if rollback preserved the original lock error.
+        local details = err == wake_lock_error and err:details()
         if details and details.sqlstate == "55P03" then return nil end
         return err
     end
