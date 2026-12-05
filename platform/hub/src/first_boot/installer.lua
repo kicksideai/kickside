@@ -101,11 +101,15 @@ local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?)
         return nil, "INSTALL_PLAN_INVALID"
     end
     local requirements = plan.requirements
+    local count = 0
+    local length = #requirements
     for index in pairs(requirements) do
-        if type(index) ~= "number" or index < 1 or index > #requirements or index % 1 ~= 0 then
+        if type(index) ~= "number" or index < 1 or index > length or index % 1 ~= 0 then
             return nil, "INSTALL_PLAN_INVALID"
         end
+        count = count + 1
     end
+    if count ~= length then return nil, "INSTALL_PLAN_INVALID" end
     local blocked: { string } = {}
     local names: { [string]: boolean } = {}
     local has_blockers = false
@@ -205,6 +209,8 @@ local function new_run(previous: Run, modules: { string }, source: string): Run
             problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the previous Keeper install before retrying.")
         elseif item.status == "failed" and not item.code then
             item.status, item.message = "pending", nil
+        elseif previous.source ~= source and item.status == "installed" and not item.operation_id then
+            item = { component = component, status = "pending" }
         end
         items[#items + 1] = item
     end
@@ -216,8 +222,18 @@ local function new_run(previous: Run, modules: { string }, source: string): Run
     return { source = source, modules = items, retained = #retained > 0 and retained or nil }
 end
 
-local function ready(result: SetupResult?): boolean
-    return result ~= nil and result.success == true and result.ready == true and result.status == "ready"
+local function setup_attempt_status(state: Run, descriptor: string): string?
+    local active = false
+    for _, item in ipairs(state.modules or {}) do
+        if item.setup_attempt == descriptor then
+            if item.status ~= "installing" then return "failed" end
+            active = true
+        end
+    end
+    for _, item in ipairs(state.retained or {}) do
+        if item.setup_attempt == descriptor then return "failed" end
+    end
+    return active and "installing" or nil
 end
 
 local function setup_error(item: Item, err: unknown, cause: unknown, now: number)
@@ -251,17 +267,18 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
             return nil
         end
         local status, status_err, status_cause = deps.setup(descriptor, "status")
-        if ready(status) then
+        if status_err or not status then
+            setup_error(item, status_err, status_cause, deps.now())
+            return nil
+        elseif type(status) ~= "table" or status.success ~= true or type(status.status) ~= "string"
+            or status.status == "" or status.ready ~= (status.status == "ready") then
+            problem(item, "failed", "SETUP_STATUS_INVALID", "Check the module's required setup result.")
+            return nil
+        elseif status.ready then
             index = index + 1
             item.setup_index, item.setup_attempt = index, nil
             local progress_err = save(deps, state)
             if progress_err then return progress_err end
-        elseif not status then
-            setup_error(item, status_err, status_cause, deps.now())
-            return nil
-        elseif status.success ~= true then
-            problem(item, "failed", "SETUP_STATUS_INVALID", "Check the module's required setup result.")
-            return nil
         elseif status.status == "building" then
             problem(item, "installing", "SETUP_BUILDING", "Required setup is still building.")
             return nil
@@ -269,13 +286,22 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
             problem(item, "failed", "SETUP_APPLY_UNCERTAIN", "Check the previous required setup attempt before applying again.")
             return nil
         else
+            local shared_attempt = setup_attempt_status(state, descriptor)
+            if shared_attempt == "installing" then
+                problem(item, "installing", "SETUP_WAITING", "Waiting to verify another module's required setup attempt.")
+                return nil
+            elseif shared_attempt then
+                problem(item, "failed", "SETUP_APPLY_UNCERTAIN", "Check another module's required setup attempt before applying again.")
+                return nil
+            end
             item.setup_attempt = descriptor
             local checkpoint_err = save(deps, state)
             if checkpoint_err then return checkpoint_err end
             stop_err = cancelled(deps)
             if stop_err then return stop_err end
             local applied, apply_err, apply_cause = deps.setup(descriptor, "apply")
-            if applied and applied.success == true and applied.status == "building" then
+            if not apply_err and type(applied) == "table" and applied.success == true
+                and applied.ready == false and applied.status == "building" then
                 problem(item, "installing", "SETUP_BUILDING", "Required setup is still building.")
                 return nil
             end
@@ -320,7 +346,9 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     if stop_err then return stop_err end
     local result, install_err = deps.install({ component = item.component, migration_policy = "up" })
     local dependency = type(result) == "table" and result.dependency or nil
-    if install_err or type(result) ~= "table" or result.success == false or result.dry_run == true
+    if install_err or type(result) ~= "table"
+        or (result.success ~= nil and result.success ~= true)
+        or (result.dry_run ~= nil and result.dry_run ~= false)
         or type(result.operation_id) ~= "string" or #result.operation_id > 128
         or not result.operation_id:match("^[%w_.:/%-]+$")
         or type(dependency) ~= "table" or dependency.component ~= item.component then
