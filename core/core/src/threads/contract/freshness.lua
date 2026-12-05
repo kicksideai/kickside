@@ -1,5 +1,4 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-local uuid = require("uuid")
 local codec = require("freshness_token")
 local readers = require("projection_reader")
 local freshness = require("freshness_common")
@@ -15,6 +14,14 @@ end
 local function cursor_inactive(): error
     return errors.new({kind = errors.CONFLICT, retryable = true, message = "projection cursor is not active",
         details = {reason = "cursor_inactive"}})
+end
+
+local function inactive_for(component_id: string, observed: boolean): error
+    if observed then return cursor_inactive() end
+    local err = freshness.read_access(component_id)
+    if not err then return cursor_inactive() end
+    if errors.is(err, errors.PERMISSION_DENIED) then return codec.invalid() end
+    return err
 end
 
 local function deadline_ns(value: any, expiry: number): (number?, error?)
@@ -49,68 +56,72 @@ local function status_of(current: table?, claim: table, target: number): (boolea
     end
     if (tonumber(current.last_seq) :: number) >= target then return true, nil end
     if current.status ~= "active" then
-        if observed or not freshness.read_access(current.component_id) then return nil, cursor_inactive() end
-        return nil, codec.invalid()
+        return nil, inactive_for(current.component_id, observed)
     end
     return false, nil
 end
 
 function M.await_projection(args: any): (table?, error?)
     args = type(args) == "table" and args or {}
-    if type(args.thread_id) ~= "string" or not uuid.validate(args.thread_id) then return nil, codec.invalid() end
+    local thread_id, alias = freshness.thread_id(args.thread_id)
+    if not thread_id then return nil, codec.invalid() end
     local initial, err = freshness.in_db(function(db: sql.DB): (table?, error?)
         local claim, token_err = codec.open(db, args.token)
         if token_err or not claim then return nil, token_err end
-        if claim.thread_id ~= args.thread_id then return nil, codec.invalid() end
+        if claim.thread_id ~= thread_id and claim.thread_id ~= alias then return nil, codec.invalid() end
         local selected, address_err = freshness.address(args, claim.cursor_id and claim or nil)
         if address_err then return nil, address_err end
         local deadline, deadline_err = deadline_ns(args.deadline, claim.exp)
         if deadline_err then return nil, deadline_err end
-        local current, read_err = readers.freshness_snapshot(db, claim.thread_id, selected :: table)
+        local checked_at = time.now():unix_nano()
+        local current, read_err = readers.freshness_snapshot(db, thread_id, selected :: table, alias)
         if read_err then return nil, read_err end
-        return {claim = claim, selected = selected, deadline = deadline, current = current}, nil
+        return {claim = claim, selected = selected, deadline = deadline, current = current, checked_at = checked_at}, nil
     end)
     if err or not initial then return nil, err end
 
     local claim, at = initial.claim, initial.deadline
     local observed = claim.cursor_id ~= nil
     local target = claim.seq + (observed and 1 or 0)
-    local current = initial.current
+    local current, checked_at = initial.current, initial.checked_at
+    local function recheck(): (table?, error?)
+        return freshness.in_db(function(db: sql.DB): (table?, error?)
+            checked_at = time.now():unix_nano()
+            return readers.freshness_snapshot(db, claim.thread_id, initial.selected)
+        end)
+    end
     while true do
         local covered, status_err = status_of(current, claim, target)
         if status_err then return nil, status_err end
-        if covered or expired(at) then return {covered = covered}, nil end
-        local cursor = current :: table
-        local notice, wait_err = require("freshness_wait").wait(cursor, target, at, observed, not observed,
-            function(): error?
-                local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness", cursor, target, at)
-                return wake_err
-            end)
-        if wait_err or not notice then return nil, wait_err end
-        if notice.failure then return nil, errors.new(notice.failure) end
-        if notice.kind == "invalid" then return nil, codec.invalid() end
-        if observed and notice.kind ~= "timeout" then
-            local access_err = freshness.read_access(cursor.component_id)
-            if access_err then return nil, access_err end
-        end
-        if notice.kind == "covered" or notice.kind == "uncovered" then
-            return {covered = notice.kind == "covered"}, nil
-        end
-        if notice.kind == "cursor_changed" then return nil, cursor_changed() end
-        if notice.kind == "inactive" then
-            if observed or not freshness.read_access(cursor.component_id) then return nil, cursor_inactive() end
-            return nil, codec.invalid()
-        end
+        if covered or checked_at >= at then return {covered = covered}, nil end
+        if expired(at) then
+            current, err = recheck()
+            if err then return nil, err end
+        else
+            local cursor = current :: table
+            local notice, wait_err = require("freshness_wait").wait(cursor, target, at, observed, not observed,
+                function(wake_deadline: number): error?
+                    local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness", cursor, target, wake_deadline)
+                    return wake_err
+                end)
+            if wait_err or not notice then return nil, wait_err end
+            if notice.failure then return nil, errors.new(notice.failure) end
+            if notice.kind == "invalid" then return nil, codec.invalid() end
+            if observed and notice.kind ~= "timeout" then
+                local access_err = freshness.read_access(cursor.component_id)
+                if access_err then return nil, access_err end
+            end
+            if notice.kind == "covered" or notice.kind == "uncovered" then
+                return {covered = notice.kind == "covered"}, nil
+            end
+            if notice.kind == "cursor_changed" then return nil, cursor_changed() end
+            if notice.kind == "inactive" then
+                return nil, inactive_for(cursor.component_id, observed)
+            end
 
-        -- Resolve a missing reply or a write token's new cursor from committed state.
-        current, err = freshness.in_db(function(db: sql.DB): (table?, error?)
-            return readers.freshness_snapshot(db, claim.thread_id, initial.selected)
-        end)
-        if err then return nil, err end
-        if notice.kind == "timeout" then
-            covered, status_err = status_of(current, claim, target)
-            if status_err then return nil, status_err end
-            return {covered = covered}, nil
+            -- Resolve a missing reply or a write token's new cursor from committed state.
+            current, err = recheck()
+            if err then return nil, err end
         end
     end
 end

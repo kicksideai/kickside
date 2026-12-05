@@ -27,9 +27,15 @@ end
 -- cursor_waiter_signal function under the threads service identity, so callers
 -- and writers need no process messaging authority. Returns false when no broker
 -- is registered.
-function M.signal(topic: string, message: table): (boolean, error?)
+function M.signal(topic: string, message: table): (boolean?, error?)
+    if not require("security").can("threads.cursor_waiter.signal", SIGNAL) then
+        return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "cursor waiter signals are internal"})
+    end
     if not SIGNAL_TOPICS[topic] then
         return false, (errors.new({ message = "unknown cursor waiter topic: " .. tostring(topic), kind = errors.INVALID }) :: error)
+    end
+    if type(message) ~= "table" or (topic == REGISTER_TOPIC and message.generation ~= nil) then
+        return false, errors.new({kind = errors.INVALID, message = "invalid legacy cursor waiter signal"})
     end
     local broker_pid, lookup_err = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
     if lookup_err then
@@ -292,6 +298,11 @@ local function broker_main(handover: any?): (any?, error?)
         return math.min(deadline, now + math.max(25000000, math.min(250000000, (deadline - now) // 2)))
     end
 
+    local function cursor_for(waiter: table): table?
+        local threads = freshness[waiter.cursor_id]
+        return threads and threads[waiter.thread_id] or nil
+    end
+
     local function schedule(cursor: table, at: number): ()
         if cursor.check_at and cursor.check_at <= at then return end
         if cursor.check_at then unindex(checks, cursor) end
@@ -308,15 +319,18 @@ local function broker_main(handover: any?): (any?, error?)
             legacy[id][waiter.request_id] = waiter
             return
         end
-        local cursor = freshness[id]
+        local cursor = cursor_for(waiter)
         if not cursor then
-            cursor = {request_id = id, cohorts = {}, deadlines = index("deadline_ns")}
-            freshness[id] = cursor
+            cursor = {request_id = id .. ":" .. waiter.thread_id, id = id, thread_id = waiter.thread_id,
+                cohorts = {}, deadlines = index("deadline_ns")}
+            freshness[id] = freshness[id] or {}
+            freshness[id][waiter.thread_id] = cursor
         end
         local cohort = cursor.cohorts[gen]
         if not cohort then
             cohort = index("target_seq")
             cohort.writes = index("target_seq")
+            cohort.stalled = {}
             cursor.cohorts[gen] = cohort
         end
         if waiter.expedite then rise(cohort.writes, #cohort.writes.entries + 1, waiter) end
@@ -333,18 +347,20 @@ local function broker_main(handover: any?): (any?, error?)
         unindex(deadlines, waiter)
         local id, gen = waiter.cursor_id, waiter.generation
         if gen then
-            local cursor = freshness[id]
+            local cursor = cursor_for(waiter) :: table
             local cohort = cursor.cohorts[gen]
             unindex(cohort, waiter)
             if cohort.wake_leader == request_id then
                 cohort.wake_leader, cohort.wake_until = nil, nil
             end
-            if waiter.expedite then unindex(cohort.writes, waiter) end
+            if cohort.writes.positions[request_id] then unindex(cohort.writes, waiter) end
+            cohort.stalled[request_id] = nil
             unindex(cursor.deadlines, waiter)
             if #cohort.entries == 0 then cursor.cohorts[gen] = nil end
             if #cursor.deadlines.entries == 0 then
                 if cursor.check_at then unindex(checks, cursor) end
-                freshness[id] = nil
+                freshness[id][waiter.thread_id] = nil
+                if next(freshness[id]) == nil then freshness[id] = nil end
             end
         else
             legacy[id][request_id] = nil
@@ -389,13 +405,13 @@ local function broker_main(handover: any?): (any?, error?)
         end
     end
 
-    local function read_progress(waiter: table): (table?, error?)
+    local function read_progress(cursor: table): (table?, error?)
         local resource, config_err = require("threads_env").resolve()
         if config_err then return nil, config_err end
         local db, open_err = require("sql").get(resource :: string)
         if open_err then return nil, open_err end
-        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, waiter.thread_id,
-            {id = waiter.cursor_id})
+        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, cursor.thread_id,
+            {id = cursor.id})
         local err = require("error_envelope").cleanup(function(): (any, error?)
             return db:release()
         end, read_err, "release projection waiter database")
@@ -408,7 +424,9 @@ local function broker_main(handover: any?): (any?, error?)
             unindex(checks, cursor)
             cursor.check_at = nil
         end
-        local current, err = read_progress(cursor.deadlines.entries[1])
+        -- Only a read that starts at or after a deadline can prove expiry.
+        local checked_at = time.now():unix_nano()
+        local current, err = read_progress(cursor)
         local now = time.now():unix_nano()
         local failure = err and require("error_envelope").encode(err) or nil
         for gen, cohort in pairs(cursor.cohorts) do
@@ -435,7 +453,7 @@ local function broker_main(handover: any?): (any?, error?)
             end
         end
         local first = cursor.deadlines.entries[1]
-        while first and first.deadline_ns <= now do
+        while first and first.deadline_ns <= checked_at do
             reply(first, {kind = "uncovered", terminal = true})
             remove(first.request_id)
             first = cursor.deadlines.entries[1]
@@ -443,17 +461,27 @@ local function broker_main(handover: any?): (any?, error?)
         if not first then return end
         if current and current.generation then
             local cohort = cursor.cohorts[current.generation]
-            local writer = cohort and cohort.writes.entries[1]
             local covered_through = tonumber(current.last_seq)
-            if cohort and cohort.wake_until and (cohort.wake_until <= now or cohort.wake_at_seq ~= covered_through) then
+            if cohort and cohort.wake_at_seq ~= covered_through then
+                for _, waiter in pairs(cohort.stalled) do
+                    rise(cohort.writes, #cohort.writes.entries + 1, waiter)
+                end
+                cohort.stalled = {}
+                cohort.wake_leader, cohort.wake_until = nil, nil
+                cohort.wake_at_seq = covered_through
+            end
+            if cohort and cohort.wake_until and cohort.wake_until <= now then
+                local stalled = waiters[cohort.wake_leader]
+                unindex(cohort.writes, stalled)
+                cohort.stalled[stalled.request_id] = stalled
                 cohort.wake_leader, cohort.wake_until = nil, nil
             end
-            if writer and not cohort.wake_until
-                and require("projection_reader").freshness_wake_needed(current, writer.target_seq) then
-                while writer do
-                    if reply(writer, {kind = "wake"}) then
-                        cohort.wake_leader, cohort.wake_until = writer.request_id, now + WAKE_IN_FLIGHT_NS
-                        cohort.wake_at_seq = covered_through
+            if cohort and not cohort.wake_until then
+                local writer = cohort.writes.entries[1]
+                while writer and require("projection_reader").freshness_wake_needed(current, writer.target_seq) do
+                    local deadline = math.min(writer.deadline_ns, now + WAKE_IN_FLIGHT_NS)
+                    if reply(writer, {kind = "wake", deadline_ns = deadline}) then
+                        cohort.wake_leader, cohort.wake_until = writer.request_id, deadline
                         break
                     end
                     remove(writer.request_id)
@@ -466,26 +494,35 @@ local function broker_main(handover: any?): (any?, error?)
     end
 
     local function notify_freshness(id: string, data: table, seq: number?, status: string): ()
-        local cursor = freshness[id]
-        if not cursor then return end
-        for gen, cohort in pairs(cursor.cohorts) do
-            if status ~= "active" or (data.generation and data.generation ~= gen)
-                or (seq and seq >= cohort.entries[1].target_seq) then
-                -- Notices only schedule a read. Replies prove committed state.
-                verify(cursor)
-                return
+        for _, cursor in pairs(freshness[id] or {}) do
+            for gen, cohort in pairs(cursor.cohorts) do
+                if status ~= "active" or (data.generation and data.generation ~= gen)
+                    or (seq and seq >= cohort.entries[1].target_seq) then
+                    -- Notices only schedule a read. Replies prove committed state.
+                    verify(cursor)
+                    break
+                end
             end
         end
     end
 
     local timer: any = nil
     local timer_at: number? = nil
-    local function cleanup(): ()
+    local function cleanup(primary: error?, retain_listeners: boolean?): error?
         if timer then timer:stop() end
         for request_id in pairs(waiters) do remove(request_id) end
-        process.unlisten(register_ch)
-        process.unlisten(remove_ch)
-        process.unlisten(commit_ch)
+        if not retain_listeners then
+            process.unlisten(register_ch)
+            process.unlisten(remove_ch)
+            process.unlisten(commit_ch)
+        end
+        local envelope = require("error_envelope")
+        local err = envelope.cleanup(function(): (any, error?)
+            return process.registry.unregister(FRESHNESS_BROKER_NAME, process.registry.EVENTUAL)
+        end, primary, "unregister freshness broker")
+        return envelope.cleanup(function(): (any, error?)
+            return process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
+        end, err, "unregister cursor waiter broker")
     end
 
     while true do
@@ -498,8 +535,12 @@ local function broker_main(handover: any?): (any?, error?)
         end
         while deadlines.entries[1] and deadlines.entries[1].deadline_ns <= now do
             local waiter = deadlines.entries[1]
-            if waiter.generation then reply(waiter, {kind = "timeout", terminal = true}) end
-            remove(waiter.request_id)
+            if waiter.generation then
+                verify(cursor_for(waiter) :: table)
+                now = time.now():unix_nano()
+            else
+                remove(waiter.request_id)
+            end
         end
         local first = deadlines.entries[1]
         local check = checks.entries[1]
@@ -512,9 +553,7 @@ local function broker_main(handover: any?): (any?, error?)
                 local timer_err
                 timer, timer_err = time.timer(tostring(math.max(1, remaining_ms(earliest))) .. "ms")
                 if timer_err or not timer then
-                    cleanup()
-                    process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
-                    return nil, timer_err or unavailable("projection cursor waiter timer returned no timer")
+                    return nil, cleanup(timer_err or unavailable("projection cursor waiter timer returned no timer"))
                 end
             end
         end
@@ -530,9 +569,7 @@ local function broker_main(handover: any?): (any?, error?)
             local data = value :: table
             if selected.channel == events_ch then
                 if data.kind == process.event.CANCEL then
-                    cleanup()
-                    process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
-                    return nil, nil
+                    return nil, cleanup(nil)
                 elseif data.kind == process.event.OUTDATED then
                     local live = {}
                     local at = time.now():unix_nano()
@@ -541,8 +578,8 @@ local function broker_main(handover: any?): (any?, error?)
                             live[request_id] = waiter
                         end
                     end
-                    if timer then timer:stop() end
-                    -- The runtime carries unread messages to the new listeners.
+                    local err = cleanup(nil, true)
+                    if err then return nil, err end
                     return process.upgrade(nil, {waiters = live})
                 end
             elseif selected.channel == register_ch then

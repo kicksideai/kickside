@@ -20,10 +20,13 @@ entries:
   - name: freshness_broker_proc_supervisor
     kind: library.lua
     source: |
-      local function claim_singleton(_name: string, _events: table, _dependencies: table): (boolean, boolean, error?, string?)
+      local fixture = require("fixture")
+      local function claim_singleton(name: string, _events: table, _dependencies: table): (boolean, boolean, error?, string?)
+          fixture.registry.register(name, fixture.pid(), fixture.registry.CONSISTENT)
           return true, false, nil, nil
       end
       return {claim_singleton = claim_singleton}
+    imports: {fixture: app:freshness_broker_fixture}
   - name: freshness_broker_sql
     kind: library.lua
     source: file://freshness_broker_module.lua
@@ -39,7 +42,7 @@ entries:
   - name: freshness_broker_source
     kind: library.lua
     source: file://cursor_waiters_subject.lua
-    modules: [uuid, funcs]
+    modules: [uuid, funcs, security]
     imports:
       time: app:freshness_broker_time
       channel: app:freshness_broker_channel
@@ -49,6 +52,14 @@ entries:
       threads_env: app:freshness_broker_threads_env
       projection_reader: app:freshness_broker_projection_reader
       error_envelope: kickside.contract:error_envelope
+  - name: freshness_wait_source
+    kind: library.lua
+    source: file://freshness_wait_subject.lua
+    modules: [uuid]
+    imports:
+      time: app:freshness_broker_time
+      channel: app:freshness_broker_channel
+      process: app:freshness_broker_process
   - name: freshness_broker_test
     kind: function.lua
     source: file://freshness_broker_test.lua
@@ -56,5 +67,6 @@ entries:
     meta: {type: test, suite: kickside_core}
     imports:
       broker: app:freshness_broker_source
+      waiter: app:freshness_wait_source
       fixture: app:freshness_broker_fixture
       test: wippy.test:test

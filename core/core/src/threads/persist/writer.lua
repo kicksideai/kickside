@@ -143,7 +143,8 @@ type BatchResult = { [string]: any }
 -- whole transaction. Waking each thread inline would interleave wake and job locks
 -- per thread and break that global order. Returns the per-thread BatchResults
 -- (each carries its thread_id).
-function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, system: boolean?, exposed: boolean?): ({ BatchResult }?, error?, table?)
+function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, system: boolean?, exposed: boolean?,
+    prepare: (() -> error?)?): ({ BatchResult }?, error?, table?)
     if type(writes) ~= "table" or #writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_writes_required"} }) :: error)
     end
@@ -176,6 +177,8 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
     local dbtype, dbtype_err = writer.dbtype_of(db)
     if dbtype_err then return nil, dbtype_err end
     local dt = dbtype :: string
+    local prepare_err = prepare and prepare()
+    if prepare_err then return nil, prepare_err end
 
     local tx, tx_err = db:begin()
     tx, tx_err = error_envelope.binding(tx, tx_err, "commit", "begin event ingest", "thread_writer_response")
