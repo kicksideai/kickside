@@ -1,18 +1,18 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local time = require("time")
 local channel = require("channel")
-local await = require("await")
+local contract = require("contract")
 
 local function main(args: table): (table?, error?)
+    local threads = assert(assert(contract.get("kickside.core:threads")):open())
     local results = {}
     local complete = channel.new(200)
     for n = 1, 200 do
         coroutine.spawn(function()
-            local result, err = await.await_projection({
+            local result, err = threads:await_projection({
                 thread_id = args.thread_id,
                 kind = "load",
                 token = args.tokens[(n - 1) % 4 + 1],
-                deadline = args.deadline,
             })
             if result then
                 results[n] = {covered = result.covered, returned_at = time.now():unix_nano()}

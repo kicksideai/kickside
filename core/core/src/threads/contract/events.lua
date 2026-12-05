@@ -343,10 +343,9 @@ function M.append_events(args: any): (any?, error?)
     end
     local results, append_err, precondition = writer.ingest_multi(_db, writes, actor_id(), system_write, true)
     if append_err then
-        append_err = release_append_database(_db, append_err, false)
         if precondition then
             local codec = require("freshness_token")
-            local token, seal_err = codec.seal(codec.position(precondition.binding, precondition.seq))
+            local token, seal_err = codec.seal(_db, codec.position(precondition.binding, precondition.seq))
             if seal_err then
                 append_err = error_envelope.wrap_secondary(seal_err, append_err :: error, "seal append conflict token")
             else
@@ -358,23 +357,30 @@ function M.append_events(args: any): (any?, error?)
                     retryable = conflict:retryable(), details = details :: { [string]: any }})
             end
         end
-        return nil, append_err
+        return nil, release_append_database(_db, append_err, false)
     end
     results, append_err = append_results(results, #writes)
-    append_err = release_append_database(_db, append_err, append_err == nil and results ~= nil)
-    if append_err or not results then return nil, append_err end
+    if append_err or not results then return nil, release_append_database(_db, append_err, false) end
     local tokens: { [number]: string } = {}
     local token_err: error? = nil
     local codec = require("freshness_token")
     for index, result in ipairs(results :: {table}) do
         if result.inserted_seq then
-            local token, seal_err = codec.seal(codec.position(result.binding, result.inserted_seq))
+            local token, seal_err = codec.seal(_db, codec.position(result.binding, result.inserted_seq))
             if seal_err then
                 token_err = seal_err
                 break
             end
             tokens[index] = token
         end
+    end
+
+    local release_err = release_append_database(_db, nil, true)
+    if release_err then
+        if token_err then
+            return nil, committed_error.new(error_envelope.wrap_secondary(release_err, token_err, "release append database"))
+        end
+        return nil, release_err
     end
 
     local appended: { table } = table.create(#(results :: { any }), 0)

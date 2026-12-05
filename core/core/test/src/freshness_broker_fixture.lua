@@ -7,11 +7,13 @@ end
 
 function M.reset(): ()
     M.inbox, M.replies, M.dead = {}, {}, {}
+    M.mark_due = false
     M.clock, M.next_message, M.reads = 1000000000, 0, 0
     M.snapshot = {cursor_id = "cursor", generation = 1, last_seq = 10, status = "active",
         component_id = "component", thread_incarnation = "thread-one",
-        freshness_component_incarnation = "component-one"}
-    M.registry = {CONSISTENT = "consistent", unregister = function(): boolean return true end}
+        component_incarnation = "component-one"}
+    M.registry = {CONSISTENT = "consistent", EVENTUAL = "eventual",
+        register = function(): boolean return true end, unregister = function(): boolean return true end}
 end
 
 M.event = {OUTDATED = "outdated", CANCEL = "cancel"}
@@ -25,6 +27,7 @@ function M.claim_singleton(): (boolean, boolean, error?) return true, false, nil
 
 function M.send(pid: string, topic: string, payload: table): (boolean, error?)
     if M.dead[pid] then return false, nil end
+    if payload.kind == "wake" and M.mark_due then M.snapshot.due = true end
     if topic:sub(-9) ~= ":handover" then M.replies[#M.replies + 1] = payload end
     return true, nil
 end
@@ -50,7 +53,7 @@ function M.get(_resource: string): (table, error?)
     return {release = function(): boolean return true end}, nil
 end
 function M.freshness_wake_needed(snapshot: table, target: integer): boolean
-    return snapshot.last_seq < target
+    return not snapshot.due and snapshot.last_seq < target
 end
 function M.freshness_snapshot(_db: any, _thread_id: string, _address: table): (table, error?)
     M.reads = M.reads + 1

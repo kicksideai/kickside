@@ -1,4 +1,3 @@
-local proc_supervisor = require("proc_supervisor")
 -- Target-sequence waiters for projection cursors. Callers register with the
 -- supervised broker before reading the cursor; writers notify it after commit.
 
@@ -11,10 +10,12 @@ local funcs = require("funcs")
 local M = {}
 
 local BROKER_NAME = "kickside.core.threads.cursor_waiter_broker"
+local FRESHNESS_BROKER_NAME = BROKER_NAME .. ".freshness"
 local REGISTER_TOPIC = "cursor_waiter.register"
 local REMOVE_TOPIC = "cursor_waiter.remove"
 local COMMIT_TOPIC = "cursor_waiter.commit"
 local REPLY_PREFIX = "cursor_waiter.reply:"
+local WAKE_IN_FLIGHT_NS = 2000000000
 local SIGNAL = "kickside.core.threads:cursor_waiter_signal"
 local SIGNAL_TOPICS: { [string]: boolean } = { [REGISTER_TOPIC] = true, [REMOVE_TOPIC] = true, [COMMIT_TOPIC] = true }
 
@@ -26,15 +27,9 @@ end
 -- cursor_waiter_signal function under the threads service identity, so callers
 -- and writers need no process messaging authority. Returns false when no broker
 -- is registered.
-function M.signal(topic: string, message: table, known_broker: string?): (boolean, error?)
+function M.signal(topic: string, message: table): (boolean, error?)
     if not SIGNAL_TOPICS[topic] then
         return false, (errors.new({ message = "unknown cursor waiter topic: " .. tostring(topic), kind = errors.INVALID }) :: error)
-    end
-    if topic == REGISTER_TOPIC and known_broker == "" then
-        local sent, send_err = process.send(BROKER_NAME, topic, message)
-        if errors.is(send_err, errors.NOT_FOUND) then return false, nil end
-        if send_err then return false, errors.wrap(send_err, "projection cursor waiter delivery failed") end
-        return sent == true, nil
     end
     local broker_pid, lookup_err = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
     if lookup_err then
@@ -42,9 +37,7 @@ function M.signal(topic: string, message: table, known_broker: string?): (boolea
         return false, (errors.wrap(lookup_err, "projection cursor waiter broker lookup failed") :: error)
     end
     if not broker_pid then return false, nil end
-    if known_broker and tostring(broker_pid) == known_broker then return true, nil end
     local sent, send_err = process.send(tostring(broker_pid), topic, message)
-    if known_broker and errors.is(send_err, errors.NOT_FOUND) then return false, nil end
     if send_err then
         return false, (errors.wrap(send_err, "projection cursor waiter broker delivery failed") :: error)
     end
@@ -68,7 +61,7 @@ function M.close_wait(waiter: table): ()
     if waiter.timer then waiter.timer:stop() end
     if not waiter.completed then
         local request = {request_id = waiter.request_id}
-        if waiter.freshness then M.signal(REMOVE_TOPIC, request) else send(REMOVE_TOPIC, request) end
+        send(REMOVE_TOPIC, request)
     end
     process.unlisten(waiter.reply_ch)
     waiter.reply_ch = nil
@@ -193,78 +186,10 @@ function M.wait_until_reached(waiter: table): (table?, boolean, error?)
     end
 end
 
--- The caller only checks for a replacement broker. Committed-state checks
--- belong to the broker so thousands of callers share a single database read.
-function M.await_freshness(cursor: table, target: number, deadline_ns: number, observed: boolean,
-    expedite: boolean, wake: () -> error?): (table?, error?)
-    local request_id = uuid.v7()
-    local topic = REPLY_PREFIX .. request_id
-    local replies, listen_err = process.listen(topic)
-    if listen_err then return nil, listen_err end
-    if not replies then return nil, unavailable("projection cursor waiter listener returned no channel") end
-
-    local request = {
-        request_id = request_id, cursor_id = cursor.cursor_id, generation = cursor.generation,
-        thread_id = cursor.id, thread_incarnation = cursor.thread_incarnation, component_id = cursor.component_id,
-        component_incarnation = cursor.freshness_component_incarnation, target_seq = target,
-        reply_pid = tostring(process.pid()), reply_topic = topic, deadline_ns = deadline_ns, observed = observed,
-        expedite = expedite,
-    }
-    local events = process.events()
-    local broker: string? = nil
-    local waiter = {request_id = request_id, reply_ch = replies, completed = false, freshness = true}
-    local function finish(result: table?, err: error?): (table?, error?)
-        M.close_wait(waiter)
-        return result, err
-    end
-    while remaining_ms(deadline_ns) > 0 do
-        -- An empty known PID enables recovery even if the first send races
-        -- the service restart. A live broker needs no duplicate registration.
-        local sent, send_err = M.signal(REGISTER_TOPIC, request, broker or "")
-        if send_err and not errors.is(send_err, errors.UNAVAILABLE) then return finish(nil, send_err) end
-        if not sent then broker = nil end
-        local remaining = remaining_ms(deadline_ns)
-        if remaining == 0 then break end
-        local recovery = sent and 4000 or 1000
-        local ms = math.min(remaining, recovery, math.max(25, remaining // 2))
-        local timer, timer_err = time.timer(tostring(ms) .. "ms")
-        if timer_err or not timer then
-            return finish(nil, timer_err or unavailable("projection cursor waiter timer returned no timer"))
-        end
-        waiter.timer = timer
-        local clock = timer:response()
-        while true do
-            local selected = channel.select({replies:case_receive(), events:case_receive(), clock:case_receive()})
-            if selected.channel == clock then break end
-            local message = selected.value
-            if selected.channel == events then
-                if type(message) == "table" and (message.kind == process.event.CANCEL
-                    or message.kind == process.event.OUTDATED) then
-                    return finish(nil, unavailable("projection cursor waiter caller is stopping"))
-                end
-            elseif selected.ok == false then
-                return finish(nil, unavailable("projection cursor waiter listener closed"))
-            elseif type(message) == "table" and message.request_id == request_id then
-                if message.kind == "registered" then
-                    broker = message.broker_pid
-                elseif message.kind == "wake" then
-                    local err = wake()
-                    if err and remaining_ms(deadline_ns) > 0 then return finish(nil, err) end
-                elseif message.terminal then
-                    waiter.completed = true
-                    return finish(message, nil)
-                end
-            end
-        end
-    end
-    return finish({kind = "timeout"}, nil)
-end
-
 -- The transaction owner sends this hint after the cursor change commits.
-function M.notify_cursor(cursor_id: string, last_seq: number?, status: string?, generation: number?,
-    freshness_only: boolean?): (boolean, error?)
+function M.notify_cursor(cursor_id: string, last_seq: number?, status: string?, generation: number?): (boolean, error?)
     return send(COMMIT_TOPIC, {cursor_id = cursor_id, last_seq = last_seq, status = status,
-        generation = generation, freshness_only = freshness_only})
+        generation = generation})
 end
 
 -- Both indexes use the same heap. Positions allow every exit to remove its
@@ -332,7 +257,7 @@ local function broker_main(handover: any?): (any?, error?)
     local register_ch = process.listen(REGISTER_TOPIC)
     local remove_ch = process.listen(REMOVE_TOPIC)
     local commit_ch = process.listen(COMMIT_TOPIC)
-    local registered, cancelled, register_err, stop_kind = proc_supervisor.claim_singleton(BROKER_NAME, events_ch,
+    local registered, cancelled, register_err, stop_kind = require("proc_supervisor").claim_singleton(BROKER_NAME, events_ch,
         { process = process, channel = channel })
     if cancelled or register_err or not registered then
         process.unlisten(register_ch)
@@ -346,6 +271,13 @@ local function broker_main(handover: any?): (any?, error?)
             return nil, errors.wrap(register_err, "projection cursor waiter broker registration failed")
         end
         return nil, unavailable("projection cursor waiter broker registration returned no ownership")
+    end
+
+    -- The runtime can wait for an EVENTUAL address while the owner restarts.
+    local advertised, advertise_err = process.registry.register(FRESHNESS_BROKER_NAME, nil, process.registry.EVENTUAL)
+    if not advertised then
+        process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
+        return nil, advertise_err or unavailable("projection cursor waiter address was not registered")
     end
 
     local waiters: { [string]: table } = {}
@@ -385,7 +317,6 @@ local function broker_main(handover: any?): (any?, error?)
             cohort.writes = index("target_seq")
             cursor.cohorts[gen] = cohort
         end
-        if waiter.wake_requested then cohort.wake_requested = true end
         if waiter.expedite then rise(cohort.writes, #cohort.writes.entries + 1, waiter) end
         rise(cohort, #cohort.entries + 1, waiter)
         rise(cursor.deadlines, #cursor.deadlines.entries + 1, waiter)
@@ -403,6 +334,9 @@ local function broker_main(handover: any?): (any?, error?)
             local cursor = freshness[id]
             local cohort = cursor.cohorts[gen]
             unindex(cohort, waiter)
+            if cohort.wake_leader == request_id then
+                cohort.wake_leader, cohort.wake_until = nil, nil
+            end
             if waiter.expedite then unindex(cohort.writes, waiter) end
             unindex(cursor.deadlines, waiter)
             if #cohort.entries == 0 then cursor.cohorts[gen] = nil end
@@ -483,7 +417,7 @@ local function broker_main(handover: any?): (any?, error?)
                     kind = "failure"
                 elseif not current or current.thread_incarnation ~= waiter.thread_incarnation
                     or current.component_id ~= waiter.component_id
-                    or current.freshness_component_incarnation ~= waiter.component_incarnation then
+                    or current.component_incarnation ~= waiter.component_incarnation then
                     kind = "invalid"
                 elseif current.cursor_id ~= waiter.cursor_id or current.generation ~= gen then
                     kind = waiter.observed and "cursor_changed" or "rebind"
@@ -500,7 +434,7 @@ local function broker_main(handover: any?): (any?, error?)
         end
         local first = cursor.deadlines.entries[1]
         while first and first.deadline_ns <= now do
-            reply(first, {kind = "timeout", terminal = true})
+            reply(first, {kind = "uncovered", terminal = true})
             remove(first.request_id)
             first = cursor.deadlines.entries[1]
         end
@@ -508,10 +442,18 @@ local function broker_main(handover: any?): (any?, error?)
         if current and current.generation then
             local cohort = cursor.cohorts[current.generation]
             local writer = cohort and cohort.writes.entries[1]
-            if writer and not cohort.wake_requested
+            local covered_through = tonumber(current.last_seq)
+            if cohort and cohort.wake_until and (cohort.wake_until <= now or cohort.wake_at_seq ~= covered_through) then
+                cohort.wake_leader, cohort.wake_until = nil, nil
+            end
+            if writer and not cohort.wake_until
                 and require("projection_reader").freshness_wake_needed(current, writer.target_seq) then
-                cohort.wake_requested = reply(writer, {kind = "wake"})
-                if not cohort.wake_requested then remove(writer.request_id) end
+                if reply(writer, {kind = "wake"}) then
+                    cohort.wake_leader, cohort.wake_until = writer.request_id, now + WAKE_IN_FLIGHT_NS
+                    cohort.wake_at_seq = covered_through
+                else
+                    remove(writer.request_id)
+                end
             end
         end
         first = cursor.deadlines.entries[1]
@@ -591,9 +533,6 @@ local function broker_main(handover: any?): (any?, error?)
                     local at = time.now():unix_nano()
                     for request_id, waiter in pairs(waiters) do
                         if live_at_handover(waiter, at) then
-                            if waiter.generation then
-                                waiter.wake_requested = freshness[waiter.cursor_id].cohorts[waiter.generation].wake_requested
-                            end
                             live[request_id] = waiter
                         end
                     end
@@ -607,7 +546,7 @@ local function broker_main(handover: any?): (any?, error?)
                 remove(data.request_id)
             elseif selected.channel == commit_ch and type(data.cursor_id) == "string" then
                 local status, seq = data.status or "active", tonumber(data.last_seq)
-                if not data.freshness_only then notify_legacy(data.cursor_id, seq, status) end
+                notify_legacy(data.cursor_id, seq, status)
                 notify_freshness(data.cursor_id, data, seq, status)
             end
         end

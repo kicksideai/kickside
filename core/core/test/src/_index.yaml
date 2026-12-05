@@ -4284,6 +4284,7 @@ entries:
     source: file://projection_transaction_source.lua
     modules: [sql, time]
     imports:
+      freshness_reader: kickside.core.projections.persist:freshness_reader
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access
       reader: kickside.core.projections.persist:reader
@@ -4366,6 +4367,7 @@ entries:
     source: file://projection_postcommit_source.lua
     modules: [sql, time]
     imports:
+      freshness_reader: kickside.core.projections.persist:freshness_reader
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access
       reader: kickside.core.projections.persist:reader

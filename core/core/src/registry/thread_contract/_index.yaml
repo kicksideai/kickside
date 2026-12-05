@@ -258,7 +258,7 @@ entries:
                       "inserted": { "type": "integer" },
                       "duplicates": { "type": "integer" },
                       "max_seq": { "type": "integer" },
-                      "token": { "type": "string", "description": "Opaque projection freshness token for the events inserted by this write." },
+                      "token": { "type": "string", "description": "Opaque projection freshness token for this write. Omitted for duplicates and backfills." },
                       "events": { "type": "array", "items": { "type": "object" } }
                     },
                     "required": ["thread_id", "inserted", "duplicates", "max_seq"]
@@ -482,15 +482,15 @@ entries:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
       - name: observe_projection
-        description: Seal the addressed cursor's current committed position and generation. Requires live component READ.
+        description: Seal the addressed cursor's current committed position and generation. Requires live component READ. Missing and inaccessible threads return PERMISSION_DENIED.
         input_schemas:
           - format: application/schema+json
             definition: |
               { "type": "object", "additionalProperties": false, "properties": {
                 "thread_id": { "type": "string", "minLength": 1 },
                 "kind": { "type": "string", "minLength": 1 },
-                "projection_key": { "type": "string" },
-                "cursor_key": { "type": "string" }
+                "projection_key": { "type": "string", "default": "default" },
+                "cursor_key": { "type": "string", "default": "default" }
               }, "required": ["thread_id", "kind"] }
         output_schemas:
           - format: application/schema+json
@@ -507,9 +507,9 @@ entries:
                 "token": { "type": "string", "minLength": 1 },
                 "thread_id": { "type": "string", "minLength": 1 },
                 "kind": { "type": "string", "minLength": 1, "description": "Required for a write token." },
-                "projection_key": { "type": "string" },
-                "cursor_key": { "type": "string" },
-                "deadline": { "type": "string", "format": "date-time" }
+                "projection_key": { "type": "string", "description": "Defaults to the sealed observation address or default for a write token." },
+                "cursor_key": { "type": "string", "description": "Defaults to the sealed observation address or default for a write token." },
+                "deadline": { "type": "string", "format": "date-time", "description": "Absolute RFC3339 instant, capped by Core and token expiry." }
               }, "required": ["token", "thread_id"] }
         output_schemas:
           - format: application/schema+json
