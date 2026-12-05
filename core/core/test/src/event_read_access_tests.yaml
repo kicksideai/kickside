@@ -36,6 +36,16 @@ entries:
       event_access: kickside.core.threads:event_access
       projection_reader: kickside.core.projections.persist:reader
       projection_writer: kickside.core.projections.persist:writer
+  - name: freshness_wake_conflict
+    kind: library.lua
+    source: file://freshness_wake_conflict_fixture.lua
+    imports:
+      jobs_wake: kickside.core.jobs.persist:wake
+  - name: freshness_nudge_conflict
+    kind: library.lua
+    source: file://freshness_nudge_conflict_fixture.lua
+    imports:
+      jobs_wake: kickside.core.jobs.persist:wake
   - name: freshness_load_test
     kind: function.lua
     source: file://event_read_access_test.lua
