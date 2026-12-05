@@ -91,6 +91,12 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.core.threads:cursor_waiter_signal
+      - kickside.core.projections.persist:wake_freshness
 - name: user_security_scope
   kind: ns.requirement
   default: kickside.security.groups:members

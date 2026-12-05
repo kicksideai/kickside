@@ -9,6 +9,7 @@ entries:
   - json
   - registry
   imports:
+    freshness_token: kickside.core.threads:freshness_token
     sql_boundary: kickside.core.jobs.persist:sql_boundary
     committed_error: kickside.contract:committed_error
     error_envelope: kickside.contract:error_envelope

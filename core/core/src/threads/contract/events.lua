@@ -281,11 +281,14 @@ local function release_append_database(db: sql.DB, primary: error?, committed: b
 end
 
 -- append_events is the canonical contract seam for one or many atomic thread writes.
-function M.append_events(args: any): (any?, error?)
+function M.append_events(args: any, omit_token: boolean?): (any?, error?)
     args = type(args) == "table" and args or {}
     local multi = args.writes ~= nil
     if multi and args.expect ~= nil then
         return nil, errors.new({ message = "put expect inside each write when using writes", kind = errors.INVALID })
+    end
+    if multi and (args.thread_id ~= nil or args.events ~= nil) then
+        return nil, errors.new({ message = "put thread_id and events inside each write when using writes", kind = errors.INVALID })
     end
     local raw_writes = (not multi and { args } or args.writes) :: { any }
     if type(raw_writes) ~= "table" or #raw_writes == 0 then
@@ -338,10 +341,33 @@ function M.append_events(args: any): (any?, error?)
             return nil, release_append_database(_db, ensure_err, false)
         end
     end
-    local results, append_err = writer.ingest_multi(_db, writes, actor_id(), system_write, true)
-    if not append_err then results, append_err = append_results(results, #writes) end
-    append_err = release_append_database(_db, append_err, append_err == nil and results ~= nil)
-    if append_err or not results then return nil, append_err end
+    local codec = require("freshness_token")
+    local key: table? = nil
+    local function prepare(): error?
+        local key_err
+        key, key_err = codec.prepare(_db)
+        return key_err
+    end
+    local prepare_receipt: (() -> error?)? = nil
+    if not omit_token then prepare_receipt = prepare end
+    local results, append_err, precondition = writer.ingest_multi(_db, writes, actor_id(), system_write, true, prepare_receipt)
+    if append_err then
+        if precondition and key then
+            local token = codec.seal(codec.position(precondition.binding, precondition.seq), key)
+            local conflict = append_err :: error
+            local details: { [string]: any } = {}
+            for field, value in pairs(conflict:details() or {}) do details[field] = value end
+            details.token = token
+            append_err = errors.new({kind = conflict:kind(), message = conflict:message(),
+                retryable = conflict:retryable(), details = details :: { [string]: any }})
+        end
+        return nil, release_append_database(_db, append_err, false)
+    end
+    results, append_err = append_results(results, #writes)
+    if append_err or not results then return nil, release_append_database(_db, append_err, false) end
+
+    local release_err = release_append_database(_db, nil, true)
+    if release_err then return nil, release_err end
 
     local appended: { table } = table.create(#(results :: { any }), 0)
     local emit_err: error? = nil
@@ -354,11 +380,16 @@ function M.append_events(args: any): (any?, error?)
             max_seq = (result :: any).max_seq,
             events = (result :: any).events,
         }
-        table.insert(appended, one)
         if ((result :: any).inserted or 0) > 0 then
             local thread_emit_err = emit_update(tid, "events.appended", {data = one, binding = result.binding})
             if thread_emit_err and not emit_err then emit_err = thread_emit_err end
         end
+        local response: { [string]: any } = {}
+        for key, value in pairs(one) do response[key] = value end
+        if key and result.inserted_seq then
+            response.token = codec.seal(codec.position(result.binding, result.inserted_seq), key)
+        end
+        table.insert(appended, response)
     end
     if emit_err then return nil, committed_error.new(emit_err) end
 
@@ -368,16 +399,19 @@ function M.append_events(args: any): (any?, error?)
 end
 
 -- append_event accepts nested or inline event fields and forwards the write's expectation.
-function M.append_event(args: any): (any?, error?)
+function M.append_event(args: any, omit_token: boolean?): (any?, error?)
     args = type(args) == "table" and args or {}
     if not is_str(args.thread_id) then
         return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
     end
 
     local raw = type(args.event) == "table" and args.event or args
+    if args.writes ~= nil or (raw ~= args and raw.expect ~= nil) then
+        return nil, errors.new({ message = "append_event accepts one event and a top-level expect", kind = errors.INVALID })
+    end
     local event = writer_event(raw)
     return M.append_events({ thread_id = args.thread_id, events = { event }, audit = args.audit,
-        audit_thread = args.audit_thread, expect = args.expect })
+        audit_thread = args.audit_thread, expect = args.expect }, omit_token)
 end
 
 return M

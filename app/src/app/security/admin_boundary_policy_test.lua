@@ -1,5 +1,6 @@
 local test = require("test")
 local security = require("security")
+local funcs = require("funcs")
 local projection = require("scope_projection")
 
 local USER_SCOPE = "app.security:members"
@@ -197,6 +198,33 @@ local function define_tests()
             for _, endpoint in ipairs({ "kickside.work.api:apply.endpoint",
                 "kickside.work.api.sprints:plan_close.endpoint", "kickside.work.api.sprints:close.endpoint" }) do
                 test.eq(decision(ADMIN_SCOPE, "access", endpoint), "allow", endpoint)
+            end
+        end)
+
+        test.it("does not expose a callable freshness codec to administrators", function()
+            local scope = assert(security.named_scope(ADMIN_SCOPE))
+            local actor = security.new_actor("freshness-policy-test", {})
+            local value, err = funcs.new():with_actor(actor):with_scope(scope):call(
+                "kickside.core.threads:freshness_codec", "seal", {})
+            test.is_nil(value)
+            test.not_nil(err)
+        end)
+
+        test.it("keeps cursor signaling and wake calls inside Core", function()
+            for _, scope_id in ipairs({USER_SCOPE, ADMIN_SCOPE}) do
+                local scope = assert(security.named_scope(scope_id))
+                local actor = security.new_actor("freshness-policy-test", {})
+                local caller = funcs.new():with_actor(actor):with_scope(scope)
+                local signal = "kickside.core.threads:cursor_waiter_signal"
+                local wake = "kickside.core.projections.persist:wake_freshness"
+                test.eq(decision(scope_id, "funcs.call", signal), "undefined")
+                test.eq(decision(scope_id, "funcs.call", wake), "undefined")
+                local sent, signal_err = caller:call(signal, "cursor_waiter.register", {})
+                test.is_nil(sent, scope_id .. " signals the broker")
+                test.is_true(errors.is(signal_err, errors.PERMISSION_DENIED), scope_id .. " signal error")
+                local woken, wake_err = caller:call(wake, {}, 1, 0)
+                test.is_nil(woken, scope_id .. " wakes the worker")
+                test.is_true(errors.is(wake_err, errors.PERMISSION_DENIED), scope_id .. " wake error")
             end
         end)
 

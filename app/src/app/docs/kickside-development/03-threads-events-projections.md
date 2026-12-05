@@ -95,32 +95,32 @@ existing thread access check applies.
 ```lua
 local saved, err = threads:append_events({
     thread_id = id,
-    expect = { subject = "settings", version = current_version },
+    expect = { subjects = { { subject = "settings", version = current_version } } },
     events = { { type = "acme.settings.events:saved", subject = "settings", body = values } },
 })
 if err then return nil, err end
 ```
 
-Each write accepts `expect = { subject = S, version = N }`, `expect = { head = H }`,
-or both checks in the same object. With a primary subject and version, `also`
-accepts a single `{ subject, version }` object or an array of 1–64 such objects.
+Each write accepts `expect = { subjects = { { subject = S, version = N } } }`,
+`expect = { head = H }`, or both checks in the same object. `subjects` accepts
+1–65 entries. The legacy `subject` and `version` fields, with optional `also`,
+remain valid when `subjects` is absent.
 Each subject in the expectation must be distinct, use 1–256 UTF-8 bytes, and
 contain no ASCII control characters. Versions and heads are
 non-negative integers. Version 0 requires an absent subject. `head` is the
 thread's `event_count`.
 
 Under the thread lock, Threads checks the head first and reads all guarded
-subject versions together. It checks the primary subject, then the additional
-subjects in array order, and reports the first mismatch. Different subjects
+subject versions together. It checks subjects in array order and reports the
+first mismatch. Different subjects
 can advance independently. A stale head returns CONFLICT with
 `{ reason = "head_mismatch", head, expected_head }`; a stale subject returns
 CONFLICT with `{ reason = "version_mismatch", subject, version, expected }`
 for callers with event-read access. Here `version` is the current version.
 Malformed expectations return INVALID. A conflict in any entry of
 `append_events({ writes = { ... } })` rolls back every write and stream version.
-Put `expect` inside each guarded entry in `writes`. A top-level `expect`
-with `writes` returns INVALID.
-`append_event` accepts the same write-level `expect`.
+Put `thread_id`, `events`, and `expect` inside each entry in `writes`. Writes to
+the same thread run in input order. For `append_event`, put `expect` beside `event`.
 
 An exact retry whose every event matches an existing ID or external identity
 returns duplicates even after the head or subject version advances. Callers
@@ -129,6 +129,102 @@ duplicate indicator without the event ID, sequence, subject or version. A
 sequence-only match with `expect` returns CONFLICT. Explicit event IDs are
 deduplicated within the addressed thread, and an ID used by another thread
 produces a collision.
+
+## Read your write and wait for state
+
+A command returns the append token when the next request needs read-your-write
+coverage. This command handler receives an open Threads contract and a product
+command whose event type is declared on the thread's kind.
+
+```lua
+local function command(threads, request)
+    local write, err = threads:append_event({thread_id = request.thread_id, event = request.event})
+    if err then return nil, err end
+    return {id = request.item_id, command_id = request.command_id, token = write.token, duplicate = write.inserted == 0}, nil
+end
+return {command = command}
+```
+
+The read waits before it opens the product's authorized data snapshot.
+`read_snapshot` opens that snapshot. If the command returned no token,
+`read_receipt` reads the authorized product receipt by command ID and returns
+the result recorded for that command. If the receipt is still pending,
+`read_receipt` returns the product's retryable pending error.
+
+```lua
+local function read(threads, request, read_snapshot, read_receipt, pending)
+    if not request.token then
+        return read_receipt(request.thread_id, request.command_id)
+    end
+    local result, err = threads:await_projection({
+        thread_id = request.thread_id, kind = "items", projection_key = "default",
+        cursor_key = "default", token = request.token, deadline = request.deadline,
+    })
+    if err then return nil, err end
+    if not result.covered then return nil, pending() end
+    return read_snapshot(request.thread_id, request.item_id)
+end
+return {read = read}
+```
+
+The address is `thread_id`, `kind`, `projection_key`, and `cursor_key`.
+Both keys default to `"default"`. A write token requires `kind`. An observation
+token supplies its sealed address, so the wait can omit `kind` and both keys.
+`deadline` is an optional absolute RFC3339 instant such as
+`2026-12-05T18:30:00Z`. Core caps the wait at 30 seconds and at token expiry.
+A cursor that already covers the token answers immediately.
+
+A successful append returns `token` for one batch or `writes[].token` for each
+write in a multi-write request. The token covers the highest sequence inserted
+by its write and expires after 24 hours. An append that inserts into a hole at
+or below the thread's prior head cannot confirm coverage and returns no token.
+A duplicate-only append returns no token. Return the command's recorded
+receipt on replay, with its original token if the product retains one. A
+successful append can also return without a token if sealing fails. A
+failed append expectation returns `CONFLICT` with `details.token` for the
+committed head. For a keyed command, fold the receipt and subject version
+together, guard the append with `expect.subjects`, and await the conflict
+token before rereading the receipt. Guard a subject the model has never
+folded with `expect.head` from the same snapshot.
+
+To wait for a state, call `observe_projection({thread_id, kind, projection_key,
+cursor_key})` → `{token}` before the authorized read. Return immediately if the
+state matches. Otherwise call `await_projection` with the observation token and
+repeat from observe under the original deadline. Coverage means the committed
+cursor advanced, including when the projection filters out an event.
+Observation tokens expire within 15 minutes and require live component READ.
+
+For a multi-step plugin read, observe each participating projection before
+its first read and verify each observation token after the final step. Use
+an RFC3339 deadline of the current instant for verification. Either value of
+`covered` confirms the cursor identity and generation. On `cursor_changed`,
+discard that read and retry with new observations.
+
+- `INVALID` means the request, token, or its binding cannot be used. Correct
+  invalid inputs. For an expired or stale observation, observe again if you
+  still have access. For an unusable write token, recover through the command
+  receipt or make an authorized read under the product's freshness rules.
+- `PERMISSION_DENIED` means observation access is unavailable. Stop the watch.
+- `NOT_FOUND` from observe means the authorized thread has no cursor at that
+  address. Check the installed projection declaration.
+- Retryable `CONFLICT` with `details.reason = "cursor_changed"` means the
+  observation's cursor reset or was replaced. Reobserve and repeat the read.
+  `"cursor_inactive"` means a caller with READ sees an inactive cursor. Retry
+  when the projection is active.
+- `UNAVAILABLE` means the caller or runtime cannot complete the wait. Retry
+  within the original deadline. Propagate other runtime errors to the caller.
+
+The token is a bearer capability at the contract boundary. Members, tools,
+agents, and API clients can use it to ask about the coverage it grants.
+Continue checking access to the product's records. Core seals and opens
+tokens with a dedicated key stored in the shared Core database. Co-installed
+code with direct SQL access already has access to the underlying data. The
+key stays within Core and is never returned or logged.
+
+Use the Threads contract for these waits. Keep tokens out of realtime
+notifications. Do not poll, replay raw events for freshness, read Core's
+cursor tables, import the waiter broker, or add class grants for token
+coverage.
 
 ## Declare a projection worker
 
@@ -163,7 +259,8 @@ checks. [Work plugin registration](https://github.com/kicksideai/components/blob
 In `prefetch_events` mode, `run(input)` receives `thread_id`, `cursor`,
 `projection`, `events`, `trace_context`, and `range = { from_seq, to_seq,
 target_seq, processed_count }`. Each event has a sequence, type, decoded body,
-role, timestamp, external identity, and trace. Return `{ body = next_fold,
+role, timestamp, external identity, and trace. Events on a subject also carry
+`subject` and `subject_version`. Return `{ body = next_fold,
 last_seq = input.range.to_seq }` only after read-model writes commit. Make SQL
 writes idempotent by thread and sequence or stable domain keys; a leased batch
 may run again. Check source gaps against retention before advancing. A worker
@@ -177,36 +274,9 @@ its component. Inbox publishes summary counts from a declared post-commit
 callback through its scoped publisher. Each effect uses the authority required
 by its destination. [Channel responder](https://github.com/kicksideai/kickside/blob/channel-v0.2.15/platform/channel/src/responder/responder_projection.lua) · [Inbox fold and callback](https://github.com/kicksideai/kickside/blob/inbox-v0.1.79/platform/inbox/src/persist/_index.yaml)
 
-Use `get_projection_position({ thread_id = id, kind = kind })` when a caller
-needs the cursor's committed progress. It returns
-`{ id, generation, last_seq, status }` and leaves the worker slot untouched.
-Grant `threads.projection_position.read` on the stored thread class. The caller
-also needs live component READ. Read projection content through the module's
-authorized read model.
-
-A durable writer that needs projection acknowledgment can call
-`catch_up_projection_position({ thread_id = id, kind = kind, target_seq = seq, deadline = deadline })`.
-It returns the same four fields once the cursor covers the committed target.
-Grant `threads.projection_position.wake` on the stored thread class. The caller
-also needs live component WRITE or ADMIN. Both methods address an exact
-projection and cursor. Blank or omitted `projection_key` and `cursor_key`
-select `default`.
-
-The default target is the thread head sampled at entry. A target above that
-head returns InvalidArgument. Pass the enclosing job or round's RFC3339 work
-deadline to bound the wait. Catch-up leaves a covered slot alone. For a
-lagging cursor it can wake the slot once, then observes committed progress
-under the caller's current authority. Core's projection slot job runs under
-its registered identity and has `meta.job_class: awaited` for reserved worker capacity.
-
 Use `get_projection_cursor` when a caller needs the projection and cursor
 records or a pending event count. `catch_up_projection` reports the full
 catch-up receipt. Both apply the thread's event-read policy.
-
-For WRITE-only keyed replay, `get_subject_version({ thread_id = id, subject = key })`
-returns the integer to use in the atomic append expectation. An unseen subject
-returns zero. The method requires live component WRITE and
-`threads.subject_version.read` on the stored thread class.
 
 ### Fold a framework-created component's primary thread
 

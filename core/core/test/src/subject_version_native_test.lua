@@ -1,12 +1,15 @@
 local test = require("test")
+local sql = require("sql")
 local subjects = require("subjects")
-local function executor(rows: any, err: error?, calls: {table}?): any
-    return {query = function(_self: any, statement: string, args: {string}): (any, error?)
+local function executor(rows: unknown, err: error?, calls: {table}?): sql.Transaction
+    local tx = {}
+    function tx:query(statement: string, args: {string}): (unknown, error?)
         if calls then calls[#calls + 1] = {statement = statement, args = args} end
         return rows, err
-    end}
+    end
+    return tx
 end
-local function call(mode: string, rows: any, err: error?): (any, error?)
+local function call(mode: string, rows: unknown, err: error?): (integer?, error?)
     local tx = executor(rows, err)
     if mode == "version" then return subjects.version(tx, "thread", "subject") end
     if mode == "dual" then
@@ -79,6 +82,13 @@ local function define()
     end)
     test.it("accepts matching subject and head", function()
         test.is_nil(subjects.check(executor({{version = 1}}, nil), "thread", 1, {subject = "subject", version = 1, head = 1}))
+    end)
+    test.it("preserves large integral-valued expectations", function()
+        local expected = 1e20
+        local tx = executor({{version = 1}}, nil)
+        local err = assert(subjects.check(tx, "thread", 1, {subject = "subject", version = expected}))
+        test.is_true(errors.is(err, errors.CONFLICT))
+        test.eq(err:details().expected, expected)
     end)
     test.it("retains optional absence and head-only checks", function()
         test.is_nil(subjects.check(executor(nil, nil), "thread", 1, nil))

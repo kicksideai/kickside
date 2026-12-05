@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /threads/{id}/projections — define (or re-define) a projection on a
 -- thread and its catch-up cursor. The body is validated and the worker_ref is
 -- checked against the registry before the row is written. The projection runs

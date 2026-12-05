@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /threads/{id}/events/batch — ingest a batch of events idempotently. Body:
 -- { events: [ { type?, role?, body?, seq?, content?, external?, created_at? } ] }.
 -- Each event body is serialized to body_json. Response: { success, inserted,
@@ -67,7 +68,7 @@ local function handler(): ()
         }
     end
 
-    local result, ingest_err = contract.append_events({ thread_id = thread_id, events = events })
+    local result, ingest_err = contract.append_events({ thread_id = thread_id, events = events }, true)
     if not ingest_err then
         _, ingest_err = error_envelope.binding(result, nil, nil, "Write ingest events batch", "core_http_write_response")
     end
