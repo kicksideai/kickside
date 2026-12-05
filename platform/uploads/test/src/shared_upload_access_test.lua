@@ -12,6 +12,7 @@ local json = require("json")
 local fs = require("fs")
 local hash = require("hash")
 local time = require("time")
+local channel = require("channel")
 local artifacts_repo = require("artifacts")
 
 local function run_as(id, target, upload_id, args)
@@ -28,8 +29,208 @@ local function run_as(id, target, upload_id, args)
     return funcs.new():with_actor(actor):with_scope(scope):with_context({ upload_id = upload_id }):call(target, args or {})
 end
 
+local function component_copy_fixture()
+    local owner = uuid.v4()
+    local db = assert(sql.get("app:db"))
+    assert(db:execute([[INSERT INTO app_users (user_id,email,full_name,password_hash,status)
+        VALUES ($1,$2,$1,'test-only','active')]], {owner, owner .. "@uploads.test"}))
+    for _, group_id in ipairs({"app:uploads_test", "wippy.security:process"}) do
+        assert(db:execute("INSERT INTO app_user_groups (user_id,group_id) VALUES ($1,$2)", {owner, group_id}))
+    end
+    db:release()
+    local actor = security.new_actor(owner, {security_groups = {"app:uploads_test"}})
+    local scope = security.named_scope("wippy.security:process")
+    assert(provision.ensure_user(actor, scope, owner))
+    local source, component_id = uuid.v4(), types.component_id_for_owner(owner)
+    local storage = assert(fs.get("app:uploads"))
+    local digest = assert(hash.sha256("bytes"))
+    assert(storage:writefile(source, "bytes"))
+    assert(records.create(source, owner, 5, "text/plain", "app:uploads", source, "kickside.uploads:types.generic",
+        {filename = "file.txt"}, "completed", digest))
+    return {owner = owner, actor = actor, scope = scope, source = source, digest = digest,
+        component_id = component_id, owner_key = types.component_owner_key(component_id), storage = storage}
+end
+
+local function staged_copy(fixture, deadline_ms: integer, storage_id: string?)
+    local version, path = uuid.v4(), uuid.v4()
+    local metadata = {filename = "file.txt", _component_owner_impl = types.IMPL,
+        _component_write_until_ms = deadline_ms}
+    local backend = storage_id or "app:uploads"
+    assert(records.create(version, fixture.owner_key, 5, "text/plain", backend, path,
+        "kickside.uploads:types.generic", metadata, types.ASSET_STAGING, fixture.digest))
+    local writer = assert(records.open_component_upload(version, fixture.owner_key, path, assert(fs.get(backend))))
+    return version, path, writer, metadata
+end
+
+local function adoption_request(fixture, version: string)
+    return {upload_id = fixture.source, component_id = fixture.component_id, version_id = version,
+        lease_until = time.now():utc():add(60 * time.SECOND):format(time.RFC3339)}
+end
+
+local function verify_copy(fixture, version: string)
+    local raw = assert(run_as(fixture.owner, "app:upload_raw_probe", version))
+    test.eq(raw.status, 200)
+    test.eq(raw.body, "bytes")
+    return assert(query.get(version)).storage_path
+end
+
 return { run = test.run_cases(function()
     test.describe("Shared upload access", function()
+        test.it("re-adopts an expired stage at the same version and fences the stale writer", function()
+            local fixture = component_copy_fixture()
+            local active_ms = time.now():unix_nano() // 1000000 + 60000
+            local version, old_path, stale_writer, metadata = staged_copy(fixture, active_ms)
+            local request = adoption_request(fixture, version)
+            local adopted, active_err = run_as(fixture.owner, "kickside.uploads:adopt_component_upload", fixture.source, request)
+            test.is_nil(adopted)
+            test.is_true(errors.is(active_err, errors.CONFLICT) and active_err:retryable(), tostring(active_err))
+            test.eq(assert(query.get(version)).storage_path, old_path)
+            test.is_true(fixture.storage:exists(old_path))
+            test.eq(assert(run_as(fixture.owner, "app:upload_raw_probe", version)).status, 404)
+
+            metadata._component_write_until_ms = 0
+            local db = assert(sql.get("app:db"))
+            assert(db:execute("UPDATE kickside_uploads SET metadata = $1 WHERE uuid = $2", {json.encode(metadata), version}))
+            db:release()
+
+            local executor = funcs.new():with_actor(fixture.actor):with_scope(fixture.scope)
+            local pending = {}
+            for i = 1, 2 do
+                pending[i] = assert(executor:async("kickside.uploads:adopt_component_upload", request))
+            end
+            local completed = 0
+            for _, task in ipairs(pending) do
+                local response = task:response()
+                local selected = channel.select({response:case_receive(), time.after("10s"):case_receive()})
+                test.eq(selected.channel, response, "component adoption timed out")
+                local result, err = task:result()
+                if result then
+                    local receipt = result:data()
+                    test.eq(receipt.upload_id, version)
+                    completed = completed + 1
+                else
+                    test.is_true(errors.is(err, errors.CONFLICT) and err:retryable(), tostring(err))
+                end
+            end
+            test.is_true(completed > 0, "at least one expired-stage adoption must succeed")
+            local new_path = verify_copy(fixture, version)
+            test.is_true(new_path ~= old_path)
+            test.is_false(fixture.storage:exists(old_path))
+            local stale_fence = records.fence_component_reap(version, fixture.owner_key, old_path, "app:uploads")
+            test.is_true(errors.is(stale_fence, errors.NOT_FOUND), tostring(stale_fence))
+            local current_db = assert(sql.get("app:db"))
+            local current = assert(current_db:query("SELECT delete_fence FROM kickside_uploads WHERE uuid = $1", {version}))
+            current_db:release()
+            test.eq(current[1].delete_fence, 0)
+
+            assert(stale_writer:write("late bytes"))
+            assert(stale_writer:close())
+            test.is_false(fixture.storage:exists(old_path))
+            local stale_completed, stale_err = records.complete_component_upload(version, fixture.owner_key, old_path)
+            test.is_nil(stale_err, tostring(stale_err))
+            test.is_false(stale_completed)
+            local replay = assert(run_as(fixture.owner, "kickside.uploads:adopt_component_upload", fixture.source, request))
+            test.eq(replay.upload_id, version)
+            test.eq(verify_copy(fixture, version), new_path)
+            local reaped = assert(run_as(fixture.owner, "kickside.uploads:reap_component_upload", version,
+                {component_id = fixture.component_id, version_id = version, owner_impl = types.IMPL}))
+            test.is_true(reaped.deleted)
+            test.is_false(fixture.storage:exists(new_path))
+        end)
+
+        test.it("recovers each interrupted write on the original backend", function()
+            local backend = "app:other_uploads"
+            local storage = assert(fs.get(backend))
+            for _, phase in ipairs({"before unlink", "after unlink", "after rotation"}) do
+                local fixture = component_copy_fixture()
+                local version, old_path, stale_writer, metadata = staged_copy(fixture, 0, backend)
+                assert(stale_writer:write("old"))
+                assert(stale_writer:close())
+                local previous = {storage_id = backend, storage_path = old_path}
+                assert(records.hold_component_retirement(version, fixture.owner_key, previous))
+                local durable = assert(query.get(version))
+                test.eq(durable.storage_id, backend)
+                test.eq(durable.storage_path, old_path)
+                test.eq(durable.storage_state, types.ASSET_COLLECTING)
+                test.eq(assert(run_as(fixture.owner, "app:upload_raw_probe", version)).status, 404)
+                local reopened = records.open_component_upload(version, fixture.owner_key, old_path, storage)
+                test.is_nil(reopened)
+                local stale_completed, stale_err = records.complete_component_upload(version, fixture.owner_key, old_path)
+                test.is_nil(stale_err, tostring(stale_err))
+                test.is_false(stale_completed)
+                local interrupted_path
+                if phase ~= "before unlink" then assert(storage:remove(old_path)) end
+                if phase == "after rotation" then
+                    interrupted_path = uuid.v4()
+                    assert(records.renew_component_upload(version, fixture.owner_key, previous, interrupted_path, metadata))
+                    assert(storage:writefile(interrupted_path, "partial"))
+                end
+
+                local request = adoption_request(fixture, version)
+                local recovered = assert(run_as(fixture.owner, "kickside.uploads:adopt_component_upload", fixture.source, request))
+                test.eq(recovered.upload_id, version)
+                local path = verify_copy(fixture, version)
+                test.is_true(path ~= old_path and path ~= interrupted_path)
+                test.is_false(storage:exists(old_path))
+                if interrupted_path then test.is_false(storage:exists(interrupted_path)) end
+                test.eq(assert(storage:readfile(path)), "bytes")
+                test.is_false(fixture.storage:exists(path))
+                test.eq(assert(query.get(version)).storage_id, backend)
+            end
+        end)
+
+        test.it("preserves a staged copy that completes before retirement", function()
+            local fixture = component_copy_fixture()
+            local version, path, writer = staged_copy(fixture, 0)
+            assert(writer:write("bytes"))
+            assert(writer:close())
+            local previous = {storage_id = "app:uploads", storage_path = path}
+            -- A publisher that already passed its clock check can win the row lock.
+            assert(records.complete_component_upload(version, fixture.owner_key, path))
+            local held, err = records.hold_component_retirement(version, fixture.owner_key, previous)
+            test.is_nil(err, tostring(err))
+            test.is_false(held)
+            local replay = assert(run_as(fixture.owner, "kickside.uploads:adopt_component_upload",
+                fixture.source, adoption_request(fixture, version)))
+            test.eq(replay.upload_id, version)
+            test.eq(verify_copy(fixture, version), path)
+        end)
+
+        test.it("collects interrupted reaps without renewing them", function()
+            for _, state in ipairs({"legacy collecting", "fenced staging", "fenced collecting", "reap wins retirement"}) do
+                local fixture = component_copy_fixture()
+                local version, path, writer, metadata = staged_copy(fixture, 0)
+                assert(writer:write("old"))
+                assert(writer:close())
+                local previous = {storage_id = "app:uploads", storage_path = path}
+                if state == "legacy collecting" then
+                    local db = assert(sql.get("app:db"))
+                    assert(db:execute("UPDATE kickside_uploads SET storage_state = $1 WHERE uuid = $2",
+                        {types.ASSET_COLLECTING, version}))
+                    db:release()
+                elseif state == "fenced staging" then
+                    assert(records.fence_delete(version))
+                else
+                    if state == "reap wins retirement" then
+                        assert(records.hold_component_retirement(version, fixture.owner_key, previous))
+                    end
+                    assert(not records.fence_component_reap(version, fixture.owner_key, path, previous.storage_id))
+                end
+                local renewed, renew_err = records.renew_component_upload(version, fixture.owner_key, previous, uuid.v4(), metadata)
+                test.is_nil(renew_err, tostring(renew_err))
+                test.is_false(renewed)
+                local adopted, adopt_err = run_as(fixture.owner, "kickside.uploads:adopt_component_upload",
+                    fixture.source, adoption_request(fixture, version))
+                test.is_nil(adopted)
+                test.is_true(errors.is(adopt_err, errors.CONFLICT) and adopt_err:retryable(), tostring(adopt_err))
+                test.eq(assert(fixture.storage:readfile(path)), "old")
+                local reaped = assert(run_as(fixture.owner, "kickside.uploads:reap_component_upload", version,
+                    {component_id = fixture.component_id, version_id = version, owner_impl = types.IMPL}))
+                test.is_true(reaped.deleted)
+                test.is_false(fixture.storage:exists(path))
+            end
+        end)
+
         test.it("READ grants expose the owner's upload and revocation removes access", function()
             local owner, reader, stranger = uuid.v4(), uuid.v4(), uuid.v4()
             local db = assert(sql.get("app:db"))

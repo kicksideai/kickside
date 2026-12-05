@@ -140,6 +140,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.uploads.migrations:07_create_upload_link_fences
         path: .meta.target_db
+      - entry: kickside.uploads.migrations:08_component_upload_retirement
+        path: .meta.target_db
 
   - name: storage_id
     kind: ns.requirement

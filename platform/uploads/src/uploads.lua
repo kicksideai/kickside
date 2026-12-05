@@ -118,7 +118,7 @@ local function remove_storage_path(storage: any, storage_path: any, upload_id: a
     if not storage then return failure("storage unavailable", errors.UNAVAILABLE, "infrastructure", true) end
     local _, remove_err = storage:remove(path)
     if remove_err ~= nil then
-        if tostring(remove_err):find("no such file or directory", 1, true) then
+        if errors.is(remove_err, errors.NOT_FOUND) or tostring(remove_err):find("no such file or directory", 1, true) then
             return nil
         end
         return typed(remove_err, errors.UNAVAILABLE, "infrastructure", "upload storage cleanup failed: ")
@@ -421,6 +421,72 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     return upload
 end
 
+local function reserve_component_upload(version_id: string, owner_key: string, size: integer,
+    filename: string, mime_type: string, type_id: string, owner_impl: string, digest: string, lease_ms: integer,
+    path: string)
+    local asset, lookup_err = upload_query_repo.get(version_id)
+    if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then return nil, lookup_err end
+    if not asset then
+        local storage_id = resources.get_storage_id()
+        local _, storage_err = resources.get_storage(storage_id)
+        if storage_err then return nil, storage_err end
+        local metadata = {filename = filename, _component_owner_impl = owner_impl, _component_write_until_ms = lease_ms}
+        local created, err = upload_record_repo.create(version_id, owner_key,
+            size, mime_type, storage_id, path, type_id, metadata, upload_types.ASSET_STAGING, digest)
+        if err or not created or not created.deduped then return created, err end
+        asset = created
+    end
+    if asset.actor_id ~= owner_key or asset.content_sha256 ~= digest then
+        return nil, failure("upload already exists", errors.CONFLICT, "subject")
+    end
+    if asset.metadata._component_owner_impl ~= owner_impl then
+        return nil, failure("upload is owned by another component implementation", errors.PERMISSION_DENIED, "subject")
+    end
+    if asset.storage_state == "completed" then
+        asset.deduped = true
+        return asset, nil
+    end
+    local busy = failure("asset version is already being stored", errors.CONFLICT, "subject", true)
+    if asset.storage_state == upload_types.ASSET_STAGING then
+        local cutoff = tonumber(asset.metadata._component_write_until_ms)
+        if not cutoff or cutoff < 0 or cutoff ~= math.floor(cutoff) or time.now():unix_nano() // 1000000 < cutoff then
+            return nil, busy
+        end
+    elseif asset.storage_state ~= upload_types.ASSET_COLLECTING then
+        return nil, busy
+    end
+
+    local previous_id, previous_path = asset.storage_id, asset.storage_path
+    if type(previous_id) ~= "string" or previous_id == "" or type(previous_path) ~= "string" or previous_path == "" then
+        return nil, failure("expired component upload address is invalid", errors.INTERNAL, "infrastructure")
+    end
+    local previous = {storage_id = previous_id :: string, storage_path = previous_path :: string}
+    local held, hold_err = upload_record_repo.hold_component_retirement(version_id, owner_key, previous)
+    if hold_err then return nil, hold_err end
+    if held then
+        local storage, storage_err = resources.get_storage(previous.storage_id)
+        if storage_err then return nil, storage_err end
+        local remove_err = remove_storage_path(storage, previous.storage_path, version_id)
+        if remove_err then return nil, remove_err end
+        asset.metadata._component_write_until_ms = lease_ms
+        local renewed, renew_err = upload_record_repo.renew_component_upload(version_id, owner_key, previous,
+            path, asset.metadata)
+        if renew_err then return nil, renew_err end
+        if renewed then
+            asset.storage_state, asset.storage_path, asset.deduped = upload_types.ASSET_STAGING, path, nil
+            return asset, nil
+        end
+    end
+    local current, read_err = upload_query_repo.get(version_id)
+    if read_err and not errors.is(read_err, errors.NOT_FOUND) then return nil, read_err end
+    if current and current.storage_state == "completed" and current.actor_id == owner_key
+        and current.metadata._component_owner_impl == owner_impl and current.content_sha256 == digest then
+        current.deduped = true
+        return current, nil
+    end
+    return nil, busy
+end
+
 function upload_lib.store_component_file(component_id: string, version_id: string, data: string,
     filename: string, mime_type: string, owner_impl: string, lease_ms: integer, expected_checksum: string?)
     local digest, hash_err = hash.sha256(data)
@@ -431,29 +497,20 @@ function upload_lib.store_component_file(component_id: string, version_id: strin
         return nil, errors.new({kind = errors.CONFLICT, message = "upload bytes do not match their checksum",
             details = {code = "upload_checksum_mismatch"}})
     end
-    local storage, storage_err = resources.get_storage()
-    if storage_err then return nil, storage_err end
     local type_id, type_err = determine_upload_type(mime_type, filename)
     if type_err then return nil, type_err end
-    -- Reserve the exact storage address before opening it for write. A repeated
-    -- UUID can only use the existing completed record, never overwrite its bytes.
+    -- Open the exact reserved address only after the durable admission.
     local expired = errors.new({kind = errors.CONFLICT, message = "asset adoption lease expired",
         details = {code = "asset_lease_expired"}})
     if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
     local path, owner_key = uuid.v4(), upload_types.component_owner_key(component_id)
-    local asset, record_err = upload_record_repo.create(version_id, owner_key,
-        #data, mime_type, resources.get_storage_id(), path, type_id,
-        {filename = filename, _component_owner_impl = owner_impl, _component_write_until_ms = lease_ms},
-        upload_types.ASSET_STAGING, digest)
-    if record_err then return nil, record_err end
-    if asset.deduped then
-        if asset.storage_state == "completed" then return asset, nil end
-        return nil, failure("asset version is already being stored", errors.CONFLICT, "subject", true)
-    end
-    if time.now():unix_nano() // 1000000 >= lease_ms then
-        local _, forget_err = upload_record_repo.delete(version_id, owner_key, path)
-        return nil, forget_err or expired
-    end
+    local asset, record_err = reserve_component_upload(version_id, owner_key, #data,
+        filename, mime_type, type_id, owner_impl, digest, lease_ms, path)
+    if record_err or not asset then return nil, record_err end
+    if asset.deduped then return asset, nil end
+    if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
+    local storage, storage_err = resources.get_storage(asset.storage_id :: string)
+    if storage_err then return nil, storage_err end
     local file, file_err = upload_record_repo.open_component_upload(version_id, owner_key, path, storage)
     if file_err then return nil, file_err end
     local written, write_err = file:write(data)
