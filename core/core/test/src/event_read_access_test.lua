@@ -2535,8 +2535,10 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
             if selected.cursor_id == %q then require("process").send(%q, %q, true) end
         ]], cursor_id, tostring(process.pid()), wake_topic)
         local start = assert(data.source:find("function M.wake_freshness", 1, true))
-        local completed = assert(data.source:find("    if err then return err end", start, true))
-        data.source = data.source:sub(1, completed - 1) .. probe .. data.source:sub(completed)
+        local transaction = assert(data.source:find("local result, err = in_tx(", start, true))
+        local _, completed = data.source:find("\n    end)\n", transaction, true)
+        assert(completed, "wake transaction boundary")
+        data.source = data.source:sub(1, completed) .. probe .. data.source:sub(completed + 1)
     end)
     changed_source(changes, "kickside.core.projections:apply", function(data: table)
         local modules = {}
