@@ -681,23 +681,16 @@ function upload_record_repo.fence_delete(uuid: string): (boolean?, any?)
     if type(uuid) ~= "string" or uuid == "" then return nil, "Upload ID is required" end
     local db, db_err = resources.get_db()
     if db_err or not db then return nil, db_err end
-    local tx, begin_err = db:begin()
-    if begin_err or not tx then db:release(); return nil, begin_err end
-    local suffix = db:type() == sql.type.POSTGRES and " FOR UPDATE" or ""
-    local rows, lock_err = tx:query("SELECT uuid FROM kickside_uploads WHERE uuid=$1" .. suffix, {uuid})
-    if lock_err or not rows or not rows[1] then
-        local _, rollback_err = tx:rollback(); db:release()
-        return nil, rollback_err or lock_err or typed(errors.NOT_FOUND, "Upload not found")
-    end
+    -- A single write obtains the same PostgreSQL row lock as reserve and
+    -- avoids upgrading a SQLite read transaction to a writer.
     local result, update_err = sql.builder.update("kickside_uploads")
         :set("delete_fence", 1):set("updated_at", now_rfc3339())
-        :where("uuid = ?", uuid):run_with(tx):exec()
-    if update_err or not result or tonumber(result.rows_affected) ~= 1 then
-        local _, rollback_err = tx:rollback(); db:release()
-        return nil, rollback_err or update_err or "could not fence upload deletion"
-    end
-    local _, commit_err = tx:commit(); db:release()
-    if commit_err then return nil, commit_err end
+        :where("uuid = ?", uuid):run_with(db):exec()
+    db:release()
+    if update_err then return nil, update_err end
+    if not result or tonumber(result.rows_affected) == nil then return nil, "could not fence upload deletion" end
+    if tonumber(result.rows_affected) == 0 then return nil, typed(errors.NOT_FOUND, "Upload not found") end
+    if tonumber(result.rows_affected) ~= 1 then return nil, "could not fence upload deletion" end
     return true, nil
 end
 
