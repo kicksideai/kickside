@@ -25,7 +25,7 @@ local function response(res: any, status: number, body: any): ()
     res:write_json(body)
 end
 
-function M.resolve_descriptor(id: any, registry_mod: any?): (any?, any?)
+function M.resolve_descriptor(id: any, registry_mod: any?): (any?, any?, unknown?)
     local namespace = entry_namespace(id)
     if not namespace then
         return nil, { code = "INVALID_SETUP_DESCRIPTOR", error = "required setup descriptor id is invalid" }
@@ -38,7 +38,7 @@ function M.resolve_descriptor(id: any, registry_mod: any?): (any?, any?)
             code = "SETUP_DESCRIPTOR_NOT_FOUND",
             error = "required setup descriptor is not available",
             details = { descriptor = id, reason = tostring(get_err or "not found") },
-        }
+        }, get_err
     end
 
     local data = entry.data
@@ -74,13 +74,13 @@ function M.resolve_descriptor(id: any, registry_mod: any?): (any?, any?)
     }, nil
 end
 
-function M.invoke(id: any, action: string, dependencies: any?): (any?, any?)
+function M.invoke(id: any, action: string, dependencies: any?): (any?, any?, unknown?)
     if action ~= "status" and action ~= "apply" then
         return nil, { code = "INVALID_SETUP_ACTION", error = "required setup action is invalid" }
     end
     local deps = dependencies or {}
-    local descriptor, descriptor_err = M.resolve_descriptor(id, deps.registry)
-    if not descriptor then return nil, descriptor_err end
+    local descriptor, descriptor_err, descriptor_cause = M.resolve_descriptor(id, deps.registry)
+    if not descriptor then return nil, descriptor_err, descriptor_cause end
 
     local target = action == "apply" and descriptor.apply_func or descriptor.status_func
     local caller = deps.funcs or M._funcs or funcs
@@ -93,7 +93,7 @@ function M.invoke(id: any, action: string, dependencies: any?): (any?, any?)
             code = action == "apply" and "SETUP_FAILED" or "SETUP_STATUS_UNAVAILABLE",
             error = action == "apply" and "required setup failed" or "required setup status is unavailable",
             details = { descriptor = descriptor.id, reason = tostring(call_err or "invalid result") },
-        }
+        }, call_err
     end
     if tostring(result.contract or "") ~= descriptor.contract then
         return nil, {
