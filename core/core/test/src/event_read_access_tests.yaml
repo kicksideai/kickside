@@ -35,7 +35,6 @@ entries:
       invoke: kickside.core.projections:invoke
       event_access: kickside.core.threads:event_access
       projection_reader: kickside.core.projections.persist:reader
-      projection_writer: kickside.core.projections.persist:writer
   - name: freshness_wake_conflict
     kind: library.lua
     source: file://freshness_wake_conflict_fixture.lua
@@ -322,19 +321,13 @@ entries:
     method: POST
     path: /event-read/admin/{id}/messages
     func: admin_messages
-  - name: position_access
+  - name: catch_up_calls
     kind: security.policy
     policy:
-      resources: "event.read.test:position"
-      actions: [threads.projection_position.read, threads.projection_position.wake, threads.subject_version.read]
-      effect: allow
-  - name: position_catch_up_calls
-    kind: security.policy
-    policy:
-      resources: [kickside.core.threads:catch_up_projection_position_method, kickside.core.threads:catch_up_projection_method]
+      resources: kickside.core.threads:catch_up_projection_method
       actions: [funcs.call, funcs.security]
       effect: allow
-  - name: position_catch_up_database
+  - name: catch_up_database
     kind: security.policy
     policy:
       resources: [app:db, kickside.core:db_config, kickside.core.jobs:policy]
