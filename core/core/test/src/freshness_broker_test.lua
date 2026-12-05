@@ -167,6 +167,13 @@ return {run = test.run_cases(function()
         for _, exit in ipairs({"cancel", "outdated", "timer_error"}) do
             test.it("releases both broker names on " .. exit, function()
                 fixture.reset()
+                local unregister = fixture.registry.unregister
+                local removed: {[string]: string} = {}
+                fixture.registry.unregister = function(name: string, mode: string)
+                    test.eq(fixture.names[mode], name)
+                    removed[mode] = name
+                    return unregister(name, mode)
+                end
                 if exit == "timer_error" then
                     fixture.timer_error = errors.new({kind = errors.INTERNAL, message = "timer failed"})
                     register("pending", 2000000000)
@@ -175,6 +182,9 @@ return {run = test.run_cases(function()
                 end
                 local _, err = broker.main()
                 test.eq(err, fixture.timer_error)
+                local name = "kickside.core.threads.cursor_waiter_broker"
+                test.eq(removed[fixture.registry.CONSISTENT], name)
+                test.eq(removed[fixture.registry.EVENTUAL], name .. ".freshness")
                 test.is_nil(next(fixture.names))
             end)
         end
