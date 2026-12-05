@@ -191,10 +191,11 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
   - **Type:** optional registry filter with at least one `meta.*` field
   - **Meaning:** let a composite block claim settings namespaces from installed
     extensions. For example, `select: { meta.type: example.provider }` reads each
-    matching descriptor's `settings_ns`. The descriptor must be a
+    matching descriptor's `settings_ns`. Existing blocks with an explicit
+    `select_field` read that descriptor field instead. The descriptor must be a
     `registry.entry`. If the filter specifies `.kind`, it must be
     `registry.entry`. Settings definition and block entries cannot contribute
-    claims. The descriptor's registry namespace must equal `settings_ns` or
+    claims. The descriptor's registry namespace must equal the selected namespace or
     be its dotted parent.
 - **`config`**
   - **Type:** table?
