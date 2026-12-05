@@ -214,7 +214,7 @@ end
 function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
     local freshness = require("freshness_reader")
     local wake_lock_error: error? = nil
-    local function needs_wake(executor: sql.DB | sql.Transaction): (table?, error?)
+    local function job_to_wake(executor: sql.DB | sql.Transaction): (string?, error?)
         local current, read_err = freshness.freshness_snapshot(executor, selected.id, {id = selected.cursor_id})
         if read_err then return nil, read_err end
         if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
@@ -223,10 +223,10 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
             or not freshness.freshness_wake_needed(current, target) then
             return nil, nil
         end
-        return current, nil
+        return current.job_id, nil
     end
     -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
-    local pending, pending_err = needs_wake(db)
+    local pending, pending_err = job_to_wake(db)
     if pending_err or not pending then return pending_err end
     local _, budget_err = lock_budget()
     if budget_err then return budget_err end
@@ -241,14 +241,14 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
             return nil, lock_err
         end
         if not locked or not locked[1] then return {woken = false}, nil end
-        local current, read_err = needs_wake(tx)
+        local job_id, read_err = job_to_wake(tx)
         if read_err then return nil, read_err end
-        if not current then return {woken = false}, nil end
+        if not job_id then return {woken = false}, nil end
         timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
         local _, deadline_err = lock_budget()
         if deadline_err then return nil, deadline_err end
-        local result, wake_err = jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        local result, wake_err = jobs_wake.wake_job(tx, job_id, {control = true, ensure_due = true}, dialect)
         wake_lock_error = wake_err
         return result, wake_lock_error
     end)
