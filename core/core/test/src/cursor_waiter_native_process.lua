@@ -17,9 +17,16 @@ end
 M.listen = function(topic)
     fixture.listens = fixture.listens + 1
     if fixture.stage == "listen" then return nil, fixture.source end
+    if fixture.stage == "timeout" then return process.listen(topic) end
     return {topic = topic}, nil
 end
-M.unlisten = function(_listener) fixture.unlistens = fixture.unlistens + 1 end
+M.unlisten = function(listener)
+    fixture.unlistens = fixture.unlistens + 1
+    if fixture.stage == "timeout" then process.unlisten(listener) end
+end
 M.set_options = function(_options) end
-M.events = function() return {} end
+M.events = function()
+    if fixture.stage == "timeout" then return process.events() end
+    return {}
+end
 return M

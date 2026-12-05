@@ -142,11 +142,18 @@ entries:
       threads_consts: kickside.core.threads:consts
       error_envelope: kickside.contract:error_envelope
 
+  - name: thread_binding
+    kind: library.lua
+    meta: {private: true}
+    source: file://thread_binding.lua
+    modules: [sql]
+
   - name: event_access
     kind: library.lua
     source: file://event_access.lua
     modules: [sql, uuid, security]
     imports:
+      thread_binding: kickside.core.threads:thread_binding
       event_declaration: kickside.core.threads:event_declaration
       threads_consts: kickside.core.threads:consts
       core_types: kickside.core:types
@@ -332,8 +339,11 @@ entries:
     meta:
       comment: Process-message broker for request-scoped projection cursor progress waiters.
     source: file://cursor_waiters.lua
-    modules: [time, channel, process, logger, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
 
   - name: cursor_waiter
@@ -342,8 +352,11 @@ entries:
       comment: Supervised projection cursor waiter broker.
     source: file://cursor_waiters.lua
     method: main
-    modules: [time, channel, process, logger, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
 
   # Broker signals run under the threads identity: waiters and cursor writers
@@ -362,10 +375,10 @@ entries:
     kind: security.policy
     meta:
       private: true
-      comment: Lets catch-up entries register and remove a cursor waiter.
+      comment: Lets Core entries register legacy waiters and notify the broker after commits.
     policy:
       resources: kickside.core.threads:cursor_waiter_signal
-      actions: funcs.call
+      actions: [funcs.call, threads.cursor_waiter.signal]
       effect: allow
 
   - name: cursor_waiter_signal
@@ -375,8 +388,11 @@ entries:
       comment: Delivers one waiter registration, removal, or committed cursor change to the waiter broker.
     source: file://cursor_waiters.lua
     method: signal
-    modules: [time, channel, process, logger, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
     security:
       actor:
@@ -464,6 +480,46 @@ entries:
       core_types: kickside.core:types
       contract_common: kickside.core.threads:contract_common
 
+  - name: freshness_db_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: db.get
+      resources: ""
+      effect: allow
+
+  - name: freshness_config_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: kickside.core:db_config
+      effect: allow
+
+  - name: freshness_wait_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: [process.monitor, process.unmonitor]
+      resources: '*'
+      effect: allow
+
+  - name: freshness_wake_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: [funcs.call, threads.freshness.wake]
+      resources: kickside.core.projections.persist:wake_freshness
+      effect: allow
+
+  - name: freshness_token
+    kind: library.lua
+    meta: {private: true}
+    source: file://freshness_token.lua
+    modules: [crypto, base64, json, time, uuid, sql]
+    imports:
+      secret_cipher: kickside.contract:secret_cipher
+
   - name: contract_events
     kind: library.lua
     meta:
@@ -471,6 +527,7 @@ entries:
     source: file://contract/events.lua
     modules: [sql, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -538,7 +595,7 @@ entries:
     meta:
       comment: kickside.core:threads create — register component + write thread.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: create
     modules: [crypto, security]
@@ -561,7 +618,7 @@ entries:
     meta:
       comment: kickside.core:threads ensure_thread — attach a thread to an existing component-first component (idempotent), auto-applying its declared projections/retention.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: ensure_thread
     modules: [crypto, security]
@@ -584,7 +641,7 @@ entries:
     meta:
       comment: kickside.core:threads converge_thread — make a component's thread state match its kind's declaration (create if absent, apply missing projections/cursors if present). Boot/install convergence primitive, never a hot path.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: converge_thread
     modules: [crypto, security]
@@ -607,7 +664,7 @@ entries:
     meta:
       comment: kickside.core:threads emit — append an event to a component's primary thread (thread_id == component_id), creating the thread with its declared projections on first touch.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: emit
     modules: [crypto, security]
@@ -629,6 +686,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads purge — reap a component's primary thread + cascade (events/projections/cursors/retention/edges) without touching the component row; the component-driven delete cascade. Idempotent.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/resource.lua
     method: purge
     modules: [crypto, security]
@@ -707,6 +766,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads delete — remove thread + cascade + component.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/resource_crud.lua
     method: delete
     modules: [json]
@@ -743,6 +804,7 @@ entries:
     method: list_events
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -776,6 +838,7 @@ entries:
     method: prune_boundary
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -797,6 +860,7 @@ entries:
     method: find_event_by_external
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -813,11 +877,12 @@ entries:
     meta:
       comment: kickside.core:threads append_events — durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_events
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -834,11 +899,12 @@ entries:
     meta:
       comment: kickside.core:threads append_event — single durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_event
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -985,6 +1051,58 @@ entries:
       threads_reader: kickside.core.threads.persist:reader
       threads_writer: kickside.core.threads.persist:writer
 
+  - name: freshness_common
+    kind: library.lua
+    meta: {private: true}
+    source: file://contract/freshness_common.lua
+    modules: [sql, uuid]
+    imports:
+      core_db: kickside.core:db
+      freshness_token: kickside.core.threads:freshness_token
+      threads_component: kickside.core.threads:component
+      core_types: kickside.core:types
+      text_trim: kickside.contract:text_trim
+      error_envelope: kickside.contract:error_envelope
+
+  - name: observe_projection_method
+    kind: function.lua
+    source: file://contract/observe_projection.lua
+    method: observe_projection
+    modules: [sql]
+    imports:
+      freshness_common: kickside.core.threads:freshness_common
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:freshness_reader
+    security:
+      policies:
+        - kickside.core.threads:freshness_db_access
+        - kickside.core.threads:freshness_config_access
+
+  - name: freshness_wait
+    kind: library.lua
+    meta: {private: true}
+    source: file://freshness_wait.lua
+    modules: [time, channel, process, uuid]
+
+  - name: await_projection_method
+    kind: function.lua
+    pool: {type: lazy, max_size: 10000}
+    source: file://contract/freshness.lua
+    method: await_projection
+    modules: [sql, time, funcs]
+    imports:
+      freshness_common: kickside.core.threads:freshness_common
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      freshness_wait: kickside.core.threads:freshness_wait
+    security:
+      policies:
+        - kickside.core.threads:freshness_db_access
+        - kickside.core.threads:freshness_config_access
+        - kickside.core.threads:cursor_waiter_signal_transport
+        - kickside.core.threads:freshness_wait_access
+        - kickside.core.threads:freshness_wake_access
+
   - name: get_projection_position_method
     kind: function.lua
     meta:
@@ -1034,7 +1152,7 @@ entries:
     meta:
       comment: kickside.core:threads pause_projection — pause a projection cursor (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/projections.lua
     method: pause_projection
     modules: [sql, time]
@@ -1058,7 +1176,7 @@ entries:
     meta:
       comment: kickside.core:threads resume_projection — resume a paused/failed cursor and wake scheduler (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/projections.lua
     method: resume_projection
     modules: [sql, time]
@@ -1081,6 +1199,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads remove_projection — WRITE-gated, delegates to projections writer.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/projections.lua
     method: remove_projection
     modules: [sql, time]

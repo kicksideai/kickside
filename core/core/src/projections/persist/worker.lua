@@ -462,7 +462,7 @@ end
 function worker.query_event_rows(db_or_tx: Executor, thread_id: string, from_seq: number, to_seq: number,
     limit: number, event_types: { string }?, fence: any?): (table[]?, error?)
     local query = sql.builder.select(
-        "id", "seq", "type", "role", "body", "created_at",
+        "id", "seq", "type", "role", "body", "created_at", "subject", "subject_version",
         "external_source", "external_id", "external_version",
         "trace_id", "run_id", "caused_by_event_id", "correlation_key"
     )

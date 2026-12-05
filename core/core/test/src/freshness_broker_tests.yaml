@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: freshness_broker_fixture
+    kind: library.lua
+    source: file://freshness_broker_fixture.lua
+  - name: freshness_broker_time
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_channel
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_process
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_proc_supervisor
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_sql
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_threads_env
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_projection_reader
+    kind: library.lua
+    source: file://freshness_broker_module.lua
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_broker_source
+    kind: library.lua
+    source: file://cursor_waiters_subject.lua
+    modules: [uuid, funcs, security]
+    imports:
+      time: app:freshness_broker_time
+      channel: app:freshness_broker_channel
+      process: app:freshness_broker_process
+      proc_supervisor: app:freshness_broker_proc_supervisor
+      sql: app:freshness_broker_sql
+      threads_env: app:freshness_broker_threads_env
+      projection_reader: app:freshness_broker_projection_reader
+      error_envelope: kickside.contract:error_envelope
+  - name: freshness_wait_source
+    kind: library.lua
+    source: file://freshness_wait_subject.lua
+    modules: [uuid]
+    imports:
+      time: app:freshness_broker_time
+      channel: app:freshness_broker_channel
+      process: app:freshness_broker_process
+  - name: freshness_broker_test
+    kind: function.lua
+    source: file://freshness_broker_test.lua
+    method: run
+    meta: {type: test, suite: kickside_core}
+    imports:
+      broker: app:freshness_broker_source
+      waiter: app:freshness_wait_source
+      fixture: app:freshness_broker_fixture
+      test: wippy.test:test

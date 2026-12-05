@@ -211,6 +211,49 @@ function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authori
     return result, nil
 end
 
+function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
+    local freshness = require("freshness_reader")
+    local function needs_wake(executor: sql.DB | sql.Transaction): (table?, error?)
+        local current, read_err = freshness.freshness_snapshot(executor, selected.id, {id = selected.cursor_id})
+        if read_err then return nil, read_err end
+        if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
+            or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
+            or current.component_incarnation ~= selected.component_incarnation
+            or not freshness.freshness_wake_needed(current, target) then
+            return nil, nil
+        end
+        return current, nil
+    end
+    -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
+    local pending, pending_err = needs_wake(db)
+    if pending_err or not pending then return pending_err end
+    local _, budget_err = lock_budget()
+    if budget_err then return budget_err end
+    local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (any?, error?)
+        local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
+        local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
+        local locked, lock_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock,
+            {selected.cursor_id})
+        if lock_err then return nil, lock_err end
+        if not locked or not locked[1] then return {woken = false}, nil end
+        local current, read_err = needs_wake(tx)
+        if read_err then return nil, read_err end
+        if not current then return {woken = false}, nil end
+        timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
+        local _, deadline_err = lock_budget()
+        if deadline_err then return nil, deadline_err end
+        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+    end)
+    if err then return err end
+    if result and result.woken and not result.already_due then
+        local _, nudge_err = jobs_wake.nudge_workers(db)
+        if nudge_err then return committed_error.new(nudge_err) end
+    end
+    return nil
+end
+
 -- Boot pages the disabled slot index before looking up cursor owners. A page
 -- advances over paused, invalid and removed cursors as well as active cursors.
 function M.converge(db: sql.DB, skipped: {any}, continuation: table?): (integer?, error?, table?)
