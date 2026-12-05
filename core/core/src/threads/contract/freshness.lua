@@ -17,6 +17,14 @@ local function cursor_inactive(): error
         details = {reason = "cursor_inactive"}})
 end
 
+local function inactive_for(component_id: string, observed: boolean): error
+    if observed then return cursor_inactive() end
+    local err = freshness.read_access(component_id)
+    if not err then return cursor_inactive() end
+    if errors.is(err, errors.PERMISSION_DENIED) then return codec.invalid() end
+    return err
+end
+
 local function deadline_ns(value: any, expiry: number): (number?, error?)
     local bound = math.min(time.now():unix_nano() + SERVER_BOUND_NS, expiry * 1000000000)
     if value == nil then return bound, nil end
@@ -49,8 +57,7 @@ local function status_of(current: table?, claim: table, target: number): (boolea
     end
     if (tonumber(current.last_seq) :: number) >= target then return true, nil end
     if current.status ~= "active" then
-        if observed or not freshness.read_access(current.component_id) then return nil, cursor_inactive() end
-        return nil, codec.invalid()
+        return nil, inactive_for(current.component_id, observed)
     end
     return false, nil
 end
@@ -109,8 +116,7 @@ function M.await_projection(args: any): (table?, error?)
             end
             if notice.kind == "cursor_changed" then return nil, cursor_changed() end
             if notice.kind == "inactive" then
-                if observed or not freshness.read_access(cursor.component_id) then return nil, cursor_inactive() end
-                return nil, codec.invalid()
+                return nil, inactive_for(cursor.component_id, observed)
             end
 
             -- Resolve a missing reply or a write token's new cursor from committed state.

@@ -389,6 +389,29 @@ M.run = test.run_cases(function()
             test.is_nil(result.token)
         end)
 
+        test.it("returns retryable UNAVAILABLE if READ fails on an inactive cursor", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            position_projection(id, true)
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            assert(owner:pause_projection({thread_id = id, kind = "count"}))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "kickside.core.threads:component", function(data: table)
+                local count
+                data.source, count = data.source:gsub("(function component.has_access[^\n]+)", [[%1
+    if required_mask == 1 then
+        return false, errors.new({kind = errors.INTERNAL, retryable = false, message = "service unavailable"})
+    end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local result, err = owner:await_projection({thread_id = id, kind = "count", token = write.token})
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.UNAVAILABLE))
+            test.is_true(err:retryable())
+        end)
+
         test.it("validates internal projection wake arguments", function()
             local target = "kickside.core.projections.persist:wake_freshness"
             for _, args in ipairs({{"bad cursor", 1, 0}, {{}, 1, 0}, {{}, "bad target", 0}, {{}, 1, "bad deadline"}}) do
