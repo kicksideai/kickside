@@ -52,6 +52,7 @@ function M.update_in(db, user_id, update_data)
             return nil, consts.propagate_error(err, consts.ERROR_CODE.PASSWORD_HASH_FAILED, "Password hash operation failed")
         end
         query = query:set("password_hash", password_hash)
+            :set("password_generated", 0)
     end
 
     if update_data.status then
