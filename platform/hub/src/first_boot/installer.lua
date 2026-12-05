@@ -209,8 +209,8 @@ local function new_run(previous: Run, modules: { string }, source: string): Run
             problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the previous Keeper install before retrying.")
         elseif item.status == "failed" and not item.code then
             item.status, item.message = "pending", nil
-        elseif previous.source ~= source and item.status == "installed" and not item.operation_id then
-            item = { component = component, status = "pending" }
+        elseif previous.source ~= source and item.status == "installed" then
+            item.status = "pending"
         end
         items[#items + 1] = item
     end
@@ -234,6 +234,26 @@ local function setup_attempt_status(state: Run, descriptor: string): string?
         if item.setup_attempt == descriptor then return "failed" end
     end
     return active and "installing" or nil
+end
+
+local function reconcile_shared_setup(peers: { Item }?, item: Item, descriptor: string)
+    for _, peer in ipairs(peers or {}) do
+        if peer ~= item then
+            local attempted = peer.setup_attempt == descriptor
+            if attempted then peer.setup_attempt = nil end
+            local descriptors = peer.descriptors
+            local index = peer.setup_index or 1
+            if peer.operation_id and not peer.setup_attempt and descriptors and descriptors[index] == descriptor
+                and (attempted or peer.status == "installing" or peer.code == "SETUP_APPLY_UNCERTAIN") then
+                if index == #descriptors then
+                    installed(peer)
+                else
+                    peer.setup_index = index + 1
+                    peer.status, peer.code, peer.message, peer.error_kind, peer.cause_code = "installing", nil, nil, nil, nil
+                end
+            end
+        end
+    end
 end
 
 local function setup_error(item: Item, err: unknown, cause: unknown, now: number)
@@ -277,6 +297,9 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
         elseif status.ready then
             index = index + 1
             item.setup_index, item.setup_attempt = index, nil
+            -- The status applies to the descriptor across the selected and retained modules.
+            reconcile_shared_setup(state.modules, item, descriptor)
+            reconcile_shared_setup(state.retained, item, descriptor)
             local progress_err = save(deps, state)
             if progress_err then return progress_err end
         elseif status.status == "building" then
@@ -339,6 +362,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     end
 
     item.status, item.descriptors, item.code, item.message = "installing", descriptors, nil, nil
+    item.operation_id, item.version = nil, nil
     item.error_kind, item.cause_code = nil, nil
     local intent_err = save(deps, state)
     if intent_err then return intent_err end
