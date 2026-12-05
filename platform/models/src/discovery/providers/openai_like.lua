@@ -12,6 +12,15 @@ local NON_GENERATION_OPERATIONS: { [string]: boolean } = {
 
 type GenerationMode = "responses" | "chat_completions"
 type ModelMetadata = { [string]: unknown }
+type ProviderProfile = {
+    provider_id: string?,
+    config: { [string]: unknown }?,
+    secret_config: { [string]: unknown }?,
+}
+type ProbeResult = {
+    success: boolean, mode: GenerationMode | "models", message: string,
+    model: string?, count: integer?, status_code: number?,
+}
 type TestOptions = { model: string?, generation: boolean? }
 type ChatProbeRequest = {
     model: string,
@@ -96,13 +105,13 @@ local function generation_capabilities(model_id: string, item: ModelMetadata, mo
     return out
 end
 
-function M.capabilities(model_id: string, item: ModelMetadata, profile: any): { string }
+function M.capabilities(model_id: string, item: ModelMetadata, profile: ProviderProfile): { string }
     local provider_id = type(profile) == "table" and tostring(profile.provider_id or "") or ""
     local base_url = common.configured_base_url(profile, OPENAI_BASE)
     return generation_capabilities(model_id, item, openai_generation_mode(provider_id, base_url))
 end
 
-local function auth_headers(profile: any): { [string]: string }
+local function auth_headers(profile: ProviderProfile): { [string]: string }
     local api_key = common.resolve_value(
         profile,
         "api_key",
@@ -120,7 +129,7 @@ local function auth_headers(profile: any): { [string]: string }
     return headers
 end
 
-function M.fetch(profile: any, require_list: boolean?): ({ unknown }?, string?, any?)
+function M.fetch(profile: ProviderProfile, require_list: boolean?): ({ unknown }?, string?, common.ProbeDiagnostics?)
     local headers = auth_headers(profile)
 
     local base_url = common.configured_base_url(profile, OPENAI_BASE)
@@ -135,7 +144,7 @@ function M.fetch(profile: any, require_list: boolean?): ({ unknown }?, string?, 
     return common.model_rows(parsed)
 end
 
-local function test_model(profile: any, opts: TestOptions?): string
+local function test_model(profile: ProviderProfile, opts: TestOptions?): string
     if type(opts) == "table" and type(opts.model) == "string" and opts.model ~= "" then
         return opts.model
     end
@@ -161,7 +170,7 @@ local function auto_test_model(rows: { unknown }?, mode: GenerationMode?): strin
     return fallback
 end
 
-function M.test(profile: any, opts: TestOptions?): (any?, string?, any?)
+function M.test(profile: ProviderProfile, opts: TestOptions?): (ProbeResult?, string?, common.ProbeDiagnostics?)
     local base_url = common.configured_base_url(profile, OPENAI_BASE)
     local openai_mode = openai_generation_mode(tostring(profile.provider_id or ""), base_url)
     local model = test_model(profile, opts)
