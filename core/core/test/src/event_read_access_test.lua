@@ -934,6 +934,23 @@ M.run = test.run_cases(function()
             test.is_true(assert(catch_up_result(future)).covered)
         end)
 
+        test.it("keeps the pending Jobs schedule once dispatch is requested", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            local now = time.now()
+            execute("UPDATE kickside_job SET scheduled_at=$1, dispatch_requested_at=$2 WHERE id=$3",
+                {now:add("10m"):format_rfc3339(), now:format_rfc3339(), registration.job_id})
+            local requested = slot_state(registration.job_id)
+            local result = assert(owner:await_projection({thread_id = id, kind = "count", token = write.token,
+                deadline = now:add("2s"):format_rfc3339()}))
+            test.is_false(result.covered)
+            local pending = slot_state(registration.job_id)
+            test.eq(pending.scheduled_at, requested.scheduled_at)
+            test.eq(pending.dispatch_requested_at, requested.dispatch_requested_at)
+        end)
+
         test.it("expires a stalled leader before the next waiter wakes the delayed job", function()
             local id = position_fixture()
             local owner = threads(OWNER)
@@ -2395,10 +2412,9 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
         local probe = string.format([[
             if selected.cursor_id == %q then require("process").send(%q, %q, true) end
         ]], cursor_id, tostring(process.pid()), wake_topic)
-        local marker = "(function M.wake_freshness[^\n]+\n)"
-        local count
-        data.source, count = data.source:gsub(marker, "%1" .. probe, 1)
-        test.eq(count, 1)
+        local start = assert(data.source:find("function M.wake_freshness", 1, true))
+        local completed = assert(data.source:find("    if err then return err end", start, true))
+        data.source = data.source:sub(1, completed - 1) .. probe .. data.source:sub(completed)
     end)
     changed_source(changes, "kickside.core.projections:apply", function(data: table)
         local modules = {}

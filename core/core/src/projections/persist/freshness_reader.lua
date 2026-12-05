@@ -44,7 +44,7 @@ function M.freshness_snapshot(db: Executor, thread_id: string, address: table, t
     local query
     local offset = #params
     if address.id then
-        query = select .. ",j.status AS job_status,j.scheduled_at,j.wake_enabled" .. from
+        query = select .. ",j.status AS job_status,j.scheduled_at,j.wake_enabled,j.dispatch_requested_at" .. from
             .. " LEFT JOIN kickside_projection_cursor live ON live.id=$" .. tostring(offset + 1) .. " AND live.thread_id=t.id"
             .. " LEFT JOIN kickside_job j ON j.id=live.job_id" .. where
         params[offset + 1] = address.id
@@ -65,6 +65,7 @@ end
 
 function M.freshness_wake_needed(selected: table, target: number): boolean
     if selected.status ~= "active" or selected.job_status ~= "pending" or selected.job_id == nil
+        or selected.dispatch_requested_at ~= nil
         or (tonumber(selected.last_seq) or 0) >= math.min(target, tonumber(selected.event_count) or 0)
         or not (selected.wake_enabled == true or tonumber(selected.wake_enabled) == 1) then
         return false
