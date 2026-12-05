@@ -188,8 +188,10 @@ end
 
 -- The transaction owner sends this hint after the cursor change commits.
 function M.notify_cursor(cursor_id: string, last_seq: number?, status: string?, generation: number?): (boolean, error?)
-    return send(COMMIT_TOPIC, {cursor_id = cursor_id, last_seq = last_seq, status = status,
+    local sent, err = send(COMMIT_TOPIC, {cursor_id = cursor_id, last_seq = last_seq, status = status,
         generation = generation})
+    if errors.is(err, errors.NOT_FOUND) then return false, nil end
+    return sent, err
 end
 
 -- Both indexes use the same heap. Positions allow every exit to remove its
