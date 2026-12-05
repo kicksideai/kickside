@@ -135,7 +135,7 @@ async function linkFolder() {
           source: DRIVE_FOLDER_SOURCE,
           backfill: 'all',
           schedule: { type: 'interval', expression: '15m' },
-          config: { connection_id: connectionId.value, folder_id: folder.id },
+          config: { connection_id: connectionId.value, folder_id: folder.id, propagate_removals: true },
         },
         sink_port: KNOWLEDGE_UPLOAD_SINK,
         sink_config: { kb_id: props.kbId },
@@ -160,7 +160,7 @@ async function linkFolder() {
     <h3 class="kx-field-lbl">Google Drive source</h3>
     <DriveFolderSyncs :kb-id="kbId" :linked-folder="linkedFolder" />
     <p v-if="linkedFolder" role="status">
-      {{ linkedFolder }} is linked and will sync every 15 minutes. Manage the sync in Automations.
+      {{ linkedFolder }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
     </p>
     <template v-else>
       <div :inert="linking">
@@ -196,7 +196,7 @@ async function linkFolder() {
           <Button v-if="browseError || cursor" type="button" :label="browseError ? 'Try again' : 'Load more'" size="small" outlined :disabled="loading || linking" @click="loadPage(!!cursor)" />
           <Button v-if="parent" type="button" :label="linkError ? 'Retry linking folder' : 'Link this folder'" size="small" :loading="linking" :disabled="loading" @click="linkFolder" />
         </div>
-        <p v-if="parent" class="kx-2p-r-note">Files directly in this folder will sync every 15 minutes.</p>
+        <p v-if="parent" class="kx-2p-r-note">File changes directly in this folder sync every 15 minutes. A separate reconciliation also checks for missing files.</p>
         <p v-if="linkError" role="alert" class="kx-err inline">{{ linkError }}</p>
       </template>
     </template>
