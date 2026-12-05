@@ -46,6 +46,7 @@ entries:
     imports:
       automation: kickside.automation:automation
       component: kickside.component:component
+      automation_test_engine: kickside.automation:automation_test_engine
   - name: workflow_action
     kind: registry.entry
     meta: { type: kickside.automation.port, title: Workflow target fixture, recurring_target: workflow }
