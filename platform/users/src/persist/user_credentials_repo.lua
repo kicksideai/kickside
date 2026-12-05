@@ -54,34 +54,23 @@ function M.verify_password(identifier, password)
     return true, user
 end
 
-function M.update_self_password(user_id, current_password, update_data)
-    if not user_id or user_id == "" then
-        return nil, consts.ERROR.MISSING_REQUIRED_FIELD .. "user_id"
-    end
-    if type(current_password) ~= "string" or current_password == ""
-        or #current_password > consts.LIMITS.MAX_PASSWORD_LENGTH then
-        return nil, consts.ERROR.INVALID_PASSWORD
-    end
+local function validate_update(update_data)
     if type(update_data) ~= "table" or type(update_data.password) ~= "string" then
-        return nil, consts.ERROR.MISSING_REQUIRED_FIELD .. "password"
+        return false, consts.ERROR.MISSING_REQUIRED_FIELD .. "password"
     end
-
     local pass_valid, pass_err = consts.validate_password(update_data.password)
-    if not pass_valid then return nil, pass_err end
+    if not pass_valid then return false, pass_err end
     if update_data.full_name ~= nil then
         local name_valid, name_err = consts.validate_full_name(update_data.full_name)
-        if not name_valid then return nil, name_err end
+        if not name_valid then return false, name_err end
     end
+    return true, nil
+end
 
-    local observed, get_err = user_repo.get(user_id)
-    if get_err or not observed then return nil, get_err end
-    local eligible, eligibility_err = eligibility.check(user_id)
-    if not eligible then return nil, eligibility_err end
-    local current_valid, verify_err = check_password(
-        tostring(observed.password_hash), current_password)
-    if verify_err then return nil, verify_err end
-    if not current_valid then return nil, consts.ERROR.INVALID_PASSWORD end
-
+-- Writes the new password, clears the generated-password mark and revokes the
+-- user's sessions in one transaction. The update matches the observed hash and
+-- generation, so a concurrent credential change makes it affect no row.
+local function write_password(user_id, observed, update_data, generated_only)
     local replacement, hash_err = hash_password(update_data.password)
     if hash_err or not replacement then return nil, hash_err end
 
@@ -93,10 +82,13 @@ function M.update_self_password(user_id, current_password, update_data)
         return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(tx_err)
     end
 
+    local condition = "user_id = ? AND password_hash = ? AND auth_generation = ? AND NOT "
+        .. support.BOT_ACCOUNT_PREDICATE
+    if generated_only then condition = condition .. " AND password_generated <> 0" end
     local query = sql.builder.update("app_users")
-        :where("user_id = ? AND password_hash = ? AND auth_generation = ? AND NOT " .. support.BOT_ACCOUNT_PREDICATE,
-            user_id, tostring(observed.password_hash), tonumber(observed.auth_generation) or 0)
+        :where(condition, user_id, tostring(observed.password_hash), tonumber(observed.auth_generation) or 0)
         :set("password_hash", replacement)
+        :set("password_generated", 0)
         :set("updated_at", time.now():utc():format_rfc3339())
     if update_data.full_name ~= nil then
         query = query:set("full_name", update_data.full_name)
@@ -128,6 +120,61 @@ function M.update_self_password(user_id, current_password, update_data)
         rows_affected = changed.rows_affected,
         sessions_revoked = invalidated.revoked,
     }, nil
+end
+
+function M.update_self_password(user_id, current_password, update_data)
+    if not user_id or user_id == "" then
+        return nil, consts.ERROR.MISSING_REQUIRED_FIELD .. "user_id"
+    end
+    if type(current_password) ~= "string" or current_password == ""
+        or #current_password > consts.LIMITS.MAX_PASSWORD_LENGTH then
+        return nil, consts.ERROR.INVALID_PASSWORD
+    end
+    local valid, invalid_err = validate_update(update_data)
+    if not valid then return nil, invalid_err end
+
+    local observed, get_err = user_repo.get(user_id)
+    if get_err or not observed then return nil, get_err end
+    local eligible, eligibility_err = eligibility.check(user_id)
+    if not eligible then return nil, eligibility_err end
+    local current_valid, verify_err = check_password(
+        tostring(observed.password_hash), current_password)
+    if verify_err then return nil, verify_err end
+    if not current_valid then return nil, consts.ERROR.INVALID_PASSWORD end
+
+    return write_password(user_id, observed, update_data, false)
+end
+
+-- True unless the platform generated this user's password and the user has not
+-- changed it yet. Unknown accounts and read errors keep the check on.
+function M.current_password_required(user_id)
+    local db, db_err = get_db()
+    if db_err or not db then return true, db_err end
+    local rows, err = sql.builder.select("password_generated")
+        :from("app_users")
+        :where("user_id = ? AND NOT " .. support.BOT_ACCOUNT_PREDICATE, user_id)
+        :limit(1)
+        :run_with(db):query()
+    db:release()
+    if err then return true, err end
+    if not rows or #rows == 0 then return true, nil end
+    return (tonumber(rows[1].password_generated) or 0) == 0, nil
+end
+
+-- Replaces a platform-generated password the user never saw. Only allowed while
+-- the account still carries the mark; the same write clears it.
+function M.replace_generated_password(user_id, update_data)
+    if not user_id or user_id == "" then
+        return nil, consts.ERROR.MISSING_REQUIRED_FIELD .. "user_id"
+    end
+    local valid, invalid_err = validate_update(update_data)
+    if not valid then return nil, invalid_err end
+
+    local observed, get_err = user_repo.get(user_id)
+    if get_err or not observed then return nil, get_err end
+    local eligible, eligibility_err = eligibility.check(user_id)
+    if not eligible then return nil, eligibility_err end
+    return write_password(user_id, observed, update_data, true)
 end
 
 -- Idempotent account removal for durable lifecycle consumers. The lifecycle

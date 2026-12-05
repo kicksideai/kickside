@@ -6,6 +6,7 @@ local time = require("time")
 -- Import our repositories and constants
 local user_groups_repo = require("user_groups_repo")
 local user_repo = require("user_repo")
+local user_credentials_repo = require("user_credentials_repo")
 local consts = require("consts")
 
 -- User profile endpoint handler - returns current authenticated user info with security groups
@@ -82,6 +83,9 @@ local function handler()
         return actor_meta[key]
     end
 
+    -- Read errors keep the current-password field on.
+    local current_password_required = user_credentials_repo.current_password_required(user_id)
+
     -- Determine admin status and current scope via the single canonical rule.
     local config = consts.get_config()
     local current_scope_id, is_admin = consts.derive_scope(config, user_groups.groups)
@@ -96,6 +100,7 @@ local function handler()
             full_name = profile_field("full_name"),
             status = profile_field("status"),
             created_at = profile_field("created_at"),
+            current_password_required = current_password_required,
             metadata = actor_meta,
             timestamp = time.now():format_rfc3339()
         },

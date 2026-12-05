@@ -10,6 +10,8 @@ import { formatDate } from '@widgets/app/datetime'
 // kickside-profile — self-service account popup. Reads GET /user/me and writes
 // editable fields via PUT /user/me. Two modes in one component: a read-only
 // summary (default) and a writable edit form (full name + optional password).
+// A password change asks for the current password, except the first change of
+// a password that the platform generated (GET /user/me current_password_required).
 // `config.readonly` forces the read-only view (no Edit button). The component
 // owns its modal chrome and emits `close` / `updated`.
 interface ProfileConfig { readonly?: boolean }
@@ -32,6 +34,7 @@ interface Me {
   created_at: string | null
   is_admin: boolean
   groups: string[]
+  current_password_required: boolean
 }
 
 const me = ref<Me | null>(null)
@@ -41,7 +44,7 @@ const loadError = ref('')
 const editing = ref(false)
 const saving = ref(false)
 const saveError = ref('')
-const form = ref({ full_name: '', password: '', confirm: '' })
+const form = ref({ full_name: '', current: '', password: '', confirm: '' })
 
 const displayName = computed(() => me.value?.full_name?.trim() || me.value?.email || 'Your account')
 const initials = computed(() => {
@@ -74,6 +77,18 @@ function errMsg(e: unknown, fallback: string): string {
   return baseErrMsg(e, fallback)
 }
 
+// Wrong or missing current password is a form error, not an expired session.
+function passwordError(e: unknown): string {
+  const ax = e as { response?: { data?: { error?: unknown } } } | null
+  const message = ax?.response?.data?.error
+  if (message === 'current password is incorrect') return 'Current password is incorrect.'
+  if (message === 'current_password is required to change your password') {
+    if (me.value) me.value.current_password_required = true
+    return 'Enter your current password.'
+  }
+  return ''
+}
+
 async function load() {
   loading.value = true
   loadError.value = ''
@@ -87,6 +102,7 @@ async function load() {
       created_at: data.user.created_at ?? null,
       is_admin: !!data.security?.is_admin,
       groups: Array.isArray(data.security?.groups) ? data.security.groups : [],
+      current_password_required: data.user.current_password_required !== false,
     }
     emit('load', undefined)
   } catch (e) {
@@ -99,7 +115,7 @@ async function load() {
 
 function startEdit() {
   if (forcedReadonly.value || !me.value) return
-  form.value = { full_name: me.value.full_name, password: '', confirm: '' }
+  form.value = { full_name: me.value.full_name, current: '', password: '', confirm: '' }
   saveError.value = ''
   editing.value = true
 }
@@ -114,9 +130,16 @@ async function save() {
     saveError.value = 'Passwords do not match.'
     return
   }
+  if (form.value.password && me.value.current_password_required && !form.value.current) {
+    saveError.value = 'Enter your current password.'
+    return
+  }
   const body: Record<string, string> = {}
   if (name !== me.value.full_name) body.full_name = name
-  if (form.value.password) body.password = form.value.password
+  if (form.value.password) {
+    body.password = form.value.password
+    if (me.value.current_password_required) body.current_password = form.value.current
+  }
   if (!Object.keys(body).length) { editing.value = false; return }
 
   saving.value = true
@@ -126,9 +149,16 @@ async function save() {
     if (body.full_name) me.value.full_name = body.full_name
     editing.value = false
     emit('updated', { full_name: me.value.full_name })
-    host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
+    if (body.password) {
+      // The server signs out every session after a password change.
+      me.value.current_password_required = true
+      host.toast?.({ severity: 'success', summary: 'Password changed', detail: 'Sign in again with your new password.' })
+      host.handleError?.('auth-expired', { message: 'Password changed' })
+    } else {
+      host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
+    }
   } catch (e) {
-    saveError.value = errMsg(e, 'save failed')
+    saveError.value = passwordError(e) || errMsg(e, 'save failed')
   } finally {
     saving.value = false
   }
@@ -205,6 +235,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
               <span class="kxp-hint">Email is managed by an administrator.</span>
             </label>
             <div class="kxp-divider"><span>Change password</span></div>
+            <label v-if="me.current_password_required" class="kxp-input-group">
+              <span class="kxp-label">Current password</span>
+              <input v-model="form.current" class="kxp-input" type="password" autocomplete="current-password" placeholder="Required to set a new password" />
+            </label>
             <label class="kxp-input-group">
               <span class="kxp-label">New password</span>
               <input v-model="form.password" class="kxp-input" type="password" autocomplete="new-password" placeholder="Leave blank to keep current" />
