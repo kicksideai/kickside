@@ -178,6 +178,9 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
 - **`group`**
   - **Type:** string?
   - **Meaning:** sidebar section; ungrouped blocks sort last
+- **`access`** (optional endpoint registry ID)
+  - The block appears for callers with the endpoint's `access` permission. Omitting the field keeps the block visible under the existing catalog rules.
+  - The setting definitions retain their own visibility rules. An independently visible namespace can still receive its generic form.
 - **`component_tag`**
   - **Type:** string?
   - **Meaning:** mount this web component instead of the form
