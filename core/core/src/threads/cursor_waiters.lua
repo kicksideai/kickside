@@ -450,11 +450,14 @@ local function broker_main(handover: any?): (any?, error?)
             end
             if writer and not cohort.wake_until
                 and require("projection_reader").freshness_wake_needed(current, writer.target_seq) then
-                if reply(writer, {kind = "wake"}) then
-                    cohort.wake_leader, cohort.wake_until = writer.request_id, now + WAKE_IN_FLIGHT_NS
-                    cohort.wake_at_seq = covered_through
-                else
+                while writer do
+                    if reply(writer, {kind = "wake"}) then
+                        cohort.wake_leader, cohort.wake_until = writer.request_id, now + WAKE_IN_FLIGHT_NS
+                        cohort.wake_at_seq = covered_through
+                        break
+                    end
                     remove(writer.request_id)
+                    writer = cohort.writes.entries[1]
                 end
             end
         end

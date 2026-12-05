@@ -66,6 +66,25 @@ return {run = test.run_cases(function()
             test.eq(leaders[2], "next")
         end)
 
+        test.it("reaches the live leader when the in-flight leader and its successor die", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            register("leader", 6000000000, false, 8)
+            register("gone", 6000000000, false, 9)
+            register("live", 6000000000, false, 10)
+            enqueue("timer", nil, 1010000000, "gone")
+            enqueue("timer", nil, 3010000000, "leader")
+            enqueue("events", {kind = "outdated"})
+            assert(broker.main())
+            local leaders = {}
+            for _, message in ipairs(fixture.replies) do
+                if message.kind == "wake" then leaders[#leaders + 1] = message.request_id end
+            end
+            test.eq(#leaders, 2)
+            test.eq(leaders[1], "leader")
+            test.eq(leaders[2], "live")
+        end)
+
         test.it("hands over only live unexpired waiters and drains them at deadline", function()
             fixture.reset()
             register("dead", 3000000000)
