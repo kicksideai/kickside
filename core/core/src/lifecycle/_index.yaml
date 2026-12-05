@@ -119,6 +119,7 @@ entries:
         - kickside.core.jobs.persist:pool_nudge_access
         - kickside.core.retention:notify_access
         - kickside.core.threads:emit_update_access
+        - kickside.core.threads:freshness_codec_access
     imports:
       lifecycle_consts: kickside.core.lifecycle:consts
       framework_events: kickside.core.threads:contract_events

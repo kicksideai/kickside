@@ -10,14 +10,21 @@ entries:
     kind: env.variable
     variable: KEY
     storage: event.read.test:fixture_key_storage
+  - name: token_contract
+    kind: security.policy
+    policy:
+      resources: kickside.core:threads
+      actions: [contract.get, contract.open, contract.call]
+      effect: allow
   - name: access_test
     kind: function.lua
     source: file://event_read_access_test.lua
     method: run
     meta: {type: test, suite: event_read_access}
-    modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry]
+    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports:
       test: wippy.test:test
+      secret_cipher: kickside.contract:secret_cipher
       notify: kickside.core.threads:notify
       provision: kickside.core.threads:provision
       autoinit: kickside.component:autoinit
@@ -416,3 +423,9 @@ entries:
     meta:
       type: kickside.execution.maintenance_actor
       actor_id: system:event-read-narrow
+
+  - name: one_event_fold
+    kind: function.lua
+    source: file://freshness_one_event_fold.lua
+    method: run
+    meta: {type: projection.worker}

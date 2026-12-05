@@ -137,7 +137,7 @@ entries:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": { \"event\": { \"type\": [\"object\", \"null\"] } },\n  \"required\": [\"event\"]\n}\n"
       - name: append_events
-        description: Atomically append one or more batches of typed events with optional head and subject version expectations. Requires WRITE access; bodies are structured JSON.
+        description: Atomically append one or more batches of typed events with optional head and subject version expectations. Requires WRITE access. Inserted batches include a freshness token and precondition conflicts include details.token.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -258,6 +258,7 @@ entries:
                       "inserted": { "type": "integer" },
                       "duplicates": { "type": "integer" },
                       "max_seq": { "type": "integer" },
+                      "token": { "type": "string", "description": "Opaque projection freshness token for the events inserted by this write." },
                       "events": { "type": "array", "items": { "type": "object" } }
                     },
                     "required": ["thread_id", "inserted", "duplicates", "max_seq"]
@@ -265,7 +266,7 @@ entries:
                 }
               }
       - name: append_event
-        description: Append one typed event with the same expectations as append_events. Requires WRITE access.
+        description: Append one typed event with the same expectations and freshness token as append_events. Requires WRITE access.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -327,7 +328,7 @@ entries:
               }
         output_schemas:
           - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"inserted\": { \"type\": \"integer\" },\n    \"duplicates\": { \"type\": \"integer\" },\n    \"max_seq\": { \"type\": \"integer\" }\n  },\n  \"required\": [\"thread_id\", \"inserted\", \"duplicates\", \"max_seq\"]\n}\n"
+            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"inserted\": { \"type\": \"integer\" },\n    \"duplicates\": { \"type\": \"integer\" },\n    \"max_seq\": { \"type\": \"integer\" },\n    \"token\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"inserted\", \"duplicates\", \"max_seq\"]\n}\n"
       - name: list_children
         description: List the threads parented to thread_id, after a READ check on the parent.
         input_schemas:
@@ -480,6 +481,42 @@ entries:
         output_schemas:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
+      - name: observe_projection
+        description: Seal the addressed cursor's current committed position and generation. Requires live component READ.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1 },
+                "projection_key": { "type": "string" },
+                "cursor_key": { "type": "string" }
+              }, "required": ["thread_id", "kind"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "token": { "type": "string" }
+              }, "required": ["token"] }
+      - name: await_projection
+        description: Wait for a projection to cover an append token or advance past an observation token. Observation tokens recheck live component READ and report cursor_changed if their cursor resets or is replaced. Invalid, expired and foreign tokens return INVALID.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "token": { "type": "string", "minLength": 1 },
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1, "description": "Required for a write token." },
+                "projection_key": { "type": "string" },
+                "cursor_key": { "type": "string" },
+                "deadline": { "type": "string", "format": "date-time" }
+              }, "required": ["token", "thread_id"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "covered": { "type": "boolean" }
+              }, "required": ["covered"] }
       - name: get_projection_position
         description: Deprecated along with threads.projection_position.read. Read committed cursor position without waking Jobs. Requires live component READ and threads.projection_position.read on the stored thread class. Omitted or blank address keys select default. Absence returns NOT_FOUND.
         input_schemas:

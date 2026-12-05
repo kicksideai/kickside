@@ -52,6 +52,7 @@ type BatchResult = {
     inserted: integer,
     duplicates: integer,
     max_seq: integer,
+    inserted_seq: integer?,
     events: { Appended },
     wake_generation: integer?,
 }
@@ -320,7 +321,7 @@ end
 -- event by id, external identity or explicit sequence is answered with that
 -- event and counted as a duplicate. With opts.defer_wake the caller publishes
 -- wake demand itself under the global wake-key order.
-function append.append_events_tx(tx: sql.Transaction, thread_id: string, events: { table }, opts: AppendOptions?): (BatchResult?, error?)
+function append.append_events_tx(tx: sql.Transaction, thread_id: string, events: { table }, opts: AppendOptions?): (BatchResult?, error?, boolean?)
     local id = trim(thread_id)
     if id == "" then return nil, invalid("thread_id is required") end
     if type(events) ~= "table" or #events == 0 then return nil, invalid("events array is required") end
@@ -387,7 +388,9 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
             return {thread_id = id, inserted = 0, duplicates = #retry, max_seq = head, events = retry}, nil
         end
         local conflict_err = subjects.check(tx, id, head, options.expect)
-        if conflict_err then return nil, safe_conflict(tx, id, options, conflict_err) end
+        if conflict_err then
+            return nil, safe_conflict(tx, id, options, conflict_err), errors.is(conflict_err, errors.CONFLICT)
+        end
     end
 
     for index, row in ipairs(candidates) do
@@ -406,6 +409,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
     local to_insert: { table } = {}
     local next_auto = head
     local max_seq = head
+    local inserted_seq: integer? = nil
     local duplicates = 0
     local versions: { [string]: integer } = {}
     local last_seqs: { [string]: integer } = {}
@@ -465,6 +469,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
                 seqs[tostring(seq)] = stored
                 if ext then externals[ext] = stored end
                 if seq > max_seq then max_seq = seq end
+                inserted_seq = math.max(inserted_seq or 0, seq) :: integer
                 answered[index] = { event_id = row.id, seq = seq, duplicate = false, subject = row.subject, subject_version = row.subject_version }
             end
         end
@@ -524,6 +529,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
         inserted = #to_insert,
         duplicates = duplicates,
         max_seq = max_seq,
+        inserted_seq = inserted_seq,
         events = answered,
         wake_generation = wake_generation,
     }, nil

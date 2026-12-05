@@ -82,9 +82,9 @@ entries:
     meta:
       comment: Projection + cursor reads (list, get, find_cursor).
     source: file://reader.lua
-    modules:
-      - sql
+    modules: [sql, time]
     imports:
+      clock: kickside.core.jobs:clock
       text_trim: kickside.contract:text_trim
       types: kickside.core.projections:types
       event_access: kickside.core.threads:event_access
@@ -96,6 +96,7 @@ entries:
     source: file://register.lua
     modules: [sql, json, uuid, registry]
     imports:
+      cursor_waiters: kickside.core.threads:cursor_waiters
       autoinit: kickside.component:autoinit
       text_trim: kickside.contract:text_trim
       core_db: kickside.core:db
@@ -120,6 +121,7 @@ entries:
     source: file://writer.lua
     modules:
       - sql
+      - time
     imports:
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access

@@ -995,8 +995,11 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:isolated_cursor_waiter_process
 
@@ -1009,8 +1012,11 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:denied_cursor_waiter_process
 
@@ -1186,8 +1192,11 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:upgrading_cursor_waiter_process
 
@@ -1195,8 +1204,11 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:reader
+      error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:upgrading_cursor_waiter_contender_process
 
@@ -1266,6 +1278,7 @@ entries:
     source: file://src_link/projections/persist/register.lua
     modules: [sql, json, registry]
     imports:
+      cursor_waiters: kickside.core.threads:cursor_waiters
       autoinit: kickside.component:autoinit
       core_db: kickside.core:db
       jobs_config: kickside.core.jobs:config
@@ -2608,7 +2621,9 @@ entries:
   - name: projection_reader_native_source
     kind: library.lua
     source: file://projection_reader_native_source.lua
+    modules: [time]
     imports:
+      clock: kickside.core.jobs:clock
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access
       sql: app:projection_reader_native_sql_adapter
@@ -2849,6 +2864,7 @@ entries:
     source: file://projection_register_native_source.lua
     modules: [uuid, registry]
     imports:
+      cursor_waiters: kickside.core.threads:cursor_waiters
       text_trim: kickside.contract:text_trim
       core_db: kickside.core:db
       jobs_config: kickside.core.jobs:config
@@ -3818,6 +3834,7 @@ entries:
     source: file://marker_native_source.lua
     modules: [sql, json, security, registry]
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       contract_common: kickside.core.threads:contract_common
@@ -3960,8 +3977,11 @@ entries:
   - name: cursor_waiter_native_source
     kind: library.lua
     source: file://cursor_waiter_native_source.lua
-    modules: [time, channel, logger, uuid]
+    modules: [sql, time, channel, logger, uuid]
     imports:
+      threads_env: kickside.core.threads:env
+      projection_reader: kickside.core.projections.persist:reader
+      error_envelope: kickside.contract:error_envelope
       process: app:cursor_waiter_native_process
       funcs: app:cursor_waiter_native_funcs
       proc_supervisor: app:cursor_waiter_native_supervisor
@@ -4196,6 +4216,7 @@ entries:
     - json
     - registry
     imports:
+      freshness_token: kickside.core.threads:freshness_token
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
@@ -4261,7 +4282,7 @@ entries:
   - name: projection_transaction_source
     kind: library.lua
     source: file://projection_transaction_source.lua
-    modules: [sql]
+    modules: [sql, time]
     imports:
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access
@@ -4343,7 +4364,7 @@ entries:
   - name: projection_postcommit_source
     kind: library.lua
     source: file://projection_postcommit_source.lua
-    modules: [sql]
+    modules: [sql, time]
     imports:
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access

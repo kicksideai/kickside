@@ -229,8 +229,34 @@ local function realtime(id: string, binding: table?): (table?, error?, table?)
     process.unlisten(mailbox)
     return result, err, selected.channel == mailbox and selected.value or nil
 end
-return {run = test.run_cases(function()
+local M = {}
+local CODEC_ENTRY = "kickside.core.threads:freshness_codec"
+local BROKER_ENTRY = "kickside.core.threads:cursor_waiter"
+local BROKER_NAME = "kickside.core.threads.cursor_waiter_broker"
+
+local function changed_source(changes: any, id: string, change: (table) -> ()): ()
+    local entry = assert(registry.get(id))
+    local data = {}
+    for key, value in pairs(entry.data) do data[key] = value end
+    change(data)
+    changes:update({id = entry.id, kind = entry.kind, meta = entry.meta, data = data})
+end
+
+local function receive_notice(inbox: any): any
+    local selected = channel.select({inbox:case_receive(), time.after("5s"):case_receive()})
+    test.eq(selected.channel, inbox)
+    return selected.value
+end
+
+M.run = test.run_cases(function()
     test.describe("Thread event read access", function()
+        local original_version
+        test.after_each(function()
+            if original_version then
+                assert(registry.apply_version(original_version))
+                original_version = nil
+            end
+        end)
         test.after_all(function()
             for _, id in ipairs(ids) do
                 local deleted, err = threads(OWNER):delete({thread_id = id})
@@ -250,6 +276,420 @@ return {run = test.run_cases(function()
             test.is_nil(missing)
             test.is_true(errors.is(missing_err, errors.NOT_FOUND))
             denied(denied_result, denied_err)
+        end)
+
+        test.it("lets a write-only member await its own append on a restricted thread", function()
+            local id = position_fixture()
+            local write_only = "event-read-freshness-writer"
+            assert(service("kickside.component:component_service", OWNER):grant_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = write_only}, access_mask = 2,
+            }))
+            local writer = position_client(write_only)
+            local registration = position_projection(id, true)
+            local event = {type = "kickside.threads:message.created", body = {text = "published"},
+                external = {external_source = "actor:" .. write_only, external_id = "freshness"}}
+            local write = assert(writer:append_event({thread_id = id, event = event}))
+            test.eq(type(write.token), "string")
+            denied(writer:observe_projection({thread_id = id, kind = "count"}))
+
+            local duplicate = assert(writer:append_event({thread_id = id, event = event}))
+            test.eq(duplicate.inserted, 0)
+            test.eq(duplicate.duplicates, 1)
+            test.is_nil(duplicate.token)
+            local _, conflict = writer:append_event({thread_id = id, type = event.type,
+                body = {text = "stale"}, expect = {head = 0}})
+            test.is_true(errors.is(conflict, errors.CONFLICT))
+            test.eq(type(conflict:details().token), "string")
+            test.is_nil(conflict:details().head)
+
+            assert(run_projection(registration))
+            for _, token in ipairs({write.token, conflict:details().token}) do
+                local result = assert(writer:await_projection({thread_id = id, token = token, kind = "count"}))
+                test.eq(result.covered, true)
+                for key in pairs(result) do test.eq(key, "covered") end
+            end
+
+            local contract_only = assert(security.new_scope({assert(security.policy("event.read.test:token_contract"))}))
+            local bearer = assert(assert(contract.get("kickside.core:threads")):with_actor(actor("no-component-access"))
+                :with_scope(contract_only):open())
+            test.is_true(assert(bearer:await_projection({thread_id = id, token = write.token, kind = "count"})).covered)
+            local raw, codec_err = funcs.new():with_actor(actor(write_only)):with_scope(position_scope()):call(
+                "kickside.core.threads:freshness_codec", "open", write.token)
+            denied(raw, codec_err)
+
+            local other = position_fixture()
+            position_projection(other, true)
+            local _, foreign = writer:await_projection({thread_id = other, token = write.token, kind = "count"})
+            local _, tampered = writer:await_projection({
+                thread_id = id, token = write.token .. "!", kind = "count",
+            })
+            test.is_true(errors.is(foreign, errors.INVALID))
+            test.is_true(errors.is(tampered, errors.INVALID))
+            test.eq(foreign:message(), tampered:message())
+        end)
+
+        test.it("observes under live component READ and detects a projection reset", function()
+            local id = position_fixture()
+            local registration = position_projection(id, true)
+            local reader = position_client(READER)
+            local address = {thread_id = id, kind = "count"}
+            local observed = assert(reader:observe_projection(address))
+            test.eq(type(observed.token), "string")
+            for key in pairs(observed) do test.eq(key, "token") end
+            local deadline = time.now():format(time.RFC3339)
+            test.eq(assert(reader:await_projection({thread_id = id, token = observed.token, deadline = deadline})).covered,
+                false)
+
+            assert(threads(OWNER):register_projection({thread_id = id, kind = "count", reset = true,
+                worker_ref = "func://app:test_count_worker"}))
+            local _, changed = reader:await_projection({thread_id = id, token = observed.token, deadline = deadline})
+            test.is_true(errors.is(changed, errors.CONFLICT))
+            test.is_true(changed:retryable())
+            test.eq(changed:details().reason, "cursor_changed")
+
+            observed = assert(reader:observe_projection(address))
+            assert(service("kickside.component:component_service", OWNER):revoke_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = READER}, access_mask = 1,
+            }))
+            denied(reader:await_projection({thread_id = id, token = observed.token, deadline = deadline}))
+            local _, unauthorized = reader:observe_projection(address)
+            local _, missing = reader:observe_projection({thread_id = uuid.v4(), kind = "count"})
+            test.is_true(errors.is(unauthorized, errors.PERMISSION_DENIED))
+            test.is_true(errors.is(missing, errors.PERMISSION_DENIED))
+            test.eq(unauthorized:message(), missing:message())
+            test.not_nil(registration.cursor_id)
+        end)
+
+        test.it("does not include the fresh token in unrestricted append notifications", function()
+            local id = fixture("event.read.test:public_kind")
+            local mailbox = assert(process.listen("kickside.thread." .. id))
+            local hub = "user." .. OWNER
+            assert(process.registry.register(hub))
+            local write, err = threads(OWNER):append_event({thread_id = id,
+                type = "kickside.threads:message.created", body = {text = "realtime"}})
+            local selected = channel.select({mailbox:case_receive(), time.after("1s"):case_receive()})
+            process.registry.unregister(hub)
+            process.unlisten(mailbox)
+            test.is_nil(err)
+            test.eq(type(write.token), "string")
+            test.eq(selected.channel, mailbox)
+            test.eq(selected.value.event_type, "events.appended")
+            test.eq(selected.value.data.inserted, 1)
+            test.is_nil(selected.value.data.token)
+            test.is_nil(selected.value.token)
+        end)
+
+        test.it("uses one INVALID for expired, foreign and recreated-thread tokens", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            position_projection(id, true)
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                body = {text = "token lifetime"}}))
+            local db = assert(sql.get("app:db"))
+            local key = assert(db:query("SELECT key_id, key_material FROM kickside_thread_freshness_key"))[1]
+            assert(db:release())
+            local cipher = require("secret_cipher")
+            local base64 = require("base64")
+            local domain = "kickside.core.threads.freshness:v1:"
+            local body = assert(cipher.open(write.token:sub(#key.key_id + 2), assert(base64.decode(key.key_material)),
+                domain .. key.key_id))
+            local claim = assert(json.decode(body))
+            claim.exp = time.now():unix() - 1
+            local expired = key.key_id .. ":" .. assert(cipher.seal(assert(json.encode(claim)),
+                assert(base64.decode(key.key_material)), domain .. key.key_id))
+            local foreign_id = uuid.v4()
+            claim.kid, claim.exp = foreign_id, time.now():unix() + 86400
+            local foreign = foreign_id .. ":" .. assert(cipher.seal(assert(json.encode(claim)),
+                string.rep("x", 32), domain .. foreign_id))
+            local function rejected(token: string): error
+                local result, err = owner:await_projection({thread_id = id, kind = "count", token = token})
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+                return assert(err)
+            end
+            local invalid = rejected("malformed")
+            test.eq(rejected(expired):message(), invalid:message())
+            test.eq(rejected(foreign):message(), invalid:message())
+            execute("UPDATE kickside_components SET deleting_at=$1 WHERE component_id=$2",
+                {time.now():format_rfc3339(), id})
+            test.eq(rejected(write.token):message(), invalid:message())
+            execute("UPDATE kickside_components SET deleting_at=NULL WHERE component_id=$1", {id})
+            assert(owner:purge({thread_id = id}))
+            test.eq(rejected(write.token):message(), invalid:message())
+            assert(owner:ensure_thread({component_id = id}))
+            position_projection(id, true)
+            test.eq(rejected(write.token):message(), invalid:message())
+        end)
+
+        test.it("advances a wait when a filtered projection skips the worker", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local reader = position_client(READER)
+            local addr = {thread_id = id, kind = "filtered-count"}
+            local spec = {thread_id = id, kind = addr.kind, worker_ref = "func://app:test_count_worker",
+                start_at_head = true, worker_input_mode = "prefetch_events",
+                events = {input = {{type = "app:threads_note"}}}}
+            local registration = assert(owner:register_projection(spec)).projection
+            local observation = assert(reader:observe_projection(addr))
+            local deadline = time.now():add("5s"):format_rfc3339()
+            local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
+                "kickside.core.threads:await_projection_method", {thread_id = id, token = observation.token,
+                    deadline = deadline}))
+            assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created", body = {text = "skip"}}))
+            assert(run_projection(registration))
+            test.eq(assert(catch_up_result(future)).covered, true)
+            local cursor = assert(owner:get_projection_cursor(addr))
+            test.eq(cursor.cursor.last_seq, 2)
+            test.is_nil(json.decode(cursor.projection.body).stats)
+            observation = assert(reader:observe_projection(addr))
+            local waiting = assert(reader:await_projection({thread_id = id, token = observation.token,
+                deadline = time.now():add("30ms"):format_rfc3339()}))
+            test.is_false(waiting.covered)
+        end)
+
+        test.it("sees a committed cursor advance without a notice before the deadline", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local observed = assert(owner:observe_projection({thread_id = id, kind = "count"}))
+            local finish = time.now():add("5s")
+            local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
+                "kickside.core.threads:await_projection_method", {thread_id = id, token = observed.token,
+                    deadline = finish:format_rfc3339()}))
+
+            time.sleep("100ms")
+            local db = assert(sql.get("app:db"))
+            local tx = assert(db:begin())
+            assert(tx:execute("UPDATE kickside_projection_cursor SET last_seq=last_seq+1 WHERE id=$1",
+                {registration.cursor_id}))
+            assert(tx:commit())
+            assert(db:release())
+
+            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(time.now():before(finish), "the shared recheck resolves before the caller deadline")
+        end)
+
+        test.it("finishes a live observation after its broker is terminated", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local address = {thread_id = id, kind = "count"}
+            local observation = assert(owner:observe_projection(address))
+            local name = "kickside.core.threads.cursor_waiter_broker"
+            local broker = tostring(assert(process.registry.lookup(name, process.registry.CONSISTENT)))
+            local finish = time.now():add("12s")
+            local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
+                "kickside.core.threads:await_projection_method", {thread_id = id, token = observation.token,
+                    deadline = finish:format_rfc3339()}))
+
+            time.sleep("150ms")
+            assert(process.terminate(broker))
+            assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                body = {text = "committed during restart"}}))
+            assert(run_projection(registration))
+            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(time.now():before(finish), "the replacement broker resolves the original call")
+            test.is_true(tostring(assert(process.registry.lookup(name, process.registry.CONSISTENT))) ~= broker)
+        end)
+
+        for _, control in ipairs({"reset", "reregister", "remove", "revoke"}) do
+            test.it("ends a parked observation on " .. control, function()
+                local id = position_fixture()
+                local owner = threads(OWNER)
+                local registration = position_projection(id, true)
+                local address = {thread_id = id, kind = "count"}
+                local observed = assert(owner:observe_projection(address))
+                local finish = time.now():add("5s")
+                local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
+                    "kickside.core.threads:await_projection_method", {thread_id = id, token = observed.token,
+                        deadline = finish:format_rfc3339()}))
+                time.sleep("150ms")
+                if control == "reset" or control == "reregister" then
+                    assert(owner:register_projection({thread_id = id, kind = "count", reset = control == "reset",
+                        worker_ref = "func://app:test_count_worker"}))
+                elseif control == "remove" then
+                    assert(owner:remove_projection(address))
+                else
+                    assert(service("kickside.component:component_service", OWNER):revoke_subtree({
+                        root_component_id = id, subject = {subject_type = "user", subject_id = READER}, access_mask = 1,
+                    }))
+                    assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                        body = {text = "advance after revocation"}}))
+                    assert(run_projection(registration))
+                end
+                local result, err = catch_up_result(future)
+                if control == "revoke" then
+                    denied(result, err)
+                else
+                    test.is_nil(result)
+                    test.is_true(errors.is(err, errors.CONFLICT))
+                    test.eq(err:details().reason, "cursor_changed")
+                end
+                test.is_true(time.now():before(finish), "the observation ends before the caller deadline")
+            end)
+        end
+
+        test.it("reloads the shared key row once for an unfamiliar key id", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local topic = "test.freshness.key_read." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, CODEC_ENTRY, function(data: table)
+                local modules = {}
+                for index, name in ipairs(data.modules) do modules[index] = name end
+                modules[#modules + 1] = "process"
+                data.modules = modules
+                local signal = string.format('require("process").send(%q, %q, true)', tostring(process.pid()), topic)
+                local count
+                data.source, count = data.source:gsub('(local function read_key[^\n]+)', '%1\n    ' .. signal, 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                body = {text = "key cache"}}))
+            test.is_true(receive_notice(inbox))
+            assert(run_projection(registration))
+            test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
+            local cached = time.after("30ms")
+            test.eq(channel.select({inbox:case_receive(), cached:case_receive()}).channel, cached)
+
+            local foreign = uuid.v4() .. write.token:sub(37)
+            local _, err = owner:await_projection({thread_id = id, kind = "count", token = foreign})
+            test.is_true(errors.is(err, errors.INVALID))
+            test.is_true(receive_notice(inbox))
+            local repeated = time.after("30ms")
+            test.eq(channel.select({inbox:case_receive(), repeated:case_receive()}).channel, repeated)
+            process.unlisten(inbox)
+        end)
+
+        test.it("keeps tokens and parked observations valid across a live upgrade", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local address = {thread_id = id, kind = "count"}
+            local observation = assert(owner:observe_projection(address))
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                body = {text = "before upgrade"}}))
+            local finish = time.now():add("8s")
+            local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
+                "kickside.core.threads:await_projection_method", {thread_id = id, token = observation.token,
+                    deadline = finish:format_rfc3339()}))
+            time.sleep("150ms")
+
+            original_version = assert(registry.current_version())
+            local topic = "test.freshness.upgrade." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            local before = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, BROKER_ENTRY, function(data: table)
+                local signal = string.format('process.send(%q, %q, tostring(process.pid()))',
+                    tostring(process.pid()), topic)
+                local count
+                data.source, count = data.source:gsub('    local timer: any = nil', '    ' .. signal
+                    .. "\n    local timer: any = nil", 1)
+                test.eq(count, 1)
+            end)
+            changed_source(changes, CODEC_ENTRY, function(data: table)
+                data.source = data.source .. "\n-- Fresh codec cache.\n"
+            end)
+            assert(changes:apply())
+            test.eq(receive_notice(inbox), before)
+            process.unlisten(inbox)
+
+            assert(run_projection(registration))
+            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
+        end)
+
+        test.it("seals once for a batch append and never seals while folding it", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local topic = "test.freshness.seal." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, CODEC_ENTRY, function(data: table)
+                local modules = {}
+                for index, name in ipairs(data.modules) do modules[index] = name end
+                modules[#modules + 1] = "process"
+                data.modules = modules
+                local signal = string.format('require("process").send(%q, %q, time.now():unix_nano() - started)',
+                    tostring(process.pid()), topic)
+                local count
+                data.source, count = data.source:gsub('(    local sealed, seal_err = cipher.seal[^\n]+)',
+                    '    local started = time.now():unix_nano()\n%1\n    ' .. signal, 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local events = {}
+            for n = 1, 32 do
+                events[n] = {type = "kickside.threads:message.created", body = {number = n}}
+            end
+            local result = assert(owner:append_events({thread_id = id, events = events}))
+            test.eq(result.inserted, 32)
+            test.eq(type(result.token), "string")
+            local duration_ns = receive_notice(inbox)
+            test.is_true(type(duration_ns) == "number" and duration_ns >= 0)
+            while assert(run_projection(registration)).last_seq < 33 do end
+            local timer = time.after("30ms")
+            local selected = channel.select({inbox:case_receive(), timer:case_receive()})
+            test.eq(selected.channel, timer)
+            process.unlisten(inbox)
+            local storage = assert(require("fs").get("app:uploads"))
+            assert(storage:writefile("freshness-seal.json", assert(json.encode({events = 32, seal_ns = duration_ns}))))
+        end)
+
+        test.it("covers the highest inserted sequence only after an early fold catches up", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local address = {thread_id = id, kind = "one-event"}
+            local registration = assert(owner:register_projection({thread_id = id, kind = address.kind,
+                worker_ref = "func://event.read.test:one_event_fold", start_at_head = true,
+                worker_input_mode = "prefetch_events"})).projection
+            local write = assert(owner:append_events({thread_id = id, events = {
+                {type = "kickside.threads:message.created", body = {part = 1}},
+                {type = "kickside.threads:message.created", body = {part = 2}},
+            }}))
+            local function covered(): boolean
+                return assert(owner:await_projection({thread_id = id, kind = address.kind, token = write.token,
+                    deadline = time.now():format(time.RFC3339)})).covered
+            end
+            assert(run_projection(registration))
+            test.eq(assert(owner:get_projection_cursor(address)).cursor.last_seq, 2)
+            test.is_false(covered())
+            assert(run_projection(registration))
+            test.eq(assert(owner:get_projection_cursor(address)).cursor.last_seq, 3)
+            assert(owner:pause_projection(address))
+            test.is_true(covered())
+        end)
+
+        test.it("expedites a delayed slot once and receives committed coverage through its waiter", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local writer = position_client(WRITER)
+            local registered = assert(owner:register_projection({thread_id = id, kind = "delayed",
+                worker_ref = "func://app:test_count_worker", start_at_head = true})).projection
+            local write = assert(writer:append_event({thread_id = id, type = "kickside.threads:message.created",
+                body = {text = "expedite"}}))
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), registered.job_id})
+            test.is_nil(slot_state(registered.job_id).dispatch_requested_at)
+            local until_at = time.now():add("5s")
+            local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope()):async(
+                "kickside.core.threads:await_projection_method", {thread_id = id, kind = "delayed",
+                    token = write.token, deadline = until_at:format_rfc3339()}))
+            local requested
+            repeat
+                requested = slot_state(registered.job_id).dispatch_requested_at
+                if not requested then time.sleep("5ms") end
+            until requested or not time.now():before(until_at)
+            test.not_nil(requested)
+            test.eq(assert(run_projection(registered)).last_seq, 2)
+            test.is_true(assert(catch_up_result(future)).covered)
         end)
 
         test.it("retains the released position and subject results under their class actions", function()
@@ -1607,4 +2047,6 @@ return {run = test.run_cases(function()
             end
         end)
     end)
-end)}
+end)
+
+return M

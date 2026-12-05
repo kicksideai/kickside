@@ -306,3 +306,15 @@ entries:
       register: kickside.core.projections.persist:register
       threads_writer: kickside.core.threads.persist:writer
     method: migrate
+
+  - name: 23_thread_freshness_key
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: ""
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-04T00:00:23Z"
+    source: file://23_thread_freshness_key.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate

@@ -341,14 +341,45 @@ function M.append_events(args: any): (any?, error?)
             return nil, release_append_database(_db, ensure_err, false)
         end
     end
-    local results, append_err = writer.ingest_multi(_db, writes, actor_id(), system_write, true)
-    if not append_err then results, append_err = append_results(results, #writes) end
+    local results, append_err, precondition = writer.ingest_multi(_db, writes, actor_id(), system_write, true)
+    if append_err then
+        append_err = release_append_database(_db, append_err, false)
+        if precondition then
+            local codec = require("freshness_token")
+            local token, seal_err = codec.seal(codec.position(precondition.binding, precondition.seq))
+            if seal_err then
+                append_err = error_envelope.wrap_secondary(seal_err, append_err :: error, "seal append conflict token")
+            else
+                local conflict = append_err :: error
+                local details: { [string]: any } = {}
+                for key, value in pairs(conflict:details() or {}) do details[key] = value end
+                details.token = token
+                append_err = errors.new({kind = conflict:kind(), message = conflict:message(),
+                    retryable = conflict:retryable(), details = details :: { [string]: any }})
+            end
+        end
+        return nil, append_err
+    end
+    results, append_err = append_results(results, #writes)
     append_err = release_append_database(_db, append_err, append_err == nil and results ~= nil)
     if append_err or not results then return nil, append_err end
+    local tokens: { [number]: string } = {}
+    local token_err: error? = nil
+    local codec = require("freshness_token")
+    for index, result in ipairs(results :: {table}) do
+        if result.inserted_seq then
+            local token, seal_err = codec.seal(codec.position(result.binding, result.inserted_seq))
+            if seal_err then
+                token_err = seal_err
+                break
+            end
+            tokens[index] = token
+        end
+    end
 
     local appended: { table } = table.create(#(results :: { any }), 0)
     local emit_err: error? = nil
-    for _, result in ipairs(results :: { any }) do
+    for index, result in ipairs(results :: { any }) do
         local tid = (result :: any).thread_id :: string
         local one = {
             thread_id = tid,
@@ -357,13 +388,19 @@ function M.append_events(args: any): (any?, error?)
             max_seq = (result :: any).max_seq,
             events = (result :: any).events,
         }
-        table.insert(appended, one)
         if ((result :: any).inserted or 0) > 0 then
             local thread_emit_err = emit_update(tid, "events.appended", {data = one, binding = result.binding})
             if thread_emit_err and not emit_err then emit_err = thread_emit_err end
         end
+        local response: { [string]: any } = {}
+        for key, value in pairs(one) do response[key] = value end
+        response.token = tokens[index]
+        table.insert(appended, response)
     end
-    if emit_err then return nil, committed_error.new(emit_err) end
+    if emit_err and token_err then
+        return nil, committed_error.new(error_envelope.wrap_secondary(emit_err, token_err, "emit thread append update"))
+    end
+    if emit_err or token_err then return nil, committed_error.new((emit_err or token_err) :: error) end
 
     -- Single-batch callers get the batch result directly; multi callers get the list.
     if multi then return { writes = appended }, nil end

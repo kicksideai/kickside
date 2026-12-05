@@ -1,0 +1,70 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local test = require("test")
+local broker = require("broker")
+local fixture = require("fixture")
+
+local function enqueue(topic: string, data: table?, clock: number?, dead: string?, seq: integer?): ()
+    fixture.inbox[#fixture.inbox + 1] = {channel = topic, data = data, clock = clock, dead = dead, seq = seq}
+end
+
+local function register(id: string, deadline: number, legacy: boolean?, target: integer?): ()
+    enqueue("cursor_waiter.register", {request_id = id, cursor_id = "cursor", target_seq = target or 10,
+        reply_pid = id, reply_topic = "cursor_waiter.reply:" .. id, deadline_ns = deadline,
+        thread_id = "thread", thread_incarnation = "thread-one", component_id = "component",
+        component_incarnation = "component-one", generation = not legacy and 1 or nil, expedite = not legacy})
+end
+
+return {run = test.run_cases(function()
+    test.describe("Projection freshness broker", function()
+        test.it("verifies each fold once for 10000 waiters across four targets", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            register("legacy", 2000000000, true)
+            for n = 1, 10000 do register(tostring(n), 2000000000, false, 10 + n % 4) end
+            enqueue("timer", nil, 1010000000)
+            enqueue("cursor_waiter.commit", {cursor_id = "cursor", last_seq = 9, status = "active", generation = 1})
+            for seq = 10, 13 do
+                enqueue("cursor_waiter.commit", {cursor_id = "cursor", last_seq = seq, status = "active",
+                    generation = 1}, nil, nil, seq)
+            end
+            enqueue("events", {kind = "outdated"})
+            local handover = assert(broker.main())
+            local leaders, covered, legacy = 0, 0, {}
+            for _, message in ipairs(fixture.replies) do
+                if message.kind == "wake" then leaders = leaders + 1 end
+                if message.kind == "covered" then covered = covered + 1 end
+                if message.request_id == "legacy" and message.kind == "changed" then
+                    legacy[#legacy + 1] = message.last_seq
+                end
+            end
+            test.eq(leaders, 1)
+            test.eq(covered, 10000)
+            test.eq(fixture.reads, 5)
+            test.eq(#legacy, 2)
+            test.eq(legacy[1], 9)
+            test.eq(legacy[2], 10)
+            test.is_nil(next(handover.waiters))
+        end)
+
+        test.it("hands over only live unexpired waiters and drains them at deadline", function()
+            fixture.reset()
+            register("dead", 3000000000)
+            register("expired", 2000000000, true)
+            register("live", 3000000000)
+            enqueue("events", {kind = "outdated"}, 2500000000, "dead")
+            local handover = assert(broker.main())
+            test.not_nil(handover.waiters.live)
+            test.is_nil(handover.waiters.dead)
+            test.is_nil(handover.waiters.expired)
+            fixture.reset()
+            fixture.clock = 2500000000
+            fixture.snapshot.last_seq = 0
+            enqueue("timer", nil, 3000000000)
+            enqueue("events", {kind = "outdated"})
+            local drained = assert(broker.main(handover))
+            test.is_nil(next(drained.waiters))
+            test.eq(#fixture.replies, 1)
+            test.eq(fixture.replies[1].kind, "timeout")
+        end)
+    end)
+end)}

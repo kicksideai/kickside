@@ -101,7 +101,7 @@ fold, output events and cursor together.
 | --- | --- |
 | [`kickside.core:source_delete_fence`](src/_index.yaml) | `fence` |
 | [`kickside.core:read_models`](src/registry/read_models/_index.yaml) | `get` |
-| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `observe_projection`, `await_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
 `expect`. When passing `writes` to `append_events`, put `thread_id`, `events`,

@@ -56,6 +56,10 @@ entries:
         path: .meta.target_db
       - entry: kickside.core.migrations:22_legacy_projection_slots
         path: .meta.target_db
+      - entry: kickside.core.migrations:23_thread_freshness_key
+        path: .meta.target_db
+      - entry: kickside.core.threads:freshness_db_access
+        path: .policy.resources
       - entry: kickside.core:db_config
         path: .meta.db_id
 

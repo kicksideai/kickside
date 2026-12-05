@@ -130,6 +130,60 @@ sequence-only match with `expect` returns CONFLICT. Explicit event IDs are
 deduplicated within the addressed thread, and an ID used by another thread
 produces a collision.
 
+## Read your write and wait for state
+
+Return the append's opaque `token` from a command when a client may need a
+projection to cover that command. The read uses the token with its own thread
+ID and declared projection address before opening its authorized data
+snapshot. Here `pending()` returns the product's retryable pending error.
+
+```lua
+local write, err = threads:append_event({thread_id = id, type = event_type, body = command})
+return write and {id = item_id, token = write.token}, err
+-- Read handler for a request carrying a token
+local waited, err = threads:await_projection({thread_id = id, kind = model_kind, token = request.token, deadline = request.deadline})
+if err or not waited.covered then return nil, err or pending() end
+return read_authorized_snapshot(id, item_id)
+```
+
+A write token covers the highest sequence the call inserts and expires after
+24 hours. A duplicate-only append has no token. A failed append expectation
+returns `CONFLICT` with `details.token` for the committed head. For a keyed
+command, fold its receipt and the corresponding subject version into the same
+model. Read the receipt and version together, guard the append with
+`expect.subjects`, and use the conflict token to wait before rereading the
+receipt. When the model has never folded the subject, guard its first claim
+with `expect.head` from that snapshot.
+
+To wait for a state, call `observe_projection({thread_id, kind})` before the
+authorized read and return immediately if the state matches. Otherwise pass
+the observation token to `await_projection` and repeat under the original
+deadline. The wait becomes covered when the committed cursor advances, even
+when the projection filters out an event. Observation tokens expire within
+15 minutes and require live component READ. Core shares committed cursor checks
+across parked callers, including when a commit notice is missed or the waiter
+broker restarts. A wait is bounded by the caller's deadline, the token expiry,
+and Core's 30-second ceiling.
+
+For a multi-step plugin read, observe each participating projection before
+opening its first read and verify the same token after the final step. Use an
+immediate deadline for verification. An unchanged generation can answer
+`covered = false` when no progress occurs. A retryable `CONFLICT` with
+`details.reason = "cursor_changed"` means the cursor reset or changed identity.
+Retry the read with a new observation.
+
+The token is a bearer capability at the contract boundary. Members, tools,
+agents, and API clients can use it to ask about the coverage it grants.
+Continue checking access to the product's records. Core seals and opens
+tokens with a dedicated key stored in the shared Core database. Co-installed
+code with direct SQL access already has access to the underlying data. The
+key stays within Core and is never returned or logged.
+
+Use the Threads contract for these waits. Keep tokens out of realtime
+notifications. Do not poll, replay raw events for freshness, read Core's
+cursor tables, import the waiter broker, or add class grants for token
+coverage.
+
 ## Declare a projection worker
 
 The normal author path is the kind's `meta.projections`:
