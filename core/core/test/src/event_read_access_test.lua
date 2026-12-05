@@ -2116,22 +2116,28 @@ function M.load_fold(registration: table): (table?, error?)
     return run_projection(registration)
 end
 
-local function broker_sample(inbox: any, phase: string, bound: string, seq: number?, outcomes: any?,
-    previous_pid: string?): table
+local function broker_sample(inbox: any, phase: string, bound: string, seq: number?, previous_pid: string?,
+    clients: table?): table
     local timer = time.after(bound)
+    local events = clients and process.events() or nil
+    local cases = {inbox:case_receive(), timer:case_receive()}
+    if events then cases[#cases + 1] = events:case_receive() end
     local last: table? = nil
     while true do
-        local cases = {inbox:case_receive(), timer:case_receive()}
-        if outcomes then cases[#cases + 1] = outcomes:case_receive() end
         local selected = channel.select(cases)
-        if outcomes and selected.channel == outcomes and selected.value.kind == process.event.EXIT then
-            test.is_nil(selected.value.result.error)
-            test.is_true(selected.value.result.value == nil, "client group exited before fold")
-        end
-        test.eq(selected.channel, inbox, "broker reports " .. phase .. "; last sample " .. assert(json.encode(last)))
-        last = selected.value
-        if last.phase == phase and (seq == nil or last.seq == seq) and last.pid ~= previous_pid then
-            return last
+        if selected.channel == inbox then
+            last = selected.value
+            if last.phase == phase and (seq == nil or last.seq == seq) and last.pid ~= previous_pid then
+                return last
+            end
+        elseif selected.channel == timer then
+            error("broker does not report " .. phase .. " within " .. bound .. ". Last sample " .. assert(json.encode(last)))
+        else
+            local event = selected.value
+            if clients and event.kind == process.event.EXIT and clients[tostring(event.from)] then
+                test.is_nil(event.result.error)
+                test.is_true(event.result.value == nil, "client group exits before the fold")
+            end
         end
     end
 end
@@ -2171,7 +2177,7 @@ M.run_load = test.run_cases(function()
                 local previous = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
                 instrument_load(registration.cursor_id, topic, fold_topic)
                 assert(process.terminate(previous))
-                local before = broker_sample(inbox, "start", "12s", nil, nil, previous)
+                local before = broker_sample(inbox, "start", "12s", nil, previous)
                 test.eq(before.waiters, 0)
                 test.eq(before.cursors, 0)
 
@@ -2183,7 +2189,7 @@ M.run_load = test.run_cases(function()
                     started[tostring(pid)] = true
                     time.sleep("20ms")
                 end
-                local admitted = broker_sample(inbox, "admitted", "25s", nil, outcomes)
+                local admitted = broker_sample(inbox, "admitted", "25s", nil, nil, started)
                 test.eq(admitted.waiters, 10000)
                 local requested = slot_state(registration.job_id).dispatch_requested_at
                 local wake_deadline = time.now():add("2s")

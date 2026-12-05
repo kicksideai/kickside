@@ -189,12 +189,14 @@ function reader.freshness_snapshot(db: Executor, thread_id: string, address: tab
     local selector, values = choice:to_sql()
     local query, build_err = event_access.binding_query(db, thread_id, sql.builder.select("t.id",
         "t.event_count", "COALESCE(c.secrets_incarnation,CAST(c.created_at AS TEXT)) AS freshness_component_incarnation",
-        "live.id AS cursor_id", "live.generation", "live.last_seq", "live.status", "live.job_id",
-        "j.status AS job_status", "j.scheduled_at", "j.wake_enabled"))
+        "live.id AS cursor_id", "live.generation", "live.last_seq", "live.status", "live.job_id"))
     if build_err then return nil, build_err end
     query = query:left_join("(" .. selector .. ") live ON TRUE", table.unpack(values))
-        :left_join("kickside_job j ON j.id = live.job_id")
         :where("t.deleting_at IS NULL AND c.component_id IS NOT NULL AND c.deleting_at IS NULL")
+    if address.id then
+        query = query:columns("j.status AS job_status", "j.scheduled_at", "j.wake_enabled")
+            :left_join("kickside_job j ON j.id = live.job_id")
+    end
     local rows, err = event_access.raw_with(db, "", {}, query)
     if err then return nil, errors.wrap(err, "read projection freshness") end
     if type(rows) ~= "table" then

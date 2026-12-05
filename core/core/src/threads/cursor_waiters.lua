@@ -30,6 +30,12 @@ function M.signal(topic: string, message: table, known_broker: string?): (boolea
     if not SIGNAL_TOPICS[topic] then
         return false, (errors.new({ message = "unknown cursor waiter topic: " .. tostring(topic), kind = errors.INVALID }) :: error)
     end
+    if topic == REGISTER_TOPIC and known_broker == "" then
+        local sent, send_err = process.send(BROKER_NAME, topic, message)
+        if errors.is(send_err, errors.NOT_FOUND) then return false, nil end
+        if send_err then return false, errors.wrap(send_err, "projection cursor waiter delivery failed") end
+        return sent == true, nil
+    end
     local broker_pid, lookup_err = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
     if lookup_err then
         if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
@@ -214,10 +220,13 @@ function M.await_freshness(cursor: table, target: number, deadline_ns: number, o
     while remaining_ms(deadline_ns) > 0 do
         -- An empty known PID enables recovery even if the first send races
         -- the service restart. A live broker needs no duplicate registration.
-        local _, send_err = M.signal(REGISTER_TOPIC, request, broker or "")
+        local sent, send_err = M.signal(REGISTER_TOPIC, request, broker or "")
         if send_err and not errors.is(send_err, errors.UNAVAILABLE) then return finish(nil, send_err) end
-        local ms = math.min(1000, remaining_ms(deadline_ns))
-        if ms <= 0 then break end
+        if not sent then broker = nil end
+        local remaining = remaining_ms(deadline_ns)
+        if remaining == 0 then break end
+        local recovery = sent and 4000 or 1000
+        local ms = math.min(remaining, recovery, math.max(25, remaining // 2))
         local timer, timer_err = time.timer(tostring(ms) .. "ms")
         if timer_err or not timer then
             return finish(nil, timer_err or unavailable("projection cursor waiter timer returned no timer"))

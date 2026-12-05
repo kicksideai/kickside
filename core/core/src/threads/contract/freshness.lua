@@ -4,7 +4,6 @@ local time = require("time")
 local uuid = require("uuid")
 local codec = require("freshness_token")
 local readers = require("projection_reader")
-local writer = require("projection_writer")
 local waiters = require("cursor_waiters")
 local component = require("component_client")
 local common = require("contract_common")
@@ -144,10 +143,9 @@ function M.await_projection(args: any): (table?, error?)
         if status_err then return nil, status_err end
         if covered or expired(at) then return {covered = covered}, nil end
         local cursor = current :: table
-        local notice, wait_err = waiters.await_freshness(cursor, target, at, observed,
-            not observed and readers.freshness_wake_needed(cursor, target), function(): error?
+        local notice, wait_err = waiters.await_freshness(cursor, target, at, observed, not observed, function(): error?
                 local _, wake_err = in_db(function(db: sql.DB): (any?, error?)
-                    return nil, writer.wake_freshness(db, cursor, target, function()
+                    return nil, require("projection_writer").wake_freshness(db, cursor, target, function()
                         local remaining = (at - time.now():unix_nano()) / 1000000
                         if remaining <= 0 then
                             return nil, errors.new({kind = errors.TIMEOUT, message = "projection wait deadline elapsed"})
