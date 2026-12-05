@@ -82,13 +82,15 @@ local function finish_setup(deps: any, descriptors: {string}): (boolean, string?
     return true, nil
 end
 
-local function install_one(deps: any, state: any, item: any, installed: boolean): (boolean, string?)
+-- Returns ok, message, and whether the failure is permanent: only missing or
+-- invalid package settings cannot pass by trying again.
+local function install_one(deps: any, state: any, item: any, installed: boolean): (boolean, string?, boolean?)
     if installed and (item.status == "installed" or item.status == "pending") then return true, nil end
     if not installed or item.descriptors == nil then
         local plan, plan_err = deps.plan({ component = item.component, run_migrations = true })
         if not plan then return false, message(plan_err) end
         local blocked = blockers(plan)
-        if #blocked > 0 then return false, "Missing or invalid package settings: " .. table.concat(blocked, ", ") end
+        if #blocked > 0 then return false, "Missing or invalid package settings: " .. table.concat(blocked, ", "), true end
         item.descriptors = setup_descriptors(plan)
     end
     item.status = "installing"
@@ -143,8 +145,10 @@ end
 
 -- deps: env_modules(), read_state(), write_state(state), installed() -> set,
 -- plan(args), install(args), setup(descriptor, action).
--- A run that finished for the same module list is not repeated. Failed modules
--- are tried again on the next start; installed modules are skipped.
+-- A run that finished for the same module list is not repeated. Installed
+-- modules are skipped. A run that hit a failure which can pass, such as a
+-- registry sync timeout while the state index rebuilds, ends "running" so the
+-- caller tries again; only missing or invalid settings end "failed".
 function M.run(deps: any): (any?, string?)
     local raw = deps.env_modules() or ""
     local modules, parse_err = M.parse(raw)
@@ -168,21 +172,32 @@ function M.run(deps: any): (any?, string?)
 
     local installed, installed_err = deps.installed()
     if not installed then
-        state.status, state.message = "failed", message(installed_err)
+        state.message = message(installed_err)
         deps.write_state(state)
-        return nil, state.message
+        return state, nil
     end
 
-    local failed = 0
+    local failed, transient = 0, 0
     for _, item in ipairs(state.modules) do
-        local ok, err = install_one(deps, state, item, installed[item.component] == true)
+        local ok, err, permanent = install_one(deps, state, item, installed[item.component] == true)
         item.status = ok and "installed" or "failed"
         item.message = err
-        if ok then item.descriptors = nil else failed = failed + 1 end
+        if ok then
+            item.descriptors = nil
+        else
+            failed = failed + 1
+            if not permanent then transient = transient + 1 end
+        end
         deps.write_state(state)
     end
 
-    state.status = failed == 0 and "completed" or "failed"
+    if failed == 0 then
+        state.status, state.message = "completed", nil
+    elseif transient > 0 then
+        state.status, state.message = "running", "one or more modules will be installed again"
+    else
+        state.status, state.message = "failed", "one or more modules failed to install"
+    end
     deps.write_state(state)
     return state, nil
 end
