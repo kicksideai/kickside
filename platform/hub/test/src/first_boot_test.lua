@@ -111,6 +111,22 @@ local function define_tests()
             test.eq(#calls.writes, 0)
         end)
 
+        test.it("distinguishes unavailable and absent selections in both status readers", function()
+            local function unused(): (table?, unknown?)
+                error("unexpected state lookup")
+            end
+            local denied = errors.new({ kind = errors.PERMISSION_DENIED, message = "cannot read configuration" })
+            test.eq(installer.readiness(nil, nil, denied), "setup_failed")
+            local failed, err = installer.status(nil, unused, denied)
+            test.is_nil(failed)
+            test.eq(err, denied)
+            local absent = errors.new({ kind = errors.NOT_FOUND, message = "variable unset" })
+            test.is_nil(installer.readiness(nil, nil, absent))
+            local empty, empty_err = installer.status(nil, unused, absent)
+            test.is_nil(empty_err)
+            test.eq(assert(empty).configured, false)
+        end)
+
         test.it("installs each module once and records completion", function()
             local deps, calls = fake({ env = "acme/crm,acme/docs", installed = { ["acme/docs"] = true } })
             local result = installer.run(deps)
@@ -778,6 +794,45 @@ local function define_recovery_tests()
             test.eq(#calls.writes, 0)
             test.eq(#calls.install, 0)
         end)
+
+        for _, phase in ipairs({ "install", "setup" }) do
+            test.it("resumes a graceful stop before dispatching " .. phase, function()
+                local options = { env = module, plans = { [module] = plan } }
+                local deps, calls = fake(options)
+                deps.stopping = function(): boolean
+                    local stored = calls.writes[#calls.writes]
+                    local item = stored and stored.modules[1]
+                    if not item or item.status ~= "installing" then return false end
+                    if phase == "setup" then return item.setup_attempt == descriptor end
+                    return not item.operation_id
+                end
+                local result, err = installer.run(deps)
+                test.is_nil(result)
+                test.eq(err:kind(), errors.CANCELED)
+                test.eq(#calls.install, phase == "install" and 0 or 1)
+                test.eq(#calls.setup, phase == "install" and 0 or 1)
+                if phase == "setup" then test.eq(calls.setup[1], descriptor .. ":status") end
+
+                if phase == "install" then
+                    local saved, read_err = deps.read_state()
+                    test.is_nil(read_err)
+                    local already_installed, skipped = fake({
+                        env = module, state = saved, installed = { [module] = true },
+                    })
+                    local skipped_run, skip_err = installer.run(already_installed)
+                    test.is_nil(skip_err)
+                    test.eq(assert(skipped_run).status, "completed")
+                    test.eq(#skipped.install, 0)
+                end
+                local restart, resumed = fake(options)
+                local completed, resume_err = installer.run(restart)
+                test.is_nil(resume_err)
+                test.eq(assert(completed).status, "completed")
+                test.eq(#resumed.install, phase == "install" and 1 or 0)
+                test.eq(#resumed.setup, 3)
+                test.eq(resumed.setup[2], descriptor .. ":apply")
+            end)
+        end
 
         test.it("refuses an unacknowledged install intent and holds a lost Keeper acknowledgement", function()
             for _, checkpoint in ipairs({ "intent", "acknowledgement" }) do

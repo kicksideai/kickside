@@ -327,7 +327,10 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
             local checkpoint_err = save(deps, state)
             if checkpoint_err then return checkpoint_err end
             stop_err = cancelled(deps)
-            if stop_err then return stop_err end
+            if stop_err then
+                item.setup_attempt = nil
+                return save(deps, state) or stop_err
+            end
             local applied, apply_err, apply_cause = deps.setup(descriptor, "apply")
             if not apply_err and type(applied) == "table" and applied.success == true
                 and applied.ready == false and applied.status == "building" then
@@ -367,13 +370,18 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
         return nil
     end
 
+    local pending_code = item.code
     item.status, item.descriptors, item.code, item.message = "installing", descriptors, nil, nil
     item.operation_id, item.version = nil, nil
     item.error_kind, item.cause_code = nil, nil
     local intent_err = save(deps, state)
     if intent_err then return intent_err end
     local stop_err = cancelled(deps)
-    if stop_err then return stop_err end
+    if stop_err then
+        item.status, item.descriptors = "pending", nil
+        item.code = pending_code
+        return save(deps, state) or stop_err
+    end
     local result, install_err = deps.install({ component = item.component, migration_policy = "up" })
     local dependency = type(result) == "table" and result.dependency or nil
     if install_err or type(result) ~= "table"
@@ -414,7 +422,13 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     return finish_setup(deps, state, item)
 end
 
-function M.readiness(raw: unknown, state: unknown): string?
+local function selection_error(err: unknown?): unknown?
+    if err and failure.inspect(err).kind ~= errors.NOT_FOUND then return err end
+    return nil
+end
+
+function M.readiness(raw: unknown, state: unknown, env_err: unknown?): string?
+    if selection_error(env_err) then return "setup_failed" end
     local modules = M.parse(raw)
     if not modules then return "setup_failed" end
     if #modules == 0 then return nil end
@@ -425,7 +439,9 @@ function M.readiness(raw: unknown, state: unknown): string?
     return "installing_modules"
 end
 
-function M.status(raw: unknown, read_state: () -> (table?, unknown?)): (table?, unknown?)
+function M.status(raw: unknown, read_state: () -> (table?, unknown?), env_err: unknown?): (table?, unknown?)
+    local read_err = selection_error(env_err)
+    if read_err then return nil, read_err end
     local modules, parse_err = M.parse(raw)
     if not modules then
         return { success = true, configured = true, status = "failed",
@@ -459,7 +475,8 @@ end
 
 function M.run(deps: Dependencies): (Run?, unknown?)
     local raw, env_err = deps.env_modules()
-    if env_err and failure.inspect(env_err).kind ~= errors.NOT_FOUND then return nil, env_err end
+    local selection_err = selection_error(env_err)
+    if selection_err then return nil, selection_err end
     local modules, parse_err = M.parse(raw)
     if not modules then return { status = "failed", retryable = false, message = parse_err }, nil end
     if #modules == 0 then return { status = "none" }, nil end
