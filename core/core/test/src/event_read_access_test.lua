@@ -282,6 +282,21 @@ M.run = test.run_cases(function()
             denied(denied_result, denied_err)
         end)
 
+        test.it("withholds a token when any inserted event backfills a passed position", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local high = assert(owner:append_event({thread_id = id, seq = 100,
+                type = "kickside.threads:message.created", body = {text = "high"}}))
+            test.eq(type(high.token), "string")
+            position_projection(id, true)
+            local mixed = assert(owner:append_events({thread_id = id, events = {
+                {seq = 90, type = "kickside.threads:message.created", body = {text = "backfill"}},
+                {type = "kickside.threads:message.created", body = {text = "new head"}},
+            }}))
+            test.eq(mixed.inserted, 2)
+            test.is_nil(mixed.token)
+        end)
+
         test.it("lets a write-only member await its own append on a restricted thread", function()
             local id = position_fixture()
             local write_only = "event-read-freshness-writer"

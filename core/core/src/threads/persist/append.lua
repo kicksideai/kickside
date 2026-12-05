@@ -410,6 +410,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
     local next_auto = head
     local max_seq = head
     local inserted_seq: integer? = nil
+    local backfill = false
     local duplicates = 0
     local versions: { [string]: integer } = {}
     local last_seqs: { [string]: integer } = {}
@@ -469,6 +470,8 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
                 seqs[tostring(seq)] = stored
                 if ext then externals[ext] = stored end
                 if seq > max_seq then max_seq = seq end
+                -- A cursor can already have passed any hole below the locked head.
+                if seq <= head then backfill = true end
                 inserted_seq = math.max(inserted_seq or 0, seq) :: integer
                 answered[index] = { event_id = row.id, seq = seq, duplicate = false, subject = row.subject, subject_version = row.subject_version }
             end
@@ -529,7 +532,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
         inserted = #to_insert,
         duplicates = duplicates,
         max_seq = max_seq,
-        inserted_seq = inserted_seq,
+        inserted_seq = not backfill and inserted_seq or nil,
         events = answered,
         wake_generation = wake_generation,
     }, nil
