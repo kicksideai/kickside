@@ -213,16 +213,17 @@ end
 
 function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
     local freshness = require("freshness_reader")
-    local function needs_wake(executor: sql.DB | sql.Transaction): (table?, error?)
+    local wake_lock_error: error? = nil
+    local function needs_wake(executor: sql.DB | sql.Transaction): (boolean, error?)
         local current, read_err = freshness.freshness_snapshot(executor, selected.id, {id = selected.cursor_id})
-        if read_err then return nil, read_err end
+        if read_err then return false, read_err end
         if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
             or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
             or current.component_incarnation ~= selected.component_incarnation
             or not freshness.freshness_wake_needed(current, target) then
-            return nil, nil
+            return false, nil
         end
-        return current, nil
+        return true, nil
     end
     -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
     local pending, pending_err = needs_wake(db)
@@ -235,18 +236,28 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
         local locked, lock_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock,
             {selected.cursor_id})
-        if lock_err then return nil, lock_err end
+        if lock_err then
+            wake_lock_error = lock_err
+            return nil, lock_err
+        end
         if not locked or not locked[1] then return {woken = false}, nil end
-        local current, read_err = needs_wake(tx)
+        local needed, read_err = needs_wake(tx)
         if read_err then return nil, read_err end
-        if not current then return {woken = false}, nil end
+        if not needed then return {woken = false}, nil end
         timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
         local _, deadline_err = lock_budget()
         if deadline_err then return nil, deadline_err end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        local result, wake_err = jobs_wake.wake_job(tx, selected.job_id, {control = true, ensure_due = true}, dialect)
+        wake_lock_error = wake_err
+        return result, wake_lock_error
     end)
-    if err then return err end
+    if err then
+        -- A timed-out wake can be skipped if rollback preserved the original lock error.
+        local details = err == wake_lock_error and err:details()
+        if details and details.sqlstate == "55P03" then return nil end
+        return err
+    end
     if result and result.woken and not result.already_due then
         local _, nudge_err = jobs_wake.nudge_workers(db)
         if nudge_err then return committed_error.new(nudge_err) end
