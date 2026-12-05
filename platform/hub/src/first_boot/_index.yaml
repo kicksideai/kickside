@@ -53,7 +53,7 @@ entries:
       comment: One-shot first-boot module installer.
     source: file://process.lua
     method: main
-    modules: [env, time, logger, contract]
+    modules: [env, time, logger, contract, channel, process]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
