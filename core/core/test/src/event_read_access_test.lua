@@ -1051,6 +1051,156 @@ M.run = test.run_cases(function()
             process.unlisten(inbox)
         end)
 
+        local function delayed_projection_writes(count: number): (string, table, {string})
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local tokens: {string} = {}
+            for index = 1, count do
+                local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+                tokens[index] = assert(write.token)
+            end
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), registration.job_id})
+            return id, registration, tokens
+        end
+
+        for _, lock in ipairs({
+            {name = "cursor", table_name = "kickside_projection_cursor", key = "cursor_id"},
+            {name = "Jobs slot", table_name = "kickside_job", key = "job_id"},
+        }) do
+            test.it("keeps awaiting after the PostgreSQL " .. lock.name .. " wake times out", function()
+                local db = assert(sql.get("app:db"))
+                local dialect = assert(db:type())
+                assert(db:release())
+                if dialect ~= sql.type.POSTGRES then return end
+
+                local id, registration, tokens = delayed_projection_writes(2)
+                local topic = "test.freshness.wake_lock_timeout." .. uuid.v7()
+                local inbox = assert(process.listen(topic))
+                original_version = assert(registry.current_version())
+                local changes = assert(registry.snapshot()):changes()
+                changed_source(changes, "kickside.core.projections.persist:writer", function(data: table)
+                    local modules = {}
+                    for n, name in ipairs(data.modules) do modules[n] = name end
+                    modules[#modules + 1] = "process"
+                    data.modules = modules
+                    local probe = string.format([[
+                        if selected.cursor_id == %q then
+                            local details = err and err:details()
+                            require("process").send(%q, %q, {
+                                target = target, sqlstate = details and details.sqlstate, woken = result and result.woken,
+                            })
+                        end
+                    ]], registration.cursor_id, tostring(process.pid()), topic)
+                    local start = assert(data.source:find("function M.wake_freshness", 1, true))
+                    local transaction = assert(data.source:find("local result, err = in_tx(", start, true))
+                    local _, completed = data.source:find("\n    end)\n", transaction, true)
+                    assert(completed, "wake transaction boundary")
+                    data.source = data.source:sub(1, completed) .. probe .. data.source:sub(completed + 1)
+                end)
+                assert(changes:apply())
+
+                db = assert(sql.get("app:db"))
+                local blocker = assert(db:begin())
+                local pid = assert(blocker:query("SELECT pg_backend_pid() AS pid"))[1].pid
+                assert(blocker:query("SELECT id FROM " .. lock.table_name .. " WHERE id=$1 FOR UPDATE",
+                    {registration[lock.key]}))
+                local caller = funcs.new():with_actor(actor(WRITER)):with_scope(position_scope())
+                local method = "kickside.core.threads:await_projection_method"
+                local deadline = time.now():add("15s"):format_rfc3339()
+                local first = assert(caller:async(method,
+                    {thread_id = id, kind = "count", token = tokens[1], deadline = deadline}))
+                local waiting = wait_until_blocked(pid)
+                local second = assert(caller:async(method,
+                    {thread_id = id, kind = "count", token = tokens[2], deadline = deadline}))
+                -- Keep the row locked until the first wake has rolled back.
+                local timeout = channel.select({inbox:case_receive(), time.after("6s"):case_receive()})
+                local requested_while_locked = slot_state(registration.job_id).dispatch_requested_at
+                assert(blocker:rollback())
+                assert(db:release())
+
+                test.is_true(waiting, "the first wake is blocked on the PostgreSQL row")
+                test.eq(timeout.channel, inbox, "the first wake completes while the row is locked")
+                test.eq(timeout.value.target, 2)
+                test.eq(timeout.value.sqlstate, "55P03")
+                test.is_nil(requested_while_locked)
+                local successor = receive_notice(inbox)
+                process.unlisten(inbox)
+                test.eq(successor.target, 3)
+                test.is_true(successor.woken)
+                test.not_nil(slot_state(registration.job_id).dispatch_requested_at)
+                test.eq(assert(run_projection(registration)).last_seq, 3)
+                local first_result, first_err = catch_up_result(first)
+                test.is_nil(first_err, "the first caller continues awaiting after the lock timeout")
+                test.is_true(assert(first_result).covered)
+                test.is_true(assert(catch_up_result(second)).covered)
+            end)
+        end
+
+        for _, failure in ipairs({
+            {message = "serialization conflict", fixture = "event.read.test:freshness_wake_conflict", committed = false},
+            {message = "post-commit conflict", fixture = "event.read.test:freshness_nudge_conflict", committed = true},
+        }) do
+            test.it("propagates a wake " .. failure.message, function()
+                local id, registration, tokens = delayed_projection_writes(1)
+                original_version = assert(registry.current_version())
+                local changes = assert(registry.snapshot()):changes()
+                local writer = assert(registry.get("kickside.core.projections.persist:writer"))
+                local data, imports = {}, {}
+                for key, value in pairs(writer.data) do data[key] = value end
+                for key, value in pairs(data.imports) do imports[key] = value end
+                imports.jobs_wake = failure.fixture
+                data.imports = imports
+                changes:update({id = writer.id, kind = writer.kind, meta = writer.meta, data = data})
+                assert(changes:apply())
+                local result, err = position_client(WRITER):await_projection({
+                    thread_id = id, kind = "count", token = tokens[1], deadline = time.now():add("5s"):format_rfc3339(),
+                })
+                test.is_nil(result)
+                local wake_err = assert(err)
+                test.eq(wake_err:kind(), errors.CONFLICT)
+                test.eq(wake_err:message(), failure.message)
+                test.eq(slot_state(registration.job_id).dispatch_requested_at ~= nil, failure.committed)
+            end)
+        end
+
+        test.it("propagates PostgreSQL 55P03 raised during wake commit", function()
+            local db = assert(sql.get("app:db"))
+            local dialect = assert(db:type())
+            assert(db:release())
+            if dialect ~= sql.type.POSTGRES then return end
+
+            local id, registration, tokens = delayed_projection_writes(1)
+            local fixture = "test_wake_commit_" .. uuid.v4():gsub("-", "")
+            execute("CREATE FUNCTION " .. fixture .. "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+                .. "RAISE EXCEPTION 'deferred wake commit fixture' USING ERRCODE = '55P03'; END; $$", {})
+            execute("CREATE CONSTRAINT TRIGGER " .. fixture .. " AFTER UPDATE ON kickside_job "
+                .. "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.id = '" .. registration.job_id
+                .. "' AND NEW.dispatch_requested_at IS NOT NULL) EXECUTE FUNCTION " .. fixture .. "()", {})
+            local result, err = position_client(WRITER):await_projection({
+                thread_id = id, kind = "count", token = tokens[1], deadline = time.now():add("5s"):format_rfc3339(),
+            })
+            execute("DROP TRIGGER " .. fixture .. " ON kickside_job", {})
+            execute("DROP FUNCTION " .. fixture .. "()", {})
+            test.is_nil(result)
+            local commit_err = assert(err)
+            test.eq(commit_err:details().sqlstate, "55P03")
+            test.is_false(commit_err:retryable())
+            test.is_nil(slot_state(registration.job_id).dispatch_requested_at)
+        end)
+
+        test.it("ends at the caller's deadline if the projection stays behind", function()
+            local id, _, tokens = delayed_projection_writes(1)
+            local deadline = time.now():add("500ms")
+            local result = assert(position_client(WRITER):await_projection({
+                thread_id = id, kind = "count", token = tokens[1],
+                deadline = deadline:utc():format("2006-01-02T15:04:05.999999999Z07:00"),
+            }))
+            test.is_false(result.covered)
+            test.is_false(time.now():before(deadline))
+        end)
+
         test.it("retains the released position and subject results under their class actions", function()
             local id = position_fixture()
             local cursor = position_projection(id, true)
@@ -2461,8 +2611,10 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
             if selected.cursor_id == %q then require("process").send(%q, %q, true) end
         ]], cursor_id, tostring(process.pid()), wake_topic)
         local start = assert(data.source:find("function M.wake_freshness", 1, true))
-        local completed = assert(data.source:find("    if err then return err end", start, true))
-        data.source = data.source:sub(1, completed - 1) .. probe .. data.source:sub(completed)
+        local transaction = assert(data.source:find("local result, err = in_tx(", start, true))
+        local _, completed = data.source:find("\n    end)\n", transaction, true)
+        assert(completed, "wake transaction boundary")
+        data.source = data.source:sub(1, completed) .. probe .. data.source:sub(completed + 1)
     end)
     changed_source(changes, "kickside.core.projections:apply", function(data: table)
         local modules = {}
@@ -2517,7 +2669,8 @@ M.run_load = test.run_cases(function()
     test.describe("Projection freshness load", function()
         local version, inbox, folds, wake_transactions
         local started = {}
-        local memory_limit, gc_percent
+        local memory_limit, gc_percent, postgres
+        local audit = "load_dispatch_" .. uuid.v4():gsub("-", "")
         test.before_all(function()
             -- Public dispatch holds a Lua worker per caller for this load test.
             memory_limit = assert(system.memory.get_limit())
@@ -2526,10 +2679,26 @@ M.run_load = test.run_cases(function()
                 assert(system.memory.set_limit(load_limit))
             end
             gc_percent = assert(system.gc.set_percent(200))
+            local db = assert(sql.get("app:db"))
+            postgres = assert(db:type()) == sql.type.POSTGRES
+            assert(db:release())
+            execute("CREATE TABLE " .. audit .. " (job_id TEXT NOT NULL)", {})
+            local record = "INSERT INTO " .. audit .. " (job_id) VALUES (CAST(NEW.id AS TEXT));"
+            if postgres then
+                execute("CREATE FUNCTION " .. audit .. "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+                    .. record .. " RETURN NEW; END; $$", {})
+            end
+            -- Claims and completions change status. An addressed wake publishes dispatch on the pending slot.
+            execute("CREATE TRIGGER " .. audit .. " AFTER UPDATE OF dispatch_requested_at ON kickside_job"
+                .. " FOR EACH ROW WHEN (OLD.status='pending' AND NEW.status='pending' AND NEW.dispatch_requested_at IS NOT NULL)"
+                .. (postgres and " EXECUTE FUNCTION " .. audit .. "()" or " BEGIN " .. record .. " END"), {})
         end)
         test.after_all(function()
             assert(system.gc.set_percent(gc_percent))
             assert(system.memory.set_limit(memory_limit))
+            execute("DROP TRIGGER IF EXISTS " .. audit .. (postgres and " ON kickside_job" or ""), {})
+            if postgres then execute("DROP FUNCTION IF EXISTS " .. audit .. "()", {}) end
+            execute("DROP TABLE IF EXISTS " .. audit, {})
         end)
         test.after_each(function()
             for pid in pairs(started) do process.terminate(pid) end
@@ -2636,27 +2805,31 @@ M.run_load = test.run_cases(function()
                 test.eq(after.cursors, 0)
                 test.is_true(after.empty)
                 local wake_count = 0
-                local drained = time.after("20ms")
-                while channel.select({wake_transactions:case_receive(), drained:case_receive()}).channel ~= drained do
+                assert(process.send(tostring(process.pid()), wake_topic, "drained"))
+                while receive_notice(wake_transactions) ~= "drained" do
                     wake_count = wake_count + 1
                 end
                 local wake_offers = after.wakes + first_session.wakes
-                test.eq(wake_count, 1, "the cohort opens one wake transaction")
+                test.is_true(wake_count >= 1 and wake_count <= wake_offers, "writers require a broker offer")
+                local db = assert(sql.get("app:db"))
+                local publications = assert(db:query("SELECT COUNT(*) AS total FROM " .. audit .. " WHERE job_id=$1",
+                    {registration.job_id}))
+                local engine = assert(db:type())
+                assert(db:release())
+                local committed_wakes = tonumber(publications[1].total)
+                test.eq(committed_wakes, 1, "the cohort publishes one durable dispatch request")
                 test.is_true(after.reads + first_session.reads < 120)
                 if not restart then per_fold[4] = after.reads - checked end
                 local metrics = assert(json.encode({waiters = #samples, restart = restart, broker_before = before,
                     broker_after = after, broker_before_restart = first_session, folds = #commits,
                     reads_between_folds = per_fold, p50_ms = samples[5000], p99_ms = samples[9900],
-                    wake_transactions = wake_count, wake_offers = wake_offers,
+                    wake_transactions = wake_count, wake_offers = wake_offers, committed_wakes = committed_wakes,
                     admission_p50_ms = (admission_p50.at - launched_at) / 1000000,
                     admission_p99_ms = (admission_p99.at - launched_at) / 1000000,
                     admission_all_ms = (admitted.at - launched_at) / 1000000,
                     runtime_heap_before = memory_before, runtime_heap_parked = memory_parked,
                     runtime_heap_after = assert(system.memory.stats()).heap_alloc}))
                 local storage = assert(require("fs").get("app:uploads"))
-                local db = assert(sql.get("app:db"))
-                local engine = assert(db:type())
-                assert(db:release())
                 assert(storage:writefile("freshness-load-" .. engine .. "-" .. tostring(restart) .. ".json", metrics))
             end)
         end

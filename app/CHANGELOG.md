@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.75](https://github.com/kicksideai/kickside/compare/kickside-v0.2.74...kickside-v0.2.75) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** add durable thread projection freshness tokens ([#1053](https://github.com/kicksideai/kickside/issues/1053)) ([46f7ff4](https://github.com/kicksideai/kickside/commit/46f7ff4b257bec4f7dcc721d1c5158c241f53c92))
+* **settings:** preserve explicit selector fields on upgrade ([#1058](https://github.com/kicksideai/kickside/issues/1058)) ([e64804f](https://github.com/kicksideai/kickside/commit/e64804fedb7021c9d2cdd27e1b5f4122b0060b2d))
+* **settings:** show editors only when their declared endpoint is accessible ([#1062](https://github.com/kicksideai/kickside/issues/1062)) ([35fed38](https://github.com/kicksideai/kickside/commit/35fed383339ea5d2e0c012c4e54426be0d50d318))
+
 ## [0.2.74](https://github.com/kicksideai/kickside/compare/kickside-v0.2.73...kickside-v0.2.74) (2026-12-05)
 
 
