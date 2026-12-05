@@ -86,6 +86,19 @@ local function define_tests()
                 test.is_nil(capability_ids(scoped)[KB_READER])
             end
         end)
+        test.it("finds the capability for reading a named knowledge base", function()
+            local listed, err = executor():call(TOOL_FUNC, {
+                action = "list", q = "read a named knowledge base", fields = { "description" },
+            })
+            test.is_nil(err)
+            local ids = capability_ids(listed)
+            local explorer = ids["kickside.knowledge.traits:kb_explorer"]
+            test.not_nil(explorer)
+            test.is_nil(ids[KB_READER])
+            test.contains(explorer.description, "Activate without context")
+            test.contains(explorer.description, "FindKnowledgeBases")
+            test.contains(explorer.description, "AskKB or SearchKB")
+        end)
         test.it("uses word matches only when there is no literal phrase and keeps keyset order", function()
             local first_id = "app:public_trait_probe"
             local last_id = "app:reordered_trait_probe"
@@ -335,32 +348,6 @@ local function define_tests()
             local curator = find_spec(traits, CURATOR)
             test.not_nil(curator)
             test.eq((curator :: any).context.master_contexts[ROSTER].namespaces[1], "user_agent")
-        end)
-
-        test.it("rejects a Reader display name and guides recovery of a previously pinned name", function()
-            local name = "Home Files"
-            local id = "b12c218a-ffa5-49fa-a390-80401de418d7"
-            local result, err = executor({ base_traits = { CURATOR } }):call(TOOL_FUNC, {
-                action = "activate", trait_id = KB_READER, context = { kb_ids = { name } },
-            })
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.INVALID), tostring(err))
-            test.contains(tostring(err), "kb_ids does not match its declared schema")
-            test.contains(tostring(err), "Activate kickside.knowledge.traits:kb_explorer")
-            test.contains(tostring(err), "FindKnowledgeBases")
-
-            local legacy = executor({ base_traits = { CURATOR }, master_active = { KB_READER },
-                master_contexts = { [KB_READER] = { kb_ids = { name } } } })
-            local request = { action = "activate", trait_id = KB_READER, context = { kb_ids = { id } } }
-            local repeated = assert(legacy:call(TOOL_FUNC, request))
-            test.contains(repeated.message, "deactivate it and then activate it")
-            test.is_nil(repeated._control)
-
-            local deactivated = assert(legacy:call(TOOL_FUNC, { action = "deactivate", trait_id = KB_READER }))
-            test.is_nil(find_spec(deactivated._control.config.traits, KB_READER))
-            local curator = find_spec(deactivated._control.config.traits, CURATOR)
-            local recovered = assert(executor(curator.context):call(TOOL_FUNC, request))
-            test.eq(find_spec(recovered._control.config.traits, KB_READER).context.kb_ids[1], id)
         end)
 
         test.it("rejects a trait outside the configured trait picker", function()

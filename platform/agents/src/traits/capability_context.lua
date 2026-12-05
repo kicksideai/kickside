@@ -283,12 +283,8 @@ function M.error_message(validation: any): string
     end
     if type(validation.mismatched) == "table" then
         for _, row in ipairs(validation.mismatched :: { any }) do
-            local field, expected, actual = tostring(row.field), tostring(row.expected), tostring(row.actual)
-            if expected == actual then
-                parts[#parts + 1] = field .. " does not match its declared schema"
-            else
-                parts[#parts + 1] = field .. " expected " .. expected .. ", got " .. actual
-            end
+            parts[#parts + 1] = tostring(row.field) .. " expected " ..
+                tostring(row.expected) .. ", got " .. tostring(row.actual)
         end
     end
     if #parts == 0 then return "invalid context" end
