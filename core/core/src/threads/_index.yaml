@@ -1055,7 +1055,8 @@ entries:
     imports:
       core_db: kickside.core:db
       freshness_token: kickside.core.threads:freshness_token
-      component_client: kickside.component:component
+      threads_component: kickside.core.threads:component
+      core_types: kickside.core:types
       text_trim: kickside.contract:text_trim
       error_envelope: kickside.contract:error_envelope
 

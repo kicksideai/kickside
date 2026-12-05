@@ -780,10 +780,14 @@ M.run = test.run_cases(function()
             test.is_true(covered())
         end)
 
-        test.it("expedites a delayed slot once and receives committed coverage through its waiter", function()
+        test.it("lets a write-only bearer expedite one delayed slot without a class grant", function()
             local id = position_fixture()
             local owner = threads(OWNER)
-            local writer = position_client(WRITER)
+            local write_only = "event-read-expedite-writer"
+            assert(service("kickside.component:component_service", OWNER):grant_subtree({
+                root_component_id = id, subject = {subject_type = "user", subject_id = write_only}, access_mask = 2,
+            }))
+            local writer = position_client(write_only)
             local registered = assert(owner:register_projection({thread_id = id, kind = "delayed",
                 worker_ref = "func://app:test_count_worker", start_at_head = true})).projection
             local write = assert(writer:append_event({thread_id = id, type = "kickside.threads:message.created",
@@ -792,7 +796,7 @@ M.run = test.run_cases(function()
                 {time.now():add("10m"):format_rfc3339(), registered.job_id})
             test.is_nil(slot_state(registered.job_id).dispatch_requested_at)
             local until_at = time.now():add("5s")
-            local future = assert(funcs.new():with_actor(actor(WRITER)):with_scope(position_scope()):async(
+            local future = assert(funcs.new():with_actor(actor(write_only)):with_scope(position_scope()):async(
                 "kickside.core.threads:await_projection_method", {thread_id = id, kind = "delayed",
                     token = write.token, deadline = until_at:format_rfc3339()}))
             local requested
@@ -2276,8 +2280,9 @@ M.run_load = test.run_cases(function()
         test.before_all(function()
             -- Public dispatch holds a Lua worker per caller for this load test.
             memory_limit = assert(system.memory.get_limit())
-            if memory_limit < 14 * 1024 ^ 3 then
-                assert(system.memory.set_limit(14 * 1024 ^ 3))
+            local load_limit = 4 * 1024 * 1024 * 1024
+            if memory_limit >= 0 and memory_limit < load_limit then
+                assert(system.memory.set_limit(load_limit))
             end
             gc_percent = assert(system.gc.set_percent(200))
         end)

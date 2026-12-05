@@ -4,6 +4,7 @@ local codec = require("freshness_token")
 local trim = require("text_trim").trim
 local envelope = require("error_envelope")
 local core_db = require("core_db")
+local READ = require("core_types").ACCESS.READ
 
 local M = {}
 local DEFAULT_KEY = "default"
@@ -25,9 +26,10 @@ function M.denied(): error
 end
 
 function M.read_access(component_id: string): error?
-    local component = require("component_client")
-    local _, err = component.validate_access(component_id, component.ACCESS.READ)
-    if errors.is(err, errors.PERMISSION_DENIED) or errors.is(err, errors.NOT_FOUND) then return M.denied() end
+    local allowed, err = require("threads_component").has_access(component_id, READ)
+    if errors.is(err, errors.PERMISSION_DENIED) or errors.is(err, errors.NOT_FOUND) or (not err and not allowed) then
+        return M.denied()
+    end
     return err
 end
 
