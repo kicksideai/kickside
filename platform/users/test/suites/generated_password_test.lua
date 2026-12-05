@@ -11,7 +11,7 @@ local HANDOFF = "handoff-secret-fixture"
 
 local function with_db(fn)
     local db, err = sql.get("app:db")
-    test.is_nil(err)
+    if err or not db then error("users test database unavailable: " .. tostring(err)) end
     local ok, result = pcall(fn, db)
     db:release()
     if not ok then error(result) end
@@ -39,7 +39,7 @@ local function flag(uid: string): number
     return with_db(function(db)
         local rows = sql.builder.select("password_generated"):from("app_users")
             :where("user_id = ?", uid):run_with(db):query()
-        return tonumber(rows[1].password_generated)
+        return tonumber(rows[1].password_generated) or -1
     end)
 end
 
