@@ -12,7 +12,7 @@ entries:
       title: Knowledge Base Reader
       public: true
       icon: tabler:book-2
-      comment: Reads and searches configured knowledge bases or an explicit accessible KB id. Use Knowledge Base Explorer to discover component ids before configuring the reader. Names are not ids.
+      comment: Searches knowledge bases already configured on the agent or identified by an exact component ID. To discover a base by name, activate Knowledge Base Explorer and call FindKnowledgeBases.
       tags: [knowledge, query, search]
       web_component: wc-kb-picker
       context_schema:
@@ -29,9 +29,10 @@ entries:
     prompt: |
       You can read and explore the knowledge bases configured for this trait,
       or pass an explicit accessible kb_id when no bases are configured.
-      For a named knowledge base, use Knowledge Base Explorer and FindKnowledgeBases
-      to resolve its id first. Knowledge base names are not ids. If no bases
-      are configured, kb_id is required; omitting it cannot search any base.
+      To look up a base by name, activate Knowledge Base Explorer without
+      context. Call FindKnowledgeBases with the name in q, then call AskKB or
+      SearchKB with the returned kb_id. Use QueryKB for the Reader's selected
+      bases, or pass an exact accessible kb_id if the Reader has no selections.
 
       Use QueryKB with fields: [content, meta] to retrieve the passages relevant
       to the question. Read that content to answer, including table values and
@@ -57,12 +58,19 @@ entries:
           - state.write
       title: Query Knowledge Base
       llm_alias: QueryKB
-      llm_description: "Search configured knowledge bases, or an explicit accessible kb_id when none are configured, for compact ranked passage rows. If none are configured, kb_id is required: use FindKnowledgeBases in Knowledge Base Explorer to discover ids first. A knowledge base name is not an id. When bases are configured, an explicit kb_id must belong to that set. Use fields to request content, meta, or another provider field for selected rows. Pass a result's kb_id back to QueryKB to target that base. Failures return no result and a typed tool error with a clear message."
+      llm_description: >-
+        Search configured knowledge bases, or pass an exact accessible kb_id
+        when none are configured. To look up a base by name, activate Knowledge
+        Base Explorer and use FindKnowledgeBases followed by AskKB or SearchKB.
+        When bases are configured, an explicit kb_id must belong to that set.
+        Use fields to request content, meta, or another provider field. Pass a
+        result's kb_id back to QueryKB to target that base. Failures return no
+        result and a typed tool error.
       input_schema: |
         {
           "type": "object",
           "properties": {
-            "kb_id": { "type": "string", "description": "Explicit KB id; required when no KBs are configured. Discover ids with FindKnowledgeBases. If KBs are configured, the id must belong to that set; omit it to search the configured set." },
+            "kb_id": { "type": "string", "description": "Exact KB component ID, required when no KBs are configured. If KBs are configured, pass an ID in that set or omit kb_id to search the configured set." },
             "query": { "type": "string", "description": "Natural language search query" },
             "limit": { "type": "integer", "description": "Maximum results per page; defaults to 25", "minimum": 1, "maximum": 100 },
             "cursor": { "type": "string", "description": "next_cursor from the previous page; keep the query and configured KBs unchanged" },
@@ -271,7 +279,7 @@ entries:
       title: Knowledge Base Explorer
       public: true
       icon: tabler:database-search
-      comment: Finds and queries any of the user's knowledge bases on the fly.
+      comment: Read a named knowledge base and answer with cited passages. Activate without context, call FindKnowledgeBases with the base name, then pass its returned kb_id to AskKB or SearchKB.
       tags: [knowledge, query, search, discovery]
       context_schema:
         type: object
@@ -290,13 +298,14 @@ entries:
         additionalProperties: false
     prompt: |
       You can explore the user's knowledge bases with a set of tools.
-      Start with FindKnowledgeBases to discover which knowledge bases exist and
-      their ids, then act on a specific one by passing its kb_id:
+      For a named knowledge base, call FindKnowledgeBases with the name in q.
+      Pass the matching result's kb_id to one of these tools:
         - AskKB — get a grounded answer with cited sources (best for questions).
         - SearchKB — get raw matching passages (best when you want the evidence).
       Prefer AskKB for direct questions and SearchKB when you need the passages
       to reason over yourself. You can only reach knowledge bases the user can
-      access. Installed KB engines may contribute separate exploration traits.
+      access. Cite the retrieved passages when answering. Installed KB engines
+      may contribute separate exploration traits.
     tools:
       - kickside.knowledge.traits:kb_find_tool
       - kickside.knowledge.traits:kb_ask_tool
@@ -582,6 +591,7 @@ entries:
       llm_description: >-
         Manage knowledge bases. Choose an action to discover installed engines,
         list bases, create or update a base by name, or delete a base.
+        Use the Knowledge Base Explorer capability to retrieve stored content.
         Use component_id for deletion and maintenance. The
         resummarize_knowledge_base and reembed_knowledge_base actions schedule
         jobs and return a job_id. The knowledge_base_maintenance action reports
