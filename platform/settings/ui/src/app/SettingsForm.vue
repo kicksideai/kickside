@@ -99,11 +99,18 @@ const titleOf = (s: Setting) => (s.title && s.title.length ? s.title : humanize(
 
 const DEFAULT_CATEGORY = 'General'
 const query = ref('')
-const ownerOf = (setting: Setting): string => {
-  if (setting.owner) return setting.owner
-  const block = props.blocks.find(candidate => candidate.namespace === setting.namespace || candidate.namespaces?.includes(setting.namespace))
-  return block?.title || setting.namespace
-}
+const ownerByNamespace = computed(() => {
+  const owners = new Map<string, string>()
+  for (const block of props.blocks) {
+    if (block.namespace && !owners.has(block.namespace)) owners.set(block.namespace, block.title)
+    for (const namespace of block.namespaces ?? []) {
+      if (!owners.has(namespace)) owners.set(namespace, block.title)
+    }
+  }
+  return owners
+})
+const ownerOf = (setting: Setting): string =>
+  setting.owner || ownerByNamespace.value.get(setting.namespace) || setting.namespace
 
 // Group by category, order groups by the smallest member order then name, and
 // order settings within a group by (order, title). A declaration without a

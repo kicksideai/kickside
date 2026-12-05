@@ -147,8 +147,9 @@ entries:
     kind: library.lua
     meta: { comment: Discover declared settings blocks and synthesize namespace blocks for visible definitions. }
     source: file://blocks.lua
-    modules: [registry, logger]
+    modules: [registry, security]
     imports:
+      settings_types: kickside.settings:settings_types
       canonical_json: kickside.contract:canonical_json
       error_envelope: kickside.contract:error_envelope
 
@@ -451,6 +452,7 @@ entries:
     order: 100
     icon: tabler:info-circle
     component_tag: kickside-settings-about
+    access: kickside.settings.api:get_about.endpoint
 
   # Module-owned System tab: installing this module adds the Settings tab to the
   # System page; uninstalling removes it. The host discovers it at /settings/tabs.

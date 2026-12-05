@@ -572,15 +572,16 @@ local function delete_upload(uuid, teardown_owner: string?, owner_impl: string?)
     -- Fence first. Universal delete stages can now enumerate a stable, bounded
     -- set of Uploads-owned links; concurrent ingestion either reserved before
     -- this point (and is visible) or is refused after it.
-    local deletion_fenced, fence_err = upload_record_repo.fence_delete(uuid)
-    if fence_err or not deletion_fenced then
-        return nil, typed(fence_err or "upload was removed while deletion started", errors.UNAVAILABLE,
-            "infrastructure", "could not fence upload deletion: ")
-    end
     if component_owner then
-        local fence_err = upload_record_repo.fence_component_reap(uuid, upload.actor_id, upload.storage_path)
+        local fence_err = upload_record_repo.fence_component_reap(uuid, upload.actor_id, upload.storage_path,
+            upload.storage_id :: string)
         if fence_err then return nil, fence_err end
     else
+        local deletion_fenced, fence_err = upload_record_repo.fence_delete(uuid)
+        if fence_err or not deletion_fenced then
+            return nil, typed(fence_err or "upload was removed while deletion started", errors.UNAVAILABLE,
+                "infrastructure", "could not fence upload deletion: ")
+        end
         cancel_processing_job(upload)
         local stage_err = invoke_on_delete(upload, teardown_owner ~= nil)
         if stage_err then return nil, stage_err end

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.74](https://github.com/kicksideai/kickside/compare/kickside-v0.2.73...kickside-v0.2.74) (2026-12-05)
+
+
+### Bug Fixes
+
+* **settings:** scope registry claims for composite settings ([#1052](https://github.com/kicksideai/kickside/issues/1052)) ([f6df5e6](https://github.com/kicksideai/kickside/commit/f6df5e66bf411d9b2bda57c12a685ba10fe9329b))
+
 ## [0.2.73](https://github.com/kicksideai/kickside/compare/kickside-v0.2.72...kickside-v0.2.73) (2026-12-04)
 
 

@@ -41,7 +41,8 @@ entries:
     modules: [http, contract, security]
     imports:
       settings_blocks: kickside.settings:settings_blocks
-      error_envelope: kickside.contract:error_envelope
+    security:
+      policies: [kickside.settings:reader_registry]
 
   - name: list_blocks.endpoint
     kind: http.endpoint
