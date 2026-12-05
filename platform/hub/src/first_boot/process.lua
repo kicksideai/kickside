@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local env = require("env")
+local channel = require("channel")
+local process = require("process")
 local time = require("time")
 local logger = require("logger")
 local installer = require("installer")
@@ -45,11 +47,20 @@ local function main(): any
         install = function(args) return hub_service.install(args, { actor_id = actor }) end,
         setup = function(descriptor, action) return required_setup.invoke(descriptor, action) end,
     }
+    local lifecycle = process.events()
     local result, err = installer.run(deps)
     local delay = RETRY_FIRST_SECONDS
     while not err and result and result.status == "running" do
         log:warn("first boot module install will try again", { message = result.message, delay_seconds = delay })
-        time.sleep(tostring(delay) .. "s")
+        -- The supervisor sends CANCEL for both shutdown and graceful replacement.
+        local retry = time.after(tostring(delay) .. "s")
+        while true do
+            local selected = channel.select({ lifecycle:case_receive(), retry:case_receive() })
+            if not selected.ok then return 0 end
+            if selected.channel == retry then break end
+            local event = selected.value
+            if type(event) == "table" and event.kind == process.event.CANCEL then return 0 end
+        end
         delay = math.min(delay * 2, RETRY_MAX_SECONDS)
         result, err = installer.run(deps)
     end
