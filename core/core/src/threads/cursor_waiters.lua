@@ -403,6 +403,14 @@ local function broker_main(handover: any?): (any?, error?)
         return snapshot, nil
     end
 
+    local function wake_candidate(writes: table, expired_leader: string?): table?
+        local first, left, right = writes.entries[1], writes.entries[2], writes.entries[3]
+        if first and first.request_id == expired_leader and left then
+            return right and before(writes, right, left) and right or left
+        end
+        return first
+    end
+
     local function verify(cursor: table): ()
         if cursor.check_at then
             unindex(checks, cursor)
@@ -443,21 +451,25 @@ local function broker_main(handover: any?): (any?, error?)
         if not first then return end
         if current and current.generation then
             local cohort = cursor.cohorts[current.generation]
-            local writer = cohort and cohort.writes.entries[1]
             local covered_through = tonumber(current.last_seq)
-            if cohort and cohort.wake_until and (cohort.wake_until <= now or cohort.wake_at_seq ~= covered_through) then
-                cohort.wake_leader, cohort.wake_until = nil, nil
+            local expired_leader
+            if cohort and cohort.wake_until then
+                if cohort.wake_until <= now then expired_leader = cohort.wake_leader end
+                if expired_leader or cohort.wake_at_seq ~= covered_through then
+                    cohort.wake_leader, cohort.wake_until = nil, nil
+                end
             end
-            if writer and not cohort.wake_until
-                and require("projection_reader").freshness_wake_needed(current, writer.target_seq) then
-                while writer do
-                    if reply(writer, {kind = "wake"}) then
-                        cohort.wake_leader, cohort.wake_until = writer.request_id, now + WAKE_IN_FLIGHT_NS
+            if cohort and not cohort.wake_until then
+                local writer = wake_candidate(cohort.writes, expired_leader)
+                while writer and require("projection_reader").freshness_wake_needed(current, writer.target_seq) do
+                    local deadline = math.min(writer.deadline_ns, now + WAKE_IN_FLIGHT_NS)
+                    if reply(writer, {kind = "wake", deadline_ns = deadline}) then
+                        cohort.wake_leader, cohort.wake_until = writer.request_id, deadline
                         cohort.wake_at_seq = covered_through
                         break
                     end
                     remove(writer.request_id)
-                    writer = cohort.writes.entries[1]
+                    writer = wake_candidate(cohort.writes, expired_leader)
                 end
             end
         end

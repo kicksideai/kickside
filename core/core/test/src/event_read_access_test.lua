@@ -838,6 +838,58 @@ M.run = test.run_cases(function()
             test.is_true(assert(catch_up_result(future)).covered)
         end)
 
+        test.it("expires a stalled leader before the next waiter wakes the delayed job", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registered = position_projection(id, true)
+            local tokens = {}
+            for n = 1, 2 do
+                tokens[n] = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"})).token
+            end
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), registered.job_id})
+            local topic = "test.freshness.wake_lease." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "kickside.core.threads:freshness_wait", function(data: table)
+                local probe = string.format([[
+                    if target == 2 then
+                        process.send(%q, %q, "stalled")
+                        time.sleep("2500ms")
+                    end
+                ]], tostring(process.pid()), topic)
+                local anchor = 'if message.kind == "wake" then'
+                local _, last = data.source:find(anchor, 1, true)
+                assert(last)
+                data.source = data.source:sub(1, last) .. "\n" .. probe .. data.source:sub(last + 1)
+            end)
+            changed_source(changes, "kickside.core.projections.persist:writer", function(data: table)
+                local modules = {}
+                for n, name in ipairs(data.modules) do modules[n] = name end
+                modules[#modules + 1] = "process"
+                data.modules = modules
+                local probe = string.format('    require("process").send(%q, %q, target)\n',
+                    tostring(process.pid()), topic)
+                local count
+                data.source, count = data.source:gsub("(function M.wake_freshness[^\n]+\n)", "%1" .. probe, 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local caller = funcs.new():with_actor(actor(WRITER)):with_scope(position_scope())
+            local wait = "kickside.core.threads:await_projection_method"
+            local first = assert(caller:async(wait, {thread_id = id, kind = "count", token = tokens[1]}))
+            test.eq(receive_notice(inbox), "stalled")
+            local second = assert(caller:async(wait, {thread_id = id, kind = "count", token = tokens[2]}))
+            test.eq(receive_notice(inbox), 3)
+            test.eq(assert(run_projection(registered)).last_seq, 3)
+            test.is_true(assert(catch_up_result(first)).covered)
+            test.is_true(assert(catch_up_result(second)).covered)
+            local bound = time.after("100ms")
+            test.eq(channel.select({inbox:case_receive(), bound:case_receive()}).channel, bound)
+            process.unlisten(inbox)
+        end)
+
         test.it("retains the released position and subject results under their class actions", function()
             local id = position_fixture()
             local cursor = position_projection(id, true)
@@ -2428,14 +2480,15 @@ M.run_load = test.run_cases(function()
                 while channel.select({wake_transactions:case_receive(), drained:case_receive()}).channel ~= drained do
                     wake_count = wake_count + 1
                 end
-                test.eq(after.wakes + first_session.wakes, 1, "the cohort requests one wake")
-                test.eq(wake_count, 1, "the leader opens one wake transaction")
+                local wake_offers = after.wakes + first_session.wakes
+                test.eq(wake_count, 1, "the cohort opens one wake transaction")
                 test.is_true(after.reads + first_session.reads < 120)
                 if not restart then per_fold[4] = after.reads - checked end
                 local metrics = assert(json.encode({waiters = #samples, restart = restart, broker_before = before,
                     broker_after = after, broker_before_restart = first_session, folds = #commits,
                     reads_between_folds = per_fold, p50_ms = samples[5000], p99_ms = samples[9900],
-                    wake_transactions = wake_count, admission_p50_ms = (admission_p50.at - launched_at) / 1000000,
+                    wake_transactions = wake_count, wake_offers = wake_offers,
+                    admission_p50_ms = (admission_p50.at - launched_at) / 1000000,
                     admission_p99_ms = (admission_p99.at - launched_at) / 1000000,
                     admission_all_ms = (admitted.at - launched_at) / 1000000,
                     runtime_heap_before = memory_before, runtime_heap_parked = memory_parked,

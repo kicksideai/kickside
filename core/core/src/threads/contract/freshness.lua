@@ -90,8 +90,8 @@ function M.await_projection(args: unknown): (table?, error?)
         if covered or expired(at) then return {covered = covered}, nil end
         local cursor = current :: readers.Snapshot
         local notice, wait_err = require("freshness_wait").wait(cursor, target, at, observed, not observed,
-            function(): error?
-                local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness", cursor, target, at)
+            function(wake_deadline: number): error?
+                local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness", cursor, target, wake_deadline)
                 return wake_err
             end)
         if wait_err or not notice then return nil, wait_err end
