@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.60](https://github.com/kicksideai/kickside/compare/core-v0.3.59...core-v0.3.60) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** add durable thread projection freshness tokens ([#1053](https://github.com/kicksideai/kickside/issues/1053)) ([46f7ff4](https://github.com/kicksideai/kickside/commit/46f7ff4b257bec4f7dcc721d1c5158c241f53c92))
+
 ## [0.3.59](https://github.com/kicksideai/kickside/compare/core-v0.3.58...core-v0.3.59) (2026-12-04)
 
 
