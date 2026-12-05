@@ -2,38 +2,67 @@
 local test = require("test")
 local installer = require("installer")
 local funcs = require("funcs")
+local json = require("json")
 local security = require("security")
 local state = require("state")
 local channel = require("channel")
 local process = require("process")
 local retry_fixture = require("retry_fixture")
+local hub_service = require("hub_service")
 local time = require("time")
 
 local function fake(options)
     local calls = { plan = {}, install = {}, setup = {}, writes = {} }
-    local setup_ready = false
-    local deps = {
-        env_modules = function() return options.env end,
-        read_state = function() return options.state end,
-        write_state = function(value) calls.writes[#calls.writes + 1] = value; options.state = value end,
-        installed = function() return options.installed or {} end,
-        plan = function(args)
-            calls.plan[#calls.plan + 1] = args.component
-            return (options.plans or {})[args.component] or { requirements = {} }
+    local setup_ready = options.setup_ready == true
+    local function snapshot(value: table): table
+        return assert(json.decode(assert(json.encode(value)))) :: table
+    end
+    local deps: installer.Dependencies = {
+        env_modules = function(): (unknown, unknown?) return options.env end,
+        read_state = function(): (table?, unknown?)
+            if options.read_error then return nil, options.read_error end
+            return snapshot(options.state or {})
         end,
-        install = function(args)
-            calls.install[#calls.install + 1] = args.component
-            if (options.install_errors or {})[args.component] then
-                return nil, { message = options.install_errors[args.component] }
+        write_state = function(value: installer.Run): (boolean, unknown?)
+            if options.write_error then
+                local err = options.write_error(value)
+                if err then return false, err end
             end
-            return { success = true }
+            options.state = snapshot(value :: table)
+            calls.writes[#calls.writes + 1] = options.state
+            return true
         end,
-        setup = function(descriptor, action)
+        installed = function(): ({ [string]: boolean }?, unknown?) return options.installed or {} end,
+        plan = function(args: table): (installer.Plan?, unknown?)
+            local component = args.component
+            calls.plan[#calls.plan + 1] = component
+            local err = (options.plan_errors or {})[component]
+            if err then return nil, err end
+            return (options.plans or {})[component] or { requirements = {} }
+        end,
+        install = function(args: table): (installer.InstallResult?, unknown?)
+            local component = args.component
+            calls.install[#calls.install + 1] = component
+            if (options.install_errors or {})[component] then
+                return nil, options.install_errors[component]
+            end
+            if options.install_reply then return options.install_reply(component) end
+            return { operation_id = "keeper:" .. component,
+                dependency = { component = component, version = "1.2.3" },
+                plan = (options.applied_plans or {})[component] or
+                    (options.plans or {})[component] or { requirements = {} } }
+        end,
+        setup = function(descriptor: string, action: string): (installer.SetupResult?, unknown?, unknown?)
             calls.setup[#calls.setup + 1] = descriptor .. ":" .. action
+            if options.setup_reply then return options.setup_reply(descriptor, action) end
             if action == "apply" then setup_ready = not options.setup_pending end
+            if action == "apply" and options.setup_pending then
+                return { success = true, ready = false, status = "building" }
+            end
             if not setup_ready then return { success = true, ready = false, status = "pending" } end
             return { success = true, ready = true, status = "ready" }
         end,
+        now = function(): number return options.now or 1000 end,
     }
     return deps, calls
 end
@@ -78,13 +107,14 @@ local function define_tests()
             test.eq(#again_calls.writes, 0)
         end)
 
-        test.it("keeps a run with a failed install running so it is tried again", function()
-            local deps = fake({ env = "acme/crm,acme/docs", install_errors = { ["acme/crm"] = "hub unavailable" } })
+        test.it("keeps a run with a transient preflight failure running so it is tried again", function()
+            local deps = fake({ env = "acme/crm,acme/docs", plan_errors = { ["acme/crm"] =
+                errors.new({ kind = errors.UNAVAILABLE, retryable = true, message = "hub unavailable" }) } })
             local result = installer.run(deps)
             test.eq(result.status, "running")
             test.eq(installer.readiness("acme/crm,acme/docs", result), "installing_modules")
-            test.eq(result.modules[1].status, "failed")
-            test.eq(result.modules[1].message, "hub unavailable")
+            test.eq(result.modules[1].status, "pending")
+            test.eq(result.modules[1].error_kind, errors.UNAVAILABLE)
             test.eq(result.modules[2].status, "installed")
 
             local retry, calls = fake({ env = "acme/crm,acme/docs", state = result, installed = { ["acme/docs"] = true } })
@@ -106,11 +136,11 @@ local function define_tests()
 
         test.it("keeps the run running when the installed module list cannot be read", function()
             local deps, calls = fake({ env = "acme/crm" })
-            deps.installed = function() return nil, { message = "registry busy" } end
+            deps.installed = function() return nil, errors.new({ kind = errors.UNAVAILABLE, message = "registry busy" }) end
             local result, err = installer.run(deps)
             test.is_nil(err)
             test.eq(result.status, "running")
-            test.eq(result.message, "registry busy")
+            test.eq(result.modules[1].message, "Waiting for Keeper inventory.")
             test.eq(#calls.install, 0)
         end)
 
@@ -122,12 +152,11 @@ local function define_tests()
             test.eq(failed.status, "running")
             test.eq(installer.readiness("acme/crm", failed), "installing_modules")
 
-            local retry, calls = fake({ env = "acme/crm", state = failed, installed = { ["acme/crm"] = true } })
+            local retry, calls = fake({ env = "acme/crm", state = failed, setup_ready = true })
             local result = installer.run(retry)
             test.eq(#calls.install, 0)
             test.eq(#calls.plan, 0)
-            test.eq(calls.setup[2], "acme.crm:setup:apply")
-            test.eq(calls.setup[3], "acme.crm:setup:status")
+            test.eq(#calls.setup, 1)
             test.eq(result.status, "completed")
         end)
 
@@ -209,6 +238,346 @@ local function define_readiness_tests()
     end)
 end
 
+local function define_recovery_tests()
+    test.describe("first boot recovery", function()
+        local module = "acme/crm"
+        local descriptor = "acme.crm:setup"
+        local plan = { requirements = { { name = "required_setup", value = "registry:v1:" .. descriptor } } }
+        local unavailable = errors.new({ kind = errors.UNAVAILABLE, retryable = true, message = "transient" })
+        local function native(kind, code, details)
+            details = details or {}
+            details.code = code
+            return errors.new({ kind = kind, details = details, message = "provider detail should stay out of state" })
+        end
+
+        test.it("keeps terminal modules failed while retrying independent work", function()
+            local env = "acme/missing,acme/denied,acme/retry,acme/ok"
+            local options = { env = env, plan_errors = { ["acme/missing"] = native(errors.NOT_FOUND, "NOT_FOUND") },
+                install_errors = { ["acme/denied"] = native(errors.PERMISSION_DENIED, "DENIED") } }
+            options.plan_errors["acme/retry"] = unavailable
+            local deps, calls = fake(options)
+            local first = assert(installer.run(deps))
+            test.eq(first.status, "failed")
+            test.is_true(first.retryable)
+            test.eq(first.modules[1].code, "NOT_FOUND")
+            test.eq(first.modules[2].error_kind, errors.PERMISSION_DENIED)
+            test.eq(first.modules[4].status, "installed")
+            test.eq(installer.readiness(env, first), "setup_failed")
+            test.eq(#calls.install, 2)
+            options.plan_errors["acme/retry"] = nil
+            local resume, retried = fake(options)
+            local final = assert(installer.run(resume))
+            test.eq(final.status, "failed")
+            test.is_false(final.retryable)
+            test.eq(#retried.install, 1)
+            test.eq(retried.install[1], "acme/retry")
+            test.eq(#retried.plan, 1)
+        end)
+
+        test.it("holds an install timeout with or without a published inventory entry", function()
+            for _, inventory in ipairs({ {}, { [module] = true } }) do
+                local options = { env = module }
+                local deps, calls = fake(options)
+                options.install_reply = function()
+                    options.installed = inventory
+                    return nil, errors.new({ kind = errors.TIMEOUT, retryable = true, message = "install timed out" })
+                end
+                local first = assert(installer.run(deps))
+                test.eq(first.status, "failed")
+                test.eq(first.modules[1].code, "INSTALL_UNCERTAIN")
+                test.eq(first.modules[1].error_kind, errors.TIMEOUT)
+                test.is_false(first.retryable)
+                test.eq(#calls.install, 1)
+                options.install_reply = nil
+                local retry, replayed = fake(options)
+                test.eq(assert(installer.run(retry)).status, "failed")
+                test.eq(#replayed.install, 0)
+                test.eq(#replayed.plan, 0)
+            end
+        end)
+
+        test.it("holds a Keeper receipt with missing or mismatched dependency identity", function()
+            for _, receipt in ipairs({
+                { operation_id = "keeper:missing", plan = plan },
+                { operation_id = "keeper:other", plan = plan, dependency = { component = "acme/other", version = "9.9.9" } },
+            }) do
+                local options = { env = module, install_reply = function() return receipt end }
+                local deps, calls = fake(options)
+                local first = assert(installer.run(deps))
+                test.eq(first.status, "failed")
+                test.eq(first.modules[1].code, "INSTALL_UNCERTAIN")
+                test.is_nil(first.modules[1].operation_id)
+                test.is_nil(first.modules[1].version)
+                test.eq(#calls.setup, 0)
+                local retry, replayed = fake(options)
+                test.eq(assert(installer.run(retry)).status, "failed")
+                test.eq(#replayed.install, 0)
+            end
+        end)
+
+        test.it("retries a timed-out plan before any apply", function()
+            local options = { env = module, plan_errors = { [module] = native(errors.TIMEOUT, "PLAN_TIMEOUT") } }
+            local deps, calls = fake(options)
+            local pending = assert(installer.run(deps))
+            test.eq(pending.status, "running")
+            test.eq(#calls.install, 0)
+            options.plan_errors = nil
+            local final = assert(installer.run(deps))
+            test.eq(final.status, "completed")
+            test.eq(#calls.install, 1)
+        end)
+
+        test.it("rejects incomplete rollback, post-apply failures, and opaque publish conflicts", function()
+            local cases = {
+                native(errors.INTERNAL, "ROLLBACK_FAILED", {
+                    migration_error = { kind = errors.TIMEOUT, code = "MIGRATION_TIMEOUT", retryable = true },
+                }),
+                native(errors.INTERNAL, "BOOTLOADERS_FAILED", {
+                    rollback = { version = 41 }, bootloader_error = { kind = errors.TIMEOUT, retryable = true },
+                }),
+                native(errors.CONFLICT, "CONFLICT"),
+            }
+            for _, err in ipairs(cases) do
+                local options = { env = module, install_errors = { [module] = err } }
+                local deps, calls = fake(options)
+                local first = assert(installer.run(deps))
+                test.eq(first.status, "failed")
+                test.eq(first.modules[1].code, err:details().code)
+                test.is_false(first.retryable)
+                test.eq(#calls.install, 1)
+                options.install_errors = nil
+                for _, inventory in ipairs({ {}, { [module] = true } }) do
+                    options.installed = inventory
+                    local retry, replayed = fake(options)
+                    test.eq(assert(installer.run(retry)).status, "failed")
+                    test.eq(#replayed.install, 0)
+                    test.eq(#replayed.plan, 0)
+                end
+            end
+        end)
+
+        test.it("replans stale migration selection only after Keeper confirms registry restore", function()
+            local details = { rollback = { version = 41 }, execution = {
+                ["1"] = { step = "validation", status = "ok" },
+                ["2"] = { step = "governance", status = "rolled_back" },
+                ["3"] = { step = "migrations", status = "failed" },
+            } }
+            local options = { env = module, install_errors = {
+                [module] = native(errors.CONFLICT, "MIGRATION_SELECTION_STALE", details),
+            } }
+            local deps = fake(options)
+            local first = assert(installer.run(deps))
+            test.eq(first.modules[1].status, "pending")
+            test.eq(first.modules[1].code, "MIGRATION_SELECTION_STALE")
+            options.install_errors = nil
+            local retry, calls = fake(options)
+            test.eq(assert(installer.run(retry)).status, "completed")
+            test.eq(#calls.install, 1)
+            test.eq(#calls.plan, 1)
+
+            details.rollback = nil
+            local missing = fake({ env = module, install_errors = {
+                [module] = native(errors.CONFLICT, "MIGRATION_SELECTION_STALE", details),
+            } })
+            test.eq(assert(installer.run(missing)).status, "failed")
+        end)
+
+        test.it("validates the preview and uses the applied plan's deduplicated descriptors", function()
+            local options = { env = module, plans = { [module] = { requirements = {
+                { name = "required_setup", value = "registry:v2:acme.crm:setup" },
+            } } } }
+            local deps, calls = fake(options)
+            local invalid = assert(installer.run(deps))
+            test.eq(invalid.modules[1].code, "INVALID_SETUP_DESCRIPTOR")
+            test.eq(#calls.install, 0)
+
+            local applied = { requirements = {
+                { name = "required_setup", value = " ", default = " registry:v1:" .. descriptor .. " " },
+                { short_name = "required_setup", value = "registry:v1:" .. descriptor },
+            } }
+            local valid, invoked = fake({ env = module, applied_plans = { [module] = applied } })
+            local installed = assert(installer.run(valid))
+            test.eq(installed.modules[1].operation_id, "keeper:" .. module)
+            test.eq(installed.modules[1].version, "1.2.3")
+            test.eq(#invoked.setup, 3)
+            test.eq(invoked.setup[1], descriptor .. ":status")
+            test.eq(invoked.setup[2], descriptor .. ":apply")
+            test.eq(invoked.setup[3], descriptor .. ":status")
+        end)
+
+        test.it("keeps the install acknowledgement when applied setup cannot be used", function()
+            local options = { env = module, applied_plans = { [module] = { requirements = {
+                { name = "required_setup", value = "registry:v1:invalid" },
+            } } } }
+            local deps, calls = fake(options)
+            local result = assert(installer.run(deps))
+            test.eq(result.status, "failed")
+            test.eq(result.modules[1].operation_id, "keeper:" .. module)
+            test.eq(#calls.setup, 0)
+            local retry, replayed = fake(options)
+            test.eq(assert(installer.run(retry)).status, "failed")
+            test.eq(#replayed.install, 0)
+        end)
+
+        test.it("accepts the real Keeper direct and single-deployment receipt shapes", function()
+            local entry = { id = "app.dep:acme-crm", kind = "ns.dependency",
+                data = { component = module, version = "1.2.3" } }
+            local plan_root = { component = module }
+            for _, deployment in ipairs({ false, true }) do
+                local svc: any = hub_service.new({
+                    planner = { plan_install = function()
+                        local batch = { install_payload = { dependencies = { plan_root } }, plans = { plan } }
+                        return plan, nil, deployment and batch or nil
+                    end },
+                })
+                -- Keep Keeper's direct installer, batch adapter and step runner.
+                -- The fixture controls package preparation and all external effects.
+                svc.prepare_install = function()
+                    return { args = plan_root, entry = entry, entries = { entry }, create_only = {},
+                        patch = {}, patches = {}, plan = plan, policy = "none" }
+                end
+                svc.dependency_create_or_update_op = function() return {} end
+                svc.current_registry_version = function() return 41 end
+                svc.bootloader_step_data = function() return {} end
+                svc.validate_planned_entries = function() return {} end
+                local publishes = 0
+                svc.publish_dependency_changeset = function()
+                    publishes = publishes + 1
+                    return { version = 42 }
+                end
+                svc.run_installed_bootloaders = function() return {} end
+                local options = { env = module, install_reply = function(component)
+                    local receipt, err = svc:install({ component = component, migration_policy = "up" })
+                    test.is_nil(err)
+                    test.is_nil(receipt.success)
+                    test.eq(receipt.dependency.component, component)
+                    test.eq(receipt.dependency.version, "1.2.3")
+                    test.eq(receipt.plan, plan)
+                    return receipt, err
+                end }
+                local deps, calls = fake(options)
+                local run = assert(installer.run(deps))
+                test.eq(run.status, "completed")
+                test.eq(run.modules[1].version, "1.2.3")
+                test.not_nil(run.modules[1].operation_id)
+                test.eq(publishes, 1)
+                test.eq(calls.setup[1], descriptor .. ":status")
+                test.eq(calls.setup[2], descriptor .. ":apply")
+                test.eq(calls.setup[3], descriptor .. ":status")
+            end
+        end)
+
+        test.it("limits descriptor visibility retries and preserves permanent setup failures", function()
+            local options = { env = module, plans = { [module] = plan }, now = 1000,
+                setup_reply = function() return nil, { code = "SETUP_DESCRIPTOR_NOT_FOUND" } end }
+            local deps = fake(options)
+            local visible = assert(installer.run(deps))
+            test.eq(visible.status, "running")
+            options.now = 1030
+            local retry, calls = fake(options)
+            test.eq(assert(installer.run(retry)).status, "failed")
+            test.eq(#calls.install, 0)
+            test.eq(#calls.setup, 1)
+            options.state = nil
+            options.setup_reply = function() return nil, { code = "SETUP_CONTRACT_MISMATCH" } end
+            local bad, probes = fake(options)
+            test.eq(assert(installer.run(bad)).modules[1].code, "SETUP_CONTRACT_MISMATCH")
+            test.eq(#probes.setup, 1)
+        end)
+
+        test.it("keeps an ambiguous setup apply read-only on restart", function()
+            local options = { env = module, plans = { [module] = plan }, setup_reply = function(_, action)
+                if action == "apply" then return nil, { code = "SETUP_FAILED" }, unavailable end
+                return { success = true, status = "pending" }
+            end }
+            local deps, calls = fake(options)
+            local result = assert(installer.run(deps))
+            test.eq(result.modules[1].code, "SETUP_APPLY_UNCERTAIN")
+            test.eq(#calls.setup, 3)
+            local resume, replayed = fake(options)
+            test.eq(assert(installer.run(resume)).status, "failed")
+            test.eq(#replayed.setup, 0)
+            test.eq(#replayed.install, 0)
+        end)
+
+        test.it("does not write or install when the Settings read is unavailable", function()
+            local deps, calls = fake({ env = module, read_error = unavailable })
+            local result, err = installer.run(deps)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.UNAVAILABLE)
+            test.eq(#calls.writes, 0)
+            test.eq(#calls.install, 0)
+        end)
+
+        test.it("refuses an unacknowledged install intent and holds a lost Keeper acknowledgement", function()
+            for _, checkpoint in ipairs({ "intent", "acknowledgement" }) do
+                local options = { env = module, plans = { [module] = plan }, write_error = function(state)
+                    local item = state.modules[1]
+                    if item.status == "installing" and (item.operation_id ~= nil) == (checkpoint == "acknowledgement") then
+                        return unavailable
+                    end
+                end }
+                local deps, calls = fake(options)
+                local result, err = installer.run(deps)
+                test.is_nil(result)
+                test.eq(err:kind(), errors.UNAVAILABLE)
+                test.eq(#calls.setup, 0)
+                test.eq(#calls.install, checkpoint == "intent" and 0 or 1)
+                test.is_nil(options.state.modules[1].operation_id)
+                options.write_error = nil
+                options.installed = checkpoint == "acknowledgement" and { [module] = true } or {}
+                local restart, replayed = fake(options)
+                local recovered = assert(installer.run(restart))
+                test.eq(recovered.status, checkpoint == "intent" and "completed" or "failed")
+                test.eq(#replayed.install, checkpoint == "intent" and 1 or 0)
+                if checkpoint == "acknowledgement" then test.eq(recovered.modules[1].code, "INSTALL_UNCERTAIN") end
+            end
+        end)
+
+        test.it("recovers setup and completion checkpoints without installing again", function()
+            for _, checkpoint in ipairs({ "apply_intent", "setup_verified", "completed" }) do
+                local options = { env = module, plans = { [module] = plan }, write_error = function(state)
+                    local item = state.modules[1]
+                    if (checkpoint == "apply_intent" and item.setup_attempt ~= nil)
+                        or (checkpoint == "setup_verified" and item.setup_index == 2)
+                        or (checkpoint == "completed" and state.status == "completed") then return unavailable end
+                end }
+                local deps = fake(options)
+                local result, err = installer.run(deps)
+                test.is_nil(result)
+                test.eq(err:kind(), errors.UNAVAILABLE)
+                test.eq(options.state.modules[1].operation_id, "keeper:" .. module)
+                options.write_error = nil
+                options.setup_ready = checkpoint ~= "apply_intent"
+                local restart, replayed = fake(options)
+                test.eq(assert(installer.run(restart)).status, "completed")
+                test.eq(#replayed.install, 0)
+                test.eq(#replayed.setup, checkpoint == "apply_intent" and 3 or (checkpoint == "setup_verified" and 1 or 0))
+            end
+        end)
+
+        test.it("retains ambiguity across selection changes and safely resumes legacy preflight", function()
+            local options = { env = "acme/docs", state = { source = module, status = "running", modules = {
+                { component = module, status = "failed", descriptors = {} },
+            } } }
+            local deps = fake(options)
+            test.eq(assert(installer.run(deps)).status, "completed")
+            options.env = "acme/docs," .. module
+            local reselected, calls = fake(options)
+            local retained = assert(installer.run(reselected))
+            test.eq(retained.modules[2].code, "INSTALL_UNCERTAIN")
+            test.eq(#calls.install, 0)
+
+            options.env, options.state = module, { source = module, status = "failed", modules = {
+                { component = module, status = "failed" },
+            } }
+            local legacy, requests = fake(options)
+            test.eq(assert(installer.run(legacy)).status, "completed")
+            test.eq(#requests.plan, 1)
+        end)
+    end)
+end
+
 local function define_process_tests()
     test.describe("first boot retry process", function()
         local pid
@@ -259,6 +628,7 @@ end
 local run_cases = test.run_cases(function()
     define_tests()
     define_readiness_tests()
+    define_recovery_tests()
     define_process_tests()
 end)
 return { run = function(options) return run_cases(options) end }
