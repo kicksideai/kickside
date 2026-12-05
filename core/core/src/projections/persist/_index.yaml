@@ -155,7 +155,6 @@ entries:
       job_reclaim: kickside.core.jobs.persist:reclaim
       job_lifecycle_cancel: kickside.core.jobs.persist:lifecycle_cancel
       jobs_wake: kickside.core.jobs.persist:wake
-      job_wake_rows: kickside.core.jobs.persist:wake_rows
       cursor_waiters: kickside.core.threads:cursor_waiters
       retention_notifier: kickside.core.retention:notifier
       retention_pin: kickside.core.retention:pin
