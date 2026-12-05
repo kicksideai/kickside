@@ -350,6 +350,7 @@ M.run = test.run_cases(function()
 
         test.it("fails before committing if the freshness key store is unavailable", function()
             local id = position_fixture()
+            local public = fixture("event.read.test:public_kind")
             local owner = threads(OWNER)
             original_version = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
@@ -368,6 +369,16 @@ M.run = test.run_cases(function()
             local receipt = assert(owner:find_event_by_external({thread_id = id, event_type = event.type,
                 external_source = event.external.external_source, external_id = event.external.external_id}))
             test.is_nil(receipt.event)
+            for _, route in ipairs({
+                {path = "/messages", body = {text = "message"}, status = 201},
+                {path = "/events", body = {type = event.type}, status = 201},
+                {path = "/events/batch", body = {events = {{type = event.type}}}, status = 200},
+            }) do
+                local status, body = http(public, "narrow", route.path, "POST", route.body)
+                test.eq(status, route.status, assert(json.encode(body)))
+                test.is_true(body.success)
+                test.is_nil(body.token)
+            end
         end)
 
         test.it("returns a committed receipt if sealing fails", function()
