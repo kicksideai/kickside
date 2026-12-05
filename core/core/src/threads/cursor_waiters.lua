@@ -15,7 +15,7 @@ local REGISTER_TOPIC = "cursor_waiter.register"
 local REMOVE_TOPIC = "cursor_waiter.remove"
 local COMMIT_TOPIC = "cursor_waiter.commit"
 local REPLY_PREFIX = "cursor_waiter.reply:"
-local WAKE_IN_FLIGHT_NS = 2000000000
+local WAKE_IN_FLIGHT_NS = 4000000000
 local SIGNAL = "kickside.core.threads:cursor_waiter_signal"
 local SIGNAL_TOPICS: { [string]: boolean } = { [REGISTER_TOPIC] = true, [REMOVE_TOPIC] = true, [COMMIT_TOPIC] = true }
 

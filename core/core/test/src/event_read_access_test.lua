@@ -951,6 +951,54 @@ M.run = test.run_cases(function()
             test.eq(pending.dispatch_requested_at, requested.dispatch_requested_at)
         end)
 
+        test.it("lets one admitted leader finish a delayed wake transaction", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local tokens = {}
+            for n = 1, 2 do
+                tokens[n] = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"})).token
+            end
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), registration.job_id})
+            local topic = "test.freshness.wake_transaction." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "kickside.core.projections.persist:writer", function(data: table)
+                local modules = {}
+                for n, name in ipairs(data.modules) do modules[n] = name end
+                modules[#modules + 1] = "process"
+                data.modules = modules
+                local probe = string.format([[
+                    require("process").send(%q, %q, target)
+                    if target == 2 then require("time").sleep("2500ms") end
+                ]], tostring(process.pid()), topic)
+                local start = assert(data.source:find("function M.wake_freshness", 1, true))
+                local locked = assert(data.source:find("        local timeout_err = set_lock_timeout", start, true))
+                data.source = data.source:sub(1, locked - 1) .. probe .. data.source:sub(locked)
+            end)
+            assert(changes:apply())
+            local caller = funcs.new():with_actor(actor(WRITER)):with_scope(position_scope())
+            local wait = "kickside.core.threads:await_projection_method"
+            local first = assert(caller:async(wait, {thread_id = id, kind = "count", token = tokens[1]}))
+            test.eq(receive_notice(inbox), 2)
+            local second = assert(caller:async(wait, {thread_id = id, kind = "count", token = tokens[2]}))
+            local until_at = time.now():add("6s")
+            local requested
+            repeat
+                requested = slot_state(registration.job_id).dispatch_requested_at
+                if not requested then time.sleep("25ms") end
+            until requested or not time.now():before(until_at)
+            test.not_nil(requested)
+            test.eq(assert(run_projection(registration)).last_seq, 3)
+            test.is_true(assert(catch_up_result(first)).covered)
+            test.is_true(assert(catch_up_result(second)).covered)
+            local quiet = channel.select({inbox:case_receive(), default = true})
+            test.is_true(quiet.default, "one leader opens the wake transaction")
+            process.unlisten(inbox)
+        end)
+
         test.it("expires a stalled leader before the next waiter wakes the delayed job", function()
             local id = position_fixture()
             local owner = threads(OWNER)
@@ -969,7 +1017,7 @@ M.run = test.run_cases(function()
                 local probe = string.format([[
                     if target == 2 then
                         process.send(%q, %q, "stalled")
-                        time.sleep("2500ms")
+                        time.sleep("4500ms")
                     end
                 ]], tostring(process.pid()), topic)
                 local anchor = 'if message.kind == "wake" then'

@@ -86,6 +86,19 @@ local function define_tests()
                 test.is_nil(capability_ids(scoped)[KB_READER])
             end
         end)
+        test.it("finds the capability for reading a named knowledge base", function()
+            local listed, err = executor():call(TOOL_FUNC, {
+                action = "list", q = "read a named knowledge base", fields = { "description" },
+            })
+            test.is_nil(err)
+            local ids = capability_ids(listed)
+            local explorer = ids["kickside.knowledge.traits:kb_explorer"]
+            test.not_nil(explorer)
+            test.is_nil(ids[KB_READER])
+            test.contains(explorer.description, "Activate without context")
+            test.contains(explorer.description, "FindKnowledgeBases")
+            test.contains(explorer.description, "AskKB or SearchKB")
+        end)
         test.it("uses word matches only when there is no literal phrase and keeps keyset order", function()
             local first_id = "app:public_trait_probe"
             local last_id = "app:reordered_trait_probe"
