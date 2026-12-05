@@ -8,11 +8,24 @@ local cipher = require("secret_cipher")
 local sql = require("sql")
 
 local M = {}
+
+-- Only the common fields checked by open have a guaranteed type.
+type Claim = {
+    kid: string, exp: number, seq: number,
+    thread_id: string, thread_incarnation: string,
+    component_id: string, component_incarnation: string,
+    cursor_id: unknown?, generation: unknown?,
+    kind: unknown?, projection_key: unknown?, cursor_key: unknown?,
+}
+M.Claim = Claim
+
 local DOMAIN = "kickside.core.threads.freshness:v2:"
 -- Encode address strings before JSON so escaping cannot expand the 120-byte
 -- projection keys past the fixed token payload bound.
 local PAYLOAD_BYTES = 1024
-local ADDRESS_FIELDS = {"kind", "projection_key", "cursor_key"}
+type AddressField = "kind" | "projection_key" | "cursor_key"
+type ProjectionAddress = {kind: string, projection_key: string, cursor_key: string}
+local ADDRESS_FIELDS: {AddressField} = {"kind", "projection_key", "cursor_key"}
 local cached: {id: string, key: string}? = nil
 
 function M.invalid(): error
@@ -63,10 +76,11 @@ function M.seal(claim: table, key: table): (string?, error?)
     claim.kid = key.id
     claim.exp = time.now():unix() + (claim.cursor_id and 900 or 86400)
     if claim.cursor_id then
+        local address = claim :: ProjectionAddress
         for _, field in ipairs(ADDRESS_FIELDS) do
-            local encoded, encode_err = base64.encode(claim[field])
+            local encoded, encode_err = base64.encode(address[field])
             if encode_err then return nil, encode_err end
-            claim[field] = encoded
+            address[field] = encoded
         end
     end
     local payload, encode_err = json.encode(claim)
@@ -80,13 +94,12 @@ function M.seal(claim: table, key: table): (string?, error?)
     return key.id .. ":" .. (sealed :: string), nil
 end
 
-function M.open(db: sql.DB, token: any): (table?, error?)
+function M.open(db: sql.DB, token: unknown): (Claim?, error?)
     if type(token) ~= "string" or #token > 4096 then return nil, M.invalid() end
-    local id, cipher_text = token:match("^([%x%-]+):([%w+/=]+)$")
-    if not id or not cipher_text or not uuid.validate(id) then return nil, M.invalid() end
+    local id, encoded = token:match("^([%x%-]+):([%w+/=]+)$")
+    if not id or type(encoded) ~= "string" or not uuid.validate(id) then return nil, M.invalid() end
     local codec, key_err = load(db, false, id)
     if key_err then return nil, key_err end
-    local encoded = (cipher_text :: any) :: string
     local ciphertext, decode_err = base64.decode(encoded)
     if decode_err or not ciphertext then return nil, M.invalid() end
     local canonical, encode_err = base64.encode(ciphertext)
@@ -102,8 +115,9 @@ function M.open(db: sql.DB, token: any): (table?, error?)
     end
     if claim.cursor_id then
         for _, field in ipairs(ADDRESS_FIELDS) do
-            if type(claim[field]) ~= "string" then return nil, M.invalid() end
-            local decoded, decode_err = base64.decode(claim[field])
+            local value = claim[field]
+            if type(value) ~= "string" then return nil, M.invalid() end
+            local decoded, decode_err = base64.decode(value)
             if decode_err or not decoded then return nil, M.invalid() end
             claim[field] = decoded
         end

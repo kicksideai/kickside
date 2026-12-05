@@ -5,14 +5,14 @@ local freshness = require("freshness_common")
 
 local MISSING_THREAD = "00000000-0000-4000-8000-000000000000"
 
-local function observe_projection(args: any): (table?, error?)
-    args = type(args) == "table" and args or {}
-    local selected, address_err = freshness.address(args)
+local function observe_projection(args: unknown): (table?, error?)
+    local request = type(args) == "table" and args or {}
+    local selected, address_err = freshness.address(request)
     if address_err then return nil, address_err end
-    local id, alias = freshness.thread_id(args.thread_id)
+    local id, alias = freshness.thread_id(request.thread_id)
     local thread_id = id or MISSING_THREAD
 
-    local current, err = freshness.in_db(function(db: sql.DB): (table?, error?)
+    local current, err = freshness.in_db(function(db: sql.DB): (readers.Snapshot?, error?)
         return readers.freshness_snapshot(db, thread_id, selected :: table, alias)
     end)
     if err then return nil, err end
