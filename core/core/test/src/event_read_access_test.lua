@@ -242,9 +242,18 @@ local function changed_source(changes: any, id: string, change: (table) -> ()): 
     changes:update({id = entry.id, kind = entry.kind, meta = entry.meta, data = data})
 end
 
-local function receive_notice(inbox: any): any
+local function probe_broker_activation(data: table, topic: string): ()
+    local signal = string.format('process.send(%q, %q, tostring(process.pid()))',
+        tostring(process.pid()), topic)
+    local count
+    data.source, count = data.source:gsub('    local timer: any = nil', '    ' .. signal
+        .. "\n    local timer: any = nil", 1)
+    test.eq(count, 1)
+end
+
+local function receive_notice(inbox: any, message: string?): any
     local selected = channel.select({inbox:case_receive(), time.after("5s"):case_receive()})
-    test.eq(selected.channel, inbox)
+    test.eq(selected.channel, inbox, message)
     return selected.value
 end
 
@@ -265,7 +274,12 @@ end
 M.run = test.run_cases(function()
     test.describe("Thread event read access", function()
         local original_version
+        local terminal_probe
         test.after_each(function()
+            if terminal_probe then
+                process.unlisten(terminal_probe)
+                terminal_probe = nil
+            end
             if original_version then
                 assert(registry.apply_version(original_version))
                 original_version = nil
@@ -480,26 +494,38 @@ M.run = test.run_cases(function()
                 local changes = assert(registry.snapshot()):changes()
                 local topic = "test.freshness.terminal." .. uuid.v7()
                 local inbox = assert(process.listen(topic))
+                terminal_probe = inbox
                 changed_source(changes, BROKER_ENTRY, function(data: table)
+                    probe_broker_activation(data, topic)
                     local count
+                    local pid = tostring(process.pid())
                     local probe = string.format([[
-    if body.kind == "registered" then process.send(%q, %q, true) end
-    if body.terminal then return true end
-]], tostring(process.pid()), topic)
+    if waiter.cursor_id == %q then
+        if body.kind == "registered" then process.send(%q, %q, "registered") end
+        if body.terminal then
+            process.send(%q, %q, body.kind)
+            return true
+        end
+    end
+]], registration.cursor_id, pid, topic, pid, topic)
                     data.source, count = data.source:gsub("(local function reply[^\n]+)", "%1\n" .. probe, 1)
                     test.eq(count, 1)
                 end)
                 assert(changes:apply())
+                -- The previous broker can still register calls before it processes the upgrade.
+                test.eq(receive_notice(inbox, "patched broker activation"),
+                    tostring(assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))))
                 local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
                     "kickside.core.threads:await_projection_method", {thread_id = id, token = observed.token,
                         deadline = time.now():add("4s"):format_rfc3339()}))
-                test.is_true(receive_notice(inbox))
-                process.unlisten(inbox)
+                test.eq(receive_notice(inbox, "waiter registration"), "registered")
                 if change == "covered" then
                     execute("UPDATE kickside_projection_cursor SET last_seq=last_seq+1 WHERE id=$1", {registration.cursor_id})
+                    test.eq(receive_notice(inbox, "suppressed terminal reply"), change)
                     test.is_true(assert(catch_up_result(future)).covered)
                 else
                     execute("UPDATE kickside_projection_cursor SET generation=generation+1 WHERE id=$1", {registration.cursor_id})
+                    test.eq(receive_notice(inbox, "suppressed terminal reply"), change)
                     local result, err = catch_up_result(future)
                     test.is_nil(result)
                     test.is_true(errors.is(err, errors.CONFLICT))
@@ -823,12 +849,7 @@ M.run = test.run_cases(function()
             local before = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
             local changes = assert(registry.snapshot()):changes()
             changed_source(changes, BROKER_ENTRY, function(data: table)
-                local signal = string.format('process.send(%q, %q, tostring(process.pid()))',
-                    tostring(process.pid()), topic)
-                local count
-                data.source, count = data.source:gsub('    local timer: any = nil', '    ' .. signal
-                    .. "\n    local timer: any = nil", 1)
-                test.eq(count, 1)
+                probe_broker_activation(data, topic)
             end)
             changed_source(changes, TOKEN_LIBRARY, function(data: table)
                 data.source = data.source .. "\n-- Fresh codec cache.\n"
