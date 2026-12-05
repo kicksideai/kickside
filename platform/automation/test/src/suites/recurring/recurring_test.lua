@@ -126,6 +126,33 @@ return { run = test.run_cases(function()
             test.is_true(omitted.result.success)
             test.eq(revision(), initial + 2)
         end)
+        test.it("reads the authoritative config revision and suppresses a stored legacy revision", function()
+            local id = create()
+            local target = "kickside.automation.recurring.fixture:access_probe"
+            local before, before_err = env.caller:call(target, {operation = "config_snapshot", id = id})
+            test.is_nil(before_err, tostring(before_err))
+            local stored_revision = before.context_revision + 100
+            local patched, patch_err = env.caller:call(target, {operation = "patch_state", id = id,
+                input = {_context_revision = stored_revision, config_probe = "persisted config"}})
+            test.is_nil(patch_err, tostring(patch_err))
+            test.is_true(patched.success)
+
+            local snapshot, snapshot_err = env.caller:call(target, {operation = "config_snapshot", id = id})
+            test.is_nil(snapshot_err, tostring(snapshot_err))
+            test.eq(snapshot.context_revision, before.context_revision + 1)
+            test.eq(snapshot.context._context_revision, stored_revision)
+            test.eq(snapshot.context.config_probe, "persisted config")
+
+            local current, current_err = env.caller:call(target, {operation = "config", id = id})
+            test.is_nil(current_err, tostring(current_err))
+            test.eq(current.config_probe, "persisted config")
+            test.eq(current._context_revision, snapshot.context_revision)
+
+            local legacy, legacy_err = env.caller:call(target, {operation = "legacy_config", id = id})
+            test.is_nil(legacy_err, tostring(legacy_err))
+            test.eq(legacy.config_probe, "persisted config")
+            test.is_nil(legacy._context_revision, "legacy config must not return a stored revision")
+        end)
         test.it("allows only one concurrent reconfiguration from the same revision", function()
             local id = create()
             local baseline = assert(tonumber(h.query("SELECT context_revision FROM kickside_components WHERE component_id=$1", {id})[1].context_revision))

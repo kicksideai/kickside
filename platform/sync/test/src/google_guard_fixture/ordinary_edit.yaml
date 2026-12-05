@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.fixture
+entries:
+  - name: drive_concurrent_automation
+    kind: library.lua
+    source: file://ordinary_edit.lua
+    modules: [funcs]
+    imports:
+      automation: kickside.automation:automation
