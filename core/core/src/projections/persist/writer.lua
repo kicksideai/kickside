@@ -212,6 +212,7 @@ function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authori
 end
 
 function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
+    local freshness = require("freshness_reader")
     local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (any?, error?)
         local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
         if timeout_err then return nil, timeout_err end
@@ -220,12 +221,12 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
             {selected.cursor_id})
         if lock_err then return nil, lock_err end
         if not locked or not locked[1] then return {woken = false}, nil end
-        local current, read_err = reader.freshness_snapshot(tx, selected.id, {id = selected.cursor_id})
+        local current, read_err = freshness.freshness_snapshot(tx, selected.id, {id = selected.cursor_id})
         if read_err then return nil, read_err end
         if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
-            or current.thread_incarnation ~= selected.thread_incarnation
-            or current.freshness_component_incarnation ~= selected.freshness_component_incarnation
-            or not reader.freshness_wake_needed(current, target) then
+            or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
+            or current.component_incarnation ~= selected.component_incarnation
+            or not freshness.freshness_wake_needed(current, target) then
             return {woken = false}, nil
         end
         timeout_err = set_lock_timeout(tx, dialect, lock_budget)

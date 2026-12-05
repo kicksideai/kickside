@@ -1,5 +1,6 @@
 local test = require("test")
 local security = require("security")
+local funcs = require("funcs")
 local projection = require("scope_projection")
 
 local USER_SCOPE = "app.security:members"
@@ -198,6 +199,15 @@ local function define_tests()
                 "kickside.work.api.sprints:plan_close.endpoint", "kickside.work.api.sprints:close.endpoint" }) do
                 test.eq(decision(ADMIN_SCOPE, "access", endpoint), "allow", endpoint)
             end
+        end)
+
+        test.it("does not expose a callable freshness codec to administrators", function()
+            local scope = assert(security.named_scope(ADMIN_SCOPE))
+            local actor = security.new_actor("freshness-policy-test", {})
+            local value, err = funcs.new():with_actor(actor):with_scope(scope):call(
+                "kickside.core.threads:freshness_codec", "seal", {})
+            test.is_nil(value)
+            test.not_nil(err)
         end)
 
         test.it("reserves system onboarding for administrators", function()

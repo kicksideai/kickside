@@ -64,6 +64,7 @@ entries:
     method: run
     modules:
       - security
+      - funcs
     imports:
       test: wippy.test:test
       scope_projection: kickside.security.service:scope_projection

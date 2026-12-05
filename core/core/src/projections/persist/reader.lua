@@ -177,45 +177,6 @@ local function addressed_cursor(query: any, thread_id: string, params: table): a
         :where("c.cursor_key = ?", cursor_key ~= "" and cursor_key or types.KEY_DEFAULT)
 end
 
--- Read the live binding even when the addressed cursor is absent. Observation
--- checks component READ before it distinguishes an absent cursor.
-function reader.freshness_snapshot(db: Executor, thread_id: string, address: table): (table?, error?)
-    local choice = sql.builder.select("c.id", "c.generation", "c.last_seq", "c.status", "c.job_id")
-    if address.id then
-        choice = choice:from("kickside_projection_cursor c"):where("c.thread_id = ? AND c.id = ?", thread_id, address.id)
-    else
-        choice = addressed_cursor(choice, thread_id, address)
-    end
-    local selector, values = choice:to_sql()
-    local query, build_err = event_access.binding_query(db, thread_id, sql.builder.select("t.id",
-        "t.event_count", "COALESCE(c.secrets_incarnation,CAST(c.created_at AS TEXT)) AS freshness_component_incarnation",
-        "live.id AS cursor_id", "live.generation", "live.last_seq", "live.status", "live.job_id"))
-    if build_err then return nil, build_err end
-    query = query:left_join("(" .. selector .. ") live ON TRUE", table.unpack(values))
-        :where("t.deleting_at IS NULL AND c.component_id IS NOT NULL AND c.deleting_at IS NULL")
-    if address.id then
-        query = query:columns("j.status AS job_status", "j.scheduled_at", "j.wake_enabled")
-            :left_join("kickside_job j ON j.id = live.job_id")
-    end
-    local rows, err = event_access.raw_with(db, "", {}, query)
-    if err then return nil, errors.wrap(err, "read projection freshness") end
-    if type(rows) ~= "table" then
-        return nil, errors.new({kind = errors.INTERNAL, message = "projection freshness read returned no rows result"})
-    end
-    return rows[1], nil
-end
-
-function reader.freshness_wake_needed(selected: table, target: number): boolean
-    if selected.status ~= "active" or selected.job_status ~= "pending" or selected.job_id == nil
-        or (tonumber(selected.last_seq) or 0) >= math.min(target, tonumber(selected.event_count) or 0)
-        or not (selected.wake_enabled == true or tonumber(selected.wake_enabled) == 1) then
-        return false
-    end
-    if not selected.scheduled_at then return true end
-    local due = require("clock").parse(selected.scheduled_at)
-    return due == nil or due:after(require("time").now())
-end
-
 function reader.find_projection_cursor(db_or_tx: Executor, thread_id: string, params: table,
     authorize: Authorize?): (table?, error?, table?)
     local kind = trim(params.kind)

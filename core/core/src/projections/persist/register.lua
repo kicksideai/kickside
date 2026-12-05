@@ -945,10 +945,6 @@ function writer.register_projection(db: sql.DB, thread_id: string, params: table
             system_worker_err)
     end, "projection registration", response_error)
     if err then return nil, err end
-    if result and not result.deferred then
-        local _, notify_err = require("cursor_waiters").notify_cursor(result.cursor_id, nil, nil, result.generation, true)
-        if notify_err then return nil, committed_error.new(notify_err) end
-    end
     if result and (result.transitioned or result.deferred) then return result, nil end
     local _, notify_err = jobs_wake.nudge_workers(db, dbtype)
     if notify_err then return nil, committed_error.new(notify_err) end

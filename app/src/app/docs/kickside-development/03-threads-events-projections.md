@@ -132,45 +132,83 @@ produces a collision.
 
 ## Read your write and wait for state
 
-Return the append's opaque `token` from a command when a client may need a
-projection to cover that command. The read uses the token with its own thread
-ID and declared projection address before opening its authorized data
-snapshot. Here `pending()` returns the product's retryable pending error.
+A command returns the append token when the next request needs read-your-write
+coverage. This command handler receives an open Threads contract and a product
+command whose event type is declared on the thread's kind.
 
 ```lua
-local write, err = threads:append_event({thread_id = id, type = event_type, body = command})
-return write and {id = item_id, token = write.token}, err
--- Read handler for a request carrying a token
-local waited, err = threads:await_projection({thread_id = id, kind = model_kind, token = request.token, deadline = request.deadline})
-if err or not waited.covered then return nil, err or pending() end
-return read_authorized_snapshot(id, item_id)
+local function command(threads, request)
+    local write, err = threads:append_event({thread_id = request.thread_id, event = request.event})
+    if err then return nil, err end
+    return {id = request.item_id, token = write.token, duplicate = write.inserted == 0}, nil
+end
+return {command = command}
 ```
 
-A write token covers the highest sequence the call inserts and expires after
-24 hours. A duplicate-only append has no token. A failed append expectation
-returns `CONFLICT` with `details.token` for the committed head. For a keyed
-command, fold its receipt and the corresponding subject version into the same
-model. Read the receipt and version together, guard the append with
-`expect.subjects`, and use the conflict token to wait before rereading the
-receipt. When the model has never folded the subject, guard its first claim
-with `expect.head` from that snapshot.
+The read waits before it opens the product's authorized data snapshot.
+`read_snapshot` opens that snapshot, and `pending` creates the product's
+retryable pending error.
 
-To wait for a state, call `observe_projection({thread_id, kind})` before the
-authorized read and return immediately if the state matches. Otherwise pass
-the observation token to `await_projection` and repeat under the original
-deadline. The wait becomes covered when the committed cursor advances, even
-when the projection filters out an event. Observation tokens expire within
-15 minutes and require live component READ. Core shares committed cursor checks
-across parked callers, including when a commit notice is missed or the waiter
-broker restarts. A wait is bounded by the caller's deadline, the token expiry,
-and Core's 30-second ceiling.
+```lua
+local function read(threads, request, read_snapshot, pending)
+    if request.token then
+        local result, err = threads:await_projection({
+            thread_id = request.thread_id, kind = "items", projection_key = "default",
+            cursor_key = "default", token = request.token, deadline = request.deadline,
+        })
+        if err then return nil, err end
+        if not result.covered then return nil, pending() end
+    end
+    return read_snapshot(request.thread_id, request.item_id)
+end
+return {read = read}
+```
+
+The address is `thread_id`, `kind`, `projection_key`, and `cursor_key`.
+Both keys default to `"default"`. A write token requires `kind`. An observation
+token supplies its sealed address, so the wait can omit `kind` and both keys.
+`deadline` is an optional absolute RFC3339 instant such as
+`2026-12-05T18:30:00Z`. Core caps the wait at 30 seconds and at token expiry.
+A cursor that already covers the token answers immediately.
+
+A successful append returns `token` for one batch or `writes[].token` for each
+write in a multi-write request. The token covers the highest sequence inserted
+by its write and expires after 24 hours. An append that inserts into a hole at
+or below the thread's prior head cannot confirm coverage and returns no token.
+A duplicate-only append returns no token. Return the command's recorded
+receipt on replay, with its original token if the product retains one. A
+failed append expectation returns `CONFLICT` with `details.token` for the
+committed head. For a keyed command, fold the receipt and subject version
+together, guard the append with `expect.subjects`, and await the conflict
+token before rereading the receipt. Guard a subject the model has never
+folded with `expect.head` from the same snapshot.
+
+To wait for a state, call `observe_projection({thread_id, kind, projection_key,
+cursor_key})` → `{token}` before the authorized read. Return immediately if the
+state matches. Otherwise call `await_projection` with the observation token and
+repeat from observe under the original deadline. Coverage means the committed
+cursor advanced, including when the projection filters out an event.
+Observation tokens expire within 15 minutes and require live component READ.
 
 For a multi-step plugin read, observe each participating projection before
-opening its first read and verify the same token after the final step. Use an
-immediate deadline for verification. An unchanged generation can answer
-`covered = false` when no progress occurs. A retryable `CONFLICT` with
-`details.reason = "cursor_changed"` means the cursor reset or changed identity.
-Retry the read with a new observation.
+its first read and verify each observation token after the final step. Use
+an RFC3339 deadline of the current instant for verification. Either value of
+`covered` confirms the cursor identity and generation. On `cursor_changed`,
+discard that read and retry with new observations.
+
+- `INVALID` means the request, token, or its binding cannot be used. Correct
+  invalid inputs. For an expired or stale observation, observe again if you
+  still have access. For an unusable write token, recover through the command
+  receipt or make an authorized read under the product's freshness rules.
+- `PERMISSION_DENIED` means observation access is unavailable. Stop the watch.
+- `NOT_FOUND` from observe means the authorized thread has no cursor at that
+  address. Check the installed projection declaration.
+- Retryable `CONFLICT` with `details.reason = "cursor_changed"` means the
+  observation's cursor reset or was replaced. Reobserve and repeat the read.
+  `"cursor_inactive"` means a caller with READ sees an inactive cursor. Retry
+  when the projection is active.
+- `UNAVAILABLE` means the caller or runtime cannot complete the wait. Retry
+  within the original deadline. Propagate other runtime errors to the caller.
 
 The token is a bearer capability at the contract boundary. Members, tools,
 agents, and API clients can use it to ask about the coverage it grants.

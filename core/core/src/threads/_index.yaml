@@ -142,11 +142,18 @@ entries:
       threads_consts: kickside.core.threads:consts
       error_envelope: kickside.contract:error_envelope
 
+  - name: thread_binding
+    kind: library.lua
+    meta: {private: true}
+    source: file://thread_binding.lua
+    modules: [sql]
+
   - name: event_access
     kind: library.lua
     source: file://event_access.lua
     modules: [sql, uuid, security]
     imports:
+      thread_binding: kickside.core.threads:thread_binding
       event_declaration: kickside.core.threads:event_declaration
       threads_consts: kickside.core.threads:consts
       core_types: kickside.core:types
@@ -335,7 +342,7 @@ entries:
     modules: [sql, time, channel, process, uuid, funcs]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
 
@@ -348,7 +355,7 @@ entries:
     modules: [sql, time, channel, process, uuid, funcs]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
 
@@ -384,7 +391,7 @@ entries:
     modules: [sql, time, channel, process, uuid, funcs]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
     security:
@@ -489,36 +496,29 @@ entries:
       resources: kickside.core:db_config
       effect: allow
 
-  - name: freshness_codec_access
+  - name: freshness_wait_access
     kind: security.policy
     meta: {private: true, service_only: true}
     policy:
-      actions: [funcs.call, threads.freshness.codec]
-      resources: kickside.core.threads:freshness_codec
+      actions: [process.monitor, process.unmonitor]
+      resources: '*'
       effect: allow
 
-  - name: freshness_codec
-    kind: function.lua
-    meta: {private: true}
-    source: file://freshness_token.lua
-    method: run
-    modules: [crypto, base64, json, time, uuid, funcs, security, sql]
-    imports:
-      secret_cipher: kickside.contract:secret_cipher
-      core_db: kickside.core:db
-      error_envelope: kickside.contract:error_envelope
-    security:
-      policies: [kickside.core.threads:freshness_db_access, kickside.core.threads:freshness_config_access]
+  - name: freshness_wake_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: [funcs.call, threads.freshness.wake]
+      resources: kickside.core.projections.persist:wake_freshness
+      effect: allow
 
   - name: freshness_token
     kind: library.lua
     meta: {private: true}
     source: file://freshness_token.lua
-    modules: [crypto, base64, json, time, uuid, funcs, security, sql]
+    modules: [crypto, base64, json, time, uuid, sql]
     imports:
       secret_cipher: kickside.contract:secret_cipher
-      core_db: kickside.core:db
-      error_envelope: kickside.contract:error_envelope
 
   - name: contract_events
     kind: library.lua
@@ -664,7 +664,7 @@ entries:
     meta:
       comment: kickside.core:threads emit — append an event to a component's primary thread (thread_id == component_id), creating the thread with its declared projections on first touch.
     security:
-      policies: [kickside.core.threads:event_policy_read, kickside.core.threads:freshness_codec_access]
+      policies: [kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: emit
     modules: [crypto, security]
@@ -873,7 +873,7 @@ entries:
     meta:
       comment: kickside.core:threads append_events — durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read, kickside.core.threads:freshness_codec_access]
+      policies: [kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_events
     modules: [sql, json, security, registry]
@@ -895,7 +895,7 @@ entries:
     meta:
       comment: kickside.core:threads append_event — single durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read, kickside.core.threads:freshness_codec_access]
+      policies: [kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_event
     modules: [sql, json, security, registry]
@@ -1047,50 +1047,57 @@ entries:
       threads_reader: kickside.core.threads.persist:reader
       threads_writer: kickside.core.threads.persist:writer
 
-  - name: observe_projection_method
-    kind: function.lua
-    source: file://contract/freshness.lua
-    method: observe_projection
-    modules: [sql, time, uuid]
+  - name: freshness_common
+    kind: library.lua
+    meta: {private: true}
+    source: file://contract/freshness_common.lua
+    modules: [sql]
     imports:
       core_db: kickside.core:db
       freshness_token: kickside.core.threads:freshness_token
-      projection_reader: kickside.core.projections.persist:reader
-      projection_writer: kickside.core.projections.persist:writer
-      cursor_waiters: kickside.core.threads:cursor_waiters
-      component_client: kickside.component:component
-      contract_common: kickside.core.threads:contract_common
-      event_access: kickside.core.threads:event_access
+      threads_component: kickside.core.threads:component
+      core_types: kickside.core:types
+      text_trim: kickside.contract:text_trim
       error_envelope: kickside.contract:error_envelope
+
+  - name: observe_projection_method
+    kind: function.lua
+    source: file://contract/observe_projection.lua
+    method: observe_projection
+    modules: [sql, uuid]
+    imports:
+      freshness_common: kickside.core.threads:freshness_common
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:freshness_reader
     security:
       policies:
-        - kickside.core.threads:freshness_codec_access
         - kickside.core.threads:freshness_db_access
         - kickside.core.threads:freshness_config_access
+
+  - name: freshness_wait
+    kind: library.lua
+    meta: {private: true}
+    source: file://freshness_wait.lua
+    modules: [time, channel, process, uuid]
 
   - name: await_projection_method
     kind: function.lua
     pool: {type: lazy, max_size: 10000}
     source: file://contract/freshness.lua
     method: await_projection
-    modules: [sql, time, uuid]
+    modules: [sql, time, uuid, funcs]
     imports:
-      core_db: kickside.core:db
+      freshness_common: kickside.core.threads:freshness_common
       freshness_token: kickside.core.threads:freshness_token
-      projection_reader: kickside.core.projections.persist:reader
-      projection_writer: kickside.core.projections.persist:writer
-      cursor_waiters: kickside.core.threads:cursor_waiters
-      component_client: kickside.component:component
-      contract_common: kickside.core.threads:contract_common
-      event_access: kickside.core.threads:event_access
-      error_envelope: kickside.contract:error_envelope
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      freshness_wait: kickside.core.threads:freshness_wait
     security:
       policies:
-        - kickside.core.threads:freshness_codec_access
         - kickside.core.threads:freshness_db_access
         - kickside.core.threads:freshness_config_access
         - kickside.core.threads:cursor_waiter_signal_transport
-        - kickside.core.jobs.persist:pool_nudge_access
+        - kickside.core.threads:freshness_wait_access
+        - kickside.core.threads:freshness_wake_access
 
   - name: get_projection_position_method
     kind: function.lua

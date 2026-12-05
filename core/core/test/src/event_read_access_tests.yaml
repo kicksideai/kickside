@@ -53,23 +53,7 @@ entries:
     kind: process.lua
     source: file://freshness_load_clients.lua
     method: main
-    modules: [channel, time]
-    imports:
-      await: event.read.test:freshness_load_await
-  - name: freshness_load_await
-    kind: library.lua
-    source: file://freshness_load_await.lua
-    modules: [sql, time, uuid]
-    imports:
-      core_db: kickside.core:db
-      freshness_token: kickside.core.threads:freshness_token
-      projection_reader: kickside.core.projections.persist:reader
-      projection_writer: kickside.core.projections.persist:writer
-      cursor_waiters: kickside.core.threads:cursor_waiters
-      component_client: kickside.component:component
-      contract_common: kickside.core.threads:contract_common
-      event_access: kickside.core.threads:event_access
-      error_envelope: kickside.contract:error_envelope
+    modules: [channel, time, contract]
   - name: callback_fold
     kind: function.lua
     source: file://event_read_callback_worker.lua
@@ -136,6 +120,95 @@ entries:
     contracts:
       - contract: kickside.contract:component
         methods: {get_status: "kickside.core.threads:thread_status"}
+  - name: narrow_http
+    kind: security.policy
+    policy:
+      resources: '*'
+      actions: [access, funcs.call, funcs.security, contract.get, contract.open, contract.call, contract.security, db.get, registry.get, registry.find, env.get]
+      effect: allow
+      conditions:
+        - field: resource
+          operator: nin
+          value: [kickside.core.threads:cursor_waiter_signal]
+
+  - name: narrow_message
+    kind: function.lua
+    source: file://event_read_post_message.lua
+    method: handler
+    modules: [http, json]
+    security:
+      actor: {id: event-read-admin}
+      policies: [event.read.test:narrow_http, kickside.core.threads:event_policy_read]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      http_errors: kickside.contract:http_errors
+      text_trim: kickside.contract:text_trim
+      committed_error: kickside.contract:committed_error
+      threads_contract: kickside.core.threads:contract_events
+  - name: narrow_message.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api", scope: "event.read.test:narrow_http"}
+    method: POST
+    path: /event-read/narrow/{id}/messages
+    func: narrow_message
+  - name: narrow_event
+    kind: function.lua
+    source: file://event_read_post_event.lua
+    method: handler
+    modules: [http, json]
+    security:
+      actor: {id: event-read-admin}
+      policies: [event.read.test:narrow_http, kickside.core.threads:event_policy_read]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      http_errors: kickside.contract:http_errors
+      threads_contract: kickside.core.threads:contract_events
+  - name: narrow_event.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api", scope: "event.read.test:narrow_http"}
+    method: POST
+    path: /event-read/narrow/{id}/events
+    func: narrow_event
+  - name: narrow_batch
+    kind: function.lua
+    source: file://event_read_ingest_events_batch.lua
+    method: handler
+    modules: [http, json]
+    security:
+      actor: {id: event-read-admin}
+      policies: [event.read.test:narrow_http, kickside.core.threads:event_policy_read]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      http_errors: kickside.contract:http_errors
+      threads_contract: kickside.core.threads:contract_events
+  - name: narrow_batch.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api", scope: "event.read.test:narrow_http"}
+    method: POST
+    path: /event-read/narrow/{id}/events/batch
+    func: narrow_batch
+  - name: narrow_registration
+    kind: function.lua
+    source: file://event_read_register_projection.lua
+    method: handler
+    modules: [http, json, sql, env]
+    security:
+      actor: {id: event-read-admin}
+      policies: [event.read.test:narrow_http, kickside.core.threads:event_policy_read]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      http_errors: kickside.contract:http_errors
+      core_db: kickside.core:db
+      worker: kickside.core.projections.persist:worker
+      writer: kickside.core.projections.persist:writer
+      thread_access: kickside.core.threads.api:thread_access
+      execution_identity: kickside.execution:execution_identity
+  - name: narrow_registration.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api", scope: "event.read.test:narrow_http"}
+    method: POST
+    path: /event-read/narrow/{id}/projections
+    func: narrow_registration
   - name: reader_events
     kind: function.lua
     source: file://event_read_list_events.lua

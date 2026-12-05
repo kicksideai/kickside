@@ -77,6 +77,31 @@ entries:
       register: kickside.core.projections.persist:register
       text_trim: kickside.contract:text_trim
 
+  - name: wake_freshness
+    kind: function.lua
+    meta: {private: true}
+    source: file://freshness_wake.lua
+    method: run
+    modules: [sql, time, security]
+    imports:
+      core_db: kickside.core:db
+      error_envelope: kickside.contract:error_envelope
+      projection_writer: kickside.core.projections.persist:writer
+    security:
+      policies:
+        - kickside.core.threads:freshness_db_access
+        - kickside.core.threads:freshness_config_access
+        - kickside.core.jobs.persist:pool_nudge_access
+
+  - name: freshness_reader
+    kind: library.lua
+    meta: {private: true}
+    source: file://freshness_reader.lua
+    modules: [sql, time]
+    imports:
+      clock: kickside.core.jobs:clock
+      thread_binding: kickside.core.threads:thread_binding
+
   - name: reader
     kind: library.lua
     meta:
@@ -84,7 +109,6 @@ entries:
     source: file://reader.lua
     modules: [sql, time]
     imports:
-      clock: kickside.core.jobs:clock
       text_trim: kickside.contract:text_trim
       types: kickside.core.projections:types
       event_access: kickside.core.threads:event_access
@@ -96,7 +120,6 @@ entries:
     source: file://register.lua
     modules: [sql, json, uuid, registry]
     imports:
-      cursor_waiters: kickside.core.threads:cursor_waiters
       autoinit: kickside.component:autoinit
       text_trim: kickside.contract:text_trim
       core_db: kickside.core:db
@@ -123,6 +146,7 @@ entries:
       - sql
       - time
     imports:
+      freshness_reader: kickside.core.projections.persist:freshness_reader
       text_trim: kickside.contract:text_trim
       event_access: kickside.core.threads:event_access
       reader: kickside.core.projections.persist:reader
