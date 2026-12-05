@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.110](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.109...knowledge-v0.1.110) (2026-12-05)
+
+
+### Bug Fixes
+
+* **knowledge:** route named lookups through Knowledge Base Explorer ([#1055](https://github.com/kicksideai/kickside/issues/1055)) ([7b96e70](https://github.com/kicksideai/kickside/commit/7b96e70ac62bfbd9f2b43e663d398644f8d90f35))
+
 ## [0.1.109](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.108...knowledge-v0.1.109) (2026-11-25)
 
 

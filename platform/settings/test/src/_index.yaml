@@ -117,6 +117,29 @@ entries:
       test: wippy.test:test
       settings_blocks: kickside.settings:settings_blocks
 
+  - name: selector_permission_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_settings }
+    source: file://selector_permission_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      settings_blocks: app:blocks_probe
+
+  - name: blocks_probe
+    kind: library.lua
+    source: file://blocks_source.lua
+    modules: [security]
+    imports:
+      settings_types: kickside.settings:settings_types
+      registry: app:blocks_registry_fixture
+      canonical_json: kickside.contract:canonical_json
+      error_envelope: kickside.contract:error_envelope
+
+  - name: blocks_registry_fixture
+    kind: library.lua
+    source: file://blocks_registry_fixture.lua
+
   - name: db_config_test
     kind: function.lua
     meta:
@@ -348,6 +371,22 @@ entries:
       actions: '*'
       effect: allow
 
+  - name: settings_catalog_policy
+    kind: security.policy
+    policy:
+      resources:
+        - kickside.settings.api:list_blocks.endpoint
+        - kickside.settings.api:list_settings.endpoint
+      actions: [access]
+      effect: allow
+
+  - name: settings_catalog_binding
+    kind: security.policy
+    policy:
+      resources: [kickside.settings:settings_binding, list]
+      actions: [contract.open, contract.call]
+      effect: allow
+
   - name: settings_user_runtime_policy
     kind: security.policy
     meta:
@@ -517,9 +556,10 @@ entries:
     meta: { type: "kickside.settings:block" }
     key: fixture-composite
     component_tag: kickside-settings
-    namespaces: [app.fixture.literal]
+    title: Fixture composite
+    order: 10
+    namespaces: [app.fixture.literal, app.fixture.literal]
     select: { meta.type: test.settings.extension, .ns: app }
-    select_field: settings_ns
     config: { label: preserved }
 
   - name: block.fixture_literal
@@ -527,8 +567,32 @@ entries:
     meta: { type: "kickside.settings:block" }
     key: fixture-literal
     component_tag: kickside-settings
-    namespaces: [app.fixture.other_literal]
+    namespace: app.fixture.primary
+    namespaces: [app.fixture.other_literal, app.fixture.primary, app.fixture.other_literal]
     config: { namespaces: [untouched] }
+
+  - name: setting_fixture_extension
+    kind: registry.entry
+    meta: { type: "kickside.settings:definition" }
+    namespace: app.fixture.extension
+    key: label
+    value_type: string
+    default: Extension
+    visible: true
+
+  - name: setting_fixture_hidden
+    kind: registry.entry
+    meta: { type: "kickside.settings:definition" }
+    namespace: app.fixture.hidden
+    key: label
+    value_type: string
+    default: Hidden
+    visible: false
+
+  - name: fixture_hidden
+    kind: registry.entry
+    meta: { type: test.settings.hidden }
+    settings_ns: app.fixture.hidden
 
   - name: fixture_extension
     kind: registry.entry

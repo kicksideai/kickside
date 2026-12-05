@@ -28,6 +28,22 @@ local run_cases = test.run_cases(function()
             test.is_true(errors.is(page_err, errors.INVALID), tostring(page_err))
         end)
 
+        test.it("retries a deletion fence, rejects later reservations, and reports a missing upload", function()
+            local upload_id, owner = uuid.v7(), "link-fence-owner-" .. uuid.v7()
+            test.not_nil(assert(records.create(upload_id, owner, 1, "text/plain", "app:uploads",
+                "links/" .. upload_id, "text", {}, "completed")))
+            test.is_true(assert(records.fence_delete(upload_id)))
+            test.is_true(assert(records.fence_delete(upload_id)))
+            local late, late_err = links.reserve(upload_id, owner, "knowledge.content", "kb-late",
+                "document:late", "v1", 8)
+            test.is_nil(late)
+            test.is_true(errors.is(late_err, errors.CONFLICT), tostring(late_err))
+            test.not_nil(assert(records.delete(upload_id)))
+            local fenced, missing_err = records.fence_delete(upload_id)
+            test.is_nil(fenced)
+            test.is_true(errors.is(missing_err, errors.NOT_FOUND), tostring(missing_err))
+        end)
+
         test.it("pages only one consumer's fenced relations by opaque link ID", function()
             local upload_id, owner = uuid.v7(), "link-page-owner-" .. uuid.v7()
             test.not_nil(assert(records.create(upload_id, owner, 1, "text/plain", "app:uploads",

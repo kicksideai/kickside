@@ -24,12 +24,13 @@ interface Block {
   group?: string
   component_tag?: string
   namespace?: string
+  namespaces?: string[]
   config?: Record<string, unknown>
 }
 
 interface Diagnostic {
   message: string
-  details: { block_id: string }
+  title: string
 }
 
 const hostProps = useComponentProps()
@@ -75,9 +76,15 @@ async function load() {
   diagnostics.value = []
   try {
     const { data } = await api.get('/api/v1/settings/blocks')
-    if (!data?.success) throw new Error(data?.error || 'failed to load settings blocks')
+    if (!data?.success) throw new Error(typeof data?.error === 'string' ? data.error : 'Settings sections could not be loaded.')
     blocks.value = Array.isArray(data.blocks) ? (data.blocks as Block[]) : []
-    diagnostics.value = Array.isArray(data.diagnostics) ? (data.diagnostics as Diagnostic[]) : []
+    if (Array.isArray(data.diagnostics)) {
+      diagnostics.value = data.diagnostics.flatMap(diagnostic => {
+        if (typeof diagnostic?.message !== 'string' || !diagnostic.message.trim()) return []
+        const title = diagnostic.details?.block_title
+        return [{ message: diagnostic.message, title: typeof title === 'string' && title.trim() ? title : 'Settings block' }]
+      })
+    }
     const preferred = routeKey.value && blocks.value.some(b => b.key === routeKey.value)
       ? routeKey.value
       : blocks.value.some(b => b.key === selectedKey.value)
@@ -98,10 +105,13 @@ useHostVisibilityRefresh(load)
 <template>
   <div class="ks">
     <div v-if="error" class="ks-err">{{ error }}</div>
-    <div v-if="diagnostics.length" class="ks-err" role="status">
-      <p v-for="(diagnostic, index) in diagnostics" :key="index">
-        {{ diagnostic.details.block_id }} — {{ diagnostic.message }}
-      </p>
+    <div v-if="diagnostics.length" class="ks-warn kx-notice warn" role="status">
+      <Icon icon="tabler:alert-triangle" aria-hidden="true" />
+      <div>
+        <p v-for="(diagnostic, index) in diagnostics" :key="index">
+          <strong>{{ diagnostic.title }}</strong> {{ diagnostic.message }}
+        </p>
+      </div>
     </div>
     <div v-if="loading" class="ks-loading">Loading…</div>
     <div v-else-if="!blocks.length" class="ks-empty">No settings declared.</div>

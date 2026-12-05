@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.43](https://github.com/kicksideai/kickside/compare/uploads-v0.3.42...uploads-v0.3.43) (2026-12-05)
+
+
+### Performance Improvements
+
+* **uploads:** fence deletion with one update ([#1033](https://github.com/kicksideai/kickside/issues/1033)) ([472fea1](https://github.com/kicksideai/kickside/commit/472fea11116ed64670e71237e47ee5b1bb453f89))
+
 ## [0.3.42](https://github.com/kicksideai/kickside/compare/uploads-v0.3.41...uploads-v0.3.42) (2026-12-04)
 
 

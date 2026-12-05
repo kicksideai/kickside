@@ -3,6 +3,8 @@ local ctx = require("ctx")
 local kb_render = require("kb_render")
 
 local MAX_QUERY_LIMIT = 100
+local EXPLORER_GUIDANCE = "Activate Knowledge Base Explorer without context, call FindKnowledgeBases with the base name,"
+    .. " then use AskKB or SearchKB with its returned kb_id."
 
 -- The trait's configured kb_ids arrive via the runtime context module (the
 -- compiler binds trait_contexts onto the tool ctx); the context param serves
@@ -48,13 +50,15 @@ local function handle(args: any, context: any): (any, error?)
                 if id == args.kb_id then configured = true break end
             end
             if not configured then
-                return nil, errors.new({ message = "kb_id not in configured knowledge bases", kind = errors.PERMISSION_DENIED })
+                return nil, errors.new({ message = "kb_id not in configured knowledge bases. " .. EXPLORER_GUIDANCE,
+                    kind = errors.PERMISSION_DENIED })
             end
         end
         kb_ids = { args.kb_id }
     end
     if not kb_ids or type(kb_ids) ~= "table" or #kb_ids == 0 then
-        return nil, errors.new({ message = "_no knowledge bases configured for this trait_ Use FindKnowledgeBases to discover an accessible knowledge base and pass its id as kb_id, or configure this trait with kb_ids.", kind = errors.INVALID })
+        return nil, errors.new({ message = "_no knowledge bases configured for this trait_ Pass an exact accessible kb_id. "
+            .. EXPLORER_GUIDANCE, kind = errors.INVALID })
     end
 
     local limit, limit_err = normalize_limit(args.limit)
@@ -89,8 +93,7 @@ local function handle(args: any, context: any): (any, error?)
             offset = offset,
         })
         if kb_hidden then
-            return nil, errors.new({ kind = errors.NOT_FOUND,
-                message = "Knowledge base not found. Activate Knowledge Base Explorer and use FindKnowledgeBases to discover an accessible KB ID." })
+            return nil, errors.new({ kind = errors.NOT_FOUND, message = "Knowledge base not found. " .. EXPLORER_GUIDANCE })
         end
         if not query_err and result then
             if result.retrieval then
