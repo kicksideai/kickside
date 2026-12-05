@@ -1,0 +1,16 @@
+version: "1.0"
+namespace: app
+
+entries:
+  - name: reap_component_address_test
+    kind: function.lua
+    meta: {type: test, suite: uploads}
+    source: file://reap_component_address_test.lua
+    method: run
+    modules: [sql, fs, uuid, hash]
+    imports:
+      test: wippy.test:test
+      uploads: kickside.uploads:uploads
+      query: kickside.uploads.persist:upload_query_repo
+      records: kickside.uploads.persist:upload_record_repo
+      types: kickside.uploads:types
