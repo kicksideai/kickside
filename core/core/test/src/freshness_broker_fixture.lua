@@ -34,10 +34,6 @@ function M.unlisten(_listener: table): () end
 function M.pid(): string return "broker" end
 function M.unmonitor(_pid: string): () end
 function M.upgrade(_entry: any?, handover: table?): (table?, error?) return handover, nil end
-function M.claim_singleton(name: string): (boolean, boolean, error?)
-    M.names.consistent = name
-    return true, false, nil
-end
 
 function M.send(pid: string, topic: string, payload: table): (boolean, error?)
     if M.dead[pid] then return false, nil end

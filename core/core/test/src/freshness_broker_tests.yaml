@@ -19,7 +19,13 @@ entries:
     imports: {fixture: app:freshness_broker_fixture}
   - name: freshness_broker_proc_supervisor
     kind: library.lua
-    source: file://freshness_broker_module.lua
+    source: |
+      local fixture = require("fixture")
+      local function claim_singleton(name: string, _events: table, _dependencies: table): (boolean, boolean, error?, string?)
+          fixture.registry.register(name, fixture.pid(), fixture.registry.CONSISTENT)
+          return true, false, nil, nil
+      end
+      return {claim_singleton = claim_singleton}
     imports: {fixture: app:freshness_broker_fixture}
   - name: freshness_broker_sql
     kind: library.lua
