@@ -51,6 +51,11 @@ local function component_copy_fixture()
         component_id = component_id, owner_key = types.component_owner_key(component_id), storage = storage}
 end
 
+local function check_exists(expected: boolean, exists: boolean?, err: error?)
+    test.is_nil(err, tostring(err))
+    test.eq(exists, expected)
+end
+
 local function staged_copy(fixture, deadline_ms: integer, storage_id: string?)
     local version, path = uuid.v4(), uuid.v4()
     local metadata = {filename = "file.txt", _component_owner_impl = types.IMPL,
@@ -85,7 +90,7 @@ return { run = test.run_cases(function()
             test.is_nil(adopted)
             test.is_true(errors.is(active_err, errors.CONFLICT) and active_err:retryable(), tostring(active_err))
             test.eq(assert(query.get(version)).storage_path, old_path)
-            test.is_true(fixture.storage:exists(old_path))
+            check_exists(true, fixture.storage:exists(old_path))
             test.eq(assert(run_as(fixture.owner, "app:upload_raw_probe", version)).status, 404)
 
             metadata._component_write_until_ms = 0
@@ -115,7 +120,7 @@ return { run = test.run_cases(function()
             test.is_true(completed > 0, "at least one expired-stage adoption must succeed")
             local new_path = verify_copy(fixture, version)
             test.is_true(new_path ~= old_path)
-            test.is_false(fixture.storage:exists(old_path))
+            check_exists(false, fixture.storage:exists(old_path))
             local stale_fence = records.fence_component_reap(version, fixture.owner_key, old_path, "app:uploads")
             test.is_true(errors.is(stale_fence, errors.NOT_FOUND), tostring(stale_fence))
             local current_db = assert(sql.get("app:db"))
@@ -125,7 +130,7 @@ return { run = test.run_cases(function()
 
             assert(stale_writer:write("late bytes"))
             assert(stale_writer:close())
-            test.is_false(fixture.storage:exists(old_path))
+            check_exists(false, fixture.storage:exists(old_path))
             local stale_completed, stale_err = records.complete_component_upload(version, fixture.owner_key, old_path)
             test.is_nil(stale_err, tostring(stale_err))
             test.is_false(stale_completed)
@@ -135,7 +140,7 @@ return { run = test.run_cases(function()
             local reaped = assert(run_as(fixture.owner, "kickside.uploads:reap_component_upload", version,
                 {component_id = fixture.component_id, version_id = version, owner_impl = types.IMPL}))
             test.is_true(reaped.deleted)
-            test.is_false(fixture.storage:exists(new_path))
+            check_exists(false, fixture.storage:exists(new_path))
         end)
 
         test.it("recovers each interrupted write on the original backend", function()
@@ -171,10 +176,10 @@ return { run = test.run_cases(function()
                 test.eq(recovered.upload_id, version)
                 local path = verify_copy(fixture, version)
                 test.is_true(path ~= old_path and path ~= interrupted_path)
-                test.is_false(storage:exists(old_path))
-                if interrupted_path then test.is_false(storage:exists(interrupted_path)) end
+                check_exists(false, storage:exists(old_path))
+                if interrupted_path then check_exists(false, storage:exists(interrupted_path)) end
                 test.eq(assert(storage:readfile(path)), "bytes")
-                test.is_false(fixture.storage:exists(path))
+                check_exists(false, fixture.storage:exists(path))
                 test.eq(assert(query.get(version)).storage_id, backend)
             end
         end)
@@ -227,7 +232,7 @@ return { run = test.run_cases(function()
                 local reaped = assert(run_as(fixture.owner, "kickside.uploads:reap_component_upload", version,
                     {component_id = fixture.component_id, version_id = version, owner_impl = types.IMPL}))
                 test.is_true(reaped.deleted)
-                test.is_false(fixture.storage:exists(path))
+                check_exists(false, fixture.storage:exists(path))
             end
         end)
 
