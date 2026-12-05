@@ -196,7 +196,40 @@ end
 
 -- Both indexes use the same heap. Positions allow every exit to remove its
 -- entry immediately, including a caller leaving ahead of its deadline.
-local function index(field: string): table
+type Waiter = {
+    request_id: string,
+    cursor_id: string,
+    reply_pid: string,
+    reply_topic: string,
+    target_seq: number,
+    deadline_ns: number,
+    generation: number?,
+    thread_id: unknown?,
+    thread_incarnation: unknown?,
+    component_id: unknown?,
+    component_incarnation: unknown?,
+    observed: unknown?,
+    expedite: unknown?,
+}
+type Heap<T> = {field: string, entries: {T}, positions: {[string]: integer}}
+type WaiterIndex = Heap<Waiter>
+type Cohort = {
+    field: string,
+    entries: {Waiter},
+    positions: {[string]: integer},
+    writes: WaiterIndex,
+    wake_until: number?,
+    wake_at_seq: number?,
+    wake_leader: string?,
+}
+type FreshnessCursor = {
+    request_id: string,
+    cohorts: {[number]: Cohort},
+    deadlines: WaiterIndex,
+    check_at: number?,
+}
+
+local function index<T>(field: string): Heap<T>
     return {field = field, entries = {}, positions = {}}
 end
 
@@ -241,19 +274,19 @@ local function unindex(heap: table, waiter: table): ()
     place(heap, at, tail)
 end
 
-local function reply(waiter: table, body: table): boolean
+local function reply(waiter: Waiter, body: table): boolean
     body.request_id = waiter.request_id
     local sent, send_err = process.send(waiter.reply_pid, waiter.reply_topic, body)
     return send_err == nil and sent == true
 end
 
-local function live_at_handover(waiter: table, at: number): boolean
+local function live_at_handover(waiter: Waiter, at: number): boolean
     if waiter.deadline_ns <= at then return false end
     local sent, err = process.send(waiter.reply_pid, waiter.reply_topic .. ":handover", {})
     return err == nil and sent == true
 end
 
-local function broker_main(handover: any?): (any?, error?)
+local function broker_main(handover: {waiters: {[string]: Waiter}?}?): (any?, error?)
     process.set_options({ trap_links = true, upgradable = true })
     local events_ch = process.events()
     local register_ch = process.listen(REGISTER_TOPIC)
@@ -282,24 +315,24 @@ local function broker_main(handover: any?): (any?, error?)
         return nil, advertise_err or unavailable("projection cursor waiter address was not registered")
     end
 
-    local waiters: { [string]: table } = {}
-    local legacy: { [string]: { [string]: table } } = {}
-    local freshness: { [string]: table } = {}
-    local deadlines = index("deadline_ns")
+    local waiters: { [string]: Waiter } = {}
+    local legacy: { [string]: { [string]: Waiter } } = {}
+    local freshness: { [string]: FreshnessCursor } = {}
+    local deadlines: WaiterIndex = index("deadline_ns")
     local checks = index("check_at")
 
     local function refresh_at(now: number, deadline: number): number
         return math.min(deadline, now + math.max(25000000, math.min(250000000, (deadline - now) // 2)))
     end
 
-    local function schedule(cursor: table, at: number): ()
+    local function schedule(cursor: FreshnessCursor, at: number): ()
         if cursor.check_at and cursor.check_at <= at then return end
         if cursor.check_at then unindex(checks, cursor) end
         cursor.check_at = at
         rise(checks, #checks.entries + 1, cursor)
     end
 
-    local function add(waiter: table, now: number): ()
+    local function add(waiter: Waiter, now: number): ()
         waiters[waiter.request_id] = waiter
         rise(deadlines, #deadlines.entries + 1, waiter)
         local id, gen = waiter.cursor_id, waiter.generation
@@ -310,13 +343,20 @@ local function broker_main(handover: any?): (any?, error?)
         end
         local cursor = freshness[id]
         if not cursor then
-            cursor = {request_id = id, cohorts = {}, deadlines = index("deadline_ns")}
+            local cursor_deadlines: WaiterIndex = index("deadline_ns")
+            cursor = {request_id = id, cohorts = {}, deadlines = cursor_deadlines}
             freshness[id] = cursor
         end
-        local cohort = cursor.cohorts[gen]
-        if not cohort then
-            cohort = index("target_seq")
-            cohort.writes = index("target_seq")
+        local existing = cursor.cohorts[gen]
+        local cohort: Cohort
+        if existing then
+            cohort = existing
+        else
+            local targets: WaiterIndex = index("target_seq")
+            local writes: WaiterIndex = index("target_seq")
+            targets.writes = writes
+            -- The target heap also owns the cohort's wake state.
+            cohort = targets :: Cohort
             cursor.cohorts[gen] = cohort
         end
         if waiter.expedite then rise(cohort.writes, #cohort.writes.entries + 1, waiter) end
@@ -334,7 +374,8 @@ local function broker_main(handover: any?): (any?, error?)
         local id, gen = waiter.cursor_id, waiter.generation
         if gen then
             local cursor = freshness[id]
-            local cohort = cursor.cohorts[gen]
+            -- A registered freshness waiter still belongs to its cohort.
+            local cohort = cursor.cohorts[gen] :: Cohort
             unindex(cohort, waiter)
             if cohort.wake_leader == request_id then
                 cohort.wake_leader, cohort.wake_until = nil, nil
@@ -358,7 +399,7 @@ local function broker_main(handover: any?): (any?, error?)
 
     if type(handover) == "table" then
         local now = time.now():unix_nano()
-        for _, waiter in pairs((handover :: any).waiters or {}) do
+        for _, waiter in pairs(handover.waiters or {}) do
             if waiter.deadline_ns > now then add(waiter, now) end
         end
     end
@@ -370,6 +411,7 @@ local function broker_main(handover: any?): (any?, error?)
             or type(request.deadline_ns) ~= "number" or request.deadline_ns <= now
             or (request.generation ~= nil and (type(request.generation) ~= "number"
                 or type(request.thread_id) ~= "string")) then return end
+        local request = request :: Waiter
         local bound = request.generation and 30000000000 or 1500000000000
         request.deadline_ns = math.min(request.deadline_ns, now + bound)
         if waiters[request.request_id] then return end
@@ -389,12 +431,12 @@ local function broker_main(handover: any?): (any?, error?)
         end
     end
 
-    local function read_progress(waiter: table): (table?, error?)
+    local function read_progress(waiter: Waiter): (table?, error?)
         local resource, config_err = require("threads_env").resolve()
         if config_err then return nil, config_err end
         local db, open_err = require("sql").get(resource :: string)
         if open_err then return nil, open_err end
-        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, waiter.thread_id,
+        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, waiter.thread_id :: string,
             {id = waiter.cursor_id})
         local err = require("error_envelope").cleanup(function(): (any, error?)
             return db:release()
@@ -403,7 +445,7 @@ local function broker_main(handover: any?): (any?, error?)
         return snapshot, nil
     end
 
-    local function wake_candidate(writes: table, expired_leader: string?): table?
+    local function wake_candidate(writes: WaiterIndex, expired_leader: string?): Waiter?
         local first, left, right = writes.entries[1], writes.entries[2], writes.entries[3]
         if first and first.request_id == expired_leader and left then
             return right and before(writes, right, left) and right or left
@@ -411,7 +453,7 @@ local function broker_main(handover: any?): (any?, error?)
         return first
     end
 
-    local function verify(cursor: table): ()
+    local function verify(cursor: FreshnessCursor): ()
         if cursor.check_at then
             unindex(checks, cursor)
             cursor.check_at = nil
@@ -452,7 +494,7 @@ local function broker_main(handover: any?): (any?, error?)
         if current and current.generation then
             local cohort = cursor.cohorts[current.generation]
             local covered_through = tonumber(current.last_seq)
-            local expired_leader
+            local expired_leader: string?
             if cohort and cohort.wake_until then
                 if cohort.wake_until <= now then expired_leader = cohort.wake_leader end
                 if expired_leader or cohort.wake_at_seq ~= covered_through then
@@ -504,7 +546,7 @@ local function broker_main(handover: any?): (any?, error?)
         local now = time.now():unix_nano()
         local next_check = checks.entries[1]
         while next_check and next_check.check_at <= now do
-            verify(next_check)
+            verify(next_check :: FreshnessCursor)
             now = time.now():unix_nano()
             next_check = checks.entries[1]
         end
