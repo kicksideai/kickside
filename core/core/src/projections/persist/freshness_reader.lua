@@ -20,6 +20,7 @@ type Snapshot = {
     job_status: string?,
     scheduled_at: string?,
     wake_enabled: WakeEnabled?,
+    dispatch_requested_at: string?,
 }
 M.Snapshot = Snapshot
 
@@ -63,7 +64,7 @@ function M.freshness_snapshot(db: Executor, thread_id: string, address: table, t
     return rows[1] :: Snapshot?, nil
 end
 
-function M.freshness_wake_needed(selected: table, target: number): boolean
+function M.freshness_wake_needed(selected: Snapshot, target: number): boolean
     if selected.status ~= "active" or selected.job_status ~= "pending" or selected.job_id == nil
         or selected.dispatch_requested_at ~= nil
         or (tonumber(selected.last_seq) or 0) >= math.min(target, tonumber(selected.event_count) or 0)
