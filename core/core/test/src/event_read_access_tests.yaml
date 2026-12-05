@@ -22,7 +22,7 @@ entries:
     method: run
     meta: {type: test, suite: event_read_access}
     modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
-    imports:
+    imports: &event_read_access_imports
       test: wippy.test:test
       secret_cipher: kickside.contract:secret_cipher
       notify: kickside.core.threads:notify
@@ -36,6 +36,40 @@ entries:
       event_access: kickside.core.threads:event_access
       projection_reader: kickside.core.projections.persist:reader
       projection_writer: kickside.core.projections.persist:writer
+  - name: freshness_load_test
+    kind: function.lua
+    source: file://event_read_access_test.lua
+    method: run_load
+    meta: {type: test, suite: event_read_freshness_load}
+    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
+    imports: *event_read_access_imports
+  - name: freshness_load_fold
+    kind: function.lua
+    source: file://event_read_access_test.lua
+    method: load_fold
+    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
+    imports: *event_read_access_imports
+  - name: freshness_load_clients
+    kind: process.lua
+    source: file://freshness_load_clients.lua
+    method: main
+    modules: [channel, time]
+    imports:
+      await: event.read.test:freshness_load_await
+  - name: freshness_load_await
+    kind: library.lua
+    source: file://freshness_load_await.lua
+    modules: [sql, time, uuid]
+    imports:
+      core_db: kickside.core:db
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:reader
+      projection_writer: kickside.core.projections.persist:writer
+      cursor_waiters: kickside.core.threads:cursor_waiters
+      component_client: kickside.component:component
+      contract_common: kickside.core.threads:contract_common
+      event_access: kickside.core.threads:event_access
+      error_envelope: kickside.contract:error_envelope
   - name: callback_fold
     kind: function.lua
     source: file://event_read_callback_worker.lua

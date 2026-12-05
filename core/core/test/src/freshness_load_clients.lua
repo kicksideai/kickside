@@ -1,0 +1,30 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local time = require("time")
+local channel = require("channel")
+local await = require("await")
+
+local function main(args: table): (table?, error?)
+    local results = {}
+    local complete = channel.new(200)
+    for n = 1, 200 do
+        coroutine.spawn(function()
+            local result, err = await.await_projection({
+                thread_id = args.thread_id,
+                kind = "load",
+                token = args.tokens[(n - 1) % 4 + 1],
+                deadline = args.deadline,
+            })
+            if result then
+                results[n] = {covered = result.covered, returned_at = time.now():unix_nano()}
+            end
+            complete:send({error = err})
+        end)
+    end
+    for _ = 1, 200 do
+        local result = complete:receive()
+        if result.error then return nil, result.error end
+    end
+    return results, nil
+end
+
+return {main = main}

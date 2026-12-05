@@ -248,6 +248,20 @@ local function receive_notice(inbox: any): any
     return selected.value
 end
 
+local function clear_fixtures(): ()
+    for _, id in ipairs(ids) do
+        local deleted, err = threads(OWNER):delete({thread_id = id})
+        test.is_nil(err)
+        if deleted.in_progress then
+            local finished, finish_err = deletion_worker.run(deleted.component_id)
+            test.is_nil(finish_err)
+            test.is_true(finished.deleted)
+        end
+        execute("DELETE FROM kickside_thread WHERE id=$1", {lifecycle_log.thread_id(deleted.component_id)})
+    end
+    ids = {}
+end
+
 M.run = test.run_cases(function()
     test.describe("Thread event read access", function()
         local original_version
@@ -257,17 +271,7 @@ M.run = test.run_cases(function()
                 original_version = nil
             end
         end)
-        test.after_all(function()
-            for _, id in ipairs(ids) do
-                local deleted, err = threads(OWNER):delete({thread_id = id})
-                test.is_nil(err)
-                if deleted.in_progress then
-                    local finished, finish_err = deletion_worker.run(deleted.component_id)
-                    test.is_nil(finish_err); test.is_true(finished.deleted)
-                end
-                execute("DELETE FROM kickside_thread WHERE id=$1", {lifecycle_log.thread_id(deleted.component_id)})
-            end
-        end)
+        test.after_all(clear_fixtures)
         test.it("preserves the prune-boundary results used by retention callers", function()
             local id = fixture("event.read.test:admin_kind", "event.read.test:position")
             local client = position_client(WRITER, true)
@@ -2046,6 +2050,203 @@ M.run = test.run_cases(function()
                 test.eq(status, 200); assert_read_policy(id, expected == "admin")
             end
         end)
+    end)
+end)
+
+-- Instrument the broker and fold commit in the harness registry. Both engines
+-- run the production await implementation with independent caller coroutines.
+local function instrument_load(cursor_id: string, topic: string, fold_topic: string): ()
+    local changes = assert(registry.snapshot()):changes()
+    changed_source(changes, BROKER_ENTRY, function(data: table)
+        local function insert(at: string, code: string): ()
+            local start, finish = data.source:find(at, 1, true)
+            assert(start and finish, "broker probe site is present")
+            data.source = data.source:sub(1, finish) .. "\n" .. code .. "\n" .. data.source:sub(finish + 1)
+        end
+        local diagnostic = string.format([[
+        local watch_cursor, diagnostic_topic, observer = %q, %q, %q
+        local reads, wakes = 0, 0
+        local function report(phase, seq)
+            process.send(observer, diagnostic_topic, {
+                phase = phase, reads = reads, wakes = wakes, waiters = #deadlines.entries,
+                cursors = #checks.entries, seq = seq, pid = tostring(process.pid()),
+            })
+        end
+        report("start")
+    ]], cursor_id, topic, tostring(process.pid()))
+        insert('    local checks = index("check_at")', diagnostic)
+        insert('        local current, err = read_progress(cursor.deadlines.entries[1])',
+            '        if cursor.request_id == watch_cursor then reads = reads + 1 end')
+        insert('                cohort.wake_requested = reply(writer, {kind = "wake"})',
+            '                if cohort.wake_requested then wakes = wakes + 1; report("wake") end')
+        insert('        add(request, now)', [[
+            if #deadlines.entries == 10000 then
+                report("admitted")
+            elseif #deadlines.entries % 100 == 0 or #deadlines.entries == 1 then
+                report("progress")
+            end
+        ]])
+        local settle = '        if not first then return end'
+        data.source = data.source:gsub(settle, [[
+            if cursor.request_id == watch_cursor then
+                report(first and "checked" or "drained", current and current.last_seq)
+            end
+    ]] .. settle, 1)
+    end)
+    changed_source(changes, "kickside.core.projections:apply", function(data: table)
+        local modules = {}
+        for index, name in ipairs(data.modules) do modules[index] = name end
+        modules[#modules + 1], modules[#modules + 2] = "process", "time"
+        data.modules = modules
+        local probe = string.format([[
+            if snapshot.id == %q then
+                local committed_at = require("time").now():unix_nano()
+                require("process").send(%q, %q, {seq = last, committed_at = committed_at})
+            end
+        ]], cursor_id, tostring(process.pid()), fold_topic)
+        local check = '    if commit_err then return nil, errors.wrap(commit_err, "projection apply commit failed") end'
+        local first, last = data.source:find(check, 1, true)
+        test.not_nil(first)
+        data.source = data.source:sub(1, last) .. "\n" .. probe .. "\n" .. data.source:sub(last + 1)
+    end)
+    assert(changes:apply())
+end
+
+function M.load_fold(registration: table): (table?, error?)
+    return run_projection(registration)
+end
+
+local function broker_sample(inbox: any, phase: string, bound: string, seq: number?, outcomes: any?,
+    previous_pid: string?): table
+    local timer = time.after(bound)
+    local last: table? = nil
+    while true do
+        local cases = {inbox:case_receive(), timer:case_receive()}
+        if outcomes then cases[#cases + 1] = outcomes:case_receive() end
+        local selected = channel.select(cases)
+        if outcomes and selected.channel == outcomes and selected.value.kind == process.event.EXIT then
+            test.is_nil(selected.value.result.error)
+            test.is_true(selected.value.result.value == nil, "client group exited before fold")
+        end
+        test.eq(selected.channel, inbox, "broker reports " .. phase .. "; last sample " .. assert(json.encode(last)))
+        last = selected.value
+        if last.phase == phase and (seq == nil or last.seq == seq) and last.pid ~= previous_pid then
+            return last
+        end
+    end
+end
+
+M.run_load = test.run_cases(function()
+    test.describe("Projection freshness load", function()
+        local version, inbox, folds
+        local started = {}
+        test.after_each(function()
+            for pid in pairs(started) do process.terminate(pid) end
+            started = {}
+            if inbox then process.unlisten(inbox); inbox = nil end
+            if folds then process.unlisten(folds); folds = nil end
+            if version then assert(registry.apply_version(version)); version = nil end
+            clear_fixtures()
+        end)
+        for _, restart in ipairs({false, true}) do
+            test.it(restart and "recovers 10000 callers after broker termination" or "covers 10000 concurrent callers", function()
+                local id = position_fixture()
+                local owner = threads(OWNER)
+                local registration = assert(owner:register_projection({thread_id = id, kind = "load",
+                    worker_ref = "func://event.read.test:one_event_fold", start_at_head = true,
+                    worker_input_mode = "prefetch_events"})).projection
+                local tokens, commits = {}, {}
+                for slot = 1, 4 do
+                    local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
+                        body = {batch = slot}}))
+                    tokens[slot] = write.token
+                end
+                execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                    {time.now():add("10m"):format_rfc3339(), registration.job_id})
+                local topic = "test.freshness.load." .. uuid.v7()
+                inbox = assert(process.listen(topic))
+                local fold_topic = topic .. ".fold"
+                folds = assert(process.listen(fold_topic))
+                version = assert(registry.current_version())
+                local previous = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
+                instrument_load(registration.cursor_id, topic, fold_topic)
+                assert(process.terminate(previous))
+                local before = broker_sample(inbox, "start", "12s", nil, nil, previous)
+                test.eq(before.waiters, 0)
+                test.eq(before.cursors, 0)
+
+                local deadline = time.now():add("29s"):format_rfc3339()
+                local outcomes = process.events()
+                for group = 1, 50 do
+                    local pid = assert(process.spawn_monitored("event.read.test:freshness_load_clients", "app:processes",
+                        {thread_id = id, tokens = tokens, deadline = deadline}))
+                    started[tostring(pid)] = true
+                    time.sleep("20ms")
+                end
+                local admitted = broker_sample(inbox, "admitted", "25s", nil, outcomes)
+                test.eq(admitted.waiters, 10000)
+                local requested = slot_state(registration.job_id).dispatch_requested_at
+                local wake_deadline = time.now():add("2s")
+                while not requested and time.now():before(wake_deadline) do
+                    time.sleep("5ms")
+                    requested = slot_state(registration.job_id).dispatch_requested_at
+                end
+                test.not_nil(requested)
+                local current_broker = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
+                local first_session = {reads = 0, wakes = 0}
+                local per_fold, checked = {}, admitted.reads
+                for slot = 1, 4 do
+                    if slot == 2 and restart then assert(process.terminate(current_broker)) end
+                    local run = assert(funcs.call("event.read.test:freshness_load_fold", registration))
+                    local committed = receive_notice(folds)
+                    test.eq(committed.seq, slot + 1)
+                    commits[slot] = committed.committed_at
+                    test.eq(run.last_seq, slot + 1)
+                    if slot < 4 and (not restart or slot == 1) then
+                        local sample = broker_sample(inbox, "checked", "8s", slot + 1)
+                        local fold_reads = sample.reads - checked
+                        test.is_true(fold_reads <= 16)
+                        per_fold[slot] = fold_reads
+                        checked = sample.reads
+                        if restart then first_session = sample end
+                    end
+                end
+
+                local samples = {}
+                local timer = time.after("30s")
+                while next(started) do
+                    local selected = channel.select({outcomes:case_receive(), timer:case_receive()})
+                    test.eq(selected.channel, outcomes, "the callers finish")
+                    local event = selected.value
+                    local pid = tostring(event.from)
+                    if event.kind == process.event.EXIT and started[pid] then
+                        started[pid] = nil
+                        test.is_nil(event.result.error)
+                        for n, result in ipairs(event.result.value) do
+                            test.is_true(result.covered)
+                            samples[#samples + 1] = math.max(0,
+                                (result.returned_at - commits[(n - 1) % 4 + 1]) / 1000000)
+                        end
+                    end
+                end
+                test.eq(#samples, 10000)
+                table.sort(samples)
+                local after = broker_sample(inbox, "drained", "3s")
+                test.eq(after.waiters, 0)
+                test.eq(after.cursors, 0)
+                test.eq(after.wakes + first_session.wakes, 1)
+                test.is_true(after.reads + first_session.reads < 120)
+                if not restart then per_fold[4] = after.reads - checked end
+                local metrics = assert(json.encode({waiters = #samples, restart = restart, broker_before = before,
+                    broker_after = after, broker_before_restart = first_session, folds = #commits,
+                    reads_between_folds = per_fold, p50_ms = samples[5000], p99_ms = samples[9900]}))
+                local storage = assert(require("fs").get("app:uploads"))
+                local db = assert(sql.get("app:db"))
+                local engine = assert(db:type())
+                assert(db:release())
+                assert(storage:writefile("freshness-load-" .. engine .. "-" .. tostring(restart) .. ".json", metrics))
+            end)
+        end
     end)
 end)
 
