@@ -18,7 +18,7 @@ local function fake(options)
         return assert(json.decode(assert(json.encode(value)))) :: table
     end
     local deps: installer.Dependencies = {
-        env_modules = function(): (unknown, unknown?) return options.env end,
+        env_modules = function(): (unknown, unknown?) return options.env, options.env_error end,
         read_state = function(): (table?, unknown?)
             if options.read_error then return nil, options.read_error end
             return snapshot(options.state or {})
@@ -88,6 +88,23 @@ local function define_tests()
             local deps, calls = fake({ env = "" })
             local result = installer.run(deps)
             test.eq(result.status, "none")
+            test.eq(#calls.writes, 0)
+        end)
+
+        test.it("treats an unset optional OS variable as an empty selection", function()
+            local deps, calls = fake({ env_error = errors.new({kind = errors.NOT_FOUND, message = "variable unset"}) })
+            local result, err = installer.run(deps)
+            test.is_nil(err)
+            test.eq(result.status, "none")
+            test.eq(#calls.writes, 0)
+        end)
+
+        test.it("preserves an environment access failure", function()
+            local denied = errors.new({kind = errors.PERMISSION_DENIED, message = "cannot read configuration"})
+            local deps, calls = fake({ env_error = denied })
+            local result, err = installer.run(deps)
+            test.is_nil(result)
+            test.eq(err, denied)
             test.eq(#calls.writes, 0)
         end)
 
