@@ -41,6 +41,12 @@ type Item = {
     cause_code: string?,
     message: string?,
 }
+type StatusItem = {
+    component: string,
+    status: string,
+    message: string?,
+    descriptors: { string }?,
+}
 type Run = {
     source: string?,
     status: string?,
@@ -429,10 +435,15 @@ function M.status(raw: unknown, read_state: () -> (table?, unknown?)): (table?, 
     local loaded, err = read_state()
     if err or not loaded then return nil, err or "missing first boot state" end
     local value = loaded :: Run
-    local items = value.modules or {}
+    local items: { StatusItem } = {}
     local current = value.source == table.concat(modules, ",")
-    if not current then
-        items = {}
+    if current then
+        for index, item in ipairs(value.modules or {}) do
+            items[index] = {
+                component = item.component, status = item.status, message = item.message, descriptors = item.descriptors,
+            }
+        end
+    else
         for index, component in ipairs(modules) do items[index] = { component = component, status = "pending" } end
     end
     local result = {

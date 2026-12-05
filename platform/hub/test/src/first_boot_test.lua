@@ -196,6 +196,31 @@ local function define_readiness_tests()
             test.eq(pending.modules[1].component, "acme/docs")
         end)
 
+        test.it("projects the supported status fields and keeps recovery details in Settings", function()
+            local stored = { source = "acme/crm", status = "failed", retryable = false, message = "Review needed",
+                updated_at = "2026-12-05T00:00:00Z", retained = { { component = "acme/old", status = "failed" } },
+                modules = { { component = "acme/crm", status = "failed", message = "Check setup",
+                    descriptors = { "acme.crm:setup" }, operation_id = "keeper:receipt", version = "1.2.3",
+                    setup_attempt = "acme.crm:setup", setup_index = 1, visibility_until = 1000,
+                    code = "SETUP_APPLY_UNCERTAIN", error_kind = errors.TIMEOUT, cause_code = "SETUP_TIMEOUT",
+                } },
+            }
+            local status = assert(installer.status("acme/crm", function() return stored end))
+            test.eq(status.status, "failed")
+            test.eq(status.message, stored.message)
+            test.eq(status.updated_at, stored.updated_at)
+            test.is_false(status.retryable)
+            test.is_nil(status.retained)
+            local item = status.modules[1]
+            local supported = { component = true, status = true, message = true, descriptors = true }
+            for key in pairs(item) do test.is_true(supported[key]) end
+            test.eq(item.component, "acme/crm")
+            test.eq(item.status, "failed")
+            test.eq(item.message, "Check setup")
+            test.eq(item.descriptors[1], "acme.crm:setup")
+            test.eq(stored.modules[1].operation_id, "keeper:receipt")
+        end)
+
         test.it("is ready when no module list is set", function()
             test.is_nil(installer.readiness(nil, nil))
             test.is_nil(installer.readiness("", {}))
