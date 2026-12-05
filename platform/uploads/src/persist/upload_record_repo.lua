@@ -11,6 +11,8 @@ local upload_types = require("upload_types")
 
 local upload_record_repo = {}
 
+type ComponentAddress = { storage_id: string, storage_path: string }
+
 local function typed(kind: any, message: string): any
     return errors.new({ message = message, kind = kind })
 end
@@ -317,6 +319,43 @@ function upload_record_repo.mark_storage_completed(uuid)
     return mark_storage_state(uuid, "completed")
 end
 
+-- Keep the expired address durable for adoption retry. The collecting state
+-- hides it from readers and writers. The marker distinguishes retirement from reap.
+function upload_record_repo.hold_component_retirement(uuid: string, owner: string,
+    previous: ComponentAddress): (boolean?, error?)
+    local db, open_err = resources.get_db()
+    if not db then return nil, open_err end
+    local result, err = sql.builder.update("kickside_uploads")
+        :set("storage_state", upload_types.ASSET_COLLECTING):set("component_retiring", 1):set("updated_at", now_rfc3339())
+        :where("uuid = ? AND actor_id = ? AND storage_id = ? AND storage_path = ? AND delete_fence = 0",
+            uuid, owner, previous.storage_id, previous.storage_path)
+        :where("((storage_state = ? AND component_retiring = 0) OR (storage_state = ? AND component_retiring = 1))",
+            upload_types.ASSET_STAGING, upload_types.ASSET_COLLECTING):run_with(db):exec()
+    db:release()
+    if err then return nil, err end
+    return result ~= nil and tonumber(result.rows_affected) == 1, nil
+end
+
+-- Only replace the retired address after its bytes are gone. Each new write
+-- gets a fresh path in the original reservation's storage resource.
+function upload_record_repo.renew_component_upload(uuid: string, owner: string, previous: ComponentAddress,
+    path: string, metadata: { [string]: unknown }): (boolean?, error?)
+    local encoded, encode_err = json.encode(metadata)
+    if encode_err then return nil, encode_err end
+    local db, open_err = resources.get_db()
+    if not db then return nil, open_err end
+    local result, err = sql.builder.update("kickside_uploads")
+        :set("storage_path", path):set("storage_state", upload_types.ASSET_STAGING):set("component_retiring", 0)
+        :set("metadata", encoded):set("updated_at", now_rfc3339())
+        :where("uuid = ? AND actor_id = ? AND storage_id = ? AND storage_path = ?",
+            uuid, owner, previous.storage_id, previous.storage_path)
+        :where("storage_state = ? AND delete_fence = 0 AND component_retiring = 1",
+            upload_types.ASSET_COLLECTING):run_with(db):exec()
+    db:release()
+    if err then return nil, err end
+    return result ~= nil and tonumber(result.rows_affected) == 1, nil
+end
+
 -- The short transaction serializes opening the name with the reap fence.
 -- Bytes are written after commit through the open filesystem handle.
 function upload_record_repo.open_component_upload(uuid: string, owner: string, path: string, storage: any): (any?, error?)
@@ -353,7 +392,7 @@ function upload_record_repo.fence_component_reap(uuid: string, owner: string, pa
     if open_err then return open_err end
     local held, err = sql.builder.update("kickside_uploads")
         :set("storage_state", upload_types.ASSET_COLLECTING)
-        :set("delete_fence", 1):set("updated_at", now_rfc3339())
+        :set("delete_fence", 1):set("component_retiring", 0):set("updated_at", now_rfc3339())
         :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_id = ?",
             uuid, owner, path, storage_id):run_with(db):exec()
     db:release()
