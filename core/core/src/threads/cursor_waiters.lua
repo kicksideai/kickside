@@ -508,12 +508,21 @@ local function broker_main(handover: any?): (any?, error?)
 
     local timer: any = nil
     local timer_at: number? = nil
-    local function cleanup(): ()
+    local function cleanup(primary: error?, retain_listeners: boolean?): error?
         if timer then timer:stop() end
         for request_id in pairs(waiters) do remove(request_id) end
-        process.unlisten(register_ch)
-        process.unlisten(remove_ch)
-        process.unlisten(commit_ch)
+        if not retain_listeners then
+            process.unlisten(register_ch)
+            process.unlisten(remove_ch)
+            process.unlisten(commit_ch)
+        end
+        local envelope = require("error_envelope")
+        local err = envelope.cleanup(function(): (any, error?)
+            return process.registry.unregister(FRESHNESS_BROKER_NAME, process.registry.EVENTUAL)
+        end, primary, "unregister freshness broker")
+        return envelope.cleanup(function(): (any, error?)
+            return process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
+        end, err, "unregister cursor waiter broker")
     end
 
     while true do
@@ -544,9 +553,7 @@ local function broker_main(handover: any?): (any?, error?)
                 local timer_err
                 timer, timer_err = time.timer(tostring(math.max(1, remaining_ms(earliest))) .. "ms")
                 if timer_err or not timer then
-                    cleanup()
-                    process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
-                    return nil, timer_err or unavailable("projection cursor waiter timer returned no timer")
+                    return nil, cleanup(timer_err or unavailable("projection cursor waiter timer returned no timer"))
                 end
             end
         end
@@ -562,9 +569,7 @@ local function broker_main(handover: any?): (any?, error?)
             local data = value :: table
             if selected.channel == events_ch then
                 if data.kind == process.event.CANCEL then
-                    cleanup()
-                    process.registry.unregister(BROKER_NAME, process.registry.CONSISTENT)
-                    return nil, nil
+                    return nil, cleanup(nil)
                 elseif data.kind == process.event.OUTDATED then
                     local live = {}
                     local at = time.now():unix_nano()
@@ -573,8 +578,8 @@ local function broker_main(handover: any?): (any?, error?)
                             live[request_id] = waiter
                         end
                     end
-                    if timer then timer:stop() end
-                    -- The runtime carries unread messages to the new listeners.
+                    local err = cleanup(nil, true)
+                    if err then return nil, err end
                     return process.upgrade(nil, {waiters = live})
                 end
             elseif selected.channel == register_ch then

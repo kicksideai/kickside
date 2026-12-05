@@ -46,6 +46,14 @@ entries:
       threads_env: app:freshness_broker_threads_env
       projection_reader: app:freshness_broker_projection_reader
       error_envelope: kickside.contract:error_envelope
+  - name: freshness_wait_source
+    kind: library.lua
+    source: file://freshness_wait_subject.lua
+    modules: [uuid]
+    imports:
+      time: app:freshness_broker_time
+      channel: app:freshness_broker_channel
+      process: app:freshness_broker_process
   - name: freshness_broker_test
     kind: function.lua
     source: file://freshness_broker_test.lua
@@ -53,5 +61,6 @@ entries:
     meta: {type: test, suite: kickside_core}
     imports:
       broker: app:freshness_broker_source
+      waiter: app:freshness_wait_source
       fixture: app:freshness_broker_fixture
       test: wippy.test:test
