@@ -140,25 +140,28 @@ command whose event type is declared on the thread's kind.
 local function command(threads, request)
     local write, err = threads:append_event({thread_id = request.thread_id, event = request.event})
     if err then return nil, err end
-    return {id = request.item_id, token = write.token, duplicate = write.inserted == 0}, nil
+    return {id = request.item_id, command_id = request.command_id, token = write.token, duplicate = write.inserted == 0}, nil
 end
 return {command = command}
 ```
 
 The read waits before it opens the product's authorized data snapshot.
-`read_snapshot` opens that snapshot, and `pending` creates the product's
-retryable pending error.
+`read_snapshot` opens that snapshot. If the command returned no token,
+`read_receipt` reads the authorized product receipt by command ID and returns
+the result recorded for that command. If the receipt is still pending,
+`read_receipt` returns the product's retryable pending error.
 
 ```lua
-local function read(threads, request, read_snapshot, pending)
-    if request.token then
-        local result, err = threads:await_projection({
-            thread_id = request.thread_id, kind = "items", projection_key = "default",
-            cursor_key = "default", token = request.token, deadline = request.deadline,
-        })
-        if err then return nil, err end
-        if not result.covered then return nil, pending() end
+local function read(threads, request, read_snapshot, read_receipt, pending)
+    if not request.token then
+        return read_receipt(request.thread_id, request.command_id)
     end
+    local result, err = threads:await_projection({
+        thread_id = request.thread_id, kind = "items", projection_key = "default",
+        cursor_key = "default", token = request.token, deadline = request.deadline,
+    })
+    if err then return nil, err end
+    if not result.covered then return nil, pending() end
     return read_snapshot(request.thread_id, request.item_id)
 end
 return {read = read}
@@ -177,6 +180,7 @@ by its write and expires after 24 hours. An append that inserts into a hole at
 or below the thread's prior head cannot confirm coverage and returns no token.
 A duplicate-only append returns no token. Return the command's recorded
 receipt on replay, with its original token if the product retains one. A
+successful append can also return without a token if sealing fails. A
 failed append expectation returns `CONFLICT` with `details.token` for the
 committed head. For a keyed command, fold the receipt and subject version
 together, guard the append with `expect.subjects`, and await the conflict
