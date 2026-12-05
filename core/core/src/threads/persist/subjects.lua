@@ -1,5 +1,10 @@
+local sql = require("sql")
+
 local M = {}
 local MAX_ADDITIONAL_SUBJECTS = 64
+type Executor = sql.DB | sql.Transaction
+type SubjectVersion = { subject: string, version: number }
+type Expectation = { head: number?, subjects: {SubjectVersion}? }
 
 local function invalid(message: string): error
     return (errors.new({ message = message, kind = errors.INVALID, retryable = false }) :: error)
@@ -64,7 +69,7 @@ local function validate_pairs(list: table): error?
     return nil
 end
 
-local function normalize_expect(value: any): (table?, error?)
+local function normalize_expect(value: any): (Expectation?, error?)
     if value == nil then return nil, nil end
     if type(value) ~= "table" then return nil, invalid("expect must be an object") end
     for key in pairs(value) do
@@ -99,7 +104,8 @@ local function normalize_expect(value: any): (table?, error?)
         local err = validate_pairs(list)
         if err then return nil, err end
     end
-    return { head = head, subjects = list }, nil
+    -- The checks above prove the scalar head and every member of the dense list.
+    return { head = head :: number?, subjects = list :: {SubjectVersion}? }, nil
 end
 
 function M.validate_expect(value: any): error?
@@ -116,7 +122,7 @@ function M.read_version(row: any): (integer?, error?)
     return version, nil
 end
 
-function M.version(tx: any, thread_id: string, subject: string): (integer?, error?)
+function M.version(tx: Executor, thread_id: string, subject: string): (integer?, error?)
     local rows, err = tx:query("SELECT version FROM kickside_thread_subject WHERE thread_id=$1 AND subject=$2",
         { thread_id, subject })
     if err then
@@ -127,10 +133,9 @@ function M.version(tx: any, thread_id: string, subject: string): (integer?, erro
     return M.read_version(rows[1])
 end
 
-type SubjectVersion = { subject: string, version: integer }
 type Versions = { [string]: integer }
 
-local function versions(tx: any, thread_id: string, expected: {SubjectVersion}): (Versions?, error?)
+local function versions(tx: sql.Transaction, thread_id: string, expected: {SubjectVersion}): (Versions?, error?)
     local args = { thread_id }
     local placeholders: {string} = {}
     local requested: {[string]: boolean} = {}
@@ -162,12 +167,12 @@ local function versions(tx: any, thread_id: string, expected: {SubjectVersion}):
     return found, nil
 end
 
-local function version_mismatch(subject: string, version: integer?, expected: integer): error
+local function version_mismatch(subject: string, version: integer?, expected: number): error
     return (errors.new({ message = "subject version mismatch", kind = errors.CONFLICT, retryable = false,
         details = { reason = "version_mismatch", subject = subject, version = version, expected = expected } }) :: error)
 end
 
-function M.check(tx: any, thread_id: string, head: integer, value: any): error?
+function M.check(tx: sql.Transaction, thread_id: string, head: integer, value: any): error?
     local expect, err = normalize_expect(value)
     if err or not expect then return err end
     if expect.head ~= nil and head ~= expect.head then

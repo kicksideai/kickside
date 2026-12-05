@@ -16,10 +16,10 @@ function M.component_key(db: any, dbtype: string?): (string?, error?, string?)
         else dialect, err = db:type() end
     end
     if err then return nil, err end
-    if dialect == sql.type.SQLITE then return "t.component_id", nil, dialect end
+    if dialect == sql.type.SQLITE then return "t.component_id", nil, sql.type.SQLITE end
     if dialect == sql.type.POSTGRES then
         return [[CASE WHEN t.component_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                 THEN CAST(t.component_id AS UUID) END]], nil, dialect
+                 THEN CAST(t.component_id AS UUID) END]], nil, sql.type.POSTGRES
     end
     return nil, errors.new({kind = errors.INTERNAL, message = "thread component lookup requires a database type"})
 end
