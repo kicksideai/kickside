@@ -41,6 +41,12 @@ entries:
   - name: installer
     kind: library.lua
     source: file://installer.lua
+    imports:
+      failure: kickside.hub.first_boot:failure
+
+  - name: failure
+    kind: library.lua
+    source: file://failure.lua
 
   - name: state
     kind: library.lua
@@ -60,6 +66,7 @@ entries:
       hub_service: keeper.hub:service
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
 
   # Runs once per start and exits; a finished run returns at once.
   - name: service
