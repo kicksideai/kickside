@@ -81,6 +81,7 @@ entries:
       job_class: awaited
     security:
       policies:
+        - kickside.core.threads:cursor_waiter_signal_access
         - kickside.core.threads:event_policy_read
         - kickside.core.projections:owned_worker.actor
         - kickside.core.projections:owned_worker.scope

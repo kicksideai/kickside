@@ -1,14 +1,25 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local sql = require("sql")
+local uuid = require("uuid")
 local time = require("time")
 local security = require("security")
 local core_db = require("core_db")
 local envelope = require("error_envelope")
 local writer = require("projection_writer")
 
-local function run(cursor: table, target: number, deadline_ns: number): (boolean?, error?)
+local function valid_integer(value: any, minimum: number): boolean
+    return type(value) == "number" and value >= minimum and value % 1 == 0
+end
+
+local function run(cursor: any, target: any, deadline_ns: any): (boolean?, error?)
     if security.can("threads.freshness.wake", "kickside.core.projections.persist:wake_freshness") ~= true then
         return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "projection wake is internal"})
+    end
+    if type(cursor) ~= "table" or not uuid.validate(cursor.id) or not uuid.validate(cursor.cursor_id)
+        or not uuid.validate(cursor.job_id) or not valid_integer(cursor.generation, 1)
+        or type(cursor.freshness_thread_incarnation) ~= "string" or type(cursor.component_incarnation) ~= "string"
+        or not valid_integer(target, 1) or not valid_integer(deadline_ns, 0) then
+        return nil, errors.new({kind = errors.INVALID, message = "invalid projection wake arguments"})
     end
     if time.now():unix_nano() >= deadline_ns then return true, nil end
     local resource, config_err = core_db.resolve()

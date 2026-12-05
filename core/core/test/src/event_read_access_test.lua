@@ -348,6 +348,102 @@ M.run = test.run_cases(function()
             test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
         end)
 
+        test.it("fails before committing if the freshness key store is unavailable", function()
+            local id = position_fixture()
+            local public = fixture("event.read.test:public_kind")
+            local owner = threads(OWNER)
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, TOKEN_LIBRARY, function(data: table)
+                local count
+                data.source, count = data.source:gsub("(local function read_key[^\n]+)", [[%1
+    if create then return nil, errors.new({kind = errors.UNAVAILABLE, message = "key store unavailable"}) end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local event = {type = "kickside.threads:message.created",
+                external = {external_source = "actor:" .. OWNER, external_id = "key-error"}}
+            local value, err = owner:append_event({thread_id = id, event = event})
+            test.is_nil(value)
+            test.is_true(errors.is(err, errors.UNAVAILABLE))
+            local receipt = assert(owner:find_event_by_external({thread_id = id, event_type = event.type,
+                external_source = event.external.external_source, external_id = event.external.external_id}))
+            test.is_nil(receipt.event)
+            for _, route in ipairs({
+                {path = "/messages", body = {text = "message"}, status = 201},
+                {path = "/events", body = {type = event.type}, status = 201},
+                {path = "/events/batch", body = {events = {{type = event.type}}}, status = 200},
+            }) do
+                local status, body = http(public, "narrow", route.path, "POST", route.body)
+                test.eq(status, route.status, assert(json.encode(body)))
+                test.is_true(body.success)
+                test.is_nil(body.token)
+            end
+        end)
+
+        test.it("returns a committed receipt if sealing fails", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, TOKEN_LIBRARY, function(data: table)
+                local count
+                data.source, count = data.source:gsub("(function M.seal[^\n]+)", [[%1
+    if claim.seq > 0 then return nil, errors.new({kind = errors.INTERNAL, message = "seal failed"}) end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local result, err = owner:append_event({thread_id = id, type = "kickside.threads:message.created"})
+            test.is_nil(err)
+            test.eq(result.inserted, 1)
+            test.eq(result.max_seq, 2)
+            test.is_nil(result.token)
+        end)
+
+        test.it("normalizes UUID spelling for observation and write tokens", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local observe = assert(owner:observe_projection({thread_id = id:upper(), kind = "count"}))
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            assert(run_projection(registration))
+            for _, token in ipairs({observe.token, write.token}) do
+                test.is_true(assert(owner:await_projection({thread_id = id:upper(), kind = "count", token = token})).covered)
+            end
+        end)
+
+        test.it("returns retryable UNAVAILABLE if READ fails on an inactive cursor", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            position_projection(id, true)
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            assert(owner:pause_projection({thread_id = id, kind = "count"}))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "kickside.core.threads:component", function(data: table)
+                local count
+                data.source, count = data.source:gsub("(function component.has_access[^\n]+)", [[%1
+    if required_mask == 1 then
+        return false, errors.new({kind = errors.INTERNAL, retryable = false, message = "service unavailable"})
+    end]], 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
+            local result, err = owner:await_projection({thread_id = id, kind = "count", token = write.token})
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.UNAVAILABLE))
+            test.is_true(err:retryable())
+        end)
+
+        test.it("validates internal projection wake arguments", function()
+            local target = "kickside.core.projections.persist:wake_freshness"
+            for _, args in ipairs({{"bad cursor", 1, 0}, {{}, 1, 0}, {{}, "bad target", 0}, {{}, 1, "bad deadline"}}) do
+                local value, err = funcs.call(target, table.unpack(args))
+                test.is_nil(value)
+                test.is_true(errors.is(err, errors.INVALID))
+            end
+        end)
+
         test.it("keeps token lengths fixed and conceals inactive projections from write bearers", function()
             local id = position_fixture()
             local owner = threads(OWNER)
@@ -2271,9 +2367,9 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
         report("start")
     ]], cursor_id, topic, tostring(process.pid()))
         insert('    local checks = index("check_at")', diagnostic)
-        insert('        local current, err = read_progress(cursor.deadlines.entries[1])',
-            '        if cursor.request_id == watch_cursor then reads = reads + 1 end')
-        insert('                    cohort.wake_at_seq = covered_through',
+        insert('        local current, err = read_progress(cursor)',
+            '        if cursor.id == watch_cursor then reads = reads + 1 end')
+        insert('                    cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
             '                    wakes = wakes + 1; report("wake")')
         insert('        add(request, now)', [[
             if #deadlines.entries == 10000 then
@@ -2286,7 +2382,7 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
         ]])
         local settle = '        if not first then return end'
         data.source = data.source:gsub(settle, [[
-            if cursor.request_id == watch_cursor then
+            if cursor.id == watch_cursor then
                 report(first and "checked" or "drained", current and current.last_seq)
             end
     ]] .. settle, 1)
@@ -2457,7 +2553,7 @@ M.run_load = test.run_cases(function()
                 while next(started) do
                     local selected = channel.select({outcomes:case_receive(), timer:case_receive()})
                     test.eq(selected.channel, outcomes, "the callers finish")
-                    local event = selected.value
+                    local event = selected.value :: process.Event
                     local pid = tostring(event.from)
                     if event.kind == process.event.EXIT and started[pid] then
                         started[pid] = nil

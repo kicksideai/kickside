@@ -995,7 +995,7 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [sql, time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader
@@ -1012,7 +1012,7 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [sql, time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader
@@ -1192,7 +1192,7 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [sql, time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader
@@ -1204,7 +1204,7 @@ entries:
     kind: process.lua
     source: file://cursor_waiters_subject.lua
     method: main
-    modules: [sql, time, channel, logger, uuid, funcs]
+    modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader
@@ -3984,7 +3984,7 @@ entries:
   - name: cursor_waiter_native_source
     kind: library.lua
     source: file://cursor_waiter_native_source.lua
-    modules: [sql, time, channel, logger, uuid]
+    modules: [sql, time, channel, logger, uuid, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader

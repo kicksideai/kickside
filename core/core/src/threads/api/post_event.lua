@@ -50,7 +50,7 @@ local function handler(): ()
         created_at = (data :: any).created_at,
     }
 
-    local result, post_err = contract.append_event({ thread_id = thread_id, event = event })
+    local result, post_err = contract.append_event({ thread_id = thread_id, event = event }, true)
     if not post_err then
         _, post_err = error_envelope.binding(result, nil, nil, "Write post event", "core_http_write_response")
     end

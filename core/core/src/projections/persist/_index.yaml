@@ -82,7 +82,7 @@ entries:
     meta: {private: true}
     source: file://freshness_wake.lua
     method: run
-    modules: [sql, time, security]
+    modules: [sql, time, security, uuid]
     imports:
       core_db: kickside.core:db
       error_envelope: kickside.contract:error_envelope

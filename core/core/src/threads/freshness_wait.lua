@@ -8,6 +8,12 @@ local FRESHNESS_BROKER_NAME = "kickside.core.threads.cursor_waiter_broker.freshn
 local REGISTER_TOPIC = "cursor_waiter.register"
 local REMOVE_TOPIC = "cursor_waiter.remove"
 local REPLY_PREFIX = "cursor_waiter.reply:"
+local LOOKUP_SLICE_MS = 100
+local STALE_BROKER_DELAY = "25ms"
+
+local function stopping(event: any): boolean
+    return type(event) == "table" and (event.kind == process.event.CANCEL or event.kind == process.event.OUTDATED)
+end
 
 local function unavailable(message: string): error
     return (errors.new({ message = message, kind = errors.UNAVAILABLE, retryable = true }) :: error)
@@ -56,56 +62,66 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
         return result, err
     end
 
+    local function stop_waiting(): (table?, error?)
+        return finish(nil, unavailable("projection cursor waiter caller is stopping"))
+    end
+
     while remaining_ms(deadline_ns) > 0 do
+        local pending = channel.select({events:case_receive(), default = true})
+        if stopping(pending.value) then return stop_waiting() end
+        local slice = math.min(remaining_ms(deadline_ns), LOOKUP_SLICE_MS)
         local pid, lookup_err = process.registry.lookup(FRESHNESS_BROKER_NAME, process.registry.EVENTUAL,
-            {timeout = tostring(remaining_ms(deadline_ns)) .. "ms"})
-        if not pid then
-            if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND)
-                and not errors.is(lookup_err, errors.TIMEOUT) then
-                return finish(nil, lookup_err)
-            end
-            break
+            {timeout = tostring(slice) .. "ms"})
+        if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND)
+            and not errors.is(lookup_err, errors.TIMEOUT) then
+            return finish(nil, lookup_err)
         end
-        broker = tostring(pid)
-        local monitored, monitor_err = process.monitor(broker)
-        if monitor_err and not errors.is(monitor_err, errors.NOT_FOUND) then return finish(nil, monitor_err) end
-        if monitored then
-            local sent, send_err = process.send(broker, REGISTER_TOPIC, request)
-            if send_err and not errors.is(send_err, errors.NOT_FOUND) then return finish(nil, send_err) end
-            while sent do
-                local selected = channel.select(cases)
-                if selected.channel == clock then return finish({kind = "timeout"}, nil) end
-                local message = selected.value
-                if selected.channel == events then
-                    if type(message) == "table" then
-                        if message.kind == process.event.EXIT and tostring(message.from) == broker then break end
-                        if message.kind == process.event.CANCEL or message.kind == process.event.OUTDATED then
-                            return finish(nil, unavailable("projection cursor waiter caller is stopping"))
-                        end
-                    end
-                elseif selected.ok == false then
-                    return finish({kind = "timeout"}, nil)
-                elseif type(message) == "table" and message.request_id == request_id then
-                    if message.kind == "wake" then
-                        if type(message.deadline_ns) ~= "number" then
-                            return finish(nil, errors.new({kind = errors.INTERNAL, message = "projection wake has no deadline"}))
-                        end
-                        local wake_deadline = math.min(message.deadline_ns, deadline_ns)
-                        if remaining_ms(wake_deadline) > 0 then
-                            local err = wake(wake_deadline)
-                            if err and remaining_ms(deadline_ns) > 0
-                                and not (errors.is(err, errors.TIMEOUT) and remaining_ms(wake_deadline) == 0) then
-                                return finish(nil, err)
+        if pid then
+            broker = tostring(pid)
+            local monitored, monitor_err = process.monitor(broker)
+            if monitor_err and not errors.is(monitor_err, errors.NOT_FOUND) then return finish(nil, monitor_err) end
+            if monitored then
+                local sent, send_err = process.send(broker, REGISTER_TOPIC, request)
+                if send_err and not errors.is(send_err, errors.NOT_FOUND) then return finish(nil, send_err) end
+                while sent do
+                    local selected = channel.select(cases)
+                    if selected.channel == clock then return finish({kind = "timeout"}, nil) end
+                    local message = selected.value
+                    if selected.channel == events then
+                        if stopping(message) then return stop_waiting() end
+                        if type(message) == "table" and message.kind == process.event.EXIT
+                            and tostring(message.from) == broker then break end
+                    elseif selected.ok == false then
+                        return finish({kind = "timeout"}, nil)
+                    elseif type(message) == "table" and message.request_id == request_id then
+                        if message.kind == "wake" then
+                            if type(message.deadline_ns) ~= "number" then
+                                return finish(nil, errors.new({kind = errors.INTERNAL, message = "projection wake has no deadline"}))
                             end
+                            local wake_deadline = math.min(message.deadline_ns, deadline_ns)
+                            if remaining_ms(wake_deadline) > 0 then
+                                local err = wake(wake_deadline)
+                                if err and remaining_ms(deadline_ns) > 0
+                                    and not (errors.is(err, errors.TIMEOUT) and remaining_ms(wake_deadline) == 0) then
+                                    return finish(nil, err)
+                                end
+                            end
+                        elseif message.terminal then
+                            return finish(message, nil)
                         end
-                    elseif message.terminal then
-                        return finish(message, nil)
                     end
                 end
+                process.unmonitor(broker)
             end
-            process.unmonitor(broker)
+            broker = nil
         end
-        broker = nil
+        -- Allow the registry to drop a stale address before retrying.
+        if pid or errors.is(lookup_err, errors.NOT_FOUND) then
+            local retry = time.after(STALE_BROKER_DELAY)
+            local selected = channel.select({events:case_receive(), clock:case_receive(), retry:case_receive()})
+            if selected.channel == clock then return finish({kind = "timeout"}, nil) end
+            if selected.channel == events and stopping(selected.value) then return stop_waiting() end
+        end
     end
     return finish({kind = "timeout"}, nil)
 end
