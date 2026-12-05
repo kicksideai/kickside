@@ -143,6 +143,24 @@ return {run = test.run_cases(function()
             test.is_nil(next(handover.waiters))
         end)
 
+        test.it("skips both stalled leaders in the same wake round", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            register("first", 8000000000, false, 8)
+            register("second", 8000000000, false, 9)
+            register("third", 8000000000, false, 10)
+            enqueue("timer", nil, 1010000000)
+            enqueue("timer", nil, 3010000000)
+            enqueue("timer", nil, 5010000000)
+            enqueue("events", {kind = "outdated"})
+            assert(broker.main())
+            local leaders = {}
+            for _, message in ipairs(fixture.replies) do
+                if message.kind == "wake" then leaders[#leaders + 1] = message.request_id end
+            end
+            test.eq(table.concat(leaders, ","), "first,second,third")
+        end)
+
         test.it("hands over only live unexpired waiters and drains them at deadline", function()
             fixture.reset()
             register("dead", 3000000000)
