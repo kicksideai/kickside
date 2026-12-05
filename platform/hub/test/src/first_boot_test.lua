@@ -568,8 +568,109 @@ local function define_recovery_tests()
                 return { success = true, ready = true, status = "ready" }
             end
             local ready_deps, ready_calls = fake(options)
-            test.eq(assert(installer.run(ready_deps)).status, "completed")
+            local settled = assert(installer.run(ready_deps))
+            test.eq(settled.status, "completed")
             test.eq(#ready_calls.setup, 1)
+            for _, item in ipairs(settled.retained) do
+                test.eq(item.status, "installed")
+                test.is_nil(item.setup_attempt)
+            end
+
+            options.env = module
+            options.installed = { [module] = true }
+            local owner, owner_calls = fake(options)
+            test.eq(assert(installer.run(owner)).status, "completed")
+            test.eq(#owner_calls.install, 0)
+            test.eq(#owner_calls.setup, 0)
+
+            local fresh = "acme/tasks"
+            options.env = fresh
+            options.applied_plans[fresh] = plan
+            options.state, options.setup_reply = settled, nil
+            local next_install, next_calls = fake(options)
+            test.eq(assert(installer.run(next_install)).status, "completed")
+            test.eq(#next_calls.setup, 3)
+            test.eq(next_calls.setup[2], descriptor .. ":apply")
+        end)
+
+        test.it("resumes a reselected shared setup owner at its next unverified descriptor", function()
+            local other = "acme/docs"
+            local next_descriptor = "acme.crm:remaining"
+            local options = {
+                env = module,
+                plans = { [module] = { requirements = { plan.requirements[1],
+                    { name = "required_setup", value = "registry:v1:" .. next_descriptor },
+                } }, [other] = plan },
+                setup_reply = function(_, action)
+                    if action == "apply" then return nil, { code = "SETUP_FAILED" }, unavailable end
+                    return { success = true, ready = false, status = "pending" }
+                end,
+            }
+            local original = fake(options)
+            test.eq(assert(installer.run(original)).modules[1].code, "SETUP_APPLY_UNCERTAIN")
+
+            options.env, options.setup_reply = other, nil
+            options.setup_ready = true
+            local verifying = fake(options)
+            local verified = assert(installer.run(verifying))
+            test.eq(verified.status, "completed")
+            test.eq(verified.retained[1].status, "installing")
+            test.eq(verified.retained[1].setup_index, 2)
+            test.is_nil(verified.retained[1].setup_attempt)
+
+            options.env, options.setup_ready = module, false
+            local reselected, calls = fake(options)
+            test.eq(assert(installer.run(reselected)).status, "completed")
+            test.eq(#calls.install, 0)
+            test.eq(#calls.setup, 3)
+            test.eq(calls.setup[1], next_descriptor .. ":status")
+            test.eq(calls.setup[2], next_descriptor .. ":apply")
+        end)
+
+        test.it("settles selected peers held on the same descriptor when status confirms readiness", function()
+            local other, observer = "acme/docs", "acme/wiki"
+            local probes = 0
+            local options = {
+                env = module .. "," .. other .. "," .. observer,
+                plans = { [module] = plan, [other] = plan, [observer] = plan },
+                setup_reply = function(_, action)
+                    if action == "apply" then return nil, { code = "SETUP_FAILED" }, unavailable end
+                    probes = probes + 1
+                    return { success = true, ready = probes == 4, status = probes == 4 and "ready" or "pending" }
+                end,
+            }
+            local deps, calls = fake(options)
+            local result = assert(installer.run(deps))
+            test.eq(result.status, "completed")
+            test.eq(#calls.setup, 5)
+            test.eq(calls.setup[2], descriptor .. ":apply")
+        end)
+
+        test.it("keeps a shared attempt protected when the ready checkpoint is interrupted", function()
+            local other, later = "acme/docs", "acme/wiki"
+            local options = {
+                env = other,
+                plans = { [other] = plan, [later] = plan },
+                state = { source = module, status = "failed", modules = {
+                    { component = module, status = "failed", code = "SETUP_APPLY_UNCERTAIN",
+                        operation_id = "keeper:previous", descriptors = { descriptor }, setup_attempt = descriptor },
+                } },
+                setup_ready = true,
+                write_error = function(run)
+                    if run.modules[1].setup_index == 2 then return unavailable end
+                end,
+            }
+            local observing = fake(options)
+            local result, err = installer.run(observing)
+            test.is_nil(result)
+            test.eq(err:kind(), errors.UNAVAILABLE)
+            test.eq(options.state.retained[1].setup_attempt, descriptor)
+
+            options.env, options.setup_ready, options.write_error = later, false, nil
+            local restart, calls = fake(options)
+            test.eq(assert(installer.run(restart)).modules[1].code, "SETUP_APPLY_UNCERTAIN")
+            test.eq(#calls.setup, 1)
+            test.eq(calls.setup[1], descriptor .. ":status")
         end)
 
         test.it("waits for a selected module's active attempt of the same descriptor", function()
@@ -593,7 +694,8 @@ local function define_recovery_tests()
             local retry, retried = fake(options)
             test.eq(assert(installer.run(retry)).status, "completed")
             test.eq(#retried.install, 0)
-            test.eq(#retried.setup, 2)
+            test.eq(#retried.setup, 1)
+            test.eq(retried.setup[1], descriptor .. ":status")
         end)
 
         test.it("requires a consistent setup status before applying", function()
@@ -676,6 +778,7 @@ local function define_recovery_tests()
             local deps = fake(options)
             test.eq(assert(installer.run(deps)).status, "completed")
             options.env = "acme/docs," .. module
+            options.installed = { ["acme/docs"] = true }
             local reselected, calls = fake(options)
             local retained = assert(installer.run(reselected))
             test.eq(retained.modules[2].code, "INSTALL_UNCERTAIN")
@@ -703,6 +806,32 @@ local function define_recovery_tests()
                 test.eq(assert(installer.run(deps)).status, "completed")
                 test.eq(#calls.install, present and 0 or 1)
                 if not present then test.eq(calls.install[1], module) end
+            end
+        end)
+
+        test.it("rechecks acknowledged completions and clears a stale receipt before a fresh install", function()
+            local other = "acme/docs"
+            for _, present in ipairs({ false, true }) do
+                local options = {
+                    env = module .. "," .. other,
+                    state = { source = module, status = "completed", modules = {
+                        { component = module, status = "installed", operation_id = "keeper:old", version = "0.9.0" },
+                    } },
+                    installed = { [module] = present, [other] = true },
+                }
+                local deps, calls = fake(options)
+                options.install_reply = function(component)
+                    local intent = options.state.modules[1]
+                    test.eq(intent.status, "installing")
+                    test.is_nil(intent.operation_id)
+                    test.is_nil(intent.version)
+                    return { operation_id = "keeper:new", dependency = { component = component, version = "1.2.3" },
+                        plan = { requirements = {} } }
+                end
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "completed")
+                test.eq(#calls.install, present and 0 or 1)
+                test.eq(result.modules[1].operation_id, present and "keeper:old" or "keeper:new")
             end
         end)
     end)
