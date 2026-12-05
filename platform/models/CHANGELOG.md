@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.102](https://github.com/kicksideai/kickside/compare/models-v0.1.101...models-v0.1.102) (2026-12-05)
+
+
+### Bug Fixes
+
+* **models:** choose compatible OpenAI connection probes ([#1054](https://github.com/kicksideai/kickside/issues/1054)) ([c81ec71](https://github.com/kicksideai/kickside/commit/c81ec71bb8b943915cd6ddbad10a765f6070abc7))
+
 ## [0.1.101](https://github.com/kicksideai/kickside/compare/models-v0.1.100...models-v0.1.101) (2026-11-28)
 
 
