@@ -46,7 +46,10 @@ local function fake(options)
             if (options.install_errors or {})[component] then
                 return nil, options.install_errors[component]
             end
-            if options.install_reply then return options.install_reply(component) end
+            if options.install_reply then
+                local receipt, err = options.install_reply(component)
+                return receipt :: installer.InstallResult?, err
+            end
             return { operation_id = "keeper:" .. component,
                 dependency = { component = component, version = "1.2.3" },
                 plan = (options.applied_plans or {})[component] or
@@ -496,43 +499,53 @@ local function define_recovery_tests()
         end)
 
         test.it("accepts the real Keeper direct and single-deployment receipt shapes", function()
-            local entry = { id = "app.dep:acme-crm", kind = "ns.dependency",
-                data = { component = module, version = "1.2.3" } }
-            local plan_root = { component = module }
+            local plan_root = { component = module, version = "1.2.3", migration_policy = "none" }
+            local applied_plan = { requirements = plan.requirements, install_payload = plan_root }
             for _, deployment in ipairs({ false, true }) do
-                local svc: any = hub_service.new({
-                    planner = { plan_install = function()
-                        local batch = { install_payload = { dependencies = { plan_root } }, plans = { plan } }
-                        return plan, nil, deployment and batch or nil
-                    end },
-                })
-                -- Keep Keeper's direct installer, batch adapter and step runner.
-                -- The fixture controls package preparation and all external effects.
-                svc.prepare_install = function()
-                    return { args = plan_root, entry = entry, entries = { entry }, create_only = {},
-                        patch = {}, patches = {}, plan = plan, policy = "none" }
-                end
-                svc.dependency_create_or_update_op = function() return {} end
-                svc.current_registry_version = function() return 41 end
-                svc.bootloader_step_data = function() return {} end
-                svc.validate_planned_entries = function() return {} end
                 local publishes = 0
-                svc.publish_dependency_changeset = function()
-                    publishes = publishes + 1
-                    return { version = 42 }
-                end
-                svc.run_installed_bootloaders = function() return {} end
+                -- Drive Keeper's install and receipt assembly through its constructor ports.
+                local svc = hub_service.new({
+                    planner = { plan_install = function()
+                        local batch = { install_payload = { dependencies = { plan_root } }, plans = { applied_plan } }
+                        return applied_plan, nil, deployment and batch or nil
+                    end },
+                    registry = {
+                        find = function() return {} end,
+                        get = function() return nil end,
+                    },
+                    ownership = { new = function()
+                        return { module_versions = function() return {} end }
+                    end },
+                    gov_consts = {
+                        REGISTRY_OPERATIONS = { CREATE = "create", UPDATE = "update", DELETE = "delete" },
+                        is_namespace_managed = function(namespace: string) return namespace == "app.deps" end,
+                    },
+                    governance = {
+                        current_version = function() return 41 end,
+                        publish = function(changes: { { entry: { data: { component: string } } } })
+                            test.eq(#changes, 1)
+                            test.eq(changes[1].entry.data.component, module)
+                            publishes = publishes + 1
+                            return { version = 42 }
+                        end,
+                    },
+                })
                 local options = { env = module, install_reply = function(component)
-                    local receipt, err = svc:install({ component = component, migration_policy = "up" })
+                    local result, err = svc:install({ component = component, migration_policy = "up" })
                     test.is_nil(err)
+                    assert(type(result) == "table")
+                    local receipt = result :: installer.InstallResult
+                    local dependency = assert(receipt.dependency)
                     test.is_nil(receipt.success)
-                    test.eq(receipt.dependency.component, component)
-                    test.eq(receipt.dependency.version, "1.2.3")
-                    test.eq(receipt.plan, plan)
+                    test.eq(dependency.component, component)
+                    test.eq(dependency.version, "1.2.3")
+                    test.eq(receipt.plan, applied_plan)
                     return receipt, err
                 end }
                 local deps, calls = fake(options)
-                local run = assert(installer.run(deps))
+                local result, run_err = installer.run(deps)
+                test.is_nil(run_err)
+                local run = assert(result)
                 test.eq(run.status, "completed")
                 test.eq(run.modules[1].version, "1.2.3")
                 test.not_nil(run.modules[1].operation_id)
