@@ -10,7 +10,7 @@ local READ = require("core_types").ACCESS.READ
 local M = {}
 local DEFAULT_KEY = "default"
 
-function M.in_db(operation: (sql.DB) -> (any?, error?)): (any?, error?)
+function M.in_db<T>(operation: (sql.DB) -> (T?, error?)): (T?, error?)
     local resource, config_err = core_db.resolve()
     if config_err then return nil, config_err end
     local db, err = sql.get(resource :: string)
@@ -38,7 +38,7 @@ function M.read_access(component_id: string): error?
     return nil
 end
 
-function M.thread_id(value: any): (string?, string?)
+function M.thread_id(value: unknown): (string?, string?)
     if type(value) ~= "string" then return nil, nil end
     local canonical = uuid.format(value)
     return canonical, canonical and canonical ~= value and value or nil
