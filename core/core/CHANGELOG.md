@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.61](https://github.com/kicksideai/kickside/compare/core-v0.3.60...core-v0.3.61) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** keep awaiting coverage after a wake offer hits its lock deadline ([#1064](https://github.com/kicksideai/kickside/issues/1064)) ([b43d6d8](https://github.com/kicksideai/kickside/commit/b43d6d87ed30bdbd13f2867ff82501f7cb807bdc))
+* **core:** preserve validated freshness types through waits and handover ([#1061](https://github.com/kicksideai/kickside/issues/1061)) ([26a815d](https://github.com/kicksideai/kickside/commit/26a815d06e52622af1072cc079096511ca94c3f7))
+* **core:** type the native SQL handles used by subject guards ([#1063](https://github.com/kicksideai/kickside/issues/1063)) ([ea20d56](https://github.com/kicksideai/kickside/commit/ea20d56dfbc3f9a21b2c5bccb03eb8b34577075c))
+
 ## [0.3.60](https://github.com/kicksideai/kickside/compare/core-v0.3.59...core-v0.3.60) (2026-12-05)
 
 
