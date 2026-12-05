@@ -28,6 +28,7 @@ entries:
   - sql
   - logger
   imports:
+    thread_binding: kickside.core.threads:thread_binding
     event_access: kickside.core.threads:event_access
     sql_boundary: kickside.core.jobs.persist:sql_boundary
     threads_normalize: kickside.core.threads.persist:normalize
