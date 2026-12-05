@@ -176,6 +176,8 @@ entries:
     meta:
       type: test_helper
       comment: Registers a cursor waiter, pauses the projection, and waits for the change in the caller's frame.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://cursor_waiter_probe.lua
     method: run
     modules: [contract]
