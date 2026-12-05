@@ -36,7 +36,7 @@ entries:
   - name: freshness_broker_source
     kind: library.lua
     source: file://cursor_waiters_subject.lua
-    modules: [uuid, funcs]
+    modules: [uuid, funcs, security]
     imports:
       time: app:freshness_broker_time
       channel: app:freshness_broker_channel

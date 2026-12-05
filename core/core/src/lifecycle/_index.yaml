@@ -114,6 +114,7 @@ entries:
     modules: [funcs, security]
     security:
       policies:
+        - kickside.core.threads:cursor_waiter_signal_access
         - kickside.core.lifecycle:report_publish_runtime
         - kickside.core.lifecycle:report_publish_audit
         - kickside.core.jobs.persist:pool_nudge_access

@@ -339,7 +339,7 @@ entries:
     meta:
       comment: Process-message broker for request-scoped projection cursor progress waiters.
     source: file://cursor_waiters.lua
-    modules: [sql, time, channel, process, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:freshness_reader
@@ -352,7 +352,7 @@ entries:
       comment: Supervised projection cursor waiter broker.
     source: file://cursor_waiters.lua
     method: main
-    modules: [sql, time, channel, process, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:freshness_reader
@@ -375,10 +375,10 @@ entries:
     kind: security.policy
     meta:
       private: true
-      comment: Lets catch-up entries register and remove a cursor waiter.
+      comment: Lets Core entries register legacy waiters and notify the broker after commits.
     policy:
       resources: kickside.core.threads:cursor_waiter_signal
-      actions: funcs.call
+      actions: [funcs.call, threads.cursor_waiter.signal]
       effect: allow
 
   - name: cursor_waiter_signal
@@ -388,7 +388,7 @@ entries:
       comment: Delivers one waiter registration, removal, or committed cursor change to the waiter broker.
     source: file://cursor_waiters.lua
     method: signal
-    modules: [sql, time, channel, process, uuid, funcs]
+    modules: [sql, time, channel, process, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:freshness_reader
@@ -595,7 +595,7 @@ entries:
     meta:
       comment: kickside.core:threads create — register component + write thread.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: create
     modules: [crypto, security]
@@ -618,7 +618,7 @@ entries:
     meta:
       comment: kickside.core:threads ensure_thread — attach a thread to an existing component-first component (idempotent), auto-applying its declared projections/retention.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: ensure_thread
     modules: [crypto, security]
@@ -641,7 +641,7 @@ entries:
     meta:
       comment: kickside.core:threads converge_thread — make a component's thread state match its kind's declaration (create if absent, apply missing projections/cursors if present). Boot/install convergence primitive, never a hot path.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: converge_thread
     modules: [crypto, security]
@@ -664,7 +664,7 @@ entries:
     meta:
       comment: kickside.core:threads emit — append an event to a component's primary thread (thread_id == component_id), creating the thread with its declared projections on first touch.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/resource.lua
     method: emit
     modules: [crypto, security]
@@ -686,6 +686,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads purge — reap a component's primary thread + cascade (events/projections/cursors/retention/edges) without touching the component row; the component-driven delete cascade. Idempotent.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/resource.lua
     method: purge
     modules: [crypto, security]
@@ -764,6 +766,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads delete — remove thread + cascade + component.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/resource_crud.lua
     method: delete
     modules: [json]
@@ -873,7 +877,7 @@ entries:
     meta:
       comment: kickside.core:threads append_events — durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_events
     modules: [sql, json, security, registry]
@@ -895,7 +899,7 @@ entries:
     meta:
       comment: kickside.core:threads append_event — single durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/events.lua
     method: append_event
     modules: [sql, json, security, registry]
@@ -1148,7 +1152,7 @@ entries:
     meta:
       comment: kickside.core:threads pause_projection — pause a projection cursor (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/projections.lua
     method: pause_projection
     modules: [sql, time]
@@ -1172,7 +1176,7 @@ entries:
     meta:
       comment: kickside.core:threads resume_projection — resume a paused/failed cursor and wake scheduler (WRITE-gated).
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_waiter_signal_access, kickside.core.threads:event_policy_read]
     source: file://contract/projections.lua
     method: resume_projection
     modules: [sql, time]
@@ -1195,6 +1199,8 @@ entries:
     kind: function.lua
     meta:
       comment: kickside.core:threads remove_projection — WRITE-gated, delegates to projections writer.
+    security:
+      policies: [kickside.core.threads:cursor_waiter_signal_access]
     source: file://contract/projections.lua
     method: remove_projection
     modules: [sql, time]

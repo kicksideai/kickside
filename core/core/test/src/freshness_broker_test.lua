@@ -7,10 +7,10 @@ local function enqueue(topic: string, data: table?, clock: number?, dead: string
     fixture.inbox[#fixture.inbox + 1] = {channel = topic, data = data, clock = clock, dead = dead, seq = seq}
 end
 
-local function register(id: string, deadline: number, legacy: boolean?, target: integer?): ()
+local function register(id: string, deadline: number, legacy: boolean?, target: integer?, thread: string?): ()
     enqueue("cursor_waiter.register", {request_id = id, cursor_id = "cursor", target_seq = target or 10,
         reply_pid = id, reply_topic = "cursor_waiter.reply:" .. id, deadline_ns = deadline,
-        thread_id = "thread", thread_incarnation = "thread-one", component_id = "component",
+        thread_id = thread or "thread", thread_incarnation = "thread-one", component_id = "component",
         component_incarnation = "component-one", generation = not legacy and 1 or nil, expedite = not legacy})
 end
 
@@ -102,6 +102,21 @@ return {run = test.run_cases(function()
             test.eq(#leaders, 2)
             test.eq(leaders[1], "leader")
             test.eq(leaders[2], "live")
+        end)
+
+        test.it("reads each thread for registrations sharing a cursor ID", function()
+            fixture.reset()
+            register("foreign", 2000000000, false, 9, "different-thread")
+            register("bound", 2000000000, false, 10)
+            enqueue("timer", nil, 1010000000)
+            enqueue("events", {kind = "outdated"})
+            assert(broker.main())
+            local outcomes = {}
+            for _, message in ipairs(fixture.replies) do
+                if message.terminal then outcomes[message.request_id] = message.kind end
+            end
+            test.eq(outcomes.foreign, "invalid")
+            test.eq(outcomes.bound, "covered")
         end)
 
         test.it("hands over only live unexpired waiters and drains them at deadline", function()

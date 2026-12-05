@@ -3977,7 +3977,7 @@ entries:
   - name: cursor_waiter_native_source
     kind: library.lua
     source: file://cursor_waiter_native_source.lua
-    modules: [sql, time, channel, logger, uuid]
+    modules: [sql, time, channel, logger, uuid, security]
     imports:
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:reader

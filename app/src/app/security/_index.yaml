@@ -116,7 +116,12 @@ entries:
       conditions:
         - field: action
           operator: nin
-          value: [threads.output.publish, work.transition.command]
+          value: [threads.output.publish, work.transition.command, threads.freshness.wake, threads.cursor_waiter.signal]
+        - field: resource
+          operator: nin
+          value:
+            - kickside.core.threads:cursor_waiter_signal
+            - kickside.core.projections.persist:wake_freshness
 
   - name: ingress.endpoint_access
     kind: security.policy

@@ -27,9 +27,15 @@ end
 -- cursor_waiter_signal function under the threads service identity, so callers
 -- and writers need no process messaging authority. Returns false when no broker
 -- is registered.
-function M.signal(topic: string, message: table): (boolean, error?)
+function M.signal(topic: string, message: table): (boolean?, error?)
+    if not require("security").can("threads.cursor_waiter.signal", SIGNAL) then
+        return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "cursor waiter signals are internal"})
+    end
     if not SIGNAL_TOPICS[topic] then
         return false, (errors.new({ message = "unknown cursor waiter topic: " .. tostring(topic), kind = errors.INVALID }) :: error)
+    end
+    if type(message) ~= "table" or (topic == REGISTER_TOPIC and message.generation ~= nil) then
+        return false, errors.new({kind = errors.INVALID, message = "invalid legacy cursor waiter signal"})
     end
     local broker_pid, lookup_err = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
     if lookup_err then
@@ -292,6 +298,11 @@ local function broker_main(handover: any?): (any?, error?)
         return math.min(deadline, now + math.max(25000000, math.min(250000000, (deadline - now) // 2)))
     end
 
+    local function cursor_for(waiter: table): table?
+        local threads = freshness[waiter.cursor_id]
+        return threads and threads[waiter.thread_id] or nil
+    end
+
     local function schedule(cursor: table, at: number): ()
         if cursor.check_at and cursor.check_at <= at then return end
         if cursor.check_at then unindex(checks, cursor) end
@@ -308,10 +319,12 @@ local function broker_main(handover: any?): (any?, error?)
             legacy[id][waiter.request_id] = waiter
             return
         end
-        local cursor = freshness[id]
+        local cursor = cursor_for(waiter)
         if not cursor then
-            cursor = {request_id = id, cohorts = {}, deadlines = index("deadline_ns")}
-            freshness[id] = cursor
+            cursor = {request_id = id .. ":" .. waiter.thread_id, id = id, thread_id = waiter.thread_id,
+                cohorts = {}, deadlines = index("deadline_ns")}
+            freshness[id] = freshness[id] or {}
+            freshness[id][waiter.thread_id] = cursor
         end
         local cohort = cursor.cohorts[gen]
         if not cohort then
@@ -333,7 +346,7 @@ local function broker_main(handover: any?): (any?, error?)
         unindex(deadlines, waiter)
         local id, gen = waiter.cursor_id, waiter.generation
         if gen then
-            local cursor = freshness[id]
+            local cursor = cursor_for(waiter) :: table
             local cohort = cursor.cohorts[gen]
             unindex(cohort, waiter)
             if cohort.wake_leader == request_id then
@@ -344,7 +357,8 @@ local function broker_main(handover: any?): (any?, error?)
             if #cohort.entries == 0 then cursor.cohorts[gen] = nil end
             if #cursor.deadlines.entries == 0 then
                 if cursor.check_at then unindex(checks, cursor) end
-                freshness[id] = nil
+                freshness[id][waiter.thread_id] = nil
+                if next(freshness[id]) == nil then freshness[id] = nil end
             end
         else
             legacy[id][request_id] = nil
@@ -389,13 +403,13 @@ local function broker_main(handover: any?): (any?, error?)
         end
     end
 
-    local function read_progress(waiter: table): (table?, error?)
+    local function read_progress(cursor: table): (table?, error?)
         local resource, config_err = require("threads_env").resolve()
         if config_err then return nil, config_err end
         local db, open_err = require("sql").get(resource :: string)
         if open_err then return nil, open_err end
-        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, waiter.thread_id,
-            {id = waiter.cursor_id})
+        local snapshot, read_err = require("projection_reader").freshness_snapshot(db, cursor.thread_id,
+            {id = cursor.id})
         local err = require("error_envelope").cleanup(function(): (any, error?)
             return db:release()
         end, read_err, "release projection waiter database")
@@ -478,14 +492,14 @@ local function broker_main(handover: any?): (any?, error?)
     end
 
     local function notify_freshness(id: string, data: table, seq: number?, status: string): ()
-        local cursor = freshness[id]
-        if not cursor then return end
-        for gen, cohort in pairs(cursor.cohorts) do
-            if status ~= "active" or (data.generation and data.generation ~= gen)
-                or (seq and seq >= cohort.entries[1].target_seq) then
-                -- Notices only schedule a read. Replies prove committed state.
-                verify(cursor)
-                return
+        for _, cursor in pairs(freshness[id] or {}) do
+            for gen, cohort in pairs(cursor.cohorts) do
+                if status ~= "active" or (data.generation and data.generation ~= gen)
+                    or (seq and seq >= cohort.entries[1].target_seq) then
+                    -- Notices only schedule a read. Replies prove committed state.
+                    verify(cursor)
+                    break
+                end
             end
         end
     end
