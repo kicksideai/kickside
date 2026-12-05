@@ -9,19 +9,26 @@ M.binding_columns = {"t.component_id", "c.impl_id AS component_impl_id",
 
 -- The thread's link is text on both engines and can contain historical non-UUID
 -- values. Cast the link on PostgreSQL, keeping the component primary key usable.
-function M.component_key(db: any, dbtype: string?): (string?, error?)
+function M.component_key(db: any, dbtype: string?): (string?, error?, string?)
     local dialect, err = dbtype, nil
     if not dialect then
         if db.db_type then dialect, err = db:db_type()
         else dialect, err = db:type() end
     end
     if err then return nil, err end
-    if dialect == sql.type.SQLITE then return "t.component_id", nil end
+    if dialect == sql.type.SQLITE then return "t.component_id", nil, dialect end
     if dialect == sql.type.POSTGRES then
         return [[CASE WHEN t.component_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                 THEN CAST(t.component_id AS UUID) END]], nil
+                 THEN CAST(t.component_id AS UUID) END]], nil, dialect
     end
     return nil, errors.new({kind = errors.INTERNAL, message = "thread component lookup requires a database type"})
+end
+
+function M.freshness_incarnation(dialect: string): string
+    if dialect == sql.type.POSTGRES then
+        return "CAST(EXTRACT(EPOCH FROM t.created_at) AS TEXT) AS freshness_thread_incarnation"
+    end
+    return "CAST(t.created_at AS TEXT) AS freshness_thread_incarnation"
 end
 
 function M.component_join(key: string): string

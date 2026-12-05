@@ -417,7 +417,7 @@ local function broker_main(handover: any?): (any?, error?)
                 local kind
                 if failure then
                     kind = "failure"
-                elseif not current or current.thread_incarnation ~= waiter.thread_incarnation
+                elseif not current or current.freshness_thread_incarnation ~= waiter.thread_incarnation
                     or current.component_id ~= waiter.component_id
                     or current.component_incarnation ~= waiter.component_incarnation then
                     kind = "invalid"

@@ -33,7 +33,7 @@ local function expired(at: number): boolean
 end
 
 local function status_of(current: table?, claim: table, target: number): (boolean?, error?)
-    if not current or current.id ~= claim.thread_id or current.thread_incarnation ~= claim.thread_incarnation
+    if not current or current.id ~= claim.thread_id or current.freshness_thread_incarnation ~= claim.thread_incarnation
         or current.component_id ~= claim.component_id or current.component_incarnation ~= claim.component_incarnation then
         return nil, codec.invalid()
     end

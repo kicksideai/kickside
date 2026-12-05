@@ -8,9 +8,10 @@ type Executor = sql.DB | sql.Transaction
 -- Read the live binding even when the addressed cursor is absent. Observation
 -- checks component READ before it distinguishes an absent cursor.
 function M.freshness_snapshot(db: Executor, thread_id: string, address: table): (table?, error?)
-    local component_key, binding_err = binding.component_key(db)
+    local component_key, binding_err, dialect = binding.component_key(db)
     if binding_err then return nil, binding_err end
-    local select = "SELECT t.id,t.event_count," .. table.concat(binding.binding_columns, ",")
+    local select = "SELECT t.id,t.event_count,t.component_id,CAST(c.created_at AS TEXT) AS component_incarnation,"
+        .. binding.freshness_incarnation(dialect :: string)
         .. ",live.id AS cursor_id,live.generation,live.last_seq,live.status,live.job_id"
     local from = " FROM (SELECT id,event_count,created_at,component_id FROM kickside_thread"
         .. " WHERE id=$1 AND deleting_at IS NULL) t LEFT JOIN " .. binding.component_join(component_key :: string)

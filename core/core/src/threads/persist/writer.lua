@@ -7,6 +7,7 @@
 
 local sql = require("sql")
 local event_access = require("event_access")
+local thread_binding = require("thread_binding")
 local sql_boundary = require("sql_boundary")
 local error_envelope = require("error_envelope")
 local committed_error = require("committed_error")
@@ -67,6 +68,7 @@ function writer.lock_thread_rows_tx(tx: sql.Transaction, dbtype: string, thread_
         local key, key_err = event_access.component_key(tx, dbtype)
         if key_err then return nil, key_err end
         columns = "t.id,t.event_count,t.max_pruned_seq,t.deleting_at," .. table.concat(event_access.binding_columns, ",")
+            .. "," .. thread_binding.freshness_incarnation(dbtype)
         source = "kickside_thread t LEFT JOIN " .. event_access.component_join(key :: string)
         id_field = "t.id"
         if lock ~= "" then lock = lock .. " OF t" end

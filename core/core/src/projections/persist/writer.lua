@@ -224,7 +224,7 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         local current, read_err = freshness.freshness_snapshot(tx, selected.id, {id = selected.cursor_id})
         if read_err then return nil, read_err end
         if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
-            or current.thread_incarnation ~= selected.thread_incarnation
+            or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
             or current.component_incarnation ~= selected.component_incarnation
             or not freshness.freshness_wake_needed(current, target) then
             return {woken = false}, nil

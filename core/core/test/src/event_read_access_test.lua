@@ -325,6 +325,29 @@ M.run = test.run_cases(function()
             test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
         end)
 
+        test.it("keeps a write token when a new connection formats timestamps differently", function()
+            local id = position_fixture()
+            local owner = threads(OWNER)
+            local registration = position_projection(id, true)
+            local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            assert(run_projection(registration))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "app:db", function(data: table)
+                local options = {}
+                for key, value in pairs(data.options or {}) do options[key] = value end
+                options.timezone = "Pacific/Auckland"
+                data.options = options
+            end)
+            assert(changes:apply())
+            local db = assert(sql.get("app:db"))
+            if assert(db:type()) == sql.type.POSTGRES then
+                test.eq(assert(db:query("SELECT current_setting('TimeZone') AS zone"))[1].zone, "Pacific/Auckland")
+            end
+            assert(db:release())
+            test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
+        end)
+
         test.it("keeps token lengths fixed and conceals inactive projections from write bearers", function()
             local id = position_fixture()
             local owner = threads(OWNER)
@@ -359,17 +382,23 @@ M.run = test.run_cases(function()
                 local observed = assert(owner:observe_projection({thread_id = id, kind = "count"}))
                 original_version = assert(registry.current_version())
                 local changes = assert(registry.snapshot()):changes()
+                local topic = "test.freshness.terminal." .. uuid.v7()
+                local inbox = assert(process.listen(topic))
                 changed_source(changes, BROKER_ENTRY, function(data: table)
                     local count
-                    data.source, count = data.source:gsub("(local function reply[^\n]+)",
-                        "%1\n    if body.terminal then return true end", 1)
+                    local probe = string.format([[
+    if body.kind == "registered" then process.send(%q, %q, true) end
+    if body.terminal then return true end
+]], tostring(process.pid()), topic)
+                    data.source, count = data.source:gsub("(local function reply[^\n]+)", "%1\n" .. probe, 1)
                     test.eq(count, 1)
                 end)
                 assert(changes:apply())
                 local future = assert(funcs.new():with_actor(actor(READER)):with_scope(position_scope()):async(
                     "kickside.core.threads:await_projection_method", {thread_id = id, token = observed.token,
-                        deadline = time.now():add("1500ms"):format_rfc3339()}))
-                time.sleep("150ms")
+                        deadline = time.now():add("4s"):format_rfc3339()}))
+                test.is_true(receive_notice(inbox))
+                process.unlisten(inbox)
                 if change == "covered" then
                     execute("UPDATE kickside_projection_cursor SET last_seq=last_seq+1 WHERE id=$1", {registration.cursor_id})
                     test.is_true(assert(catch_up_result(future)).covered)

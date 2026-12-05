@@ -10,7 +10,7 @@ function M.reset(): ()
     M.mark_due = false
     M.clock, M.next_message, M.reads = 1000000000, 0, 0
     M.snapshot = {cursor_id = "cursor", generation = 1, last_seq = 10, status = "active",
-        component_id = "component", thread_incarnation = "thread-one",
+        component_id = "component", freshness_thread_incarnation = "thread-one",
         component_incarnation = "component-one"}
     M.registry = {CONSISTENT = "consistent", EVENTUAL = "eventual",
         register = function(): boolean return true end, unregister = function(): boolean return true end}

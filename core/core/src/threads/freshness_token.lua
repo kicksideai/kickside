@@ -111,7 +111,7 @@ function M.open(db: sql.DB, token: any): (table?, error?)
 end
 
 function M.position(binding: table, seq: number): table
-    return {thread_id = binding.id, thread_incarnation = binding.thread_incarnation,
+    return {thread_id = binding.id, thread_incarnation = binding.freshness_thread_incarnation,
         component_id = binding.component_id, component_incarnation = binding.component_incarnation,
         seq = seq}
 end

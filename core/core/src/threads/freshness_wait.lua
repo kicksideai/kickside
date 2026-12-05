@@ -37,7 +37,7 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
 
     local request = {
         request_id = request_id, cursor_id = cursor.cursor_id, generation = cursor.generation,
-        thread_id = cursor.id, thread_incarnation = cursor.thread_incarnation, component_id = cursor.component_id,
+        thread_id = cursor.id, thread_incarnation = cursor.freshness_thread_incarnation, component_id = cursor.component_id,
         component_incarnation = cursor.component_incarnation, target_seq = target,
         reply_pid = tostring(process.pid()), reply_topic = topic, deadline_ns = deadline_ns, observed = observed,
         expedite = expedite,
