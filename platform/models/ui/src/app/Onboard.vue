@@ -52,7 +52,6 @@ const selectedEditorTag = computed(
 const spec = computed(() => specForProviderTag(selectedEditorTag.value))
 const useBuiltInEditor = computed(() => isBuiltInEditorTag(selectedEditorTag.value))
 
-// Capability membership, derived from the model card's own capabilities.
 function hasCap(m: ModelCard, cap: string): boolean {
   return (m.capabilities ?? []).some(c => c.toLowerCase() === cap)
 }
@@ -60,9 +59,15 @@ function isEmbedOnly(m: ModelCard): boolean {
   const caps = (m.capabilities ?? []).map(c => c.toLowerCase())
   return caps.length > 0 && caps.every(c => c === 'embed' || c === 'embedding' || c === 'embeddings')
 }
-const generateModels = computed(() => models.value.filter(m => m.enabled !== false && !isEmbedOnly(m)))
-const embedModels = computed(() => models.value.filter(m => m.enabled !== false
-  && (hasCap(m, 'embed') || hasCap(m, 'embedding') || hasCap(m, 'embeddings'))))
+function hasEmbedding(m: ModelCard): boolean {
+  return hasCap(m, 'embed') || hasCap(m, 'embedding') || hasCap(m, 'embeddings')
+}
+function availableForGeneration(m: ModelCard): boolean {
+  if (m.source !== 'discovered') return !isEmbedOnly(m)
+  return hasCap(m, 'generate') || (hasCap(m, 'tool_use') && !hasEmbedding(m))
+}
+const generateModels = computed(() => models.value.filter(m => m.enabled !== false && availableForGeneration(m)))
+const embedModels = computed(() => models.value.filter(m => m.enabled !== false && hasEmbedding(m)))
 const discoveredModels = computed(() => models.value.filter(m => m.source === 'discovered'))
 
 // Class tiers, split by their DECLARED capability (model_class.capability), not by
@@ -256,10 +261,7 @@ function compareOptionalLimit(a?: number | null, b?: number | null): number {
   return b == null ? 1 : a - b
 }
 
-// Pool to auto-pick generation tiers from. Native /models APIs don't report
-// capabilities (every native model lands as just "generate"), so a chat model is
-// identified by excluding the non-text name patterns rather than by a tool_use
-// flag. Native providers are preferred so aggregator noise never becomes a default.
+// Prefer text chat models and native providers among the generation-capable cards.
 function chatCandidates(): ModelCard[] {
   const chat = generateModels.value.filter(m => !NON_CHAT.test(m.name))
   const native = chat.filter(isNative)
