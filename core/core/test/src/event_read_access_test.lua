@@ -389,6 +389,15 @@ M.run = test.run_cases(function()
             test.is_nil(result.token)
         end)
 
+        test.it("validates internal projection wake arguments", function()
+            local target = "kickside.core.projections.persist:wake_freshness"
+            for _, args in ipairs({{"bad cursor", 1, 0}, {{}, 1, 0}, {{}, "bad target", 0}, {{}, 1, "bad deadline"}}) do
+                local value, err = funcs.call(target, table.unpack(args))
+                test.is_nil(value)
+                test.is_true(errors.is(err, errors.INVALID))
+            end
+        end)
+
         test.it("keeps token lengths fixed and conceals inactive projections from write bearers", function()
             local id = position_fixture()
             local owner = threads(OWNER)
