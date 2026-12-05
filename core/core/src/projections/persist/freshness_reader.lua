@@ -4,10 +4,28 @@ local binding = require("thread_binding")
 
 local M = {}
 type Executor = sql.DB | sql.Transaction
+type Sequence = number | string
+type WakeEnabled = boolean | number | string
+type Snapshot = {
+    id: string,
+    event_count: Sequence,
+    component_id: string,
+    component_incarnation: string,
+    freshness_thread_incarnation: string,
+    cursor_id: string?,
+    generation: Sequence?,
+    last_seq: Sequence?,
+    status: string?,
+    job_id: string?,
+    job_status: string?,
+    scheduled_at: string?,
+    wake_enabled: WakeEnabled?,
+}
+M.Snapshot = Snapshot
 
 -- Read the live binding even when the addressed cursor is absent. Observation
 -- checks component READ before it distinguishes an absent cursor.
-function M.freshness_snapshot(db: Executor, thread_id: string, address: table): (table?, error?)
+function M.freshness_snapshot(db: Executor, thread_id: string, address: table): (Snapshot?, error?)
     local component_key, binding_err, dialect = binding.component_key(db)
     if binding_err then return nil, binding_err end
     local select = "SELECT t.id,t.event_count,t.component_id,CAST(c.created_at AS TEXT) AS component_incarnation,"
@@ -34,7 +52,7 @@ function M.freshness_snapshot(db: Executor, thread_id: string, address: table): 
     if type(rows) ~= "table" then
         return nil, errors.new({kind = errors.INTERNAL, message = "projection freshness read returned no rows result"})
     end
-    return rows[1], nil
+    return rows[1] :: Snapshot?, nil
 end
 
 function M.freshness_wake_needed(selected: table, target: number): boolean

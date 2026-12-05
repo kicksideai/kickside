@@ -7,6 +7,13 @@ local time = require("time")
 local M = {}
 local SERVER_BOUND_NS = 30000000000
 
+type InitialWait = {
+    claim: codec.Claim,
+    selected: table,
+    deadline: number,
+    current: readers.Snapshot?,
+}
+
 local function cursor_changed(): error
     return errors.new({kind = errors.CONFLICT, retryable = true, message = "projection cursor changed",
         details = {reason = "cursor_changed"}})
@@ -17,7 +24,7 @@ local function cursor_inactive(): error
         details = {reason = "cursor_inactive"}})
 end
 
-local function deadline_ns(value: any, expiry: number): (number?, error?)
+local function deadline_ns(value: unknown, expiry: number): (number?, error?)
     local bound = math.min(time.now():unix_nano() + SERVER_BOUND_NS, expiry * 1000000000)
     if value == nil then return bound, nil end
     local deadline, err
@@ -32,7 +39,7 @@ local function expired(at: number): boolean
     return time.now():unix_nano() >= at
 end
 
-local function status_of(current: table?, claim: table, target: number): (boolean?, error?)
+local function status_of(current: readers.Snapshot?, claim: codec.Claim, target: number): (boolean?, error?)
     if not current or current.id ~= claim.thread_id or current.freshness_thread_incarnation ~= claim.thread_incarnation
         or current.component_id ~= claim.component_id or current.component_incarnation ~= claim.component_incarnation then
         return nil, codec.invalid()
@@ -55,20 +62,21 @@ local function status_of(current: table?, claim: table, target: number): (boolea
     return false, nil
 end
 
-function M.await_projection(args: any): (table?, error?)
-    args = type(args) == "table" and args or {}
-    if type(args.thread_id) ~= "string" or not uuid.validate(args.thread_id) then return nil, codec.invalid() end
-    local initial, err = freshness.in_db(function(db: sql.DB): (table?, error?)
-        local claim, token_err = codec.open(db, args.token)
+function M.await_projection(args: unknown): (table?, error?)
+    local request = type(args) == "table" and args or {}
+    local thread_id = request.thread_id
+    if type(thread_id) ~= "string" or not uuid.validate(thread_id) then return nil, codec.invalid() end
+    local initial, err = freshness.in_db(function(db: sql.DB): (InitialWait?, error?)
+        local claim, token_err = codec.open(db, request.token)
         if token_err or not claim then return nil, token_err end
-        if claim.thread_id ~= args.thread_id then return nil, codec.invalid() end
-        local selected, address_err = freshness.address(args, claim.cursor_id and claim or nil)
+        if claim.thread_id ~= thread_id then return nil, codec.invalid() end
+        local selected, address_err = freshness.address(request, claim.cursor_id and claim or nil)
         if address_err then return nil, address_err end
-        local deadline, deadline_err = deadline_ns(args.deadline, claim.exp)
+        local deadline, deadline_err = deadline_ns(request.deadline, claim.exp)
         if deadline_err then return nil, deadline_err end
         local current, read_err = readers.freshness_snapshot(db, claim.thread_id, selected :: table)
         if read_err then return nil, read_err end
-        return {claim = claim, selected = selected, deadline = deadline, current = current}, nil
+        return {claim = claim, selected = selected :: table, deadline = deadline :: number, current = current}, nil
     end)
     if err or not initial then return nil, err end
 
@@ -80,7 +88,7 @@ function M.await_projection(args: any): (table?, error?)
         local covered, status_err = status_of(current, claim, target)
         if status_err then return nil, status_err end
         if covered or expired(at) then return {covered = covered}, nil end
-        local cursor = current :: table
+        local cursor = current :: readers.Snapshot
         local notice, wait_err = require("freshness_wait").wait(cursor, target, at, observed, not observed,
             function(): error?
                 local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness", cursor, target, at)
@@ -103,7 +111,7 @@ function M.await_projection(args: any): (table?, error?)
         end
 
         -- Resolve a missing reply or a write token's new cursor from committed state.
-        current, err = freshness.in_db(function(db: sql.DB): (table?, error?)
+        current, err = freshness.in_db(function(db: sql.DB): (readers.Snapshot?, error?)
             return readers.freshness_snapshot(db, claim.thread_id, initial.selected)
         end)
         if err then return nil, err end

@@ -9,7 +9,7 @@ local READ = require("core_types").ACCESS.READ
 local M = {}
 local DEFAULT_KEY = "default"
 
-function M.in_db(operation: (sql.DB) -> (any?, error?)): (any?, error?)
+function M.in_db<T>(operation: (sql.DB) -> (T?, error?)): (T?, error?)
     local resource, config_err = core_db.resolve()
     if config_err then return nil, config_err end
     local db, err = sql.get(resource :: string)
