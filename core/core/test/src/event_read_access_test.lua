@@ -2413,8 +2413,8 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
             if selected.cursor_id == %q then require("process").send(%q, %q, true) end
         ]], cursor_id, tostring(process.pid()), wake_topic)
         local start = assert(data.source:find("function M.wake_freshness", 1, true))
-        local tx = assert(data.source:find("        local timeout_err = set_lock_timeout(tx, dialect, lock_budget)", start, true))
-        data.source = data.source:sub(1, tx - 1) .. probe .. data.source:sub(tx)
+        local completed = assert(data.source:find("    if err then return err end", start, true))
+        data.source = data.source:sub(1, completed - 1) .. probe .. data.source:sub(completed)
     end)
     changed_source(changes, "kickside.core.projections:apply", function(data: table)
         local modules = {}
