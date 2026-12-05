@@ -43,7 +43,44 @@ it('shows malformed configuration and stops polling it', async () => {
   try {
     await vi.advanceTimersByTimeAsync(60000)
     expect(wrapper.text()).toContain('invalid module id: acme/crm@1')
+    expect(wrapper.text()).toContain('Correct the module list in the workspace configuration.')
     expect(get).toHaveBeenCalledTimes(1)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('explains held install outcomes and stops polling terminal module failures', async () => {
+  vi.useFakeTimers()
+  get.mockResolvedValue({ data: { success: true, configured: true, status: 'failed', retryable: false,
+    modules: [{ component: 'acme/crm', status: 'failed', message: 'Inspect the previous Keeper install before retrying.' }] } })
+  const wrapper = mount(FirstBootStatus)
+  try {
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(wrapper.text()).toContain('Review the modules chosen at signup')
+    expect(wrapper.text()).toContain('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.text()).toContain('Restarting uses the same saved state.')
+    expect(wrapper.text()).not.toContain('Correct the module list')
+    expect(get).toHaveBeenCalledTimes(1)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('keeps polling when independent modules are ready to retry', async () => {
+  vi.useFakeTimers()
+  const data = { success: true, configured: true, status: 'failed', retryable: true,
+    modules: [{ component: 'acme/crm', status: 'failed' }, { component: 'acme/docs', status: 'pending' }] }
+  get.mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { ...data, retryable: false,
+    modules: [{ component: 'acme/crm', status: 'failed' }, { component: 'acme/docs', status: 'installed' }] } })
+  const wrapper = mount(FirstBootStatus)
+  try {
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.text()).toContain('Pending modules retry automatically.')
+    await vi.advanceTimersToNextTimerAsync()
+    expect(wrapper.text()).toContain('Restarting uses the same saved state.')
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(get).toHaveBeenCalledTimes(2)
   } finally {
     wrapper.unmount()
   }

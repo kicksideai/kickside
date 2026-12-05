@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 <template>
   <section v-if="state?.configured && state.status !== 'completed'" class="km-first-boot" aria-live="polite">
     <p class="km-first-boot-title">
-      {{ state.status === 'failed' ? 'Some modules chosen at signup could not be installed' : 'Installing the modules chosen at signup' }}
+      {{ state.status === 'failed' ? 'Review the modules chosen at signup' : 'Installing the modules chosen at signup' }}
     </p>
     <p v-if="state.message" class="km-first-boot-msg">{{ state.message }}</p>
     <ul class="km-first-boot-list">
@@ -67,7 +67,8 @@ onBeforeUnmount(() => {
         <span v-if="item.message" class="km-first-boot-msg">{{ item.message }}</span>
       </li>
     </ul>
-    <p v-if="state.retryable === false" class="km-first-boot-msg">Correct the module list in the workspace configuration.</p>
-    <p v-else-if="state.status === 'failed'" class="km-first-boot-msg">Install the failed modules from the catalog below, or restart the workspace to try again.</p>
+    <p v-if="state.retryable === false && state.modules.length === 0" class="km-first-boot-msg">Correct the module list in the workspace configuration.</p>
+    <p v-else-if="state.status === 'failed' && state.retryable === true" class="km-first-boot-msg">Pending modules retry automatically. Review the failed modules separately.</p>
+    <p v-else-if="state.status === 'failed'" class="km-first-boot-msg">Restarting uses the same saved state. Review the previous install or setup outcomes for the failed modules.</p>
   </section>
 </template>
