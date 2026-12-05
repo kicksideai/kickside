@@ -10,6 +10,38 @@ entries:
     resources: kickside.knowledge.events:content.deleted
     actions: threads.output.publish
     effect: allow
+- name: upload_link_cleanup_db
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: '*'
+    actions: db.get
+    effect: allow
+- name: upload_link_cleanup_threads
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: kickside.core:threads
+    actions: contract.get
+    effect: allow
+- name: upload_link_cleanup_open
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: kickside.core:threads_binding
+    actions: [contract.open, contract.security]
+    effect: allow
+- name: upload_link_cleanup_calls
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: [append_event]
+    actions: contract.call
+    effect: allow
 - name: content_upserted_publish
   kind: security.policy
   meta:

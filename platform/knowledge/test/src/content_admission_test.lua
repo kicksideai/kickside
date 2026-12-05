@@ -14,11 +14,13 @@ local component = require("component")
 local cleanup = require("fixture_cleanup")
 local provision = require("provision")
 local uploads = require("uploads")
+local upload_links = require("upload_links")
 local upload_types = require("upload_types")
 local upload_records = require("upload_records")
 local artifacts = require("artifacts")
 
 local CONTENT = "The reference describes accessible travel."
+local UPLOAD_LINK_SUBJECT = "knowledge.upload-publication"
 local targets: { string } = {}
 local upload_ids: { string } = {}
 local users: { string } = {}
@@ -38,9 +40,60 @@ local function execute(statement: string, params: any?)
     if err then error(tostring(err)) end
 end
 
+-- Exercise the real cross-database boundary after Core has committed its
+-- source event but before Uploads can acknowledge the deletion proof. The
+-- injector is removed before assertions so it cannot affect another case.
+local function reject_upload_link_ack(upload_id: string): () -> ()
+    local token = uuid.v7():gsub("-", "_")
+    local trigger = "reject_upload_link_ack_" .. token
+    local fn = trigger .. "_fn"
+    local db = assert(sql.get("app:db"))
+    local postgres = db:type() == sql.type.POSTGRES
+    db:release()
+    if postgres then
+        execute("CREATE FUNCTION " .. fn .. "() RETURNS trigger AS '"
+            .. "BEGIN RAISE EXCEPTION ''fixture rejected upload link acknowledgement''; END' LANGUAGE plpgsql")
+        execute("CREATE TRIGGER " .. trigger .. " BEFORE UPDATE OF state ON kickside_upload_links"
+            .. " FOR EACH ROW WHEN (NEW.upload_id = '" .. upload_id .. "' AND NEW.state = 'published')"
+            .. " EXECUTE FUNCTION " .. fn .. "()")
+    else
+        execute("CREATE TRIGGER " .. trigger .. " BEFORE UPDATE OF state ON kickside_upload_links"
+            .. " WHEN NEW.upload_id = '" .. upload_id .. "' AND NEW.state = 'published'"
+            .. " BEGIN SELECT RAISE(ABORT, 'fixture rejected upload link acknowledgement'); END")
+    end
+    return function()
+        if postgres then
+            execute("DROP TRIGGER IF EXISTS " .. trigger .. " ON kickside_upload_links")
+            execute("DROP FUNCTION IF EXISTS " .. fn .. "()")
+        else
+            execute("DROP TRIGGER IF EXISTS " .. trigger)
+        end
+    end
+end
+
 local function executor(user: string, context: any?): any
     local e = funcs.new():with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
     return context and e:with_context(context) or e
+end
+
+local function upload_fence_version(kb_id: string): integer
+    local found = rows("SELECT version FROM kickside_thread_subject WHERE thread_id=$1 AND subject=$2",
+        {kb_id, UPLOAD_LINK_SUBJECT})
+    return found[1] and tonumber(found[1].version) or 0
+end
+
+-- This drives Core's exact prevalidated append boundary. A direct linked
+-- source checks the fence but does not advance it; only the Upload-delete
+-- tombstone advances the bounded per-KB subject.
+local function append_fence_probe(user: string, kb_id: string, key: string,
+        version: integer?, tombstone: boolean?): (any?, any?)
+    return executor(user):call("app:thread_ingest_append_probe", {
+        fence_probe = true,
+        kb_id = kb_id,
+        key = key,
+        tombstone = tombstone == true,
+        expect_fence = version ~= nil,
+    })
 end
 
 local function owner(): string
@@ -185,6 +238,212 @@ local function define_tests()
             test.eq(#events, 1)
             local body = assert(json.decode(events[1].body))
             test.eq(body.content, CONTENT)
+        end)
+        test.it("reaps the exact published upload when its source is deleted", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            local publications = rows([[SELECT id, body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})
+            test.eq(#publications, 1)
+            local published_body = assert(json.decode(publications[1].body))
+            local relation, relation_err = upload_links.get_for_publish(published_body.metadata.upload_link_id,
+                upload_id, user, "knowledge.content", id, result.external_id, published_body.metadata.external_version)
+            test.is_nil(relation_err, tostring(relation_err))
+            test.eq(relation.link_id, publications[1].id)
+            test.eq(relation.state, "published")
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
+        end)
+        test.it("does not let another consumer's link block Knowledge cleanup", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            local foreign, foreign_err = upload_links.reserve(upload_id, user, "example.consumer", "other-target",
+                "other-document", "v1", 0)
+            test.is_nil(foreign_err, tostring(foreign_err))
+            test.not_nil(foreign)
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+        end)
+        test.it("releases a delivery reservation when its source CAS conflicts", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local result, probe_err = executor(user):call("app:ingest_upload_probe", {
+                kb_id = id, upload_id = upload_id,
+                delivery = {key = "stale-" .. upload_id, external_id = "delivery:" .. upload_id,
+                    external_version = "delivery:v1", source_version = "1", expected_head = 999},
+            })
+            test.is_nil(probe_err, tostring(probe_err))
+            test.is_nil(result.result)
+            test.contains(result.error, "thread head mismatch")
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+        end)
+        test.it("admits a direct linked upload after unrelated KB progress", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local unrelated, unrelated_err = executor(user):call("app:thread_ingest_append_probe", {
+                kb_id = id, content = "unrelated progress", external_id = "unrelated:" .. upload_id,
+                external_version = "v1",
+            })
+            test.is_nil(unrelated_err, tostring(unrelated_err))
+            test.not_nil(unrelated)
+            local result, ingest_err = executor(user):call("app:ingest_upload_probe", {
+                kb_id = id, upload_id = upload_id,
+            })
+            test.is_nil(ingest_err, tostring(ingest_err))
+            test.not_nil(result.result, result.error)
+            local source = rows([[SELECT subject FROM kickside_event
+                WHERE thread_id=$1 AND type='kickside.knowledge.events:content.upserted'
+                ORDER BY seq DESC LIMIT 1]], {id})
+            test.is_nil(source[1].subject)
+            local link = rows("SELECT expected_head, expected_subject_version FROM kickside_upload_links WHERE upload_id=$1", {upload_id})
+            test.is_nil(link[1].expected_head)
+            test.eq(tonumber(link[1].expected_subject_version), 0)
+        end)
+        test.it("allows prepared direct sources together and fences either append/delete ordering", function()
+            local user = owner()
+            local id = target(user, "document")
+            local version = upload_fence_version(id)
+            local first, first_err = append_fence_probe(user, id, "source-first", version)
+            test.is_nil(first_err, tostring(first_err))
+            test.not_nil(first)
+            local second, second_err = append_fence_probe(user, id, "source-second", version)
+            test.is_nil(second_err, tostring(second_err))
+            test.not_nil(second)
+            local tombstone, tombstone_err = append_fence_probe(user, id, "delete-after-sources", nil, true)
+            test.is_nil(tombstone_err, tostring(tombstone_err))
+            test.not_nil(tombstone)
+            test.eq(upload_fence_version(id), version + 1)
+            local late, late_err = append_fence_probe(user, id, "source-after-delete", version)
+            test.is_nil(late)
+            test.contains(tostring(late_err), "subject version mismatch")
+
+            local other = target(user, "document")
+            local other_version = upload_fence_version(other)
+            local delete_first, delete_first_err = append_fence_probe(user, other, "delete-first", nil, true)
+            test.is_nil(delete_first_err, tostring(delete_first_err))
+            test.not_nil(delete_first)
+            local stale, stale_err = append_fence_probe(user, other, "source-after-delete-first", other_version)
+            test.is_nil(stale)
+            test.contains(tostring(stale_err), "subject version mismatch")
+        end)
+        test.it("releases a receipt engine's explicitly unpublished upload relation", function()
+            local user = owner()
+            local id = target(user, "receipt")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+        end)
+        test.it("releases a failed reservation so the same upload can be retried", function()
+            local user = owner()
+            local id = target(user, "document")
+            execute("UPDATE kickside_components SET impl_id = 'app:admission_refusing_engine' WHERE component_id = $1", {id})
+            local refused = admit(user, id, "existing_upload", true)
+            test.is_false(refused.success)
+            local upload_id = upload_ids[#upload_ids]
+            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0,
+                "a refused engine must not retain a pending reservation")
+
+            execute("UPDATE kickside_components SET impl_id = 'test.kb:embeddable' WHERE component_id = $1", {id})
+            local response = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest-upload",
+                assert(json.encode({upload_id = upload_id})))
+            test.eq(response.status_code, 200, response.body)
+            local retried = assert(json.decode(response.body)).results[1]
+            test.is_true(retried.success, assert(json.encode(retried)))
+            local links = rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
+            test.eq(#links, 1)
+            test.eq(links[1].state, "published")
+        end)
+        test.it("retains a pending deletion proof when publication commits before acknowledgement fails", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local remove_fault = reject_upload_link_ack(upload_id)
+            local ok, response_or_err = pcall(content_request, user, "POST", "/api/knowledge/" .. id .. "/ingest-upload",
+                assert(json.encode({upload_id = upload_id})))
+            remove_fault()
+            test.is_true(ok, tostring(response_or_err))
+            local response = response_or_err
+            test.eq(response.status_code, 200, response.body)
+            local failed = assert(json.decode(response.body)).results[1]
+            test.is_false(failed.success, assert(json.encode(failed)))
+
+            local publications = rows([[SELECT id FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})
+            test.eq(#publications, 1)
+            local links = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
+            test.eq(#links, 1)
+            test.eq(links[1].state, "pending")
+            test.eq(links[1].link_id, publications[1].id)
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
+        end)
+        test.it("runs universal cleanup for a legacy upload with no type", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            -- type_id was nullable in the original Uploads schema. Its old
+            -- type-specific stages cannot be reconstructed, but universal
+            -- consumers must still clean their fenced publications.
+            execute("UPDATE kickside_uploads SET type_id = NULL WHERE uuid = $1", {upload_id})
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+        end)
+        test.it("cleans a fenced publication after the uploader loses KB write access", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            -- Deletion is Uploads-owned maintenance. It must not replay the
+            -- uploader's authority or depend on a still-valid KB grant.
+            execute("DELETE FROM kickside_component_access WHERE component_id = $1 AND subject_id = $2", {id, user})
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1)
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id,
+                rows([[SELECT id FROM kickside_event WHERE thread_id = $1
+                    AND type = 'kickside.knowledge.events:content.upserted']], {id})[1].id)
         end)
         test.it("ingests a legacy binary-labelled table into a text-only knowledge base", function()
             local user = owner()

@@ -10,9 +10,10 @@ local function accept(request: any): any
     test.eq(request.content_type, "text/plain")
     test.not_nil(request.source_ref)
     local component_id = assert(ctx.get("component_id"))
-    return { success = true, thread_id = component_id, run_id = "run:" .. component_id, external_id = "admitted:" .. component_id }
+    return { success = true, thread_id = component_id, run_id = "run:" .. component_id,
+        external_id = "admitted:" .. component_id, publication = "not_published" }
 end
 local function refuse()
-    return { success = false, error = "content admission refused" }
+    return { success = false, error = "content admission refused", publication = "not_published" }
 end
 return { get_content = get_content, accept = accept, refuse = refuse }
