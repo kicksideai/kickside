@@ -154,6 +154,7 @@ entries:
       - time
     imports:
       consts: kickside.users:consts
+      user_credentials_repo: kickside.users.persist:user_credentials_repo
       user_groups_repo: kickside.users.persist:user_groups_repo
       user_repo: kickside.users.persist:user_repo
     security:
