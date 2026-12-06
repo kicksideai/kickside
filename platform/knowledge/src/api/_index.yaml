@@ -304,10 +304,12 @@ entries:
       text_trim: kickside.contract:text_trim
       engines: kickside.knowledge:engines
       thread_ingest: kickside.knowledge.injection:thread_ingest
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
       component: kickside.component:component
       kb_access: kickside.knowledge:kb_access
       artifact_parts_repo: kickside.uploads.persist:artifact_parts_repo
       upload_query_repo: kickside.uploads.persist:upload_query_repo
+      upload_link_repo: kickside.uploads.persist:upload_link_repo
 
   # Ingest already-uploaded file(s) into a KB by upload id ("My uploads").
 
