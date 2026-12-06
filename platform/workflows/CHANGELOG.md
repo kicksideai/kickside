@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.29](https://github.com/kicksideai/kickside/compare/workflows-v0.2.28...workflows-v0.2.29) (2026-12-06)
+
+
+### Features
+
+* **workflows:** deliver final outputs to completion receivers ([#1078](https://github.com/kicksideai/kickside/issues/1078)) ([09a9727](https://github.com/kicksideai/kickside/commit/09a97274f53f32251ad4895092bf06e07d63d8a3))
+
 ## [0.2.28](https://github.com/kicksideai/kickside/compare/workflows-v0.2.27...workflows-v0.2.28) (2026-12-03)
 
 
