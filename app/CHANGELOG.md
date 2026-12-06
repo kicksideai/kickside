@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.76](https://github.com/kicksideai/kickside/compare/kickside-v0.2.75...kickside-v0.2.76) (2026-12-06)
+
+
+### Bug Fixes
+
+* **core:** remove the superseded thread freshness methods ([ce393b1](https://github.com/kicksideai/kickside/commit/ce393b14a281413e5c981de948e778127e35105e))
+
 ## [0.2.75](https://github.com/kicksideai/kickside/compare/kickside-v0.2.74...kickside-v0.2.75) (2026-12-05)
 
 
