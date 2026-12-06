@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.62](https://github.com/kicksideai/kickside/compare/core-v0.3.61...core-v0.3.62) (2026-12-06)
+
+
+### Bug Fixes
+
+* **core:** remove the superseded thread freshness methods ([ce393b1](https://github.com/kicksideai/kickside/commit/ce393b14a281413e5c981de948e778127e35105e))
+* **core:** require the Jobs release that provides wake rows ([#1074](https://github.com/kicksideai/kickside/issues/1074)) ([bf30ef3](https://github.com/kicksideai/kickside/commit/bf30ef3b6dea0fbae26b1fac6f40c23249e5f694))
+
 ## [0.3.61](https://github.com/kicksideai/kickside/compare/core-v0.3.60...core-v0.3.61) (2026-12-05)
 
 
