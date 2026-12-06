@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.45](https://github.com/kicksideai/kickside/compare/uploads-v0.3.44...uploads-v0.3.45) (2026-12-06)
+
+
+### Bug Fixes
+
+* **uploads:** recover expired component upload copies ([#1067](https://github.com/kicksideai/kickside/issues/1067)) ([5ceb7d7](https://github.com/kicksideai/kickside/commit/5ceb7d7108dbddc6d4db8343542fc2eb16c98f85))
+
 ## [0.3.44](https://github.com/kicksideai/kickside/compare/uploads-v0.3.43...uploads-v0.3.44) (2026-12-05)
 
 

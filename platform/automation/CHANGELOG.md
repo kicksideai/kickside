@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.49](https://github.com/kicksideai/kickside/compare/automation-v0.2.48...automation-v0.2.49) (2026-12-06)
+
+
+### Bug Fixes
+
+* **automation:** accept inherited identity roots in delivery history ([#1077](https://github.com/kicksideai/kickside/issues/1077)) ([3692a85](https://github.com/kicksideai/kickside/commit/3692a85087a0b6d135f8c35d413b4d61d0f62326))
+
 ## [0.2.48](https://github.com/kicksideai/kickside/compare/automation-v0.2.47...automation-v0.2.48) (2026-11-28)
 
 
