@@ -60,8 +60,10 @@ entries:
     meta: { type: test, suite: workflows, group: KickSide Workflows }
     source: file://run_completion_live_test.lua
     method: run
-    modules: [uuid, funcs, security, ctx, sql, registry]
+    modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: &completion_live_imports
+      dataflow: userspace.dataflow:client
+      exec_api: kickside.workflows.api:exec_api
       test: wippy.test:test
       component: kickside.component:component
       workflow_repo: kickside.workflows.repo:repo
@@ -76,7 +78,7 @@ entries:
     kind: function.lua
     source: file://run_completion_live_test.lua
     method: actor_run
-    modules: [uuid, funcs, security, ctx, sql, registry]
+    modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: *completion_live_imports
   - name: completion_receiver
     kind: contract.binding
@@ -90,7 +92,7 @@ entries:
     kind: function.lua
     source: file://run_completion_live_test.lua
     method: complete
-    modules: [uuid, funcs, security, ctx, sql, registry]
+    modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: *completion_live_imports
   - name: completion_test_scope
     kind: security.scope
@@ -99,7 +101,7 @@ entries:
     kind: function.lua
     source: file://run_completion_live_test.lua
     method: status
-    modules: [uuid, funcs, security, ctx, sql, registry]
+    modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: *completion_live_imports
 
   - name: completion_narrow_scope
@@ -122,5 +124,5 @@ entries:
     meta: { private: true, type: test_helper, environment: test }
     source: file://run_completion_live_test.lua
     method: storage_probe
-    modules: [uuid, funcs, security, ctx, sql, registry]
+    modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: *completion_live_imports

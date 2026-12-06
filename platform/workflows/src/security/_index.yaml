@@ -54,6 +54,14 @@ entries:
       actions: db.get
       effect: allow
 
+  - name: maintenance_completion_db
+    kind: security.policy
+    meta: { private: true, service_only: true }
+    policy:
+      resources: ""
+      actions: db.get
+      effect: allow
+
   - name: maintenance_threads
     kind: security.policy
     policy:

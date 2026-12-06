@@ -123,6 +123,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.workflows.migrations:11_current_automation_failure_index
         path: .meta.target_db
+      - entry: kickside.workflows.security:maintenance_completion_db
+        path: .policy.resources
       - entry: kickside.workflows:db_config
         path: .meta.db_id
 
@@ -450,7 +452,7 @@ entries:
       comment: At-least-once terminal completion under the stored launch identity; receivers fence duplicate tokens.
     methods:
       - name: complete
-        description: Acknowledge an immutable run completion or return a typed native error. Outputs remain available through report.
+        description: Acknowledge an immutable run completion or return a typed native error. Completed runs may include their named outputs.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -474,6 +476,7 @@ entries:
                   },
                   "status": {"enum": ["completed", "failed", "cancelled", "terminated"]},
                   "started_at": {"type": "string"}, "ended_at": {"type": "string"},
+                  "outputs": {"type": "object", "minProperties": 1, "additionalProperties": true},
                   "error": {
                     "type": "object", "additionalProperties": false, "required": ["code", "message"],
                     "properties": {"code": {"type": "string"}, "message": {"type": "string", "maxLength": 4096}}

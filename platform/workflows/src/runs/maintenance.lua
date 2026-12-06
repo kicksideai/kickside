@@ -26,6 +26,9 @@ local component_exists = dependencies.component_exists or function(id: string): 
     return funcs.call("kickside.component.system:exists", id)
 end
 local selected_identity = dependencies.execution_identity or execution_identity
+local read_completion_output = dependencies.read_completion_output or function(dataflow_id: string): (any?, error?)
+    return funcs.call("kickside.workflows.runs:maintenance_completion_output", dataflow_id)
+end
 local M = {}
 local log = logger:named("workflows.runs.maintenance")
 
@@ -225,7 +228,11 @@ function M.complete(row: any): (any?, any?)
         local envelope: any = { token = completion.token, run_id = row.run_id, dataflow_id = row.dataflow_id,
             flow_ref = { kind = "flow", id = row.workflow_id, version = tonumber(row.version) },
             status = row.status, started_at = row.started_at, ended_at = row.finished_at }
-        if row.status ~= "completed" then
+        if row.status == "completed" then
+            local outputs, output_err = read_completion_output(row.dataflow_id)
+            if output_err then return nil, output_err end
+            if outputs and next(outputs) then envelope.outputs = outputs end
+        else
             local message = byte_prefix(tostring(row.error or row.status), 4096)
             envelope.error = { code = row.status, message = message }
             local encoded, encode_err = json.encode(envelope.error)
