@@ -85,6 +85,21 @@ local cases = test.run_cases(function()
             local sink = registry.get("kickside.workflows:run_sink")
             test.not_nil((sink.data or sink).config_schema.completion)
         end)
+        test.it("accepts an optional nonempty output map on the completion contract", function()
+            local entry = registry.get("kickside.workflows:run_completion")
+            local schema = json.decode((entry.data or entry).methods[1].input_schemas[1].definition)
+            local envelope: any = { token = { item = "test" }, run_id = uuid.v4(), dataflow_id = uuid.v4(),
+                flow_ref = { kind = "flow", id = uuid.v4(), version = 1 }, status = "completed",
+                ended_at = "2026-11-17T00:00:00Z" }
+            test.is_true(select(1, json.validate(schema, envelope)))
+            envelope.outputs = json.decode('{"result":{},"empty":[],"count":0,"ready":false}')
+            test.is_true(select(1, json.validate(schema, envelope)))
+            for _, invalid in ipairs({ '{}', '[]', '[1]', '"result"' }) do
+                envelope.outputs = json.decode(invalid)
+                local valid = json.validate(schema, envelope)
+                test.is_false(valid == true, invalid)
+            end
+        end)
         for _, status in ipairs({ "completed", "failed", "cancelled", "terminated" }) do
             test.it("delivers authoritative " .. status .. " completion without publishing Start input", function()
                 local f = fixture()
