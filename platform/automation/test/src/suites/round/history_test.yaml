@@ -16,3 +16,23 @@ entries:
       automation_db: kickside.automation:automation_db
       test: wippy.test:test
       round_harness: kickside.automation:round_harness
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+  - name: history_install_child
+    kind: function.lua
+    source: file://history_public_fixture.lua
+    method: install_child
+    modules: [security]
+    imports:
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+      control_api: kickside.automation.api:control
+  - name: history_read_public
+    kind: function.lua
+    source: file://history_public_fixture.lua
+    method: read_public_history
+    modules: [security]
+    imports:
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+      control_api: kickside.automation.api:control

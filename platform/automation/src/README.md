@@ -69,6 +69,8 @@ main drive may include `current_workflow_failure`. It describes the latest
 retained failed run that this Automation started for the current Workflow
 destination, provided the caller can read the Workflow. Activity history
 shows correlated runs for individual deliveries, including earlier destinations.
+Delivery history requires ADMIN on the automation and returns the recorded
+execution identity, including any inherited root.
 The type catalog publishes engine `controls` alongside kind-declared `actions`;
 see the [control model](../README.md).
 `resync` restarts source position and reconciliation; `replay` retries eligible
