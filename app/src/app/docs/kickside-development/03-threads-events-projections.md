@@ -221,10 +221,10 @@ tokens with a dedicated key stored in the shared Core database. Co-installed
 code with direct SQL access already has access to the underlying data. The
 key stays within Core and is never returned or logged.
 
-Use the Threads contract for these waits. Keep tokens out of realtime
+Use the Threads contract for these waits. Core owns the waiter broker and
+resolves token coverage through the contract. Keep tokens out of realtime
 notifications. Do not poll, replay raw events for freshness, read Core's
-cursor tables, import the waiter broker, or add class grants for token
-coverage.
+cursor tables, or add class grants for token coverage.
 
 ## Declare a projection worker
 

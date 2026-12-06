@@ -253,21 +253,6 @@ function reader.pending_events(db_or_tx: Executor, thread_id: string, thread: ta
     return { count = count, truncated = upper < head }, nil
 end
 
-function reader.select_projection_position(db: Executor, thread_id: string, address: table,
-    authorize: Authorize): (table?, error?, number?)
-    local query = sql.builder.select("c.id", "c.generation", "c.last_seq", "c.status")
-    if authorize.or_admin then
-        query = query:columns("c.projection_id", "c.job_id")
-    end
-    local rows, err, head = read_payload(db, thread_id, addressed_cursor(query, thread_id, address),
-        1, authorize, {}, "id", "failed to load projection position")
-    if err then return nil, err end
-    if not rows or not rows[1] then
-        return nil, errors.new({message = "projection cursor not found", kind = errors.NOT_FOUND})
-    end
-    return rows[1], nil, head
-end
-
 function reader.select_projection_cursor(db_or_tx: Executor, thread_id: string, params: table,
     authorize: Authorize?): (table?, error?, number?)
     local projection_query = sql.builder.select("id"):from("kickside_projection")
@@ -320,14 +305,8 @@ function reader.catch_up_progress(db: Executor, thread_id: string, selected: tab
         local refresh_err = event_access.refresh_access(authorize, authorize.binding)
         if refresh_err then return nil, refresh_err end
     end
-    local page
-    if authorize.address then
-        page = addressed_cursor(sql.builder.select("c.id", "c.last_seq", "c.status", "c.generation", "c.job_id"),
-            thread_id, authorize.address):where("c.id = ?", selected.id)
-    else
-        page = sql.builder.select("id", "last_seq", "status", "generation", "job_id")
-            :from("kickside_projection_cursor"):where("id = ? AND thread_id = ?", selected.id, thread_id)
-    end
+    local page = sql.builder.select("id", "last_seq", "status", "generation", "job_id")
+        :from("kickside_projection_cursor"):where("id = ? AND thread_id = ?", selected.id, thread_id)
     local rows, err = read_payload(db, thread_id, page, 1, authorize, {}, "id", "projection cursor progress read failed")
     if err then return nil, err end
     local row = rows and rows[1]

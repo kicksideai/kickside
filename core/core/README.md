@@ -132,6 +132,12 @@ transaction. A fully duplicate retry identified by event IDs or external
 identities returns its original event receipts even after a guarded version
 advances, subject to event-read access.
 
+Take subject expectations from the authorized read model. Fold the subject
+version alongside the command receipt and use `expect.subjects` on append.
+Pass the append or conflict token to `await_projection` before rereading the
+model. Use `observe_projection` to obtain a token for watching for changes
+under component READ.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration
