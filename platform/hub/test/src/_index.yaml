@@ -309,7 +309,7 @@ entries:
     meta: {type: test, suite: kickside_hub}
     source: file://first_boot_test.lua
     method: run
-    modules: [funcs, security]
+    modules: [channel, funcs, json, process, security, time]
     security:
       actor: {id: app:first_boot_test}
       policies: [app:admin]
@@ -317,6 +317,28 @@ entries:
       test: wippy.test:test
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
+      retry_fixture: app:first_boot_retry_fixture
+      hub_service: keeper.hub:service
+
+  - name: first_boot_retry_fixture
+    kind: library.lua
+    source: file://first_boot_retry_fixture.lua
+    modules: [process]
+    imports:
+      installer: kickside.hub.first_boot:installer
+
+  - name: first_boot_retry_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      installer: app:first_boot_retry_fixture
+      state: kickside.hub.first_boot:state
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
 
   - name: first_boot_state_probe
     kind: function.lua

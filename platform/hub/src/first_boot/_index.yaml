@@ -41,6 +41,12 @@ entries:
   - name: installer
     kind: library.lua
     source: file://installer.lua
+    imports:
+      failure: kickside.hub.first_boot:failure
+
+  - name: failure
+    kind: library.lua
+    source: file://failure.lua
 
   - name: state
     kind: library.lua
@@ -53,13 +59,14 @@ entries:
       comment: One-shot first-boot module installer.
     source: file://process.lua
     method: main
-    modules: [env, time, logger, contract]
+    modules: [env, time, logger, contract, channel, process]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
       hub_service: keeper.hub:service
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
 
   # Runs once per start and exits; a finished run returns at once.
   - name: service
