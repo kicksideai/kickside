@@ -123,9 +123,12 @@ the stored run identity with live authorization in a function with no added
 maintenance policies, and then clears the existing publication flag. The callback
 receives `token`, authoritative `run_id`,
 `dataflow_id`, exact `flow_ref`, `status`, optional `started_at`, `ended_at`, and
-an error bounded to 4096 encoded JSON bytes for non-success outcomes. It never
-receives full Start input, progress, or outputs; outputs continue through report.
-Claim, append, and acknowledgement bookkeeping stay outside the callback frame.
+an error bounded to 4096 encoded JSON bytes for non-success outcomes. A completed
+run includes `outputs` when it has a named final output. The map matches
+`run.output`, including nested empty objects and arrays, and is stable on
+redelivery. An absent named output, including a Finish value of JSON `null`,
+leaves `outputs` absent. Claim, append, and acknowledgement bookkeeping stay
+outside the callback frame.
 Complete UTF-8 error characters are preserved; byte cuts discard only an
 incomplete final sequence. The receiver returns `{acknowledged: true}` or a typed
 native error.
