@@ -9,6 +9,12 @@ entries:
     parameters:
       - name: kickside.agent_onboarding:ui_server
         value: app:gateway
+      - name: kickside.memory:ui_server
+        value: app:gateway
+      - name: kickside.memory:api_router
+        value: app:api
+      - name: kickside.memory:target_db
+        value: app:db
   # app.deps:agent
   - version: ">=0.5.9"
     name: agent
