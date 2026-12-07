@@ -245,6 +245,11 @@ entries:
     component: wippy/test
     version: "*"
 
+  - name: dep.kickside.core
+    kind: ns.dependency
+    component: kickside/core
+    version: '>=0.3.64'
+
   - name: db
     kind: db.sql.sqlite
     foreign_keys: true
