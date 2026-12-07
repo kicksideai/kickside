@@ -10,6 +10,8 @@ return require("migration").define(function()
                 up(function(tx, checkpoint)
                     return legacy.restore_rows(tx, engine, checkpoint, runs)
                 end, "batch")
+                -- The data upgrade adds no schema and deleted setup keys cannot be restored.
+                down(function() end)
             end)
         end
     end)

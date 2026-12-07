@@ -327,7 +327,10 @@ function M.handle(body: any, auth_header: any, session_id: any): (any, integer)
         return rpc_error(id, unavailable and -32002 or -32001, tostring(auth_err or "identity unavailable")),
             unavailable and 503 or 401
     end
-    if handshake then return handle_handshake(method :: string, id) end
+    if handshake then
+        local response, status = handle_handshake(method :: string, id)
+        return response, status
+    end
 
     local result, dispatch_err = mcp_security.invoke("kickside.mcp:dispatch_authenticated", {
         request = req, credential_id = principal.credential_id, session_id = session_id, original_body = body,
