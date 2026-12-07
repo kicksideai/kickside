@@ -1,0 +1,25 @@
+version: "1.0"
+namespace: app
+
+entries:
+  - name: dep.wippy.test
+    kind: ns.dependency
+    component: wippy/test
+    version: "*"
+
+  - name: lifecycle_subject
+    kind: library.lua
+    source: file://lifecycle.lua
+    modules: [crypto, json]
+
+  - name: lifecycle_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: app_lifecycle
+      comment: Verifies the lifecycle token check and the Keeper result mapping using the production source.
+    source: file://lifecycle_test.lua
+    method: run
+    imports:
+      lifecycle: app:lifecycle_subject
+      test: wippy.test:test

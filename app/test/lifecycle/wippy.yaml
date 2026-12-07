@@ -1,0 +1,3 @@
+organization: kickside
+module: app-lifecycle-test
+description: Standalone harness for the machine lifecycle API of the application.
