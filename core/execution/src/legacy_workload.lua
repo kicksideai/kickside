@@ -41,7 +41,7 @@ local function credential(tx, storage_id, id)
                 marks[#marks + 1] = "$" .. tostring(#values)
             end
             local paths = query(tx, storage_id, "kickside.component:db_config",
-                "SELECT CAST(path AS text) AS path FROM kickside_components WHERE deleting_at IS NULL AND component_id IN ("
+                "SELECT CAST(path AS text) AS path FROM kickside_components WHERE component_id IN ("
                     .. table.concat(marks, ",") .. ")", values)
             for _, row in ipairs(paths) do
                 if type(row.path) == "string" and row.path ~= "" then scope.prefixes[#scope.prefixes + 1] = row.path end
