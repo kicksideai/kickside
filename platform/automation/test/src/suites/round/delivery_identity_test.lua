@@ -212,24 +212,24 @@ return test.run_cases(function()
             test.eq(h.read_drive(env.automation_id,"direct_scope").phase,"active")
         end)
 
-        test.it("wakes the original event drive only for the missing credential refusal",function()
+        test.it("wakes the original event drive after setup-key revocation and preserves owner and manual pauses",function()
             local env=h.setup("recover_blocked_drive")
-            local missing=assert(json.encode({message="credential not found",kind=errors.PERMISSION_DENIED,error_kind="subject"}))
-            for _,key in ipairs({"recover","manual_pause","revoked"}) do
+            local setup_error=assert(json.encode({message="credential revoked",kind=errors.PERMISSION_DENIED,error_kind="subject"}))
+            for _,key in ipairs({"recover","manual_pause","owner_denied"}) do
                 h.new_drive({automation_id=env.automation_id,drive_key=key,source_kind="event",
                     source_thread_id=env.thread_id,action={source_ref="fixture:live",event_type=h.EVENT_TYPE},
                     applied={sink_port=STORE}})
                 h.set_drive(env.automation_id,key,"job_id=NULL",{})
             end
-            env.append("after setup key deletion")
+            env.append("after setup key revocation")
             local original=assert(slot.provision(env.automation_id,"recover"))
             local paused=assert(slot.provision(env.automation_id,"manual_pause"))
-            local revoked=assert(slot.provision(env.automation_id,"revoked"))
-            h.exec("UPDATE kickside_job SET scheduled_at=NULL WHERE id IN ($1,$2,$3)",{original,paused,revoked})
-            h.set_drive(env.automation_id,"recover","phase='blocked_identity',last_error_json=$1",{missing})
-            h.set_drive(env.automation_id,"manual_pause","phase='paused',enabled=false,last_error_json=$1",{missing})
-            h.set_drive(env.automation_id,"revoked","phase='blocked_identity',last_error_json=$1",
-                {assert(json.encode({message="credential revoked",kind=errors.PERMISSION_DENIED,error_kind="subject"}))})
+            local denied=assert(slot.provision(env.automation_id,"owner_denied"))
+            h.exec("UPDATE kickside_job SET scheduled_at=NULL WHERE id IN ($1,$2,$3)",{original,paused,denied})
+            h.set_drive(env.automation_id,"recover","phase='blocked_identity',last_error_json=$1",{setup_error})
+            h.set_drive(env.automation_id,"manual_pause","phase='paused',enabled=false,last_error_json=$1",{setup_error})
+            h.set_drive(env.automation_id,"owner_denied","phase='blocked_identity',last_error_json=$1",
+                {assert(json.encode({message="owner access denied",kind=errors.PERMISSION_DENIED,error_kind="subject"}))})
             local initial=h.read_drive(env.automation_id,"recover")
             for pass=1,2 do
                 local applied=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
@@ -252,7 +252,7 @@ return test.run_cases(function()
             test.eq(#h.log_rows(env.automation_id,"transform"),1)
             test.eq(h.read_drive(env.automation_id,"recover").phase,"active")
             test.eq(h.read_drive(env.automation_id,"manual_pause").phase,"paused")
-            test.eq(h.read_drive(env.automation_id,"revoked").phase,"blocked_identity")
+            test.eq(h.read_drive(env.automation_id,"owner_denied").phase,"blocked_identity")
         end)
 
         test.it("redelivers unresolved work under its admitted identity after replacement",function()
@@ -317,7 +317,7 @@ return test.run_cases(function()
                 (credential_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,whitelist_json TEXT NOT NULL)]],{})
             h.exec("UPDATE kickside_automation_prepared SET execution_identity_json=$1 WHERE automation_id=$2",{encoded,id})
             h.exec([[UPDATE kickside_trigger_item_ledger SET execution_identity_json=$1,state='parked',identity_parked=true,
-                error_message='credential not found',error_code=$2,next_attempt_at=NULL WHERE owner_id=$3]],
+                error_message='credential expired',error_code=$2,next_attempt_at=NULL WHERE owner_id=$3]],
                 {encoded,errors.PERMISSION_DENIED,id})
             test.eq(h.ledger_row(id,"record").state,"parked")
             local odd_key='key.with/"quotes"'

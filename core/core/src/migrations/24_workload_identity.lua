@@ -37,14 +37,16 @@ local function upgrade(tx, dialect, after, cursors)
         local ctx = assert(json.decode(row.context))
         if thread and thread.deleting_at == nil and ctx.credential_id ~= nil then
             local prior = assert(identity.from_row(row.actor_id, ctx))
-            local restored, missing = restore(prior)
+            local restored = restore(prior)
             -- Projection registration also stores its checkpoint admission marker in this document.
             ctx.version, ctx.workload_scope, ctx.credential_id = restored.version, restored.workload_scope, nil
             local encoded = assert(json.encode(ctx))
             if not cursors then
                 write(tx, "UPDATE kickside_projection SET actor_context=$1 WHERE id=$2", {encoded, row.id})
             else
-                local recover = missing and row.status == "invalid" and row.last_error == "credential not found"
+                local setup_refusal = row.last_error == "credential not found" or row.last_error == "credential expired"
+                    or row.last_error == "credential revoked"
+                local recover = setup_refusal and row.status == "invalid"
                     and row.job_id ~= nil and tonumber(row.last_seq) >= tonumber(thread.max_pruned_seq)
                 local changes = recover and ",status='active',last_error=NULL" or ""
                 write(tx, "UPDATE kickside_projection_cursor SET execution_identity_json=$1,generation=generation+1"

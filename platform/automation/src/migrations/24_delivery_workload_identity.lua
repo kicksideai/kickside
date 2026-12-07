@@ -10,7 +10,7 @@ local sources = {
         column = "execution_identity_json", active = "settled_at IS NULL"},
     {name = "kickside_trigger_item_ledger", keys = {"owner_id", "source_port", "item_key", "identity_key"},
         column = "execution_identity_json", parked = true,
-        active = "state='parked' AND identity_parked AND error_message='credential not found'"},
+        active = "state='parked' AND identity_parked AND error_message IN ('credential not found','credential expired','credential revoked')"},
     {name = "kickside_trigger_item_ledger", keys = {"owner_id", "source_port", "item_key", "identity_key"},
         column = "execution_identity_json", active = "state IN ('retrying','waiting','uncertain','parked')"},
 }
@@ -21,10 +21,10 @@ local function replacement(row, spec, restore, pg)
     local saved = assert(json.decode(row[spec.column]))
     if spec.column ~= "admission_json" then
         if not saved.identity or not saved.identity.credential_id then return end
-        local restored, missing = restore(saved.identity)
+        local restored = restore(saved.identity)
         local expression = pg and "jsonb_set(execution_identity_json::jsonb,'{identity}',$1::jsonb)::text"
             or "json_set(execution_identity_json,'$.identity',json($1))"
-        return expression, assert(json.encode(restored)), missing
+        return expression, assert(json.encode(restored))
     end
     local identities = {}
     for key, evidence in pairs(saved) do
@@ -62,7 +62,7 @@ local function recover_parked(tx, row, expression, value, pg, locked)
     local changed = assert(tx:execute("UPDATE kickside_trigger_item_ledger SET execution_identity_json="
         .. expression .. [[,state='retrying',identity_parked=false,next_attempt_at=last_failed_at
         WHERE owner_id=$2 AND source_port=$3 AND item_key=$4 AND identity_key=$5
-        AND state='parked' AND identity_parked AND error_message='credential not found'
+        AND state='parked' AND identity_parked AND error_message IN ('credential not found','credential expired','credential revoked')
         AND execution_identity_json=$6 AND error_code=$7]],
         {value,row.owner_id,row.source_port,row.item_key,row.identity_key,row.execution_identity_json,errors.PERMISSION_DENIED}))
     if tonumber(changed.rows_affected) == 1 then
@@ -96,9 +96,9 @@ return require("migration").define(function()
                     local locked = {}
                     local restore = legacy.page(tx,types.db_id())
                     for _, row in ipairs(rows) do
-                        local expression, value, missing = replacement(row,spec,restore,pg)
+                        local expression, value = replacement(row,spec,restore,pg)
                         if spec.parked then
-                            if expression and missing then recover_parked(tx,row,expression,value,pg,locked) end
+                            if expression then recover_parked(tx,row,expression,value,pg,locked) end
                         elseif expression then
                             local params = {value}
                             for _, key in ipairs(spec.keys) do params[#params+1] = row[key] end
