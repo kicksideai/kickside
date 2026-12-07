@@ -197,6 +197,7 @@ entries:
     method: migrate
     modules: [json]
     imports:
+      round_ledger: kickside.automation:round_ledger
       migration: wippy.migration:migration
       types: kickside.automation:types
       legacy_workload: kickside.execution:legacy_workload
