@@ -85,3 +85,9 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.users.persist:session_revoker
+      - kickside.users.persist:delegation_fencer

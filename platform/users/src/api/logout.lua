@@ -4,16 +4,8 @@ local json = require("json")
 local security = require("security")
 local revocation = require("revocation")
 
--- POST /user/logout — ends the caller's own session.
---
--- The presented bearer token is revoked in the token store, so it stops
--- authenticating immediately rather than lingering until its 24h expiry. Body
--- {"all": true} revokes every session the account holds, which is what a user
--- reaching for "log out everywhere" after a suspected compromise needs.
---
--- Revocation itself runs in kickside.users.persist:session_revoker, which carries
--- its own actor and policies; this handler stays unprivileged and only passes the
--- caller's identity and token along.
+-- Ends the caller's session, or every session the caller owns with {all = true}.
+-- The runtime policy grants only the revoker call and preserves the caller identity.
 
 local function bearer_token(req)
     local header = req:header("Authorization")
