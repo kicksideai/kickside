@@ -2,7 +2,7 @@
   "core/component": "0.3.36",
   "core/contract": "0.3.13",
   "core/core": "0.3.63",
-  "core/execution": "0.2.10",
+  "core/execution": "0.2.11",
   "core/jobs": "0.1.105",
   "platform/agents": "0.2.27",
   "platform/automation": "0.2.50",
