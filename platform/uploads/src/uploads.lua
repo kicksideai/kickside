@@ -234,8 +234,10 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     metadata = type(metadata) == "table" and metadata or {}
     local bound_id, multipart_payload
     if multipart_token ~= nil then
-        multipart_payload = upload_tokens.unpack(multipart_token)
-        if not multipart_payload then
+        local admission_err
+        multipart_payload, admission_err, multipart_token = upload_tokens.admit(multipart_token)
+        if type(admission_err) == "userdata" then return nil, admission_err end
+        if admission_err or not multipart_payload then
             return nil, failure("Invalid or expired upload token", errors.INVALID, "declaration")
         end
         bound_id = multipart_payload.upload_id

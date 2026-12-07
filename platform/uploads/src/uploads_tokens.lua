@@ -23,28 +23,32 @@ end
 
 local function bound_token_upload_id(metadata: any): (string?, error?)
     if type(metadata) ~= "table" then return nil, nil end
-    local tokens: { string } = {}
-    if type(metadata.__upload_token) == "string" and metadata.__upload_token ~= "" then
-        tokens[#tokens + 1] = metadata.__upload_token
-    end
-    if type(metadata.__upload_tokens) == "table" then
-        for _, token in ipairs(metadata.__upload_tokens) do
-            if type(token) == "string" and token ~= "" then tokens[#tokens + 1] = token end
-        end
-    end
     local bound: string? = nil
-    for _, token in ipairs(tokens) do
-        local payload, err = upload_tokens.unpack(token)
+    local function admit(token)
+        if type(token) ~= "string" or token == "" then return token, nil end
+        local payload, err, admitted = upload_tokens.admit(token)
         if err or not payload then
             if type(err) == "userdata" then return nil, err end
-            return nil, errors.new({ message = tostring(err or "invalid callback token"), kind = errors.INVALID,
-                retryable = false, details = { error_kind = "declaration" } })
+            -- Historical metadata may carry an opaque, unreadable hint. It
+            -- supplies neither an upload binding nor callback authority.
+            return token, nil
         end
         if bound and bound ~= payload.upload_id then
             return nil, errors.new({ message = "callback tokens target different uploads", kind = errors.INVALID,
                 retryable = false, details = { error_kind = "declaration" } })
         end
         bound = payload.upload_id
+        return admitted, nil
+    end
+    local first, err = admit(metadata.__upload_token)
+    if err then return nil, err end
+    metadata.__upload_token = first
+    if type(metadata.__upload_tokens) == "table" then
+        for index, token in ipairs(metadata.__upload_tokens) do
+            local admitted, item_err = admit(token)
+            if item_err then return nil, item_err end
+            metadata.__upload_tokens[index] = admitted
+        end
     end
     return bound, nil
 end

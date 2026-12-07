@@ -113,3 +113,22 @@ entries:
       execution_identity: kickside.execution:execution_identity
       legacy_workload: kickside.execution:legacy_workload
       uploads_resources: kickside.uploads.binding:uploads_resources
+
+  - name: 10_callback_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [kickside.uploads.migrations:09_processing_identity]
+      timestamp: "2026-12-07T15:00:26Z"
+    source: file://10_callback_workload_identity.lua
+    method: migrate
+    modules: [json, env]
+    security:
+      policies: [kickside.uploads:secret_key_access]
+    imports:
+      migration: wippy.migration:migration
+      execution_identity: kickside.execution:execution_identity
+      legacy_workload: kickside.execution:legacy_workload
+      uploads_resources: kickside.uploads.binding:uploads_resources
+      upload_tokens: kickside.uploads.persist:upload_tokens
+      secret_cipher: kickside.contract:secret_cipher

@@ -129,11 +129,13 @@ return { run = test.run_cases(function()
             local valid = assert(upload_tokens.pack(declaration))
             declaration.issued_at = os.time() - 86401
             local expired = assert(secret_cipher.seal(assert(json.encode(declaration)), key))
-            for _, metadata in ipairs({{__upload_token = expired}, {__upload_tokens = {valid, "not a token"}}}) do
-                local id, invalid = require("token_flow").bound_token_upload_id(metadata)
-                test.is_nil(id)
-                test.is_true(errors.is(invalid, errors.INVALID), tostring(invalid))
-            end
+            local token_flow = require("token_flow")
+            local expired_id, expired_err = token_flow.bound_token_upload_id({__upload_token = expired})
+            test.is_nil(expired_err)
+            test.is_nil(expired_id)
+            local mixed_id, mixed_err = token_flow.bound_token_upload_id({__upload_tokens = {valid, "not a token"}})
+            test.is_nil(mixed_err)
+            test.eq(mixed_id, issued_id)
             local storage = assert(fs.get("app:uploads"))
             local before = stored_files(storage)
             for _, fields in ipairs({{""}, {"not a token"}, {expired}, {valid, valid}}) do
@@ -145,11 +147,41 @@ return { run = test.run_cases(function()
                 test.eq(stored_files(storage), before)
             end
 
+            local fixture_db = assert(sql.get("app:db"))
+            assert(fixture_db:execute([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, whitelist_json TEXT NOT NULL)]]))
+            assert(fixture_db:release())
+            local stamp = os.time() - 300
+            local identity = {version = 2, principal = {kind = "user", id = owner},
+                authorized_by = {kind = "user", id = owner}, captured_at = "2026-11-23T11:15:45Z", credential_id = uuid.v4()}
+            declaration.actor_context, declaration.issued_at = assert(json.encode(identity)), stamp
+            valid = assert(secret_cipher.seal(assert(json.encode(declaration)), key))
+            local db_with_key = assert(sql.get("app:db"))
+            assert(db_with_key:execute("INSERT INTO kickside_mcp_credentials (credential_id,actor_id,whitelist_json) VALUES ($1,$2,$3)",
+                {identity.credential_id, owner, assert(json.encode({uuid.v4()}))}))
+            assert(db_with_key:release())
+            local scoped, scope_err, frozen = upload_tokens.admit(valid)
+            test.is_nil(scope_err, tostring(scope_err))
+            local admitted = assert(json.decode(scoped.actor_context))
+            test.eq(admitted.version, 3)
+            test.not_nil(admitted.workload_scope.prefixes)
+            test.eq(#admitted.workload_scope.prefixes, 0)
+            local remove = assert(sql.get("app:db"))
+            assert(remove:execute("DELETE FROM kickside_mcp_credentials WHERE credential_id=$1", {identity.credential_id}))
+            assert(remove:release())
+            test.eq(assert(upload_tokens.unpack(frozen)).actor_context, scoped.actor_context)
             local status, accepted = upload({valid})
             test.eq(status, 200, tostring(accepted.details or accepted.error))
             test.is_true(accepted.success)
             test.eq(accepted.uuid, issued_id)
             test.eq(count_uploads(owner), 1)
+            local db = assert(sql.get("app:db"))
+            local row = assert(db:query("SELECT metadata FROM kickside_uploads WHERE uuid=$1", {issued_id}))[1]
+            assert(db:release())
+            local saved = assert(upload_tokens.unpack(assert(json.decode(row.metadata)).__upload_token))
+            test.eq(saved.issued_at, stamp)
+            test.eq(saved.actor_id, owner)
+            test.is_nil(assert(json.decode(saved.actor_context)).credential_id)
             local admitted_files = stored_files(storage)
             test.is_true(admitted_files ~= before)
             local duplicate_status, duplicate = upload({valid})

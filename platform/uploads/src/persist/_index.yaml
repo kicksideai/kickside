@@ -206,7 +206,10 @@ entries:
     source: file://upload_tokens.lua
     method: pack_entry
     modules: [crypto, base64, json, env]
-    imports:
+    imports: &upload_token_imports
+      legacy_workload: kickside.execution:legacy_workload
+      execution_identity: kickside.execution:execution_identity
+      uploads_resources: kickside.uploads.binding:uploads_resources
       secret_cipher: kickside.contract:secret_cipher
       upload_query_repo: kickside.uploads.persist:upload_query_repo
       original_read: kickside.uploads:original_read
@@ -218,10 +221,7 @@ entries:
     source: file://upload_tokens.lua
     method: unpack_entry
     modules: [crypto, base64, json, env]
-    imports:
-      secret_cipher: kickside.contract:secret_cipher
-      upload_query_repo: kickside.uploads.persist:upload_query_repo
-      original_read: kickside.uploads:original_read
+    imports: *upload_token_imports
     security:
       policies: [kickside.uploads:secret_key_access]
 
@@ -230,9 +230,6 @@ entries:
     source: file://upload_tokens.lua
     method: unpack_read_entry
     modules: [crypto, base64, json, env]
-    imports:
-      secret_cipher: kickside.contract:secret_cipher
-      upload_query_repo: kickside.uploads.persist:upload_query_repo
-      original_read: kickside.uploads:original_read
+    imports: *upload_token_imports
     security:
       policies: [kickside.uploads:secret_key_access]
