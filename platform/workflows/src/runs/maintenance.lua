@@ -79,6 +79,24 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         if type(rows) ~= "table" then
             return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
         end
+        local removed_by_owner: { [string]: integer } = {}
+        local owners: { string } = {}
+        for _, row in ipairs(rows) do
+            local owner = row.workflow_id
+            if removed_by_owner[owner] == nil then
+                removed_by_owner[owner] = 0
+                owners[#owners + 1] = owner
+            end
+        end
+        table.sort(owners)
+        -- Owner teardown locks definition state before deleting runs.
+        if dbtype == sql.type.POSTGRES then
+            for _, owner in ipairs(owners) do
+                local _, lock_err = tx:query("SELECT workflow_id FROM workflow_def_state WHERE workflow_id=$1 FOR UPDATE",
+                    { owner })
+                if lock_err then return nil, lock_err end
+            end
+        end
         table.sort(rows, function(a: any, b: any): boolean return tostring(a.run_id) < tostring(b.run_id) end)
         local count = 0
         for _, row in ipairs(rows) do
@@ -86,11 +104,24 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
                 WHERE run_id=$1 AND status IN ('completed','failed','cancelled','terminated')
                   AND NOT terminal_event_pending
                   AND finished_at <= $2 RETURNING workflow_id]], { row.run_id, cutoff })
-            if remove_err or type(removed) ~= "table" or #removed > 1 then
-                return nil, errors.new({ message = "workflow terminal delete returned no physical proof: "
-                    .. tostring(remove_err or row.run_id), kind = errors.INTERNAL, retryable = true })
+            if remove_err then return nil, errors.wrap(remove_err, "delete terminal Workflow run") end
+            if type(removed) ~= "table" or #removed > 1 then
+                return nil, errors.new({ message = "workflow terminal delete returned no physical proof",
+                    kind = errors.INTERNAL, retryable = true, details = { run_id = row.run_id } })
             end
-            if removed[1] then count = count + 1 end
+            if removed[1] then
+                count = count + 1
+                local owner = removed[1].workflow_id
+                removed_by_owner[owner] = (removed_by_owner[owner] or 0) + 1
+            end
+        end
+        for _, owner in ipairs(owners) do
+            local removed = removed_by_owner[owner]
+            if removed > 0 then
+                local _, count_err = tx:execute([[UPDATE workflow_def_state
+                    SET terminal_runs=terminal_runs-$1 WHERE workflow_id=$2]], { removed, owner })
+                if count_err then return nil, count_err end
+            end
         end
         return { pruned = count, gates_pruned = gates_pruned :: integer }, nil
     end)
@@ -256,17 +287,20 @@ end
 local function refresh_public_meta(row: any): (boolean?, error?)
     if row.public_meta_refreshed_at ~= nil then return true, nil end
     local total, count_err = selected_admission.transaction(function(tx: any): (any?, any?)
-        local rows, err = tx:query([[SELECT COUNT(*) AS c FROM workflow_runs
-            WHERE workflow_id=$1 AND status IN ('completed','failed','cancelled','terminated')]],
+        local rows, err = tx:query("SELECT terminal_runs FROM workflow_def_state WHERE workflow_id=$1",
             { row.workflow_id })
         if err then return nil, err end
-        return rows and rows[1] and tonumber(rows[1].c) or 0, nil
+        if type(rows) ~= "table" then
+            return nil, errors.new({ kind = errors.INTERNAL, message = "workflow terminal total query returned no result",
+                retryable = true })
+        end
+        return rows[1] and tonumber(rows[1].terminal_runs) or 0, nil
     end)
     if count_err then return nil, count_err end
-    local updated, update_err = component.set_runtime_meta(tostring(row.workflow_id), {
+    local updated, update_err = component.set_meta(tostring(row.workflow_id), {
         runs_total = total, last_run_at = selected_admission.now(),
         last_error = type(row.error) == "string" and row.error or "",
-    })
+    }, { trusted_runtime = true })
     if update_err or not updated then return nil, update_err or errors.new({
         kind = errors.INTERNAL, message = "workflow public metadata write returned no result" }) end
     local receipt, receipt_err = selected_admission.transaction(function(tx: any): (any?, any?)

@@ -123,6 +123,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.workflows.migrations:11_current_automation_failure_index
         path: .meta.target_db
+      - entry: kickside.workflows.migrations:12_terminal_run_totals
+        path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources
       - entry: kickside.workflows:db_config

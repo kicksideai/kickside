@@ -133,6 +133,9 @@ Complete UTF-8 error characters are preserved; byte cuts discard only an
 incomplete final sequence. The receiver returns `{acknowledged: true}` or a typed
 native error.
 
+Terminal publication refreshes the public run total from the Workflow read model.
+The total tracks retained terminal runs and is updated with completion and retention.
+
 Completion is one logical outcome delivered at least once. Receivers must fence
 repeated tokens, including a crash after their commit but before acknowledgement.
 Any callback or authorization failure remains pending for existing maintenance
