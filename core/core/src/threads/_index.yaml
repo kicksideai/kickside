@@ -340,8 +340,8 @@ entries:
       private: true
       comment: Process-message broker for request-scoped projection cursor progress waiters.
     source: file://cursor_waiters.lua
-    modules: [sql, time, channel, process, funcs, security]
-    imports:
+    modules: &cursor_waiter_modules [sql, time, channel, process, funcs, security]
+    imports: &cursor_waiter_imports
       threads_env: kickside.core.threads:env
       projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
@@ -353,12 +353,8 @@ entries:
       comment: Supervised projection cursor waiter broker.
     source: file://cursor_waiters.lua
     method: main
-    modules: [sql, time, channel, process, funcs, security]
-    imports:
-      threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:freshness_reader
-      error_envelope: kickside.contract:error_envelope
-      proc_supervisor: kickside.core.jobs:proc_supervisor
+    modules: *cursor_waiter_modules
+    imports: *cursor_waiter_imports
 
   # Commit hints run under the threads identity.
   - name: cursor_waiter_transport
@@ -388,7 +384,8 @@ entries:
       comment: Delivers a committed cursor change to the waiter broker.
     source: file://cursor_waiters.lua
     method: deliver_commit
-    modules: [time, channel, process, funcs, security]
+    modules: *cursor_waiter_modules
+    imports: *cursor_waiter_imports
     security:
       actor:
         id: kickside.core.threads:cursor_committed

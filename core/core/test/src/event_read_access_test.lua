@@ -2490,7 +2490,7 @@ M.run_load = test.run_cases(function()
                 local outcomes = process.events()
                 for group = 1, 50 do
                     local pid = assert(process.spawn_monitored("event.read.test:freshness_load_clients", "app:processes",
-                        {thread_id = id, tokens = tokens}))
+                        {thread_id = id, tokens = tokens, reader = head and READER or nil}))
                     started[tostring(pid)] = true
                     time.sleep("20ms")
                 end
