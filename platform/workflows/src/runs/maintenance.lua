@@ -66,18 +66,24 @@ end
 local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
     local days = (runtime_policy :: any).retention_runs_days :: integer
     local cutoff = time.now():utc():add(-days * 24 * time.HOUR):format(time.RFC3339)
+    local age = admission.RETENTION_TIMESTAMP
+    local eligible = admission.RETENTION_FILTER
+    local rows, query_err = selected_admission.transaction(function(tx: any): (any?, any?)
+        return tx:query("SELECT run_id,workflow_id,dataflow_id FROM workflow_runs WHERE " .. eligible
+            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { cutoff, cap })
+    end)
+    if query_err then return nil, query_err end
+    if type(rows) ~= "table" then
+        return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
+    end
+    -- Delete the terminal engine before its owning row. A failed run-row
+    -- commit can retry the same idempotent engine deletion.
+    local engine_err = engine_api.delete_finished(rows)
+    if engine_err then return nil, engine_err end
     return selected_admission.transaction(function(tx: any, dbtype: string): (any?, any?)
         -- Gate cleanup runs before run locks to preserve the admission lock order.
         local gates_pruned, gate_err = prune_orphan_gates(tx, dbtype, cap)
         if gate_err then return nil, gate_err end
-        local age = admission.RETENTION_TIMESTAMP
-        local eligible = admission.RETENTION_FILTER
-        local rows, query_err = tx:query("SELECT run_id,workflow_id FROM workflow_runs WHERE " .. eligible
-            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { cutoff, cap })
-        if query_err then return nil, query_err end
-        if type(rows) ~= "table" then
-            return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
-        end
         local removed_by_owner: { [string]: integer } = {}
         local owners: { string } = {}
         for _, row in ipairs(rows) do
@@ -122,6 +128,32 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         end
         return { pruned = count, gates_pruned = gates_pruned :: integer }, nil
     end)
+end
+
+local function sweep_orphans(after: string?, cap: integer): (string?, error?)
+    local page, page_err = engine_api.list_finished(after, cap)
+    if page_err or not page then return nil, page_err end
+    if #page == 0 then return nil, nil end
+    local ids, bindings = {}, {}
+    for i, row in ipairs(page) do
+        ids[i] = row.dataflow_id
+        bindings[i] = "$" .. tostring(i)
+    end
+    local retained, read_err = selected_admission.transaction(function(tx: any): (any?, any?)
+        return tx:query("SELECT DISTINCT dataflow_id FROM workflow_runs WHERE dataflow_id IN ("
+            .. table.concat(bindings, ",") .. ")", ids)
+    end)
+    if read_err then return nil, read_err end
+    local linked = {}
+    for _, row in ipairs(retained) do linked[row.dataflow_id] = true end
+    local orphaned = {}
+    for _, row in ipairs(page) do
+        if not linked[row.dataflow_id] then orphaned[#orphaned + 1] = row end
+    end
+    local delete_err = engine_api.delete_finished(orphaned)
+    if delete_err then return nil, delete_err end
+    if #page == cap then return ids[#ids], nil end
+    return nil, nil
 end
 
 function M.prune_terminal(limit: number?): (integer?, error?, integer?)
@@ -408,7 +440,7 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
     return result, nil
 end
 
-function M.tick(limit: number?, run_id: string?, recover: boolean?): (any?, any?)
+function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: string?): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer
@@ -448,14 +480,20 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?): (any?, any?
     local pruned, prune_err, gates_pruned = M.prune_terminal(cap)
     if prune_err then return nil, prune_err end
     stats.pruned = pruned :: integer
-    stats.continue_immediately = (stats.pruned > 0) or ((gates_pruned or 0) >= cap and cap > 0)
+    if recover or dataflow_after then
+        local after, orphan_err = sweep_orphans(dataflow_after, cap)
+        if orphan_err then return nil, orphan_err end
+        stats.dataflow_after = after
+    end
+    stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0) or (gates_pruned or 0) >= cap
     return stats, nil
 end
 
 function M.worker(args: any): (any?, any?)
     return M.tick(type(args) == "table" and args.limit or nil,
         type(args) == "table" and args.run_id or nil,
-        not (type(args) == "table" and args.recover == false))
+        not (type(args) == "table" and args.recover == false),
+        type(args) == "table" and args.dataflow_after or nil)
 end
 
 M.new = construct

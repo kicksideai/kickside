@@ -5,6 +5,8 @@ entries:
   - name: engine_api
     kind: library.lua
     source: file://engine_api.lua
+    imports:
+      client: userspace.dataflow:client
 
   - name: admission
     kind: library.lua
@@ -239,6 +241,7 @@ entries:
         - kickside.workflows.security:maintenance_component_exists
         - kickside.workflows.security:maintenance_store
         - kickside.workflows.security:maintenance_db
+        - kickside.workflows.security:run_data_retention
     imports:
       maintenance: kickside.workflows.runs:maintenance
 

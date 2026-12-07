@@ -136,6 +136,11 @@ native error.
 Terminal publication refreshes the public run total from the Workflow read model.
 The total tracks retained terminal runs and is updated with completion and retention.
 
+When a terminal run expires or its Workflow is deleted, the Dataflow client
+removes its engine records before Workflows removes the run. Maintenance also
+checks finished Dataflows on startup and removes those without a Workflow run.
+Each pass reads a bounded page and continues until it reaches the end.
+
 Completion is one logical outcome delivered at least once. Receivers must fence
 repeated tokens, including a crash after their commit but before acknowledgement.
 Any callback or authorization failure remains pending for existing maintenance

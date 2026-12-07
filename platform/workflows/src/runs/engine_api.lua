@@ -1,10 +1,34 @@
 -- Workflows consumes the published Dataflow client only. Engine ownership and
 -- duplicate start fencing belong to Dataflow, not to a workflow-side protocol.
 local errors = require("errors")
+local client = require("client")
 
 local M = {}
+local RUN_HANDLER = "kickside.workflows.runs:resume"
 local REQUIRED = { "create_workflow", "start", "execute", "output", "get_status" }
 local TERMINAL = { completed = true, failed = true, cancelled = true, terminated = true }
+
+function M.delete_finished(rows: { any }): error?
+    local cli: any = nil
+    for _, row in ipairs(rows) do
+        if type(row.dataflow_id) == "string" and row.dataflow_id ~= "" then
+            if not cli then
+                local opened, open_err = client.new()
+                if open_err then return errors.wrap(open_err, "Open Dataflow retention client") end
+                cli = opened
+            end
+            local _, err = cli:delete_finished(row.dataflow_id, RUN_HANDLER)
+            if err then return err end
+        end
+    end
+    return nil
+end
+
+function M.list_finished(after: string?, limit: integer): ({ any }?, error?)
+    local cli, err = client.new()
+    if err then return nil, errors.wrap(err, "Open Dataflow retention client") end
+    return cli:list_finished(RUN_HANDLER, after, limit)
+end
 
 function M.require_methods(client_instance: any): (any?, any?)
     for _, name in ipairs(REQUIRED) do

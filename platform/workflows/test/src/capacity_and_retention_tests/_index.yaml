@@ -27,7 +27,7 @@ entries:
       comment: Aged published workflow runs are pruned while live and unpublished runs remain.
     source: file://../suites/run_retention_test.lua
     method: run
-    modules: [uuid, sql]
+    modules: [uuid, sql, json]
     imports:
       test: wippy.test:test
       store: kickside.workflows.store:store
