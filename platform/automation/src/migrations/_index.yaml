@@ -200,3 +200,16 @@ entries:
       migration: wippy.migration:migration
       types: kickside.automation:types
       legacy_workload: kickside.execution:legacy_workload
+
+  - name: 25_resume_identity_blocked_drives
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:24_delivery_workload_identity]
+      timestamp: "2026-12-07T15:00:25Z"
+    source: file://25_resume_identity_blocked_drives.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      slot: kickside.automation:slot
