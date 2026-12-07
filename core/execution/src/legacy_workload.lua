@@ -74,4 +74,47 @@ local function page(tx, storage_id)
     end
 end
 
-return {page = page}
+-- Upgrade one page of owner records with a TEXT identity column. The table,
+-- columns and optional active-row predicate are constants of the owning migration.
+-- Checkpoints contain only the ordered primary key, including composite keys.
+local function restore_rows(tx, dialect, after, spec)
+    local keys = table.concat(spec.keys, ",")
+    local selected = keys .. "," .. spec.identity
+    if spec.actor then selected = selected .. "," .. spec.actor end
+    local values = after and assert(json.decode(after)) or {}
+    local filter = spec.identity .. [[ LIKE '%"credential_id"%']]
+    if spec.active then filter = "(" .. spec.active .. ") AND " .. filter end
+    local equal, marks = {}, {}
+    for i, key in ipairs(spec.keys) do
+        marks[i] = "$" .. tostring(i)
+        equal[i] = key .. "=$" .. tostring(i + 1)
+    end
+    if after then
+        assert(#values == #spec.keys, "invalid workload migration checkpoint")
+        filter = filter .. " AND (" .. keys .. ")>(" .. table.concat(marks, ",") .. ")"
+    end
+    local rows = assert(tx:query("SELECT " .. selected .. " FROM " .. spec.table_name .. " WHERE " .. filter
+        .. " ORDER BY " .. keys .. " LIMIT 100" .. (dialect == "postgres" and " FOR UPDATE" or ""), values))
+    if #rows == 0 then return end
+    local restore = page(tx, database(spec.db_config))
+    for _, row in ipairs(rows) do
+        local prior
+        if spec.actor then prior = assert(identity.from_row(row[spec.actor],row[spec.identity]))
+        else prior = assert(json.decode(row[spec.identity])) end
+        if prior.credential_id ~= nil then
+            local restored = restore(prior)
+            local update = {assert(json.encode(restored))}
+            for _, key in ipairs(spec.keys) do update[#update+1] = row[key] end
+            local changed = assert(tx:execute("UPDATE " .. spec.table_name .. " SET " .. spec.identity
+                .. "=$1 WHERE " .. table.concat(equal," AND "), update))
+            assert(tonumber(changed.rows_affected) == 1, "workload row disappeared during migration")
+        end
+    end
+    if #rows == 100 then
+        local last = {}
+        for _, key in ipairs(spec.keys) do last[#last+1] = rows[#rows][key] end
+        return assert(json.encode(last))
+    end
+end
+
+return {page = page, restore_rows = restore_rows}
