@@ -10,6 +10,7 @@ entries:
     includes:
     - kickside.ui.security:module_runtime
     - kickside.ui.security:ui_endpoint_access
+    - kickside.ui.security:system_tabs_access
     - kickside.ui:public_branding_settings_contract
   groups: []
   policy:
@@ -66,4 +67,6 @@ entries:
   - entry: kickside.ui.security:module_runtime
     path: .groups +=
   - entry: kickside.ui.security:ui_endpoint_access
+    path: .groups +=
+  - entry: kickside.ui.security:system_tabs_access
     path: .groups +=

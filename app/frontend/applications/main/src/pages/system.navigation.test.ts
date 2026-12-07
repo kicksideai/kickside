@@ -87,6 +87,33 @@ it('mounts the declared System tab with the relative deep link and restores it o
   expect(view.get('test-work-admin').attributes('route')).toBe('board-1/workflow/state-3')
 })
 
+it('opens the requested System tab even when it is not the first tab', async () => {
+  const { view } = await render('/system/pim')
+  expect(view.get('[aria-selected=true]').text()).toBe('Catalogs')
+  expect(view.get('test-pim-admin').attributes('route')).toBe('')
+  expect(view.find('test-work-admin').exists()).toBe(false)
+})
+
+it('shows an unavailable System tab and keeps the requested URL', async () => {
+  const { router, view } = await render('/system/users')
+  expect(view.text()).toContain('This System section is unavailable.')
+  expect(view.find('[aria-selected=true]').exists()).toBe(false)
+  expect(view.find('test-work-admin').exists()).toBe(false)
+  expect(router.currentRoute.value.path).toBe('/system/users')
+
+  await view.findAll('[role=tab]')[1].trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/system/pim')
+  expect(view.get('[aria-selected=true]').text()).toBe('Catalogs')
+  expect(view.text()).not.toContain('This System section is unavailable.')
+
+  router.back()
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/system/users')
+  expect(view.text()).toContain('This System section is unavailable.')
+  expect(view.find('test-pim-admin').exists()).toBe(false)
+})
+
 it.each([
   { name: 'Work', tab: 'work', route: 'board-1/items', next: 'board-2/general', otherTab: 1 },
   { name: 'Catalogs', tab: 'pim', route: 'catalog-1/fields', next: 'catalog-2/general', otherTab: 0 },

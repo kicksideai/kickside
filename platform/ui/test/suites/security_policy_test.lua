@@ -21,10 +21,11 @@ end
 
 local function define_tests()
     test.describe("Scoped System navigation", function()
-        test.it("offers an unassigned catalog capability without management authority", function()
+        test.it("grants Members exact System discovery without management authority", function()
             local id = "kickside.ui.security:system_tabs_access"
             local declaration = assert(registry.get(id))
-            test.eq(#declaration.data.groups, 0)
+            test.eq(declaration.data.groups[1], "kickside.security.groups:members")
+            test.eq(#declaration.data.groups, 1)
             test.eq(decision(id, "access", "kickside.ui.api:list_settings_tabs.endpoint"), "allow")
             for _, resource in ipairs({
                 "kickside.ui.api:set_config.endpoint", "kickside.ui.api:upload_logo.endpoint",
@@ -37,7 +38,7 @@ local function define_tests()
             test.eq(decision(id, "funcs.call", "kickside.ui.api:list_settings_tabs"), "undefined")
             test.eq(decision(id, "db.get", "app:db"), "undefined")
         end)
-        test.it("does not grant System discovery to ordinary members", function()
+        test.it("keeps discovery separate from the other UI grants", function()
             for _, id in ipairs({"kickside.ui.security:module_access", "kickside.ui.security:module_runtime",
                 "kickside.ui.security:ui_endpoint_access"}) do
                 test.eq(decision(id, "access", "kickside.ui.api:list_settings_tabs.endpoint"), "undefined", id)
