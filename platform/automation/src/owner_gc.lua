@@ -228,10 +228,11 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
                     return nil, internal("automation owner page delete failed for " .. spec[1], delete_err or "missing row proof")
                 end
                 local class = spec[4]
-                if class == "ledger_unresolved" and row.state ~= "resolved" and row.state ~= "dead"
+                if type(class) == "string" and (
+                    class == "ledger_unresolved" and row.state ~= "resolved" and row.state ~= "dead"
                     or class == "prepared_unsettled" and row.settled_at == nil
                     or class == "op_pending" and row.state == "pending"
-                    or class == "receipt_mapped" and row.dest_ref_json ~= nil then
+                    or class == "receipt_mapped" and row.dest_ref_json ~= nil) then
                     discarded[class] = discarded[class] + 1
                 end
                 removed = removed + 1
