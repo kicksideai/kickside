@@ -279,8 +279,8 @@ function M.resolve_token(raw: any): (any?, any)
     return active_credential(row)
 end
 
--- Protected owner read used by core execution on every inherited credential
--- boundary; it does not accept a bearer token or construct a runtime actor.
+-- Read the restriction for an execution identity carrying a live credential.
+-- Workload identities carry the scope admitted at setup.
 local function restriction_error(message: string, infrastructure: boolean): error
     return (errors.new({ message = message,
         kind = infrastructure and errors.UNAVAILABLE or errors.PERMISSION_DENIED,

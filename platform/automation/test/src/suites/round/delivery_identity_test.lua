@@ -316,7 +316,10 @@ return test.run_cases(function()
             h.exec([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
                 (credential_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,whitelist_json TEXT NOT NULL)]],{})
             h.exec("UPDATE kickside_automation_prepared SET execution_identity_json=$1 WHERE automation_id=$2",{encoded,id})
-            h.exec("UPDATE kickside_trigger_item_ledger SET execution_identity_json=$1 WHERE owner_id=$2",{encoded,id})
+            h.exec([[UPDATE kickside_trigger_item_ledger SET execution_identity_json=$1,state='parked',identity_parked=true,
+                error_message='credential not found',error_code=$2,next_attempt_at=NULL WHERE owner_id=$3]],
+                {encoded,errors.PERMISSION_DENIED,id})
+            test.eq(h.ledger_row(id,"record").state,"parked")
             local odd_key='key.with/"quotes"'
             h.set_drive(id,"prepared","admission_json=$1",{assert(json.encode({
                 [saved.idempotency_key]=evidence,[odd_key]={unresolved=true,generation=4},
@@ -327,9 +330,10 @@ return test.run_cases(function()
                 test.eq(upgraded.status,"complete",tostring(upgraded.error))
             end
             local prepared=h.query("SELECT execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
-            local retained=h.query("SELECT execution_identity_json FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND identity_key=$2",
+            local retained=h.query("SELECT execution_identity_json,identity_parked FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND identity_key=$2",
                 {id,saved.idempotency_key})[1]
             test.not_nil(retained)
+            test.is_true(retained.identity_parked==false or retained.identity_parked==0)
             local journal=h.read_drive(id,"prepared").admission
             test.is_true(journal[odd_key].unresolved)
             for _,item in ipairs({assert(json.decode(prepared.execution_identity_json)),assert(json.decode(retained.execution_identity_json)),
@@ -338,7 +342,6 @@ return test.run_cases(function()
                 test.eq(item.identity.principal.id,env.owner)
                 test.eq(item.generation,evidence.generation)
             end
-            redeliver(env)
             run(env,"prepared")
             local output=sends(env)
             test.eq(#output,2)
@@ -676,7 +679,7 @@ return test.run_cases(function()
                 test.eq(evidence.inferred.reason,mode == "equal" and "selection_not_after_admission" or "selection_audit_missing")
                 run(env,"legacy")
                 test.eq(h.ledger_row(env.automation_id,"legacy").state,"resolved")
-                local retained=h.query("SELECT execution_identity_json FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND item_key='legacy'",{env.automation_id})
+                local retained=h.query("SELECT execution_identity_json,identity_parked FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND item_key='legacy'",{env.automation_id})
                 test.eq(#retained,1)
                 local admission=json.decode(retained[1].execution_identity_json)
                 test.eq(admission.identity.principal.id,replacement)

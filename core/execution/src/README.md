@@ -5,7 +5,7 @@ capture/resolve/bind/run_as path; and the execution trace context (`kickside.exe
 canonical trace_context vocabulary, its row codec and the opaque correlation token. It uses the
 shared text normalization in `kickside/contract`.
 
-User credential executions check current status, pending policy fences and optional
+Requests authenticated with an MCP credential check current status, pending policy fences and optional
 provider authority epochs through the Users-owned `kickside.contract:scope_resolver`.
 MCP captures the issuing native policy ids and security groups for new credentials,
 and reconstructs that finite scope together with its control-plane denies. Component
@@ -35,6 +35,14 @@ the principal and authoritative metadata without creating an actor or scope.
 Declaration ACL checks use this method. `resolve` authorizes through it and then
 checks actor-create permission before constructing the execution frame. Options
 retain the existing execution-root and trusted deferred-owner admission.
+
+Call `execution_identity.capture_workload` when admitting work that will run
+after the request ends. For MCP requests, the dispatcher supplies the admitted
+component scope. The saved identity carries the principal, authorizer, execution
+root, any external link and the admitted scope. Workers can then authorize the
+recorded principal without looking up the setup key. A later owner or link
+revocation still takes effect. Ordinary interactive calls using the bearer
+continue to validate it.
 
 Ordinary session requests keep their login-minted policies and group snapshots.
 Declared-principal authorization does not rebuild session policies per request.
