@@ -660,23 +660,25 @@ local function define_tests()
             test.is_nil(seed_err, tostring(seed_err))
             local postgres = db:type() == sql.type.POSTGRES
             local tx = assert(db:begin())
-            if postgres then test.is_nil(select(2, tx:execute("SET LOCAL enable_seqscan = off"))) end
+            local _, setup_err
+            if postgres then _, setup_err = tx:execute("SET LOCAL enable_seqscan = off") end
+            local plan
             local _, plan_err = command.oldest_terminal({
                 query = function(_, statement, params)
-                    local plan, err = tx:query((postgres and "EXPLAIN " or "EXPLAIN QUERY PLAN ") .. statement, params)
-                    test.is_nil(err, tostring(err))
-                    local uses_index = false
-                    for _, node in ipairs(plan) do
-                        local detail = node.detail or node["QUERY PLAN"]
-                        if string.find(detail, "idx_automation_op_retention", 1, true) then uses_index = true end
-                    end
-                    test.is_true(uses_index)
+                    local explain_err
+                    plan, explain_err = tx:query((postgres and "EXPLAIN " or "EXPLAIN QUERY PLAN ") .. statement, params)
+                    if explain_err then return nil, explain_err end
                     return tx:query(statement, params)
                 end,
             })
-            test.is_nil(plan_err, tostring(plan_err))
-            test.is_nil(select(2, tx:rollback()))
+            local _, rollback_err = tx:rollback()
             db:release()
+            test.is_nil(setup_err, tostring(setup_err))
+            test.is_nil(plan_err, tostring(plan_err))
+            test.is_nil(rollback_err, tostring(rollback_err))
+            local details = {}
+            for _, node in ipairs(plan) do details[#details + 1] = node.detail or node["QUERY PLAN"] end
+            test.contains(table.concat(details, "\n"), "idx_automation_op_retention")
             local lib = engine(writer_ok({}), {})
             for _, expected in ipairs({ 2, 1, 0 }) do
                 local pass, err = lib.dispatch({ limit = 2 })

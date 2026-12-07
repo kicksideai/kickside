@@ -511,7 +511,7 @@ local TERMINAL_ORDER = TERMINAL_AT .. ",automation_id,request_id"
 
 function command.oldest_terminal(executor: any): (string?, error?)
     local rows, err = executor:query("SELECT " .. TERMINAL_AT .. " AS at FROM " .. command.OP_TABLE
-        .. " WHERE " .. TERMINAL .. " ORDER BY " .. TERMINAL_ORDER .. " LIMIT 1")
+        .. " WHERE " .. TERMINAL .. " ORDER BY " .. TERMINAL_ORDER .. " LIMIT 1", {})
     if err then return nil, errors.wrap(err, "failed to read command outcome deadline") end
     return rows[1] and rows[1].at, nil
 end

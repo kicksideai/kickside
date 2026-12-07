@@ -337,11 +337,12 @@ local function define_tests(group: integer)
             execute([[INSERT INTO kickside_automation_delivery_history
                 (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,round_at,expires_at)
                 VALUES ($1,'main','round','source','item','identity','resolved','2026-01-01T00:00:00Z','2999-01-01T00:00:00Z')]], { other })
-            for _, remaining in ipairs({ 105, 5 }) do
+            for _, remaining in ipairs({ 106, 6 }) do
                 local result, pending = owner_gc.delete(owner)
                 test.is_nil(result)
                 test.not_nil(pending)
                 test.is_true(pending:details().cleanup_pending)
+                test.eq(pending:details().removed, 100)
                 test.eq(count("kickside_automation_delivery_history", "automation_id", owner), remaining)
             end
             local result, err = owner_gc.delete(owner)
