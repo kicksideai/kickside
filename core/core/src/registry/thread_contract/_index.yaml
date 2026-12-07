@@ -455,11 +455,11 @@ entries:
                 }
               }, "required": ["thread_id", "projection", "cursor"] }
       - name: catch_up_projection
-        description: Wake one projection slot and wait for its cursor with component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. The optional RFC3339 deadline bounds the wait. Expiry returns a retriable failure. Used by durable writers for projection-backed read-after-write consistency.
+        description: Deprecated and scheduled for removal. Pass an append write token to await_projection for read-your-write coverage, or use observe_projection with await_projection to wait for a state. This method wakes one projection slot and waits for its cursor with component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. The optional RFC3339 deadline bounds the wait. Expiry returns a retriable failure.
         input_schemas:
           - format: application/schema+json
             definition: |
-              { "type": "object", "properties": {
+              { "type": "object", "deprecated": true, "properties": {
                 "thread_id": { "type": "string" },
                 "kind": { "type": "string" },
                 "projection_key": { "type": "string" },

@@ -275,8 +275,10 @@ callback through its scoped publisher. Each effect uses the authority required
 by its destination. [Channel responder](https://github.com/kicksideai/kickside/blob/channel-v0.2.15/platform/channel/src/responder/responder_projection.lua) · [Inbox fold and callback](https://github.com/kicksideai/kickside/blob/inbox-v0.1.79/platform/inbox/src/persist/_index.yaml)
 
 Use `get_projection_cursor` when a caller needs the projection and cursor
-records or a pending event count. `catch_up_projection` reports the full
-catch-up receipt. Both apply the thread's event-read policy.
+records or a pending event count. It applies the thread's event-read policy.
+`catch_up_projection` is deprecated and scheduled for removal. Pass an append
+write token to `await_projection` for read-your-write coverage. To wait for a
+state, use `observe_projection` with `await_projection`.
 
 ### Fold a framework-created component's primary thread
 
