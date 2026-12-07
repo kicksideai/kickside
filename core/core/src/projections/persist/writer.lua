@@ -340,8 +340,15 @@ function M.remove_projection(db: sql.DB, thread_id: string, params: table): (tab
         local cursor_ids: string[] = {}
         for _, c in ipairs(cursors or {}) do
             cursor_ids[#cursor_ids + 1] = tostring(c.id)
-            local pin_err = release_pin(tx, thread_id, tostring(c.id), "remove")
-            if pin_err then return nil, pin_err end
+            -- The thread lock fences failure handlers. Once the cursor is gone
+            -- its ID cannot acquire a pin, and the replacement has a new ID.
+            for _, pin_table in ipairs({retention_pin.TABLE, retention_pin.TOMBSTONE_TABLE}) do
+                local deleted, pin_err = tx:execute("DELETE FROM " .. pin_table
+                    .. " WHERE thread_id=$1 AND consumer_key=$2", {thread_id, "projection:" .. tostring(c.id)})
+                local _, proof_err = sql_boundary.bounded_row_count(deleted, pin_err,
+                    "remove projection retention fence", "pin.deleted", 1, transaction_response)
+                if proof_err then return nil, proof_err end
+            end
             if c.job_id then
                 local _, cancel_err, executions = cancellation.cancel_jobs_tx(tx, dialect,
                     { id = tostring(c.job_id), reason = "projection removed" })
