@@ -73,7 +73,7 @@ local function upgrade(tx, dialect, after, cursors)
     if #page == 100 then return tostring(page[#page].id) end
 end
 
-return migrator.define(function()
+local migrate_workload = migrator.define(function()
     migration("24 restore projection workload identities", function()
         for _, engine in ipairs({"postgres", "sqlite"}) do
             database(engine, function()
@@ -85,7 +85,21 @@ return migrator.define(function()
                     if more then return (cursor_phase and "c:" or "p:") .. more end
                     if not cursor_phase then return "c:" end
                 end, "batch")
+                -- Keep restored identities independent of setup credentials on rollback.
+                down(function() end)
             end)
         end
     end)
 end)
+
+local function migrate(options: any): (any?, error?)
+    local result, err = migrate_workload(options)
+    if result and result.status == "complete" and (not options or options.direction ~= "down") then
+        -- The live pool only observes the restored jobs after migration commits.
+        local _, notify_err = jobs.nudge_workers(nil, nil)
+        if notify_err then error(notify_err) end
+    end
+    return result, err
+end
+
+return { migrate = migrate }
