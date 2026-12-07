@@ -31,6 +31,7 @@ entries:
       provision: kickside.core.threads:provision
       types: kickside.uploads:types
       secret_cipher: kickside.contract:secret_cipher
+      token_flow: kickside.uploads:uploads_tokens
       upload_tokens: kickside.uploads.persist:upload_tokens
 
   - name: upload_app_policy_test
