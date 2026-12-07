@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.63](https://github.com/kicksideai/kickside/compare/core-v0.3.62...core-v0.3.63) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** drain unused retention state ([#1083](https://github.com/kicksideai/kickside/issues/1083)) ([03bbbfc](https://github.com/kicksideai/kickside/commit/03bbbfcc53d3d4c2870065e060dad7e3a69ba685))
+
 ## [0.3.62](https://github.com/kicksideai/kickside/compare/core-v0.3.61...core-v0.3.62) (2026-12-06)
 
 

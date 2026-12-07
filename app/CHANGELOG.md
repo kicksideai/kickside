@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.77](https://github.com/kicksideai/kickside/compare/kickside-v0.2.76...kickside-v0.2.77) (2026-12-07)
+
+
+### Bug Fixes
+
+* **workflows:** drain expired unlinked runs and publish totals efficiently ([#1084](https://github.com/kicksideai/kickside/issues/1084)) ([065e577](https://github.com/kicksideai/kickside/commit/065e577e945ddf816ebb4e55b51730841cea468f))
+
 ## [0.2.76](https://github.com/kicksideai/kickside/compare/kickside-v0.2.75...kickside-v0.2.76) (2026-12-06)
 
 

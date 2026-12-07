@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.105](https://github.com/kicksideai/kickside/compare/jobs-v0.1.104...jobs-v0.1.105) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** drain unused retention state ([#1083](https://github.com/kicksideai/kickside/issues/1083)) ([03bbbfc](https://github.com/kicksideai/kickside/commit/03bbbfcc53d3d4c2870065e060dad7e3a69ba685))
+
 ## [0.1.104](https://github.com/kicksideai/kickside/compare/jobs-v0.1.103...jobs-v0.1.104) (2026-11-28)
 
 
