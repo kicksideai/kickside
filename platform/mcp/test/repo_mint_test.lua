@@ -240,27 +240,14 @@ local function define_tests()
             params.registered_checkpoint_principal = true
             local paused = assert(require("projections").register_projection(d, A, params))
             assert(d:execute("UPDATE kickside_projection_cursor SET status='paused' WHERE id=$1", {paused.cursor_id}))
-            local events = {}
-            for i = 1, 6 do events[i] = {type = "app:workload_change", body = {index = i}} end
-            assert(require("threads").append_system(d, A, events))
             assert(d:release())
             assert(repo.delete(issued.credential_id, actor))
+            local events = {}
+            for i = 1, 6 do events[i] = {type = "app:workload_change", body = {index = i}} end
+            d = db()
+            assert(require("threads").append_system(d, A, events))
+            assert(d:release())
 
-            local function run_slot()
-                local connection = db()
-                local engine = assert(connection:type())
-                local tx = assert(connection:begin())
-                local token = uuid.v7()
-                local clock = require("clock")
-                local leased = assert(require("claim").lease_row(tx, engine, cursor.job_id, token,
-                    clock.format(time.now():add("1m"), engine), clock.now(engine)))
-                assert(tx:commit())
-                assert(connection:release())
-                return assert(require("invoke").run({job = {id = cursor.job_id, lease_token = token,
-                    execution_seq = tonumber(leased.execution_seq)}, payload = {cursor_id = cursor.cursor_id}}))
-            end
-
-            test.is_true(run_slot().invalid)
             local function read_cursor()
                 local connection = db()
                 local row = assert(connection:query([[SELECT c.status,c.last_error,c.generation,c.last_seq,c.job_id,
@@ -269,7 +256,17 @@ local function define_tests()
                 assert(connection:release())
                 return row
             end
-            local stopped = read_cursor()
+            local function wait_for_cursor(ready)
+                local deadline = time.now():add("6s")
+                local row = read_cursor()
+                while not ready(row) and time.now():before(deadline) do
+                    time.sleep("20ms")
+                    row = read_cursor()
+                end
+                return row
+            end
+            local stopped = wait_for_cursor(function(row) return row.status == "invalid" end)
+            test.eq(stopped.status, "invalid")
             test.eq(stopped.last_error, "credential not found")
             test.eq(tonumber(stopped.last_seq), 40)
             local function upgrade()
@@ -278,14 +275,15 @@ local function define_tests()
                 test.eq(result.status, "complete", tostring(result.error))
             end
             upgrade()
-            local resumed = read_cursor()
-            test.eq(resumed.status, "active")
+            local resumed = wait_for_cursor(function(row)
+                return row.status == "invalid" or tonumber(row.last_seq) == 46
+            end)
+            test.eq(resumed.status, "active", tostring(resumed.last_error))
             test.eq(resumed.job_id, stopped.job_id)
             test.eq(tonumber(resumed.generation), assert(tonumber(stopped.generation)) + 1)
-            test.eq(tonumber(resumed.last_seq), 40)
+            test.eq(tonumber(resumed.last_seq), 46)
             test.is_nil(assert(json.decode(resumed.actor_context)).credential_id)
             test.is_nil(assert(json.decode(resumed.execution_identity_json)).credential_id)
-            run_slot()
             upgrade()
             local completed = read_cursor()
             test.eq(tonumber(completed.last_seq), 46)
