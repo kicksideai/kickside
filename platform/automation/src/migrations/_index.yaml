@@ -163,22 +163,12 @@ entries:
     imports:
       migration: wippy.migration:migration
 
-  - name: 22_delivery_history_retention
-    kind: function.lua
-    meta:
-      type: migration
-      depends_on: [ns:wippy.migration, kickside.automation.migrations:12_delivery_history]
-    source: file://22_delivery_history_retention.lua
-    method: migration
-    imports:
-      migration: wippy.migration:migration
-
-  - name: 23_command_retention
+  - name: 22_command_retention
     kind: function.lua
     meta:
       type: migration
       depends_on: [ns:wippy.migration, kickside.automation.migrations:10_drive_schema]
-    source: file://23_command_retention.lua
+    source: file://22_command_retention.lua
     method: migration
     imports:
       migration: wippy.migration:migration
