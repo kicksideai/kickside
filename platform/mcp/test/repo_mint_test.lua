@@ -203,6 +203,30 @@ local function define_tests()
             assert(d:release())
         end)
 
+        test.it("preserves the live subtree restriction across an in-progress root deletion", function()
+            local issued = assert(mint_as_actor({A}).result)
+            local d = db()
+            local prior = assert(json.decode(identity_json(actor, issued.credential_id)))
+            prior.component_id = D
+            assert(d:execute("UPDATE kickside_components SET private_context=$1 WHERE component_id=$2",
+                {assert(json.encode({_execution_identity=prior})),D}))
+            assert(d:execute("UPDATE kickside_components SET deleting_at=created_at WHERE component_id=$1",{A}))
+            assert(d:release())
+            local live = assert(repo.restriction_get(issued.credential_id))
+            test.eq(#live.whitelist_prefixes,1)
+            local migration = assert(funcs.call("kickside.component.migrations:21_workload_identity",
+                {database_id="app:db",id="test:deleting-root:" .. uuid.v7()}))
+            test.eq(migration.status,"complete",tostring(migration.error))
+            d = db()
+            local row = assert(d:query("SELECT private_context FROM kickside_components WHERE component_id=$1",{D}))[1]
+            assert(d:execute("DELETE FROM kickside_execution_identity_audit WHERE component_id=$1",{D}))
+            assert(d:release())
+            local context = type(row.private_context) == "string" and assert(json.decode(row.private_context)) or row.private_context
+            local saved = context._execution_identity.workload_scope
+            test.eq(#saved.prefixes,#live.whitelist_prefixes)
+            test.eq(saved.prefixes[1],live.whitelist_prefixes[1])
+        end)
+
         test.it("restores a stopped projection at sequence 736 and catches up its 19 pending events", function()
             local issued = assert(mint_as_actor({A}).result)
             local captured = assert(json.decode(identity_json(actor, issued.credential_id)))

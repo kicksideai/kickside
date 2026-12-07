@@ -175,6 +175,7 @@ local function resolve_path_prefixes(component_ids: { string }): ({ string }?, e
             prefixes[#prefixes + 1] = p :: string
         end
     end
+    table.sort(prefixes)
     return prefixes, nil
 end
 
