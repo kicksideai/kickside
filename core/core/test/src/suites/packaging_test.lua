@@ -9,6 +9,7 @@
 local trim = require("text_trim").trim
 local test = require("test")
 local registry = require("registry")
+local json = require("json")
 local core_db = require("core_db")
 local threads_env = require("threads_env")
 local retention_policy = require("retention_policy")
@@ -114,6 +115,19 @@ end
 
 local function define_tests()
     test.describe("kickside.core packaging", function()
+        test.it("advertises projection catch-up as deprecated on the Threads contract", function()
+            local threads = assert(registry.get("kickside.core:threads"))
+            local catch_up: any = nil
+            for _, method in ipairs(data_value(threads, "methods") or {}) do
+                if method.name == "catch_up_projection" then catch_up = method end
+            end
+            test.not_nil(catch_up)
+            local input = assert(json.decode(catch_up.input_schemas[1].definition))
+            test.is_true((input :: any).deprecated)
+            test.contains(catch_up.description, "observe_projection")
+            test.contains(catch_up.description, "await_projection")
+        end)
+
         test.it("routes target_db through every migration and runtime DB access", function()
             local requirement = registry.get("kickside.core:target_db")
             test.not_nil(requirement)
@@ -182,7 +196,7 @@ local function define_tests()
         end)
 
         test.it("runs projection slots on the jobs pool's awaited slots", function()
-            -- catch_up_projection callers wait on the slot job; a waiting job
+            -- write-token callers can expedite the slot job; a waiting job
             -- must never hold the only worker that slot could run on.
             local entry = registry.get("kickside.core.projections:advance")
             test.not_nil(entry)

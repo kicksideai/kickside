@@ -47,14 +47,17 @@ local function expired(at: number): boolean
     return time.now():unix_nano() >= at
 end
 
-local function status_of(current: readers.Snapshot?, claim: codec.Claim, target: number): (boolean?, error?)
+type ReadAccess = (string) -> error?
+
+local function status_of(current: readers.Snapshot?, claim: codec.Claim, target: number,
+    read_access: ReadAccess): (boolean?, error?)
     if not current or current.id ~= claim.thread_id or current.freshness_thread_incarnation ~= claim.thread_incarnation
         or current.component_id ~= claim.component_id or current.component_incarnation ~= claim.component_incarnation then
         return nil, codec.invalid()
     end
     local observed = claim.cursor_id ~= nil
     if observed then
-        local access_err = freshness.read_access(current.component_id)
+        local access_err = read_access(current.component_id)
         if access_err then return nil, access_err end
         if current.cursor_id ~= claim.cursor_id or current.generation ~= claim.generation then
             return nil, cursor_changed()
@@ -69,7 +72,8 @@ local function status_of(current: readers.Snapshot?, claim: codec.Claim, target:
     return false, nil
 end
 
-function M.await_projection(args: unknown): (table?, error?)
+function M.await(args: unknown, check_access: ReadAccess?): (table?, error?)
+    local read_access = check_access or freshness.read_access
     local request = type(args) == "table" and args or {}
     local thread_id, alias = freshness.thread_id(request.thread_id)
     if not thread_id then return nil, codec.invalid() end
@@ -90,7 +94,7 @@ function M.await_projection(args: unknown): (table?, error?)
 
     local claim, at = initial.claim, initial.deadline
     local observed = claim.cursor_id ~= nil
-    local target = claim.seq + (observed and 1 or 0)
+    local target = claim.seq + (observed and claim.through == nil and 1 or 0)
     local current, checked_at = initial.current, initial.checked_at
     local function recheck(): (readers.Snapshot?, error?)
         return freshness.in_db(function(db: sql.DB): (readers.Snapshot?, error?)
@@ -99,7 +103,7 @@ function M.await_projection(args: unknown): (table?, error?)
         end)
     end
     while true do
-        local covered, status_err = status_of(current, claim, target)
+        local covered, status_err = status_of(current, claim, target, read_access)
         if status_err then return nil, status_err end
         if covered or checked_at >= at then return {covered = covered}, nil end
         if expired(at) then
@@ -116,7 +120,7 @@ function M.await_projection(args: unknown): (table?, error?)
             if notice.failure then return nil, errors.new(notice.failure) end
             if notice.kind == "invalid" then return nil, codec.invalid() end
             if observed and notice.kind ~= "timeout" then
-                local access_err = freshness.read_access(cursor.component_id)
+                local access_err = read_access(cursor.component_id)
                 if access_err then return nil, access_err end
             end
             if notice.kind == "covered" or notice.kind == "uncovered" then
@@ -132,6 +136,10 @@ function M.await_projection(args: unknown): (table?, error?)
             if err then return nil, err end
         end
     end
+end
+
+function M.await_projection(args: unknown): (table?, error?)
+    return M.await(args)
 end
 
 return M

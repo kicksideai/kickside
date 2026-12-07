@@ -100,8 +100,8 @@ function M.handler(args)
         if append_err then return {success = false, error = "append version: " .. tostring(append_err)} end
     end
 
-    local _, catch_up_err = inst:catch_up_projection({thread_id = thread_id, kind = types.PROJECTION_KIND})
-    if catch_up_err then return {success = false, error = "project versions: " .. tostring(catch_up_err)} end
+    local projection_err = version_append.await_history(inst, thread_id, types.PROJECTION_KIND)
+    if projection_err then return nil, errors.wrap(projection_err, "project versions") end
 
     return { success = true, id_map = args.id_map, warnings = {} }
 end

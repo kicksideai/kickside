@@ -14,7 +14,7 @@ type Claim = {
     kid: string, exp: number, seq: number,
     thread_id: string, thread_incarnation: string,
     component_id: string, component_incarnation: string,
-    cursor_id: unknown?, generation: unknown?,
+    cursor_id: unknown?, generation: unknown?, through: unknown?,
     kind: unknown?, projection_key: unknown?, cursor_key: unknown?,
 }
 M.Claim = Claim
@@ -113,6 +113,7 @@ function M.open(db: sql.DB, token: unknown): (Claim?, error?)
         or type(claim.component_id) ~= "string" or type(claim.component_incarnation) ~= "string" then
         return nil, M.invalid()
     end
+    if claim.through ~= nil and (claim.through ~= "head" or not claim.cursor_id) then return nil, M.invalid() end
     if claim.cursor_id then
         for _, field in ipairs(ADDRESS_FIELDS) do
             local value = claim[field]

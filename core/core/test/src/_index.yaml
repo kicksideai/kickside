@@ -937,39 +937,6 @@ entries:
     imports:
       state: app:thread_resource_race_fixture
 
-  - name: catchup_jobs
-    kind: library.lua
-    source: file://catchup_jobs.lua
-    modules: [process]
-    imports:
-      writer: kickside.core.projections.persist:writer
-      waiters: kickside.core.threads:cursor_waiters
-
-  - name: catchup_projection_fixture
-    kind: library.lua
-    source: file://src_link/threads/contract/projections.lua
-    modules: [sql, time]
-    imports:
-      event_access: kickside.core.threads:event_access
-      committed_error: kickside.contract:committed_error
-      error_envelope: kickside.contract:error_envelope
-      page_cursor: kickside.core.projections.persist:page_cursor
-      contract_common: kickside.core.threads:contract_common
-      core_types: kickside.core:types
-      cursor_waiters: kickside.core.threads:cursor_waiters
-      proj_reader: kickside.core.projections.persist:reader
-      proj_worker: kickside.core.projections.persist:worker
-      proj_writer: app:catchup_jobs
-      threads_reader: kickside.core.threads.persist:reader
-      threads_writer: kickside.core.threads.persist:writer
-
-  - name: catchup_after_commit
-    kind: function.lua
-    source: file://catchup_after_commit.lua
-    method: run
-    imports:
-      projection: app:catchup_projection_fixture
-
   - name: converge_component_impl
     kind: registry.entry
     meta:
@@ -998,7 +965,7 @@ entries:
     modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:isolated_cursor_waiter_process
@@ -1015,7 +982,7 @@ entries:
     modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:denied_cursor_waiter_process
@@ -1037,9 +1004,10 @@ entries:
     meta: {type: test, suite: kickside_core, group: Core Threads}
     source: file://cursor_waiter_upgrade_test.lua
     method: run
-    modules: [process, registry, time, channel, uuid]
+    modules: [process, registry, time, channel, uuid, sql, contract, security]
     imports:
       test: wippy.test:test
+      freshness_reader: kickside.core.projections.persist:freshness_reader
 
   - name: lifecycle_observer
     kind: contract.binding
@@ -1195,7 +1163,7 @@ entries:
     modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:upgrading_cursor_waiter_process
@@ -1207,7 +1175,7 @@ entries:
     modules: [sql, time, channel, logger, uuid, funcs, security]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
       process: app:upgrading_cursor_waiter_contender_process
@@ -3867,6 +3835,28 @@ entries:
     kind: library.lua
     source: file://projection_api_native_fixture.lua
     modules: [sql]
+    imports: {envelope: kickside.contract:error_envelope}
+
+  - name: projection_api_native_catch_up
+    kind: library.lua
+    source: file://src_link/threads/contract/catch_up_projection.lua
+    modules: [sql, time]
+    imports:
+      contract_common: app:projection_api_native_contract_common
+      freshness_common: app:projection_api_native_fixture
+      proj_reader: app:projection_api_native_proj_reader
+      observe_projection: app:projection_api_native_observe
+      await_projection: app:projection_api_native_await
+
+  - name: projection_api_native_observe
+    kind: library.lua
+    source: file://projection_api_native_adapter.lua
+    imports: {fixture: app:projection_api_native_fixture}
+
+  - name: projection_api_native_await
+    kind: library.lua
+    source: file://projection_api_native_adapter.lua
+    imports: {fixture: app:projection_api_native_fixture}
 
   - name: projection_api_native_source
     kind: library.lua
@@ -3879,7 +3869,6 @@ entries:
       contract_common: app:projection_api_native_contract_common
       core_types: kickside.core:types
       jobs: app:projection_api_native_jobs
-      cursor_waiters: app:projection_api_native_cursor_waiters
       proj_reader: app:projection_api_native_proj_reader
       page_cursor: app:projection_api_native_page_cursor
       proj_worker: app:projection_api_native_proj_worker
@@ -3895,6 +3884,7 @@ entries:
     imports:
       test: wippy.test:test
       api: app:projection_api_native_source
+      catch_up: app:projection_api_native_catch_up
       fixture: app:projection_api_native_fixture
 
   - name: projection_api_native_contract_common
@@ -3903,11 +3893,6 @@ entries:
     imports: {fixture: app:projection_api_native_fixture}
 
   - name: projection_api_native_jobs
-    kind: library.lua
-    source: file://projection_api_native_adapter.lua
-    imports: {fixture: app:projection_api_native_fixture}
-
-  - name: projection_api_native_cursor_waiters
     kind: library.lua
     source: file://projection_api_native_adapter.lua
     imports: {fixture: app:projection_api_native_fixture}
@@ -3983,24 +3968,32 @@ entries:
   - name: cursor_waiter_native_source
     kind: library.lua
     source: file://cursor_waiter_native_source.lua
-    modules: [sql, time, channel, logger, uuid, security]
+    modules: [sql, time, channel]
     imports:
       threads_env: kickside.core.threads:env
-      projection_reader: kickside.core.projections.persist:reader
+      projection_reader: kickside.core.projections.persist:freshness_reader
       error_envelope: kickside.contract:error_envelope
       process: app:cursor_waiter_native_process
+      security: app:cursor_waiter_native_fixture
       funcs: app:cursor_waiter_native_funcs
       proc_supervisor: app:cursor_waiter_native_supervisor
+
+  - name: cursor_waiter_native_freshness
+    kind: library.lua
+    source: file://freshness_wait_subject.lua
+    modules: [time, channel, uuid]
+    imports: {process: app:cursor_waiter_native_process}
 
   - name: cursor_waiter_native_test
     kind: function.lua
     meta: {type: test, suite: cursor_waiter_native}
     source: file://cursor_waiter_native_test.lua
     method: run
-    modules: [process]
+    modules: [process, time]
     imports:
       test: wippy.test:test
       waiters: app:cursor_waiter_native_source
+      freshness: app:cursor_waiter_native_freshness
       fixture: app:cursor_waiter_native_fixture
 
   - name: natural_key_native_fixture

@@ -1,8 +1,9 @@
 local sql = require("sql")
-local M = {stage = "", source = nil, release_source = nil, opens = 0, releases = 0, closes = 0, effects = 0}
+local envelope = require("envelope")
+local M = {stage = "", source = nil, release_source = nil, opens = 0, releases = 0, effects = 0}
 function M.reset(stage: string, source: error?, release_source: error?): ()
     M.stage, M.source, M.release_source = stage, source, release_source
-    M.opens, M.releases, M.closes, M.effects = 0, 0, 0, 0
+    M.opens, M.releases, M.effects = 0, 0, 0
     M.progress_release_source = nil
     M.effect_id = nil
     M.target_seq = nil
@@ -89,18 +90,32 @@ function M.select_projection_cursor(...: any): (any, error?, number)
     return {id = "cursor", projection_id = "projection", job_id = "job", status = "active", generation = 1, last_seq = 0},
         failure("gate") or failure("select"), M.stage == "target" and 2 or 1
 end
-function M.begin_wait(_cursor_id: string, target_seq: integer, _timeout_ms: integer): (any, error?)
+function M.in_db(operation: (any) -> (any?, error?)): (any?, error?)
+    local db, open_err = M.open_db()
+    if open_err then return nil, open_err end
+    local value, primary = operation(db)
+    local err = envelope.cleanup(function(): (any, error?) return db:release() end, primary,
+        "release projection freshness database")
+    if err then return nil, err end
+    return value, nil
+end
+
+function M.observe(_args: any, target_seq: integer?, check_access: (string) -> error?): (any?, error?, any?)
+    local err = check_access("component")
+    if err then return nil, err end
     M.target_seq = target_seq
-    return {}, failure("begin_wait")
+    return {token = "head-token"}, nil, {cursor_id = "cursor", generation = 1, last_seq = 0,
+        event_count = M.stage == "target" and 2 or 1}
 end
-function M.close_wait(...: any): () M.closes = M.closes + 1 end
-function M.wait_until_reached(...: any): (any, boolean, error?)
+
+function M.await(args: any, check_access: (string) -> error?): (any?, error?)
     M.waits = M.waits + 1
-    return true, false, failure("wait")
+    if args.token ~= "head-token" then return nil, errors.new({kind = errors.INVALID, message = "unexpected token"}) end
+    local err = check_access("component")
+    if err then return nil, err end
+    return {covered = true}, nil
 end
-function M.wake_catch_up(...: any): (any, error?)
-    return true, failure("wake")
-end
+
 function M.catch_up_progress(db: any, _thread_id: string, selected: table, _authorize: table): (any, error?)
     local rows, err = db:query("test progress", {selected.id})
     if err then return nil, err end

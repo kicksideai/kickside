@@ -95,7 +95,7 @@ entries:
     - field: resource
       operator: nin
       value:
-      - kickside.core.threads:cursor_waiter_signal
+      - kickside.core.threads:cursor_committed
       - kickside.core.projections.persist:wake_freshness
 - name: user_security_scope
   kind: ns.requirement

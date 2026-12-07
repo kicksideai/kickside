@@ -166,25 +166,6 @@ local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budge
     return err
 end
 
-function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table): (table?, error?)
-    local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
-        local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
-        local rows, read_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
-        if read_err then return nil, read_err end
-        if type(rows) ~= "table" then return nil, transaction_response("cursor lock") end
-        local current, progress_err = reader.catch_up_progress(tx, thread_id, selected, authorize)
-        if progress_err then return nil, progress_err end
-        if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
-    end)
-    if err or not result then return result, err end
-    if result.woken then
-        local _, nudge_err = jobs_wake.nudge_workers(db)
-        if nudge_err then return nil, committed_error.new(nudge_err) end
-    end
-    return result, nil
-end
-
 function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
     local freshness = require("freshness_reader")
     local wake_lock_error: error? = nil
