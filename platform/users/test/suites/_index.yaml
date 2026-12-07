@@ -385,7 +385,7 @@ entries:
       actor: { id: app:test_runner }
       policies: [app:test_runtime]
     method: run
-    modules: [sql, security, time]
+    modules: [sql, funcs, security, time]
     imports:
       test: wippy.test:test
       user_repo: kickside.users.persist:user_repo

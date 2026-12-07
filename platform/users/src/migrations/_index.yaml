@@ -176,3 +176,15 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 17_cleanup_delegation_epochs
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Remove delegation epochs without an owning account.
+      depends_on: [kickside.users.migrations:12_delegation_epochs]
+      timestamp: "2026-12-07T00:00:17Z"
+    source: file://17_cleanup_delegation_epochs.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate

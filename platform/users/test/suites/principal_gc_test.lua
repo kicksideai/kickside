@@ -1,5 +1,6 @@
 local test = require("test")
 local sql = require("sql")
+local funcs = require("funcs")
 local security = require("security")
 local time = require("time")
 local user_repo = require("user_repo")
@@ -37,7 +38,7 @@ end
 
 local function define_tests()
     test.describe("principal owner GC", function()
-        test.it("deletes account, memberships, token and session index while retaining another owner", function()
+        test.it("deletes account, memberships, token, session index and delegation epoch while retaining another owner", function()
             local suffix = tostring(os.time())
             local owned, other = "gc_owned_" .. suffix, "gc_other_" .. suffix
             local owned_token, other_token = "gc_owned_token_" .. suffix, "gc_other_token_" .. suffix
@@ -50,6 +51,9 @@ local function define_tests()
             local db = get_db()
             insert(db, "kickside_user_auth_tokens", { token_key = ":" .. owned_token, token_value = "seed" })
             insert(db, "kickside_user_auth_tokens", { token_key = ":" .. other_token, token_value = "seed" })
+            for _, id in ipairs({owned, other}) do
+                insert(db, "app_user_delegation_epochs", {user_id = id, generation = 1})
+            end
             db:release()
 
             local owned_index, owned_err = session_index.record_minted(owned_token .. ".signature", owned, 0)
@@ -67,17 +71,42 @@ local function define_tests()
                 { "app_users", "user_id" },
                 { "app_user_groups", "user_id" },
                 { "kickside_user_sessions", "user_id" },
+                { "app_user_delegation_epochs", "user_id" },
             }) do
                 test.eq(count(db, row[1], row[2], owned), 0)
             end
             test.eq(count(db, "kickside_user_auth_tokens", "token_key", ":" .. owned_token), 0)
             test.eq(count(db, "app_users", "user_id", other), 1)
             test.eq(count(db, "kickside_user_sessions", "user_id", other), 1)
+            test.eq(count(db, "app_user_delegation_epochs", "user_id", other), 1)
             test.eq(count(db, "kickside_user_auth_tokens", "token_key", ":" .. other_token), 1)
             db:release()
 
             test.is_true(delete_principal.run({ principal_id = owned }).success)
             test.is_true(delete_principal.run({ principal_id = other }).success)
+        end)
+
+        test.it("removes orphaned delegation epochs on upgrade and preserves live epochs", function()
+            local migration = "kickside.users.migrations:17_cleanup_delegation_epochs"
+            local live, orphan = "gc_epoch_live", "gc_epoch_orphan"
+            create_user(live)
+            local db = get_db()
+            insert(db, "app_user_delegation_epochs", {user_id = live, generation = 7})
+            insert(db, "app_user_delegation_epochs", {user_id = orphan, generation = 1})
+            local _, ledger_err = db:execute("DELETE FROM _migrations WHERE id=$1", {migration})
+            db:release()
+            test.is_nil(ledger_err)
+
+            local result, migrate_err = funcs.call(migration, {database_id = "app:db", id = migration, direction = "up"})
+            test.is_nil(migrate_err)
+            test.eq(result.failed, 0, result.error)
+            db = get_db()
+            test.eq(count(db, "app_user_delegation_epochs", "user_id", orphan), 0)
+            local rows, read_err = db:query("SELECT generation FROM app_user_delegation_epochs WHERE user_id=$1", {live})
+            db:release()
+            test.is_nil(read_err)
+            test.eq(tonumber(rows[1].generation), 7)
+            test.is_true(delete_principal.run({principal_id = live}).success)
         end)
 
         test.it("deletes profile rows through the principal cleanup contract", function()
