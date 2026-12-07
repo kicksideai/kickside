@@ -261,5 +261,32 @@ return test.run_cases(function()
             test.eq(sweep(db, thread).deleted, 2)
             db:release()
         end)
+
+        test.it("removes a projection's pin tombstone without discarding other fences", function()
+            local thread, registered = fixture()
+            local snapshot = block(registered)
+            local db = assert(sql.get("app:db"))
+            local key = "projection:" .. registered.cursor_id
+            test.is_nil(select(2, writer.pause(db, thread, {cursor_id = registered.cursor_id})))
+            local tombstones = [[SELECT consumer_key FROM kickside_retention_pin_tombstone
+                WHERE thread_id=$1 ORDER BY consumer_key]]
+            test.eq(query(db, tombstones, {thread})[1].consumer_key, key)
+            execute(db, [[INSERT INTO kickside_retention_pin_tombstone
+                (thread_id,consumer_key,command_id,command_generation,pin_generation,terminal_op_id,installed_at)
+                VALUES ($1,'drive:live','drive-command',1,1,'release','2000-01-01T00:00:00Z')]], {thread})
+            test.is_nil(select(2, writer.remove_projection(db, thread, {projection_id = registered.projection_id})))
+            db:release()
+
+            local result, err = apply.fail("app:db", {id = registered.job_id}, snapshot,
+                errors.new({kind = errors.INVALID, message = "stale projection failure"}), true)
+            test.is_nil(err)
+            test.is_nil(result)
+            db = assert(sql.get("app:db"))
+            local remaining = query(db, tombstones, {thread})
+            test.eq(#remaining, 1)
+            test.eq(remaining[1].consumer_key, "drive:live")
+            test.is_nil(select(1, pin.read(db, thread, key)))
+            db:release()
+        end)
     end)
 end)
