@@ -101,7 +101,7 @@ function M.handler(args)
     end
 
     local projection_err = version_append.await_history(inst, thread_id, types.PROJECTION_KIND)
-    if projection_err then return nil, errors.wrap(projection_err, "project versions") end
+    if projection_err then return {success = false, error = "project versions: " .. projection_err:message()} end
 
     return { success = true, id_map = args.id_map, warnings = {} }
 end
