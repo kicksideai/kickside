@@ -2,6 +2,14 @@ version: "1.0"
 namespace: kickside.uploads.security
 
 entries:
+  - name: legacy_callback_bindings
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.mcp:db_config, kickside.component:db_config]
+      actions: [registry.get]
+      effect: allow
+
   - name: retention_db_access
     kind: security.policy
     meta:

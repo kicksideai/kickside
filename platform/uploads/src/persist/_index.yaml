@@ -223,7 +223,7 @@ entries:
     modules: [crypto, base64, json, env]
     imports: *upload_token_imports
     security:
-      policies: [kickside.uploads:secret_key_access]
+      policies: [kickside.uploads:secret_key_access, kickside.uploads.security:legacy_callback_bindings]
 
   - name: token_unpack_read
     kind: function.lua

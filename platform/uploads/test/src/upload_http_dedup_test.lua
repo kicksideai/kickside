@@ -160,8 +160,16 @@ return { run = test.run_cases(function()
             assert(db_with_key:execute("INSERT INTO kickside_mcp_credentials (credential_id,actor_id,whitelist_json) VALUES ($1,$2,$3)",
                 {identity.credential_id, owner, assert(json.encode({uuid.v4()}))}))
             assert(db_with_key:release())
-            local scoped, scope_err, frozen = upload_tokens.admit(valid)
+            local upload_scope = security.new_scope({
+                assert(security.policy("kickside.uploads:token_call")),
+                assert(security.policy("kickside.uploads.security:uploads_resource_access")),
+                assert(security.policy("kickside.uploads.security:retention_db_access")),
+            })
+            local receipt, scope_err = funcs.new():with_actor(actor):with_scope(upload_scope)
+                :call("kickside.uploads.persist:token_unpack", valid, true)
             test.is_nil(scope_err, tostring(scope_err))
+            test.is_nil(receipt.error, tostring(receipt.error))
+            local scoped, frozen = receipt.value, receipt.token
             local admitted = assert(json.decode(scoped.actor_context))
             test.eq(admitted.version, 3)
             test.not_nil(admitted.workload_scope.prefixes)
