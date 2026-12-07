@@ -503,29 +503,30 @@ function command.next_deadline(executor: any): (string?, error?)
     return tostring(value), nil
 end
 
--- Terminal request outcomes are replayable for the configured retention window.
--- A pending op is the only source of a recoverable command step and is never
--- eligible, regardless of its age.
+-- A request stays replayable until both its admission and completion age out.
+-- Pending commands retain their recovery state until finalization or owner deletion.
+local TERMINAL = "state IN ('succeeded','failed','superseded') AND completed_at IS NOT NULL"
+local TERMINAL_AT = "(CASE WHEN created_at > completed_at THEN created_at ELSE completed_at END)"
+local TERMINAL_ORDER = TERMINAL_AT .. ",automation_id,request_id"
+
+function command.oldest_terminal(executor: any): (string?, error?)
+    local rows, err = executor:query("SELECT " .. TERMINAL_AT .. " AS at FROM " .. command.OP_TABLE
+        .. " WHERE " .. TERMINAL .. " ORDER BY " .. TERMINAL_ORDER .. " LIMIT 1")
+    if err then return nil, errors.wrap(err, "failed to read command outcome deadline") end
+    return rows[1] and rows[1].at, nil
+end
+
 function command.prune_ops_tx(tx: sql.Transaction, cutoff: string, limit: integer): (integer?, error?)
-    local rows, read_err = tx:query([[SELECT automation_id,request_id FROM kickside_automation_op
-        WHERE state IN ('succeeded','failed','superseded')
-          AND created_at <= $1 AND completed_at <= $1
-        ORDER BY automation_id,created_at,request_id LIMIT $2]], { cutoff, limit })
-    if read_err or type(rows) ~= "table" then
-        return nil, internal("failed to read terminal command outcomes", read_err or "missing result")
+    local eligible = TERMINAL .. " AND " .. TERMINAL_AT .. " <= $1"
+    local deleted, err = tx:execute("DELETE FROM " .. command.OP_TABLE .. " WHERE (automation_id,request_id) IN ("
+        .. "SELECT automation_id,request_id FROM " .. command.OP_TABLE .. " WHERE " .. eligible
+        .. " ORDER BY " .. TERMINAL_ORDER .. " LIMIT $2) AND " .. eligible, { cutoff, limit })
+    if err then return nil, errors.wrap(err, "failed to prune command outcomes") end
+    local count = deleted and tonumber(deleted.rows_affected)
+    if count == nil then
+        return nil, errors.new({ message = "command outcome prune returns no count", kind = errors.INTERNAL, retryable = true })
     end
-    local count = 0
-    for _, row in ipairs(rows) do
-        local deleted, delete_err = tx:execute([[DELETE FROM kickside_automation_op
-            WHERE automation_id=$1 AND request_id=$2 AND state IN ('succeeded','failed','superseded')
-              AND created_at<=$3 AND completed_at<=$3]],
-            { row.automation_id, row.request_id, cutoff })
-        if delete_err or not deleted or tonumber(deleted.rows_affected) == nil then
-            return nil, internal("failed to prune command outcome", delete_err or "missing affected-row count")
-        end
-        if tonumber(deleted.rows_affected) == 1 then count = count + 1 end
-    end
-    return count, nil
+    return math.floor(count), nil
 end
 
 return command

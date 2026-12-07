@@ -265,11 +265,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 UNION ALL SELECT MIN(COALESCE(repair_next_at,$2)), 0 FROM kickside_automation_drive
                 WHERE (job_id IS NOT NULL AND wake_generation > wake_applied_generation)
                    OR (job_id IS NULL AND pending_command_id IS NULL AND source_kind <> 'none')
-                UNION ALL SELECT MIN(CASE WHEN created_at > completed_at THEN created_at ELSE completed_at END), CAST($3 AS BIGINT)
-                  FROM kickside_automation_op WHERE state IN ('succeeded','failed','superseded')
-]],
-                { command.OWNER_DELETE_KIND, now, (policy :: Map).ops_ms })
+]], { command.OWNER_DELETE_KIND, now })
             if err then return nil, err end
+            local op_at, op_err = command.oldest_terminal(db)
+            if op_err then return nil, op_err end
+            rows[#rows + 1] = { at = op_at, delay = (policy :: Map).ops_ms }
             local ledger_deadlines,ledger_deadline_err=(dependencies.round_ledger :: any).retention_deadlines(db,limit)
             if ledger_deadline_err then return nil,ledger_deadline_err end
             for _,entry in ipairs(ledger_deadlines) do

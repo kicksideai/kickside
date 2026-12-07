@@ -647,6 +647,53 @@ local function define_tests()
             test.eq(rows[2].request_id, "recent")
         end)
 
+        test.it("drains terminal command outcomes by their later timestamp across dispatcher pages", function()
+            local id = uuid.v7()
+            local future = drive.utc_after(60000)
+            local db = open_db()
+            local _, seed_err = db:execute([[WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<5)
+                INSERT INTO kickside_automation_op
+                (automation_id,request_id,generation,digest,state,created_at,completed_at)
+                SELECT $1,CAST(x AS TEXT),1,'digest','succeeded',
+                    CASE WHEN x=4 THEN $2 ELSE '2000-01-02T00:00:00Z' END,
+                    CASE WHEN x=5 THEN $2 ELSE '2000-01-01T00:00:00Z' END FROM n]], { id, future })
+            test.is_nil(seed_err, tostring(seed_err))
+            local postgres = db:type() == sql.type.POSTGRES
+            local tx = assert(db:begin())
+            if postgres then test.is_nil(select(2, tx:execute("SET LOCAL enable_seqscan = off"))) end
+            local _, plan_err = command.oldest_terminal({
+                query = function(_, statement, params)
+                    local plan, err = tx:query((postgres and "EXPLAIN " or "EXPLAIN QUERY PLAN ") .. statement, params)
+                    test.is_nil(err, tostring(err))
+                    local uses_index = false
+                    for _, node in ipairs(plan) do
+                        local detail = node.detail or node["QUERY PLAN"]
+                        if string.find(detail, "idx_automation_op_retention", 1, true) then uses_index = true end
+                    end
+                    test.is_true(uses_index)
+                    return tx:query(statement, params)
+                end,
+            })
+            test.is_nil(plan_err, tostring(plan_err))
+            test.is_nil(select(2, tx:rollback()))
+            db:release()
+            local lib = engine(writer_ok({}), {})
+            for _, expected in ipairs({ 2, 1, 0 }) do
+                local pass, err = lib.dispatch({ limit = 2 })
+                test.is_nil(err, tostring(err))
+                test.eq(pass.pruned_ops, expected)
+                if expected == 2 then test.is_true(pass.next_deadline <= drive.utc_now()) end
+            end
+            db = open_db()
+            local rows, err = db:query([[SELECT request_id FROM kickside_automation_op
+                WHERE automation_id=$1 ORDER BY request_id]], { id })
+            db:release()
+            test.is_nil(err, tostring(err))
+            test.eq(#rows, 2)
+            test.eq(rows[1].request_id, "4")
+            test.eq(rows[2].request_id, "5")
+        end)
+
         test.it("prunes aged prepared output with no recovery owner", function()
             local orphan, active, pending, recent = uuid.v7(), uuid.v7(), uuid.v7(), uuid.v7()
             in_tx(function(tx)
