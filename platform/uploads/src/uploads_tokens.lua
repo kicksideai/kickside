@@ -1,18 +1,8 @@
 local logger = require("logger")
 local upload_record_repo = require("upload_record_repo")
-local upload_read_model = require("upload_read_model")
-local pipeline_lib = require("pipeline_lib")
 local upload_tokens = require("upload_tokens")
 local log = logger:named("upload_lib")
 type TokenError = string | error
-
-local function shallow_copy(input: any): { [string]: any }
-    local out: { [string]: any } = {}
-    if type(input) == "table" then
-        for k, v in pairs(input) do out[k] = v end
-    end
-    return out
-end
 
 local function upload_token(metadata: any): string?
     if type(metadata) ~= "table" then return nil end
@@ -44,14 +34,17 @@ local function bound_token_upload_id(metadata: any): (string?, error?)
     end
     local bound: string? = nil
     for _, token in ipairs(tokens) do
-        local payload = upload_tokens.unpack(token)
-        if type(payload) == "table" and type(payload.upload_id) == "string" then
-            if bound and bound ~= payload.upload_id then
-                return nil, errors.new({ message = "callback tokens target different uploads", kind = errors.INVALID,
-                    retryable = false, details = { error_kind = "declaration" } })
-            end
-            bound = payload.upload_id
+        local payload, err = upload_tokens.unpack(token)
+        if err or not payload then
+            if type(err) == "userdata" then return nil, err end
+            return nil, errors.new({ message = tostring(err or "invalid callback token"), kind = errors.INVALID,
+                retryable = false, details = { error_kind = "declaration" } })
         end
+        if bound and bound ~= payload.upload_id then
+            return nil, errors.new({ message = "callback tokens target different uploads", kind = errors.INVALID,
+                retryable = false, details = { error_kind = "declaration" } })
+        end
+        bound = payload.upload_id
     end
     return bound, nil
 end
@@ -123,58 +116,9 @@ local function fill_missing_trace_context(upload: any, trace_context: any): ()
     end
 end
 
-local function add_token(tokens: { string }, seen: { [string]: boolean }, token: any): ()
-    if type(token) ~= "string" or token == "" or seen[token] then return end
-    seen[token] = true
-    tokens[#tokens + 1] = token
-end
-
-local function defer_dedup_upload_token(existing: any, token: string): ()
-    if type(existing) ~= "table" or not existing.uuid then return end
-
-    local meta = shallow_copy(existing.metadata)
-    local tokens: { string } = {}
-    local seen: { [string]: boolean } = {}
-    add_token(tokens, seen, meta.__upload_token)
-    if type(meta.__upload_tokens) == "table" then
-        for _, value in ipairs(meta.__upload_tokens) do add_token(tokens, seen, value) end
-    end
-    add_token(tokens, seen, token)
-    meta.__upload_tokens = tokens
-
-    local _, err = upload_record_repo.update_metadata(tostring(existing.uuid), meta)
-    if err then
-        log:warn("failed to defer dedup upload token", { upload_id = existing.uuid, error = tostring(err) })
-    else
-        existing.metadata = meta
-    end
-end
-
-local function handle_dedup_upload_token(existing: any, metadata: any): ()
-    local token = upload_token(metadata)
-    if not token then return end
-
-    local committed = select(1, upload_read_model.get_for_actor(
-        tostring(existing.actor_id or ""), tostring(existing.uuid or "")))
-    local status = type(committed) == "table" and tostring((committed :: any).status or "") or ""
-    if status == "completed" then
-        local callback_upload = shallow_copy(existing)
-        callback_upload.metadata = metadata
-        pipeline_lib.invoke_upload_token(callback_upload, true, nil)
-    elseif status == "error" then
-        local callback_upload = shallow_copy(existing)
-        callback_upload.metadata = metadata
-        pipeline_lib.invoke_upload_token(callback_upload, false,
-            tostring((committed :: any).error or "File processing failed"))
-    else
-        defer_dedup_upload_token(existing, token)
-    end
-end
-
 return {
     bound_token_upload_id = bound_token_upload_id,
     rebind_child_tokens = rebind_child_tokens,
     take_trace_context = take_trace_context,
     fill_missing_trace_context = fill_missing_trace_context,
-    handle_dedup_upload_token = handle_dedup_upload_token,
 }

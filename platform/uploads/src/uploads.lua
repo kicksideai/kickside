@@ -362,7 +362,6 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
             local remove_err = remove_storage_path(storage, storage_path, existing.uuid)
             if remove_err then return nil, remove_err end
             token_flow.fill_missing_trace_context(existing, trace_context)
-            token_flow.handle_dedup_upload_token(existing, metadata)
             existing.deduped = true
             return existing
         end
@@ -414,7 +413,6 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
         local remove_err = remove_storage_path(storage, storage_path, upload.uuid)
         if remove_err then return nil, remove_err end
         token_flow.fill_missing_trace_context(upload, trace_context)
-        token_flow.handle_dedup_upload_token(upload, metadata)
         return upload
     end
 

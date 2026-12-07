@@ -129,6 +129,11 @@ return { run = test.run_cases(function()
             local valid = assert(upload_tokens.pack(declaration))
             declaration.issued_at = os.time() - 86401
             local expired = assert(secret_cipher.seal(assert(json.encode(declaration)), key))
+            for _, metadata in ipairs({{__upload_token = expired}, {__upload_tokens = {valid, "not a token"}}}) do
+                local id, invalid = require("token_flow").bound_token_upload_id(metadata)
+                test.is_nil(id)
+                test.is_true(errors.is(invalid, errors.INVALID), tostring(invalid))
+            end
             local storage = assert(fs.get("app:uploads"))
             local before = stored_files(storage)
             for _, fields in ipairs({{""}, {"not a token"}, {expired}, {valid, valid}}) do
