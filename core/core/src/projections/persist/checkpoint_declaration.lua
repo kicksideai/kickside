@@ -43,7 +43,8 @@ local function same_identity(stored: any, cursor: table): (boolean, error?)
     return execution_identity.same_principal(identity.principal, stored.principal)
         and execution_identity.same_principal(identity.authorized_by, stored.authorized_by)
         and identity.component_id == stored.component_id and identity.credential_id == stored.credential_id
-        and identity.link_id == stored.link_id, nil
+        and identity.link_id == stored.link_id
+        and execution_identity.same_workload_scope(identity.workload_scope, stored.workload_scope), nil
 end
 
 -- This runs after Core releases its cursor read connection. Component may use

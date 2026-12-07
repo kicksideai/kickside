@@ -103,7 +103,7 @@ function M.declared_identity(component_id: string): ({ [string]: any }?, error?)
 end
 
 function M.captured_identity(): ({[string]: any}?, error?)
-    local identity, err = execution_identity.capture()
+    local identity, err = execution_identity.capture_workload()
     if err or not identity then return nil, err end
     local row, row_err = execution_identity.to_row(identity)
     if row_err or not row then return nil, row_err end

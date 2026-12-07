@@ -50,6 +50,7 @@ local function define_tests()
                 authorized_by = {kind = "user", id = "original-authorizer"}, component_id = uuid.v7(),
                 credential_id = uuid.v7(), link_id = uuid.v7(), captured_at = "2026-11-16T00:00:00Z"}
             local owner = assert(security.new_actor(owner_id, {principal = inherited.principal,
+                credential_id = inherited.credential_id, admitted_workload_scope = {kind = "mcp", prefixes = {"approved/"}},
                 execution_identity = inherited}))
             local threads = assert(assert(contract.get("kickside.core:threads"))
                 :with_actor(owner):with_scope(scope():with(assert(security.policy("app:provision_user_call_deny")))):open())
@@ -70,7 +71,9 @@ local function define_tests()
                 local stored = assert(json.decode(rows[1].private_context))._execution_identity
                 test.eq(stored.component_id, inherited.component_id)
                 test.eq(stored.authorized_by.id, inherited.authorized_by.id)
-                test.eq(stored.credential_id, inherited.credential_id)
+                test.is_nil(stored.credential_id)
+                test.eq(stored.version, 3)
+                test.eq(stored.workload_scope.prefixes[1], "approved/")
                 test.eq(stored.link_id, inherited.link_id)
             end
         end)

@@ -57,6 +57,19 @@ function M.validate_workload(id: any): (boolean, error?)
     return true, nil
 end
 
+-- Both records have passed identity validation at capture or decode.
+function M.same_workload_scope(left: any, right: any): boolean
+    if left == nil or right == nil then return left == right end
+    if type(left) ~= "table" or type(right) ~= "table" or left.kind ~= "mcp" or right.kind ~= "mcp" then return false end
+    local a, b = left.prefixes, right.prefixes
+    if a == nil or b == nil then return a == b end
+    if type(a) ~= "table" or type(b) ~= "table" or #a ~= #b then return false end
+    for index, prefix in ipairs(a) do
+        if prefix ~= b[index] then return false end
+    end
+    return true
+end
+
 function M.workload_scope(restrictions: Map): Map?
     local limits = restrictions.scope_policy_ids
     if not restrictions.credential_id or restrictions.scope_name ~= MCP_SCOPE

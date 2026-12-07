@@ -404,6 +404,8 @@ entries:
     meta: { comment: Harness probe — security.named_scope(scope_id) under the bound actor. }
     source: file://scope_probe.lua
     method: handler
+    imports:
+      execution_identity: kickside.execution:execution_identity
     modules: [security]
 
   # Runs mcp_security.invoke under whatever actor + scope the caller binds; the suite

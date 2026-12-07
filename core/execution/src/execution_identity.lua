@@ -19,6 +19,7 @@ local M = {}
 
 M.VERSION = 2
 M.WORKLOAD_VERSION = 3
+M.same_workload_scope = identity_restrictions.same_workload_scope
 
 -- Canonical private_context key for a component's v2 execution identity.
 M.CONTEXT_KEY = "_execution_identity"

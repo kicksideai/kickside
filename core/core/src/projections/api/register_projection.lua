@@ -81,7 +81,7 @@ function M.register(thread_id: string, data: any): (integer, { [string]: any })
             end
         end
         local capture_err
-        identity, capture_err = execution_identity.capture({ component_id = source.binding.component_id })
+        identity, capture_err = execution_identity.capture_workload({ component_id = source.binding.component_id })
         if not capture_err then identity, capture_err = error_envelope.binding(identity, nil, nil, "capture projection identity", "core_http_operation_response") end
         if capture_err then
             local err = release_error(db, capture_err) :: error

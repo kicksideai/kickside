@@ -43,6 +43,15 @@ return {run = test.run_cases(function()
             test.is_nil(declaration.check(cursor, "three"))
             test.eq(fixture.enumerations, 3)
             test.eq(fixture.component_reads, 103)
+
+            identity.version = 3
+            identity.workload_scope = {kind = "mcp", prefixes = {}}
+            test.is_true(errors.is(declaration.check(cursor, "three"), errors.PERMISSION_DENIED))
+            cursor.execution_identity_json = assert(execution_identity.to_row(identity)).actor_context
+            test.is_nil(declaration.check(cursor, "three"))
+            identity.workload_scope = {kind = "mcp"}
+            test.is_true(errors.is(declaration.check(cursor, "three"), errors.PERMISSION_DENIED))
+            test.eq(fixture.component_reads, 106)
         end)
     end)
 end)}

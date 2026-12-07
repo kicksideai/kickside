@@ -218,6 +218,7 @@ entries:
   - security
   - funcs
   imports:
+    execution_identity: kickside.execution:execution_identity
     mcp_repo: kickside.mcp.persist:repo
     mcp_security: kickside.mcp:mcp_core_security
     mcp_dispatcher: kickside.mcp:mcp_dispatcher

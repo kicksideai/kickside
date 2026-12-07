@@ -86,7 +86,8 @@ local function user_actor(actor: any): (any?, error?)
     meta.principal = principal
     meta.component_id = nil
     meta.execution_identity = {
-        version = execution_identity.VERSION,
+        version = inherited and inherited.version or execution_identity.VERSION,
+        workload_scope = inherited and inherited.workload_scope,
         principal = principal,
         authorized_by = {kind = "user", id = principal.id},
         credential_id = restrictions.credential_id,
