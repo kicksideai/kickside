@@ -7,31 +7,37 @@ local function internal(message: string, cause: any): error
         kind = errors.INTERNAL, retryable = true }) :: error)
 end
 
--- The same eligibility governs the page, its delete recheck and maintenance's
--- next deadline. Only a legacy receipt without stored provenance needs a
--- matching event drive to prove the kind of its source.
+-- A collection mapping belongs to its reconciliation pass for as long as
+-- the drive exists. A completed timer or manual occurrence has a unique key.
 local function eligibility(dialect: string): (string?, error?)
     if dialect ~= sql.type.POSTGRES and dialect ~= sql.type.SQLITE then
         return nil, internal("unsupported receipt retention dialect", dialect)
     end
     local port = dialect == sql.type.POSTGRES and "(d.action_json::json ->> 'source_ref')"
         or "json_extract(d.action_json,'$.source_ref')"
+    local occurrence_port = "(CASE WHEN d.source_kind='timer' THEN 'timer:' || d.drive_key ELSE COALESCE(NULLIF("
+        .. port .. ",''),'timer:' || d.drive_key) END)"
     return [[NOT EXISTS (SELECT 1 FROM kickside_automation_command c
                 WHERE c.automation_id=r.owner_id AND c.pending_request_id IS NOT NULL)
-        AND ((r.dest_ref_json IS NULL
+        AND NOT EXISTS (SELECT 1 FROM kickside_trigger_item_ledger l
+            WHERE l.owner_id=r.owner_id AND l.item_key=r.item_key
+              AND (l.source_port=r.source_port OR l.source_port='reconcile:' || r.source_port))
+        AND NOT EXISTS (SELECT 1 FROM kickside_automation_prepared p WHERE p.automation_id=r.owner_id)
+        AND (((r.dest_ref_json IS NULL OR r.source_kind IN ('event','collection','timer','manual'))
                 AND NOT EXISTS (SELECT 1 FROM kickside_automation_drive d WHERE d.automation_id=r.owner_id))
             OR (r.dest_ref_json IS NOT NULL AND r.pass_id IS NULL
                 AND (r.source_kind='event' OR (r.source_kind IS NULL
                     AND EXISTS (SELECT 1 FROM kickside_automation_drive d
-                        WHERE d.automation_id=r.owner_id AND d.source_kind='event' AND ]] .. port .. [[=r.source_port)))
+                        WHERE d.automation_id=r.owner_id AND d.source_kind='event' AND ]] .. port .. [[=r.source_port))
+                    OR (r.source_kind IN ('timer','manual') AND EXISTS (SELECT 1 FROM kickside_automation_drive d
+                        WHERE d.automation_id=r.owner_id AND d.source_kind=r.source_kind
+                            AND ]] .. occurrence_port .. [[=r.source_port)))
                 AND NOT EXISTS (SELECT 1 FROM kickside_automation_drive d
                     WHERE d.automation_id=r.owner_id AND
                         (d.round_token IS NOT NULL OR (d.admission_json IS NOT NULL AND d.admission_json <> '{}')
-                         OR (d.source_kind <> 'event' AND ]] .. port .. [[=r.source_port)))
-                AND NOT EXISTS (SELECT 1 FROM kickside_trigger_item_ledger l
-                    WHERE l.owner_id=r.owner_id AND l.item_key=r.item_key
-                      AND (l.source_port=r.source_port OR l.source_port='reconcile:' || r.source_port))
-                AND NOT EXISTS (SELECT 1 FROM kickside_automation_prepared p WHERE p.automation_id=r.owner_id)))]], nil
+                         OR (d.source_kind IN ('collection','reconcile') AND ]] .. port .. [[=r.source_port)
+                         OR (d.source_kind IN ('timer','manual') AND d.occurrence_key=r.item_key
+                            AND ]] .. occurrence_port .. [[=r.source_port))))) ]], nil
 end
 
 function M.oldest_eligible(db: any): (string?, error?)
