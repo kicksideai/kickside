@@ -212,6 +212,49 @@ return test.run_cases(function()
             test.eq(h.read_drive(env.automation_id,"direct_scope").phase,"active")
         end)
 
+        test.it("wakes the original event drive only for the missing credential refusal",function()
+            local env=h.setup("recover_blocked_drive")
+            local missing=assert(json.encode({message="credential not found",kind=errors.PERMISSION_DENIED,error_kind="subject"}))
+            for _,key in ipairs({"recover","manual_pause","revoked"}) do
+                h.new_drive({automation_id=env.automation_id,drive_key=key,source_kind="event",
+                    source_thread_id=env.thread_id,action={source_ref="fixture:live",event_type=h.EVENT_TYPE},
+                    applied={sink_port=STORE}})
+                h.set_drive(env.automation_id,key,"job_id=NULL",{})
+            end
+            env.append("after setup key deletion")
+            local original=assert(slot.provision(env.automation_id,"recover"))
+            local paused=assert(slot.provision(env.automation_id,"manual_pause"))
+            local revoked=assert(slot.provision(env.automation_id,"revoked"))
+            h.exec("UPDATE kickside_job SET scheduled_at=NULL WHERE id IN ($1,$2,$3)",{original,paused,revoked})
+            h.set_drive(env.automation_id,"recover","phase='blocked_identity',last_error_json=$1",{missing})
+            h.set_drive(env.automation_id,"manual_pause","phase='paused',enabled=false,last_error_json=$1",{missing})
+            h.set_drive(env.automation_id,"revoked","phase='blocked_identity',last_error_json=$1",
+                {assert(json.encode({message="credential revoked",kind=errors.PERMISSION_DENIED,error_kind="subject"}))})
+            local initial=h.read_drive(env.automation_id,"recover")
+            for pass=1,2 do
+                local applied=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
+                    {database_id="app:db",id=uuid.v7()}))
+                test.eq(applied.status,"complete",tostring(applied.error))
+                local restored=h.read_drive(env.automation_id,"recover")
+                test.eq(restored.wake_generation,initial.wake_generation+1)
+                test.eq(restored.event_seq,initial.event_seq)
+                test.eq(restored.job_id,original)
+            end
+            local probe_key=h.probe_key_for(original)
+            live_worker=h.start_worker()
+            local deadline=time.now():add("20s")
+            repeat
+                if #h.log_rows(env.automation_id,"transform")==1 then break end
+                test.is_true(time.now():before(deadline),"the original Jobs slot must deliver")
+                time.sleep("50ms")
+            until false
+            h.await_worker_pass(probe_key,original)
+            test.eq(#h.log_rows(env.automation_id,"transform"),1)
+            test.eq(h.read_drive(env.automation_id,"recover").phase,"active")
+            test.eq(h.read_drive(env.automation_id,"manual_pause").phase,"paused")
+            test.eq(h.read_drive(env.automation_id,"revoked").phase,"blocked_identity")
+        end)
+
         test.it("redelivers unresolved work under its admitted identity after replacement",function()
             local env=h.setup("ledger_provenance")
             local key="unresolved"
@@ -284,11 +327,13 @@ return test.run_cases(function()
                 test.eq(upgraded.status,"complete",tostring(upgraded.error))
             end
             local prepared=h.query("SELECT execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
-            local retained=h.ledger_row(id,"record")
+            local retained=h.query("SELECT execution_identity_json FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND identity_key=$2",
+                {id,saved.idempotency_key})[1]
+            test.not_nil(retained)
             local journal=h.read_drive(id,"prepared").admission
             test.is_true(journal[odd_key].unresolved)
-            for _,item in ipairs({json.decode(prepared.execution_identity_json),json.decode(retained.execution_identity_json),
-                journal[saved.idempotency_key]}) do
+            for _,item in ipairs({assert(json.decode(prepared.execution_identity_json)),assert(json.decode(retained.execution_identity_json)),
+                assert(journal[saved.idempotency_key])}) do
                 test.is_nil(item.identity.credential_id)
                 test.eq(item.identity.principal.id,env.owner)
                 test.eq(item.generation,evidence.generation)
