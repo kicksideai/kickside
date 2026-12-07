@@ -11,7 +11,7 @@ local function valid_integer(value: any, minimum: number): boolean
     return type(value) == "number" and value >= minimum and value % 1 == 0
 end
 
-local function run(cursor: any, target: any, deadline_ns: any): (boolean?, error?)
+local function run(cursor: any, target: any, deadline_ns: any, control: boolean?): (boolean?, error?)
     if security.can("threads.freshness.wake", "kickside.core.projections.persist:wake_freshness") ~= true then
         return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "projection wake is internal"})
     end
@@ -34,7 +34,7 @@ local function run(cursor: any, target: any, deadline_ns: any): (boolean?, error
                 return nil, errors.new({kind = errors.TIMEOUT, message = "projection wake deadline elapsed"})
             end
             return remaining, nil
-        end)
+        end, control)
     end
     local err = envelope.cleanup(function() return db:release() end, wake_err, "release projection wake database")
     if err then return nil, err end

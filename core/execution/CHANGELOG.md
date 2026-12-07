@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.11](https://github.com/kicksideai/kickside/compare/execution-v0.2.10...execution-v0.2.11) (2026-12-07)
+
+
+### Features
+
+* **execution:** capture durable workload scope independently of setup credentials ([#1094](https://github.com/kicksideai/kickside/issues/1094)) ([1558839](https://github.com/kicksideai/kickside/commit/1558839e9fd9a6c85a8e24e8ce299a78f81fa246))
+
 ## [0.2.10](https://github.com/kicksideai/kickside/compare/execution-v0.2.9...execution-v0.2.10) (2026-11-19)
 
 

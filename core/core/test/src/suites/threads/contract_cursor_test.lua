@@ -12,7 +12,7 @@ local uuid = require("uuid")
 local security = require("security")
 local contract = require("contract")
 local json = require("json")
-local cursor_waiters = require("cursor_waiters")
+local funcs = require("funcs")
 local time = require("time")
 
 local DB = "app:db"
@@ -95,40 +95,63 @@ local function define_tests()
             end
         end)
 
+        local function lagging_head(label: string, count: number): (table, table, string)
+            local created = assert(as_owner(CREATE, {impl_id = "kickside.test.threads:thread_kind",
+                thread_class = label .. suffix}))
+            local address = {thread_id = created.thread_id, kind = "count", through = "head"}
+            local registration = assert(as_owner(REGISTER_PROJECTION, {thread_id = created.thread_id,
+                kind = address.kind, worker_ref = "func://" .. TEST_WORKER})).projection
+            local events = {}
+            for n = 1, count do events[n] = {type = "kickside.test.threads:trigger", body = {}} end
+            assert(as_owner(APPEND_EVENTS, {thread_id = created.thread_id, events = events}))
+            local observation = assert(as_owner("observe_projection", address))
+            return created, registration, observation.token
+        end
+
+        local function checkpoint(cursor_id: string, last: number): ()
+            local db = assert(sql.get(DB))
+            assert(db:execute("UPDATE kickside_projection_cursor SET last_seq=$1 WHERE id=$2", {last, cursor_id}))
+            assert(db:release())
+        end
+
+        local function wait_head(thread_id: string, token: string): any
+            return assert(funcs.new():with_actor(security.new_actor(owner, {security_groups = {}}))
+                :with_scope(test_scope()):async("kickside.core.threads:await_projection_method",
+                    {thread_id = thread_id, token = token, deadline = time.now():add("5s"):format_rfc3339()}))
+        end
+
+        local function finish_wait(future: any): (any?, error?)
+            assert(select(2, future:response():receive()))
+            local result, err = future:result()
+            if err then return nil, err end
+            return result:data()
+        end
+
         test.it("keeps a registered cursor waiter through partial commits", function()
-            local cursor_id = uuid.v7()
-            local waiter, begin_err = cursor_waiters.begin_wait(cursor_id, 2, 10000)
-            test.is_nil(begin_err)
-            test.not_nil(waiter)
-
-            local _, first_err = cursor_waiters.notify_cursor(cursor_id, 1, "active")
-            test.is_nil(first_err)
-            local first, first_timed_out, first_wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-            test.is_nil(first_wait_err)
-            test.is_false(first_timed_out)
-            test.eq(first.kind, "changed")
-            test.eq(tonumber(first.last_seq), 1)
-
-            local _, second_err = cursor_waiters.notify_cursor(cursor_id, 2, "active")
-            test.is_nil(second_err)
-            local second, second_timed_out, second_wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-            test.is_nil(second_wait_err)
-            test.is_false(second_timed_out)
-            test.eq(tonumber(second.last_seq), 2)
-            cursor_waiters.close_wait(waiter :: table)
+            local thread, registration, token = lagging_head("ct_partial_", 2)
+            local future = wait_head(thread.thread_id, token)
+            time.sleep("100ms")
+            checkpoint(registration.cursor_id, 1)
+            local partial = assert(as_owner("await_projection", {
+                thread_id = thread.thread_id, token = token, deadline = time.now():format_rfc3339(),
+            }))
+            test.is_false(partial.covered)
+            checkpoint(registration.cursor_id, 2)
+            test.is_true(assert(finish_wait(future)).covered)
         end)
 
         test.it("completes a frozen cursor checkpoint when a peer commits beyond it", function()
-            local id = uuid.v7()
-            local waiter, begin_err = cursor_waiters.begin_wait(id, 2, 10000)
-            test.is_nil(begin_err)
-            local _, notify_err = cursor_waiters.notify_cursor(id, 5, "active")
-            test.is_nil(notify_err)
-            local result, timed_out, wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-            test.is_nil(wait_err)
-            test.is_false(timed_out)
-            test.eq(tonumber(result.last_seq), 5)
-            cursor_waiters.close_wait(waiter :: table)
+            local thread, registration, token = lagging_head("ct_beyond_", 2)
+            local future = wait_head(thread.thread_id, token)
+            assert(as_owner(APPEND_EVENTS, {thread_id = thread.thread_id, events = {
+                {type = "kickside.test.threads:trigger", body = {}},
+                {type = "kickside.test.threads:trigger", body = {}},
+                {type = "kickside.test.threads:trigger", body = {}},
+            }}))
+            checkpoint(registration.cursor_id, 5)
+            test.is_true(assert(finish_wait(future)).covered)
+            local selected = assert(as_owner("get_projection_cursor", {thread_id = thread.thread_id, kind = "count"}))
+            test.eq(tonumber(selected.cursor.last_seq), 5)
         end)
 
         test.it("rejects malformed numeric read options at the contract boundary", function()
@@ -293,35 +316,19 @@ local function define_tests()
             test.eq(removed.projection_id, reg.projection_id)
         end)
 
-        test.it("thread teardown wakes a cursor waiter with removed", function()
-            local created = as_owner(CREATE, { thread_class = "ct_teardown_wait_" .. suffix })
-            local reg, rerr = as_owner(REGISTER_PROJECTION, {
-                thread_id = created.thread_id,
-                kind = "count",
-                worker_ref = "func://" .. TEST_WORKER,
-            })
-            test.is_nil(rerr)
-            local db = assert(sql.get(DB))
-            local rows, read_err = db:query("SELECT id FROM kickside_projection_cursor WHERE projection_id=$1",
-                { reg.projection_id })
-            db:release()
-            test.is_nil(read_err)
-            test.eq(#rows, 1)
-            local waiter, begin_err = cursor_waiters.begin_wait(tostring(rows[1].id), 1000, 10000)
-            test.is_nil(begin_err)
-
-            local removed, remove_err = as_owner(DELETE, { thread_id = created.thread_id })
+        test.it("thread teardown invalidates a parked head observation", function()
+            local created, _, token = lagging_head("ct_teardown_wait_", 1)
+            local future = wait_head(created.thread_id, token)
+            time.sleep("100ms")
+            local removed, remove_err = as_owner(DELETE, {thread_id = created.thread_id})
             test.is_nil(remove_err)
             test.is_true(removed.in_progress)
             local finished, finish_err = deletion_worker.run(created.component_id)
             test.is_nil(finish_err, tostring(finish_err))
             test.is_true(finished.deleted)
-
-            local notice, timed_out, wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-            cursor_waiters.close_wait(waiter :: table)
-            test.is_nil(wait_err)
-            test.is_false(timed_out)
-            test.eq(notice.status, "removed")
+            local result, wait_err = finish_wait(future)
+            test.is_nil(result)
+            test.is_true(errors.is(wait_err, errors.INVALID))
         end)
 
         test.it("register_projection validates worker_ref before writing", function()
@@ -380,7 +387,7 @@ local function define_tests()
         test.it("ends a catch-up wait at the caller's deadline with a retriable failure", function()
             local thread_id = lagging_projection("future")
             local started = time.now()
-            local result, err = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "count",
+            local result, err = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "count", projection_key = "deadline",
                 max_ticks = 1000, deadline = utc_after(2000) })
             local waited_ms = math.floor((time.now():sub(started) :: any):milliseconds())
             test.is_nil(result)

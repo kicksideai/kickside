@@ -1,5 +1,6 @@
 local test = require("test")
 local api = require("api")
+local catch_up = require("catch_up").catch_up_projection
 local fixture = require("fixture")
 local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED,
     errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED, errors.CONFLICT, errors.TIMEOUT, errors.RATE_LIMITED, errors.UNKNOWN}
@@ -34,7 +35,8 @@ local function envelope(value: any, source: error): ()
     else test.is_nil(value.details) end
 end
 local function invoke(method: string): (any, error?)
-    return api[method]({thread_id = "thread", kind = "kind", worker_ref = "func://app:worker"})
+    local call = method == "catch_up_projection" and catch_up or api[method]
+    return call({thread_id = "thread", kind = "kind", worker_ref = "func://app:worker"})
 end
 return {run = test.run_cases(function()
     test.describe("projection contract native SQL boundaries", function()
@@ -67,7 +69,6 @@ return {run = test.run_cases(function()
                             else retains(actual, cause) end
                             test.eq(fixture.releases, 1)
                             test.eq(fixture.opens, 1)
-                            test.eq(fixture.closes, 0)
                         end)
                         for _, stage in ipairs(stages[method]) do
                             test.it(method .. "/" .. stage .. "/secondary/" .. label, function()
@@ -96,7 +97,7 @@ return {run = test.run_cases(function()
                             retains(required(err), cause)
                             test.eq(fixture.releases, 2)
                             test.eq(fixture.opens, 2)
-                            test.eq(fixture.closes, 1)
+                            test.eq(fixture.waits, 0)
                         end)
                     end
                 end
@@ -108,9 +109,9 @@ return {run = test.run_cases(function()
             test.is_nil(result)
             test.is_true(errors.is(err, errors.CONFLICT))
             test.is_true(err:retryable())
-            test.eq(fixture.closes, 1)
+            test.eq(fixture.waits, 0)
         end)
-        test.it("progress cleanup retains both causes and closes its waiter once", function()
+        test.it("observation cleanup retains both causes before waiting", function()
             local primary = errors.new({kind = errors.PERMISSION_DENIED, retryable = false, message = "read refusal", details = {code = "read", nested = {marker = "kept"}}})
             local cleanup = errors.new({kind = errors.TIMEOUT, retryable = true, message = "release refusal", details = {code = "release", nested = {marker = "kept"}}})
             fixture.reset("progress_read", primary, nil)
@@ -122,11 +123,11 @@ return {run = test.run_cases(function()
             envelope(actual:details().operation_error, primary)
             envelope(actual:details().cause, cleanup)
             test.eq(fixture.releases, 2)
-            test.eq(fixture.closes, 1)
+            test.eq(fixture.waits, 0)
         end)
-        test.it("waits for the requested sequence and closes the waiter when that position commits", function()
+        test.it("delegates the requested sequence to observation and returns the covered receipt", function()
             fixture.reset("target", nil, nil)
-            local result, err = api.catch_up_projection({
+            local result, err = catch_up({
                 thread_id = "thread", kind = "kind", target_seq = 1, max_ticks = 1,
             })
             test.is_nil(err)
@@ -137,7 +138,7 @@ return {run = test.run_cases(function()
             test.eq(result.processed, 1)
             test.eq(fixture.target_seq, 1)
             test.eq(fixture.waits, 1)
-            test.eq(fixture.closes, 1)
+            test.eq(fixture.releases, 3)
         end)
         for _, method in ipairs(methods) do
             test.it(method .. "/success", function()
@@ -145,8 +146,8 @@ return {run = test.run_cases(function()
                 local result, err = invoke(method)
                 test.is_nil(err)
                 test.not_nil(result)
-                test.eq(fixture.releases, method == "catch_up_projection" and 2 or 1)
-                test.eq(fixture.closes, method == "catch_up_projection" and 1 or 0)
+                test.eq(fixture.releases, method == "catch_up_projection" and 3 or 1)
+                test.eq(fixture.waits, method == "catch_up_projection" and 1 or 0)
             end)
         end
         test.it("a missing lazy thread keeps a failed release instead of reporting an empty list", function()

@@ -15,6 +15,7 @@ entries:
     method: run
     modules:
       - registry
+      - json
     imports:
       text_trim: kickside.contract:text_trim
       test: wippy.test:test

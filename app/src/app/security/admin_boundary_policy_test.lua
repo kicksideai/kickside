@@ -210,18 +210,19 @@ local function define_tests()
             test.not_nil(err)
         end)
 
-        test.it("keeps cursor signaling and wake calls inside Core", function()
+        test.it("keeps cursor commit hints and wake calls inside Core", function()
             for _, scope_id in ipairs({USER_SCOPE, ADMIN_SCOPE}) do
                 local scope = assert(security.named_scope(scope_id))
                 local actor = security.new_actor("freshness-policy-test", {})
                 local caller = funcs.new():with_actor(actor):with_scope(scope)
-                local signal = "kickside.core.threads:cursor_waiter_signal"
+                local commit = "kickside.core.threads:cursor_committed"
                 local wake = "kickside.core.projections.persist:wake_freshness"
-                test.eq(decision(scope_id, "funcs.call", signal), "undefined")
+                test.eq(decision(scope_id, "funcs.call", commit), "undefined")
+                test.eq(decision(scope_id, "threads.cursor_waiter.commit", commit), "undefined")
                 test.eq(decision(scope_id, "funcs.call", wake), "undefined")
-                local sent, signal_err = caller:call(signal, "cursor_waiter.register", {})
+                local sent, commit_err = caller:call(commit, {cursor_id = "test-cursor"})
                 test.is_nil(sent, scope_id .. " signals the broker")
-                test.is_true(errors.is(signal_err, errors.PERMISSION_DENIED), scope_id .. " signal error")
+                test.is_true(errors.is(commit_err, errors.PERMISSION_DENIED), scope_id .. " commit hint error")
                 local woken, wake_err = caller:call(wake, {}, 1, 0)
                 test.is_nil(woken, scope_id .. " wakes the worker")
                 test.is_true(errors.is(wake_err, errors.PERMISSION_DENIED), scope_id .. " wake error")

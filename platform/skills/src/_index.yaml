@@ -33,7 +33,7 @@ entries:
     component: kickside/uploads
 
   - name: dep.kickside.core
-    version: '*'
+    version: '>=0.3.64'
     kind: ns.dependency
     component: kickside/core
 
