@@ -43,7 +43,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local digest, digest_err = (dependencies.canonical_json :: any).hash({ kind = KIND,
             principal = { kind = principal.kind, id = principal.id },
             expected_identity_generation = expected, declaration_hash = declaration_hash,
-            workload_scope = captured.workload_scope, supersede_request_id = supersede_request_id, credential_id = captured.credential_id, link_id = captured.link_id })
+            workload_scope = captured.workload_scope, supersede_request_id = supersede_request_id, link_id = captured.link_id })
         return digest, digest_err, declaration_hash
     end
 

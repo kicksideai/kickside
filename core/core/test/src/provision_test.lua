@@ -78,6 +78,30 @@ local function define_tests()
             end
         end)
 
+        test.it("provisions the user's singleton under the admitted scope without retaining the setup key", function()
+            local owner_id = "rooted-owner-" .. uuid.v4()
+            local principal = {kind = "user", id = owner_id}
+            local key, link = uuid.v7(), uuid.v7()
+            local owner = assert(security.new_actor(owner_id, {principal = principal, credential_id = key,
+                admitted_workload_scope = {kind = "mcp", prefixes = {"approved/"}},
+                execution_identity = {version = 2, principal = principal, authorized_by = principal,
+                    credential_id = key, component_id = uuid.v7(), link_id = link, captured_at = "2026-11-16T00:00:00Z"}}))
+            local id = autoinit.component_id(owner_id, "test_ws")
+            local result, err = funcs.new():with_actor(owner):with_scope(scope()):call(
+                "kickside.core.threads:provision_user", {component_id = id, impl_id = "app:provision_test_decl", thread_class = "test_ws"})
+            test.is_nil(err, tostring(err))
+            test.is_true(result)
+            local d = db()
+            local rows = assert(d:query("SELECT private_context FROM kickside_components WHERE component_id=$1", {id}))
+            assert(d:release())
+            local saved = assert(json.decode(rows[1].private_context))._execution_identity
+            test.eq(saved.component_id, id)
+            test.eq(saved.authorized_by.id, owner_id)
+            test.eq(saved.link_id, link)
+            test.eq(saved.workload_scope.prefixes[1], "approved/")
+            test.is_nil(saved.credential_id)
+        end)
+
         test.it("refuses Alice requesting Bob's singleton key without creating anything", function()
             local alice_id, bob_id = "alice-" .. uuid.v4(), "bob-" .. uuid.v4()
             local alice = assert(security.new_actor(alice_id, {}))

@@ -28,7 +28,7 @@ return migrator.define(function()
                         local restored = restore(prior)
                         local id, generation = tostring(row.component_id), assert(tonumber(row.identity_generation))
                         local hash = identity.canonical_identity(restored.principal, restored.authorized_by, restored.component_id,
-                            restored.captured_at, nil, restored.link_id, restored.workload_scope)
+                            restored.captured_at, restored.link_id, restored.workload_scope)
                         local request = "workload-identity:" .. tostring(generation)
                         local audit = identity.audit_record(prior.principal.kind .. ":" .. prior.principal.id,
                             restored.principal, restored.authorized_by, request, "workload-identity", generation, "upgrade", hash)

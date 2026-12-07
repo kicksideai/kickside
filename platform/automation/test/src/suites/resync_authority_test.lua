@@ -57,11 +57,11 @@ local function define_tests()
             test.eq(result.state, "succeeded", result.error and result.error.message)
             test.eq(checks, 2)
         end)
-        test.it("keeps the saved credential boundary when the same operator returns with a different frame", function()
+        test.it("keeps the admitted subtree boundary when the same operator returns with a different frame", function()
             local id = uuid.v7()
             cf.seed_drive(id, "main", {source_kind = "event", source_thread_id = uuid.v7(), event_seq = 17})
-            local saved = {version = 2, principal = {kind = "user", id = "operator"},
-                authorized_by = {kind = "user", id = "operator"}, credential_id = "restricted",
+            local saved = {version = 3, principal = {kind = "user", id = "operator"},
+                authorized_by = {kind = "user", id = "operator"}, workload_scope = {kind = "mcp", prefixes = {"approved/"}},
                 captured_at = "2026-10-01T00:00:00Z"}
             local _, reserve_err = cf.in_tx(function(tx)
                 return command.reserve_tx(tx, {automation_id = id, request_id = "credential", digest = "digest",

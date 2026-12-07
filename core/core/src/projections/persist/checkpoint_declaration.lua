@@ -42,7 +42,7 @@ local function same_identity(stored: any, cursor: table): (boolean, error?)
     if not identity then return false, err end
     return execution_identity.same_principal(identity.principal, stored.principal)
         and execution_identity.same_principal(identity.authorized_by, stored.authorized_by)
-        and identity.component_id == stored.component_id and identity.credential_id == stored.credential_id
+        and identity.component_id == stored.component_id
         and identity.link_id == stored.link_id
         and execution_identity.same_workload_scope(identity.workload_scope, stored.workload_scope), nil
 end

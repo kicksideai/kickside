@@ -79,7 +79,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             or stored.component_id ~= subject.component_id or type(stored.principal) ~= "table"
             or stored.principal.kind ~= input.principal.kind or stored.principal.id ~= input.principal.id
             or not support.same_workload_scope(stored.workload_scope, captured.workload_scope)
-            or stored.credential_id ~= captured.credential_id or stored.link_id ~= captured.link_id
+            or stored.link_id ~= captured.link_id
             or target.component_id ~= pending.automation_id or target.identity_generation ~= identity_generation
             or type(target.identity_hash) ~= "string" or target.identity_hash == ""
             or target.declaration_hash ~= pending.digest or target.declaration_command_id ~= pending.request_id
@@ -141,7 +141,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if subject_err or not subject then return nil, subject_err end
         local fingerprint, fingerprint_err = (dependencies.canonical_json :: any).hash({type = type_id, input = input,
             parent_id = a.parent_id, operator_id = operator_id, principal = principal,
-            workload_scope = identity.workload_scope, credential_id = identity.credential_id, link_id = identity.link_id})
+            workload_scope = identity.workload_scope, link_id = identity.link_id})
         if fingerprint_err or not fingerprint then return nil, fingerprint_err end
         local op, op_err = (dependencies.automation_db :: any).with_db(function(db: any): (any?, any)
             return (dependencies.command :: any).read_op(db, a.component_id, a.request_id)
