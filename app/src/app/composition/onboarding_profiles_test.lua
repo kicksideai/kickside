@@ -63,15 +63,18 @@ local function define_tests()
             local knowledge = get("app.composition:onboarding_profile.knowledge")
             local workspace = get("app.composition:onboarding_profile.workspace")
             local automation = get("app.composition:onboarding_profile.automation")
-            local workflows = get("app.composition:onboarding_profile.workflows")
+            local sales = get("app.composition:onboarding_profile.sales")
             local research = get("app.composition:onboarding_profile.research")
             local gtm = get("app.composition:onboarding_profile.gtm")
             local google_workspace = get("app.composition:onboarding_profile.google_workspace")
             local connected_apps = get("app.composition:onboarding_profile.connected_apps")
             local channels = get("app.composition:onboarding_profile.channels")
             local developer = get("app.composition:onboarding_profile.developer")
+            local pages = get("app.composition:onboarding_profile.pages")
 
-            local profiles = { mcp, knowledge, workspace, automation, workflows, research, gtm, google_workspace, connected_apps, channels, developer }
+            local profiles = { mcp, knowledge, workspace, automation, sales, research, gtm, google_workspace, connected_apps, channels, developer, pages }
+            local folded = get("app.composition:onboarding_profile.workflows")
+            test.is_nil(folded.meta.type)
             for _, entry in ipairs(profiles) do
                 test.eq(entry.kind, "registry.entry")
                 test.eq(entry.meta.type, PROFILE_TYPE)
@@ -140,39 +143,44 @@ local function define_tests()
             assert_packages(value(automation, "packages"), {
                 "kickside/code-execution",
                 "kickside/webhooks",
+                "kickside/blocks",
+                "kickside/workflows",
             })
             assert_parameters(value(automation, "packages")[1], {
                 { "kickside.code_execution:api_router", "app:api" },
                 { "kickside.code_execution:ui_server", "app:gateway" },
             })
-
-            test.eq(value(workflows, "profile"), "workflows")
-            assert_packages(value(workflows, "packages"), {
-                "kickside/code-execution",
-                "kickside/blocks",
-                "kickside/workflows",
+            assert_parameters(value(automation, "packages")[2], {
+                { "kickside.webhooks:target_db", "app:db" },
+                { "kickside.webhooks:api_router", "app:api" },
+                { "kickside.webhooks:public_router", "app:api.public" },
+                { "kickside.webhooks:ui_server", "app:gateway" },
             })
-            assert_parameters(value(workflows, "packages")[1], {
-                { "kickside.code_execution:api_router", "app:api" },
-                { "kickside.code_execution:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(workflows, "packages")[2], {
+            assert_parameters(value(automation, "packages")[3], {
                 { "kickside.blocks:process_host", "app:processes" },
             })
-            assert_parameters(value(workflows, "packages")[3], {
+            assert_parameters(value(automation, "packages")[4], {
                 { "kickside.workflows:target_db", "app:db" },
                 { "kickside.workflows:api_router", "app:api" },
                 { "kickside.workflows:ui_server", "app:gateway" },
                 { "kickside.workflows:process_host", "app:processes" },
-
             })
-            local automation_code = value(automation, "packages")[1].parameters
-            local workflows_code = value(workflows, "packages")[1].parameters
-            test.eq(#workflows_code, #automation_code)
-            for index, parameter in ipairs(automation_code) do
-                test.eq(workflows_code[index].name, parameter.name)
-                test.eq(workflows_code[index].value, parameter.value)
-            end
+
+            test.eq(value(sales, "profile"), "sales")
+            assert_packages(value(sales, "packages"), { "kickside/crm" })
+            assert_parameters(value(sales, "packages")[1], {
+                { "kickside.crm:api_router", "app:api" },
+                { "kickside.crm:target_db", "app:db" },
+                { "kickside.crm:ui_server", "app:gateway" },
+            })
+
+            test.eq(value(pages, "profile"), "pages")
+            assert_packages(value(pages, "packages"), { "kickside/landingwizard" })
+            assert_parameters(value(pages, "packages")[1], {
+                { "kickside.landingwizard:api_router", "app:api" },
+                { "kickside.landingwizard:target_db", "app:db" },
+                { "kickside.landingwizard:ui_server", "app:gateway" },
+            })
 
             test.eq(value(research, "profile"), "research")
             test.eq(value(research, "title"), "Web Research")
@@ -250,6 +258,71 @@ local function define_tests()
 
             for _, profile in ipairs(profiles) do
                 test.is_nil(value(profile, "capabilities"))
+            end
+        end)
+
+        test.it("resolves saved workflows profile references with their original package bindings", function()
+            local saved = { profile = "workflows" }
+            local profile = get("app.composition:onboarding_profile." .. saved.profile)
+            test.eq(value(profile, "profile"), saved.profile)
+            test.is_nil(value(profile, "journey"))
+            local packages = value(profile, "packages")
+            assert_packages(packages, { "kickside/code-execution", "kickside/blocks", "kickside/workflows" })
+            assert_parameters(packages[1], {
+                { "kickside.code_execution:api_router", "app:api" },
+                { "kickside.code_execution:ui_server", "app:gateway" },
+            })
+            assert_parameters(packages[2], {
+                { "kickside.blocks:process_host", "app:processes" },
+            })
+            assert_parameters(packages[3], {
+                { "kickside.workflows:target_db", "app:db" },
+                { "kickside.workflows:api_router", "app:api" },
+                { "kickside.workflows:ui_server", "app:gateway" },
+                { "kickside.workflows:process_host", "app:processes" },
+            })
+        end)
+
+        test.it("stays within the profile limit of the Hub menu", function()
+            local entries, err = registry.find({ [".kind"] = "registry.entry", ["meta.type"] = PROFILE_TYPE })
+            test.is_nil(err)
+            local count = 0
+            for _, entry in ipairs(entries or {}) do
+                if string.sub(entry.id, 1, #"app.composition:") == "app.composition:" then count = count + 1 end
+            end
+            test.eq(count, 12)
+        end)
+
+        test.it("marks the signup journey cards", function()
+            local expected = {
+                { "knowledge", "Knowledge base", 10, true, nil, nil },
+                { "mcp", "Claude connection", 20, true, nil, nil },
+                { "sales", "Run my sales pipeline", 30, nil, { "sales", "crm", "gtm" }, nil },
+                { "automation", "Automate repeat work", 40, nil, { "automation", "auto", "workflows" }, nil },
+                { "research", "Research companies and people", 50, nil, { "research" }, nil },
+                { "google_workspace", "Work from Gmail, Calendar and Docs", 60, nil,
+                    { "google", "google_workspace" }, "Sign in to Google after setup" },
+                { "connected_apps", "Connect Notion, Linear and Airtable", 70, nil,
+                    { "apps", "connected_apps", "integrations" }, "Connect accounts after setup" },
+                { "pages", "Build landing pages", 80, nil, { "pages", "landing" }, nil },
+            }
+            for _, row in ipairs(expected) do
+                local journey = value(get("app.composition:onboarding_profile." .. row[1]), "journey")
+                test.eq(type(journey), "table", row[1])
+                test.eq(journey.title, row[2])
+                test.is_true(type(journey.description) == "string" and journey.description ~= "", row[1])
+                test.eq(journey.order, row[3])
+                test.eq(journey.included, row[4])
+                test.eq(journey.note, row[6])
+                if row[5] then
+                    test.eq(#journey.suggested_for, #row[5])
+                    for index, source in ipairs(row[5]) do test.eq(journey.suggested_for[index], source) end
+                else
+                    test.is_nil(journey.suggested_for)
+                end
+            end
+            for _, id in ipairs({ "workspace", "gtm", "channels", "developer" }) do
+                test.is_nil(value(get("app.composition:onboarding_profile." .. id), "journey"), id)
             end
         end)
 
