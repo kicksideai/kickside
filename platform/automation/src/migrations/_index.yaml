@@ -172,3 +172,17 @@ entries:
     method: migration
     imports:
       migration: wippy.migration:migration
+
+  - name: 23_command_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:10_drive_schema]
+      timestamp: "2026-12-07T12:00:27Z"
+    source: file://23_command_workload_identity.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      types: kickside.automation:types
+      legacy_workload: kickside.execution:legacy_workload
