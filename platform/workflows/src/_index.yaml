@@ -67,7 +67,7 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     component: kickside/execution
 
