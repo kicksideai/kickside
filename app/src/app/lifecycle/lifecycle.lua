@@ -60,10 +60,13 @@ local function needs_setup(missing: {string}): (integer, any)
     return M.STATUS.OK, { success = true, status = "needs_setup", missing = missing }
 end
 
+-- Keeper reports its install lock as a CONFLICT with this message; any other CONFLICT is a plan conflict.
+local INSTALL_LOCKED = "another Hub install is still running"
+
 -- REQUIREMENTS_MISSING is a settings problem, not a failure: report it as needs_setup.
 local function keeper_failure(e: any): (integer, any)
     local code, message, details = M.error_of(e)
-    if code == "CONFLICT" then return fail(M.STATUS.CONFLICT, "BUSY") end
+    if code == "CONFLICT" and message == INSTALL_LOCKED then return fail(M.STATUS.CONFLICT, "BUSY") end
     if code == "REQUIREMENTS_MISSING" then
         local missing = {}
         for id in pairs(type(details) == "table" and details.missing_requirements_by_id or {}) do
