@@ -48,8 +48,8 @@ entries:
   # ─── Shell discovery: System tabs + account menu ─────────────────────
   # Owned by the shell module so the app stays a thin host. Both discover the
   # caller-visible ui.* contributions (settings_tab / account_item) and normalize
-  # the display fields. /settings/tabs is admin-only via the router firewall (the
-  # System surface); /account/items is the per-user avatar menu.
+  # the display fields. Signed-in members can list their authorized System tabs
+  # and account menu items.
   - name: list_settings_tabs
     kind: function.lua
     meta:
