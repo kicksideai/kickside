@@ -84,6 +84,32 @@ end
 
 local function define_tests()
     test.describe("retention keeps pace with expired writes", function()
+        test.it("drains wake orphans beyond a page with live subscribers", function()
+            local db = open_queue()
+            required(db:execute([[INSERT INTO kickside_wake_fanout(key,demand_generation,ack_generation)
+                VALUES ('a-live',12,11),('b-orphan',12,11),('c-orphan',12,11),('d-orphan',12,11),
+                    ('e-orphan',12,11),('f-live',12,11)]]))
+            for _, key in ipairs({"a-live", "f-live"}) do
+                required(db:execute([[INSERT INTO kickside_job
+                    (id,owner_kind,owner_id,job_type,job_identity,wake_key,slot,wake_enabled)
+                    VALUES ($1,'test','wake','test.retention',$2,$2,TRUE,FALSE)]], {uuid.v7(), key}))
+            end
+            with_policy({retention_batch = 2}, function()
+                local totals, passes = drain(db, time.now())
+                test.eq(totals.wake_rows, 4)
+                test.eq(passes, 3)
+            end)
+            local survivors = required(db:query("SELECT key,demand_generation,ack_generation FROM kickside_wake_fanout ORDER BY key"))
+            test.eq(#survivors, 2)
+            test.eq(survivors[1].key, "a-live")
+            test.eq(survivors[2].key, "f-live")
+            for _, row in ipairs(survivors) do
+                test.eq(tonumber(row.demand_generation), 12)
+                test.eq(tonumber(row.ack_generation), 11)
+            end
+            db:release()
+        end)
+
         test.it("finishes a bounded wake rotation across pool restart and tail growth", function()
             local db = open_queue()
             local dbtype = tostring(db:type())
@@ -169,9 +195,8 @@ local function define_tests()
             required(db:execute("UPDATE kickside_job SET status='done' WHERE wake_key=$1", {wake_key(1)}))
             local tail = total + batch + 1
             seed_keys(total + 1, tail, tail)
+            test.eq(driver.deadline(), now, "a partially subscribed page keeps the rotation due")
             driver.run(now)
-            test.eq(windows, 1, "another lane can drain without scanning the next wake window")
-            driver.run(now + idle_ns)
             expect_position(2 * batch, total)
             test.eq(windows, 2)
             local last = tail + batch + 1
@@ -181,7 +206,7 @@ local function define_tests()
             db = required(sql.get("app:private_queue_retention_pace"))
             busy = false
             driver = new_driver()
-            driver.run(now + idle_ns)
+            driver.run(now)
             test.eq(windows, 3)
             test.eq(upper_reads, 1, "restart reuses the captured upper key")
             expect_position(nil, nil)
@@ -190,7 +215,8 @@ local function define_tests()
 
             tail = last + batch + 1
             seed_keys(last + 1, tail, tail)
-            driver.run(now + 2 * idle_ns)
+            test.eq(driver.deadline(), now + idle_ns)
+            driver.run(now + idle_ns)
             test.eq(windows, 4)
             test.eq(upper_reads, 2)
             expect_position(batch, tail)
@@ -878,12 +904,13 @@ local function define_tests()
             if not ok then error(err) end
         end)
 
-        for _, field in ipairs({ "jobs", "job_runs", "workers", "worker_pulses", "wake_rows",
+        for _, field in ipairs({ "jobs", "job_runs", "workers", "worker_pulses", "wake_needs_continue",
                 "thread_cleanup_receipts", "thread_cleanup_fences", "thread_cleanup_leftovers" }) do
-            test.it("continues a full " .. field .. " batch before the idle interval", function()
+            test.it("continues " .. field .. " work before the idle interval", function()
                 local policy = required(config.policy())
                 local stats: any = { [field] = field == "thread_cleanup_leftovers" and 1 or policy.retention_batch }
-                for _, name in ipairs({ "jobs", "job_runs", "workers", "worker_pulses", "wake_rows",
+                if field == "wake_needs_continue" then stats[field] = true end
+                for _, name in ipairs({ "jobs", "job_runs", "workers", "worker_pulses",
                     "thread_cleanup_receipts", "thread_cleanup_fences", "thread_cleanup_leftovers" }) do
                     if stats[name] == nil then stats[name] = 0 end
                 end
@@ -892,7 +919,7 @@ local function define_tests()
                     now = function() return instant end })
                 local now = instant:unix_nano()
                 driver.run(now)
-                test.is_true(driver.deadline() <= now, "a full batch re-arms the existing worker timer")
+                test.is_true(driver.deadline() <= now, "remaining work re-arms the existing worker timer")
                 stats[field] = 0
                 driver.run(now)
                 test.eq(driver.deadline(), now + policy.retention_interval_ms * 1000000)

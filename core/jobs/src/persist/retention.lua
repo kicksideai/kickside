@@ -253,7 +253,7 @@ end
 -- A wake row has no deliverable demand after its last pending/running
 -- subscriber leaves. An unacknowledged generation with no subscriber and no
 -- continuation has no recovery target; keeping it would leak one row per key.
-function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?)
+function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?, boolean?)
     local policy, policy_err = cfg.policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = math.min((policy :: any).retention_batch,
@@ -356,7 +356,7 @@ function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?)
     end
     local _, commit_err = tx:commit()
     if commit_err then return nil, errors.wrap(commit_err, "wake retention commit failed") end
-    return removed, nil
+    return removed, nil, has_more
 end
 
 local function before(dbtype: string, duration_ms: integer): string
@@ -580,14 +580,16 @@ function M.sweep(db: any, dbtype: string, cursor: table?, completed_fence_cursor
         end
     end
     local wake_rows: integer? = 0
+    local wake_needs_continue: boolean? = nil
     if scan_wake ~= false then
         local wake_err: error?
-        wake_rows, wake_err = M.prune_wake_fanout(db, batch)
+        wake_rows, wake_err, wake_needs_continue = M.prune_wake_fanout(db, batch)
         if wake_err then return nil, wake_err end
     end
     return {
         jobs = jobs :: integer, job_runs = runs :: integer, job_cursor = job_cursor,
         workers = workers :: integer, worker_pulses = pulses :: integer, wake_rows = wake_rows :: integer,
+        wake_needs_continue = wake_needs_continue == true,
         thread_cleanup_receipts = cleanup_receipts :: integer,
         thread_cleanup_fences = cleanup_fences :: integer,
         thread_cleanup_leftovers = leftovers :: integer,
