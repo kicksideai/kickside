@@ -214,6 +214,8 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
       revocation: kickside.users:revocation
+    security:
+      policies: [kickside.users.security:logout_revocation]
     method: handler
 
   # kickside.users.api:logout.endpoint

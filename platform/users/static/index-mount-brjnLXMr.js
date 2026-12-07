@@ -2417,15 +2417,15 @@ var wn = {
         return G ? G > W ? G - W : G : 0;
       }, d = function(G, W) {
         return Math.floor(G / (W || G));
-      }, u = function(G, W, oe, Q, S, w) {
-        return G <= S ? S : w ? oe - Q - S : W + S - 1;
-      }, b = function(G, W, oe, Q, S, w, v, U) {
-        if (G <= w) return 0;
-        var ye = Math.max(0, v ? G < W ? oe : G - w : G > W ? oe : G - 2 * w), In = n.getLast(ye, U);
+      }, u = function(G, W, oe, Q, S, v) {
+        return G <= S ? S : v ? oe - Q - S : W + S - 1;
+      }, b = function(G, W, oe, Q, S, v, w, U) {
+        if (G <= v) return 0;
+        var ye = Math.max(0, w ? G < W ? oe : G - v : G > W ? oe : G - 2 * v), In = n.getLast(ye, U);
         return ye > In ? In - S : ye;
-      }, m = function(G, W, oe, Q, S, w) {
-        var v = W + Q + 2 * S;
-        return G >= S && (v += S + 1), n.getLast(v, w);
+      }, m = function(G, W, oe, Q, S, v) {
+        var w = W + Q + 2 * S;
+        return G >= S && (w += S + 1), n.getLast(w, v);
       }, h = s(o.scrollTop, a.top), p = s(o.scrollLeft, a.left), x = i ? {
         rows: 0,
         cols: 0
@@ -8847,20 +8847,20 @@ function je() {
   function r(p, x, k, P) {
     var L = x && x.prototype instanceof s ? x : s, R = Object.create(L.prototype);
     return le(R, "_invoke", (function(N, E, ee) {
-      var H, M, B, Y = 0, te = ee || [], G = !1, W = { p: 0, n: 0, v: t, a: oe, f: oe.bind(t, 4), d: function(S, w) {
-        return H = S, M = 0, B = t, W.n = w, a;
+      var H, M, B, Y = 0, te = ee || [], G = !1, W = { p: 0, n: 0, v: t, a: oe, f: oe.bind(t, 4), d: function(S, v) {
+        return H = S, M = 0, B = t, W.n = v, a;
       } };
       function oe(Q, S) {
-        for (M = Q, B = S, e = 0; !G && Y && !w && e < te.length; e++) {
-          var w, v = te[e], U = W.p, ye = v[2];
-          Q > 3 ? (w = ye === S) && (B = v[(M = v[4]) ? 5 : (M = 3, 3)], v[4] = v[5] = t) : v[0] <= U && ((w = Q < 2 && U < v[1]) ? (M = 0, W.v = S, W.n = v[1]) : U < ye && (w = Q < 3 || v[0] > S || S > ye) && (v[4] = Q, v[5] = S, W.n = ye, M = 0));
+        for (M = Q, B = S, e = 0; !G && Y && !v && e < te.length; e++) {
+          var v, w = te[e], U = W.p, ye = w[2];
+          Q > 3 ? (v = ye === S) && (B = w[(M = w[4]) ? 5 : (M = 3, 3)], w[4] = w[5] = t) : w[0] <= U && ((v = Q < 2 && U < w[1]) ? (M = 0, W.v = S, W.n = w[1]) : U < ye && (v = Q < 3 || w[0] > S || S > ye) && (w[4] = Q, w[5] = S, W.n = ye, M = 0));
         }
-        if (w || Q > 1) return a;
+        if (v || Q > 1) return a;
         throw G = !0, S;
       }
-      return function(Q, S, w) {
+      return function(Q, S, v) {
         if (Y > 1) throw TypeError("Generator is already running");
-        for (G && S === 1 && oe(S, w), M = S, B = w; (e = M < 2 ? t : B) || !G; ) {
+        for (G && S === 1 && oe(S, v), M = S, B = v; (e = M < 2 ? t : B) || !G; ) {
           H || (M ? M < 3 ? (M > 1 && (W.n = -1), oe(M, B)) : W.n = B : W.v = B);
           try {
             if (Y = 2, H) {
@@ -8871,8 +8871,8 @@ function je() {
               } else M === 1 && (e = H.return) && e.call(H), M < 2 && (B = TypeError("The iterator does not provide a '" + Q + "' method"), M = 1);
               H = t;
             } else if ((e = (G = W.n < 0) ? B : N.call(E, W)) !== a) break;
-          } catch (v) {
-            H = t, M = 1, B = v;
+          } catch (w) {
+            H = t, M = 1, B = w;
           } finally {
             Y = 1;
           }
@@ -15108,22 +15108,22 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
       }
     }
     function E(S) {
-      return a.value.find((w) => w.id === S)?.label ?? S;
+      return a.value.find((v) => v.id === S)?.label ?? S;
     }
     function ee(S) {
-      const w = a.value.find((v) => v.id === S);
-      return S === "app.security:admin" ? "warn" : w && w.built_in === !1 ? "success" : "info";
+      const v = a.value.find((w) => w.id === S);
+      return S === "app.security:admin" ? "warn" : v && v.built_in === !1 ? "success" : "info";
     }
     function H(S) {
-      return (S.full_name || S.email).split(" ").map((v) => v[0]).join("").toUpperCase().slice(0, 2);
+      return (S.full_name || S.email).split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
     }
-    async function M() {
+    async function M(S) {
       s.value = !0, d.value = "";
       try {
-        const { data: S } = await $e.get(i.value === "bots" ? "/api/v1/users/bots" : "/api/v1/users");
-        o.value = S.success ? S.users || [] : [];
-      } catch (S) {
-        o.value = [], d.value = S instanceof Error ? S.message : "failed to load users";
+        const { data: v } = await $e.get(i.value === "bots" ? "/api/v1/users/bots" : "/api/v1/users");
+        o.value = v.success ? (v.users || []).filter((w) => w.user_id !== S) : [];
+      } catch (v) {
+        o.value = [], d.value = v instanceof Error ? v.message : "failed to load users";
       } finally {
         s.value = !1;
       }
@@ -15131,14 +15131,14 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
     async function B() {
       u.value = "";
       try {
-        const { data: S } = await $e.get("/api/v1/users/assignable-scopes"), w = S.success ? S.scopes || [] : [];
-        a.value = w.map((v) => ({
-          id: v.id,
-          label: v.label || v.id,
-          description: v.description,
-          built_in: v.source === "builtin",
-          summary: Tc(v.grants ?? []),
-          grants: Mc(v.grants ?? [])
+        const { data: S } = await $e.get("/api/v1/users/assignable-scopes"), v = S.success ? S.scopes || [] : [];
+        a.value = v.map((w) => ({
+          id: w.id,
+          label: w.label || w.id,
+          description: w.description,
+          built_in: w.source === "builtin",
+          summary: Tc(w.grants ?? []),
+          grants: Mc(w.grants ?? [])
         }));
       } catch (S) {
         a.value = [], u.value = S instanceof Error ? S.message : "failed to load roles";
@@ -15159,11 +15159,11 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
             full_name: m.value.full_name,
             password: m.value.password,
             ...h.value ? {} : { groups: m.value.groups }
-          }, { data: w } = await $e.post(
+          }, { data: v } = await $e.post(
             R.value ? "/api/v1/users/bots" : "/api/v1/users",
             S
           );
-          w.success && w.user ? (b.value = !1, await M()) : d.value = w.error || "failed to create user";
+          v.success && v.user ? (b.value = !1, await M()) : d.value = v.error || "failed to create user";
         } catch (S) {
           d.value = S instanceof Error ? S.message : "failed to create user";
         } finally {
@@ -15186,22 +15186,22 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
       if (S) {
         p.value = !0, d.value = "";
         try {
-          const w = {};
-          !r.value && k.value.email && (w.email = k.value.email), k.value.full_name && (w.full_name = k.value.full_name), k.value.status && (w.status = k.value.status), !r.value && k.value.password && (w.password = k.value.password);
-          const { data: v } = await $e.put(`/api/v1/users/${S}`, { ...w, groups: k.value.groups });
-          v.success ? (x.value = !1, await M()) : d.value = v.error || "failed to update user";
-        } catch (w) {
-          d.value = w instanceof Error ? w.message : "failed to update user";
+          const v = {};
+          !r.value && k.value.email && (v.email = k.value.email), k.value.full_name && (v.full_name = k.value.full_name), k.value.status && (v.status = k.value.status), !r.value && k.value.password && (v.password = k.value.password);
+          const { data: w } = await $e.put(`/api/v1/users/${S}`, { ...v, groups: k.value.groups });
+          w.success ? (x.value = !1, await M()) : d.value = w.error || "failed to update user";
+        } catch (v) {
+          d.value = v instanceof Error ? v.message : "failed to update user";
         } finally {
           p.value = !1;
         }
       }
     }
     async function Q(S) {
-      const w = S.full_name || S.email;
+      const v = S.full_name || S.email;
       if (await Ro.confirm({
         header: S.bot_account ? "Disable bot" : "Delete user",
-        message: S.bot_account ? `Disable “${w}”? This revokes access and retains the account and its history.` : `Delete “${w}”? This permanently removes the user and revokes all access.`,
+        message: S.bot_account ? `Disable “${v}”? This revokes access and retains the account and its history.` : `Delete “${v}”? This permanently removes the user and revokes all access.`,
         icon: "tabler:trash",
         acceptLabel: S.bot_account ? "Disable" : "Delete",
         rejectLabel: "Cancel",
@@ -15210,8 +15210,10 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
       })) {
         d.value = "";
         try {
-          const { data: U } = await $e.delete(`/api/v1/users/${S.user_id}`);
-          U.success ? await M() : d.value = U.error || "failed to delete user";
+          const { data: U } = await $e.delete(
+            `/api/v1/users/${S.user_id}`
+          );
+          U.success ? await M(U.result?.deletion_queued ? S.user_id : void 0) : d.value = U.error || "failed to delete user";
         } catch (U) {
           d.value = U instanceof Error ? U.message : "failed to delete user";
         }
@@ -15219,7 +15221,7 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
     }
     return vo(async () => {
       await B(), await M();
-    }), (S, w) => (l(), f("div", Lc, [
+    }), (S, v) => (l(), f("div", Lc, [
       F(di, {
         value: i.value,
         label: "Account type",
@@ -15227,7 +15229,7 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
           { value: "users", label: "All users", controls: "users-accounts" },
           { value: "bots", label: "Bots", controls: "users-bots" }
         ],
-        "onUpdate:value": w[0] || (w[0] = (v) => Y(v))
+        "onUpdate:value": v[0] || (v[0] = (w) => Y(w))
       }, null, 8, ["value"]),
       g("div", Ac, [
         g("div", Ec, [
@@ -15240,10 +15242,10 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
               label: i.value === "bots" ? "Create bot" : "Create user",
               onClick: te
             }, {
-              icon: O(({ class: v }) => [
+              icon: O(({ class: w }) => [
                 F(K(he), {
                   icon: "tabler:user-plus",
-                  class: $(v),
+                  class: $(w),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -15264,7 +15266,7 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
               class: "spin",
               "aria-hidden": "true"
             }),
-            w[14] || (w[14] = Se(" Loading…", -1))
+            v[14] || (v[14] = Se(" Loading…", -1))
           ])) : o.value.length ? (l(), y(K(lo), {
             key: 2,
             value: o.value,
@@ -15279,14 +15281,14 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 class: "ku-account-col",
                 "header-class": "ku-account-col"
               }, {
-                body: O(({ data: v }) => [
+                body: O(({ data: w }) => [
                   g("div", Vc, [
-                    g("span", Kc, z(H(v)), 1),
+                    g("span", Kc, z(H(w)), 1),
                     g("div", Hc, [
-                      g("div", Gc, z(v.full_name || v.email), 1),
-                      g("div", Nc, z(v.email), 1)
+                      g("div", Gc, z(w.full_name || w.email), 1),
+                      g("div", Nc, z(w.email), 1)
                     ]),
-                    v.bot_account ? (l(), y(K(mt), {
+                    w.bot_account ? (l(), y(K(mt), {
                       key: 0,
                       severity: "info",
                       value: "Bot",
@@ -15297,19 +15299,19 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 _: 1
               }),
               F(K(ze), { header: "Status" }, {
-                body: O(({ data: v }) => [
+                body: O(({ data: w }) => [
                   F(K(mt), {
-                    severity: N(v.status),
-                    value: v.status,
+                    severity: N(w.status),
+                    value: w.status,
                     class: "ku-badge kx-tag-sm"
                   }, null, 8, ["severity", "value"])
                 ]),
                 _: 1
               }),
               F(K(ze), { header: "Roles" }, {
-                body: O(({ data: v }) => [
+                body: O(({ data: w }) => [
                   g("div", Uc, [
-                    (l(!0), f(D, null, J(v.security_groups, (U) => (l(), y(K(mt), {
+                    (l(!0), f(D, null, J(w.security_groups, (U) => (l(), y(K(mt), {
                       key: U,
                       severity: ee(U),
                       value: E(U),
@@ -15320,21 +15322,21 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 _: 1
               }),
               F(K(ze), { header: "Created" }, {
-                body: O(({ data: v }) => [
-                  g("span", Wc, z(K(xo)(v.created_at, { month: "short", day: "numeric", year: "numeric" })), 1)
+                body: O(({ data: w }) => [
+                  g("span", Wc, z(K(xo)(w.created_at, { month: "short", day: "numeric", year: "numeric" })), 1)
                 ]),
                 _: 1
               }),
               F(K(ze), { header: "Actions" }, {
-                body: O(({ data: v }) => [
+                body: O(({ data: w }) => [
                   g("div", Zc, [
                     F(K(me), {
                       type: "button",
                       severity: "secondary",
                       outlined: "",
                       size: "small",
-                      "aria-label": `Edit ${v.full_name || v.email}`,
-                      onClick: (U) => W(v)
+                      "aria-label": `Edit ${w.full_name || w.email}`,
+                      onClick: (U) => W(w)
                     }, {
                       icon: O(({ class: U }) => [
                         F(K(he), {
@@ -15350,8 +15352,8 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                       severity: "danger",
                       outlined: "",
                       size: "small",
-                      "aria-label": `${v.bot_account ? "Disable" : "Delete"} ${v.full_name || v.email}`,
-                      onClick: (U) => Q(v)
+                      "aria-label": `${w.bot_account ? "Disable" : "Delete"} ${w.full_name || w.email}`,
+                      onClick: (U) => Q(w)
                     }, {
                       icon: O(({ class: U }) => [
                         F(K(he), {
@@ -15381,7 +15383,7 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
       ]),
       F(K(Io), {
         visible: P.value,
-        "onUpdate:visible": w[13] || (w[13] = (v) => P.value = v),
+        "onUpdate:visible": v[13] || (v[13] = (w) => P.value = w),
         modal: "",
         class: "kx-dialog",
         pt: n,
@@ -15405,7 +15407,7 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
             severity: "secondary",
             outlined: "",
             disabled: p.value,
-            onClick: w[12] || (w[12] = (v) => P.value = !1)
+            onClick: v[12] || (v[12] = (w) => P.value = !1)
           }, null, 8, ["disabled"]),
           b.value ? (l(), y(K(me), {
             key: 0,
@@ -15416,10 +15418,10 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
             disabled: p.value || (R.value ? !m.value.full_name.trim() : !m.value.email || !m.value.password),
             onClick: G
           }, {
-            icon: O(({ class: v }) => [
+            icon: O(({ class: w }) => [
               F(K(he), {
                 icon: "tabler:check",
-                class: $(v),
+                class: $(w),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -15433,10 +15435,10 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
             disabled: p.value,
             onClick: oe
           }, {
-            icon: O(({ class: v }) => [
+            icon: O(({ class: w }) => [
               F(K(he), {
                 icon: "tabler:device-floppy",
-                class: $(v),
+                class: $(w),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -15446,17 +15448,17 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
         default: O(() => [
           g("form", {
             class: "ku-form",
-            onSubmit: w[11] || (w[11] = it((v) => b.value ? G() : oe(), ["prevent"]))
+            onSubmit: v[11] || (v[11] = it((w) => b.value ? G() : oe(), ["prevent"]))
           }, [
             b.value ? (l(), f(D, { key: 0 }, [
               R.value ? C("", !0) : (l(), f("div", Xc, [
-                w[15] || (w[15] = g("label", {
+                v[15] || (v[15] = g("label", {
                   class: "ku-label",
                   for: "account-email"
                 }, "Email", -1)),
                 X(g("input", {
                   id: "account-email",
-                  "onUpdate:modelValue": w[1] || (w[1] = (v) => m.value.email = v),
+                  "onUpdate:modelValue": v[1] || (v[1] = (w) => m.value.email = w),
                   type: "email",
                   class: "ku-input",
                   placeholder: "user@example.com"
@@ -15465,13 +15467,13 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ])),
               g("div", Yc, [
-                w[16] || (w[16] = g("label", {
+                v[16] || (v[16] = g("label", {
                   class: "ku-label",
                   for: "account-name"
                 }, "Full name", -1)),
                 X(g("input", {
                   id: "account-name",
-                  "onUpdate:modelValue": w[2] || (w[2] = (v) => m.value.full_name = v),
+                  "onUpdate:modelValue": v[2] || (v[2] = (w) => m.value.full_name = w),
                   "aria-label": "Full name",
                   type: "text",
                   class: "ku-input",
@@ -15481,13 +15483,13 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ]),
               R.value ? C("", !0) : (l(), f("div", Qc, [
-                w[17] || (w[17] = g("label", {
+                v[17] || (v[17] = g("label", {
                   class: "ku-label",
                   for: "account-password"
                 }, "Password", -1)),
                 X(g("input", {
                   id: "account-password",
-                  "onUpdate:modelValue": w[3] || (w[3] = (v) => m.value.password = v),
+                  "onUpdate:modelValue": v[3] || (v[3] = (w) => m.value.password = w),
                   type: "password",
                   class: "ku-input",
                   placeholder: "Minimum 8 characters",
@@ -15497,44 +15499,44 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ])),
               g("div", ep, [
-                w[19] || (w[19] = g("label", { class: "ku-label" }, "Roles", -1)),
+                v[19] || (v[19] = g("label", { class: "ku-label" }, "Roles", -1)),
                 R.value ? C("", !0) : (l(), f("label", tp, [
                   X(g("input", {
                     type: "checkbox",
-                    "onUpdate:modelValue": w[4] || (w[4] = (v) => h.value = v),
+                    "onUpdate:modelValue": v[4] || (v[4] = (w) => h.value = w),
                     "aria-label": "Use the default Member role"
                   }, null, 512), [
                     [Lt, h.value]
                   ]),
-                  w[18] || (w[18] = g("span", { class: "ku-check-label" }, "Use the default Member role", -1))
+                  v[18] || (v[18] = g("span", { class: "ku-check-label" }, "Use the default Member role", -1))
                 ])),
-                R.value || !h.value ? (l(!0), f(D, { key: 1 }, J(a.value, (v) => (l(), f("label", {
-                  key: v.id,
+                R.value || !h.value ? (l(!0), f(D, { key: 1 }, J(a.value, (w) => (l(), f("label", {
+                  key: w.id,
                   class: "ku-check",
-                  title: v.grants
+                  title: w.grants
                 }, [
                   X(g("input", {
                     type: "checkbox",
-                    "onUpdate:modelValue": w[5] || (w[5] = (U) => m.value.groups = U),
-                    value: v.id
+                    "onUpdate:modelValue": v[5] || (v[5] = (U) => m.value.groups = U),
+                    value: w.id
                   }, null, 8, rp), [
                     [Lt, m.value.groups]
                   ]),
                   g("span", op, [
-                    g("span", ip, z(v.label), 1),
-                    g("span", ap, z(v.summary), 1)
+                    g("span", ip, z(w.label), 1),
+                    g("span", ap, z(w.summary), 1)
                   ])
                 ], 8, np))), 128)) : C("", !0)
               ])
             ], 64)) : (l(), f(D, { key: 1 }, [
               R.value ? C("", !0) : (l(), f("div", lp, [
-                w[20] || (w[20] = g("label", {
+                v[20] || (v[20] = g("label", {
                   class: "ku-label",
                   for: "account-email"
                 }, "Email", -1)),
                 X(g("input", {
                   id: "account-email",
-                  "onUpdate:modelValue": w[6] || (w[6] = (v) => k.value.email = v),
+                  "onUpdate:modelValue": v[6] || (v[6] = (w) => k.value.email = w),
                   type: "email",
                   class: "ku-input"
                 }, null, 512), [
@@ -15542,13 +15544,13 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ])),
               g("div", sp, [
-                w[21] || (w[21] = g("label", {
+                v[21] || (v[21] = g("label", {
                   class: "ku-label",
                   for: "account-name"
                 }, "Full name", -1)),
                 X(g("input", {
                   id: "account-name",
-                  "onUpdate:modelValue": w[7] || (w[7] = (v) => k.value.full_name = v),
+                  "onUpdate:modelValue": v[7] || (v[7] = (w) => k.value.full_name = w),
                   "aria-label": "Full name",
                   type: "text",
                   class: "ku-input"
@@ -15557,28 +15559,28 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ]),
               g("div", up, [
-                w[22] || (w[22] = g("label", { class: "ku-label" }, "Status", -1)),
+                v[22] || (v[22] = g("label", { class: "ku-label" }, "Status", -1)),
                 X(g("select", {
-                  "onUpdate:modelValue": w[8] || (w[8] = (v) => k.value.status = v),
+                  "onUpdate:modelValue": v[8] || (v[8] = (w) => k.value.status = w),
                   class: "ku-input",
                   "aria-label": "Status"
                 }, [
-                  (l(), f(D, null, J(e, (v) => g("option", {
-                    key: v.value,
-                    value: v.value
-                  }, z(v.label), 9, dp)), 64))
+                  (l(), f(D, null, J(e, (w) => g("option", {
+                    key: w.value,
+                    value: w.value
+                  }, z(w.label), 9, dp)), 64))
                 ], 512), [
                   [So, k.value.status]
                 ])
               ]),
               R.value ? C("", !0) : (l(), f("div", cp, [
-                w[23] || (w[23] = g("label", {
+                v[23] || (v[23] = g("label", {
                   class: "ku-label",
                   for: "account-password"
                 }, "New password", -1)),
                 X(g("input", {
                   id: "account-password",
-                  "onUpdate:modelValue": w[9] || (w[9] = (v) => k.value.password = v),
+                  "onUpdate:modelValue": v[9] || (v[9] = (w) => k.value.password = w),
                   type: "password",
                   class: "ku-input",
                   placeholder: "Leave empty to keep current",
@@ -15588,27 +15590,27 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
                 ])
               ])),
               g("div", pp, [
-                w[24] || (w[24] = g("label", { class: "ku-label" }, "Roles", -1)),
-                (l(!0), f(D, null, J(a.value, (v) => (l(), f("label", {
-                  key: v.id,
+                v[24] || (v[24] = g("label", { class: "ku-label" }, "Roles", -1)),
+                (l(!0), f(D, null, J(a.value, (w) => (l(), f("label", {
+                  key: w.id,
                   class: "ku-check",
-                  title: v.grants
+                  title: w.grants
                 }, [
                   X(g("input", {
                     type: "checkbox",
-                    "onUpdate:modelValue": w[10] || (w[10] = (U) => k.value.groups = U),
-                    value: v.id
+                    "onUpdate:modelValue": v[10] || (v[10] = (U) => k.value.groups = U),
+                    value: w.id
                   }, null, 8, hp), [
                     [Lt, k.value.groups]
                   ]),
                   g("span", mp, [
-                    g("span", bp, z(v.label), 1),
-                    g("span", gp, z(v.summary), 1)
+                    g("span", bp, z(w.label), 1),
+                    g("span", gp, z(w.summary), 1)
                   ])
                 ], 8, fp))), 128))
               ])
             ], 64)),
-            w[25] || (w[25] = g("p", { class: "ku-role-help" }, "Permissions from all assigned roles apply. For restricted access, create a custom role in System → Security and assign it instead of Member.", -1)),
+            v[25] || (v[25] = g("p", { class: "ku-role-help" }, "Permissions from all assigned roles apply. For restricted access, create a custom role in System → Security and assign it instead of Member.", -1)),
             d.value ? (l(), f("div", yp, z(d.value), 1)) : C("", !0),
             u.value ? (l(), f("div", vp, z(u.value), 1)) : C("", !0)
           ], 32)
@@ -15624,4 +15626,4 @@ const Lc = { class: "ku" }, Ac = { class: "kx-system-pane" }, Ec = { class: "kx-
 export {
   xp as mountConfig
 };
-//# sourceMappingURL=index-mount-CMnhnvvJ.js.map
+//# sourceMappingURL=index-mount-brjnLXMr.js.map

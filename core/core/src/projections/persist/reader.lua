@@ -270,7 +270,9 @@ function reader.select_projection_cursor(db_or_tx: Executor, thread_id: string, 
     end
     if authorize then
         local statement, args = projection_query:to_sql()
-        cursor_query = cursor_query:where("projection_id = (" .. statement .. ")", table.unpack(args))
+        cursor_query = cursor_query:columns([[(SELECT p.projection_key FROM kickside_projection p
+            WHERE p.id=kickside_projection_cursor.projection_id) AS projection_key]])
+            :where("projection_id = (" .. statement .. ")", table.unpack(args))
         local rows, err, event_count = read_payload(db_or_tx, thread_id, cursor_query, 1, authorize,
             {}, "id", "failed to select catch-up cursor")
         if err then return nil, err end

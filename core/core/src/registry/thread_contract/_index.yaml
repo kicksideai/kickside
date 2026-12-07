@@ -455,11 +455,11 @@ entries:
                 }
               }, "required": ["thread_id", "projection", "cursor"] }
       - name: catch_up_projection
-        description: Wake one projection slot and wait for its cursor with component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. The optional RFC3339 deadline bounds the wait. Expiry returns a retriable failure. Used by durable writers for projection-backed read-after-write consistency.
+        description: Deprecated and scheduled for removal. Pass an append write token to await_projection for read-your-write coverage, or use observe_projection with through set to head and await_projection for a sampled head. This method uses component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. Expiry returns a retryable failure.
         input_schemas:
           - format: application/schema+json
             definition: |
-              { "type": "object", "properties": {
+              { "type": "object", "deprecated": true, "properties": {
                 "thread_id": { "type": "string" },
                 "kind": { "type": "string" },
                 "projection_key": { "type": "string" },
@@ -472,7 +472,7 @@ entries:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
       - name: observe_projection
-        description: Seal the addressed cursor's current committed position and generation. Requires live component READ. Missing and inaccessible threads return PERMISSION_DENIED.
+        description: Seal the addressed cursor's current committed position and generation, or set through to head to seal the committed thread head. Requires live component READ. Missing and inaccessible threads return PERMISSION_DENIED.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -480,7 +480,8 @@ entries:
                 "thread_id": { "type": "string", "minLength": 1 },
                 "kind": { "type": "string", "minLength": 1 },
                 "projection_key": { "type": "string", "default": "default" },
-                "cursor_key": { "type": "string", "default": "default" }
+                "cursor_key": { "type": "string", "default": "default" },
+                "through": { "type": "string", "enum": ["head"] }
               }, "required": ["thread_id", "kind"] }
         output_schemas:
           - format: application/schema+json
@@ -489,7 +490,7 @@ entries:
                 "token": { "type": "string" }
               }, "required": ["token"] }
       - name: await_projection
-        description: Wait for a projection to cover an append token or advance past an observation token. Observation tokens recheck live component READ and report cursor_changed if their cursor resets or is replaced. Invalid, expired and foreign tokens return INVALID.
+        description: Wait for a projection to cover an append token or an observed head, or advance past a cursor observation. Observation tokens recheck live component READ and report cursor_changed if their cursor resets or is replaced. Invalid, expired and foreign tokens return INVALID.
         input_schemas:
           - format: application/schema+json
             definition: |

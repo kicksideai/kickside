@@ -96,12 +96,12 @@ function initials(u: User): string {
   return base.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
 }
 
-async function fetchUsers() {
+async function fetchUsers(deletedUserId?: string) {
   loading.value = true
   error.value = ''
   try {
     const { data } = await api.get<{ success?: boolean; users?: User[] }>(accountTab.value === 'bots' ? '/api/v1/users/bots' : '/api/v1/users')
-    users.value = data.success ? (data.users || []) : []
+    users.value = data.success ? (data.users || []).filter((user: User) => user.user_id !== deletedUserId) : []
   } catch (e) {
     users.value = []
     error.value = e instanceof Error ? e.message : 'failed to load users'
@@ -229,9 +229,10 @@ async function askDelete(user: User) {
   if (!ok) return
   error.value = ''
   try {
-    const { data } = await api.delete<{ success?: boolean; error?: string }>(`/api/v1/users/${user.user_id}`)
+    const { data } = await api.delete<{ success?: boolean; error?: string; result?: { deletion_queued?: boolean } }>(
+      `/api/v1/users/${user.user_id}`)
     if (data.success) {
-      await fetchUsers()
+      await fetchUsers(data.result?.deletion_queued ? user.user_id : undefined)
     } else {
       error.value = data.error || 'failed to delete user'
     }

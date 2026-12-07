@@ -1,20 +1,8 @@
 version: "1.0"
 namespace: kickside.ui.security
 
-# Module-owned access policy for the UI shell's user-facing discovery endpoints.
-# Declared here so the grant travels with the slice; the role group that receives
-# it is injected by the user_security_scope requirement, keeping the slice
-# app-agnostic.
-#
-# Enumerated, not kickside.ui:* -- the shell namespace is audience-mixed: the
-# System tabs endpoint (list_settings_tabs) and the appearance/logo writes
-# (set_config, upload_logo) stay admin-only by absence from this allowlist, and
-# get_branding is public. Individual splash marks belong to the user surface:
-# the library gates instance marks on admin access. The id-less instance reset
-# belongs to the administrator surface.
 entries:
-  # Hosts compose this into scoped management roles. It opens only discovery;
-  # each contributed tab still enforces its own declared access capability.
+  # The UI member capability includes discovery; each tab has its own access gate.
   - name: system_tabs_access
     kind: security.policy
     meta:
