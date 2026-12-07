@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Upgrade-only reader for the v2 credential and placement tables. A migration
--- shares its transaction when these tables use the same database resource.
+-- Read legacy credentials during migrations and historical event replay.
+-- Share the caller's transaction when the tables use the same database resource.
 local registry = require("registry")
 local sql = require("sql")
 local json = require("json")
@@ -8,29 +8,38 @@ local identity = require("execution_identity")
 
 local function database(config)
     local entry, err = registry.get(config)
-    if err then error(err) end
+    if err then return nil, err end
     local id = entry and entry.meta and entry.meta.db_id
-    if type(id) ~= "string" or id == "" then error("missing migration database binding: " .. config) end
-    return id
+    if type(id) ~= "string" or id == "" then
+        return nil, errors.new({kind = errors.UNAVAILABLE, message = "missing legacy workload database binding: " .. config})
+    end
+    return id, nil
 end
 
 local function query(tx, storage_id, config, statement, values)
-    local resource = database(config)
-    if resource == storage_id then return assert(tx:query(statement, values)) end
-    local db = assert(sql.get(resource))
+    local resource, binding_err = database(config)
+    if binding_err then return nil, binding_err end
+    if resource == storage_id then return tx:query(statement, values) end
+    local db, open_err = sql.get(resource)
+    if open_err then return nil, open_err end
     local rows, err = db:query(statement, values)
     local _, release_err = db:release()
-    if err or release_err then error(err or release_err) end
-    return rows
+    if err or release_err then return nil, err or release_err end
+    return rows, nil
 end
 
 local function credential(tx, storage_id, id)
-    local rows = query(tx, storage_id, "kickside.mcp:db_config",
+    local rows, read_err = query(tx, storage_id, "kickside.mcp:db_config",
         "SELECT actor_id,whitelist_json FROM kickside_mcp_credentials WHERE credential_id=$1", {id})
-    if #rows == 0 then return {missing = true} end
+    if read_err then return nil, read_err end
+    if #rows == 0 then return {missing = true}, nil end
     local raw = rows[1].whitelist_json
-    assert(json.validate_string({type = "array", items = {type = "string", minLength = 1}}, raw))
-    local roots = assert(json.decode(raw))
+    local valid, validation_err = json.validate_string({type = "array", items = {type = "string", minLength = 1}}, raw)
+    if not valid then
+        return nil, errors.new({kind = errors.INVALID, message = "invalid legacy credential whitelist", cause = validation_err})
+    end
+    local roots, decode_err = json.decode(raw)
+    if decode_err then return nil, decode_err end
     local scope = {kind = "mcp"}
     if #roots > 0 then
         scope.prefixes = {}
@@ -40,37 +49,55 @@ local function credential(tx, storage_id, id)
                 values[#values + 1] = roots[index]
                 marks[#marks + 1] = "$" .. tostring(#values)
             end
-            local paths = query(tx, storage_id, "kickside.component:db_config",
+            local paths, path_err = query(tx, storage_id, "kickside.component:db_config",
                 "SELECT CAST(path AS text) AS path FROM kickside_components WHERE component_id IN ("
                     .. table.concat(marks, ",") .. ")", values)
+            if path_err then return nil, path_err end
             for _, row in ipairs(paths) do
                 if type(row.path) == "string" and row.path ~= "" then scope.prefixes[#scope.prefixes + 1] = row.path end
             end
         end
         table.sort(scope.prefixes)
     end
-    return {actor_id = rows[1].actor_id, scope = scope}
+    return {actor_id = rows[1].actor_id, scope = scope}, nil
 end
 
 -- The reader lives for one migration page. Its cache holds only keys used by
 -- that page. A missing credential restores current owner access. A surviving
 -- credential with missing whitelist roots retains an empty subtree limit.
-local function page(tx, storage_id)
+local function checked_page(tx, storage_id)
     local keys = {}
     return function(prior)
-        assert(identity.validate(prior))
-        if prior.version ~= 2 or type(prior.credential_id) ~= "string" then error("expected a legacy credential identity") end
+        local valid, validation_err = identity.validate(prior)
+        if not valid then return nil, validation_err end
+        if prior.version ~= 2 or type(prior.credential_id) ~= "string" then
+            return nil, errors.new({kind = errors.INVALID, message = "expected a legacy credential identity"})
+        end
         local row = keys[prior.credential_id]
         if row == nil then
-            row = credential(tx, storage_id, prior.credential_id)
+            local read_err
+            row, read_err = credential(tx, storage_id, prior.credential_id)
+            if read_err then return nil, read_err end
             keys[prior.credential_id] = row
         end
-        if row.actor_id ~= nil and row.actor_id ~= prior.principal.id then error("legacy credential owner mismatch") end
+        if row.actor_id ~= nil and row.actor_id ~= prior.principal.id then
+            return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "legacy credential owner mismatch"})
+        end
         local restored = {version = row.missing and identity.VERSION or identity.WORKLOAD_VERSION, principal = prior.principal,
             authorized_by = prior.authorized_by, component_id = prior.component_id, link_id = prior.link_id,
             captured_at = prior.captured_at, workload_scope = row.scope}
-        assert(identity.validate(restored))
-        return restored, row.missing == true
+        local restored_valid, restored_err = identity.validate(restored)
+        if not restored_valid then return nil, restored_err end
+        return restored, nil, row.missing == true
+    end
+end
+
+local function page(tx, storage_id)
+    local restore = checked_page(tx, storage_id)
+    return function(prior)
+        local restored, err, missing = restore(prior)
+        if err then error(err, 0) end
+        return restored, missing
     end
 end
 
@@ -96,7 +123,7 @@ local function restore_rows(tx, dialect, after, spec)
     local rows = assert(tx:query("SELECT " .. selected .. " FROM " .. spec.table_name .. " WHERE " .. filter
         .. " ORDER BY " .. keys .. " LIMIT 100" .. (dialect == "postgres" and " FOR UPDATE" or ""), values))
     if #rows == 0 then return end
-    local restore = page(tx, database(spec.db_config))
+    local restore = page(tx, assert(database(spec.db_config)))
     for _, row in ipairs(rows) do
         local prior
         if spec.actor then prior = assert(identity.from_row(row[spec.actor],row[spec.identity]))
@@ -117,4 +144,4 @@ local function restore_rows(tx, dialect, after, spec)
     end
 end
 
-return {page = page, restore_rows = restore_rows}
+return {checked_page = checked_page, page = page, restore_rows = restore_rows}
