@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import type { Policy } from '../types.ts'
 
 // Labels for the intents a module declares on its public policies.

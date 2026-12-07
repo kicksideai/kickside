@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // A permission a role gives its holders, as listed by the security scope catalog.
 export interface RoleGrant {
   id: string
