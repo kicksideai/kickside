@@ -34,7 +34,8 @@ local function fixture(restricted: boolean?): (any, any, any, string, string, st
         captured.link_id = uuid.v4()
     end
     local framed_actor = assert(security.new_actor(user,
-        {principal = captured.principal, execution_identity = captured}))
+        {principal = captured.principal, execution_identity = captured, credential_id = captured.credential_id,
+            admitted_workload_scope = restricted and {kind = "mcp", prefixes = {}} or nil}))
     local framed = funcs.new():with_actor(framed_actor):with_scope(scope)
     local fresh = funcs.new():with_actor(actor):with_scope(scope)
     return fresh, framed, service, user, root,
@@ -93,7 +94,7 @@ return {run = test.run_cases(function()
             test.eq(assert(component.get_private_context(uploads))._execution_identity.component_id, uploads)
             remove(service, uploads)
         end)
-        test.it("provisions its own owner identity without losing credential or link restrictions", function()
+        test.it("provisions its own owner identity with the admitted workload scope and external link", function()
             local fresh, framed, service, user, root, uploads = fixture(true)
             local result, err = framed:call("app:uploads_select_identity_probe", {operation = "provision"})
             test.is_nil(err)
@@ -107,7 +108,10 @@ return {run = test.run_cases(function()
             local inherited = assert(framed:call("app:uploads_select_identity_probe", {operation = "identity"}))
             test.eq(inherited.component_id, root)
             test.eq(inherited.authorized_by.id, user)
-            test.eq(stored.credential_id, inherited.credential_id)
+            test.not_nil(inherited.credential_id)
+            test.is_nil(stored.credential_id)
+            test.eq(stored.version, 3)
+            test.eq(#stored.workload_scope.prefixes, 0)
             test.eq(stored.link_id, inherited.link_id)
             -- Idempotent provisioning does not replace an existing identity.
             test.not_nil(fresh:call("app:uploads_select_identity_probe", {operation = "provision"}))

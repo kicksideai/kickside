@@ -97,7 +97,7 @@ local function freeze_current_identity(metadata: any, parent_upload_id: string?,
         metadata[IDENTITY_META_KEY] = { actor_id = row.actor_id, actor_context = row.actor_context }
         return nil
     end
-    local identity, capture_err = execution_identity.capture()
+    local identity, capture_err = execution_identity.capture_workload()
     if not identity then
         return capture_err
     end
