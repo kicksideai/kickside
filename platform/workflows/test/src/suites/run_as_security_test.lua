@@ -47,11 +47,11 @@ local function define_tests()
             local workflow_id = require("uuid").v4()
             publishable_workflow(workflow_id)
             local admitted = {
-                version = 2,
+                version = 3,
                 principal = { kind = "user", id = "nested-bot" },
                 authorized_by = { kind = "user", id = "configuring-admin" },
                 component_id = "automation-root",
-                credential_id = "credential-boundary",
+                workload_scope = {kind = "mcp", prefixes = {"approved-subtree"}},
                 link_id = "link-boundary",
                 captured_at = "2026-10-07T00:00:00Z",
             }
@@ -72,7 +72,9 @@ local function define_tests()
             test.eq(identity.principal.id, "nested-bot")
             test.eq(identity.authorized_by.id, "configuring-admin")
             test.eq(identity.component_id, "automation-root")
-            test.eq(identity.credential_id, "credential-boundary")
+            test.is_nil(identity.credential_id)
+            test.eq(identity.version, 3)
+            test.eq(identity.workload_scope.prefixes[1], "approved-subtree")
             test.eq(identity.link_id, "link-boundary")
         end)
     end)

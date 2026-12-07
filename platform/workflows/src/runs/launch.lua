@@ -64,7 +64,7 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
         draft_ref = { kind = "flow", id = workflow_id, def_seq = def_seq }
     end
 
-    local identity, identity_err = execution_identity.capture()
+    local identity, identity_err = execution_identity.capture_workload()
     if identity_err or not identity then
         return nil, launch_error("execution_identity_invalid", identity_err or "run identity unavailable")
     end

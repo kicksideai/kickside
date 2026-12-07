@@ -57,16 +57,11 @@ function M.validate_workload(id: any): (boolean, error?)
     return true, nil
 end
 
-function M.workload_scope(admission: any): (Map?, error?)
-    local meta = admission.meta
-    if admission.scope_name ~= MCP_SCOPE or type(meta) ~= "table" or not meta.credential_id then
-        return nil, failure("workload requires admitted credential authority", errors.PERMISSION_DENIED, "subject", false)
-    end
-    local limits = admission.credential_policy_ids
-    if type(limits) ~= "table" or #limits ~= 1 or limits[1] ~= MCP_DENY then
-        return nil, failure("unsupported workload credential policy restrictions", errors.PERMISSION_DENIED, "subject", false)
-    end
-    return {kind = "mcp", prefixes = meta.access_filter and meta.access_filter.prefixes}, nil
+function M.workload_scope(restrictions: Map): Map?
+    local limits = restrictions.scope_policy_ids
+    if not restrictions.credential_id or restrictions.scope_name ~= MCP_SCOPE
+        or type(limits) ~= "table" or #limits ~= 1 or limits[1] ~= MCP_DENY then return nil end
+    return {kind = "mcp", prefixes = restrictions.access_filter and restrictions.access_filter.prefixes}
 end
 
 function M.load(id: ExecutionIdentity, funcs_mod: any): (Map?, error?)

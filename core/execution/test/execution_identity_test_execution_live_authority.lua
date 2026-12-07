@@ -185,7 +185,17 @@ local function define_tests()
                         end
                         return credential, nil
                     end} end}, function()
+                        local raw, missing_scope = execution_identity.capture_workload()
+                        test.is_nil(raw)
+                        test.is_true(errors.is(missing_scope, errors.PERMISSION_DENIED))
+                        local issuer = v2_identity(caller, caller)
+                        issuer.credential_id = "setup-key"
+                        local admitted, initial_err = execution_identity.authorize(issuer)
+                        test.is_nil(initial_err)
+                        frame.actor = function() return fake_actor("u1", admitted.meta) end
+                        local admitted_lookups = lookups
                         local workload, capture_err = execution_identity.capture_workload({component_id = "kb-approved"})
+                        test.eq(lookups, admitted_lookups)
                         test.is_nil(capture_err)
                         local row, encode_err = execution_identity.to_row(workload)
                         test.is_nil(encode_err)

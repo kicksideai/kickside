@@ -344,7 +344,7 @@ end
 -- admission: principal defaults to self; only principal and component_id may
 -- be supplied. authorized_by names the ambient caller. Recording is not
 -- authorization: resolve enforces may_act_as before anything executes.
-function M.capture(input: any?): (ExecutionIdentity?, error?)
+local function capture(input: any?, workload: boolean?): (ExecutionIdentity?, error?)
     local args: Map = {}
     if input ~= nil then
         if type(input) ~= "table" then
@@ -405,7 +405,28 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
         link_id = authority.link_id,
         captured_at = M.utc_now(),
     }
+    if workload and identity.credential_id ~= nil then
+        if identity.principal.id ~= actor_id or identity.principal.kind ~= M.KIND.USER
+            or inherited.credential_id ~= identity.credential_id or type(inherited.admitted_workload_scope) ~= "table" then
+            return nil, failure("workload requires an admitted setup scope", errors.PERMISSION_DENIED, "subject", false)
+        end
+        identity.version = M.WORKLOAD_VERSION
+        identity.workload_scope = inherited.admitted_workload_scope
+        identity.credential_id = nil
+        local valid, err = M.validate(identity)
+        if not valid then return nil, err end
+    end
     return identity, nil
+end
+
+function M.capture(input: any?): (ExecutionIdentity?, error?)
+    return capture(input, false)
+end
+
+-- Use the scope already admitted on the request frame. This also keeps
+-- component creation free of nested database reads inside its transaction.
+function M.capture_workload(input: any?): (ExecutionIdentity?, error?)
+    return capture(input, true)
 end
 
 local function open_resolver(): (any?, error?)
@@ -524,6 +545,7 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
     meta.link_id = restrictions.link_id
     meta.component_id = id.component_id
     meta.access_filter = restrictions.access_filter
+    meta.admitted_workload_scope = identity_restrictions.workload_scope(restrictions)
     meta.principal = { kind = id.principal.kind, id = id.principal.id }
     if id.principal.kind == M.KIND.USER then
         meta.user_id = id.principal.id
@@ -556,28 +578,9 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         for _, id in ipairs(restrictions.scope_policy_ids) do policy_ids[#policy_ids + 1] = id end
     end
     return { principal = { kind = id.principal.kind, id = id.principal.id },
-        credential_policy_ids = restrictions.credential_id and restrictions.scope_policy_ids or nil,
         actor_id = actor_id, scope_name = scope_name, scope_groups = scope_groups,
         scope_policy_ids = policy_ids, authority_epochs = params.authority_epochs,
         initial_authority_epochs = params.initial_authority_epochs, meta = meta }, nil
-end
-
--- Admit a durable operation while the setup credential is still available.
--- Unrestricted and already-admitted callers keep their existing identity.
-function M.capture_workload(input: any?): (ExecutionIdentity?, error?)
-    local id, capture_err = M.capture(input)
-    if capture_err or not id then return nil, capture_err end
-    if id.credential_id == nil then return id, nil end
-    local admission, admission_err = M.authorize(id)
-    if admission_err or not admission then return nil, admission_err end
-    local scope, scope_err = identity_restrictions.workload_scope(admission)
-    if scope_err or not scope then return nil, scope_err end
-    id.workload_scope = scope
-    id.version = M.WORKLOAD_VERSION
-    id.credential_id = nil
-    local valid, validate_err = M.validate(id)
-    if not valid then return nil, validate_err end
-    return id, nil
 end
 
 -- Durable delegations retain an issuance audit and epoch fence.
