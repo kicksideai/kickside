@@ -547,13 +547,18 @@ local function prune_unused_thread_fences(db: any, dbtype: string, limit: intege
             "unused.lock", 0, #selected, response_error)
         if lock_err then return abort(lock_err) end
         selected = {}
-        for _, row in ipairs(locked :: {any}) do selected[#selected + 1] = row.thread_id end
+        for _, row in ipairs(locked :: {any}) do
+            if type(row.thread_id) ~= "string" or row.thread_id == "" then return abort(response_error("unused.lock.key")) end
+            selected[#selected + 1] = row.thread_id
+        end
     end
     local total = 0
-    for _, thread_id in ipairs(selected) do
-        local err, deleted = thread_fence.remove_unused(tx, thread_id)
-        if err then return abort(err) end
-        total = total + (deleted :: integer)
+    if #selected > 0 then
+        local result, delete_err = thread_fence.remove_unused_page(tx, selected)
+        local deleted, proof_err = sql_boundary.bounded_row_count(result, delete_err, "unused fence deletion failed",
+            "unused.deleted", #selected, response_error)
+        if proof_err then return abort(proof_err) end
+        total = deleted :: integer
     end
     local _, commit_err = tx:commit()
     if commit_err then return nil, errors.wrap(commit_err, "unused fence pruning commit failed") end
