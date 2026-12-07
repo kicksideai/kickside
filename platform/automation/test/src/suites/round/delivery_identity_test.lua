@@ -261,6 +261,46 @@ return test.run_cases(function()
             test.eq(json.decode(rows[2].detail_json).actor_id,env.owner)
         end)
 
+        test.it("restores a prepared delivery, retry ledger and drive journal under their admitted owner",function()
+            local env=h.setup("legacy_prepared_provenance")
+            test.eq(first_timed_out_send(env),1)
+            select_replacement(env)
+            local id=env.automation_id
+            local saved=h.query("SELECT idempotency_key,execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
+            local evidence=assert(json.decode(saved.execution_identity_json))
+            evidence.identity.credential_id=uuid.v7()
+            local encoded=assert(json.encode(evidence))
+            h.exec([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,whitelist_json TEXT NOT NULL)]],{})
+            h.exec("UPDATE kickside_automation_prepared SET execution_identity_json=$1 WHERE automation_id=$2",{encoded,id})
+            h.exec("UPDATE kickside_trigger_item_ledger SET execution_identity_json=$1 WHERE owner_id=$2",{encoded,id})
+            local odd_key='key.with/"quotes"'
+            h.set_drive(id,"prepared","admission_json=$1",{assert(json.encode({
+                [saved.idempotency_key]=evidence,[odd_key]={unresolved=true,generation=4},
+            }))})
+            for pass=1,2 do
+                local upgraded=assert(funcs.call("kickside.automation.migrations:24_delivery_workload_identity",
+                    {database_id="app:db",id=uuid.v7()}))
+                test.eq(upgraded.status,"complete",tostring(upgraded.error))
+            end
+            local prepared=h.query("SELECT execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
+            local retained=h.ledger_row(id,"record")
+            local journal=h.read_drive(id,"prepared").admission
+            test.is_true(journal[odd_key].unresolved)
+            for _,item in ipairs({json.decode(prepared.execution_identity_json),json.decode(retained.execution_identity_json),
+                journal[saved.idempotency_key]}) do
+                test.is_nil(item.identity.credential_id)
+                test.eq(item.identity.principal.id,env.owner)
+                test.eq(item.generation,evidence.generation)
+            end
+            redeliver(env)
+            run(env,"prepared")
+            local output=sends(env)
+            test.eq(#output,2)
+            test.eq(json.decode(output[2].detail_json).actor_id,env.owner)
+            test.eq(#h.log_rows(id,"transform"),1)
+        end)
+
         test.it("parks revoked original prepared authority without substituting the replacement",function()
             local env=h.setup("revoked_prepared_provenance")
             first_timed_out_send(env)
