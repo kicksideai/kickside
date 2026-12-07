@@ -289,6 +289,22 @@ function user_groups_repo.get_user_with_groups(identifier)
     return user
 end
 
+-- The Security projector supplies exact IDs after their scope source is gone.
+function user_groups_repo.remove_deleted_groups(group_ids)
+    local db, err = get_db()
+    if not db then return nil, err end
+    local placeholders = {}
+    for i in ipairs(group_ids) do placeholders[i] = "?" end
+    local result, delete_err = sql.builder.delete("app_user_groups")
+        :where("group_id IN (" .. table.concat(placeholders, ",") .. ")", unpack(group_ids))
+        :run_with(db):exec()
+    db:release()
+    if delete_err then
+        return nil, consts.propagate_error(delete_err, consts.ERROR_CODE.DB_OPERATION_FAILED, "Role membership cleanup failed")
+    end
+    return result, nil
+end
+
 function user_groups_repo.remove_all_user_groups(user_id)
     return support.retry_membership_change(function()
         if not user_id or user_id == "" then
