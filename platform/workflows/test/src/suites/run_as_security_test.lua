@@ -43,6 +43,33 @@ end
 
 local function define_tests()
     test.describe("workflow admitted identity propagation", function()
+        test.it("upgrades a stored run without changing its admission or its recorded authorizer", function()
+            local run_id = require("uuid").v7()
+            local prior = {version = 2, principal = {kind = "user", id = "run-owner"},
+                authorized_by = {kind = "user", id = "authorizing-admin"}, component_id = "run-root",
+                credential_id = require("uuid").v7(), link_id = "run-link", captured_at = "2026-11-23T11:15:45Z"}
+            local db = assert(store.open_db())
+            assert(db:execute([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, whitelist_json TEXT NOT NULL)]]))
+            assert(db:execute([[INSERT INTO workflow_runs(run_id,workflow_id,version,started_at,admission_hash,execution_identity_json)
+                VALUES ($1,$2,1,$3,'saved',$4)]], {run_id, require("uuid").v7(), prior.captured_at, assert(json.encode(prior))}))
+            assert(db:release())
+            local migration = assert(funcs.call("kickside.workflows.migrations:14_workload_identity",
+                {database_id = "app:db", id = "test:workflow-workload:" .. run_id}))
+            test.eq(migration.status, "complete", tostring(migration.error))
+            local restored = stored_identity(run_id)
+            test.is_nil(restored.credential_id)
+            test.eq(restored.principal.id, prior.principal.id)
+            test.eq(restored.authorized_by.id, prior.authorized_by.id)
+            test.eq(restored.link_id, prior.link_id)
+            test.eq(restored.component_id, prior.component_id)
+            db = assert(store.open_db())
+            local row = assert(db:query("SELECT admission_hash,status FROM workflow_runs WHERE run_id=$1", {run_id}))[1]
+            test.eq(row.admission_hash, "saved")
+            test.eq(row.status, "pending")
+            assert(db:execute("DELETE FROM workflow_runs WHERE run_id=$1", {run_id}))
+            assert(db:release())
+        end)
         test.it("retains the original authorizer and restrictions when a nested workflow launch captures identity", function()
             local workflow_id = require("uuid").v4()
             publishable_workflow(workflow_id)
