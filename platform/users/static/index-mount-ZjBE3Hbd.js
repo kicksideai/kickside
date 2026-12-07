@@ -476,7 +476,7 @@ var Jo = {
   directives: {
     ripple: ge
   }
-}, Qo = ["data-p"], _o = ["aria-label", "tabindex"], ei = ["data-p"], ti = ["aria-orientation"], ni = ["aria-label", "tabindex"];
+}, _o = ["data-p"], Qo = ["aria-label", "tabindex"], ei = ["data-p"], ti = ["aria-orientation"], ni = ["aria-label", "tabindex"];
 function ri(t, e, n, o, i, r) {
   var a = fe("ripple");
   return l(), f("div", c({
@@ -497,7 +497,7 @@ function ri(t, e, n, o, i, r) {
     "data-pc-group-section": "navigator"
   }), [(l(), g(A(r.templates.previcon || "ChevronLeftIcon"), c({
     "aria-hidden": "true"
-  }, t.ptm("prevIcon")), null, 16))], 16, _o)), [[a]]) : C("", !0), y("div", c({
+  }, t.ptm("prevIcon")), null, 16))], 16, Qo)), [[a]]) : C("", !0), y("div", c({
     ref: "content",
     class: t.cx("content"),
     onScroll: e[1] || (e[1] = function() {
@@ -528,7 +528,7 @@ function ri(t, e, n, o, i, r) {
     "data-pc-group-section": "navigator"
   }), [(l(), g(A(r.templates.nexticon || "ChevronRightIcon"), c({
     "aria-hidden": "true"
-  }, t.ptm("nextIcon")), null, 16))], 16, ni)), [[a]]) : C("", !0)], 16, Qo);
+  }, t.ptm("nextIcon")), null, 16))], 16, ni)), [[a]]) : C("", !0)], 16, _o);
 }
 gr.render = ri;
 var oi = `
@@ -1303,20 +1303,20 @@ var Ae = {
   extends: q
 };
 function Xi(t) {
-  return ea(t) || _i(t) || Qi(t) || Yi();
+  return ea(t) || Qi(t) || _i(t) || Yi();
 }
 function Yi() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function Qi(t, e) {
+function _i(t, e) {
   if (t) {
     if (typeof t == "string") return Kt(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Kt(t, e) : void 0;
   }
 }
-function _i(t) {
+function Qi(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
 function ea(t) {
@@ -2214,15 +2214,15 @@ var wn = {
       }) : e > -1;
       if (a) {
         var s = this.first, d = this.element, u = d.scrollTop, b = u === void 0 ? 0 : u, m = d.scrollLeft, h = m === void 0 ? 0 : m, p = this.calculateNumItems(), x = p.numToleratedItems, k = this.getContentPosition(), P = this.itemSize, L = function() {
-          var B = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, Q = arguments.length > 1 ? arguments[1] : void 0;
-          return B <= Q ? 0 : B;
-        }, R = function(B, Q, te) {
-          return B * Q + te;
+          var B = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 ? arguments[1] : void 0;
+          return B <= _ ? 0 : B;
+        }, R = function(B, _, te) {
+          return B * _ + te;
         }, N = function() {
-          var B = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, Q = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var B = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
             left: B,
-            top: Q,
+            top: _,
             behavior: o
           });
         }, E = i ? {
@@ -2417,14 +2417,14 @@ var wn = {
         return G ? G > W ? G - W : G : 0;
       }, d = function(G, W) {
         return Math.floor(G / (W || G));
-      }, u = function(G, W, oe, _, S, v) {
-        return G <= S ? S : v ? oe - _ - S : W + S - 1;
-      }, b = function(G, W, oe, _, S, v, w, U) {
+      }, u = function(G, W, oe, Q, S, v) {
+        return G <= S ? S : v ? oe - Q - S : W + S - 1;
+      }, b = function(G, W, oe, Q, S, v, w, U) {
         if (G <= v) return 0;
         var ye = Math.max(0, w ? G < W ? oe : G - v : G > W ? oe : G - 2 * v), In = n.getLast(ye, U);
         return ye > In ? In - S : ye;
-      }, m = function(G, W, oe, _, S, v) {
-        var w = W + _ + 2 * S;
+      }, m = function(G, W, oe, Q, S, v) {
+        var w = W + Q + 2 * S;
         return G >= S && (w += S + 1), n.getLast(w, v);
       }, h = s(o.scrollTop, a.top), p = s(o.scrollLeft, a.left), x = i ? {
         rows: 0,
@@ -2454,8 +2454,8 @@ var wn = {
       } else {
         var H = r ? p : h, M = this.lastScrollPos <= H;
         if (!this.appendOnly || this.appendOnly && M) {
-          var B = d(H, this.itemSize), Q = u(B, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, M);
-          x = b(B, Q, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, M), k = m(B, x, this.last, this.numItemsInViewport, this.d_numToleratedItems), P = x !== this.first || k !== this.last || this.isRangeChanged, L = H;
+          var B = d(H, this.itemSize), _ = u(B, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, M);
+          x = b(B, _, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, M), k = m(B, x, this.last, this.numItemsInViewport, this.d_numToleratedItems), P = x !== this.first || k !== this.last || this.isRangeChanged, L = H;
         }
       }
       return {
@@ -3837,7 +3837,7 @@ var Rt = {
     CheckIcon: Ae,
     BlankIcon: Sr
   }
-}, Ya = ["id", "data-p"], Qa = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], _a = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], el = ["data-p"], tl = ["id"], nl = ["id"], rl = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
+}, Ya = ["id", "data-p"], _a = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Qa = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], el = ["data-p"], tl = ["id"], nl = ["id"], rl = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function ol(t, e, n, o, i, r) {
   var a = T("SpinnerIcon"), s = T("InputText"), d = T("SearchIcon"), u = T("InputIcon"), b = T("IconField"), m = T("CheckIcon"), h = T("BlankIcon"), p = T("VirtualScroller"), x = T("Portal"), k = fe("ripple");
   return l(), f("div", c({
@@ -3882,7 +3882,7 @@ function ol(t, e, n, o, i, r) {
       return r.onEditableInput && r.onEditableInput.apply(r, arguments);
     }),
     "data-p": r.labelDataP
-  }, t.ptm("label")), null, 16, Qa)) : (l(), f("span", c({
+  }, t.ptm("label")), null, 16, _a)) : (l(), f("span", c({
     key: 1,
     ref: "focusInput",
     name: t.name,
@@ -3915,7 +3915,7 @@ function ol(t, e, n, o, i, r) {
   }, function() {
     var P;
     return [Se(z(r.label === "p-emptylabel" ? " " : (P = r.label) !== null && P !== void 0 ? P : "empty"), 1)];
-  })], 16, _a)), r.isClearIconVisible ? I(t.$slots, "clearicon", {
+  })], 16, Qa)), r.isClearIconVisible ? I(t.$slots, "clearicon", {
     key: 2,
     class: $(t.cx("clearIcon")),
     clearCallback: r.onClearClick
@@ -5243,8 +5243,8 @@ var Tr = {
           M && H === 1 ? h += 1 : !M && this.isNumeralChar(E) && (h += -1 * H + 1), this._group.lastIndex = 0, this.$refs.input.$el.setSelectionRange(h, h);
         } else if (a === "-" && o === "insert") {
           this.$refs.input.$el.setSelectionRange(0, 0);
-          var B = this.initCursor(), Q = B + n.length + 1;
-          this.$refs.input.$el.setSelectionRange(Q, Q);
+          var B = this.initCursor(), _ = B + n.length + 1;
+          this.$refs.input.$el.setSelectionRange(_, _);
         } else
           h = h + (p - d), this.$refs.input.$el.setSelectionRange(h, h);
       }
@@ -5834,7 +5834,7 @@ var Br = {
     ripple: ge
   }
 };
-function Ql(t, e, n, o, i, r) {
+function _l(t, e, n, o, i, r) {
   var a = fe("ripple");
   return Y((l(), f("button", c({
     class: t.cx("last"),
@@ -5845,7 +5845,7 @@ function Ql(t, e, n, o, i, r) {
     class: t.cx("lastIcon")
   }, r.getPTOptions("lastIcon")), null, 16, ["class"]))], 16)), [[a]]);
 }
-Br.render = Ql;
+Br.render = _l;
 var Fr = {
   name: "NextPageLink",
   hostName: "Paginator",
@@ -5872,7 +5872,7 @@ var Fr = {
     ripple: ge
   }
 };
-function _l(t, e, n, o, i, r) {
+function Ql(t, e, n, o, i, r) {
   var a = fe("ripple");
   return Y((l(), f("button", c({
     class: t.cx("next"),
@@ -5883,7 +5883,7 @@ function _l(t, e, n, o, i, r) {
     class: t.cx("nextIcon")
   }, r.getPTOptions("nextIcon")), null, 16, ["class"]))], 16)), [[a]]);
 }
-Fr.render = _l;
+Fr.render = Ql;
 var zr = {
   name: "PageLinks",
   hostName: "Paginator",
@@ -7166,18 +7166,18 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 function ms(t, e) {
   if (t) {
-    if (typeof t == "string") return Qt(t, e);
+    if (typeof t == "string") return _t(t, e);
     var n = {}.toString.call(t).slice(8, -1);
-    return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Qt(t, e) : void 0;
+    return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? _t(t, e) : void 0;
   }
 }
 function bs(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
 function gs(t) {
-  if (Array.isArray(t)) return Qt(t);
+  if (Array.isArray(t)) return _t(t);
 }
-function Qt(t, e) {
+function _t(t, e) {
   (e == null || e > t.length) && (e = t.length);
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
@@ -7210,18 +7210,18 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 function Cs(t, e) {
   if (t) {
-    if (typeof t == "string") return _t(t, e);
+    if (typeof t == "string") return Qt(t, e);
     var n = {}.toString.call(t).slice(8, -1);
-    return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? _t(t, e) : void 0;
+    return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Qt(t, e) : void 0;
   }
 }
 function Ss(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
 function ks(t) {
-  if (Array.isArray(t)) return _t(t);
+  if (Array.isArray(t)) return Qt(t);
 }
-function _t(t, e) {
+function Qt(t, e) {
   (e == null || e > t.length) && (e = t.length);
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
@@ -7900,13 +7900,13 @@ function Ze(t) {
   }, Ze(t);
 }
 function Ys(t, e, n) {
-  return (e = Qs(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = _s(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Qs(t) {
-  var e = _s(t, "string");
+function _s(t) {
+  var e = Qs(t, "string");
   return Ze(e) == "symbol" ? e : e + "";
 }
-function _s(t, e) {
+function Qs(t, e) {
   if (Ze(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -8345,7 +8345,7 @@ function fn(t, e) {
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
 }
-function Qu(t, e, n, o, i, r) {
+function _u(t, e, n, o, i, r) {
   return l(), f("svg", c({
     width: "14",
     height: "14",
@@ -8357,8 +8357,8 @@ function Qu(t, e, n, o, i, r) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-pn.render = Qu;
-var _u = {
+pn.render = _u;
+var Qu = {
   name: "BaseDataTable",
   extends: V,
   props: {
@@ -8780,7 +8780,7 @@ function ed(t, e, n, o, i, r) {
   }, 8, ["modelValue", "disabled", "aria-label", "onChange", "unstyled", "pt"]);
 }
 Yr.render = ed;
-var Qr = {
+var _r = {
   name: "RowRadioButton",
   hostName: "DataTable",
   extends: V,
@@ -8840,41 +8840,41 @@ function td(t, e, n, o, i, r) {
     pt: r.getColumnPT("pcRowRadiobutton")
   }, null, 8, ["modelValue", "disabled", "name", "onChange", "unstyled", "pt"]);
 }
-Qr.render = td;
+_r.render = td;
 function je() {
   /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */
   var t, e, n = typeof Symbol == "function" ? Symbol : {}, o = n.iterator || "@@iterator", i = n.toStringTag || "@@toStringTag";
   function r(p, x, k, P) {
     var L = x && x.prototype instanceof s ? x : s, R = Object.create(L.prototype);
     return le(R, "_invoke", (function(N, E, ee) {
-      var H, M, B, Q = 0, te = ee || [], G = !1, W = { p: 0, n: 0, v: t, a: oe, f: oe.bind(t, 4), d: function(S, v) {
+      var H, M, B, _ = 0, te = ee || [], G = !1, W = { p: 0, n: 0, v: t, a: oe, f: oe.bind(t, 4), d: function(S, v) {
         return H = S, M = 0, B = t, W.n = v, a;
       } };
-      function oe(_, S) {
-        for (M = _, B = S, e = 0; !G && Q && !v && e < te.length; e++) {
+      function oe(Q, S) {
+        for (M = Q, B = S, e = 0; !G && _ && !v && e < te.length; e++) {
           var v, w = te[e], U = W.p, ye = w[2];
-          _ > 3 ? (v = ye === S) && (B = w[(M = w[4]) ? 5 : (M = 3, 3)], w[4] = w[5] = t) : w[0] <= U && ((v = _ < 2 && U < w[1]) ? (M = 0, W.v = S, W.n = w[1]) : U < ye && (v = _ < 3 || w[0] > S || S > ye) && (w[4] = _, w[5] = S, W.n = ye, M = 0));
+          Q > 3 ? (v = ye === S) && (B = w[(M = w[4]) ? 5 : (M = 3, 3)], w[4] = w[5] = t) : w[0] <= U && ((v = Q < 2 && U < w[1]) ? (M = 0, W.v = S, W.n = w[1]) : U < ye && (v = Q < 3 || w[0] > S || S > ye) && (w[4] = Q, w[5] = S, W.n = ye, M = 0));
         }
-        if (v || _ > 1) return a;
+        if (v || Q > 1) return a;
         throw G = !0, S;
       }
-      return function(_, S, v) {
-        if (Q > 1) throw TypeError("Generator is already running");
+      return function(Q, S, v) {
+        if (_ > 1) throw TypeError("Generator is already running");
         for (G && S === 1 && oe(S, v), M = S, B = v; (e = M < 2 ? t : B) || !G; ) {
           H || (M ? M < 3 ? (M > 1 && (W.n = -1), oe(M, B)) : W.n = B : W.v = B);
           try {
-            if (Q = 2, H) {
-              if (M || (_ = "next"), e = H[_]) {
+            if (_ = 2, H) {
+              if (M || (Q = "next"), e = H[Q]) {
                 if (!(e = e.call(H, B))) throw TypeError("iterator result is not an object");
                 if (!e.done) return e;
                 B = e.value, M < 2 && (M = 0);
-              } else M === 1 && (e = H.return) && e.call(H), M < 2 && (B = TypeError("The iterator does not provide a '" + _ + "' method"), M = 1);
+              } else M === 1 && (e = H.return) && e.call(H), M < 2 && (B = TypeError("The iterator does not provide a '" + Q + "' method"), M = 1);
               H = t;
             } else if ((e = (G = W.n < 0) ? B : N.call(E, W)) !== a) break;
           } catch (w) {
             H = t, M = 1, B = w;
           } finally {
-            Q = 1;
+            _ = 1;
           }
         }
         return { value: e, done: G };
@@ -8942,7 +8942,7 @@ function Hn(t) {
     });
   };
 }
-var _r = {
+var Qr = {
   name: "BodyCell",
   hostName: "DataTable",
   extends: V,
@@ -9350,7 +9350,7 @@ var _r = {
     }
   },
   components: {
-    DTRadioButton: Qr,
+    DTRadioButton: _r,
     DTCheckbox: Yr,
     Button: me,
     ChevronDownIcon: It,
@@ -9595,7 +9595,7 @@ function ld(t, e, n, o, i, r) {
     key: 7
   }, [Se(z(r.resolveFieldData()), 1)], 64))], 16, id));
 }
-_r.render = ld;
+Qr.render = ld;
 function Je(t) {
   "@babel/helpers - typeof";
   return Je = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
@@ -10123,7 +10123,7 @@ var eo = {
     }
   },
   components: {
-    DTBodyCell: _r,
+    DTBodyCell: Qr,
     ChevronDownIcon: It,
     ChevronRightIcon: Pt
   }
@@ -10940,13 +10940,13 @@ var ro = {
     DTFooterCell: no
   }
 };
-function Qe(t) {
+function _e(t) {
   "@babel/helpers - typeof";
-  return Qe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return _e = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, Qe(t);
+  }, _e(t);
 }
 function Yn(t, e) {
   var n = Object.keys(t);
@@ -10974,14 +10974,14 @@ function Ad(t, e, n) {
 }
 function Ed(t) {
   var e = Dd(t, "string");
-  return Qe(e) == "symbol" ? e : e + "";
+  return _e(e) == "symbol" ? e : e + "";
 }
 function Dd(t, e) {
-  if (Qe(t) != "object" || !t) return t;
+  if (_e(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (Qe(o) != "object") return o;
+    if (_e(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
@@ -11029,15 +11029,15 @@ function Bd(t, e, n, o, i, r) {
   }), 128))], 16))], 16, $d)) : C("", !0);
 }
 ro.render = Bd;
-function _e(t) {
+function Qe(t) {
   "@babel/helpers - typeof";
-  return _e = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return Qe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, _e(t);
+  }, Qe(t);
 }
-function Qn(t, e) {
+function _n(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var o = Object.getOwnPropertySymbols(t);
@@ -11050,9 +11050,9 @@ function Qn(t, e) {
 function Pe(t) {
   for (var e = 1; e < arguments.length; e++) {
     var n = arguments[e] != null ? arguments[e] : {};
-    e % 2 ? Qn(Object(n), !0).forEach(function(o) {
+    e % 2 ? _n(Object(n), !0).forEach(function(o) {
       Fd(t, o, n[o]);
-    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : Qn(Object(n)).forEach(function(o) {
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : _n(Object(n)).forEach(function(o) {
       Object.defineProperty(t, o, Object.getOwnPropertyDescriptor(n, o));
     });
   }
@@ -11063,14 +11063,14 @@ function Fd(t, e, n) {
 }
 function zd(t) {
   var e = jd(t, "string");
-  return _e(e) == "symbol" ? e : e + "";
+  return Qe(e) == "symbol" ? e : e + "";
 }
 function jd(t, e) {
-  if (_e(t) != "object" || !t) return t;
+  if (Qe(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (_e(o) != "object") return o;
+    if (Qe(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
@@ -11519,7 +11519,7 @@ function et(t) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
   }, et(t);
 }
-function _n(t, e) {
+function Qn(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var o = Object.getOwnPropertySymbols(t);
@@ -11532,9 +11532,9 @@ function _n(t, e) {
 function ct(t) {
   for (var e = 1; e < arguments.length; e++) {
     var n = arguments[e] != null ? arguments[e] : {};
-    e % 2 ? _n(Object(n), !0).forEach(function(o) {
+    e % 2 ? Qn(Object(n), !0).forEach(function(o) {
       Vd(t, o, n[o]);
-    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : _n(Object(n)).forEach(function(o) {
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : Qn(Object(n)).forEach(function(o) {
       Object.defineProperty(t, o, Object.getOwnPropertyDescriptor(n, o));
     });
   }
@@ -12368,17 +12368,17 @@ function rr(t) {
   for (var e = 1; e < arguments.length; e++) {
     var n = arguments[e] != null ? arguments[e] : {};
     e % 2 ? nr(Object(n), !0).forEach(function(o) {
-      Qd(t, o, n[o]);
+      _d(t, o, n[o]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : nr(Object(n)).forEach(function(o) {
       Object.defineProperty(t, o, Object.getOwnPropertyDescriptor(n, o));
     });
   }
   return t;
 }
-function Qd(t, e, n) {
-  return (e = _d(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+function _d(t, e, n) {
+  return (e = Qd(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function _d(t) {
+function Qd(t) {
   var e = ec(t, "string");
   return nt(e) == "symbol" ? e : e + "";
 }
@@ -13107,7 +13107,7 @@ function hn(t, e) {
 }
 var lo = {
   name: "DataTable",
-  extends: _u,
+  extends: Qu,
   inheritAttrs: !1,
   emits: ["value-change", "update:first", "update:rows", "page", "update:sortField", "update:sortOrder", "update:multiSortMeta", "sort", "filter", "row-click", "row-dblclick", "update:selection", "row-select", "row-unselect", "update:contextMenuSelection", "row-contextmenu", "row-unselect-all", "row-select-all", "select-all-change", "column-resize-end", "column-reorder", "row-reorder", "update:expandedRows", "row-collapse", "row-expand", "update:expandedRowGroups", "rowgroup-collapse", "rowgroup-expand", "update:filters", "state-restore", "state-save", "cell-edit-init", "cell-edit-complete", "cell-edit-cancel", "update:editingRows", "row-edit-init", "row-edit-save", "row-edit-cancel", "update:totalRecords"],
   provide: function() {
@@ -15047,7 +15047,7 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
 }, Xc = { class: "ku-field" }, Yc = {
   key: 0,
   class: "ku-check"
-}, Qc = ["value"], _c = { class: "ku-check-label" }, ep = {
+}, _c = ["value"], Qc = { class: "ku-check-label" }, ep = {
   key: 0,
   class: "ku-field"
 }, tp = { class: "ku-field" }, np = { class: "ku-field" }, rp = ["value"], op = {
@@ -15100,13 +15100,13 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
     function H(S) {
       return (S.full_name || S.email).split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
     }
-    async function M() {
+    async function M(S) {
       s.value = !0, d.value = "";
       try {
-        const { data: S } = await $e.get(i.value === "bots" ? "/api/v1/users/bots" : "/api/v1/users");
-        o.value = S.success ? S.users || [] : [];
-      } catch (S) {
-        o.value = [], d.value = S instanceof Error ? S.message : "failed to load users";
+        const { data: v } = await $e.get(i.value === "bots" ? "/api/v1/users/bots" : "/api/v1/users");
+        o.value = v.success ? (v.users || []).filter((w) => w.user_id !== S) : [];
+      } catch (v) {
+        o.value = [], d.value = v instanceof Error ? v.message : "failed to load users";
       } finally {
         s.value = !1;
       }
@@ -15125,7 +15125,7 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
         a.value = [], u.value = S instanceof Error ? S.message : "failed to load roles";
       }
     }
-    async function Q(S) {
+    async function _(S) {
       i.value = S, b.value = !1, x.value = !1, await M();
     }
     function te() {
@@ -15178,7 +15178,7 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
         }
       }
     }
-    async function _(S) {
+    async function Q(S) {
       const v = S.full_name || S.email;
       if (await Ro.confirm({
         header: S.bot_account ? "Disable bot" : "Delete user",
@@ -15190,8 +15190,10 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
       })) {
         d.value = "";
         try {
-          const { data: U } = await $e.delete(`/api/v1/users/${S.user_id}`);
-          U.success ? await M() : d.value = U.error || "failed to delete user";
+          const { data: U } = await $e.delete(
+            `/api/v1/users/${S.user_id}`
+          );
+          U.success ? await M(U.result?.deletion_queued ? S.user_id : void 0) : d.value = U.error || "failed to delete user";
         } catch (U) {
           d.value = U instanceof Error ? U.message : "failed to delete user";
         }
@@ -15207,7 +15209,7 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
           { value: "users", label: "All users", controls: "users-accounts" },
           { value: "bots", label: "Bots", controls: "users-bots" }
         ],
-        "onUpdate:value": v[0] || (v[0] = (w) => Q(w))
+        "onUpdate:value": v[0] || (v[0] = (w) => _(w))
       }, null, 8, ["value"]),
       y("div", Oc, [
         y("div", Tc, [
@@ -15327,7 +15329,7 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
                       outlined: "",
                       size: "small",
                       "aria-label": `${w.bot_account ? "Disable" : "Delete"} ${w.full_name || w.email}`,
-                      onClick: (U) => _(w)
+                      onClick: (U) => Q(w)
                     }, {
                       icon: O(({ class: U }) => [
                         F(K(he), {
@@ -15492,10 +15494,10 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
                     type: "checkbox",
                     "onUpdate:modelValue": v[5] || (v[5] = (U) => m.value.groups = U),
                     value: w.id
-                  }, null, 8, Qc), [
+                  }, null, 8, _c), [
                     [Lt, m.value.groups]
                   ]),
-                  y("span", _c, z(w.label), 1)
+                  y("span", Qc, z(w.label), 1)
                 ]))), 128)) : C("", !0)
               ])
             ], 64)) : (l(), f(D, { key: 1 }, [
@@ -15592,4 +15594,4 @@ const xc = { class: "ku" }, Oc = { class: "kx-system-pane" }, Tc = { class: "kx-
 export {
   gp as mountConfig
 };
-//# sourceMappingURL=index-mount-DxmXzloS.js.map
+//# sourceMappingURL=index-mount-ZjBE3Hbd.js.map
