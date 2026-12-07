@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.78](https://github.com/kicksideai/kickside/compare/kickside-v0.2.77...kickside-v0.2.78) (2026-12-07)
+
+
+### Bug Fixes
+
+* **app:** expire unowned Dataflows after 30 days ([#1087](https://github.com/kicksideai/kickside/issues/1087)) ([4de99f8](https://github.com/kicksideai/kickside/commit/4de99f84321da95a8c7835660862e4424c174117))
+
 ## [0.2.77](https://github.com/kicksideai/kickside/compare/kickside-v0.2.76...kickside-v0.2.77) (2026-12-07)
 
 
