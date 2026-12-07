@@ -29,7 +29,7 @@ entries:
         value: app.env:store
 
   # app.deps:dataflow
-  - version: ">=0.7.29"
+  - version: ">=0.7.40"
     name: dataflow
     kind: ns.dependency
     meta: {}
