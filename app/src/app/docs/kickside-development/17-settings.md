@@ -308,6 +308,9 @@ the caller needs to see it. Three independent registries assemble the page: tabs
 own tab mounts `kickside-settings`, which fetches blocks → the left-nav;
 each block's namespace → the fields.
 
+Use `/system/<key>` to link directly to a tab. The System page shows an
+unavailable message when the requested tab is absent from the caller's tab list.
+
 Tab fields (top-level on the entry): `key` (required), `label` (defaults to
 `key`), `icon` (default `tabler:square`), `order` (default 100), `render` ∈
 {`component`, `link`, else `surface`}, plus `component_tag`, `url`,

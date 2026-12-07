@@ -70,8 +70,7 @@ const host = useHost()
 const surfaceActive = useSurfaceActivity()
 const route = useRoute()
 const router = useRouter()
-const tabs = shallowRef<TabDef[]>([])
-const active = shallowRef('')
+const tabs = shallowRef<TabDef[] | null>(null)
 const chrome = shallowRef<HTMLElement | null>(null)
 const dirty = shallowRef(false)
 const loadError = shallowRef('')
@@ -79,8 +78,8 @@ const { schedule: scheduleTabsRefresh, clear: clearTabRefreshTimers } = createRe
 const REGISTRY_CHANGED_EVENT = 'kickside:registry-changed'
 
 // Links render in the header chrome; everything else is a tab in the strip.
-const headerLinks = computed(() => tabs.value.filter(t => t.render === 'link'))
-const navTabs = computed(() => tabs.value.filter(t => t.render !== 'link'))
+const headerLinks = computed(() => tabs.value?.filter(t => t.render === 'link') ?? [])
+const navTabs = computed(() => tabs.value?.filter(t => t.render !== 'link') ?? [])
 
 function navigateHeaderLink(event: MouseEvent, url: string) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -91,7 +90,12 @@ function navigateHeaderLink(event: MouseEvent, url: string) {
   }
 }
 
-const activeTab = computed(() => navTabs.value.find(t => t.key === active.value) || null)
+const requestedTab = computed(() => String(route.params.tab || ''))
+const activeTab = computed(() => requestedTab.value
+  ? navTabs.value.find(t => t.key === requestedTab.value)
+  : navTabs.value[0])
+const active = computed(() => activeTab.value?.key ?? '')
+const unavailableTab = computed(() => tabs.value !== null && !!requestedTab.value && !activeTab.value)
 const activeTag = computed(() =>
   activeTab.value?.render === 'component' && isComponentTag(activeTab.value.component_tag)
     ? activeTab.value.component_tag
@@ -160,20 +164,12 @@ watch([active, navTabs, surfaceActive], () => {
   }
 }, { flush: 'post' })
 
-// Choose the tab named in the route if it exists, else the first.
-function applyRouteTab() {
-  const want = String(route.params.tab || '')
-  active.value = navTabs.value.some(t => t.key === want) ? want : (navTabs.value[0]?.key ?? '')
-}
-
 function tabLoadMessage(error: unknown): string {
   const status = (error as { response?: { status?: number } } | null)?.response?.status
   return status === 401 || status === 403
     ? 'System is not available for this account.'
     : 'System sections could not be loaded.'
 }
-
-watch(() => route.params.tab, () => { if (tabs.value.length) applyRouteTab() })
 
 // A retained System surface must refresh its registry-defined tabs when it
 // regains logical ownership. Do not reload while the outgoing buffer is merely
@@ -198,7 +194,7 @@ async function loadTabsOnce() {
   if (!navLoaded.value) return
   if (!systemAvailable.value) {
     loadError.value = 'System is not available for this account.'
-    tabs.value = []
+    tabs.value = null
     return
   }
   try {
@@ -206,11 +202,10 @@ async function loadTabsOnce() {
     if (data?.success) {
       tabs.value = (data.tabs as TabDef[]).filter(renderable)
       loadError.value = ''
-      applyRouteTab()
     }
   } catch (error) {
     loadError.value = tabLoadMessage(error)
-    tabs.value = []
+    tabs.value = null
   }
 }
 
@@ -302,6 +297,9 @@ onUnmounted(() => {
     <div class="system-viewport">
       <div v-if="loadError" class="p-6 text-sm" style="color: var(--p-danger-500)">
         {{ loadError }}
+      </div>
+      <div v-else-if="unavailableTab" class="p-6 text-sm" role="status">
+        This System section is unavailable.
       </div>
       <WcSurface v-else-if="activeTag" :tag="activeTag" :base-path="tabPath" :path="route.path"
         :visible="surfaceActive" :key="surfaceKey" @dirty-change="dirty = $event" @error="dirty = false" />
