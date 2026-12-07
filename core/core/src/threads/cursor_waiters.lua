@@ -1,5 +1,5 @@
--- Target-sequence waiters for projection cursors. Callers register with the
--- supervised broker before reading the cursor; writers notify it after commit.
+-- The supervised broker shares committed cursor checks across waiters.
+-- Writers notify it after commit.
 
 local time = require("time")
 local channel = require("channel")
@@ -13,7 +13,6 @@ local FRESHNESS_BROKER_NAME = BROKER_NAME .. ".freshness"
 local REGISTER_TOPIC = "cursor_waiter.register"
 local REMOVE_TOPIC = "cursor_waiter.remove"
 local COMMIT_TOPIC = "cursor_waiter.commit"
-local REPLY_PREFIX = "cursor_waiter.reply:"
 local WAKE_IN_FLIGHT_NS = 4000000000
 local COMMIT = "kickside.core.threads:cursor_committed"
 
@@ -64,6 +63,7 @@ type Waiter = {
     component_incarnation: unknown?,
     observed: unknown?,
     expedite: unknown?,
+    track_progress: unknown?,
 }
 type Heap<T> = {field: string, entries: {T}, positions: {[string]: integer}}
 type WaiterIndex = Heap<Waiter>
@@ -73,6 +73,7 @@ type Cohort = {
     positions: {[string]: integer},
     writes: WaiterIndex,
     stalled: {[string]: Waiter},
+    progress: {[string]: Waiter}?,
     wake_until: number?,
     wake_at_seq: number?,
     wake_leader: string?,
@@ -220,6 +221,10 @@ local function broker_main(handover: {waiters: {[string]: Waiter}?}?): (any?, er
             cursor.cohorts[gen] = cohort
         end
         if waiter.expedite then rise(cohort.writes, #cohort.writes.entries + 1, waiter) end
+        if waiter.track_progress then
+            local progress = cohort.progress or {}
+            progress[waiter.request_id], cohort.progress = waiter, progress
+        end
         rise(cohort, #cohort.entries + 1, waiter)
         rise(cursor.deadlines, #cursor.deadlines.entries + 1, waiter)
         local at = cursor.check_at and refresh_at(now, waiter.deadline_ns) or math.min(waiter.deadline_ns, now + 10000000)
@@ -234,6 +239,7 @@ local function broker_main(handover: {waiters: {[string]: Waiter}?}?): (any?, er
         local id, gen = waiter.cursor_id, waiter.generation
         local cursor = cursor_for(waiter) :: FreshnessCursor
         local cohort = cursor.cohorts[gen] :: Cohort
+        if cohort.progress then cohort.progress[request_id] = nil end
         unindex(cohort, waiter)
         if cohort.wake_leader == request_id then
             cohort.wake_leader, cohort.wake_until = nil, nil
@@ -365,6 +371,13 @@ local function broker_main(handover: {waiters: {[string]: Waiter}?}?): (any?, er
 
     local function notify_freshness(id: string, data: table, seq: number?, status: string): ()
         for _, cursor in pairs(freshness[id] or {}) do
+            if status ~= "active" or seq then
+                for _, cohort in pairs(cursor.cohorts) do
+                    if cohort.progress then
+                        for _, waiter in pairs(cohort.progress) do reply(waiter, {kind = "progress"}) end
+                    end
+                end
+            end
             for gen, cohort in pairs(cursor.cohorts) do
                 if status ~= "active" or (data.generation and data.generation ~= gen)
                     or (seq and seq >= cohort.entries[1].target_seq) then

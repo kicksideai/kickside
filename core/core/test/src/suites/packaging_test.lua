@@ -128,6 +128,21 @@ local function define_tests()
             test.contains(catch_up.description, "await_projection")
         end)
 
+        test.it("projection management declarations omit waiter-only dependencies", function()
+            for _, method in ipairs({"register", "list", "get", "pause", "resume", "remove"}) do
+                local suffix = (method == "get" and "get_projection_cursor")
+                    or (method == "list" and "list_projections") or method .. "_projection"
+                local entry = assert(registry.get("kickside.core.threads:" .. suffix .. "_method"))
+                local imports = data_value(entry, "imports")
+                for _, unused in ipairs({"jobs", "cursor_waiters", "threads_writer"}) do
+                    test.is_nil(imports[unused], suffix .. "/" .. unused)
+                end
+                for _, module in ipairs(data_value(entry, "modules")) do
+                    test.is_false(module == "time")
+                end
+            end
+        end)
+
         test.it("routes target_db through every migration and runtime DB access", function()
             local requirement = registry.get("kickside.core:target_db")
             test.not_nil(requirement)

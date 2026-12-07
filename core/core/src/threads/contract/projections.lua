@@ -1,9 +1,8 @@
--- kickside.core:threads projection management: register, list, catch up,
+-- kickside.core:threads projection management: register, list,
 -- pause, resume, remove, attach and detach. Each method checks the caller's
 -- access on the thread and delegates to the projections slice.
 
 local sql = require("sql")
-local writer = require("threads_writer")
 local reader = require("threads_reader")
 local proj_writer = require("proj_writer")
 local proj_reader = require("proj_reader")

@@ -28,7 +28,7 @@ end
 -- The caller monitors the broker. The broker owns the shared progress checks
 -- and expires registrations even when a caller cannot send its removal.
 local function wait(cursor: table, target: number, deadline_ns: number, observed: boolean,
-    expedite: boolean, wake: (number) -> error?): (table?, error?)
+    expedite: boolean, wake: (number) -> error?, on_progress: ((boolean) -> (boolean?, error?))?): (table?, error?)
     local remaining = remaining_ms(deadline_ns)
     if remaining == 0 then return {kind = "timeout"}, nil end
     local timer, timer_err = time.timer(tostring(remaining) .. "ms")
@@ -46,7 +46,7 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
         thread_id = cursor.id, thread_incarnation = cursor.freshness_thread_incarnation, component_id = cursor.component_id,
         component_incarnation = cursor.component_incarnation, target_seq = target,
         reply_pid = tostring(process.pid()), reply_topic = topic, deadline_ns = deadline_ns, observed = observed,
-        expedite = expedite,
+        expedite = expedite, track_progress = on_progress ~= nil,
     }
     local events = process.events()
     local clock = timer:response()
@@ -94,6 +94,7 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
                     elseif selected.ok == false then
                         return finish({kind = "timeout"}, nil)
                     elseif type(message) == "table" and message.request_id == request_id then
+                        local registered = message.kind == "registered" and on_progress ~= nil
                         if message.kind == "wake" then
                             local offered_deadline = message.deadline_ns
                             if type(offered_deadline) ~= "number" then
@@ -107,8 +108,16 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
                                     return finish(nil, err)
                                 end
                             end
+                        elseif registered then
+                            local err = wake(deadline_ns)
+                            if err and remaining_ms(deadline_ns) > 0 then return finish(nil, err) end
                         elseif message.terminal then
                             return finish(message, nil)
+                        end
+                        if on_progress and (registered or message.kind == "progress") then
+                            local covered, err = on_progress(not registered)
+                            if err then return finish(nil, err) end
+                            if covered then return finish({kind = "covered", checked_on_register = registered}, nil) end
                         end
                     end
                 end

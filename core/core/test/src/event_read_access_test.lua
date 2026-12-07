@@ -2024,10 +2024,11 @@ M.run = test.run_cases(function()
             local model, err = service("kickside.core:read_models", ADMIN):get({owner_id = id, kind = "count"})
             test.is_nil(err); test.eq(next(model.body), nil)
         end)
-        test.it("catch_up_projection waits passively and returns the released receipt under scoped grants", function()
+        test.it("catch_up_projection expedites and returns the released receipt under scoped grants", function()
             local id = fixture("event.read.test:public_kind")
             local selected = position_projection(id)
-            park_projection(selected)
+            execute("UPDATE kickside_job SET scheduled_at=$1,dispatch_requested_at=NULL,wake_enabled=FALSE WHERE id=$2",
+                {time.now():add("10m"):format_rfc3339(), selected.job_id})
             local scoped = assert(security.new_scope({
                 assert(security.policy("event.read.test:catch_up_calls")),
                 assert(security.policy("event.read.test:catch_up_database")),
@@ -2039,10 +2040,13 @@ M.run = test.run_cases(function()
             local future = assert(funcs.new():with_actor(caller):with_scope(scoped):async(
                 "kickside.core.threads:catch_up_projection_method",
                 {thread_id = id, kind = "count", max_ticks = 3, deadline = "9999-12-31T23:59:59Z"}))
-            time.sleep("100ms")
-            test.is_nil(slot_state(selected.job_id).dispatch_requested_at)
-            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
-                {time.now():format_rfc3339(), selected.job_id})
+            local until_at = time.now():add("2s")
+            local requested
+            repeat
+                requested = slot_state(selected.job_id).dispatch_requested_at
+                if not requested then time.sleep("10ms") end
+            until requested or not time.now():before(until_at)
+            test.not_nil(requested)
             test.eq(assert(run_projection(selected)).last_seq, 1)
             local result, err = catch_up_result(future)
             test.is_nil(err)
@@ -2051,6 +2055,86 @@ M.run = test.run_cases(function()
             for key, value in pairs(fields) do test.eq(result[key], value) end
             for key in pairs(result) do test.not_nil(fields[key]) end
         end)
+        test.it("catch_up_projection keeps deadlines and tick budgets beyond 30 seconds", function()
+            local id = fixture("event.read.test:public_kind")
+            local selected = position_projection(id)
+            park_projection(selected)
+            local start = time.now()
+            local caller = funcs.new():with_actor(actor(OWNER)):with_scope(scope())
+            local timed = assert(caller:async("kickside.core.threads:catch_up_projection_method", {
+                thread_id = id, kind = "count", max_ticks = 1000, deadline = start:add("36s"):format_rfc3339(),
+            }))
+            local untimed = assert(caller:async("kickside.core.threads:catch_up_projection_method",
+                {thread_id = id, kind = "count", max_ticks = 1000}))
+            time.sleep("31s")
+            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                {time.now():format_rfc3339(), selected.job_id})
+            test.eq(assert(run_projection(selected)).last_seq, 1)
+            for _, future in ipairs({timed, untimed}) do
+                local receipt = assert(catch_up_result(future))
+                test.eq(receipt.max_ticks, 1000)
+                test.eq(receipt.last_seq, 1)
+                test.eq(receipt.processed, 1)
+                test.eq(receipt.ticks, 1)
+            end
+        end)
+        test.it("catch_up_projection keeps the released inactive cursor and expiry errors", function()
+            local id = fixture("event.read.test:public_kind")
+            local owner = threads(OWNER)
+            local selected = position_projection(id, true)
+            local address = {thread_id = id, kind = "count"}
+            assert(owner:pause_projection(address))
+            for _, status in ipairs({"paused", "invalid"}) do
+                execute("UPDATE kickside_projection_cursor SET status=$1 WHERE id=$2", {status, selected.cursor_id})
+                local result, err = owner:catch_up_projection(address)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.CONFLICT))
+                test.eq(err:message(), "projection cursor is not active")
+                test.is_nil(err:retryable())
+                test.is_nil(err:details())
+            end
+            execute("UPDATE kickside_projection_cursor SET status='active',last_seq=0 WHERE id=$1", {selected.cursor_id})
+            park_projection(selected)
+            address.max_ticks = 1
+            local result, err = owner:catch_up_projection(address)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INTERNAL))
+            test.is_true(err:retryable())
+            test.eq(err:message(), "projection cursor did not reach the thread head within the wait bound")
+
+            address.deadline = time.now():add("200ms"):format_rfc3339()
+            result, err = owner:catch_up_projection(address)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.UNAVAILABLE))
+            test.is_true(err:retryable())
+            test.eq(err:message(), "projection catch-up reached the caller's deadline before the cursor reached the thread head")
+        end)
+        test.it("catch_up_projection counts each observed cursor change toward max_ticks", function()
+            local id = fixture("event.read.test:public_kind")
+            local owner = threads(OWNER)
+            assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
+            local selected = position_projection(id)
+            park_projection(selected)
+            local caller = funcs.new():with_actor(actor(OWNER)):with_scope(scope())
+            local future = assert(caller:async("kickside.core.threads:catch_up_projection_method",
+                {thread_id = id, kind = "count", max_ticks = 1}))
+            local until_at = time.now():add("1s")
+            local requested
+            repeat
+                requested = slot_state(selected.job_id).dispatch_requested_at
+                if not requested then time.sleep("10ms") end
+            until requested or not time.now():before(until_at)
+            test.not_nil(requested)
+            execute("UPDATE kickside_projection_cursor SET last_seq=1 WHERE id=$1", {selected.cursor_id})
+            assert(funcs.call("kickside.core.threads:cursor_committed",
+                {cursor_id = selected.cursor_id, last_seq = 1, status = "active"}))
+            local result, err = catch_up_result(future)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INTERNAL))
+            test.is_true(err:retryable())
+            test.eq(err:message(), "projection cursor did not reach the thread head within the observation bound")
+        end)
+
         test.it("gates catch-up progress on the same policy as cursor reads", function()
             local id = fixture("event.read.test:admin_kind")
             local _, register_err = threads(OWNER):register_projection({
