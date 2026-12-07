@@ -127,7 +127,8 @@ function M.await(args: unknown, check_access: ReadAccess?, catch_up: CatchUp?): 
                     if catch_up and expedited then return nil end
                     expedited = true
                     local _, wake_err = require("funcs").call("kickside.core.projections.persist:wake_freshness",
-                        cursor, target, wake_deadline, catch_up ~= nil)
+                        cursor, target, catch_up and at or wake_deadline, catch_up ~= nil)
+                    if catch_up and errors.is(wake_err, errors.TIMEOUT) and expired(at) then return nil end
                     return wake_err
                 end, catch_up and catch_up.on_progress)
             if wait_err or not notice then return nil, wait_err end

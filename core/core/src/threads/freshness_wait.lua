@@ -110,7 +110,7 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
                             end
                         elseif registered then
                             local err = wake(deadline_ns)
-                            if err and remaining_ms(deadline_ns) > 0 then return finish(nil, err) end
+                            if err then return finish(nil, err) end
                         elseif message.terminal then
                             return finish(message, nil)
                         end

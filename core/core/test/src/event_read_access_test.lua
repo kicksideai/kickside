@@ -2059,6 +2059,22 @@ M.run = test.run_cases(function()
             local id = fixture("event.read.test:public_kind")
             local selected = position_projection(id)
             park_projection(selected)
+            local topic = "test.catch_up.wake_budget." .. uuid.v7()
+            local inbox = assert(process.listen(topic))
+            original_version = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changed_source(changes, "kickside.core.projections.persist:wake_freshness", function(data: table)
+                local modules = {}
+                for index, name in ipairs(data.modules) do modules[index] = name end
+                modules[#modules + 1] = "process"
+                data.modules = modules
+                local probe = string.format('    if cursor.id == %q then require("process").send(%q, %q, deadline_ns) end\n',
+                    id, tostring(process.pid()), topic)
+                local count
+                data.source, count = data.source:gsub("(local function run[^\n]+\n)", "%1" .. probe, 1)
+                test.eq(count, 1)
+            end)
+            assert(changes:apply())
             local start = time.now()
             local caller = funcs.new():with_actor(actor(OWNER)):with_scope(scope())
             local timed = assert(caller:async("kickside.core.threads:catch_up_projection_method", {
@@ -2066,6 +2082,10 @@ M.run = test.run_cases(function()
             }))
             local untimed = assert(caller:async("kickside.core.threads:catch_up_projection_method",
                 {thread_id = id, kind = "count", max_ticks = 1000}))
+            local first, second = receive_notice(inbox), receive_notice(inbox)
+            test.is_true(math.min(first, second) >= start:add("35s"):unix_nano())
+            test.is_true(math.max(first, second) >= start:add("1499s"):unix_nano())
+            process.unlisten(inbox)
             time.sleep("31s")
             execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
                 {time.now():format_rfc3339(), selected.job_id})
