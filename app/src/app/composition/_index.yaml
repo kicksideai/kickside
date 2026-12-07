@@ -303,23 +303,23 @@ entries:
       - component: kickside/notion
         parameters:
           - name: kickside.notion:env_storage
-            value: app:env_storage
+            value: app.env:store
       - component: kickside/linear
         parameters:
           - name: kickside.linear:env_storage
-            value: app:env_storage
+            value: app.env:store
       - component: kickside/airtable
         parameters:
           - name: kickside.airtable:env_storage
-            value: app:env_storage
+            value: app.env:store
       - component: kickside/dropbox
         parameters:
           - name: kickside.dropbox:env_storage
-            value: app:env_storage
+            value: app.env:store
       - component: kickside/box
         parameters:
           - name: kickside.box:env_storage
-            value: app:env_storage
+            value: app.env:store
 
   - name: onboarding_profile.channels
     kind: registry.entry
