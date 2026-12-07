@@ -4,6 +4,10 @@ local registry = require("registry")
 local time = require("time")
 local channel = require("channel")
 local uuid = require("uuid")
+local sql = require("sql")
+local contract = require("contract")
+local security = require("security")
+local reader = require("freshness_reader")
 
 local BROKER = "app:isolated_cursor_waiter"
 local original, broker
@@ -14,10 +18,12 @@ local function receive(ch: any, label: string): any
     return selected.value
 end
 
-local function register(replies: any, topic: string, cursor: string): string
+local function register(replies: any, topic: string, cursor: table): string
     local id = uuid.v7()
     local sent, err = process.send(broker, "cursor_waiter.register", {
-        request_id = id, cursor_id = cursor, target_seq = 5,
+        request_id = id, cursor_id = cursor.cursor_id, generation = cursor.generation, target_seq = 5,
+        observed = true, thread_id = cursor.id, thread_incarnation = cursor.freshness_thread_incarnation,
+        component_id = cursor.component_id, component_incarnation = cursor.component_incarnation,
         reply_pid = tostring(process.pid()), reply_topic = topic,
         deadline_ns = time.now():unix_nano() + 30 * time.SECOND,
     })
@@ -61,7 +67,18 @@ local function define_tests()
         test.it("delivers a committed cursor to a waiter admitted before new code activates", function()
             local topic = "test.cursor_upgrade.reply:" .. uuid.v7()
             local replies = process.listen(topic)
-            local cursor = "upgrade-cursor-" .. uuid.v7()
+            local actor = assert(security.new_actor("upgrade-cursor-" .. uuid.v7(), {security_groups = {}}))
+            local scope = assert(security.named_scope("wippy.security:process"))
+            local threads = assert(assert(contract.get("kickside.core:threads")):with_actor(actor):with_scope(scope):open())
+            local thread = assert(threads:create({impl_id = "kickside.test.threads:thread_kind"})).thread_id
+            local registration = assert(threads:register_projection({thread_id = thread, kind = "upgrade",
+                worker_ref = "func://app:test_count_worker"})).projection
+            local events = {}
+            for n = 1, 5 do events[n] = {type = "kickside.test.threads:trigger", body = {}} end
+            assert(threads:append_events({thread_id = thread, events = events}))
+            local db = assert(sql.get("app:db"))
+            local cursor = assert(reader.freshness_snapshot(db, thread, {id = registration.cursor_id}))
+            assert(db:release())
             local id = register(replies, topic, cursor)
             local generation_topic = topic .. ":generation"
             local generations = process.listen(generation_topic)
@@ -78,14 +95,21 @@ local function define_tests()
             local _, apply_err = changes:apply()
             test.is_nil(apply_err)
             test.eq(receive(generations, "new code activation").generation, 2)
-            local sent, err = process.send(broker, "cursor_waiter.commit", { cursor_id = cursor, last_seq = 5, status = "active" })
+            db = assert(sql.get("app:db"))
+            assert(db:execute("UPDATE kickside_projection_cursor SET last_seq=5 WHERE id=$1", {cursor.cursor_id}))
+            assert(db:release())
+            local sent, err = process.send(broker, "cursor_waiter.commit",
+                {cursor_id = cursor.cursor_id, last_seq = 5, status = "active"})
             test.is_nil(err)
             test.is_true(sent)
             local reached = receive(replies, "the original waiter's cursor change")
             test.eq(reached.request_id, id)
-            test.eq(reached.kind, "changed")
-            test.eq(reached.last_seq, 5)
-            register(replies, topic, "upgrade-probe-" .. uuid.v7())
+            test.eq(reached.kind, "covered")
+            test.is_true(reached.terminal)
+            local again = register(replies, topic, cursor)
+            local next_reply = receive(replies, "a new waiter sees the committed position")
+            test.eq(next_reply.request_id, again)
+            test.eq(next_reply.kind, "covered")
             process.unlisten(replies)
             process.unlisten(generations)
         end)

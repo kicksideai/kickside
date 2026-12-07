@@ -18,7 +18,7 @@ entries:
     meta: {type: test_helper}
     source: file://execution_root_selection.lua
     method: run
-    modules: [contract, security]
+    modules: [contract, security, time]
     imports:
       provision: kickside.core.threads:provision
   - name: inbox_provision_owner

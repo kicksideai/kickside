@@ -2,9 +2,15 @@
 local time = require("time")
 local channel = require("channel")
 local contract = require("contract")
+local security = require("security")
 
 local function main(args: table): (table?, error?)
-    local threads = assert(assert(contract.get("kickside.core:threads")):open())
+    local definition = assert(contract.get("kickside.core:threads"))
+    if args.reader then
+        definition = definition:with_actor(assert(security.new_actor(args.reader, {security_groups = {}})))
+            :with_scope(assert(security.named_scope("wippy.security:process")))
+    end
+    local threads = assert(definition:open())
     local results = {}
     local complete = channel.new(200)
     for n = 1, 200 do

@@ -13,23 +13,14 @@ function M.run(): (any?, any?)
     if definition_err or not definition then return nil, definition_err or "threads contract is unavailable" end
     local threads, open_err = (definition :: any):with_actor(actor):with_scope(scope):open()
     if open_err or not threads then return nil, open_err or "threads contract did not open" end
-    local result, catchup_err = threads:catch_up_projection({
-        thread_id = thread_id,
-        kind = "kickside.inbox:items",
-        projection_key = "default",
-        cursor_key = "default",
-        max_ticks = 1000,
+    local observation, observe_err = threads:observe_projection({
+        thread_id = thread_id, kind = "kickside.inbox:items", through = "head",
     })
-    if catchup_err or type(result) ~= "table" then return nil, catchup_err or "catch-up returned no result" end
-    local last_seq = tonumber(result.last_seq) or 0
-    local event_count = tonumber(result.event_count) or 0
-    if last_seq < event_count then
-        return nil, "catch-up incomplete: last_seq=" .. tostring(last_seq)
-            .. " event_count=" .. tostring(event_count)
-            .. " reason=" .. tostring(result.reason)
-            .. " error=" .. tostring(result.error)
-            .. " skipped=" .. tostring(result.skipped)
-            .. " stale=" .. tostring(result.stale)
+    if observe_err then return nil, observe_err end
+    local result, wait_err = threads:await_projection({thread_id = thread_id, token = observation.token})
+    if wait_err then return nil, wait_err end
+    if not result.covered then
+        return nil, errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "Inbox projection is behind"})
     end
     return result, nil
 end

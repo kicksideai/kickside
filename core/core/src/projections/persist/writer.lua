@@ -166,26 +166,7 @@ local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budge
     return err
 end
 
-function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table): (table?, error?)
-    local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
-        local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
-        local rows, read_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
-        if read_err then return nil, read_err end
-        if type(rows) ~= "table" then return nil, transaction_response("cursor lock") end
-        local current, progress_err = reader.catch_up_progress(tx, thread_id, selected, authorize)
-        if progress_err then return nil, progress_err end
-        if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
-    end)
-    if err or not result then return result, err end
-    if result.woken then
-        local _, nudge_err = jobs_wake.nudge_workers(db)
-        if nudge_err then return nil, committed_error.new(nudge_err) end
-    end
-    return result, nil
-end
-
-function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
+function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget, control: boolean?): error?
     local freshness = require("freshness_reader")
     local wake_lock_error: error? = nil
     local function needs_wake(executor: sql.DB | sql.Transaction): (boolean, error?)
@@ -193,11 +174,11 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         if read_err then return false, read_err end
         if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
             or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
-            or current.component_incarnation ~= selected.component_incarnation
-            or not freshness.freshness_wake_needed(current, target) then
+            or current.component_incarnation ~= selected.component_incarnation then
             return false, nil
         end
-        return true, nil
+        if control then return current.status == "active", nil end
+        return freshness.freshness_wake_needed(current, target), nil
     end
     -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
     local pending, pending_err = needs_wake(db)
@@ -232,7 +213,7 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         if details and details.sqlstate == "55P03" then return nil end
         return err
     end
-    if result and result.woken and not result.already_due then
+    if result and result.woken and (control or not result.already_due) then
         local _, nudge_err = jobs_wake.nudge_workers(db)
         if nudge_err then return committed_error.new(nudge_err) end
     end
