@@ -174,38 +174,42 @@ function M.evidence(executor: any, owner: string, ref: Map, cutoff: string): (Ma
     return rows[1],nil
 end
 
--- Each recursive step seeks the next automation prefix in the existing page
--- index. It never walks an automation's item observations to discover owners.
-local OWNERS = "WITH RECURSIVE owners(automation_id) AS (SELECT MIN(automation_id) FROM " .. TABLE
-    .. " UNION ALL SELECT (SELECT MIN(automation_id) FROM " .. TABLE
-    .. " WHERE automation_id>owners.automation_id) FROM owners WHERE automation_id IS NOT NULL) "
-
-function M.oldest(executor: any): (string?,error?)
-    local rows,err=executor:query(OWNERS .. "SELECT MIN((SELECT MIN(round_at) FROM " .. TABLE
-        .. " h WHERE h.automation_id=owners.automation_id)) AS at FROM owners WHERE automation_id IS NOT NULL",{})
-    if err then return nil,internal("delivery history deadline read fails",err) end
-    return rows[1] and rows[1].at,nil
+local function oldest(executor: any, column: string): (string?, error?)
+    local rows, err = executor:query("SELECT MIN(" .. column .. ") AS at FROM " .. TABLE, {})
+    if err then return nil, errors.wrap(err, "delivery history deadline read fails") end
+    return rows[1] and rows[1].at, nil
 end
 
-function M.prune_tx(tx: any, cutoff: string, limit: integer): (integer?,error?)
+function M.oldest(executor: any): (string?, error?)
+    return oldest(executor, "round_at")
+end
+
+function M.oldest_expiry(executor: any): (string?, error?)
+    return oldest(executor, "expires_at")
+end
+
+local function prune_page(tx: any, column: string, cutoff: string, limit: integer): (integer?, error?)
+    local deleted, err = tx:execute("DELETE FROM " .. TABLE .. " WHERE (" .. KEY .. ") IN (SELECT " .. KEY
+        .. " FROM " .. TABLE .. " WHERE " .. column .. " <= $1 ORDER BY " .. column .. "," .. KEY .. " LIMIT $2)"
+        .. " AND " .. column .. " <= $1", { cutoff, limit })
+    if err then return nil, errors.wrap(err, "delivery history prune fails") end
+    local count = deleted and tonumber(deleted.rows_affected)
+    if count == nil then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "delivery history prune returns no count", retryable = true })
+    end
+    return math.floor(count), nil
+end
+
+function M.prune_tx(tx: any, cutoff: string, limit: integer): (integer?, error?)
     if type(cutoff) ~= "string" or cutoff == "" or type(limit) ~= "number"
         or limit ~= math.floor(limit) or limit < 1 or limit > 1000 then
-        return nil,errors.new({kind=errors.INVALID,message="delivery history cutoff and limit 1..1000 required"})
+        return nil, errors.new({ kind = errors.INVALID, message = "delivery history cutoff and limit 1..1000 required" })
     end
-    local owners,read_err=tx:query(OWNERS .. "SELECT automation_id FROM owners WHERE automation_id IS NOT NULL"
-        .. " AND (SELECT MIN(round_at) FROM " .. TABLE .. " h WHERE h.automation_id=owners.automation_id)<=$1 LIMIT $2",{cutoff,limit})
-    if read_err then return nil,internal("delivery history prune owners fails",read_err) end
-    local count=0
-    for _,owner in ipairs(owners) do
-        local deleted,err=tx:execute("DELETE FROM " .. TABLE .. " WHERE (" .. KEY .. ") IN (SELECT " .. KEY
-            .. " FROM " .. TABLE .. " WHERE automation_id=$1 AND round_at <= $2 ORDER BY round_at,drive_key,round_token,source_port,item_key,identity_key LIMIT $3)",
-            {owner.automation_id,cutoff,limit-count})
-        local affected=deleted and tonumber(deleted.rows_affected) or nil
-        if err or affected == nil then return nil,internal("delivery history prune fails",err or "missing affected-row count") end
-        count=count+math.floor(affected)
-        if count == limit then break end
-    end
-    return count,nil
+    return prune_page(tx, "round_at", cutoff, limit)
+end
+
+function M.prune_expired_tx(tx: any, now: string, limit: integer): (integer?, error?)
+    return prune_page(tx, "expires_at", now, limit)
 end
 
 return M

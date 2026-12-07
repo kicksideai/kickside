@@ -452,6 +452,40 @@ local function define_tests()
             end
         end)
 
+        test.it("drains stored delivery expiries independently of the round age", function()
+            local id = uuid.v7()
+            local db = open_db()
+            local recorded, future = drive.utc_now(), drive.utc_after(60000)
+            local _, seed_err = db:execute([[WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<5)
+                INSERT INTO kickside_automation_delivery_history
+                (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,round_at,expires_at)
+                SELECT $1,'main',CAST(x AS TEXT),'source',CAST(x AS TEXT),CAST(x AS TEXT),'resolved',$2,
+                    CASE WHEN x=5 THEN $3 ELSE '2000-01-01T00:00:00Z' END FROM n]], { id, recorded, future })
+            db:release()
+            test.is_nil(seed_err, tostring(seed_err))
+            local lib = engine(writer_ok({}), {})
+            for _, remaining in ipairs({ 3, 1 }) do
+                local pass, err = lib.dispatch({ limit = 2 })
+                test.is_nil(err, tostring(err))
+                db = open_db()
+                local rows, read_err = db:query([[SELECT item_key FROM kickside_automation_delivery_history
+                    WHERE automation_id=$1 ORDER BY item_key]], { id })
+                db:release()
+                test.is_nil(read_err, tostring(read_err))
+                test.eq(#rows, remaining)
+                test.eq(rows[#rows].item_key, "5")
+                if remaining > 1 then
+                    test.is_true(pass.next_deadline <= drive.utc_now())
+                else
+                    test.eq(pass.next_deadline, future)
+                end
+            end
+            db = open_db()
+            local _, cleanup_err = db:execute("DELETE FROM kickside_automation_delivery_history WHERE automation_id=$1", { id })
+            db:release()
+            test.is_nil(cleanup_err, tostring(cleanup_err))
+        end)
+
         test.it("executes a due pending command and leaves one whose retry floor is ahead", function()
             local due = uuid.v7()
             local later = uuid.v7()

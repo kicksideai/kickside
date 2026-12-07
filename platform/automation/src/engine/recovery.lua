@@ -241,8 +241,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local receipt_count, receipt_err = (dependencies.receipt_retention :: any).prune_orphans_tx(tx,
                 drive.utc_after(-(policy :: Map).receipts_ms), limit)
             if receipt_err then return nil, receipt_err end
-            local _,history_err=(dependencies.round_history :: any).prune_tx(tx,drive.utc_after(-(policy :: Map).history_ms),limit)
-            if history_err then return nil,history_err end
+            local history = dependencies.round_history :: any
+            local aged, history_err = history.prune_tx(tx, drive.utc_after(-(policy :: Map).history_ms), limit)
+            if history_err then return nil, history_err end
+            if aged < limit then
+                local _, expiry_err = history.prune_expired_tx(tx, drive.utc_now(), limit - aged)
+                if expiry_err then return nil, expiry_err end
+            end
             return { ledger = ledger_count, orphan_ledger = orphan_ledger_count, ops = op_count,
                 prepared = prepared_count, receipts = receipt_count }, nil
         end)
@@ -270,9 +275,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
             for _,entry in ipairs(ledger_deadlines) do
                 rows[#rows+1]={at=entry.expires_at or entry.updated_at,delay=entry.updated_at and (policy :: Map).ledger_resolved_ms or 0}
             end
-            local history_at,history_err=(dependencies.round_history :: any).oldest(db)
-            if history_err then return nil,history_err end
-            rows[#rows+1]={at=history_at,delay=(policy :: Map).history_ms}
+            local history = dependencies.round_history :: any
+            local history_at, history_err = history.oldest(db)
+            if history_err then return nil, history_err end
+            rows[#rows + 1] = { at = history_at, delay = (policy :: Map).history_ms }
+            local history_expiry, expiry_err = history.oldest_expiry(db)
+            if expiry_err then return nil, expiry_err end
+            rows[#rows + 1] = { at = history_expiry, delay = 0 }
             local receipt_at, receipt_err = (dependencies.receipt_retention :: any).oldest_eligible(db)
             if receipt_err then return nil, receipt_err end
             rows[#rows + 1] = { at = receipt_at, delay = (policy :: Map).receipts_ms }

@@ -201,6 +201,8 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
             { "kickside_automation_receipt", "owner_id", { "source_port", "item_key", "map_slot" }, "receipt_mapped" },
             { "kickside_automation_prepared", "automation_id", { "idempotency_key" }, "prepared_unsettled" },
             { "kickside_automation_op", "automation_id", { "request_id" }, "op_pending" },
+            { "kickside_automation_delivery_history", "automation_id",
+                { "drive_key", "round_token", "source_port", "item_key", "identity_key" } },
         }) do
             if remaining == 0 then break end
             local keys = spec[3] :: { string }
@@ -240,6 +242,7 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
         for _, spec in ipairs({
             { "kickside_trigger_item_ledger", "owner_id" }, { "kickside_automation_receipt", "owner_id" },
             { "kickside_automation_prepared", "automation_id" }, { "kickside_automation_op", "automation_id" },
+            { "kickside_automation_delivery_history", "automation_id" },
         }) do
             local rows, read_err = tx:query("SELECT 1 FROM " .. spec[1] .. " WHERE " .. spec[2] .. "=$1 LIMIT 1", { id })
             if read_err or type(rows) ~= "table" then

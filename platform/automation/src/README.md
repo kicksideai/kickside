@@ -57,6 +57,10 @@ retention windows. Size limits remain `max_row_bytes`,
 `prepared_bytes_per_item`, and `destination_slots_per_item`; oversized rows
 return refusal reason `row_too_large`.
 
+Delivery history expires at its stored deadline or the current history window,
+whichever arrives first. Automation deletion removes its history in bounded
+pages before completing.
+
 ## Commands and controls
 
 Declaration changes and controls enter each Automation's command stream. A
