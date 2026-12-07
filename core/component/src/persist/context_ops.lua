@@ -370,26 +370,23 @@ local function write_identity(tx: any, component_id: string, state: any, new_ide
     return { component_id = component_id, changes_made = true }, nil
 end
 
-local function preserved_restrictions(stored: any, captured: any): (string?, string?, boolean, error?)
-    local prior = type(stored) == "table" and (stored :: any)._execution_identity or nil
-    local combined: { [string]: any } = {}
-    local introduced = false
-    for _, field in ipairs({"credential_id", "link_id"}) do
-        local value: any = nil
-        if type(prior) == "table" then value = (prior :: any)[field] end
-        if value ~= nil and (type(value) ~= "string" or value == "") then
-            return nil, nil, false, failure("stored execution identity has an invalid " .. field,
-                errors.INTERNAL, "infrastructure")
-        end
-        local incoming = captured[field]
-        if value ~= nil and incoming ~= nil and value ~= incoming then
-            return nil, nil, false, failure("selection cannot replace the stored " .. field,
-                errors.PERMISSION_DENIED, "subject")
-        end
-        if value == nil and incoming ~= nil then introduced = true end
-        combined[field] = value or incoming
+-- Each authorized SET selects a fresh principal. An MCP credential belongs to
+-- that selection's authorizing request. The external link remains binding.
+local function selection_restrictions(stored: any, captured: any): (string?, string?, boolean, error?)
+    local prior = type(stored) == "table" and stored._execution_identity or nil
+    local prior_link = type(prior) == "table" and prior.link_id or nil
+    if prior_link ~= nil and (type(prior_link) ~= "string" or prior_link == "") then
+        return nil, nil, false, failure("stored execution identity has an invalid link_id",
+            errors.INTERNAL, "infrastructure")
     end
-    return combined.credential_id, combined.link_id, introduced, nil
+    if prior_link ~= nil and captured.link_id ~= nil and prior_link ~= captured.link_id then
+        return nil, nil, false, failure("selection cannot replace the stored link_id",
+            errors.PERMISSION_DENIED, "subject")
+    end
+    local prior_credential = type(prior) == "table" and prior.credential_id or nil
+    local different = captured.credential_id ~= nil and captured.credential_id ~= prior_credential
+        or captured.link_id ~= nil and prior_link == nil
+    return captured.credential_id, prior_link or captured.link_id, different, nil
 end
 
 local function audit_row(tx: any, component_id: string, generation: number, request_id: string, record: string): error?
@@ -438,7 +435,7 @@ function M.set_execution_identity_tx(tx: Executor, token: any): (component_types
         component_types.ACCESS.ADMIN, prepared.subjects, prepared.prefixes, true)
     if access_err then return nil, access_err end
     if not allowed then return nil, failure("ADMIN access is required", errors.PERMISSION_DENIED, "access") end
-    local credential_id, link_id, introduced, restriction_err = preserved_restrictions((state :: any).context, prepared)
+    local credential_id, link_id, introduced, restriction_err = selection_restrictions((state :: any).context, prepared)
     if restriction_err then return nil, restriction_err end
     local replays, replay_err = sql.builder.select("record_json", "identity_generation"):from(identity.AUDIT_TABLE)
         :where("component_id = ?", component_id):where("request_id = ?", prepared.request_id)
