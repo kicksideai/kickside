@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.64](https://github.com/kicksideai/kickside/compare/core-v0.3.63...core-v0.3.64) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** cover the observed thread head through one waiter path ([#1090](https://github.com/kicksideai/kickside/issues/1090)) ([fffb7a6](https://github.com/kicksideai/kickside/commit/fffb7a6cee94e32785d8435578e2d1dbef23fbe2))
+
 ## [0.3.63](https://github.com/kicksideai/kickside/compare/core-v0.3.62...core-v0.3.63) (2026-12-07)
 
 

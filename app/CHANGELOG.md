@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.79](https://github.com/kicksideai/kickside/compare/kickside-v0.2.78...kickside-v0.2.79) (2026-12-07)
+
+
+### Features
+
+* **app:** journey cards in the onboarding profiles ([#1088](https://github.com/kicksideai/kickside/issues/1088)) ([fe78016](https://github.com/kicksideai/kickside/commit/fe780164778554a0cadebda2c6a6cd17ad85cdb0))
+
+
+### Bug Fixes
+
+* **core:** cover the observed thread head through one waiter path ([#1090](https://github.com/kicksideai/kickside/issues/1090)) ([fffb7a6](https://github.com/kicksideai/kickside/commit/fffb7a6cee94e32785d8435578e2d1dbef23fbe2))
+
 ## [0.2.78](https://github.com/kicksideai/kickside/compare/kickside-v0.2.77...kickside-v0.2.78) (2026-12-07)
 
 
