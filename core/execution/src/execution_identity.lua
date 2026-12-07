@@ -18,6 +18,7 @@ local contract = dependencies.contract or production_contract
 local M = {}
 
 M.VERSION = 2
+M.WORKLOAD_VERSION = 3
 
 -- Canonical private_context key for a component's v2 execution identity.
 M.CONTEXT_KEY = "_execution_identity"
@@ -57,6 +58,7 @@ type ExecutionIdentity = {
     authorized_by: AuthorizerPrincipal,
     component_id: string?,
     credential_id: string?,
+    workload_scope: Map?,
     link_id: string?,
     captured_at: string,
 }
@@ -255,7 +257,10 @@ end
 function M.validate(identity: any): (boolean, error?)
     if type(identity) ~= "table" then return false, failure("identity must be a table", errors.INVALID, "declaration", false) end
     local id = identity :: ExecutionIdentity
-    if (tonumber(id.version) or 0) ~= M.VERSION then return false, failure("unsupported execution identity version", errors.INVALID, "declaration", false) end
+    if id.version == M.WORKLOAD_VERSION then
+        local valid, scope_err = identity_restrictions.validate_workload(id)
+        if not valid then return false, scope_err end
+    elseif id.workload_scope ~= nil or (tonumber(id.version) or 0) ~= M.VERSION then return false, failure("unsupported execution identity version", errors.INVALID, "declaration", false) end
     local principal, principal_err = M.check_principal(id.principal, "principal")
     if principal_err or not principal then return false, failure("invalid principal", errors.INVALID, "declaration", false, principal_err) end
     if type(id.authorized_by) ~= "table" then return false, failure("missing authorized_by", errors.INVALID, "declaration", false) end
@@ -282,7 +287,7 @@ function M.utc_now(): string
     return "1970-01-01T00:00:00Z"
 end
 
-local DERIVED_INPUT_FIELDS = { "authorized_by", "credential_id", "link_id", "captured_at", "version" }
+local DERIVED_INPUT_FIELDS = { "authorized_by", "credential_id", "link_id", "captured_at", "version", "workload_scope" }
 
 local function ambient_caller(): (Principal?, error?, Map?, string?)
     local actor = security.actor()
@@ -366,6 +371,9 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
             and not M.same_principal((admitted :: ExecutionIdentity).authorized_by, caller :: Principal) then
             return nil, failure("capture cannot replace the admitted principal", errors.PERMISSION_DENIED, "subject", false)
         end
+        if admitted and admitted.workload_scope and not M.same_principal(selected, principal) then
+            return nil, failure("a workload cannot replace its admitted principal", errors.PERMISSION_DENIED, "subject", false)
+        end
         principal = selected :: Principal
     end
     for _, field in ipairs({ "component_id", "credential_id", "link_id" }) do
@@ -385,7 +393,8 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
         component_id = args.component_id
     end
     local identity: ExecutionIdentity = {
-        version = M.VERSION,
+        version = admitted and admitted.version or M.VERSION,
+        workload_scope = admitted and admitted.workload_scope or nil,
         principal = principal,
         authorized_by = admitted and {
             kind = (admitted :: ExecutionIdentity).authorized_by.kind,
@@ -475,7 +484,7 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
         execution_root = root,
         deferred_owner = deferred_owner,
-        authority_only = restrictions.authority ~= nil,
+        authority_only = id.workload_scope ~= nil or restrictions.authority ~= nil,
     })
     if resolve_err then return nil, resolve_err end
     if type(params) ~= "table" then
@@ -522,7 +531,8 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         meta.user_id = nil
     end
     meta.execution_identity = {
-        version = M.VERSION,
+        version = id.version,
+        workload_scope = id.workload_scope,
         principal = { kind = id.principal.kind, id = id.principal.id },
         authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
         component_id = id.component_id,
@@ -546,9 +556,28 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         for _, id in ipairs(restrictions.scope_policy_ids) do policy_ids[#policy_ids + 1] = id end
     end
     return { principal = { kind = id.principal.kind, id = id.principal.id },
+        credential_policy_ids = restrictions.credential_id and restrictions.scope_policy_ids or nil,
         actor_id = actor_id, scope_name = scope_name, scope_groups = scope_groups,
         scope_policy_ids = policy_ids, authority_epochs = params.authority_epochs,
         initial_authority_epochs = params.initial_authority_epochs, meta = meta }, nil
+end
+
+-- Admit a durable operation while the setup credential is still available.
+-- Unrestricted and already-admitted callers keep their existing identity.
+function M.capture_workload(input: any?): (ExecutionIdentity?, error?)
+    local id, capture_err = M.capture(input)
+    if capture_err or not id then return nil, capture_err end
+    if id.credential_id == nil then return id, nil end
+    local admission, admission_err = M.authorize(id)
+    if admission_err or not admission then return nil, admission_err end
+    local scope, scope_err = identity_restrictions.workload_scope(admission)
+    if scope_err or not scope then return nil, scope_err end
+    id.workload_scope = scope
+    id.version = M.WORKLOAD_VERSION
+    id.credential_id = nil
+    local valid, validate_err = M.validate(id)
+    if not valid then return nil, validate_err end
+    return id, nil
 end
 
 -- Durable delegations retain an issuance audit and epoch fence.

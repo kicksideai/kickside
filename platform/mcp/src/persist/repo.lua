@@ -123,7 +123,9 @@ function M.mint(args: any): (any?, any?)
     local credential_id = uuid.v4()
     local admitted, admission_err = execution_identity.capture()
     if admission_err or not admitted then return nil, tostring(admission_err or "identity admission failed") end
-    if admitted.credential_id ~= nil then return nil, "a credential cannot mint a replacement credential" end
+    if admitted.credential_id ~= nil or admitted.workload_scope ~= nil then
+        return nil, "a credential cannot mint a replacement credential"
+    end
     if admitted.principal.kind ~= execution_identity.KIND.USER or admitted.principal.id ~= actor_id then
         return nil, "MCP credentials require their authenticated user owner"
     end
