@@ -115,6 +115,8 @@ return require("migration").define(function()
                         return assert(json.encode({step=state.step+1}))
                     end
                 end,"batch")
+                -- Keep restored workload authority on rollback.
+                down(function() end)
             end)
         end
     end)

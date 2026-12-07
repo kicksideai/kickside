@@ -27,6 +27,9 @@ return test.run_cases(function()
             local result = assert(funcs.call("kickside.automation.migrations:23_command_workload_identity",
                 {database_id="app:db",id=ledger}))
             test.eq(result.status,"complete",tostring(result.error))
+            local reverted = assert(funcs.call("kickside.automation.migrations:23_command_workload_identity",
+                {database_id="app:db",id=ledger,direction="down"}))
+            test.eq(reverted.status,"complete",tostring(reverted.error))
             db = assert(sql.get("app:db"))
             local pending = assert(command.pending(db,id))
             local raw = assert(db:query("SELECT pending_input_json FROM kickside_automation_command WHERE automation_id=$1",{id}))[1]

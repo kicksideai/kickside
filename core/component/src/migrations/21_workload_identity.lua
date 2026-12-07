@@ -40,6 +40,8 @@ return migrator.define(function()
                     end
                     if #rows == 100 then return tostring(rows[#rows].component_id) end
                 end, "batch")
+                -- Keep restored workload authority on rollback.
+                down(function() end)
             end)
         end
     end)

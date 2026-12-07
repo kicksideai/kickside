@@ -43,6 +43,8 @@ return require("migration").define(function()
                 up(function(db, checkpoint)
                     return page(db,checkpoint,dialect=="postgres")
                 end,"external_batch")
+                -- Keep the recorded dispatch demand on rollback.
+                down(function() end)
             end)
         end
     end)

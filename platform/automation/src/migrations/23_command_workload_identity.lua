@@ -41,6 +41,8 @@ return require("migration").define(function()
                     end
                     if #rows == 100 then return rows[#rows].automation_id end
                 end, "batch")
+                -- Keep restored workload authority on rollback.
+                down(function() end)
             end)
         end
     end)

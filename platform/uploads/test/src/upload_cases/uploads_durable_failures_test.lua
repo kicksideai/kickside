@@ -1939,7 +1939,7 @@ local function define_tests()
 					filename = "callback.txt",
 					__upload_token = token,
                     __upload_tokens = callbacks,
-					[IDENTITY_META_KEY] = identity,
+					[IDENTITY_META_KEY] = {actor_id = identity.actor_id, actor_context = issued.actor_context},
 				},
 				"processing",
 				nil,
@@ -1947,6 +1947,17 @@ local function define_tests()
 			)
 			test.is_nil(upload_err)
 			test.not_nil(upload)
+            local processing_migration = uuid_v4()
+            local processing = assert(funcs.call("kickside.uploads.migrations:09_processing_identity",
+                {database_id="app:db",id=processing_migration}))
+            test.eq(processing.status,"complete",tostring(processing.error))
+            local reverted_processing = assert(funcs.call("kickside.uploads.migrations:09_processing_identity",
+                {database_id="app:db",id=processing_migration,direction="down"}))
+            test.eq(reverted_processing.status,"complete",tostring(reverted_processing.error))
+            upload = assert(upload_query_repo.get(upload_id))
+            local restored_processing = assert(json.decode(upload.metadata[IDENTITY_META_KEY].actor_context))
+            test.is_nil(restored_processing.credential_id)
+            test.eq(restored_processing.principal.id,prior.principal.id)
 
 			local ok, enqueue_err = pipeline_lib.invoke_upload_token(upload, true, nil)
 			test.is_nil(enqueue_err)
@@ -1957,9 +1968,13 @@ local function define_tests()
             assert(original_db:release())
             test.not_nil(original)
             for pass = 1, 2 do
+                local ledger = uuid_v4()
                 local applied = assert(funcs.call("kickside.uploads.migrations:10_callback_workload_identity",
-                    {database_id="app:db",id=uuid_v4()}))
+                    {database_id="app:db",id=ledger}))
                 test.eq(applied.status,"complete",tostring(applied.error))
+                local reverted = assert(funcs.call("kickside.uploads.migrations:10_callback_workload_identity",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
             end
             upload = assert(upload_query_repo.get(upload_id))
             local upgraded = assert(upload_tokens.unpack(upload.metadata.__upload_token))

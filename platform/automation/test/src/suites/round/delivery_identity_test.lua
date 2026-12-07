@@ -232,9 +232,13 @@ return test.run_cases(function()
                 {assert(json.encode({message="owner access denied",kind=errors.PERMISSION_DENIED,error_kind="subject"}))})
             local initial=h.read_drive(env.automation_id,"recover")
             for pass=1,2 do
+                local ledger=uuid.v7()
                 local applied=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
-                    {database_id="app:db",id=uuid.v7()}))
+                    {database_id="app:db",id=ledger}))
                 test.eq(applied.status,"complete",tostring(applied.error))
+                local reverted=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
                 local restored=h.read_drive(env.automation_id,"recover")
                 test.eq(restored.wake_generation,initial.wake_generation+1)
                 test.eq(restored.event_seq,initial.event_seq)
@@ -325,9 +329,13 @@ return test.run_cases(function()
                 [saved.idempotency_key]=evidence,[odd_key]={unresolved=true,generation=4},
             }))})
             for pass=1,2 do
+                local ledger=uuid.v7()
                 local upgraded=assert(funcs.call("kickside.automation.migrations:24_delivery_workload_identity",
-                    {database_id="app:db",id=uuid.v7()}))
+                    {database_id="app:db",id=ledger}))
                 test.eq(upgraded.status,"complete",tostring(upgraded.error))
+                local reverted=assert(funcs.call("kickside.automation.migrations:24_delivery_workload_identity",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
             end
             local prepared=h.query("SELECT execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
             local retained=h.query("SELECT execution_identity_json,identity_parked FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND identity_key=$2",

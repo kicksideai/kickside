@@ -64,6 +64,8 @@ return require("migration").define(function()
                     end
                     if #rows == 100 then return rows[#rows].uuid end
                 end, "batch")
+                -- Keep restored callback authority on rollback.
+                down(function() end)
             end)
         end
     end)
