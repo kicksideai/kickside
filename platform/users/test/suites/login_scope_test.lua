@@ -45,6 +45,7 @@ local function define_tests()
             local owned = fixture
             fixture = nil
             if user_repo.get(owned.uid) then assert(user_lifecycle_repo.delete(owned.uid)) end
+            if owned.admin then assert(user_lifecycle_repo.delete(owned.admin)) end
             local _, delete_err = scope_store.delete(owned.slug)
             local changes = assert(registry.snapshot()):changes()
             for _, id in ipairs(owned.policies) do
@@ -109,7 +110,7 @@ local function define_tests()
             local second = assert(session.mint(account)).token
             local store = assert(security.token_store("kickside.users.security:tokens"))
             local function logout(token, all)
-                local response, http_err = http_client.post(gateway_url("/api/logout/user/logout"), {
+                local response, http_err = http_client.post(gateway_url("/api/authenticated/user/logout"), {
                     headers = {["Content-Type"] = "application/json", Authorization = "Bearer " .. token},
                     body = json.encode({all = all}),
                 })
@@ -129,6 +130,41 @@ local function define_tests()
             test.is_nil(select(3, store:validate(second)))
             logout(second, true)
             store:close()
+        end)
+
+        test.it("removes a deleted role from its users but preserves their other memberships", function()
+            local uid, slug = "deleted_role_member", "deleted_role_cleanup"
+            local role, admin = "kickside.security.scopes:" .. slug, "deleted_role_operator"
+            local config = assert(registry.get("kickside.security:composition_config"))
+            fixture = {uid = uid, slug = slug, policies = {}, config = config}
+            test.not_nil((user_repo.create_passwordless({user_id = admin, email = admin .. "@test.local", full_name = "Operator"})))
+            fixture.admin = admin
+            test.not_nil((user_group_sources_repo.set_user_groups(admin, {SCOPE_ID})))
+            test.not_nil((scope_store.upsert({slug = slug, policies = {"app:scope_narrow_grant"}}, "tester")))
+            test.not_nil((trigger_reconcile.trigger()))
+            test.not_nil((user_repo.create({user_id = uid, email = uid .. "@test.local",
+                password = PASSWORD, status = "active"})))
+            test.not_nil((user_group_sources_repo.set_user_groups(uid, {role, SCOPE_ID})))
+            local function role_count()
+                local db = assert(sql.get("app:db"))
+                local rows, err = db:query("SELECT group_id FROM app_user_groups WHERE user_id=$1 AND group_id=$2", {uid, role})
+                db:release()
+                test.is_nil(err)
+                return #rows
+            end
+            test.eq(role_count(), 1)
+            test.not_nil((scope_store.upsert({slug = slug, policies = {"app:scope_narrow_grant"}, enabled = false}, "tester")))
+            test.not_nil((trigger_reconcile.trigger()))
+            test.eq(role_count(), 1, "a disabled role keeps its memberships")
+
+            local account = assert(user_groups_repo.get_user_with_groups(admin))
+            local token = assert(session.mint(account)).token
+            local response, err = http_client.delete(gateway_url("/api/authenticated/security/scopes?slug=" .. slug),
+                {headers = {Authorization = "Bearer " .. token}})
+            test.is_nil(err)
+            test.eq(response.status_code, 200, response.body)
+            test.eq(role_count(), 0)
+            test.eq(assert(user_groups_repo.get_user_with_groups(uid)).security_groups[1], SCOPE_ID)
         end)
 
         test.it("applies added group policies to an existing token without login", function()

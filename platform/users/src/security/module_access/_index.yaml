@@ -88,4 +88,6 @@ entries:
     conditions:
     - field: resource
       operator: nin
-      value: [kickside.users.persist:session_revoker]
+      value:
+      - kickside.users.persist:session_revoker
+      - kickside.users.persist:delegation_fencer
