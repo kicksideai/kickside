@@ -162,8 +162,6 @@ entries:
       timestamp: "2026-12-07T12:00:25Z"
     source: file://14_workload_identity.lua
     method: migrate
-    modules: [json]
     imports:
       migration: wippy.migration:migration
-      types: kickside.workflows:types
       legacy_workload: kickside.execution:legacy_workload
