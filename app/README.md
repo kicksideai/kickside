@@ -107,6 +107,36 @@ A deploying platform can also set these optional variables:
 - `KICKSIDE_HANDOFF_SECRET`: shared secret for one-time sign-in links
   (`/login/handoff#token=...`, verified by `POST /api/public/user/handoff`).
   Empty disables handoff sign-in.
+- `KICKSIDE_LIFECYCLE_TOKEN`: bearer token for the machine lifecycle API that
+  installs and removes the Hub modules of the onboarding profiles after the
+  first boot. Empty disables the API (every call returns 404).
+
+### Machine lifecycle API
+
+Every call sends `Authorization: Bearer <KICKSIDE_LIFECYCLE_TOKEN>`. A missing
+or wrong token returns 401 `{"success":false,"code":"UNAUTHORIZED"}`. Only the
+components of the onboarding profiles are accepted; others return 422
+`NOT_ALLOWED`.
+
+- `GET /api/public/hub/lifecycle/dependencies` returns
+  `{"success":true,"components":["kickside/crm", ...]}`, the installed Hub
+  components in lower case.
+- `POST /api/public/hub/lifecycle/install` with
+  `{"component":"kickside/crm","parameters":[{"name":"...","value":"..."}]}`
+  plans the install first. Missing settings return
+  `{"success":true,"status":"needs_setup","missing":[...]}` and install
+  nothing. Otherwise the module is installed with its migrations and its
+  required setup, and the call returns `{"success":true,"status":"installed"}`
+  (also when it was already installed).
+- `POST /api/public/hub/lifecycle/uninstall` with `{"component":"kickside/crm"}`
+  removes the module and keeps its data. It returns `"status":"removed"`, also
+  when the module was not installed, or `"status":"kept"` when another module
+  still needs it. Components of required or always included profiles are not
+  removed.
+
+While another install runs, a call returns 409 `{"success":false,"code":"BUSY"}`;
+try again later. Any other failure returns 422 with the Keeper error code and a
+plain message in `error`.
 
 ## Postgres
 
