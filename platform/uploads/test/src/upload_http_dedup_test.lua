@@ -78,6 +78,23 @@ return { run = test.run_cases(function()
     end)
 
     test.describe("Multipart completion tokens", function()
+        test.it("keeps the authenticated issuance time when binding a callback to a child upload", function()
+            local key = assert(secret_cipher.load_key(assert(env.get("kickside.uploads.env:encryption_key"))))
+            local issued = os.time() - 86000
+            local prior = {upload_id = uuid.v4(), function_id = "app:callback_probe", actor_id = uuid.v4(),
+                actor_context = "{}", issued_at = issued}
+            local metadata = {__upload_token = assert(secret_cipher.seal(assert(json.encode(prior)),key))}
+            local child = uuid.v4()
+            test.is_nil(require("token_flow").rebind_child_tokens(metadata,child))
+            local rebound = assert(upload_tokens.unpack(metadata.__upload_token))
+            test.eq(rebound.upload_id,child)
+            test.eq(rebound.actor_id,prior.actor_id)
+            test.eq(rebound.issued_at,issued)
+            prior.issued_at = os.time() + 86400
+            local fresh = assert(upload_tokens.unpack(assert(upload_tokens.pack(prior))))
+            test.is_true(fresh.issued_at <= os.time())
+        end)
+
         test.it("rejects malformed and expired tokens without creating uploads or storing files", function()
             local owner, actor, scope = provision_uploader()
             local auth_store = assert(security.token_store("kickside.users.security:tokens"))

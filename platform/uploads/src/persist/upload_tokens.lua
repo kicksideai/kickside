@@ -157,6 +157,14 @@ local function pack(params)
     if not params.actor_id then return nil, "actor_id is required" end
     if not params.actor_context then return nil, "actor_context is required" end
 
+    local issued_at = os.time()
+    if params.issued_at ~= nil then
+        if type(params.issued_at) ~= "number" or params.issued_at % 1 ~= 0 then
+            return nil, "Invalid upload token issuance time"
+        end
+        issued_at = math.min(issued_at, params.issued_at)
+    end
+
     local payload = {
         upload_id = params.upload_id,
         function_id = params.function_id,
@@ -165,7 +173,7 @@ local function pack(params)
         actor_id = params.actor_id,
         actor_context = params.actor_context,
         trace_context = params.trace_context or (type(params.params) == "table" and params.params.trace_context or nil),
-        issued_at = os.time(),
+        issued_at = issued_at,
     }
 
     local json_data, err = json.encode(payload)

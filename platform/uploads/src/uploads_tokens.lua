@@ -65,7 +65,7 @@ local function rebind_child_tokens(metadata: any, upload_id: string): TokenError
             upload_id = upload_id, function_id = payload.function_id,
             on_error_id = payload.on_error_id, params = payload.params,
             actor_id = payload.actor_id, actor_context = payload.actor_context,
-            trace_context = payload.trace_context,
+            trace_context = payload.trace_context, issued_at = payload.issued_at,
         })
         return rebound, rebound_err
     end
