@@ -490,8 +490,6 @@ entries:
     modules: [logger]
     imports:
       upload_record_repo: kickside.uploads.persist:upload_record_repo
-      upload_read_model: kickside.uploads.persist:upload_read_model
-      pipeline_lib: kickside.uploads:pipeline
       upload_tokens: kickside.uploads.persist:upload_tokens
 
   - name: uploads_presigned
