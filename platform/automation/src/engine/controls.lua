@@ -253,7 +253,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local saved = input.operator_identity
             if type(current) ~= "table" or not execution_identity.same_principal(current.principal, saved.principal)
                 or not execution_identity.same_principal(current.authorized_by, saved.authorized_by)
-                or current.component_id ~= saved.component_id or current.credential_id ~= saved.credential_id
+                or current.component_id ~= saved.component_id
                 or not support.same_workload_scope(current.workload_scope, saved.workload_scope)
                 or current.link_id ~= saved.link_id then
                 return automation_error("resync caller does not match its captured authority", errors.PERMISSION_DENIED)

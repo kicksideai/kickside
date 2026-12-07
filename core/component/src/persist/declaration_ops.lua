@@ -205,6 +205,9 @@ function M.prepare_creation(input: any, verify: any): (any?, error?)
     if receipt.captured_identity ~= nil then
         local valid, identity_err = execution_identity.validate(receipt.captured_identity)
         if not valid then return nil, identity_err end
+        if receipt.captured_identity.credential_id ~= nil then
+            return nil, failure("declared creation requires an admitted workload identity", errors.INVALID, "declaration")
+        end
         if execution_identity.actor_key(receipt.captured_identity.principal) ~= receipt.execution_subject_id then
             return nil, failure("captured identity does not match the verified execution subject", errors.INVALID, "declaration")
         end

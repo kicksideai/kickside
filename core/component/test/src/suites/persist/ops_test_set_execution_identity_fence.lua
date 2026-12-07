@@ -504,6 +504,7 @@ local run_cases = test.run_cases(function()
                 local _, hash = generation(d, id)
                 test.is_true(type(hash) == "string"
                     and string.find(hash, "\"principal\":{\"id\":\"owner-1\",\"kind\":\"user\"}", 1, true) ~= nil)
+                test.is_nil(string.find(hash, "credential_id", 1, true))
                 test.is_true(string.find(hash, "\"version\":2}", 1, true) ~= nil)
                 d:release()
             end)

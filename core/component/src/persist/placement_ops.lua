@@ -133,7 +133,7 @@ local function create_component(tx: Executor, db: Executor, command: component_t
         if initial_identity.component_id == nil then initial_identity.component_id = component_id end
         initial_hash = identity.canonical_identity(initial_identity.principal, initial_identity.authorized_by,
             initial_identity.component_id, initial_identity.captured_at,
-            initial_identity.credential_id, initial_identity.link_id, initial_identity.workload_scope)
+            initial_identity.link_id, initial_identity.workload_scope)
         context._execution_identity = initial_identity
     end
     local incarnation = uuid.v4()

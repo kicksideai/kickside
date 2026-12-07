@@ -469,7 +469,7 @@ function M.set_execution_identity_tx(tx: Executor, token: any): (component_types
     }
     if link_id ~= nil then new_identity.link_id = link_id end
     local canonical = identity.canonical_identity(prepared.principal, prepared.authorizer, component_id, prepared.captured_at,
-        nil, link_id, prepared.workload_scope)
+        link_id, prepared.workload_scope)
     local old_record = (state :: any).context._execution_identity
     local old_principal = "none"
     if type(old_record) == "table" and type((old_record :: any).principal) == "table" then

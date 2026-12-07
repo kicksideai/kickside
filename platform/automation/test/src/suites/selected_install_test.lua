@@ -16,7 +16,7 @@ local principal = {kind = "user", id = "selected_executor"}
 
 type State = {
     prepares: integer, creates: integer, identities: integer, slots: integer, bodies: integer, checks: integer,
-    created: boolean, identity: boolean, workload_scope: any?, credential_id: string?, link_id: string?, target_field: string?, inherited_root: string?,
+    created: boolean, identity: boolean, workload_scope: any?, link_id: string?, target_field: string?, inherited_root: string?,
     denied: boolean?, preflight_denied: boolean?, preflight_unavailable: boolean?, failure: string?, concurrent: (() -> ())?,
 }
 
@@ -31,10 +31,9 @@ local function fixture(inherited_root: string?)
             {contract = "kickside.automation:prepared_installable", methods = {prepare_install = PREPARE}}}}}
     local function receipt()
         local stored = {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = principal, authorized_by = operator,
-            component_id = inherited_root or id, captured_at = "2026-10-10T00:00:00Z", credential_id = state.credential_id, link_id = state.link_id}
+            component_id = inherited_root or id, captured_at = "2026-10-10T00:00:00Z", link_id = state.link_id}
         if state.target_field == "authorized_by" then stored.authorized_by = {kind = "user", id = "other-operator"} end
         if state.target_field == "component_id" then stored.component_id = "other-root" end
-        if state.target_field == "credential_id" then stored.credential_id = nil end
         if state.target_field == "workload_scope" then stored.workload_scope = {kind = "mcp"} end
         if state.target_field == "link_id" then stored.link_id = nil end
         return {execution_identity = stored, component_id = id, principal = state.identity and principal or operator,
@@ -48,7 +47,7 @@ local function fixture(inherited_root: string?)
         execution_identity = {
             check_principal = function(value) return value, nil end,
             capture_workload = function(input) return {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = input and input.principal or operator, authorized_by = operator,
-                component_id = inherited_root or (input and input.component_id or nil), captured_at = "2026-10-10T00:00:00Z", credential_id = state.credential_id, link_id = state.link_id}, nil end,
+                component_id = inherited_root or (input and input.component_id or nil), captured_at = "2026-10-10T00:00:00Z", link_id = state.link_id}, nil end,
             authorize = function(identity)
                 test.eq(identity.component_id, inherited_root or id)
                 test.eq(identity.authorized_by.id, operator.id)
@@ -142,7 +141,7 @@ return {run = test.run_cases(function()
                 local root = uuid.v7()
                 local id, args, state, _, engine = fixture(root)
                 args.parent_id = root
-                state.credential_id, state.link_id = "inherited-credential", "inherited-link"
+                state.workload_scope, state.link_id = {kind = "mcp", prefixes = {"approved/"}}, "inherited-link"
                 state.failure = failure ~= "none" and failure or nil
                 local result, err = engine().install_type_selected(TYPE, {}, args)
                 if state.failure then
@@ -165,11 +164,10 @@ return {run = test.run_cases(function()
                 test.is_true(errors.is(changed_err, errors.CONFLICT))
             end)
         end
-        for _, field in ipairs({"component_id", "credential_id", "link_id", "workload_scope"}) do
+        for _, field in ipairs({"component_id", "link_id", "workload_scope"}) do
             test.it("checks inherited " .. field .. " in the final creation receipt", function()
                 local id, args, state, _, engine = fixture(uuid.v7())
-                state.credential_id, state.link_id = "inherited-credential", "inherited-link"
-                if field == "workload_scope" then state.workload_scope = {kind = "mcp", prefixes = {}}; state.credential_id = nil end
+                state.workload_scope, state.link_id = {kind = "mcp", prefixes = {"approved/"}}, "inherited-link"
                 state.target_field = field
                 local result, err = engine().install_type_selected(TYPE, {}, args)
                 test.is_nil(result)
@@ -294,10 +292,10 @@ return {run = test.run_cases(function()
             test.eq(state.bodies, 0)
             test.is_nil(shared.command_state(id).pending)
         end)
-        for _, field in ipairs({"authorized_by", "component_id", "credential_id"}) do
+        for _, field in ipairs({"authorized_by", "component_id", "workload_scope"}) do
             test.it("RA-H21 mismatched target " .. field .. " keeps the selected drive fenced", function()
                 local id, args, state, _, engine = fixture()
-                state.credential_id = "captured-credential"
+                state.workload_scope = {kind = "mcp", prefixes = {"approved/"}}
                 state.target_field = field
                 local result, err = engine().install_type_selected(TYPE, {}, args)
                 test.is_nil(result)

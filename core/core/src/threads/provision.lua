@@ -77,25 +77,17 @@ local function user_actor(actor: any): (any?, error?)
         end
     end
     local restrictions = inherited or meta
-    local authorizer = inherited and inherited.authorized_by or principal
     -- A fresh owner frame already lets registration establish the singleton's
     -- root. It needs no actor-creation capability beyond normal provisioning.
-    if restrictions.component_id == nil and execution_identity.same_principal(authorizer, principal) then
+    if restrictions.component_id == nil then
         return actor, nil
     end
-    meta.principal = principal
+    local workload, capture_err = execution_identity.capture_workload()
+    if capture_err or not workload then return nil, capture_err end
+    workload.component_id = nil
     meta.component_id = nil
-    meta.execution_identity = {
-        version = inherited and inherited.version or execution_identity.VERSION,
-        workload_scope = inherited and inherited.workload_scope,
-        principal = principal,
-        authorized_by = {kind = "user", id = principal.id},
-        credential_id = restrictions.credential_id,
-        link_id = restrictions.link_id,
-        captured_at = execution_identity.utc_now(),
-    }
-    local valid, validation_err = execution_identity.validate(meta.execution_identity)
-    if not valid then return nil, validation_err end
+    meta.principal = principal
+    meta.execution_identity = workload
     return security.new_actor(actor:id(), meta)
 end
 
