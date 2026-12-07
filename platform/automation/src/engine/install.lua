@@ -282,7 +282,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if refs_err or not declared_refs then return nil, refs_err end
         local preflight_identity: any = nil
         if #declared_refs > 0 then
-            local identity, identity_err = (dependencies.execution_identity :: any).capture()
+            local identity, identity_err = (dependencies.execution_identity :: any).capture_workload()
             if identity_err or not identity then return nil, identity_err end
             preflight_identity = identity
             local allowed, access_err = (dependencies.declaration_authority :: any).check(

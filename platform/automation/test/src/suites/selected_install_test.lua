@@ -16,7 +16,7 @@ local principal = {kind = "user", id = "selected_executor"}
 
 type State = {
     prepares: integer, creates: integer, identities: integer, slots: integer, bodies: integer, checks: integer,
-    created: boolean, identity: boolean, credential_id: string?, link_id: string?, target_field: string?, inherited_root: string?,
+    created: boolean, identity: boolean, workload_scope: any?, credential_id: string?, link_id: string?, target_field: string?, inherited_root: string?,
     denied: boolean?, preflight_denied: boolean?, preflight_unavailable: boolean?, failure: string?, concurrent: (() -> ())?,
 }
 
@@ -30,11 +30,12 @@ local function fixture(inherited_root: string?)
         contracts = {{contract = "kickside.contract:installable", methods = {install = "fixture:legacy"}},
             {contract = "kickside.automation:prepared_installable", methods = {prepare_install = PREPARE}}}}}
     local function receipt()
-        local stored = {version = 2, principal = principal, authorized_by = operator,
+        local stored = {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = principal, authorized_by = operator,
             component_id = inherited_root or id, captured_at = "2026-10-10T00:00:00Z", credential_id = state.credential_id, link_id = state.link_id}
         if state.target_field == "authorized_by" then stored.authorized_by = {kind = "user", id = "other-operator"} end
         if state.target_field == "component_id" then stored.component_id = "other-root" end
         if state.target_field == "credential_id" then stored.credential_id = nil end
+        if state.target_field == "workload_scope" then stored.workload_scope = {kind = "mcp"} end
         if state.target_field == "link_id" then stored.link_id = nil end
         return {execution_identity = stored, component_id = id, principal = state.identity and principal or operator,
             identity_generation = state.identity and 1 or 0, identity_hash = state.identity and "selected-hash" or "operator-hash",
@@ -46,7 +47,7 @@ local function fixture(inherited_root: string?)
         security = {actor = function() return {id = function() return operator.id end} end},
         execution_identity = {
             check_principal = function(value) return value, nil end,
-            capture = function(input) return {version = 2, principal = input and input.principal or operator, authorized_by = operator,
+            capture_workload = function(input) return {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = input and input.principal or operator, authorized_by = operator,
                 component_id = inherited_root or (input and input.component_id or nil), captured_at = "2026-10-10T00:00:00Z", credential_id = state.credential_id, link_id = state.link_id}, nil end,
             authorize = function(identity)
                 test.eq(identity.component_id, inherited_root or id)
@@ -164,10 +165,11 @@ return {run = test.run_cases(function()
                 test.is_true(errors.is(changed_err, errors.CONFLICT))
             end)
         end
-        for _, field in ipairs({"component_id", "credential_id", "link_id"}) do
+        for _, field in ipairs({"component_id", "credential_id", "link_id", "workload_scope"}) do
             test.it("checks inherited " .. field .. " in the final creation receipt", function()
                 local id, args, state, _, engine = fixture(uuid.v7())
                 state.credential_id, state.link_id = "inherited-credential", "inherited-link"
+                if field == "workload_scope" then state.workload_scope = {kind = "mcp", prefixes = {}}; state.credential_id = nil end
                 state.target_field = field
                 local result, err = engine().install_type_selected(TYPE, {}, args)
                 test.is_nil(result)

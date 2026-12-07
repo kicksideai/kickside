@@ -21,6 +21,13 @@ local function automation_error(message: string, kind: string, cause: any?): err
     return (errors.new({ message = message .. (cause ~= nil and (": " .. tostring(cause)) or ""), kind = kind }) :: error)
 end
 
+function P.same_workload_scope(left: any, right: any): boolean
+    if left == nil or right == nil then return left == right end
+    local a, a_err = canonical_json.encode(left)
+    local b, b_err = canonical_json.encode(right)
+    return a_err == nil and b_err == nil and a ~= nil and a == b
+end
+
 local trim = require("text_trim").trim
 
 local function copy_map(raw: any): Map

@@ -43,7 +43,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local digest, digest_err = (dependencies.canonical_json :: any).hash({ kind = KIND,
             principal = { kind = principal.kind, id = principal.id },
             expected_identity_generation = expected, declaration_hash = declaration_hash,
-            supersede_request_id = supersede_request_id, credential_id = captured.credential_id, link_id = captured.link_id })
+            workload_scope = captured.workload_scope, supersede_request_id = supersede_request_id, credential_id = captured.credential_id, link_id = captured.link_id })
         return digest, digest_err, declaration_hash
     end
 
@@ -156,7 +156,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         local principal = input.principal :: Map
         local t = target :: Map
-        if t.component_id ~= pending.automation_id or t.identity_generation ~= (written :: Map).identity_generation
+        local saved_scope = input.operator_identity and input.operator_identity.workload_scope
+        local target_scope = t.execution_identity and t.execution_identity.workload_scope
+        if not support.same_workload_scope(saved_scope, target_scope)
+            or t.component_id ~= pending.automation_id or t.identity_generation ~= (written :: Map).identity_generation
             or type(t.identity_hash) ~= "string" or t.identity_hash == "" or t.declaration_hash ~= input.declaration_hash
             or (input.supersede_request_id ~= nil and t.declaration_command_generation == nil)
             or (t.declaration_command_generation ~= nil and (t.declaration_command_generation ~= pending.generation
@@ -204,7 +207,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local _, access_err = component.validate_access(component_id, component.ACCESS.ADMIN)
         if access_err then return nil, access_err end
 
-        local captured, capture_err = execution_identity.capture({component_id = component_id})
+        local captured, capture_err = execution_identity.capture_workload({component_id = component_id})
         if capture_err or not captured then return nil, capture_err end
         local operator, operator_err = execution_identity.principal_of_key(operator_id)
         if operator_err or not operator then return nil, operator_err end

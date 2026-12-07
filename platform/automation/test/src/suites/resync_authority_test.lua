@@ -36,7 +36,7 @@ local function define_tests()
             end
             local frame = cf.actor_frame(operator)
             local live = {actor_key = execution_identity.actor_key, validate = execution_identity.validate,
-                same_principal = execution_identity.same_principal, capture = function() return identity, nil end,
+                same_principal = execution_identity.same_principal, capture_workload = function() return identity, nil end,
                 authorize = function() error("the admitted caller uses the normal component access check") end}
             local shared: Map = {command_steps = {}, in_automation_tx = cf.in_tx,
                 wake_dispatcher = function() return nil end,
@@ -82,7 +82,7 @@ local function define_tests()
                 security = cf.actor_frame("operator"), failure_classification = {classify = function() return {} end},
                 execution_identity = {validate = execution_identity.validate, actor_key = execution_identity.actor_key,
                     same_principal = execution_identity.same_principal,
-                    capture = function() return {version = 2, principal = saved.principal,
+                    capture_workload = function() return {version = 2, principal = saved.principal,
                         authorized_by = saved.authorized_by, captured_at = saved.captured_at}, nil end}}, shared)
             local result, err = shared.command_steps.resync_event(assert(cf.pending(id)))
             test.is_nil(err, tostring(err))
@@ -156,22 +156,23 @@ local function define_tests()
         test.it("stores the captured operator with immutable resync input", function()
             local id = uuid.v7()
             cf.seed_drive(id, "main", {source_kind = "event", source_thread_id = uuid.v7()})
-            local captured = {version = 2, principal = {kind = "user", id = "operator"},
+            local captured = {version = 3, principal = {kind = "user", id = "operator"},
                 authorized_by = {kind = "user", id = "operator"}, captured_at = "2026-10-01T00:00:00Z",
-                credential_id = "restricted"}
+                workload_scope = {kind = "mcp", prefixes = {"approved/"}}}
             local shared = {in_automation_tx = cf.in_tx, command_steps = {},
                 execute_pending = function() return {state = "pending"}, nil end}
             local engine: Map = {}
             controls.attach(engine, {component = cf.component_stub({sets = {}, access = {}}, {[id] = 15}),
                 security = cf.actor_frame("operator"), command = command, drive = drive,
-                canonical_json = canonical, execution_identity = {capture = function() return captured, nil end}}, shared)
+                canonical_json = canonical, execution_identity = {capture_workload = function() return captured, nil end}}, shared)
             local result, err = engine.control(id, {control = "resync", request_id = "capture",
                 operator_identity = {principal = {id = "forged"}}})
             test.is_nil(err, tostring(err))
             test.eq(result.state, "pending")
             local pending = assert(cf.pending(id))
             test.eq(pending.input.operator_id, "operator")
-            test.eq(pending.input.operator_identity.credential_id, "restricted")
+            test.is_nil(pending.input.operator_identity.credential_id)
+            test.eq(pending.input.operator_identity.workload_scope.prefixes[1], "approved/")
         end)
     end)
 end

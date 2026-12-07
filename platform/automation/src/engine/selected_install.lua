@@ -78,6 +78,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             or stored.authorized_by.kind ~= captured.authorized_by.kind or stored.authorized_by.id ~= captured.authorized_by.id
             or stored.component_id ~= subject.component_id or type(stored.principal) ~= "table"
             or stored.principal.kind ~= input.principal.kind or stored.principal.id ~= input.principal.id
+            or not support.same_workload_scope(stored.workload_scope, captured.workload_scope)
             or stored.credential_id ~= captured.credential_id or stored.link_id ~= captured.link_id
             or target.component_id ~= pending.automation_id or target.identity_generation ~= identity_generation
             or type(target.identity_hash) ~= "string" or target.identity_hash == ""
@@ -117,7 +118,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         local entry, entry_err = P.install_binding(type_id, input)
         if entry_err or not entry then return nil, entry_err end
-        local identity, capture_err = (dependencies.execution_identity :: any).capture()
+        local identity, capture_err = (dependencies.execution_identity :: any).capture_workload()
         if capture_err or not identity then return nil, capture_err end
         local actor = (dependencies.security :: any).actor()
         local operator_id = actor and actor:id() or nil
@@ -135,12 +136,12 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
                 message = "rooted selected installation requires the caller's principal"})
         end
-        local subject, subject_err = (dependencies.execution_identity :: any).capture({
+        local subject, subject_err = (dependencies.execution_identity :: any).capture_workload({
             principal = principal, component_id = identity.component_id or a.component_id})
         if subject_err or not subject then return nil, subject_err end
         local fingerprint, fingerprint_err = (dependencies.canonical_json :: any).hash({type = type_id, input = input,
             parent_id = a.parent_id, operator_id = operator_id, principal = principal,
-            credential_id = identity.credential_id, link_id = identity.link_id})
+            workload_scope = identity.workload_scope, credential_id = identity.credential_id, link_id = identity.link_id})
         if fingerprint_err or not fingerprint then return nil, fingerprint_err end
         local op, op_err = (dependencies.automation_db :: any).with_db(function(db: any): (any?, any)
             return (dependencies.command :: any).read_op(db, a.component_id, a.request_id)
