@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.31](https://github.com/kicksideai/kickside/compare/workflows-v0.2.30...workflows-v0.2.31) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.30](https://github.com/kicksideai/kickside/compare/workflows-v0.2.29...workflows-v0.2.30) (2026-12-07)
 
 

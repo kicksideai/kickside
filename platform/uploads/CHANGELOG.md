@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.46](https://github.com/kicksideai/kickside/compare/uploads-v0.3.45...uploads-v0.3.46) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.3.45](https://github.com/kicksideai/kickside/compare/uploads-v0.3.44...uploads-v0.3.45) (2026-12-06)
 
 

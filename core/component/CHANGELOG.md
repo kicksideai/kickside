@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.37](https://github.com/kicksideai/kickside/compare/component-v0.3.36...component-v0.3.37) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.3.36](https://github.com/kicksideai/kickside/compare/component-v0.3.35...component-v0.3.36) (2026-12-04)
 
 

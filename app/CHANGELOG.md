@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.80](https://github.com/kicksideai/kickside/compare/kickside-v0.2.79...kickside-v0.2.80) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.79](https://github.com/kicksideai/kickside/compare/kickside-v0.2.78...kickside-v0.2.79) (2026-12-07)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.112](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.111...knowledge-v0.1.112) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.1.111](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.110...knowledge-v0.1.111) (2026-12-07)
 
 

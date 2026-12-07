@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.35](https://github.com/kicksideai/kickside/compare/security-v0.2.34...security-v0.2.35) (2026-12-07)
+
+
+### Bug Fixes
+
+* **users:** restore logout and clean up deleted accounts and roles ([#1098](https://github.com/kicksideai/kickside/issues/1098)) ([7c07915](https://github.com/kicksideai/kickside/commit/7c079158d0be57781123e0e5ec80fe215f2c6370))
+
 ## [0.2.34](https://github.com/kicksideai/kickside/compare/security-v0.2.33...security-v0.2.34) (2026-12-03)
 
 

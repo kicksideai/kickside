@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.18](https://github.com/kicksideai/kickside/compare/mcp-v0.2.17...mcp-v0.2.18) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.17](https://github.com/kicksideai/kickside/compare/mcp-v0.2.16...mcp-v0.2.17) (2026-12-04)
 
 
