@@ -2009,12 +2009,16 @@ local function define_tests()
 			test.eq(job_payload.upload_id, upload_id)
 			test.is_true(job_payload.success)
 
-			local result, run_err = funcs.new():call("kickside.uploads.service:callback_job", { payload = job_payload })
-			test.is_nil(run_err)
-			test.is_true(result.success)
-
-			local probe_db, probe_db_err = sql.get("app:db")
-			test.is_nil(probe_db_err)
+            local probe_db = assert(sql.get("app:db"))
+            local dialect = tostring(probe_db:type())
+            local leased = admit_job(probe_db, original.id, 1)
+            local run = assert(jobs_lifecycle.start_job_run(probe_db, dialect, leased, "callback-upgrade", 1))
+            local output, run_err = worker_dispatch.execute_job(probe_db, dialect, leased)
+            test.is_nil(run_err, tostring(run_err))
+            test.is_true(output.success)
+            test.is_nil(jobs_lifecycle.complete_job(probe_db, leased, dialect, {}))
+            test.is_nil(jobs_lifecycle.finalize_job_run(probe_db, dialect, run, "completed", output, output, nil))
+            test.eq(assert(probe_db:query("SELECT status FROM kickside_job WHERE id=$1", {original.id}))[1].status, "done")
 			local probe_rows = probe_db:query(
 				"SELECT upload_id, status, trace_id FROM upload_callback_probe WHERE upload_id = $1",
 				{ upload_id }
