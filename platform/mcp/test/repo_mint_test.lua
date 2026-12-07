@@ -163,6 +163,126 @@ local function define_tests()
             test.is_true(errors.is(denied, errors.PERMISSION_DENIED))
         end)
 
+        test.it("upgrades existing components once under the recorded owner and surviving subtree restrictions", function()
+            local retained = assert(mint_as_actor({A}).result)
+            local gone = assert(mint_as_actor({A}).result)
+            assert(repo.delete(gone.credential_id, actor))
+            local d = db()
+            for _, candidate in ipairs({{A, retained}, {D, gone}}) do
+                local prior = assert(json.decode(identity_json(actor, candidate[2].credential_id)))
+                prior.component_id = candidate[1]
+                local document = {unchanged = "kept", _execution_identity = prior}
+                assert(d:execute("UPDATE kickside_components SET private_context=$1 WHERE component_id=$2",
+                    {assert(json.encode(document)), candidate[1]}))
+            end
+            assert(d:release())
+            for pass = 1, 2 do
+                local result = assert(funcs.call("kickside.component.migrations:21_workload_identity",
+                    {database_id = "app:db", id = "test:component-workload:" .. uuid.v7()}))
+                test.eq(result.status, "complete", tostring(result.error))
+            end
+            d = db()
+            for _, id in ipairs({A, D}) do
+                local row = assert(d:query("SELECT private_context,identity_generation,path FROM kickside_components WHERE component_id=$1", {id}))[1]
+                local document = type(row.private_context) == "string" and assert(json.decode(row.private_context)) or row.private_context
+                test.eq(document.unchanged, "kept")
+                test.eq(tonumber(row.identity_generation), 1)
+                local saved = document._execution_identity
+                test.eq(saved.version, id == A and 3 or 2)
+                test.eq(saved.principal.id, actor)
+                test.eq(saved.authorized_by.id, actor)
+                test.eq(saved.component_id, id)
+                test.is_nil(saved.credential_id)
+                if id == A then test.eq(saved.workload_scope.prefixes[1], row.path)
+                else test.is_nil(saved.workload_scope) end
+                local audit = assert(d:query("SELECT identity_generation FROM kickside_execution_identity_audit WHERE component_id=$1", {id}))
+                test.eq(#audit, 1)
+                test.eq(tonumber(audit[1].identity_generation), 1)
+                assert(d:execute("DELETE FROM kickside_execution_identity_audit WHERE component_id=$1", {id}))
+            end
+            assert(d:release())
+        end)
+
+        test.it("restores a stopped projection at sequence 40 and catches up its 6 pending events", function()
+            local issued = assert(mint_as_actor({A}).result)
+            local captured = assert(json.decode(identity_json(actor, issued.credential_id)))
+            captured.component_id = A
+            local d = db()
+            assert(d:execute("INSERT INTO kickside_thread(id,component_id,event_count) VALUES ($1,$2,40)", {A, A}))
+            local params = {kind = "workload-count", worker_ref = "func://app:workload_count",
+                execution_identity = captured, start_seq = 40}
+            local cursor = assert(require("projections").register_projection(d, A, params))
+            params.kind = "workload-manually-paused"
+            params.registered_checkpoint_principal = true
+            local paused = assert(require("projections").register_projection(d, A, params))
+            assert(d:execute("UPDATE kickside_projection_cursor SET status='paused' WHERE id=$1", {paused.cursor_id}))
+            local events = {}
+            for i = 1, 6 do events[i] = {type = "app:workload_change", body = {index = i}} end
+            assert(require("threads").append_system(d, A, events))
+            assert(d:release())
+            assert(repo.delete(issued.credential_id, actor))
+
+            local function run_slot()
+                local connection = db()
+                local engine = assert(connection:type())
+                local tx = assert(connection:begin())
+                local token = uuid.v7()
+                local clock = require("clock")
+                local leased = assert(require("claim").lease_row(tx, engine, cursor.job_id, token,
+                    clock.format(time.now():add("1m"), engine), clock.now(engine)))
+                assert(tx:commit())
+                assert(connection:release())
+                return assert(require("invoke").run({job = {id = cursor.job_id, lease_token = token,
+                    execution_seq = tonumber(leased.execution_seq)}, payload = {cursor_id = cursor.cursor_id}}))
+            end
+
+            test.is_true(run_slot().invalid)
+            local function read_cursor()
+                local connection = db()
+                local row = assert(connection:query([[SELECT c.status,c.last_error,c.generation,c.last_seq,c.job_id,
+                    p.actor_context,c.execution_identity_json,p.body FROM kickside_projection_cursor c
+                    JOIN kickside_projection p ON p.id=c.projection_id WHERE c.id=$1]], {cursor.cursor_id}))[1]
+                assert(connection:release())
+                return row
+            end
+            local stopped = read_cursor()
+            test.eq(stopped.last_error, "credential not found")
+            test.eq(tonumber(stopped.last_seq), 40)
+            local function upgrade()
+                local result = assert(funcs.call("kickside.core.migrations:24_workload_identity",
+                    {database_id = "app:db", id = "test:projection-workload:" .. uuid.v7()}))
+                test.eq(result.status, "complete", tostring(result.error))
+            end
+            upgrade()
+            local resumed = read_cursor()
+            test.eq(resumed.status, "active")
+            test.eq(resumed.job_id, stopped.job_id)
+            test.eq(tonumber(resumed.generation), tonumber(stopped.generation) + 1)
+            test.eq(tonumber(resumed.last_seq), 40)
+            test.is_nil(assert(json.decode(resumed.actor_context)).credential_id)
+            test.is_nil(assert(json.decode(resumed.execution_identity_json)).credential_id)
+            run_slot()
+            upgrade()
+            local completed = read_cursor()
+            test.eq(tonumber(completed.last_seq), 46)
+            test.eq(tonumber(completed.generation), tonumber(resumed.generation))
+            local body = type(completed.body) == "table" and completed.body or assert(json.decode(completed.body))
+            test.eq(body.count, 6)
+            test.eq(body.owner, actor)
+            d = db()
+            local held = assert(d:query("SELECT status,last_seq,execution_identity_json FROM kickside_projection_cursor WHERE id=$1",
+                {paused.cursor_id}))[1]
+            test.eq(held.status, "paused")
+            test.eq(tonumber(held.last_seq), 40)
+            local stored_paused = assert(json.decode(held.execution_identity_json))
+            test.is_nil(stored_paused.credential_id)
+            test.is_true(stored_paused.registered_checkpoint_principal)
+            assert(require("projections").remove_projection(d, A, {projection_id = paused.projection_id}))
+            assert(require("projections").remove_projection(d, A, {projection_id = cursor.projection_id}))
+            assert(d:execute("DELETE FROM kickside_thread WHERE id=$1", {A}))
+            assert(d:release())
+        end)
+
         test.it("mints when the actor can see every whitelisted component", function()
             local out = mint_as_actor({ A })
             test.is_nil((out :: any).error)

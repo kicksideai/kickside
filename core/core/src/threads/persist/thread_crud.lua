@@ -88,23 +88,11 @@ local function register_declared_projection(db: DB, thread_id: string, p: table,
         ensure = true,
         pending_cursor_id = pending_cursor_id,
     }
-    -- Validate existing cursor identities, then refresh through the registration
-    -- transaction that serializes on the thread row.
-    local rows, read_err = db:query([[SELECT c.id FROM kickside_projection p
-        JOIN kickside_projection_cursor c ON c.projection_id=p.id AND c.cursor_key=$4
-        JOIN kickside_job j ON j.id=c.job_id
-        WHERE p.thread_id=$1 AND p.kind=$2 AND p.projection_key=$3]],
-        { thread_id, p.kind, trim(p.projection_key) ~= "" and p.projection_key or "default",
-            trim(p.cursor_key) ~= "" and p.cursor_key or "default" })
-    rows, read_err = sql_boundary.rows(rows, read_err, "read declared projection", "cursor rows", declaration_response)
-    if read_err then return read_err end
-    for _, row in ipairs(rows :: table[]) do
-        if type(row.id) ~= "string" or row.id == "" then return declaration_response("cursor id") end
-    end
     local projection, proj_err = proj_writer.register_projection(db, thread_id, params,
         allow_transition and "convergence" or "ensure_declared", impl_id, source, system_worker_err)
     if proj_err then return errors.wrap(proj_err, "register declared projection") end
     if type(projection) ~= "table" then return declaration_response("registration") end
+    if type(projection.cursor_id) ~= "string" or projection.cursor_id == "" then return declaration_response("cursor id") end
     return nil, projection.deferred
 end
 
