@@ -37,12 +37,16 @@ local function encode(value: any): (string?, error?)
     return encoded, nil
 end
 
-local function lock_and_read(tx: any, component_id: string): ({ [string]: any }?, error?, integer?, component_types.SecretRow?)
+local function lock_and_read(tx: any, component_id: string, identity_fence: boolean?): ({ [string]: any }?, error?, integer?, component_types.SecretRow?)
     local lock_err = meta_ops.lock_component_tx(tx, component_id)
     if lock_err then return nil, lock_err end
-    local rows, read_err = sql.builder.select("component_id", "impl_id", "private_context", "context_revision", "encrypted_secrets", "secrets_generation", "secrets_incarnation"):from(TABLE)
-        :where("component_id = ?", component_id):limit(1):run_with(tx):query()
-    if read_err then return nil, errors.wrap(read_err, "failed to read private context") end
+    local query = identity_fence and sql.builder.select("private_context", "identity_generation", "identity_hash", "deleting_at")
+        or sql.builder.select("component_id", "impl_id", "private_context", "context_revision", "encrypted_secrets", "secrets_generation", "secrets_incarnation")
+    local rows, read_err = query:from(TABLE):where("component_id = ?", component_id):limit(1):run_with(tx):query()
+    if read_err then
+        if identity_fence then return nil, dependency_error(read_err, "failed to read identity fence", true) end
+        return nil, errors.wrap(read_err, "failed to read private context")
+    end
     if not rows or not rows[1] then return nil, failure("component not found", errors.NOT_FOUND) end
     local raw = rows[1].private_context
     if type(raw) == "table" then return raw :: { [string]: any }, nil, tonumber(rows[1].context_revision) :: integer, rows[1] :: component_types.SecretRow end
@@ -238,7 +242,7 @@ end
 -- inherited credential/link restrictions and refuses replacement of an admitted
 -- principal or root; native group decisions belong to the resolver.
 local function check_act_as(authorizer: Principal, principal: Principal, component_id: string): (any?, error?)
-    local proposed, capture_err = execution_identity.capture({principal = principal, component_id = component_id})
+    local proposed, capture_err = execution_identity.capture_workload({principal = principal, component_id = component_id})
     if capture_err or not proposed then return nil, capture_err end
     if not execution_identity.same_principal(proposed.authorized_by, authorizer) then
         return nil, failure("execution selection must use the authenticated authorizer", errors.PERMISSION_DENIED, "subject")
@@ -322,12 +326,13 @@ function M.prepare_identity(input: any, owner: any?): (any?, error?)
         principal = principal,
         authorizer = authorizer,
         request_id = args.request_id,
-        request_digest = identity.request_digest(principal, expected),
+        request_digest = identity.request_digest(principal, expected, captured.workload_scope),
         expected_generation = expected,
         owner_automation = owner_automation,
         command_fence = command_fence,
         captured_at = captured.captured_at,
-        credential_id = captured.credential_id,
+        version = captured.version,
+        workload_scope = captured.workload_scope,
         link_id = captured.link_id,
         actor_id = authorizer.id,
         subjects = subjects,
@@ -337,19 +342,13 @@ function M.prepare_identity(input: any, owner: any?): (any?, error?)
 end
 
 local function lock_and_read_identity(tx: any, component_id: string): (any?, error?)
-    local stored, read_err = lock_and_read(tx, component_id)
-    if read_err or not stored then return nil, read_err end
-    local rows, gen_err = sql.builder.select("identity_generation", "identity_hash", "deleting_at"):from(TABLE)
-        :where("component_id = ?", component_id):limit(1):run_with(tx):query()
-    if gen_err then
-        return nil, dependency_error(gen_err, "failed to read identity fence", true)
-    end
-    if not rows or not rows[1] then return nil, failure("component not found", errors.NOT_FOUND, "access") end
+    local stored, read_err, _, row = lock_and_read(tx, component_id, true)
+    if read_err or not row then return nil, read_err end
     return {
         context = stored,
-        generation = tonumber((rows[1] :: any).identity_generation) or 0,
-        hash = (rows[1] :: any).identity_hash,
-        deleting_at = (rows[1] :: any).deleting_at,
+        generation = tonumber((row :: any).identity_generation) or 0,
+        hash = (row :: any).identity_hash,
+        deleting_at = (row :: any).deleting_at,
     }, nil
 end
 
@@ -370,26 +369,19 @@ local function write_identity(tx: any, component_id: string, state: any, new_ide
     return { component_id = component_id, changes_made = true }, nil
 end
 
-local function preserved_restrictions(stored: any, captured: any): (string?, string?, boolean, error?)
-    local prior = type(stored) == "table" and (stored :: any)._execution_identity or nil
-    local combined: { [string]: any } = {}
-    local introduced = false
-    for _, field in ipairs({"credential_id", "link_id"}) do
-        local value: any = nil
-        if type(prior) == "table" then value = (prior :: any)[field] end
-        if value ~= nil and (type(value) ~= "string" or value == "") then
-            return nil, nil, false, failure("stored execution identity has an invalid " .. field,
-                errors.INTERNAL, "infrastructure")
-        end
-        local incoming = captured[field]
-        if value ~= nil and incoming ~= nil and value ~= incoming then
-            return nil, nil, false, failure("selection cannot replace the stored " .. field,
-                errors.PERMISSION_DENIED, "subject")
-        end
-        if value == nil and incoming ~= nil then introduced = true end
-        combined[field] = value or incoming
+-- External links remain bound when an administrator changes the principal.
+local function selection_link(stored: any, captured: any): (string?, boolean, error?)
+    local prior = type(stored) == "table" and stored._execution_identity or nil
+    local prior_link = type(prior) == "table" and prior.link_id or nil
+    if prior_link ~= nil and (type(prior_link) ~= "string" or prior_link == "") then
+        return nil, false, failure("stored execution identity has an invalid link_id",
+            errors.INTERNAL, "infrastructure")
     end
-    return combined.credential_id, combined.link_id, introduced, nil
+    if prior_link ~= nil and captured.link_id ~= nil and prior_link ~= captured.link_id then
+        return nil, false, failure("selection cannot replace the stored link_id",
+            errors.PERMISSION_DENIED, "subject")
+    end
+    return prior_link or captured.link_id, captured.link_id ~= nil and prior_link == nil, nil
 end
 
 local function audit_row(tx: any, component_id: string, generation: number, request_id: string, record: string): error?
@@ -438,7 +430,7 @@ function M.set_execution_identity_tx(tx: Executor, token: any): (component_types
         component_types.ACCESS.ADMIN, prepared.subjects, prepared.prefixes, true)
     if access_err then return nil, access_err end
     if not allowed then return nil, failure("ADMIN access is required", errors.PERMISSION_DENIED, "access") end
-    local credential_id, link_id, introduced, restriction_err = preserved_restrictions((state :: any).context, prepared)
+    local link_id, introduced, restriction_err = selection_link((state :: any).context, prepared)
     if restriction_err then return nil, restriction_err end
     local replays, replay_err = sql.builder.select("record_json", "identity_generation"):from(identity.AUDIT_TABLE)
         :where("component_id = ?", component_id):where("request_id = ?", prepared.request_id)
@@ -450,9 +442,9 @@ function M.set_execution_identity_tx(tx: Executor, token: any): (component_types
         if introduced then
             return nil, failure("request_id already used without the captured restrictions", errors.CONFLICT, "declaration")
         end
-        local record = tostring((replays[1] :: any).record_json or "")
-        -- record_json stores the digest JSON-escaped; compare the escaped form.
-        if not record:find(identity.escape_json(prepared.request_digest), 1, true) then
+        local record, decode_err = json.decode((replays[1] :: any).record_json)
+        if decode_err then return nil, errors.wrap(decode_err, "stored identity audit is invalid") end
+        if type(record) ~= "table" or record.request_digest ~= prepared.request_digest then
             return nil, failure("request_id already used with a different digest", errors.CONFLICT, "declaration")
         end
         return {
@@ -468,16 +460,16 @@ function M.set_execution_identity_tx(tx: Executor, token: any): (component_types
             .. ", current " .. tostring((state :: any).generation), errors.CONFLICT, "declaration")
     end
     local new_identity = {
-        version = 2,
+        version = prepared.version,
+        workload_scope = prepared.workload_scope,
         principal = { kind = prepared.principal.kind, id = prepared.principal.id },
         authorized_by = { kind = prepared.authorizer.kind, id = prepared.authorizer.id },
         component_id = component_id,
         captured_at = prepared.captured_at,
     }
-    if credential_id ~= nil then new_identity.credential_id = credential_id end
     if link_id ~= nil then new_identity.link_id = link_id end
     local canonical = identity.canonical_identity(prepared.principal, prepared.authorizer, component_id, prepared.captured_at,
-        credential_id, link_id)
+        link_id, prepared.workload_scope)
     local old_record = (state :: any).context._execution_identity
     local old_principal = "none"
     if type(old_record) == "table" and type((old_record :: any).principal) == "table" then

@@ -142,6 +142,12 @@ local function unpack_read(token: string?, expected: any?)
     return payload, nil
 end
 
+local function legacy_context(context)
+    local decoded = context
+    if type(context) == "string" then decoded = json.decode(context) end
+    return type(decoded) == "table" and decoded.credential_id ~= nil
+end
+
 -- Pack upload completion token from parameters
 local function pack(params)
     if type(params) ~= "table" then
@@ -157,6 +163,16 @@ local function pack(params)
     if not params.actor_id then return nil, "actor_id is required" end
     if not params.actor_context then return nil, "actor_context is required" end
 
+    if legacy_context(params.actor_context) then return nil, "callback requires an admitted workload identity" end
+
+    local issued_at = os.time()
+    if params.issued_at ~= nil then
+        if type(params.issued_at) ~= "number" or params.issued_at % 1 ~= 0 then
+            return nil, "Invalid upload token issuance time"
+        end
+        issued_at = math.min(issued_at, params.issued_at)
+    end
+
     local payload = {
         upload_id = params.upload_id,
         function_id = params.function_id,
@@ -165,7 +181,7 @@ local function pack(params)
         actor_id = params.actor_id,
         actor_context = params.actor_context,
         trace_context = params.trace_context or (type(params.params) == "table" and params.params.trace_context or nil),
-        issued_at = os.time(),
+        issued_at = issued_at,
     }
 
     local json_data, err = json.encode(payload)
@@ -215,12 +231,41 @@ local function unpack(token: string?)
     return payload
 end
 
+-- A still-valid callback issued before the upgrade can arrive for the first
+-- time after migrations finish. Authenticate it before reading legacy scope.
+local function admit(token)
+    local payload, err = unpack(token)
+    if err or not payload or not legacy_context(payload.actor_context) then
+        return {value = payload, error = err}
+    end
+    local identity = require("execution_identity")
+    local prior, prior_err = identity.from_row(payload.actor_id, payload.actor_context)
+    if prior_err then return {error = prior_err} end
+    local resources = require("uploads_resources")
+    local db, open_err = resources.get_db()
+    if open_err then return {error = open_err} end
+    local ok, restored = pcall(function()
+        return require("legacy_workload").page(db, resources.get_db_id())(prior)
+    end)
+    local _, release_err = db:release()
+    if not ok or release_err then
+        return {error = errors.new({kind = errors.UNAVAILABLE, retryable = true,
+            message = "legacy callback admission unavailable", details = {error_kind = "infrastructure"}})}
+    end
+    local row, row_err = identity.to_row(restored)
+    if row_err then return {error = row_err} end
+    payload.actor_context = row.actor_context
+    local upgraded, pack_err = pack(payload)
+    return {value = payload, token = upgraded, error = pack_err}
+end
+
 return {
     pack_entry = function(params)
         local value, err = pack(params)
         return { value = value, error = err }
     end,
-    unpack_entry = function(token)
+    unpack_entry = function(token, for_admission)
+        if for_admission == true then return admit(token) end
         local value, err = unpack(token)
         return { value = value, error = err }
     end,

@@ -112,7 +112,7 @@ owns the follow-up work:
 local execution_identity = require("execution_identity") -- kickside.execution:execution_identity
 local upload_tokens = require("upload_tokens")           -- kickside.uploads.persist:upload_tokens
 
-local identity = assert(execution_identity.capture())
+local identity = assert(execution_identity.capture_workload())
 local row = assert(execution_identity.to_row(identity))
 local upload_id = uuid.v4()
 local token = assert(upload_tokens.pack({

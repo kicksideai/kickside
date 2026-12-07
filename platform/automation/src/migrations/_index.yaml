@@ -172,3 +172,45 @@ entries:
     method: migration
     imports:
       migration: wippy.migration:migration
+
+  - name: 23_command_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:10_drive_schema]
+      timestamp: "2026-12-07T12:00:27Z"
+    source: file://23_command_workload_identity.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      types: kickside.automation:types
+      legacy_workload: kickside.execution:legacy_workload
+
+  - name: 24_delivery_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:23_command_workload_identity, kickside.automation.migrations:17_legacy_trigger_item_ledger]
+      timestamp: "2026-12-07T15:00:24Z"
+    source: file://24_delivery_workload_identity.lua
+    method: migrate
+    modules: [json]
+    imports:
+      round_ledger: kickside.automation:round_ledger
+      migration: wippy.migration:migration
+      types: kickside.automation:types
+      legacy_workload: kickside.execution:legacy_workload
+
+  - name: 25_resume_identity_blocked_drives
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:24_delivery_workload_identity]
+      timestamp: "2026-12-07T15:00:25Z"
+    source: file://25_resume_identity_blocked_drives.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      slot: kickside.automation:slot

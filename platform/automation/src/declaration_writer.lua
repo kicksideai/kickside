@@ -148,12 +148,13 @@ local function verify(request: any): (any?, error?)
         input.operator_id, operator_refs, owner)
     if operator_err then return nil, operator_err end
     if not operator_valid then return nil, denied("operator lacks a declared resource grant") end
-    local subject_identity = staging and input.operator_identity or input.subject_identity
-    local subject_id = staging and input.operator_id or input.subject_id
-    local subject_valid, subject_err = authority.check(subject_identity,
-        subject_id, current_refs, owner)
-    if subject_err then return nil, subject_err end
-    if not subject_valid then return nil, denied("execution subject lacks a declared resource grant") end
+    local subject_identity, subject_id = input.operator_identity, input.operator_id
+    if not staging then
+        subject_identity, subject_id = input.subject_identity, input.subject_id
+        local subject_valid, subject_err = authority.check(subject_identity, subject_id, current_refs, owner)
+        if subject_err then return nil, subject_err end
+        if not subject_valid then return nil, denied("execution subject lacks a declared resource grant") end
+    end
     local previous_declaration: any = {}
     if pending.kind == "reconfigure" then
         -- Read the live baseline only after both principals' grants are checked.
@@ -169,7 +170,7 @@ local function verify(request: any): (any?, error?)
     return {
         valid = true,
         operator_valid = operator_valid,
-        subject_valid = subject_valid,
+        subject_valid = true,
         pins_lowered = pins_lowered,
         component_id = request.component_id,
         automation_id = request.automation_id,

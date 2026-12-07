@@ -43,7 +43,9 @@ return {run = test.run_cases(function()
                     local stage = "write_" .. tostring(index)
                     for _, proof in ipairs(outcomes) do
                         test.it(dialect .. "/" .. tostring(existing) .. "/" .. stage .. "/" .. proof.label, function()
-                            fixture.reset(dialect, "", nil, existing); fixture.proof_stage, fixture.proof = stage, proof.value
+                            fixture.reset(dialect, "", nil, existing)
+                            fixture.enqueue_value = "replacement-job"
+                            fixture.proof_stage, fixture.proof = stage, proof.value
                             local ok, value, err = pcall(function() return invoke() end)
                             test.is_true(ok); test.is_nil(value); local actual = required(err)
                             test.is_true(errors.is(actual, errors.INTERNAL)); test.is_false(actual:retryable())
@@ -53,12 +55,16 @@ return {run = test.run_cases(function()
                         end)
                     end
                     test.it("native numeric string count/" .. dialect .. "/" .. tostring(existing) .. "/" .. stage, function()
-                        fixture.reset(dialect, "", nil, existing); fixture.proof_stage, fixture.proof = stage, {rows_affected = "1"}
+                        fixture.reset(dialect, "", nil, existing)
+                        fixture.enqueue_value = "replacement-job"
+                        fixture.proof_stage, fixture.proof = stage, {rows_affected = "1"}
                         local value, err = invoke(); test.is_nil(err); test.not_nil(value)
                         test.eq(fixture.commits, 1); test.eq(fixture.notifications, 1)
                     end)
                     test.it("zero matched rows/" .. dialect .. "/" .. tostring(existing) .. "/" .. stage, function()
-                        fixture.reset(dialect, "", nil, existing); fixture.proof_stage, fixture.proof = stage, {rows_affected = 0}
+                        fixture.reset(dialect, "", nil, existing)
+                        fixture.enqueue_value = "replacement-job"
+                        fixture.proof_stage, fixture.proof = stage, {rows_affected = 0}
                         local value, err = invoke()
                         if index == 4 then
                             test.is_nil(err); test.not_nil(value); test.eq(fixture.commits, 1)
@@ -106,10 +112,10 @@ return {run = test.run_cases(function()
                 local value, err = invoke(); test.is_nil(value); test.is_true(errors.is(required(err), errors.NOT_FOUND))
                 test.eq(fixture.writes, 0); test.eq(fixture.rollbacks, 1); test.eq(fixture.commits, 0)
             end)
-            test.it("existing ensure accepts a zero-row conditional state transition/" .. dialect, function()
-                fixture.reset(dialect, "", nil, true); fixture.proof_stage, fixture.proof = "write_2", {rows_affected = 0}
+            test.it("existing ensure skips relinking the same job and accepts a zero-row state transition/" .. dialect, function()
+                fixture.reset(dialect, "", nil, true); fixture.proof_stage, fixture.proof = "write_1", {rows_affected = 0}
                 local value, err = invoke(true); test.is_nil(err); test.not_nil(value)
-                test.eq(fixture.writes, 2); test.eq(fixture.commits, 1)
+                test.eq(fixture.writes, 1); test.eq(fixture.commits, 1)
             end)
         end
     end)

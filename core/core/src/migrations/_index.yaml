@@ -318,3 +318,22 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 24_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: ""
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-07T12:00:24Z"
+    source: file://24_workload_identity.lua
+    modules: [json, sql]
+    imports:
+      migration: wippy.migration:migration
+      core_db: kickside.core:db
+      execution_identity: kickside.execution:execution_identity
+      legacy_workload: kickside.execution:legacy_workload
+      threads_writer: kickside.core.threads.persist:writer
+      retention_pin: kickside.core.retention:pin
+      jobs_wake: kickside.core.jobs.persist:wake
+    method: migrate

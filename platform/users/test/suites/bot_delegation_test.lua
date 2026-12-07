@@ -112,6 +112,20 @@ local function selection_state(id)
     return rows[1], audits
 end
 
+local function admitted_restriction(field, value)
+    if field == "credential_id" then
+        return {credential_id = value, admitted_workload_scope = {kind = "mcp"}}
+    end
+    return {[field] = value}
+end
+
+local function assert_saved_restriction(stored, field, value)
+    if field == "credential_id" then
+        test.is_nil(stored.credential_id)
+        test.eq(stored.workload_scope.kind, "mcp")
+    else test.eq(stored[field], value) end
+end
+
 local function select_identity(id, target, request_id, expected, caller, metadata)
     local actor = assert(security.new_actor(caller or operator, metadata or {}))
     local executor = assert(funcs.new()):with_actor(actor):with_scope(assert(security.new_scope({assert(security.policy("app:test_runtime"))})))
@@ -338,26 +352,26 @@ local function define_selection_cases()
                 root_access(id, "user", operator, 8)
                 test.not_nil((select_identity(id, {kind = "user", id = operator})))
                 selection_refused(id, {kind = "user", id = operator}, nil, nil, nil,
-                    {[field] = "new-restriction"}, errors.CONFLICT)
+                    admitted_restriction(field, "new-restriction"), errors.CONFLICT)
             end)
         end
         test.it("RA-H21 native Component SET retains caller credential and link restrictions on self-selection", function()
             local id = component_root()
             root_access(id, "user", operator, 8)
             local result, err = select_identity(id, {kind = "user", id = operator}, nil, nil, nil,
-                {credential_id = "caller-credential", link_id = "caller-link"})
+                {credential_id = "caller-credential", admitted_workload_scope = {kind = "mcp"}, link_id = "caller-link"})
             test.is_nil(err, tostring(err))
             test.not_nil(result)
             local stored = assert(component.get_identity_receipt(id)).execution_identity
-            test.eq(stored.credential_id, "caller-credential")
+            assert_saved_restriction(stored, "credential_id", "caller-credential")
             test.eq(stored.link_id, "caller-link")
             local again, replay_err = select_identity(id, {kind = "user", id = operator}, nil, nil, nil,
-                {credential_id = "caller-credential", link_id = "caller-link"})
+                {credential_id = "caller-credential", admitted_workload_scope = {kind = "mcp"}, link_id = "caller-link"})
             test.is_nil(replay_err, tostring(replay_err))
             test.eq(again.changes_made, false)
             local _, audits = selection_state(id)
             test.eq(#audits, 1)
-            test.contains(audits[1].record_json, "caller-credential")
+            test.is_nil(string.find(audits[1].record_json, "caller-credential", 1, true))
             test.contains(audits[1].record_json, "caller-link")
         end)
         test.it("RA-H20 native Component SET cannot turn an admitted bot frame into its own authorizer", function()
@@ -825,19 +839,28 @@ local function command_identity(id, principal, request_id, generation, caller, m
         request_id = request_id, expected_identity_generation = generation})
 end
 
-local function restricted_carrier()
+local function admit_carrier(whitelist)
     local id = assert(crypto.random.uuid())
     components[#components + 1] = id
     install_operator_access()
     test.not_nil((groups.set_user_groups(operator, {baseline, access, operator_group})))
     test.not_nil((install_selected(id, {kind = "user", id = operator})))
-    local credential = caller_restriction("credential_id", {id})
+    local credential = caller_restriction("credential_id", whitelist or {id})
     local link = caller_restriction("link_id")
+    local request = {version = 2, principal = {kind = "user", id = operator},
+        authorized_by = {kind = "user", id = operator}, credential_id = credential, link_id = link,
+        captured_at = "2026-10-10T00:00:00Z"}
+    local frame = assert(identity.resolve(request, {deferred_owner = owner}))
+    return id, credential, frame
+end
+
+local function restricted_carrier()
+    local id, credential, frame = admit_carrier()
     local result, err = command_identity(id, {kind = "user", id = operator}, "carrier:" .. id, 1, nil,
-        {credential_id = credential, link_id = link})
+        frame.actor:meta())
     test.is_nil(err, tostring(err))
     test.eq(result.state, "succeeded")
-    return assert(component.get_identity_receipt(id)).execution_identity
+    return assert(component.get_identity_receipt(id)).execution_identity, credential
 end
 
 local function carrier_frame(carrier)
@@ -849,7 +872,8 @@ local function carrier_frame(carrier)
     test.eq(meta.execution_identity.principal.id, operator)
     test.eq(meta.execution_identity.authorized_by.id, operator)
     test.eq(meta.execution_identity.component_id, carrier.component_id)
-    test.eq(meta.execution_identity.credential_id, carrier.credential_id)
+    test.is_nil(meta.execution_identity.credential_id)
+    test.eq(meta.execution_identity.workload_scope.kind, "mcp")
     test.eq(meta.execution_identity.link_id, carrier.link_id)
     return frame
 end
@@ -864,7 +888,7 @@ local function carrier_refused(carrier)
 end
 
 local function define_restriction_cases()
-    test.it("BOT-NONEMPTY-RESTRICTION-CARRIER constructs the native human frame with both exact owner references and a nonempty path ceiling", function()
+    test.it("BOT-NONEMPTY-RESTRICTION-CARRIER restores the owner, external link and admitted subtree on the next run", function()
         local carrier = restricted_carrier()
         local frame = carrier_frame(carrier)
         local prefixes = assert(component.resolve_path_prefixes({carrier.component_id}))
@@ -872,7 +896,7 @@ local function define_restriction_cases()
         test.eq(#frame.meta.access_filter.prefixes, 1)
         test.eq(frame.meta.access_filter.prefixes[1], prefixes[1])
         test.eq(frame.scope:evaluate(frame.actor, "registry.apply", "app:carrier_fixture"), "deny")
-        test.eq(frame.meta.credential_id, carrier.credential_id)
+        test.is_nil(frame.meta.credential_id)
         test.eq(frame.meta.link_id, carrier.link_id)
         local records = assert(store.get("app:bot_execution_effects"))
         test.is_nil(select(2, records:set("bot_effect:" .. operator, 0)))
@@ -883,36 +907,40 @@ local function define_restriction_cases()
         test.eq(result.nested.principal.id, operator)
         test.eq(result.nested.authorized_by.id, operator)
         test.eq(result.nested.component_id, carrier.component_id)
-        test.eq(result.nested.credential_id, carrier.credential_id)
+        test.is_nil(result.nested.credential_id)
         test.eq(result.nested.link_id, carrier.link_id)
         test.eq(result.meta.access_filter.prefixes[1], prefixes[1])
-        test.eq(assert(component.get_identity_receipt(carrier.component_id)).execution_identity.credential_id, carrier.credential_id)
+        test.is_nil(assert(component.get_identity_receipt(carrier.component_id)).execution_identity.credential_id)
         test.eq(effect_count(), 0)
     end)
-    test.it("BOT-NONEMPTY-RESTRICTION-CARRIER reloads a changed nonempty whitelist without widening or rewriting the carrier", function()
-        local carrier = restricted_carrier()
+    test.it("BOT-NONEMPTY-RESTRICTION-CARRIER retains the subtree admitted at setup when the key whitelist changes", function()
+        local carrier, credential = restricted_carrier()
         local before = carrier_frame(carrier).meta.access_filter.prefixes[1]
         local other = assert(crypto.random.uuid())
         components[#components + 1] = other
         test.not_nil((install_selected(other, {kind = "user", id = operator})))
         execute("UPDATE kickside_mcp_credentials SET whitelist_json=$1 WHERE credential_id=$2",
-            {assert(json.encode({other})), carrier.credential_id})
+            {assert(json.encode({other})), credential})
         local frame = carrier_frame(carrier)
         local prefixes = assert(component.resolve_path_prefixes({other}))
         test.eq(#prefixes, 1)
         test.eq(#frame.meta.access_filter.prefixes, 1)
-        test.eq(frame.meta.access_filter.prefixes[1], prefixes[1])
-        test.is_false(before == prefixes[1])
-        test.eq(assert(component.get_identity_receipt(carrier.component_id)).execution_identity.credential_id, carrier.credential_id)
+        test.eq(frame.meta.access_filter.prefixes[1], before)
+        test.neq(before, prefixes[1])
+        test.is_nil(assert(component.get_identity_receipt(carrier.component_id)).execution_identity.credential_id)
     end)
     test.it("BOT-NONEMPTY-RESTRICTION-CARRIER keeps a stale nonempty whitelist deny-all instead of dropping its filter", function()
-        local carrier = restricted_carrier()
-        carrier_frame(carrier)
-        execute("UPDATE kickside_mcp_credentials SET whitelist_json=$1 WHERE credential_id=$2",
-            {assert(json.encode({assert(crypto.random.uuid())})), carrier.credential_id})
-        local frame = carrier_frame(carrier)
-        test.not_nil(frame.meta.access_filter)
+        local id, _, frame = admit_carrier({assert(crypto.random.uuid())})
         test.eq(#frame.meta.access_filter.prefixes, 0)
+        local prior, audits = selection_state(id)
+        local result, err = command_identity(id, {kind = "user", id = operator}, "carrier:" .. id, 1, nil,
+            frame.actor:meta())
+        test.is_nil(result)
+        test.not_nil(err)
+        local after, next_audits = selection_state(id)
+        test.eq(after.private_context, prior.private_context)
+        test.eq(after.identity_generation, prior.identity_generation)
+        test.eq(#next_audits, #audits)
     end)
     for _, mutation in ipairs({
         {label = "revoked credential", statement = "UPDATE kickside_mcp_credentials SET status='revoked' WHERE credential_id=$1", field = "credential_id"},
@@ -920,12 +948,15 @@ local function define_restriction_cases()
         {label = "deleted credential", statement = "DELETE FROM kickside_mcp_credentials WHERE credential_id=$1", field = "credential_id"},
         {label = "deleted external link", statement = "DELETE FROM kickside_external_links WHERE link_id=$1", field = "link_id"},
     }) do
-        test.it("BOT-NONEMPTY-RESTRICTION-CARRIER refuses the next native boundary after " .. mutation.label, function()
-            local carrier = restricted_carrier()
-            carrier_frame(carrier)
+        local link_removed = mutation.field == "link_id"
+        local expectation = link_removed and "refuses the deleted external link" or ("continues after " .. mutation.label)
+        test.it(expectation, function()
+            local carrier, credential = restricted_carrier()
+            local before = carrier_frame(carrier).meta.access_filter.prefixes[1]
             local stored, audits = selection_state(carrier.component_id)
-            execute(mutation.statement, {carrier[mutation.field]})
-            carrier_refused(carrier)
+            execute(mutation.statement, {link_removed and carrier.link_id or credential})
+            if link_removed then carrier_refused(carrier)
+            else test.eq(carrier_frame(carrier).meta.access_filter.prefixes[1], before) end
             local after, next_audits = selection_state(carrier.component_id)
             test.eq(after.private_context, stored.private_context)
             test.eq(after.identity_generation, stored.identity_generation)
@@ -943,7 +974,7 @@ local function define_restriction_cases()
         carrier_frame(carrier)
         grant(bot, "*", {operator_group})
         local stored, audits = selection_state(carrier.component_id)
-        local metadata = {credential_id = carrier.credential_id, link_id = carrier.link_id}
+        local metadata = carrier_frame(carrier).actor:meta()
         local result, err = command_identity(carrier.component_id, {kind = "user", id = bot}, "transfer:" .. carrier.component_id, 2, nil, metadata)
         test.is_nil(result)
         test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
@@ -979,15 +1010,15 @@ local function define_identity_command_cases()
             test.not_nil((install_selected(id, {kind = "user", id = operator})))
             local ref = caller_restriction(field)
             local request_id = "restrict:" .. id
-            local result, err = command_identity(id, {kind = "user", id = operator}, request_id, 1, nil, {[field] = ref})
+            local result, err = command_identity(id, {kind = "user", id = operator}, request_id, 1, nil, admitted_restriction(field, ref))
             test.is_nil(err, tostring(err))
             test.eq(result.state, "succeeded")
             local stored = assert(component.get_identity_receipt(id)).execution_identity
-            test.eq(stored[field], ref)
+            assert_saved_restriction(stored, field, ref)
             local changed, changed_err = command_identity(id, {kind = "user", id = operator}, request_id, 1)
             test.is_nil(changed)
             test.is_true(errors.is(changed_err, errors.CONFLICT), tostring(changed_err))
-            test.eq(assert(component.get_identity_receipt(id)).execution_identity[field], ref)
+            assert_saved_restriction(assert(component.get_identity_receipt(id)).execution_identity, field, ref)
         end)
     end
     test.it("RA-H20 Automation identity command cannot make an admitted executor its own authorizer", function()
@@ -1066,11 +1097,11 @@ local function define_selected_install_cases()
             grant(bot, id, {operator_group})
             test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
             local ref = caller_restriction(field)
-            local result, err = install_selected(id, {kind = "user", id = operator}, nil, nil, nil, {[field] = ref})
+            local result, err = install_selected(id, {kind = "user", id = operator}, nil, nil, nil, admitted_restriction(field, ref))
             test.is_nil(err, tostring(err))
             test.eq(result.id, id)
             local stored = assert(component.get_identity_receipt(id)).execution_identity
-            test.eq(stored[field], ref)
+            assert_saved_restriction(stored, field, ref)
             test.eq(stored.principal.id, operator)
             test.eq(stored.authorized_by.id, operator)
             test.eq(effect_count(), 0)
@@ -1084,7 +1115,7 @@ local function define_selected_install_cases()
             grant(bot, id, {operator_group})
             test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
             local ref = caller_restriction(field)
-            local result, err = install_selected(id, nil, nil, nil, nil, {[field] = ref})
+            local result, err = install_selected(id, nil, nil, nil, nil, admitted_restriction(field, ref))
             test.is_nil(result)
             test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
             local receipt, receipt_err = component.get_identity_receipt(id)

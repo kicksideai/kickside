@@ -21,6 +21,25 @@ local function bind_failure(message: string, cause: any, infrastructure: boolean
     }) :: error)
 end
 
+local function resolve_stored(stored: any, credential_id: string): (any?, any)
+    if stored.oauth_resource ~= nil and not public_url.same_resource(stored.oauth_resource, public_url.mcp_url()) then
+        return nil, errors.new({ message = "credential resource mismatch", kind = errors.PERMISSION_DENIED,
+            retryable = false, details = { error_kind = "subject" } })
+    end
+    local frame, resolve_err = execution_identity.resolve(stored.execution_identity,
+        { deferred_owner = consts.DEFERRED_OWNER })
+    if resolve_err or not frame then return nil, resolve_err end
+    frame.credential_id = credential_id
+    return frame, nil
+end
+
+function M.authorize_bearer(raw: string): (any?, any?, any)
+    local principal, token_err = repo.resolve_token(raw)
+    if not principal then return nil, nil, token_err end
+    local frame, err = resolve_stored(principal, principal.credential_id)
+    return principal, frame, err
+end
+
 function M.authorize(principal: any): (any?, any)
     local credential_id = type(principal) == "table" and (principal :: any).credential_id or nil
     if type(credential_id) ~= "string" or credential_id == "" then
@@ -36,15 +55,7 @@ function M.authorize(principal: any): (any?, any)
         return nil, errors.new({ message = "credential owner mismatch", kind = errors.PERMISSION_DENIED,
             retryable = false, details = { error_kind = "subject" } })
     end
-    if stored.oauth_resource ~= nil and not public_url.same_resource(stored.oauth_resource, public_url.mcp_url()) then
-        return nil, errors.new({ message = "credential resource mismatch", kind = errors.PERMISSION_DENIED,
-            retryable = false, details = { error_kind = "subject" } })
-    end
-    local frame, resolve_err = execution_identity.resolve(stored.execution_identity,
-        { deferred_owner = consts.DEFERRED_OWNER })
-    if resolve_err or not frame then return nil, resolve_err end
-    frame.credential_id = credential_id
-    return frame, nil
+    return resolve_stored(stored, credential_id)
 end
 
 function M.can_invoke(tool_id: string, frame: any): boolean

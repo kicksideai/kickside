@@ -146,7 +146,7 @@ end
 function M.engine_with(actor_id: string?, component: Map, extra: Map?): any
     local captured_identity: Map = {}
     for name, method in pairs(execution_identity) do captured_identity[name] = method end
-    captured_identity.capture = function(input)
+    captured_identity.capture_workload = function(input)
         local principal, err = execution_identity.principal_of_key(actor_id)
         if err then return nil, err end
         return {version = 2, principal = principal, authorized_by = principal,

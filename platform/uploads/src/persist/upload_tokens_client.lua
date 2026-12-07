@@ -14,6 +14,12 @@ function M.unpack(token)
     return result.value, result.error
 end
 
+function M.admit(token)
+    local result, err = funcs.call("kickside.uploads.persist:token_unpack", token, true)
+    if err then error(err, 0) end
+    return result.value, result.error, result.token or token
+end
+
 function M.pack_read(params)
     local result, err = funcs.call("kickside.uploads.tokens:pack_read", params)
     if err then error(err, 0) end

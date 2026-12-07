@@ -123,7 +123,9 @@ function M.mint(args: any): (any?, any?)
     local credential_id = uuid.v4()
     local admitted, admission_err = execution_identity.capture()
     if admission_err or not admitted then return nil, tostring(admission_err or "identity admission failed") end
-    if admitted.credential_id ~= nil then return nil, "a credential cannot mint a replacement credential" end
+    if admitted.credential_id ~= nil or admitted.workload_scope ~= nil then
+        return nil, "a credential cannot mint a replacement credential"
+    end
     if admitted.principal.kind ~= execution_identity.KIND.USER or admitted.principal.id ~= actor_id then
         return nil, "MCP credentials require their authenticated user owner"
     end
@@ -260,21 +262,25 @@ function M.resolve_token(raw: any): (any?, any)
     if type(raw) ~= "string" or raw == "" then return nil, "missing token" end
     local db, db_err = db_open()
     if not db then return nil, db_err end
-    local rows, q_err = db:query("SELECT " .. CREDENTIAL_COLUMNS .. " FROM " .. consts.TABLES.CREDENTIALS
+    local rows, q_err = db:query("SELECT " .. CREDENTIAL_COLUMNS .. ", last_used_at FROM " .. consts.TABLES.CREDENTIALS
         .. " WHERE token_hash = $1", { M.token_hash(raw) })
     if q_err then db:release(); return nil, "token lookup failed: " .. tostring(q_err) end
     local row = rows and rows[1]
     if not row then db:release(); return nil, "invalid token" end
-    -- Usage tracking is part of credential admission because callers observe last_used_at.
-    local _, usage_err = db:execute("UPDATE " .. consts.TABLES.CREDENTIALS .. " SET last_used_at = $1 WHERE credential_id = $2",
-        { now_unix(), row.credential_id })
+    -- last_used_at has second precision. Concurrent admissions must only advance it.
+    local used_at = now_unix()
+    if (tonumber(row.last_used_at) or 0) < used_at then
+        local _, usage_err = db:execute("UPDATE " .. consts.TABLES.CREDENTIALS
+            .. " SET last_used_at = $1 WHERE credential_id = $2 AND (last_used_at IS NULL OR last_used_at < $1)",
+            { used_at, row.credential_id })
+        if usage_err then db:release(); return nil, "credential usage write failed: " .. tostring(usage_err) end
+    end
     db:release()
-    if usage_err then return nil, "credential usage write failed: " .. tostring(usage_err) end
     return active_credential(row)
 end
 
--- Protected owner read used by core execution on every inherited credential
--- boundary; it does not accept a bearer token or construct a runtime actor.
+-- Read the restriction for an execution identity carrying a live credential.
+-- Workload identities carry the scope admitted at setup.
 local function restriction_error(message: string, infrastructure: boolean): error
     return (errors.new({ message = message,
         kind = infrastructure and errors.UNAVAILABLE or errors.PERMISSION_DENIED,

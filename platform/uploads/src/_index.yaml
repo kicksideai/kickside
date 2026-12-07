@@ -98,7 +98,7 @@ entries:
     pipeline: []
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     meta:
       comment: Execution identity primitive (principal codec, delegation, live run-as).
@@ -141,6 +141,10 @@ entries:
       - entry: kickside.uploads.migrations:07_create_upload_link_fences
         path: .meta.target_db
       - entry: kickside.uploads.migrations:08_component_upload_retirement
+        path: .meta.target_db
+      - entry: kickside.uploads.migrations:09_processing_identity
+        path: .meta.target_db
+      - entry: kickside.uploads.migrations:10_callback_workload_identity
         path: .meta.target_db
 
   - name: storage_id
@@ -488,8 +492,6 @@ entries:
     modules: [logger]
     imports:
       upload_record_repo: kickside.uploads.persist:upload_record_repo
-      upload_read_model: kickside.uploads.persist:upload_read_model
-      pipeline_lib: kickside.uploads:pipeline
       upload_tokens: kickside.uploads.persist:upload_tokens
 
   - name: uploads_presigned

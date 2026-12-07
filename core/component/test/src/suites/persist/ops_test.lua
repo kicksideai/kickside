@@ -531,9 +531,9 @@ local run_cases = test.run_cases(function()
         test.it("initializes declared creation from its frozen verified captured identity", function()
             local d = db()
             local id = uuid.v7()
-            local captured = {version = 2, principal = {kind = "user", id = "operator"},
+            local captured = {version = 3, principal = {kind = "user", id = "operator"},
                 authorized_by = {kind = "user", id = "original-authorizer"},
-                component_id = uuid.v7(), credential_id = uuid.v7(), link_id = uuid.v7(),
+                component_id = uuid.v7(), workload_scope = {kind = "mcp", prefixes = {"approved/"}}, link_id = uuid.v7(),
                 captured_at = "2026-01-01T00:00:00Z"}
             local input = {component_id = id, automation_id = id, impl_id = "kickside.test:security",
                 command_id = "install:" .. id, generation = 1, declaration_hash = "captured", rollback = {}}
@@ -546,7 +546,7 @@ local run_cases = test.run_cases(function()
             end
             local token, prepare_err = ops.prepare_creation(input, verify)
             test.is_nil(prepare_err)
-            captured.credential_id = "mutated-after-verification"
+            captured.workload_scope.prefixes[1] = "changed/"
             local tx = d:begin()
             local created, err = ops.create_declared_tx(tx, d, token)
             if err then tx:rollback() else tx:commit() end
@@ -554,13 +554,17 @@ local run_cases = test.run_cases(function()
             local stored = context(d, id)._execution_identity
             test.eq(stored.authorized_by.id, "original-authorizer")
             test.eq(stored.component_id, captured.component_id)
-            test.is_true(stored.credential_id ~= captured.credential_id)
-            test.not_nil(stored.credential_id)
+            test.is_nil(stored.credential_id)
+            test.eq(stored.workload_scope.prefixes[1], "approved/")
             test.eq(stored.link_id, captured.link_id)
             test.eq(stored.captured_at, captured.captured_at)
             local again, replay_err = component_command.create_declared(input, verify)
             test.is_nil(replay_err); test.eq(again.changes_made, false)
-            test.eq(context(d, id)._execution_identity.credential_id, stored.credential_id)
+            test.eq(context(d, id)._execution_identity.workload_scope.prefixes[1], "approved/")
+            captured.version, captured.workload_scope, captured.credential_id = 2, nil, uuid.v7()
+            local legacy, legacy_err = ops.prepare_creation(input, verify)
+            test.is_nil(legacy)
+            test.is_true(errors.is(legacy_err, errors.INVALID), tostring(legacy_err))
             captured.version = 1
             local invalid, invalid_err = ops.prepare_creation(input, verify)
             test.is_nil(invalid); test.not_nil(invalid_err)

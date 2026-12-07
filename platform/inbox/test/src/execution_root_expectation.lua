@@ -22,11 +22,11 @@ local function fixture(restricted: boolean?): (any, any, any, string, string, st
     test.is_true(source.success)
     local root = source.component_id
     -- Model the admitted owner identity carried by a Workflow/component frame.
-    local captured = {version = 2, principal = {kind = "user", id = user},
+    local captured = {version = restricted and execution_identity.WORKLOAD_VERSION or execution_identity.VERSION, principal = {kind = "user", id = user},
         authorized_by = {kind = "user", id = user}, component_id = root,
         captured_at = "2026-11-16T00:00:00Z"}
     if restricted then
-        captured.credential_id = uuid.v4()
+        captured.workload_scope = {kind = "mcp", prefixes = {root}}
         captured.link_id = uuid.v4()
     end
     local framed_actor = assert(security.new_actor(user,
@@ -148,7 +148,7 @@ return {run = test.run_cases(function()
             changes:delete(policy_id .. "_revoked")
             assert(changes:apply())
         end)
-        test.it("provisions its own owner identity without losing credential or link restrictions", function()
+        test.it("provisions its own owner identity with the admitted workload scope and link", function()
             local fresh, framed, service, user, root, inbox = fixture(true)
             local result, err = framed:call("app:inbox_select_identity_probe", {operation = "provision"})
             test.is_nil(err)
@@ -163,13 +163,17 @@ return {run = test.run_cases(function()
             test.eq(inherited.component_id, root)
             test.eq(inherited.authorized_by.id, user)
             test.is_false(inherited.can_create_actor)
-            test.eq(stored.credential_id, inherited.credential_id)
+            test.is_nil(stored.credential_id)
+            test.eq(stored.workload_scope.kind, "mcp")
+            test.eq(#stored.workload_scope.prefixes, 1)
+            test.eq(stored.workload_scope.prefixes[1], root)
             test.eq(stored.link_id, inherited.link_id)
             -- Idempotent provisioning does not replace an existing identity.
             test.not_nil(fresh:call("app:inbox_select_identity_probe", {operation = "provision"}))
             local unchanged = assert(component.get_private_context(inbox))._execution_identity
             test.eq(unchanged.captured_at, stored.captured_at)
-            test.eq(unchanged.credential_id, stored.credential_id)
+            test.is_nil(unchanged.credential_id)
+            test.is_true(execution_identity.same_workload_scope(unchanged.workload_scope, stored.workload_scope))
             test.eq(unchanged.link_id, stored.link_id)
             remove(service, root)
             remove(service, inbox)

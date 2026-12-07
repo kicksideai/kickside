@@ -67,7 +67,7 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     component: kickside/execution
 
@@ -127,6 +127,8 @@ entries:
       - entry: kickside.workflows.migrations:12_terminal_run_totals
         path: .meta.target_db
       - entry: kickside.workflows.migrations:13_unlinked_run_retention
+        path: .meta.target_db
+      - entry: kickside.workflows.migrations:14_workload_identity
         path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources

@@ -248,12 +248,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local actor, actor_err = (dependencies.security :: any).actor()
         if actor_err then return actor_err end
         if actor and actor:id() == input.operator_id then
-            local current, capture_err = execution_identity.capture()
+            local current, capture_err = execution_identity.capture_workload()
             if capture_err then return capture_err end
             local saved = input.operator_identity
             if type(current) ~= "table" or not execution_identity.same_principal(current.principal, saved.principal)
                 or not execution_identity.same_principal(current.authorized_by, saved.authorized_by)
-                or current.component_id ~= saved.component_id or current.credential_id ~= saved.credential_id
+                or current.component_id ~= saved.component_id
+                or not support.same_workload_scope(current.workload_scope, saved.workload_scope)
                 or current.link_id ~= saved.link_id then
                 return automation_error("resync caller does not match its captured authority", errors.PERMISSION_DENIED)
             end
@@ -462,7 +463,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
 
         if control == "resync" and (d :: Map).source_kind == drive_mod.SOURCE_KIND.EVENT then
-            local captured, capture_err = (dependencies.execution_identity :: any).capture()
+            local captured, capture_err = (dependencies.execution_identity :: any).capture_workload()
             if capture_err or not captured then return nil, capture_err end
             local reserved, reserve_err = P.in_automation_tx(function(tx: any): (any?, any)
                 local result, err = command.reserve_tx(tx, {
