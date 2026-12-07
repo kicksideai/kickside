@@ -98,7 +98,7 @@ async function fetchUsers(deletedUserId?: string) {
   error.value = ''
   try {
     const { data } = await api.get<{ success?: boolean; users?: User[] }>(accountTab.value === 'bots' ? '/api/v1/users/bots' : '/api/v1/users')
-    users.value = data.success ? (data.users || []).filter(user => user.user_id !== deletedUserId) : []
+    users.value = data.success ? (data.users || []).filter((user: User) => user.user_id !== deletedUserId) : []
   } catch (e) {
     users.value = []
     error.value = e instanceof Error ? e.message : 'failed to load users'

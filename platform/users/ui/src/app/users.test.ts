@@ -36,7 +36,7 @@ it.each([
   const account = { ...user, ...(retained ? { bot_account: true } : {}) }
   const other = { ...account, user_id: 'jordan', full_name: 'Jordan Fox', email: 'jordan@example.test' }
   let accepted = false
-  vi.mocked(api.get).mockImplementation(async (url) => ({
+  vi.mocked(api.get).mockImplementation(async (url: string) => ({
     data: url.endsWith('/assignable-scopes')
       ? { success: true, scopes: [] }
       : { success: true, users: [{ ...account, status: accepted ? 'inactive' : 'active' }, other] },
