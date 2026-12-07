@@ -89,6 +89,48 @@ local function define_tests()
             test.not_nil((user_lifecycle_repo.delete(uid)))
         end)
 
+        test.it("signs out a user with only a custom role", function()
+            local uid, slug = "logout_custom_role", "logout_custom_role"
+            local policy_id = "app:logout_custom_role_policy"
+            local config = assert(registry.get("kickside.security:composition_config"))
+            fixture = {uid = uid, slug = slug, policies = {policy_id}, config = config}
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = policy_id, kind = "security.policy", data = {policy = {
+                actions = "access", resources = "kickside.users.api:logout.endpoint", effect = "allow",
+            }}})
+            test.is_nil(select(2, changes:apply()))
+            test.not_nil((scope_store.upsert({slug = slug, policies = {policy_id}}, "tester")))
+            test.not_nil((trigger_reconcile.trigger()))
+            test.not_nil((user_repo.create({user_id = uid, email = uid .. "@test.local", password = PASSWORD, status = "active"})))
+            test.not_nil((user_group_sources_repo.set_user_groups(uid, {"kickside.security.scopes:" .. slug})))
+
+            local account = assert(user_groups_repo.get_user_with_groups(uid))
+            local current = assert(session.mint(account)).token
+            local second = assert(session.mint(account)).token
+            local store = assert(security.token_store("kickside.users.security:tokens"))
+            local function logout(token, all)
+                local response, http_err = http_client.post(gateway_url("/api/logout/user/logout"), {
+                    headers = {["Content-Type"] = "application/json", Authorization = "Bearer " .. token},
+                    body = json.encode({all = all}),
+                })
+                test.is_nil(http_err)
+                test.eq(response.status_code, 200, response.body)
+                local body = decode_response(response)
+                test.is_true(body.success)
+                test.eq(body.all_sessions, all)
+                test.eq(body.revoked, 1)
+                test.not_nil(select(3, store:validate(token)))
+            end
+
+            local actor, scope, validate_err = store:validate(current)
+            test.is_nil(validate_err)
+            test.eq(scope:evaluate(actor, "funcs.call", "kickside.users.persist:session_revoker"), "undefined")
+            logout(current, false)
+            test.is_nil(select(3, store:validate(second)))
+            logout(second, true)
+            store:close()
+        end)
+
         test.it("applies added group policies to an existing token without login", function()
             local uid, slug = "session_allow_expansion", "session_allow_expansion"
             local group = "kickside.security.scopes:" .. slug

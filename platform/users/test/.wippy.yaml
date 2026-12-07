@@ -2,6 +2,7 @@ version: "1.0"
 # The gateway port is a var: concurrent runs of this harness (other worktrees)
 # each pass their own free port (--set vars.http_port=...).
 override:
+  "kickside.users.api:logout.endpoint:meta.router": app:api.logout
   "kickside.users:user_page_deletion_db:file": "${sqlite_path}"
   "kickside.security.api:security_scopes_binding:contracts":
     - contract: kickside.contract:security_scopes
