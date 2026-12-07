@@ -142,6 +142,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.uploads.migrations:08_component_upload_retirement
         path: .meta.target_db
+      - entry: kickside.uploads.migrations:09_processing_identity
+        path: .meta.target_db
 
   - name: storage_id
     kind: ns.requirement
