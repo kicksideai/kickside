@@ -1,0 +1,13 @@
+version: "1.0"
+namespace: app
+entries:
+  - name: processing_identity_upgrade_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_uploads}
+    source: file://processing_identity_upgrade_test.lua
+    method: run
+    modules: [funcs, json, sql, uuid]
+    imports:
+      test: wippy.test:test
+      identity: kickside.execution:execution_identity
+      upload_query: kickside.uploads.persist:upload_query_repo

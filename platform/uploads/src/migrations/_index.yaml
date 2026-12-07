@@ -98,3 +98,18 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 09_processing_identity
+    kind: function.lua
+    meta:
+      type: migration
+      tags: [uploads, database]
+      timestamp: "2026-12-07T12:00:28Z"
+    source: file://09_processing_identity.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      execution_identity: kickside.execution:execution_identity
+      legacy_workload: kickside.execution:legacy_workload
+      uploads_resources: kickside.uploads.binding:uploads_resources
