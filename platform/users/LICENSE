@@ -56,7 +56,7 @@ KickSide may be used commercially without charge, including:
 
 (e) to provide consulting, implementation, deployment and support services to your clients, including running an instance on behalf of a client that owns and controls that instance;
 
-(f) to modify and fork KickSide, and to distribute your fork to others free of charge, provided that a fork distributed to others is renamed and carries no Spiral Scout branding, in accordance with the Wippy and KickSide Trademark Policy. A modified copy you use only internally, or a fork you maintain only to contribute changes back, need not be renamed;
+(f) to modify and fork KickSide, and to distribute your fork to others free of charge, provided that a fork distributed to others is renamed and carries no Spiral Scout branding. A modified copy you use only internally, or a fork you maintain only to contribute changes back, need not be renamed;
 
 (g) to own what you build. The Modules, agents, workflows, configurations and data you create are yours. This license gives Spiral Scout no rights in them, and nothing you build on KickSide becomes subject to this license by virtue of running on it;
 
@@ -142,7 +142,7 @@ IN NO EVENT AND UNDER NO LEGAL THEORY, WHETHER IN TORT (INCLUDING NEGLIGENCE), C
 
 AI SYSTEMS PRODUCE OUTPUTS THAT MAY BE INACCURATE, INCOMPLETE OR UNEXPECTED. YOU ARE RESPONSIBLE FOR REVIEWING OUTPUTS AND APPLYING APPROPRIATE HUMAN OVERSIGHT BEFORE RELYING ON THEM.
 
-This license grants no rights in the trademarks, service marks, trade names, or logos of Spiral Scout LLC, including Wippy and KickSide. Use of those marks is governed separately by the Wippy and KickSide Trademark Policy at https://wippy.ai/trademarks.
+This license grants no rights in the trademarks, service marks, trade names, or logos of Spiral Scout LLC, including Wippy and KickSide.
 
 ---
 
