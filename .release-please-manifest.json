@@ -1,7 +1,7 @@
 {
   "core/component": "0.3.36",
   "core/contract": "0.3.13",
-  "core/core": "0.3.63",
+  "core/core": "0.3.64",
   "core/execution": "0.2.11",
   "core/jobs": "0.1.105",
   "platform/agents": "0.2.27",
@@ -13,7 +13,7 @@
   "platform/hub": "0.1.81",
   "platform/identity": "0.1.47",
   "platform/inbox": "0.1.83",
-  "platform/knowledge": "0.1.110",
+  "platform/knowledge": "0.1.111",
   "platform/mcp": "0.2.17",
   "platform/models": "0.1.102",
   "platform/oauth": "0.1.46",
@@ -24,7 +24,7 @@
   "platform/self-reflection": "0.1.25",
   "platform/sessions": "0.1.47",
   "platform/settings": "0.3.21",
-  "platform/skills": "0.1.53",
+  "platform/skills": "0.1.54",
   "platform/sync": "0.1.102",
   "platform/transfer": "0.1.37",
   "platform/transform": "0.1.56",
@@ -35,5 +35,5 @@
   "platform/webhooks": "0.1.49",
   "platform/widgets": "0.1.78",
   "platform/workflows": "0.2.30",
-  "app": "0.2.78"
+  "app": "0.2.79"
 }
