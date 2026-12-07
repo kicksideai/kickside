@@ -73,8 +73,8 @@ local function define_tests()
             local pages = get("app.composition:onboarding_profile.pages")
 
             local profiles = { mcp, knowledge, workspace, automation, sales, research, gtm, google_workspace, connected_apps, channels, developer, pages }
-            local folded = registry.get("app.composition:onboarding_profile.workflows")
-            test.is_nil(folded)
+            local folded = get("app.composition:onboarding_profile.workflows")
+            test.is_nil(folded.meta.type)
             for _, entry in ipairs(profiles) do
                 test.eq(entry.kind, "registry.entry")
                 test.eq(entry.meta.type, PROFILE_TYPE)
@@ -259,6 +259,28 @@ local function define_tests()
             for _, profile in ipairs(profiles) do
                 test.is_nil(value(profile, "capabilities"))
             end
+        end)
+
+        test.it("resolves saved workflows profile references with their original package bindings", function()
+            local saved = { profile = "workflows" }
+            local profile = get("app.composition:onboarding_profile." .. saved.profile)
+            test.eq(value(profile, "profile"), saved.profile)
+            test.is_nil(value(profile, "journey"))
+            local packages = value(profile, "packages")
+            assert_packages(packages, { "kickside/code-execution", "kickside/blocks", "kickside/workflows" })
+            assert_parameters(packages[1], {
+                { "kickside.code_execution:api_router", "app:api" },
+                { "kickside.code_execution:ui_server", "app:gateway" },
+            })
+            assert_parameters(packages[2], {
+                { "kickside.blocks:process_host", "app:processes" },
+            })
+            assert_parameters(packages[3], {
+                { "kickside.workflows:target_db", "app:db" },
+                { "kickside.workflows:api_router", "app:api" },
+                { "kickside.workflows:ui_server", "app:gateway" },
+                { "kickside.workflows:process_host", "app:processes" },
+            })
         end)
 
         test.it("stays within the profile limit of the Hub menu", function()

@@ -150,7 +150,8 @@ entries:
       order: 40
       suggested_for: [automation, auto, workflows]
     packages:
-      - component: kickside/code-execution
+      - &code_execution
+        component: kickside/code-execution
         parameters:
           - name: kickside.code_execution:api_router
             value: app:api
@@ -166,11 +167,13 @@ entries:
             value: app:api.public
           - name: kickside.webhooks:ui_server
             value: app:gateway
-      - component: kickside/blocks
+      - &workflow_blocks
+        component: kickside/blocks
         parameters:
           - name: kickside.blocks:process_host
             value: app:processes
-      - component: kickside/workflows
+      - &workflows
+        component: kickside/workflows
         parameters:
           - name: kickside.workflows:target_db
             value: app:db
@@ -180,6 +183,20 @@ entries:
             value: app:gateway
           - name: kickside.workflows:process_host
             value: app:processes
+
+  # Saved workflows selections resolve by ID. The Hub menu discovers automation.
+  - name: onboarding_profile.workflows
+    kind: registry.entry
+    meta: {}
+    profile: workflows
+    title: Visual Workflows
+    description: Add tool-aware code steps, reusable business blocks, and the visual workflow composer as a separate capability.
+    icon: tabler:route
+    order: 40
+    packages:
+      - *code_execution
+      - *workflow_blocks
+      - *workflows
 
   - name: onboarding_profile.sales
     kind: registry.entry
