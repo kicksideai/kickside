@@ -186,3 +186,17 @@ entries:
       migration: wippy.migration:migration
       types: kickside.automation:types
       legacy_workload: kickside.execution:legacy_workload
+
+  - name: 24_delivery_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:23_command_workload_identity, kickside.automation.migrations:17_legacy_trigger_item_ledger]
+      timestamp: "2026-12-07T15:00:24Z"
+    source: file://24_delivery_workload_identity.lua
+    method: migrate
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      types: kickside.automation:types
+      legacy_workload: kickside.execution:legacy_workload

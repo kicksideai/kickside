@@ -120,6 +120,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.automation.migrations:23_command_workload_identity
         path: .meta.target_db
+      - entry: kickside.automation.migrations:24_delivery_workload_identity
+        path: .meta.target_db
       - entry: kickside.automation:db_config
         path: .meta.db_id
 
