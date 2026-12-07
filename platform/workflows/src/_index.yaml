@@ -18,7 +18,8 @@ entries:
     meta:
       comment: >-
         Workflow admission, per-row size limits and run retention. Settled runs
-        expire after retention.runs. Definition event history (workflow_def_events)
+        and terminal runs without a Dataflow reference expire after retention.runs.
+        Definition event history (workflow_def_events)
         is owner-lifetime data with no retention window; it is deleted with its
         workflow.
       limits:
@@ -124,6 +125,8 @@ entries:
       - entry: kickside.workflows.migrations:11_current_automation_failure_index
         path: .meta.target_db
       - entry: kickside.workflows.migrations:12_terminal_run_totals
+        path: .meta.target_db
+      - entry: kickside.workflows.migrations:13_unlinked_run_retention
         path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources

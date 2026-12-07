@@ -62,8 +62,7 @@ local function prune_orphan_gates(tx: any, dbtype: string, cap: number): (intege
     return removed_total, nil
 end
 
--- One indexed, bounded batch from the existing maintenance service. A
--- terminal row is retained until its event has been published and acknowledged.
+-- Retain unpublished engine references so owner cleanup can resolve them.
 local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
     local days = (runtime_policy :: any).retention_runs_days :: integer
     local cutoff = time.now():utc():add(-days * 24 * time.HOUR):format(time.RFC3339)
@@ -71,10 +70,10 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         -- Gate cleanup runs before run locks to preserve the admission lock order.
         local gates_pruned, gate_err = prune_orphan_gates(tx, dbtype, cap)
         if gate_err then return nil, gate_err end
-        local rows, query_err = tx:query([[SELECT run_id,workflow_id FROM workflow_runs
-            WHERE status IN ('completed','failed','cancelled','terminated')
-              AND NOT terminal_event_pending
-              AND finished_at <= $1 ORDER BY finished_at,run_id LIMIT $2]], { cutoff, cap })
+        local age = admission.RETENTION_TIMESTAMP
+        local eligible = admission.RETENTION_FILTER
+        local rows, query_err = tx:query("SELECT run_id,workflow_id FROM workflow_runs WHERE " .. eligible
+            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { cutoff, cap })
         if query_err then return nil, query_err end
         if type(rows) ~= "table" then
             return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
@@ -100,10 +99,8 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         table.sort(rows, function(a: any, b: any): boolean return tostring(a.run_id) < tostring(b.run_id) end)
         local count = 0
         for _, row in ipairs(rows) do
-            local removed, remove_err = tx:query([[DELETE FROM workflow_runs
-                WHERE run_id=$1 AND status IN ('completed','failed','cancelled','terminated')
-                  AND NOT terminal_event_pending
-                  AND finished_at <= $2 RETURNING workflow_id]], { row.run_id, cutoff })
+            local removed, remove_err = tx:query("DELETE FROM workflow_runs WHERE run_id=$1 AND " .. eligible
+                .. " AND " .. age .. " <= $2 RETURNING workflow_id", { row.run_id, cutoff })
             if remove_err then return nil, errors.wrap(remove_err, "delete terminal Workflow run") end
             if type(removed) ~= "table" or #removed > 1 then
                 return nil, errors.new({ message = "workflow terminal delete returned no physical proof",

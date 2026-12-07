@@ -16,6 +16,9 @@ local M = {}
 local RUNS = "workflow_runs"
 local GATE = "workflow_admission_gate"
 
+M.RETENTION_TIMESTAMP = "COALESCE(finished_at,started_at)"
+M.RETENTION_FILTER = [[status IN ('completed','failed','cancelled','terminated')
+    AND ((NOT terminal_event_pending AND finished_at IS NOT NULL) OR dataflow_id IS NULL)]]
 
 local function validate_creation_payload(args: any): (any?, any?)
     local runtime_policy, policy_err = policy.policy()

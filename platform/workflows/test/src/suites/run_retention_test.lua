@@ -1,5 +1,6 @@
 local test = require("test")
 local uuid = require("uuid")
+local sql = require("sql")
 local store = require("store")
 local maintenance = require("maintenance")
 
@@ -12,7 +13,8 @@ local function define_tests()
             local ids = {}
             for _, spec in ipairs({
                 { name = "old", status = "completed", finished = "2000-01-01T00:00:00Z", pending = false },
-                { name = "unpublished", status = "failed", finished = "2000-01-01T00:00:00Z", pending = true },
+                { name = "unpublished", status = "failed", finished = "2000-01-01T00:00:00Z", pending = true,
+                    dataflow_id = uuid.v4() },
                 { name = "live", status = "running", finished = "2000-01-01T00:00:00Z", pending = false },
                 { name = "recent", status = "completed", finished = "2999-01-01T00:00:00Z", pending = false },
             }) do
@@ -20,9 +22,9 @@ local function define_tests()
                 ids[spec.name] = id
                 local _, insert_err = db:execute([[INSERT INTO workflow_runs
                     (run_id,workflow_id,version,trigger_kind,status,started_at,finished_at,
-                     terminal_event_pending)
-                    VALUES ($1,$2,1,'manual',$3,$4,$4,$5)]],
-                    { id, flow, spec.status, spec.finished, spec.pending })
+                     terminal_event_pending,dataflow_id)
+                    VALUES ($1,$2,1,'manual',$3,$4,$4,$5,$6)]],
+                    { id, flow, spec.status, spec.finished, spec.pending, spec.dataflow_id or sql.NULL })
                 test.is_nil(insert_err, tostring(insert_err))
             end
             db:release()
@@ -63,6 +65,60 @@ local function define_tests()
             db:release()
             test.is_nil(query_err, tostring(query_err))
             test.eq(#rows, 0)
+        end)
+
+        test.it("drains expired unlinked publications while retaining live and linked rows", function()
+            local flow, protected, trigger = uuid.v4(), uuid.v4(), uuid.v4()
+            local db = assert(store.open_db())
+            local _, gate_err = db:execute("INSERT INTO workflow_admission_gate(trigger_id) VALUES ($1)", { trigger })
+            test.is_nil(gate_err)
+            local _, seed_err = db:execute([[WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<125)
+                INSERT INTO workflow_runs (run_id,workflow_id,version,trigger_id,status,started_at,
+                    finished_at,terminal_event_pending)
+                SELECT $1 || '-' || x,$1,1,$2,'failed','1900-01-01T00:00:00Z',
+                    CASE WHEN x % 2=0 THEN '1900-01-02T00:00:00Z' END,TRUE FROM n]], { flow, trigger })
+            test.is_nil(seed_err)
+            local old = "1900-01-01T00:00:00Z"
+            for _, spec in ipairs({
+                { status = "running", started_at = old, finished_at = old },
+                { status = "failed", started_at = "2999-01-01T00:00:00Z" },
+                { status = "failed", started_at = old, finished_at = old, dataflow_id = uuid.v4() },
+            }) do
+                local _, insert_err = db:execute([[INSERT INTO workflow_runs
+                    (run_id,workflow_id,version,status,started_at,finished_at,dataflow_id,terminal_event_pending)
+                    VALUES ($1,$2,1,$3,$4,$5,$6,TRUE)]],
+                    { uuid.v4(), protected, spec.status, spec.started_at, spec.finished_at or sql.NULL,
+                        spec.dataflow_id or sql.NULL })
+                test.is_nil(insert_err)
+            end
+            db:release()
+            local blocked, blocker = store.purge(flow)
+            test.is_false(blocked)
+            test.is_true(errors.is(blocker, errors.CONFLICT))
+
+            local first, first_err = maintenance.tick(100, "no-publication")
+            test.is_nil(first_err)
+            test.eq(first.pruned, 100)
+            test.is_true(first.continue_immediately)
+            db = assert(store.open_db())
+            local remaining = assert(db:query("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { flow }))
+            db:release()
+            test.eq(#remaining, 25)
+            local second, second_err = maintenance.tick(100, "no-publication")
+            test.is_nil(second_err)
+            test.eq(second.pruned, 25)
+            test.is_true(second.continue_immediately)
+            local _, final_err = maintenance.tick(100, "no-publication")
+            test.is_nil(final_err)
+            local purged, purge_err = store.purge(flow)
+            test.is_nil(purge_err)
+            test.is_true(purged)
+            db = assert(store.open_db())
+            local gates = assert(db:query("SELECT trigger_id FROM workflow_admission_gate WHERE trigger_id=$1", { trigger }))
+            local live = assert(db:query("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { protected }))
+            db:release()
+            test.eq(#gates, 0)
+            test.eq(#live, 3)
         end)
 
         test.it("removes terminal runs from a deleted trigger and orphan gates while preserving live gates", function()
