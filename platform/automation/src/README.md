@@ -61,6 +61,10 @@ Settled event and completed timer or manual occurrence receipts expire by
 age. Collection mappings stay available to their live drive for reconciliation.
 Aged orphan receipts with recorded provenance expire after recovery obligations clear.
 
+Uncertain and parked deliveries retain their replay evidence until settlement
+or owner deletion. Explicitly discarded prepared output expires when no delivery
+or active round still references it.
+
 Delivery history expires at its stored deadline or the current history window,
 whichever arrives first. Automation deletion removes its history in bounded
 pages before completing.
