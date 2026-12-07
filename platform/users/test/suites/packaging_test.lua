@@ -91,7 +91,6 @@ local function define_tests()
                 "kickside.users.migrations:13_bot_accounts",
                 "kickside.users.migrations:14_bot_lifecycle_audit",
                 "kickside.users.migrations:16_handoff_nonces",
-                "kickside.users.migrations:17_cleanup_delegation_epochs",
             }) do
                 test.eq(targets[id][".meta.target_db"], true)
             end

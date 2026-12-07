@@ -56,9 +56,7 @@ Custom-scope writes ask the existing Security writer to fence the affected group
 including composed memberships, before changing their DB selections. The writer
 calls `kickside.users.persist:delegation_fencer`; Users locks those accounts and
 advances their delegation epochs transactionally. This path uses no policy-body
-coverage proof. Account deletion removes the delegation epoch with the
-account. The forward migration also removes epochs whose accounts are gone.
-Saved sessions retain their bearer tokens, ownership rows and
+coverage proof. Saved sessions retain their bearer tokens, ownership rows and
 authentication generation while live validation reflects the current selection.
 
 The authenticated logout handler calls `kickside.users.persist:session_revoker`

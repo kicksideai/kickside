@@ -199,7 +199,9 @@ function M.delete_if_exists(user_id)
         end
     end
 
-    -- Account-owned rows are removed in this transaction on both engines.
+    -- Do not rely on a driver's foreign-key pragma for group cleanup. Both deletes
+    -- commit as one idempotent unit, including in SQLite harnesses and host DBs where
+    -- FK enforcement policy differs.
     local group_result, group_err = sql.builder.delete("app_user_groups")
         :where("user_id = ?", user_id)
         :run_with(tx):exec()
@@ -207,15 +209,6 @@ function M.delete_if_exists(user_id)
         tx:rollback()
         db:release()
         return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(group_err)
-    end
-
-    local _, epoch_err = sql.builder.delete("app_user_delegation_epochs")
-        :where("user_id = ?", user_id)
-        :run_with(tx):exec()
-    if epoch_err then
-        tx:rollback()
-        db:release()
-        return nil, consts.propagate_error(epoch_err, consts.ERROR_CODE.DB_OPERATION_FAILED, "Delegation epoch cleanup failed")
     end
 
     local result, delete_err = sql.builder.delete("app_users")
