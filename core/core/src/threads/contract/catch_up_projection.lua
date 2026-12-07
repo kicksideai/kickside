@@ -31,10 +31,10 @@ local function catch_up_projection(args: unknown): (table?, error?)
     -- Select the receipt and the target under the Threads event-read policy.
     local thread_id = request.thread_id :: string
     local authorize = {}
-    local head: number = 0
+    local head: integer = 0
     local selected, select_err = freshness.in_db(function(db: sql.DB): (table?, error?)
         local row, err, event_count = reader.select_projection_cursor(db, thread_id, request, authorize)
-        head = math.floor(event_count or 0)
+        head = math.floor(event_count or 0) :: integer
         return row, err
     end)
     if select_err or not selected then return nil, select_err end

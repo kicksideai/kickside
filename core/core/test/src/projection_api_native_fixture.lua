@@ -108,7 +108,8 @@ function M.observe(_args: any, target_seq: integer?, check_access: (string) -> e
         event_count = M.stage == "target" and 2 or 1}
 end
 
-function M.await(args: any, check_access: (string) -> error?): (any?, error?)
+function M.await(args: any, check_access: (string) -> error?,
+    _catch_up: {deadline: number, on_progress: (boolean) -> (boolean?, error?)}?): (any?, error?)
     M.waits = M.waits + 1
     if args.token ~= "head-token" then return nil, errors.new({kind = errors.INVALID, message = "unexpected token"}) end
     local err = check_access("component")
