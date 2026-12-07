@@ -22,7 +22,7 @@ local function eligibility(dialect: string): (string?, error?)
                 WHERE c.automation_id=r.owner_id AND c.pending_request_id IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM kickside_trigger_item_ledger l
             WHERE l.owner_id=r.owner_id AND l.item_key=r.item_key
-              AND (l.source_port=r.source_port OR l.source_port='reconcile:' || r.source_port))
+              AND l.source_port IN (r.source_port,'reconcile:' || r.source_port))
         AND NOT EXISTS (SELECT 1 FROM kickside_automation_prepared p WHERE p.automation_id=r.owner_id)
         AND (((r.dest_ref_json IS NULL OR r.source_kind IN ('event','collection','timer','manual'))
                 AND NOT EXISTS (SELECT 1 FROM kickside_automation_drive d WHERE d.automation_id=r.owner_id))
@@ -36,7 +36,9 @@ local function eligibility(dialect: string): (string?, error?)
                 AND NOT EXISTS (SELECT 1 FROM kickside_automation_drive d
                     WHERE d.automation_id=r.owner_id AND
                         (d.round_token IS NOT NULL OR (d.admission_json IS NOT NULL AND d.admission_json <> '{}')
-                         OR (d.source_kind IN ('collection','reconcile') AND ]] .. port .. [[=r.source_port)
+                         OR (d.source_kind <> 'event' AND ]] .. port .. [[=r.source_port
+                            AND (r.source_kind IS NULL OR r.source_kind='event'
+                                OR d.source_kind IN ('collection','reconcile')))
                          OR (d.source_kind IN ('timer','manual') AND d.occurrence_key=r.item_key
                             AND ]] .. occurrence_port .. [[=r.source_port))))) ]], nil
 end
