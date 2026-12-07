@@ -112,3 +112,10 @@ entries:
       actions: [registry.get, registry.find]
       resources: '*'
       effect: allow
+
+  - name: legacy_workload
+    kind: library.lua
+    source: file://legacy_workload.lua
+    modules: [registry, sql, json]
+    imports:
+      execution_identity: kickside.execution:execution_identity
