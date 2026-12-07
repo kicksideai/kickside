@@ -1,6 +1,6 @@
 organization: kickside
 module: execution
-version: 0.2.11
+version: 0.2.12
 type: library
 description: >-
   KickSide execution identity — the one principal codec, delegation encoding and

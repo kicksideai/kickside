@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.65](https://github.com/kicksideai/kickside/compare/core-v0.3.64...core-v0.3.65) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.3.64](https://github.com/kicksideai/kickside/compare/core-v0.3.63...core-v0.3.64) (2026-12-07)
 
 

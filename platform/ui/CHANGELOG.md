@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.20](https://github.com/kicksideai/kickside/compare/ui-v0.2.19...ui-v0.2.20) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ui:** grant System discovery and honor tab deep links ([#1097](https://github.com/kicksideai/kickside/issues/1097)) ([56e2d23](https://github.com/kicksideai/kickside/commit/56e2d23b95dc3b9eed0d7a2d982f645f31a35d6d))
+
 ## [0.2.19](https://github.com/kicksideai/kickside/compare/ui-v0.2.18...ui-v0.2.19) (2026-11-28)
 
 

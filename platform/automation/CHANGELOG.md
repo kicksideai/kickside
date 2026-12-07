@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.51](https://github.com/kicksideai/kickside/compare/automation-v0.2.50...automation-v0.2.51) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.50](https://github.com/kicksideai/kickside/compare/automation-v0.2.49...automation-v0.2.50) (2026-12-07)
 
 

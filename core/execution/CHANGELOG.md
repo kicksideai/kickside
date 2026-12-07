@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.12](https://github.com/kicksideai/kickside/compare/execution-v0.2.11...execution-v0.2.12) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.11](https://github.com/kicksideai/kickside/compare/execution-v0.2.10...execution-v0.2.11) (2026-12-07)
 
 
