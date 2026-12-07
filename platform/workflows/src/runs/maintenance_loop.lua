@@ -48,6 +48,7 @@ local function run(dependencies: any): ()
     local process_events = proc.events()
     local retry_at: string? = nil
     local retry_recovery = false
+    local dataflow_after: string? = nil
 
     local function arm_retry(): ()
         local settings, settings_err = owner_policy.policy()
@@ -60,6 +61,7 @@ local function run(dependencies: any): ()
     local function run_tick(recover: boolean): boolean
         local result, tick_err = calls.call("kickside.workflows.runs:maintenance_tick_worker", {
             recover = recover,
+            dataflow_after = dataflow_after,
         })
         if tick_err then
             log:warn("workflow maintenance tick failed", { error = tostring(tick_err) })
@@ -76,6 +78,7 @@ local function run(dependencies: any): ()
         elseif not retry_recovery then
             retry_at = nil
         end
+        dataflow_after = type(result) == "table" and (result :: any).dataflow_after or nil
         return type(result) == "table" and (result :: any).continue_immediately == true
     end
 
@@ -94,7 +97,9 @@ local function run(dependencies: any): ()
             if retry_at then
                 local retry_ms, retry_err = runtime_time.until_ms(retry_at)
                 if retry_err or retry_ms == nil then error("workflow maintenance retry deadline is invalid", 0) end
-                if wait_ms == nil or retry_ms < (wait_ms :: number) then wait_ms = retry_ms end
+                if wait_ms == nil or (wait_ms :: number) <= 0 or retry_ms < (wait_ms :: number) then
+                    wait_ms = retry_ms
+                end
             end
             local cases = { inbox:case_receive(), registry_channel:case_receive(), process_events:case_receive() }
             local timer: any = nil

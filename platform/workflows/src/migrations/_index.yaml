@@ -4,6 +4,30 @@ namespace: kickside.workflows.migrations
 # target_db is injected by the root kickside.workflows:target_db requirement.
 
 entries:
+  - name: 13_unlinked_run_retention
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Index expiration for terminal runs without engine references alongside settled runs.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-06T00:00:01Z"
+    source: file://13_unlinked_run_retention.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration
+
+  - name: 12_terminal_run_totals
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Seed the retained terminal run total in the Workflow read model.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-06T00:00:00Z"
+    source: file://12_terminal_run_totals.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration
+
   - name: 11_current_automation_failure_index
     kind: function.lua
     meta:

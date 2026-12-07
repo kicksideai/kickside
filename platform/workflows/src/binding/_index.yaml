@@ -63,6 +63,10 @@ entries:
     source: file://delete_func.lua
     method: delete
     modules: [ctx]
+    security:
+      policies:
+        - kickside.workflows.security:run_data_retention
+        - kickside.workflows.security:maintenance_completion_db
     imports:
       workflow: kickside.workflows:workflow
       destination_bindings: kickside.workflows.binding:destination_bindings

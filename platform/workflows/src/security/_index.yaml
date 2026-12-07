@@ -54,6 +54,14 @@ entries:
       actions: db.get
       effect: allow
 
+  - name: run_data_retention
+    kind: security.policy
+    meta: { private: true, service_only: true }
+    policy:
+      resources: kickside.workflows.runs:resume
+      actions: dataflow.retention
+      effect: allow
+
   - name: maintenance_completion_db
     kind: security.policy
     meta: { private: true, service_only: true }

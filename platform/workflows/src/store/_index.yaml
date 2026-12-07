@@ -54,6 +54,8 @@ entries:
     meta: { comment: "Bounded workflow owner-row cleanup and durable continuation signal." }
     source: file://purge.lua
     modules: [sql]
+    imports:
+      engine_api: kickside.workflows.runs:engine_api
 
   - name: store_history
     kind: library.lua

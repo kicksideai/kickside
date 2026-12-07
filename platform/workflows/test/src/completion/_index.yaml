@@ -21,6 +21,8 @@ entries:
       store: kickside.workflows.store:store
       workflow_repo: kickside.workflows.repo:repo
       component: kickside.component:component
+      admission: kickside.workflows.runs:admission
+      maintenance: kickside.workflows.runs:maintenance
 
   - name: run_completed_public_meta_actor_run
     kind: function.lua
@@ -40,6 +42,8 @@ entries:
       store: kickside.workflows.store:store
       workflow_repo: kickside.workflows.repo:repo
       component: kickside.component:component
+      admission: kickside.workflows.runs:admission
+      maintenance: kickside.workflows.runs:maintenance
 
   - name: run_completion_test
     kind: function.lua

@@ -133,10 +133,20 @@ Complete UTF-8 error characters are preserved; byte cuts discard only an
 incomplete final sequence. The receiver returns `{acknowledged: true}` or a typed
 native error.
 
+Terminal publication refreshes the public run total from the Workflow read model.
+The total tracks retained terminal runs and is updated with completion and retention.
+
+When a terminal run expires or its Workflow is deleted, the Dataflow client
+removes its engine records before Workflows removes the run. Maintenance also
+checks finished Dataflows on startup and removes those without a Workflow run.
+Each pass reads a bounded page and continues until it reaches the end.
+
 Completion is one logical outcome delivered at least once. Receivers must fence
 repeated tokens, including a crash after their commit but before acknowledgement.
 Any callback or authorization failure remains pending for existing maintenance
-retry until repaired. Only `false` from Component's boolean
+retry until repaired. An expired terminal row without a Dataflow reference is
+eligible for run retention even when its publication is pending. Retention uses
+the start time when such a row has no finish time. Only `false` from Component's boolean
 `kickside.component.system:exists` point lookup acknowledges target deletion as
 a no-op; a denied or unavailable lookup remains pending. Idle Flow
 references are not deletion pins. Deletion protection for unpublished terminal
@@ -250,7 +260,8 @@ containing only pending/running runs and runs with unpublished terminal events.
 Apply this migration in a maintenance window: PostgreSQL briefly blocks run writes while the index builds (measured on test-2 at 0.057 s for 100,000 retained runs plus 1,000 active runs and 0.349 s for 1,000,000 retained runs plus 10,000 active runs; build plus commit took 0.060 s and 0.544 s respectively), and holds the lock until migration commit; allow extra time for lock waits and larger installations.
 The delete-time existence check orders by `run_id` and stops at the first
 matching index entry, so it does not scan retained, acknowledged terminal history
-before Component opens its delete transaction.
+before Component opens its delete transaction. The run retention sweep removes
+expired unlinked terminal rows from this index, clearing their deletion blockers.
 
 This rule is enforced at Component deletion admission, including direct Component
 and trusted owner deletion, reading Workflows' configured database even when

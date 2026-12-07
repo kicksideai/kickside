@@ -16,6 +16,9 @@ local M = {}
 local RUNS = "workflow_runs"
 local GATE = "workflow_admission_gate"
 
+M.RETENTION_TIMESTAMP = "COALESCE(finished_at,started_at)"
+M.RETENTION_FILTER = [[status IN ('completed','failed','cancelled','terminated')
+    AND ((NOT terminal_event_pending AND finished_at IS NOT NULL) OR dataflow_id IS NULL)]]
 
 local function validate_creation_payload(args: any): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
@@ -273,15 +276,22 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
             local params: { any } = { terminal, now(), tostring(message or ""), row.run_id }
             local terminal_suffix = token and " AND completion_check_token=$5" or ""
             if token then params[5] = token end
-            local result, err = tx:execute("UPDATE " .. RUNS ..
+            local changed, err = tx:query("UPDATE " .. RUNS ..
                 " SET admission_state='admitted',status=$1,finished_at=$2,"
                 .. "error=$3,terminal_event_pending=TRUE,terminal_event_check_at=$2,completion_check_at=NULL"
-                .. " WHERE run_id=$4 AND status IN ('pending','running')" .. terminal_suffix, params)
+                .. " WHERE run_id=$4 AND status IN ('pending','running')" .. terminal_suffix
+                .. " RETURNING workflow_id", params)
             if err then return nil, err end
-            local affected = tonumber(result and result.rows_affected) or 0
-            -- A callback may have committed first. Admission is still recorded,
-            -- without moving its terminal status back to running.
-            if affected == 0 then
+            if type(changed) ~= "table" then
+                return nil, errors.new({ kind = errors.INTERNAL, message = "workflow terminal update returned no rows",
+                    retryable = true })
+            end
+            if changed[1] then
+                local _, count_err = tx:execute([[UPDATE workflow_def_state
+                    SET terminal_runs=terminal_runs+1 WHERE workflow_id=$1]], { changed[1].workflow_id })
+                if count_err then return nil, count_err end
+            else
+                -- A concurrent callback can commit first. Record admission while preserving terminal status.
                 local mark_suffix = token and " AND completion_check_token=$2" or ""
                 local _, mark_err = tx:execute("UPDATE " .. RUNS ..
                     " SET admission_state='admitted' WHERE run_id=$1 AND admission_state='unadmitted'" .. mark_suffix,
@@ -292,7 +302,7 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
             if read_err then return nil, read_err end
             local current = rows and rows[1] or nil
             return { admitted = current and current.admission_state == "admitted" or false,
-                terminal = current and TERMINAL[tostring(current.status)] ~= nil or false, changed = affected > 0 }, nil
+                terminal = current and TERMINAL[tostring(current.status)] ~= nil or false, changed = changed[1] ~= nil }, nil
         end
         local query = "UPDATE " .. RUNS .. " SET admission_state='admitted',status='running'"
         local params: { any }
