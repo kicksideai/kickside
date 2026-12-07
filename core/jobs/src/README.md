@@ -80,7 +80,9 @@ For each type, the worker prunes a bounded page of expired runs before
 checking jobs. It keeps jobs that still own run history. When a run page
 fills the sweep budget, the next sweep starts at the following type.
 Each sweep bounds the rows and types it examines and resumes through the
-existing retention timer.
+existing retention timer. Expiry removes a thread's blank cleanup fence when
+its last job and run are gone. The sweep also pages through empty fences and
+keeps fences that protect work, a cleanup receipt, or a cleanup sequence.
 
 Wake retention inspects at most `retention.batch` fanout keys per wake pass
 and saves the last inspected key and the rotation's upper key in Jobs storage.

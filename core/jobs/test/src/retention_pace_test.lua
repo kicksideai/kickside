@@ -1084,6 +1084,40 @@ local function define_tests()
             db:release()
         end)
 
+        test.it("drains unused thread fences and keeps fences with live work or cleanup evidence", function()
+            local db = open_queue()
+            local old = "2000-01-01T00:00:00Z"
+            for index = 1, 7 do
+                local owner = "retired-" .. tostring(index)
+                required(db:execute("INSERT INTO kickside_job_thread_cleanup(thread_id) VALUES ($1)", {owner}))
+                if index <= 3 then
+                    required(db:execute([[INSERT INTO kickside_job
+                        (id,owner_kind,owner_id,job_type,status,job_identity,finished_at)
+                        VALUES ($1,'thread',$2,'test.retention','done',$2,$3)]], {uuid.v7(), owner, old}))
+                end
+            end
+            required(db:execute([[INSERT INTO kickside_job_thread_cleanup(thread_id,started,next_page_seq)
+                VALUES ('active',FALSE,0),('restart',FALSE,9),('teardown',TRUE,1)]]))
+            required(db:execute([[INSERT INTO kickside_job
+                (id,owner_kind,owner_id,job_type,status,job_identity,slot)
+                VALUES ($1,'thread','active','test.retention','pending','active',TRUE)]], {uuid.v7()}))
+            required(db:execute([[INSERT INTO kickside_job_thread_cleanup_receipt
+                (thread_id,page_seq,processed,done,discarded_json,unresolved_json,created_at)
+                VALUES ('teardown',0,0,FALSE,'{}','{}',$1)]], {old}))
+            with_policy({retention_batch = 2}, function()
+                local totals = drain(db, time.now())
+                test.eq(totals.jobs, 3)
+            end)
+            local remaining = required(db:query("SELECT thread_id FROM kickside_job_thread_cleanup ORDER BY thread_id"))
+            test.eq(#remaining, 3)
+            test.eq(remaining[1].thread_id, "active")
+            test.eq(remaining[2].thread_id, "restart")
+            test.eq(remaining[3].thread_id, "teardown")
+            test.eq(#required(db:query("SELECT id FROM kickside_job WHERE owner_id='active'")), 1)
+            test.eq(#required(db:query("SELECT page_seq FROM kickside_job_thread_cleanup_receipt WHERE thread_id='teardown'")), 1)
+            db:release()
+        end)
+
         test.it("drains each retained table across batch boundaries", function()
             local db = open_queue()
             local total = required(config.policy()).retention_batch * 2 + 1

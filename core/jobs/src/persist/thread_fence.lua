@@ -7,6 +7,14 @@ local sql = require("sql")
 local M = {}
 M.TABLE = "kickside_job_thread_cleanup"
 
+local UNUSED_STATE = "started=FALSE AND next_page_seq=0 AND completed_at IS NULL"
+
+local function empty_owner(thread_id: string): string
+    return "NOT EXISTS (SELECT 1 FROM kickside_job j WHERE j.owner_kind='thread' AND j.owner_id=" .. thread_id
+        .. ") AND NOT EXISTS (SELECT 1 FROM kickside_job_run r WHERE r.owner_kind='thread' AND r.owner_id=" .. thread_id
+        .. ") AND NOT EXISTS (SELECT 1 FROM kickside_job_thread_cleanup_receipt r WHERE r.thread_id=" .. thread_id .. ")"
+end
+
 local function invalid_response(field: string, thread_id: string?): error
     return errors.new({message = "thread cleanup fence returned invalid " .. field, kind = errors.INTERNAL,
         retryable = false, details = {code = "job_thread_fence_response", field = field, thread_id = thread_id}})
@@ -68,19 +76,24 @@ end
 
 -- The caller holds this owner's fence. Future admission can create a blank
 -- fence again, so it can be removed once the owner's last work has gone.
-function M.remove_unused(tx: sql.Transaction, thread_id: string): error?
-    local rows, err = tx:query("DELETE FROM " .. M.TABLE .. [[
-        WHERE thread_id=$1 AND started=FALSE AND next_page_seq=0 AND completed_at IS NULL
-          AND NOT EXISTS (SELECT 1 FROM kickside_job j WHERE j.owner_kind='thread' AND j.owner_id=$1)
-          AND NOT EXISTS (SELECT 1 FROM kickside_job_run r WHERE r.owner_kind='thread' AND r.owner_id=$1)
-          AND NOT EXISTS (SELECT 1 FROM kickside_job_thread_cleanup_receipt r WHERE r.thread_id=$1)
-        RETURNING thread_id]], { thread_id })
+function M.remove_unused(tx: sql.Transaction, thread_id: string): (error?, integer?)
+    local rows, err = tx:query("DELETE FROM " .. M.TABLE .. " WHERE thread_id=$1 AND " .. UNUSED_STATE
+        .. " AND " .. empty_owner("$1") .. " RETURNING thread_id", {thread_id})
     if err then return errors.wrap(err, "unused thread cleanup fence removal failed") end
     if type(rows) ~= "table" or #rows > 1
         or (#rows == 1 and (type(rows[1]) ~= "table" or rows[1].thread_id ~= thread_id)) then
         return invalid_response("unused.rows", thread_id)
     end
-    return nil
+    return nil, #rows
+end
+
+-- Seek through blank fences and bound the candidate window before probing owners.
+function M.unused_window(db: any, dbtype: string, after: string, limit: integer): (any, error?)
+    local source = M.TABLE
+    if dbtype == sql.type.SQLITE then source = source .. " INDEXED BY idx_job_cleanup_unused" end
+    return db:query("SELECT f.thread_id,(" .. empty_owner("f.thread_id") .. ") AS eligible"
+        .. " FROM (SELECT thread_id FROM " .. source .. " WHERE thread_id>$1 AND " .. UNUSED_STATE
+        .. " ORDER BY thread_id LIMIT $2) f ORDER BY f.thread_id", {after, limit})
 end
 
 -- Linked producers can append a Core event later in the same transaction.
