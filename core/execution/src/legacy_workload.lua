@@ -6,6 +6,23 @@ local sql = require("sql")
 local json = require("json")
 local identity = require("execution_identity")
 
+type Map = { [string]: any }
+type Principal = { kind: string, id: string }
+
+-- An identity restored from a legacy credential record.
+type RestoredIdentity = {
+    version: number,
+    principal: Principal,
+    authorized_by: Principal,
+    component_id: string?,
+    link_id: string?,
+    captured_at: string,
+    workload_scope: Map?,
+}
+
+type CheckedRestore = (prior: any) -> (RestoredIdentity?, error?, boolean?)
+type Restore = (prior: any) -> (RestoredIdentity, boolean?)
+
 local function database(config)
     local entry, err = registry.get(config)
     if err then return nil, err end
@@ -65,9 +82,9 @@ end
 -- The reader lives for one migration page. Its cache holds only keys used by
 -- that page. A missing credential restores current owner access. A surviving
 -- credential with missing whitelist roots retains an empty subtree limit.
-local function checked_page(tx, storage_id)
+local function checked_page(tx, storage_id): CheckedRestore
     local keys = {}
-    return function(prior)
+    return function(prior: any): (RestoredIdentity?, error?, boolean?)
         local valid, validation_err = identity.validate(prior)
         if not valid then return nil, validation_err end
         if prior.version ~= 2 or type(prior.credential_id) ~= "string" then
@@ -83,7 +100,7 @@ local function checked_page(tx, storage_id)
         if row.actor_id ~= nil and row.actor_id ~= prior.principal.id then
             return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "legacy credential owner mismatch"})
         end
-        local restored = {version = row.missing and identity.VERSION or identity.WORKLOAD_VERSION, principal = prior.principal,
+        local restored: RestoredIdentity = {version = row.missing and identity.VERSION or identity.WORKLOAD_VERSION, principal = prior.principal,
             authorized_by = prior.authorized_by, component_id = prior.component_id, link_id = prior.link_id,
             captured_at = prior.captured_at, workload_scope = row.scope}
         local restored_valid, restored_err = identity.validate(restored)
@@ -92,12 +109,12 @@ local function checked_page(tx, storage_id)
     end
 end
 
-local function page(tx, storage_id)
+local function page(tx, storage_id): Restore
     local restore = checked_page(tx, storage_id)
-    return function(prior)
+    return function(prior: any): (RestoredIdentity, boolean?)
         local restored, err, missing = restore(prior)
         if err then error(err, 0) end
-        return restored, missing
+        return restored :: RestoredIdentity, missing
     end
 end
 
