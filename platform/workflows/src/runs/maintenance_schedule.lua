@@ -24,10 +24,9 @@ function M.next_deadline_ms(): (number?, error?)
         if type(publication) ~= "table" then
             return nil, errors.new({ kind = errors.INTERNAL, message = "workflow publication deadline query returned no rows" })
         end
-        local retention, retention_err = tx:query([[SELECT finished_at AS deadline FROM workflow_runs
-            WHERE status IN ('completed','failed','cancelled','terminated') AND NOT terminal_event_pending
-              AND finished_at IS NOT NULL
-            ORDER BY finished_at,run_id LIMIT 1]])
+        local age = admission.RETENTION_TIMESTAMP
+        local retention, retention_err = tx:query("SELECT " .. age .. " AS deadline FROM workflow_runs WHERE "
+            .. admission.RETENTION_FILTER .. " ORDER BY " .. age .. ",run_id LIMIT 1")
         if retention_err then return nil, retention_err end
         if type(retention) ~= "table" then
             return nil, errors.new({ kind = errors.INTERNAL, message = "workflow retention deadline query returned no rows" })
@@ -47,10 +46,10 @@ function M.next_deadline_ms(): (number?, error?)
     if publication_at ~= nil and (earliest == nil or tostring(publication_at) < (earliest :: string)) then
         earliest = tostring(publication_at)
     end
-    local finished_at = (deadlines :: any).retention
-    if finished_at ~= nil then
+    local retention_timestamp = (deadlines :: any).retention
+    if retention_timestamp ~= nil then
         local retention_ms = ((runtime_policy :: any).retention_runs_days :: integer) * 24 * 60 * 60 * 1000
-        local retention_at, retention_err = run_time.after_ms(finished_at, retention_ms)
+        local retention_at, retention_err = run_time.after_ms(retention_timestamp, retention_ms)
         if retention_err or not retention_at then
             return nil, errors.new({ kind = errors.INVALID,
                 message = "workflow run retention deadline is invalid: " .. tostring(retention_err) })

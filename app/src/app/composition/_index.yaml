@@ -47,6 +47,11 @@ entries:
     icon: tabler:brain
     order: 10
     required: true
+    journey:
+      title: Knowledge base
+      description: Search your documents, images, and scans.
+      order: 10
+      included: true
     packages:
       - component: kickside/knowledge
         parameters:
@@ -76,6 +81,11 @@ entries:
     icon: tabler:plug-connected
     order: 15
     selected: true
+    journey:
+      title: Claude connection
+      description: Use this workspace from Claude and other MCP clients.
+      order: 20
+      included: true
     packages:
       - component: kickside/mcp
         parameters:
@@ -131,11 +141,17 @@ entries:
       type: kickside.hub:onboarding_profile
     profile: automation
     title: Automations
-    description: Add executable automation steps and secured webhook triggers without installing the visual workflow editor.
+    description: Add code steps, secured webhook triggers, reusable business blocks, and the visual workflow composer.
     icon: tabler:bolt
     order: 30
+    journey:
+      title: Automate repeat work
+      description: Run steps on a schedule, on a webhook, or as a visual workflow.
+      order: 40
+      suggested_for: [automation, auto, workflows]
     packages:
-      - component: kickside/code-execution
+      - &code_execution
+        component: kickside/code-execution
         parameters:
           - name: kickside.code_execution:api_router
             value: app:api
@@ -151,28 +167,13 @@ entries:
             value: app:api.public
           - name: kickside.webhooks:ui_server
             value: app:gateway
-
-  - name: onboarding_profile.workflows
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: workflows
-    title: Visual Workflows
-    description: Add tool-aware code steps, reusable business blocks, and the visual workflow composer as a separate capability.
-    icon: tabler:route
-    order: 40
-    packages:
-      - component: kickside/code-execution
-        parameters:
-          - name: kickside.code_execution:api_router
-            value: app:api
-          - name: kickside.code_execution:ui_server
-            value: app:gateway
-      - component: kickside/blocks
+      - &workflow_blocks
+        component: kickside/blocks
         parameters:
           - name: kickside.blocks:process_host
             value: app:processes
-      - component: kickside/workflows
+      - &workflows
+        component: kickside/workflows
         parameters:
           - name: kickside.workflows:target_db
             value: app:db
@@ -183,6 +184,44 @@ entries:
           - name: kickside.workflows:process_host
             value: app:processes
 
+  # Saved workflows selections resolve by ID. The Hub menu discovers automation.
+  - name: onboarding_profile.workflows
+    kind: registry.entry
+    meta: {}
+    profile: workflows
+    title: Visual Workflows
+    description: Add tool-aware code steps, reusable business blocks, and the visual workflow composer as a separate capability.
+    icon: tabler:route
+    order: 40
+    packages:
+      - *code_execution
+      - *workflow_blocks
+      - *workflows
+
+  - name: onboarding_profile.sales
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    profile: sales
+    title: Sales Pipeline
+    description: Track deals, contacts, and follow-ups in one CRM board.
+    icon: tabler:chart-funnel
+    order: 40
+    journey:
+      title: Run my sales pipeline
+      description: Deals, contacts and follow-ups in one board.
+      order: 30
+      suggested_for: [sales, crm, gtm]
+    packages:
+      - component: kickside/crm
+        parameters:
+          - name: kickside.crm:api_router
+            value: app:api
+          - name: kickside.crm:target_db
+            value: app:db
+          - name: kickside.crm:ui_server
+            value: app:gateway
+
   - name: onboarding_profile.research
     kind: registry.entry
     meta:
@@ -192,6 +231,11 @@ entries:
     description: Add grounded web search without installing specialized OCR, meeting, or research-task packages.
     icon: tabler:world-search
     order: 50
+    journey:
+      title: Research companies and people
+      description: Search the web with sources for every answer.
+      order: 50
+      suggested_for: [research]
     packages:
       - component: kickside/webscout
         parameters:
@@ -231,6 +275,12 @@ entries:
     description: Read and draft Gmail, and connect Drive, Calendar, Docs, Sheets, Slides, Contacts, and Analytics.
     icon: tabler:brand-google
     order: 55
+    journey:
+      title: Work from Gmail, Calendar and Docs
+      description: Read and draft email, and use your calendar and files.
+      order: 60
+      suggested_for: [google, google_workspace]
+      note: Sign in to Google after setup
     packages:
       - component: kickside/google
 
@@ -243,6 +293,12 @@ entries:
     description: Connect Notion, Linear, Airtable, Dropbox, and Box with OAuth and separate reader/writer capabilities.
     icon: tabler:apps
     order: 56
+    journey:
+      title: Connect Notion, Linear and Airtable
+      description: Use Notion, Linear, Airtable, Dropbox, and Box from one place.
+      order: 70
+      suggested_for: [apps, connected_apps, integrations]
+      note: Connect accounts after setup
     packages:
       - component: kickside/notion
         parameters:
@@ -317,6 +373,30 @@ entries:
             value: app:gateway
           - name: kickside.transfer:scratch_storage
             value: app:tmp
+
+  - name: onboarding_profile.pages
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    profile: pages
+    title: Landing Pages
+    description: Build landing pages in the editor or from a chat, version every save, and publish them as static sites.
+    icon: tabler:layout
+    order: 85
+    journey:
+      title: Build landing pages
+      description: Draft, edit, and publish pages from a chat.
+      order: 80
+      suggested_for: [pages, landing]
+    packages:
+      - component: kickside/landingwizard
+        parameters:
+          - name: kickside.landingwizard:api_router
+            value: app:api
+          - name: kickside.landingwizard:target_db
+            value: app:db
+          - name: kickside.landingwizard:ui_server
+            value: app:gateway
 
   - name: onboarding_profiles_test
     kind: function.lua

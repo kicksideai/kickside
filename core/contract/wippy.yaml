@@ -1,6 +1,6 @@
 organization: kickside
 module: contract
-version: 0.3.13
+version: 0.3.14
 type: library
 description: KickSide base contracts
 license: LicenseRef-KickSide-Community-1.0

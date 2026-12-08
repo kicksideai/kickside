@@ -166,6 +166,12 @@ local function prune_owned(db: any, thread_id: string?, cutoff: string, runs: bo
         local proof_err: error?
         total, proof_err = affected(deleted, "job prune delete", #ids)
         if proof_err then return nil, sql_boundary.rollback(tx, proof_err, "retention rollback failed") end
+        for thread_id, fence in pairs(fences) do
+            if not fence.started and tonumber(fence.next_page_seq) == 0 and fence.completed_at == nil then
+                local unused_err = thread_fence.remove_unused(tx, thread_id)
+                if unused_err then return nil, sql_boundary.rollback(tx, unused_err, "retention rollback failed") end
+            end
+        end
     end
     local _, commit_err = tx:commit()
     if commit_err then return nil, errors.wrap(commit_err, "job prune commit") end
@@ -253,7 +259,7 @@ end
 -- A wake row has no deliverable demand after its last pending/running
 -- subscriber leaves. An unacknowledged generation with no subscriber and no
 -- continuation has no recovery target; keeping it would leak one row per key.
-function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?)
+function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?, boolean?)
     local policy, policy_err = cfg.policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = math.min((policy :: any).retention_batch,
@@ -356,7 +362,7 @@ function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?)
     end
     local _, commit_err = tx:commit()
     if commit_err then return nil, errors.wrap(commit_err, "wake retention commit failed") end
-    return removed, nil
+    return removed, nil, has_more
 end
 
 local function before(dbtype: string, duration_ms: integer): string
@@ -513,6 +519,52 @@ local function prune_completed_thread_fences(db: any, cutoff: string, limit: int
     return total, nil, last and thread_teardown.fence_position(last) or nil
 end
 
+local function prune_unused_thread_fences(db: any, dbtype: string, limit: integer, after: string?):
+    (integer?, error?, string?)
+    local rows, read_err = thread_fence.unused_window(db, dbtype, after or "", limit)
+    local window, window_err = sql_boundary.bounded_rows(rows, read_err, "unused fence selection failed",
+        "unused.rows", 0, limit, response_error)
+    if window_err then return nil, window_err end
+    local selected: {string} = {}
+    for _, row in ipairs(window :: {any}) do
+        if type(row.thread_id) ~= "string" or row.thread_id == "" then return nil, response_error("unused.key") end
+        if row.eligible == true or row.eligible == 1 then selected[#selected + 1] = row.thread_id end
+    end
+    local last = (window :: {any})[limit]
+    local next_key = last and last.thread_id or nil
+    if #selected == 0 then return 0, nil, next_key end
+
+    local tx, begin_err = sql_boundary.begin(db, "unused fence pruning begin failed", "transaction", response_error)
+    if begin_err then return nil, begin_err end
+    if not tx then return nil, response_error("transaction") end
+    local function abort(err: error?): (nil, error?)
+        return nil, sql_boundary.rollback(tx, err, "retention rollback failed")
+    end
+    if dbtype == sql.type.POSTGRES then
+        local locked, lock_err = tx:query("SELECT thread_id FROM kickside_job_thread_cleanup WHERE thread_id IN ("
+            .. placeholders(1, #selected) .. ") ORDER BY thread_id FOR UPDATE SKIP LOCKED", selected)
+        locked, lock_err = sql_boundary.bounded_rows(locked, lock_err, "unused fence lock failed",
+            "unused.lock", 0, #selected, response_error)
+        if lock_err then return abort(lock_err) end
+        selected = {}
+        for _, row in ipairs(locked :: {any}) do
+            if type(row.thread_id) ~= "string" or row.thread_id == "" then return abort(response_error("unused.lock.key")) end
+            selected[#selected + 1] = row.thread_id
+        end
+    end
+    local total = 0
+    if #selected > 0 then
+        local result, delete_err = thread_fence.remove_unused_page(tx, selected)
+        local deleted, proof_err = sql_boundary.bounded_row_count(result, delete_err, "unused fence deletion failed",
+            "unused.deleted", #selected, response_error)
+        if proof_err then return abort(proof_err) end
+        total = deleted :: integer
+    end
+    local _, commit_err = tx:commit()
+    if commit_err then return nil, errors.wrap(commit_err, "unused fence pruning commit failed") end
+    return total, nil, next_key
+end
+
 -- One bounded pass over each Jobs-owned retained table. Full batch counts
 -- keep the worker pool retention deadline due until the backlog drains.
 function M.sweep(db: any, dbtype: string, cursor: table?, completed_fence_cursor: table | boolean | nil,
@@ -563,7 +615,7 @@ function M.sweep(db: any, dbtype: string, cursor: table?, completed_fence_cursor
     if receipts_err then return nil, receipts_err end
     local leftovers: integer? = 0
     local cleanup_fences: integer? = 0
-    local reclaim_cursor, expiry_cursor = nil, nil
+    local reclaim_cursor, expiry_cursor, unused_cursor = nil, nil, nil
     if completed_fence_cursor ~= false then
         local positions = type(completed_fence_cursor) == "table" and completed_fence_cursor or {}
         if positions.reclaim ~= false then
@@ -578,21 +630,29 @@ function M.sweep(db: any, dbtype: string, cursor: table?, completed_fence_cursor
                 db, receipt_cutoff, batch, dbtype, positions.expire)
             if fences_err then return nil, fences_err end
         end
+        if positions.unused ~= false then
+            local unused, unused_err
+            unused, unused_err, unused_cursor = prune_unused_thread_fences(db, dbtype, batch, positions.unused)
+            if unused_err then return nil, unused_err end
+            cleanup_fences = (cleanup_fences :: integer) + (unused :: integer)
+        end
     end
     local wake_rows: integer? = 0
+    local wake_needs_continue: boolean? = nil
     if scan_wake ~= false then
         local wake_err: error?
-        wake_rows, wake_err = M.prune_wake_fanout(db, batch)
+        wake_rows, wake_err, wake_needs_continue = M.prune_wake_fanout(db, batch)
         if wake_err then return nil, wake_err end
     end
     return {
         jobs = jobs :: integer, job_runs = runs :: integer, job_cursor = job_cursor,
         workers = workers :: integer, worker_pulses = pulses :: integer, wake_rows = wake_rows :: integer,
+        wake_needs_continue = wake_needs_continue == true,
         thread_cleanup_receipts = cleanup_receipts :: integer,
         thread_cleanup_fences = cleanup_fences :: integer,
         thread_cleanup_leftovers = leftovers :: integer,
-        completed_fence_cursor = (reclaim_cursor or expiry_cursor)
-            and {reclaim = reclaim_cursor or false, expire = expiry_cursor or false} or nil,
+        completed_fence_cursor = (reclaim_cursor or expiry_cursor or unused_cursor)
+            and {reclaim = reclaim_cursor or false, expire = expiry_cursor or false, unused = unused_cursor or false} or nil,
     }, nil
 end
 

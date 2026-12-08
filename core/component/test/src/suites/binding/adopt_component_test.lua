@@ -13,6 +13,7 @@ local json = require("json")
 local contract = require("contract")
 local security = require("security")
 local registry = require("registry")
+local component = require("component")
 
 local COMPONENT_SERVICE = "kickside.component:component_service"
 local IMPL = "kickside.test:adopt"
@@ -100,6 +101,31 @@ local function define_tests()
             test.is_true(deleted.success, tostring(deleted.error))
             test.eq(#query("SELECT component_id FROM kickside_components WHERE component_id = $1", { orphan }), 0)
         end)
+
+        for _, adoption_first in ipairs({true, false}) do
+            test.it("fences adoption at delete admission/" .. tostring(adoption_first), function()
+                local orphan = register_as(MAINTENANCE)
+                local admin = "operator-" .. uuid.v4():sub(1, 8)
+                local svc = service(admin, operator_scope())
+                if adoption_first then
+                    local adopted = assert(svc:adopt({component_id = orphan}))
+                    test.is_true(adopted.success, tostring(adopted.error))
+                end
+                local _, delete_err, outcome = component.system_delete(orphan, "reparent_root", MAINTENANCE)
+                test.is_nil(delete_err, tostring(delete_err))
+                test.eq(outcome, adoption_first and "owner_changed" or "enrolled")
+                if adoption_first then
+                    test.is_true(svc:delete({component_id = orphan}).in_progress)
+                else
+                    local refused = assert(svc:adopt({component_id = orphan}))
+                    test.is_false(refused.success)
+                    test.eq(refused.kind, errors.CONFLICT)
+                    test.eq(#adoption_audits(orphan), 0)
+                end
+                local finished, finish_err = deletion_worker.run(orphan)
+                test.is_nil(finish_err, tostring(finish_err)); test.is_true(finished.deleted)
+            end)
+        end
 
         test.it("records who adopted which component, when, and its prior access list", function()
             local orphan = register_as(MAINTENANCE)

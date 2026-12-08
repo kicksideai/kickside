@@ -1,5 +1,110 @@
 # Changelog
 
+## [0.2.81](https://github.com/kicksideai/kickside/compare/kickside-v0.2.80...kickside-v0.2.81) (2026-12-08)
+
+
+### Bug Fixes
+
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.2.80](https://github.com/kicksideai/kickside/compare/kickside-v0.2.79...kickside-v0.2.80) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.2.79](https://github.com/kicksideai/kickside/compare/kickside-v0.2.78...kickside-v0.2.79) (2026-12-07)
+
+
+### Features
+
+* **app:** journey cards in the onboarding profiles ([#1088](https://github.com/kicksideai/kickside/issues/1088)) ([fe78016](https://github.com/kicksideai/kickside/commit/fe780164778554a0cadebda2c6a6cd17ad85cdb0))
+
+
+### Bug Fixes
+
+* **core:** cover the observed thread head through one waiter path ([#1090](https://github.com/kicksideai/kickside/issues/1090)) ([fffb7a6](https://github.com/kicksideai/kickside/commit/fffb7a6cee94e32785d8435578e2d1dbef23fbe2))
+
+## [0.2.78](https://github.com/kicksideai/kickside/compare/kickside-v0.2.77...kickside-v0.2.78) (2026-12-07)
+
+
+### Bug Fixes
+
+* **app:** expire unowned Dataflows after 30 days ([#1087](https://github.com/kicksideai/kickside/issues/1087)) ([4de99f8](https://github.com/kicksideai/kickside/commit/4de99f84321da95a8c7835660862e4424c174117))
+
+## [0.2.77](https://github.com/kicksideai/kickside/compare/kickside-v0.2.76...kickside-v0.2.77) (2026-12-07)
+
+
+### Bug Fixes
+
+* **workflows:** drain expired unlinked runs and publish totals efficiently ([#1084](https://github.com/kicksideai/kickside/issues/1084)) ([065e577](https://github.com/kicksideai/kickside/commit/065e577e945ddf816ebb4e55b51730841cea468f))
+
+## [0.2.76](https://github.com/kicksideai/kickside/compare/kickside-v0.2.75...kickside-v0.2.76) (2026-12-06)
+
+
+### Bug Fixes
+
+* **core:** remove the superseded thread freshness methods ([ce393b1](https://github.com/kicksideai/kickside/commit/ce393b14a281413e5c981de948e778127e35105e))
+
+## [0.2.75](https://github.com/kicksideai/kickside/compare/kickside-v0.2.74...kickside-v0.2.75) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** add durable thread projection freshness tokens ([#1053](https://github.com/kicksideai/kickside/issues/1053)) ([46f7ff4](https://github.com/kicksideai/kickside/commit/46f7ff4b257bec4f7dcc721d1c5158c241f53c92))
+* **settings:** preserve explicit selector fields on upgrade ([#1058](https://github.com/kicksideai/kickside/issues/1058)) ([e64804f](https://github.com/kicksideai/kickside/commit/e64804fedb7021c9d2cdd27e1b5f4122b0060b2d))
+* **settings:** show editors only when their declared endpoint is accessible ([#1062](https://github.com/kicksideai/kickside/issues/1062)) ([35fed38](https://github.com/kicksideai/kickside/commit/35fed383339ea5d2e0c012c4e54426be0d50d318))
+
+## [0.2.74](https://github.com/kicksideai/kickside/compare/kickside-v0.2.73...kickside-v0.2.74) (2026-12-05)
+
+
+### Bug Fixes
+
+* **settings:** scope registry claims for composite settings ([#1052](https://github.com/kicksideai/kickside/issues/1052)) ([f6df5e6](https://github.com/kicksideai/kickside/commit/f6df5e66bf411d9b2bda57c12a685ba10fe9329b))
+
+## [0.2.73](https://github.com/kicksideai/kickside/compare/kickside-v0.2.72...kickside-v0.2.73) (2026-12-04)
+
+
+### Features
+
+* **settings:** claim plugin namespaces through registry selectors ([#1046](https://github.com/kicksideai/kickside/issues/1046)) ([47f207f](https://github.com/kicksideai/kickside/commit/47f207fff4f55755f4f7228692f142f20f696955))
+
+## [0.2.72](https://github.com/kicksideai/kickside/compare/kickside-v0.2.71...kickside-v0.2.72) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** check compound subject expectations on thread append ([#1045](https://github.com/kicksideai/kickside/issues/1045)) ([5473b3f](https://github.com/kicksideai/kickside/commit/5473b3f0d61fba2361c44a28f2f4436cd76246cb))
+
+## [0.2.71](https://github.com/kicksideai/kickside/compare/kickside-v0.2.70...kickside-v0.2.71) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** expose authorized projection positions and subject versions ([#1041](https://github.com/kicksideai/kickside/issues/1041)) ([fa75c72](https://github.com/kicksideai/kickside/commit/fa75c728fd64f76c7749856f5506aac9b0d7954c))
+
+## [0.2.70](https://github.com/kicksideai/kickside/compare/kickside-v0.2.69...kickside-v0.2.70) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** allow the verified Web Host 1.0.74 login stylesheet ([#1036](https://github.com/kicksideai/kickside/issues/1036)) ([c109cbd](https://github.com/kicksideai/kickside/commit/c109cbde25d8d3a4f7c400740095ad52f35bd4cc))
+
+## [0.2.69](https://github.com/kicksideai/kickside/compare/kickside-v0.2.68...kickside-v0.2.69) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update agent-onboarding to 0.1.16 ([#1034](https://github.com/kicksideai/kickside/issues/1034)) ([0f78d4b](https://github.com/kicksideai/kickside/commit/0f78d4b1254d6d8b10aab0d1e237b5e4c7fef927))
+
+## [0.2.68](https://github.com/kicksideai/kickside/compare/kickside-v0.2.67...kickside-v0.2.68) (2026-12-03)
+
+
+### Bug Fixes
+
+* **build:** restore Docker dependency validation ([#1021](https://github.com/kicksideai/kickside/issues/1021)) ([e666c74](https://github.com/kicksideai/kickside/commit/e666c740176b13b0f9aee5d2ee0aab22ec61646e))
+
 ## [0.2.67](https://github.com/kicksideai/kickside/compare/kickside-v0.2.66...kickside-v0.2.67) (2026-11-28)
 
 

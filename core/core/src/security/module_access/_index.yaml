@@ -4,7 +4,7 @@ entries:
 - name: module_access
   kind: security.policy
   meta:
-    title: Core
+    title: Threads and events
     surface: kickside.core
     intent: module_access
     includes:
@@ -91,6 +91,12 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.core.threads:cursor_committed
+      - kickside.core.projections.persist:wake_freshness
 - name: user_security_scope
   kind: ns.requirement
   default: kickside.security.groups:members

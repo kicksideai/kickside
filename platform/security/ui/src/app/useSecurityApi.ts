@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import type { Policy, Scope } from '../types.ts'
-
 export function messageOf(e: unknown, fallback: string): string {
   const data = (e as any)?.response?.data ?? (e as any)?.data
   if (typeof data?.error === 'string' && data.error) return data.error

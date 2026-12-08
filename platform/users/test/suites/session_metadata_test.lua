@@ -27,6 +27,7 @@ local function define_tests()
                 session = {login_time = "forged"}, login_time = "forged",
                 ip_address = "forged", user_agent = "forged", provider_trace = "retained",
                 auth_method = "forged", sso_provider = "forged",
+                admitted_workload_scope = {kind = "mcp"},
             })
             test.not_nil(metadata.session)
             test.eq(metadata.session.login_time, "2026-01-01T00:00:00Z")
@@ -39,6 +40,7 @@ local function define_tests()
             test.is_nil(metadata.user_agent)
             test.is_nil(metadata.auth_method)
             test.is_nil(metadata.sso_provider)
+            test.is_nil(metadata.admitted_workload_scope)
             test.eq(metadata.provider_trace, "retained")
         end)
 

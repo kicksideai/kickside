@@ -621,6 +621,14 @@ local function define_tests()
             end
         end)
 
+        test.it("keeps the released emit receipt free of append freshness tokens", function()
+            local id = uuid.v4()
+            assert(as_owner(CREATE, {id = id, impl_id = "kickside.test.threads:thread_kind"}))
+            local emitted = assert(as_owner(EMIT, {component_id = id, type = "kickside.test.threads:changed", body = {}}))
+            test.eq(emitted.inserted, 1)
+            test.is_nil(emitted.token)
+        end)
+
         test.it("a serialized body with duplicate JSON keys rejects the entire append", function()
             local id = uuid.v4()
             local event_type = "kickside.test.threads:changed"

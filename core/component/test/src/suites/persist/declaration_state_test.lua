@@ -6,6 +6,8 @@ local uuid = require("uuid")
 local time = require("time")
 local test = require("test")
 local ops = require("ops")
+local component = require("component")
+local deletion_worker = require("deletion_worker")
 local funcs = require("funcs")
 local security = require("security")
 
@@ -148,6 +150,39 @@ local run_cases = test.run_cases(function()
             test.is_true(unguarded.changes_made)
             d:release()
         end)
+
+        for _, declaration_first in ipairs({true, false}) do
+            test.it("fences owner-bearing declarations at delete admission/" .. tostring(declaration_first), function()
+                local d = db()
+                local id = seed(d, {_portable_input = {title = "original"}})
+                local owner = "declaration-owner-" .. id
+                assert(d:execute([[INSERT INTO kickside_component_meta (meta_id,component_id,key,value)
+                    VALUES ($1,$2,'owner',$3)]], {uuid.v7(), id, owner}))
+                local input = {component_id = id, automation_id = id, generation = 1, command_id = "change-owner",
+                    declaration_hash = "new", declaration = {title = "new"}, public_meta = {owner = "replacement"}}
+                if declaration_first then
+                    local changed, write_err = apply_declaration(d, input)
+                    test.is_nil(write_err); test.is_true(changed.changes_made)
+                end
+                assert(d:release())
+                local _, delete_err, outcome = component.system_delete(id, "reparent_root", owner)
+                test.is_nil(delete_err, tostring(delete_err))
+                test.eq(outcome, declaration_first and "owner_changed" or "enrolled")
+                d = db()
+                if not declaration_first then
+                    local changed, write_err = apply_declaration(d, input)
+                    test.is_nil(changed); test.is_true(errors.is(write_err, errors.CONFLICT), tostring(write_err))
+                end
+                local rows = assert(d:query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='owner'", {id}))
+                test.eq(rows[1].value, declaration_first and "replacement" or owner)
+                test.eq(context(d, id)._portable_input.title, declaration_first and "new" or "original")
+                assert(d:release())
+                if not declaration_first then
+                    local finished, finish_err = deletion_worker.run(id)
+                    test.is_nil(finish_err, tostring(finish_err)); test.is_true(finished.deleted)
+                end
+            end)
+        end
 
         test.it("writes a reconfigured plan and public cadence with the declaration fence", function()
             local d = db()

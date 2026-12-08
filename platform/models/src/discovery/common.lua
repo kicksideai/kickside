@@ -5,6 +5,10 @@ local llm_mapper = require("llm_mapper")
 local llm_output = require("llm_output")
 local llm_transport = require("llm_transport")
 
+type ProbeDiagnostics = {
+    kind: string?, code: string?, status_code: number?, retryable: boolean?, error_type: string?,
+}
+
 local M = {}
 
 M.PROVIDERS = {
@@ -141,7 +145,7 @@ function M.failure_message(label: string, diagnostics: any): string
     return label .. " (" .. table.concat(fields, ", ") .. ")"
 end
 
-function M.transport_error(err: any, label: string?): (string, any?)
+function M.transport_error(err: any, label: string?): (string, ProbeDiagnostics?)
     local _, classification = http_errors.classify(err)
     local diagnostics = classification.kind and {
         kind = classification.kind, retryable = classification.retryable,
@@ -181,7 +185,7 @@ function M.classify_response(status: number?, body: any): string?
     return nil
 end
 
-function M.response_error(response: any, label: string?): (string, any?)
+function M.response_error(response: any, label: string?): (string, ProbeDiagnostics?)
     local status = response and tonumber(response.status_code)
     local diagnostics = nil
     if status then
@@ -203,7 +207,7 @@ local list_schema = { anyOf = { model_array, {
 local bedrock_schema = { type = "object", required = { "modelSummaries" },
     properties = { modelSummaries = model_array } }
 
-function M.decode_response(response: any, label: string?, require_list: boolean?, bedrock: boolean?): (any?, string?, any?)
+function M.decode_response(response: any, label: string?, require_list: boolean?, bedrock: boolean?): (any?, string?, ProbeDiagnostics?)
     if not response then return nil, "empty response" end
     local status = tonumber(response.status_code)
     if not status or status < 200 or status >= 300 then

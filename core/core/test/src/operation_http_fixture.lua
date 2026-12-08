@@ -53,7 +53,7 @@ end
 local function refusal(stage: string): error? if M.stage == stage then return M.source end return nil end
 function M.parse(...: any): (any, error?) if M.stage == "missing_parse" then return nil, nil end; return {worker_ref = "func://app:guard_worker"}, refusal("parse") end
 function M.validate(...: any): (any, error?) if M.stage == "missing_validate" then return nil, nil end; return {worker_ref = "func://app:guard_worker"}, refusal("validate") end
-function M.capture(...: any): (any, error?) if M.stage == "missing_capture" then return nil, nil end; return {}, refusal("capture") end
+function M.capture_workload(...: any): (any, error?) if M.stage == "missing_capture" then return nil, nil end; return {}, refusal("capture") end
 local function write(): (any, error?)
     if M.stage == "work" or M.stage == "missing_work" then return nil, M.source end
     M.effects = M.effects + 1

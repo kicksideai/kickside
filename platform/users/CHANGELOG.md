@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.37](https://github.com/kicksideai/kickside/compare/users-v0.2.36...users-v0.2.37) (2026-12-08)
+
+
+### Bug Fixes
+
+* page Security role holders by selected role ([#1107](https://github.com/kicksideai/kickside/issues/1107)) ([f41da13](https://github.com/kicksideai/kickside/commit/f41da132147b30c63183c6299eabf38c25f634c2))
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.2.36](https://github.com/kicksideai/kickside/compare/users-v0.2.35...users-v0.2.36) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+* **users:** restore logout and clean up deleted accounts and roles ([#1098](https://github.com/kicksideai/kickside/issues/1098)) ([7c07915](https://github.com/kicksideai/kickside/commit/7c079158d0be57781123e0e5ec80fe215f2c6370))
+
 ## [0.2.35](https://github.com/kicksideai/kickside/compare/users-v0.2.34...users-v0.2.35) (2026-11-28)
 
 

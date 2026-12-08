@@ -127,21 +127,198 @@ entries:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": { \"event\": { \"type\": [\"object\", \"null\"] } },\n  \"required\": [\"event\"]\n}\n"
       - name: append_events
-        description: Append typed events to a thread through the durable event writer. Requires WRITE access; bodies are structured JSON.
+        description: Atomically append one or more batches of typed events with optional head and subject version expectations. Requires WRITE access. Inserted batches include a freshness token and precondition conflicts include details.token.
         input_schemas:
           - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"events\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": { \"type\": \"string\" },\n          \"seq\": { \"type\": \"integer\" },\n          \"type\": { \"type\": \"string\" },\n          \"role\": { \"type\": \"string\" },\n          \"body\": { \"type\": \"object\" },\n          \"content\": { \"type\": \"object\" },\n          \"external\": { \"type\": \"object\" },\n          \"trace_context\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"trace_id\": { \"type\": \"string\" },\n              \"run_id\": { \"type\": \"string\" },\n              \"caused_by_event_id\": { \"type\": \"string\" },\n              \"correlation_key\": { \"type\": \"string\" }\n            }\n          },\n          \"created_at\": { \"type\": \"string\" }\n        }\n      },\n      \"minItems\": 1\n    }\n  },\n  \"required\": [\"thread_id\", \"events\"]\n}\n"
+            definition: |
+              {
+                "type": "object",
+                "properties": {
+                  "thread_id": { "type": "string" },
+                  "events": { "$ref": "#/$defs/events" },
+                  "expect": { "$ref": "#/$defs/expect", "description": "For a single write. With writes, put expect inside each guarded write." },
+                  "writes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/write" } }
+                },
+                "anyOf": [{ "required": ["thread_id", "events"] }, { "required": ["writes"] }],
+                "not": {
+                  "anyOf": [
+                    { "required": ["writes", "expect"] },
+                    { "required": ["writes", "thread_id"] },
+                    { "required": ["writes", "events"] }
+                  ]
+                },
+                "$defs": {
+                  "expect": {
+                    "type": "object",
+                    "description": "Check the head and subject versions under the thread lock before appending.",
+                    "properties": {
+                      "head": { "type": "integer", "minimum": 0 },
+                      "subject": { "$ref": "#/$defs/subjectVersion/properties/subject" },
+                      "version": { "type": "integer", "minimum": 0 },
+                      "subjects": {
+                        "description": "Expected versions in check order. Each subject must be distinct.",
+                        "type": "array", "minItems": 1, "maxItems": 65,
+                        "items": { "$ref": "#/$defs/subjectVersion" }
+                      },
+                      "also": {
+                        "description": "Additional versions in check order. Subjects must be distinct from one another and from the primary subject.",
+                        "oneOf": [
+                          { "$ref": "#/$defs/subjectVersion" },
+                          { "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+                            "items": { "$ref": "#/$defs/subjectVersion" } }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "anyOf": [{ "required": ["head"] }, { "required": ["subject", "version"] }, { "required": ["subjects"] }],
+                    "not": { "anyOf": [
+                      { "required": ["subjects", "subject"] },
+                      { "required": ["subjects", "version"] },
+                      { "required": ["subjects", "also"] }
+                    ] },
+                    "dependentRequired": { "subject": ["version"], "version": ["subject"], "also": ["subject", "version"] }
+                  },
+                  "subjectVersion": {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Exact subject of 1–256 UTF-8 bytes, without ASCII control characters.",
+                        "minLength": 1,
+                        "not": { "pattern": "[\\x00-\\x1f\\x7f]" }
+                      },
+                      "version": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["subject", "version"],
+                    "additionalProperties": false
+                  },
+                  "write": {
+                    "type": "object",
+                    "properties": {
+                      "thread_id": { "type": "string" },
+                      "events": { "$ref": "#/$defs/events" },
+                      "expect": { "$ref": "#/$defs/expect" }
+                    },
+                    "required": ["thread_id", "events"]
+                  },
+                  "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "not": { "required": ["expect"] },
+                      "properties": {
+                        "id": { "type": "string" },
+                        "seq": { "type": "integer" },
+                        "type": { "type": "string" },
+                        "role": { "type": "string" },
+                        "subject": { "$ref": "#/$defs/subjectVersion/properties/subject" },
+                        "body": { "type": "object" },
+                        "content": { "type": "object" },
+                        "external": { "type": "object" },
+                        "trace_context": {
+                          "type": "object",
+                          "properties": {
+                            "trace_id": { "type": "string" },
+                            "run_id": { "type": "string" },
+                            "caused_by_event_id": { "type": "string" },
+                            "correlation_key": { "type": "string" }
+                          }
+                        },
+                        "created_at": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
         output_schemas:
           - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"inserted\": { \"type\": \"integer\" },\n    \"duplicates\": { \"type\": \"integer\" },\n    \"max_seq\": { \"type\": \"integer\" }\n  },\n  \"required\": [\"thread_id\", \"inserted\", \"duplicates\", \"max_seq\"]\n}\n"
+            definition: |
+              {
+                "anyOf": [
+                  { "$ref": "#/$defs/result" },
+                  { "type": "object", "required": ["writes"],
+                    "properties": { "writes": { "type": "array", "items": { "$ref": "#/$defs/result" } } } }
+                ],
+                "$defs": {
+                  "result": {
+                    "type": "object",
+                    "properties": {
+                      "thread_id": { "type": "string" },
+                      "inserted": { "type": "integer" },
+                      "duplicates": { "type": "integer" },
+                      "max_seq": { "type": "integer" },
+                      "token": { "type": "string", "description": "Opaque projection freshness token for this write. Omitted for duplicates and backfills." },
+                      "events": { "type": "array", "items": { "type": "object" } }
+                    },
+                    "required": ["thread_id", "inserted", "duplicates", "max_seq"]
+                  }
+                }
+              }
       - name: append_event
-        description: Append one typed event to a thread through append_events. Requires WRITE access.
+        description: Append one typed event with the same expectations and freshness token as append_events. Requires WRITE access.
         input_schemas:
           - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event\": { \"type\": \"object\" }\n  },\n  \"required\": [\"thread_id\"]\n}\n"
+            definition: |
+              {
+                "type": "object",
+                "properties": {
+                  "thread_id": { "type": "string" },
+                  "event": { "type": "object", "not": { "required": ["expect"] } },
+                  "expect": { "$ref": "#/$defs/expect" }
+                },
+                "required": ["thread_id"],
+                "not": { "required": ["writes"] },
+                "$defs": {
+                  "expect": {
+                    "type": "object",
+                    "description": "Check the head and subject versions under the thread lock before appending.",
+                    "properties": {
+                      "head": { "type": "integer", "minimum": 0 },
+                      "subject": { "$ref": "#/$defs/subjectVersion/properties/subject" },
+                      "version": { "type": "integer", "minimum": 0 },
+                      "subjects": {
+                        "description": "Expected versions in check order. Each subject must be distinct.",
+                        "type": "array", "minItems": 1, "maxItems": 65,
+                        "items": { "$ref": "#/$defs/subjectVersion" }
+                      },
+                      "also": {
+                        "description": "Additional versions in check order. Subjects must be distinct from one another and from the primary subject.",
+                        "oneOf": [
+                          { "$ref": "#/$defs/subjectVersion" },
+                          { "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+                            "items": { "$ref": "#/$defs/subjectVersion" } }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "anyOf": [{ "required": ["head"] }, { "required": ["subject", "version"] }, { "required": ["subjects"] }],
+                    "not": { "anyOf": [
+                      { "required": ["subjects", "subject"] },
+                      { "required": ["subjects", "version"] },
+                      { "required": ["subjects", "also"] }
+                    ] },
+                    "dependentRequired": { "subject": ["version"], "version": ["subject"], "also": ["subject", "version"] }
+                  },
+                  "subjectVersion": {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Exact subject of 1–256 UTF-8 bytes, without ASCII control characters.",
+                        "minLength": 1,
+                        "not": { "pattern": "[\\x00-\\x1f\\x7f]" }
+                      },
+                      "version": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["subject", "version"],
+                    "additionalProperties": false
+                  }
+                }
+              }
         output_schemas:
           - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"inserted\": { \"type\": \"integer\" },\n    \"duplicates\": { \"type\": \"integer\" },\n    \"max_seq\": { \"type\": \"integer\" }\n  },\n  \"required\": [\"thread_id\", \"inserted\", \"duplicates\", \"max_seq\"]\n}\n"
+            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"inserted\": { \"type\": \"integer\" },\n    \"duplicates\": { \"type\": \"integer\" },\n    \"max_seq\": { \"type\": \"integer\" },\n    \"token\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"inserted\", \"duplicates\", \"max_seq\"]\n}\n"
       - name: list_children
         description: List the threads parented to thread_id, after a READ check on the parent.
         input_schemas:
@@ -278,11 +455,11 @@ entries:
                 }
               }, "required": ["thread_id", "projection", "cursor"] }
       - name: catch_up_projection
-        description: Wake one projection slot and wait for its cursor with component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. The optional RFC3339 deadline bounds the wait. Expiry returns a retriable failure. Used by durable writers for projection-backed read-after-write consistency.
+        description: Deprecated and scheduled for removal. Pass an append write token to await_projection for read-your-write coverage, or use observe_projection with through set to head and await_projection for a sampled head. This method uses component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. Expiry returns a retryable failure.
         input_schemas:
           - format: application/schema+json
             definition: |
-              { "type": "object", "properties": {
+              { "type": "object", "deprecated": true, "properties": {
                 "thread_id": { "type": "string" },
                 "kind": { "type": "string" },
                 "projection_key": { "type": "string" },
@@ -294,6 +471,43 @@ entries:
         output_schemas:
           - format: application/schema+json
             definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
+      - name: observe_projection
+        description: Seal the addressed cursor's current committed position and generation, or set through to head to seal the committed thread head. Requires live component READ. Missing and inaccessible threads return PERMISSION_DENIED.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1 },
+                "projection_key": { "type": "string", "default": "default" },
+                "cursor_key": { "type": "string", "default": "default" },
+                "through": { "type": "string", "enum": ["head"] }
+              }, "required": ["thread_id", "kind"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "token": { "type": "string" }
+              }, "required": ["token"] }
+      - name: await_projection
+        description: Wait for a projection to cover an append token or an observed head, or advance past a cursor observation. Observation tokens recheck live component READ and report cursor_changed if their cursor resets or is replaced. Invalid, expired and foreign tokens return INVALID.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "token": { "type": "string", "minLength": 1 },
+                "thread_id": { "type": "string", "minLength": 1 },
+                "kind": { "type": "string", "minLength": 1, "description": "Required for a write token." },
+                "projection_key": { "type": "string", "description": "Defaults to the sealed observation address or default for a write token." },
+                "cursor_key": { "type": "string", "description": "Defaults to the sealed observation address or default for a write token." },
+                "deadline": { "type": "string", "format": "date-time", "description": "Absolute RFC3339 instant, capped by Core and token expiry." }
+              }, "required": ["token", "thread_id"] }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              { "type": "object", "additionalProperties": false, "properties": {
+                "covered": { "type": "boolean" }
+              }, "required": ["covered"] }
       - name: pause_projection
         description: Pause a projection cursor by cursor_id or natural address. Requires WRITE and also ADMIN when the kind declares events.read as admin.
         input_schemas:

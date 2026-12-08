@@ -235,6 +235,18 @@ return {run = test.run_cases(function()
             return value
         end
 
+        local function assert_openai_chat_probe(configured, model)
+            local result = assert(openai.test(configured, {}))
+            test.eq(result.mode, "chat_completions")
+            test.eq(result.model, model)
+            local request = assert(http_fixture.probe())
+            test.eq(request.url, "https://api.openai.com/v1/chat/completions")
+            local body = assert(json.decode(request.body))
+            test.eq(body.model, model)
+            test.eq(body.max_completion_tokens, 16)
+            test.is_nil(body.max_tokens)
+        end
+
         test.it("selects a model for Responses past completions-only, embedding, and image entries", function()
             prepare_models({ "babbage-002", "gpt-3.5-turbo-instruct", "text-embedding-3-small", "gpt-image-2", "gpt-4o-mini" })
             local result = assert(openai.test(first_party(), {}))
@@ -275,7 +287,9 @@ return {run = test.run_cases(function()
             test.eq(result.mode, "chat_completions")
             local request = assert(http_fixture.probe())
             test.eq(request.url, "https://example.invalid/chat/completions")
-            test.is_nil(assert(json.decode(request.body)).temperature)
+            local body = assert(json.decode(request.body))
+            test.eq(body.max_tokens, 1)
+            test.is_nil(body.temperature)
 
             local explicit = first_party()
             explicit.config.test_model = "configured-chat-model"
@@ -283,6 +297,123 @@ return {run = test.run_cases(function()
             test.eq(result.model, "configured-chat-model")
             result = assert(openai.test(explicit, { model = "requested-chat-model" }))
             test.eq(result.model, "requested-chat-model")
+        end)
+
+        test.it("probes a Chat Completions model when the compatible profile targets OpenAI", function()
+            prepare_models({ "gpt-realtime-2.1-mini", "tts-1", "text-embedding-3-small", "o3-pro", "gpt-4.1-mini" })
+            local configured = profile()
+            configured.config.base_url = "https://api.openai.com/v1/"
+            assert_openai_chat_probe(configured, "gpt-4.1-mini")
+        end)
+
+        for _, model in ipairs({ "o3", "gpt-5-mini", "gpt-4o-search-preview", "gpt-audio-mini" }) do
+            test.it("probes " .. model .. " in a singleton catalog on the default OpenAI endpoint", function()
+                prepare_models({ model })
+                local configured = profile()
+                configured.config.base_url = nil
+                assert_openai_chat_probe(configured, model)
+            end)
+        end
+
+        test.it("reports only model-list success when the official catalog has no Chat Completions model", function()
+            prepare_models({ "text-embedding-3-small", "o3-pro-2025-06-10", "o4-mini-deep-research", "gpt-5-codex" })
+            local configured = profile()
+            configured.config.base_url = "https://api.openai.com/v1"
+            local result = assert(openai.test(configured, {}))
+            test.eq(result.mode, "models")
+            test.eq(result.count, 4)
+            test.contains(result.message, "Generation remains unverified")
+            test.is_nil(http_fixture.probe())
+        end)
+
+        test.it("discovers an official compatible catalog with capabilities for its Chat Completions endpoint", function()
+            local saved, save_err = repo.create_profile({ name = "OpenAI compatible discovery",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "test-key",
+                config = { base_url = "https://api.openai.com/v1" } })
+            test.is_nil(save_err)
+            local profile_id = assert(saved).id
+            if type(profile_id) ~= "string" then error("Expected a saved profile id", 0) end
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ok, err = pcall(function()
+                http_fixture.prepare_probe(assert(json.encode({ data = {
+                    { id = "o3-pro", context_length = 200000, pricing = { output = 80 } },
+                    { id = "gpt-realtime-2.1-mini", context_length = 16000, pricing = { output = 1 } },
+                    { id = "text-embedding-3-small", context_length = 8192, pricing = { input = 1 } },
+                } })))
+                local check, probe_err = discovery.test(profile_id, {})
+                test.is_nil(probe_err)
+                assert(check)
+                test.eq(check.mode, "models")
+                test.is_nil(http_fixture.probe())
+                local catalog, discovery_err = discovery.discover(profile_id)
+                test.is_nil(discovery_err)
+                assert(catalog)
+                test.eq(catalog.count, 3)
+                test.eq(#catalog.models[1].capabilities, 0)
+                test.eq(#catalog.models[2].capabilities, 0)
+                test.eq(catalog.models[3].capabilities[1], "embed")
+
+                http_fixture.prepare_probe(assert(json.encode({ data = {
+                    { id = "o3", context_length = 200000, max_output_tokens = 100000, pricing = { output = 8 } },
+                } })))
+                catalog, discovery_err = discovery.discover(profile_id)
+                test.is_nil(discovery_err)
+                assert(catalog)
+                test.eq(catalog.count, 1)
+                test.eq(catalog.models[1].capabilities[1], "generate")
+            end)
+            discovery.adapter_for = original
+            local deleted, delete_err = repo.delete_profile(profile_id)
+            test.is_nil(delete_err)
+            test.is_true(deleted)
+            if not ok then error(err, 0) end
+        end)
+
+        test.it("requires a generation result when onboarding explicitly requests one", function()
+            local service = require("profile_service")
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ids: { string } = {}
+            local ok, err = pcall(function()
+                local function create(generation: boolean, model: string)
+                    prepare_models({ model })
+                    local saved, save_err, check = service.create({ name = "OpenAI onboarding probe",
+                        provider_id = "wippy.llm.openai_compat:provider", api_key = "test-key",
+                        config = { base_url = "https://api.openai.com/v1" } }, generation)
+                    test.is_nil(save_err)
+                    saved = assert(saved)
+                    local profile_id = saved.id
+                    if type(profile_id) ~= "string" then error("Expected a saved profile id", 0) end
+                    local connection = assert(check)
+                    ids[#ids + 1] = profile_id
+                    return { success = connection.success, status = saved.status, message = saved.message }
+                end
+
+                local result = create(false, "o3-pro")
+                test.is_true(result.success)
+                test.eq(result.status, "healthy")
+                test.contains(result.message, "Generation remains unverified")
+                test.is_nil(http_fixture.probe())
+
+                result = create(true, "o3-pro")
+                test.is_false(result.success)
+                test.eq(result.status, "unhealthy")
+                test.contains(result.message, "generation_unavailable")
+                test.is_nil(http_fixture.probe())
+
+                result = create(true, "o3")
+                test.is_true(result.success)
+                test.eq(result.status, "healthy")
+                test.not_nil(http_fixture.probe())
+            end)
+            discovery.adapter_for = original
+            for _, id in ipairs(ids) do
+                local deleted, delete_err = repo.delete_profile(id)
+                test.is_nil(delete_err)
+                test.is_true(deleted)
+            end
+            if not ok then error(err, 0) end
         end)
     end)
 

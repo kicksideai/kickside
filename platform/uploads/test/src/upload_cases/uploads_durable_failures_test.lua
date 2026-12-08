@@ -1898,21 +1898,34 @@ local function define_tests()
 			test.eq(#rows, 0)
 		end)
 
-		test.it("schedules upload completion callbacks as idempotent core jobs", function()
+		test.it("upgrades queued callbacks under the original Jobs ID and immutable payload", function()
 			local upload_id = uuid_v4()
 			local user_id = "user-callback-" .. uuid_v4()
 			ensure_uploads_component(user_id)
 			local identity = upload_metadata(user_id, "callback.txt")[IDENTITY_META_KEY]
 			local trace_context = { trace_id = "trace-" .. uuid_v4(), run_id = "run-" .. uuid_v4() }
-			local token, token_err = upload_tokens.pack({
+            local prior = assert(json.decode(identity.actor_context))
+            prior.credential_id = uuid_v4()
+            local fixture_db = assert(sql.get("app:db"))
+            assert(fixture_db:execute([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, whitelist_json TEXT NOT NULL)]]))
+            assert(fixture_db:release())
+			local issued = {
 				upload_id = upload_id,
 				function_id = "app:callback_probe",
 				actor_id = identity.actor_id,
-				actor_context = identity.actor_context,
+				actor_context = assert(json.encode(prior)),
 				trace_context = trace_context,
-			})
-			test.is_nil(token_err)
-			test.not_nil(token)
+                issued_at = os.time() - 60,
+            }
+            local refused, refusal = upload_tokens.pack(issued)
+            test.is_nil(refused)
+            test.not_nil(refusal)
+            local cipher = require("secret_cipher")
+            local key = assert(cipher.load_key(assert(require("env").get("kickside.uploads.env:encryption_key"))))
+            local token = assert(cipher.seal(assert(json.encode(issued)), key))
+            local callbacks = {}
+            for i = 1, 24 do callbacks[i] = token end
 
 			local upload, upload_err = upload_record_repo.create(
 				upload_id,
@@ -1925,7 +1938,8 @@ local function define_tests()
 				{
 					filename = "callback.txt",
 					__upload_token = token,
-					[IDENTITY_META_KEY] = identity,
+                    __upload_tokens = callbacks,
+					[IDENTITY_META_KEY] = {actor_id = identity.actor_id, actor_context = issued.actor_context},
 				},
 				"processing",
 				nil,
@@ -1933,10 +1947,46 @@ local function define_tests()
 			)
 			test.is_nil(upload_err)
 			test.not_nil(upload)
+            local processing_migration = uuid_v4()
+            local processing = assert(funcs.call("kickside.uploads.migrations:09_processing_identity",
+                {database_id="app:db",id=processing_migration}))
+            test.eq(processing.status,"complete",tostring(processing.error))
+            local reverted_processing = assert(funcs.call("kickside.uploads.migrations:09_processing_identity",
+                {database_id="app:db",id=processing_migration,direction="down"}))
+            test.eq(reverted_processing.status,"complete",tostring(reverted_processing.error))
+            upload = assert(upload_query_repo.get(upload_id))
+            local restored_processing = assert(json.decode(upload.metadata[IDENTITY_META_KEY].actor_context))
+            test.is_nil(restored_processing.credential_id)
+            test.eq(restored_processing.principal.id,prior.principal.id)
 
 			local ok, enqueue_err = pipeline_lib.invoke_upload_token(upload, true, nil)
 			test.is_nil(enqueue_err)
 			test.is_true(ok)
+            local original_db = assert(sql.get("app:db"))
+            local original = assert(original_db:query("SELECT id,payload FROM kickside_job WHERE thread_id=$1 AND job_type=$2",
+                {uploads_events.component_id_for_owner(user_id), "kickside.uploads.service:callback_job"}))[1]
+            assert(original_db:release())
+            test.not_nil(original)
+            for pass = 1, 2 do
+                local ledger = uuid_v4()
+                local applied = assert(funcs.call("kickside.uploads.migrations:10_callback_workload_identity",
+                    {database_id="app:db",id=ledger}))
+                test.eq(applied.status,"complete",tostring(applied.error))
+                local reverted = assert(funcs.call("kickside.uploads.migrations:10_callback_workload_identity",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
+            end
+            upload = assert(upload_query_repo.get(upload_id))
+            local upgraded = assert(upload_tokens.unpack(upload.metadata.__upload_token))
+            test.eq(upgraded.original_callback, token)
+            test.eq(#upload.metadata.__upload_tokens, #callbacks)
+            for _, successor in ipairs(upload.metadata.__upload_tokens) do
+                local payload = assert(upload_tokens.unpack(successor))
+                test.eq(payload.original_callback, token)
+                test.is_nil(assert(json.decode(payload.actor_context)).credential_id)
+            end
+            test.eq(upgraded.issued_at, issued.issued_at)
+            test.is_nil(assert(json.decode(upgraded.actor_context)).credential_id)
 			local dup_ok, dup_err = pipeline_lib.invoke_upload_token(upload, true, nil)
 			test.is_nil(dup_err)
 			test.is_true(dup_ok)
@@ -1962,6 +2012,8 @@ local function define_tests()
 				:query()
 			db:release()
 			test.eq(#rows, 1)
+            test.eq(rows[1].id, original.id)
+            test.eq(rows[1].payload, original.payload)
 			test.eq(rows[1].worker_ref, "kickside.uploads.service:callback_job")
 			test.eq(rows[1].concurrency_key, "uploads:callback:" .. uploads_events.component_id_for_owner(user_id))
 			test.is_nil(rows[1].actor_id)
@@ -1972,12 +2024,16 @@ local function define_tests()
 			test.eq(job_payload.upload_id, upload_id)
 			test.is_true(job_payload.success)
 
-			local result, run_err = funcs.new():call("kickside.uploads.service:callback_job", { payload = job_payload })
-			test.is_nil(run_err)
-			test.is_true(result.success)
-
-			local probe_db, probe_db_err = sql.get("app:db")
-			test.is_nil(probe_db_err)
+            local probe_db = assert(sql.get("app:db"))
+            local dialect = tostring(probe_db:type())
+            local leased = admit_job(probe_db, original.id, 1)
+            local run = assert(jobs_lifecycle.start_job_run(probe_db, dialect, leased, "callback-upgrade", 1))
+            local output, run_err = worker_dispatch.execute_job(probe_db, dialect, leased)
+            test.is_nil(run_err, tostring(run_err))
+            test.is_true(output.success)
+            test.is_nil(jobs_lifecycle.complete_job(probe_db, leased, dialect, {}))
+            test.is_nil(jobs_lifecycle.finalize_job_run(probe_db, dialect, run, "completed", output, output, nil))
+            test.eq(assert(probe_db:query("SELECT status FROM kickside_job WHERE id=$1", {original.id}))[1].status, "done")
 			local probe_rows = probe_db:query(
 				"SELECT upload_id, status, trace_id FROM upload_callback_probe WHERE upload_id = $1",
 				{ upload_id }

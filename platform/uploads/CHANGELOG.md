@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.3.46](https://github.com/kicksideai/kickside/compare/uploads-v0.3.45...uploads-v0.3.46) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.3.45](https://github.com/kicksideai/kickside/compare/uploads-v0.3.44...uploads-v0.3.45) (2026-12-06)
+
+
+### Bug Fixes
+
+* **uploads:** recover expired component upload copies ([#1067](https://github.com/kicksideai/kickside/issues/1067)) ([5ceb7d7](https://github.com/kicksideai/kickside/commit/5ceb7d7108dbddc6d4db8343542fc2eb16c98f85))
+
+## [0.3.44](https://github.com/kicksideai/kickside/compare/uploads-v0.3.43...uploads-v0.3.44) (2026-12-05)
+
+
+### Bug Fixes
+
+* **uploads:** fence component reap at its exact address ([edb86ee](https://github.com/kicksideai/kickside/commit/edb86ee1b3f20c472ce851ee2a90a8a2eabdec9a))
+* **uploads:** fence component reap at its exact address ([b9631a3](https://github.com/kicksideai/kickside/commit/b9631a3a2553c8e40a3e090b92e7c2153eac302e))
+
+## [0.3.43](https://github.com/kicksideai/kickside/compare/uploads-v0.3.42...uploads-v0.3.43) (2026-12-05)
+
+
+### Performance Improvements
+
+* **uploads:** fence deletion with one update ([#1033](https://github.com/kicksideai/kickside/issues/1033)) ([472fea1](https://github.com/kicksideai/kickside/commit/472fea11116ed64670e71237e47ee5b1bb453f89))
+
+## [0.3.42](https://github.com/kicksideai/kickside/compare/uploads-v0.3.41...uploads-v0.3.42) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** keep lifecycle reports pending during cleanup ([#1048](https://github.com/kicksideai/kickside/issues/1048)) ([c04d3b2](https://github.com/kicksideai/kickside/commit/c04d3b20ab0684f2ebc39bf8ac111e1cb24db266))
+
+## [0.3.41](https://github.com/kicksideai/kickside/compare/uploads-v0.3.40...uploads-v0.3.41) (2026-12-03)
+
+
+### Features
+
+* **uploads:** fence linked publications on deletion ([#1032](https://github.com/kicksideai/kickside/issues/1032)) ([69cba42](https://github.com/kicksideai/kickside/commit/69cba425335bd9d0f8c5cddb91ce654f7cc00050))
+
+
+### Bug Fixes
+
+* **uploads:** normalize file search casing ([#1026](https://github.com/kicksideai/kickside/issues/1026)) ([afe3a50](https://github.com/kicksideai/kickside/commit/afe3a50159b0a2ef272a43ab2609016da8bc0ee5))
+
 ## [0.3.40](https://github.com/kicksideai/kickside/compare/uploads-v0.3.39...uploads-v0.3.40) (2026-11-28)
 
 

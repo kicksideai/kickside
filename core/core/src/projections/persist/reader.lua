@@ -167,28 +167,29 @@ function reader.list_cursors(db_or_tx: Executor, thread_id: string, limit: integ
     return result, nil, { has_more = more, next_after = more and { id = last.id } or nil }, event_count
 end
 
+local function addressed_cursor(query: any, thread_id: string, params: table): any
+    local projection_key, cursor_key = trim(params.projection_key), trim(params.cursor_key)
+    return query:from("kickside_projection_cursor c")
+        :inner_join("kickside_projection p ON p.id = c.projection_id AND p.thread_id = c.thread_id")
+        :where("c.thread_id = ?", thread_id)
+        :where("p.kind = ?", trim(params.kind))
+        :where("p.projection_key = ?", projection_key ~= "" and projection_key or types.KEY_DEFAULT)
+        :where("c.cursor_key = ?", cursor_key ~= "" and cursor_key or types.KEY_DEFAULT)
+end
+
 function reader.find_projection_cursor(db_or_tx: Executor, thread_id: string, params: table,
     authorize: Authorize?): (table?, error?, table?)
     local kind = trim(params.kind)
     if kind == "" then
         return nil, (errors.new({ message = "kind is required", kind = errors.INVALID }) :: error)
     end
-    local projection_key, cursor_key = trim(params.projection_key), trim(params.cursor_key)
-    if projection_key == "" then projection_key = types.KEY_DEFAULT end
-    if cursor_key == "" then cursor_key = types.KEY_DEFAULT end
-    local query = sql.builder.select(
+    local query = addressed_cursor(sql.builder.select(
         "p.id AS projection_id", "p.body", "p.state", "p.last_event_seq", "p.actor_id",
         "p.created_at AS projection_created_at", "p.updated_at AS projection_updated_at",
         "CASE WHEN p.actor_id IS NOT NULL AND p.actor_id <> '' AND p.actor_context IS NOT NULL AND p.actor_context <> '' THEN 1 ELSE 0 END AS has_execution_identity",
         "c.id AS cursor_id", "c.thread_id", "c.cursor_key", "c.generation", "c.last_seq", "c.status",
         "c.last_error", "c.debounce_idle_ms", "c.debounce_max_ms", "c.job_id", "c.created_at", "c.updated_at",
-        "p.kind", "p.projection_key")
-        :from("kickside_projection_cursor c")
-        :inner_join("kickside_projection p ON p.id = c.projection_id AND p.thread_id = c.thread_id")
-        :where("c.thread_id = ?", thread_id)
-        :where("p.kind = ?", kind)
-        :where("p.projection_key = ?", projection_key)
-        :where("c.cursor_key = ?", cursor_key)
+        "p.kind", "p.projection_key"), thread_id, params)
     if params.pending_event_types then
         query = query:inner_join("kickside_thread source ON source.id = c.thread_id")
             :columns("source.event_count AS pending_head", "source.max_pruned_seq AS pending_pruned")
@@ -269,7 +270,9 @@ function reader.select_projection_cursor(db_or_tx: Executor, thread_id: string, 
     end
     if authorize then
         local statement, args = projection_query:to_sql()
-        cursor_query = cursor_query:where("projection_id = (" .. statement .. ")", table.unpack(args))
+        cursor_query = cursor_query:columns([[(SELECT p.projection_key FROM kickside_projection p
+            WHERE p.id=kickside_projection_cursor.projection_id) AS projection_key]])
+            :where("projection_id = (" .. statement .. ")", table.unpack(args))
         local rows, err, event_count = read_payload(db_or_tx, thread_id, cursor_query, 1, authorize,
             {}, "id", "failed to select catch-up cursor")
         if err then return nil, err end

@@ -121,8 +121,10 @@ local function handle(request_dto)
     end
 
     local metadata: {[string]: string}? = nil
+    local changes_owner = false
     for _, command in ipairs(request_dto.commands) do
         if command.type == ops.COMMAND_TYPES.SET_META then
+            changes_owner = changes_owner or ops.changes_owner(command.payload.fields, command.payload.delete_keys)
             local metadata_err
             metadata, metadata_err = ops.validate_public_meta_changes(request_dto.component_id,
                 command.payload.fields, command.payload.delete_keys, metadata)
@@ -137,6 +139,10 @@ local function handle(request_dto)
     local public_meta_snapshot: any = nil
     local context_revision: any = nil
     local _, transaction_err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
+        if changes_owner then
+            local tree_err = ops.lock_tree(tx)
+            if tree_err then return nil, tree_err end
+        end
         local has_access, access_err = ops.check_user_access(tx, user_id, request_dto.component_id, required_access)
         if access_err then return nil, errors.wrap(access_err, DATABASE_ERRORS.ACCESS_CHECK_FAILED) end
         if not has_access then

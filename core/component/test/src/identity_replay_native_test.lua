@@ -25,9 +25,9 @@ return {run = test.run_cases(function()
                         test.is_nil(result); test.eq(type(err), "userdata"); test.eq(err:kind(), source:kind()); test.eq(err:retryable(), source:retryable())
                         test.eq(err:details().code, "identity_replay_dependency"); test.eq(err:details().nested.marker, "kept")
                         test.eq(err:details().error_kind, classification.error_kind or "infrastructure")
-                        test.eq(source:details().error_kind, classification.error_kind); test.eq(storage.reads, 3); test.eq(storage.writes, 0)
+                        test.eq(source:details().error_kind, classification.error_kind); test.eq(storage.reads, 2); test.eq(storage.writes, 0)
                         local repeated, repeat_err = context.set_execution_identity_tx({} :: any, token)
-                        test.is_nil(repeated); test.is_true(errors.is(repeat_err, errors.PERMISSION_DENIED)); test.eq(storage.reads, 3)
+                        test.is_nil(repeated); test.is_true(errors.is(repeat_err, errors.PERMISSION_DENIED)); test.eq(storage.reads, 2)
                     end)
                 end
             end

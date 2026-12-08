@@ -1,5 +1,78 @@
 # Changelog
 
+## [0.3.66](https://github.com/kicksideai/kickside/compare/core-v0.3.65...core-v0.3.66) (2026-12-08)
+
+
+### Bug Fixes
+
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.3.65](https://github.com/kicksideai/kickside/compare/core-v0.3.64...core-v0.3.65) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.3.64](https://github.com/kicksideai/kickside/compare/core-v0.3.63...core-v0.3.64) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** cover the observed thread head through one waiter path ([#1090](https://github.com/kicksideai/kickside/issues/1090)) ([fffb7a6](https://github.com/kicksideai/kickside/commit/fffb7a6cee94e32785d8435578e2d1dbef23fbe2))
+
+## [0.3.63](https://github.com/kicksideai/kickside/compare/core-v0.3.62...core-v0.3.63) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** drain unused retention state ([#1083](https://github.com/kicksideai/kickside/issues/1083)) ([03bbbfc](https://github.com/kicksideai/kickside/commit/03bbbfcc53d3d4c2870065e060dad7e3a69ba685))
+
+## [0.3.62](https://github.com/kicksideai/kickside/compare/core-v0.3.61...core-v0.3.62) (2026-12-06)
+
+
+### Bug Fixes
+
+* **core:** remove the superseded thread freshness methods ([ce393b1](https://github.com/kicksideai/kickside/commit/ce393b14a281413e5c981de948e778127e35105e))
+* **core:** require the Jobs release that provides wake rows ([#1074](https://github.com/kicksideai/kickside/issues/1074)) ([bf30ef3](https://github.com/kicksideai/kickside/commit/bf30ef3b6dea0fbae26b1fac6f40c23249e5f694))
+
+## [0.3.61](https://github.com/kicksideai/kickside/compare/core-v0.3.60...core-v0.3.61) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** keep awaiting coverage after a wake offer hits its lock deadline ([#1064](https://github.com/kicksideai/kickside/issues/1064)) ([b43d6d8](https://github.com/kicksideai/kickside/commit/b43d6d87ed30bdbd13f2867ff82501f7cb807bdc))
+* **core:** preserve validated freshness types through waits and handover ([#1061](https://github.com/kicksideai/kickside/issues/1061)) ([26a815d](https://github.com/kicksideai/kickside/commit/26a815d06e52622af1072cc079096511ca94c3f7))
+* **core:** type the native SQL handles used by subject guards ([#1063](https://github.com/kicksideai/kickside/issues/1063)) ([ea20d56](https://github.com/kicksideai/kickside/commit/ea20d56dfbc3f9a21b2c5bccb03eb8b34577075c))
+
+## [0.3.60](https://github.com/kicksideai/kickside/compare/core-v0.3.59...core-v0.3.60) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** add durable thread projection freshness tokens ([#1053](https://github.com/kicksideai/kickside/issues/1053)) ([46f7ff4](https://github.com/kicksideai/kickside/commit/46f7ff4b257bec4f7dcc721d1c5158c241f53c92))
+
+## [0.3.59](https://github.com/kicksideai/kickside/compare/core-v0.3.58...core-v0.3.59) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** keep lifecycle reports pending during cleanup ([#1048](https://github.com/kicksideai/kickside/issues/1048)) ([c04d3b2](https://github.com/kicksideai/kickside/commit/c04d3b20ab0684f2ebc39bf8ac111e1cb24db266))
+
+## [0.3.58](https://github.com/kicksideai/kickside/compare/core-v0.3.57...core-v0.3.58) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** check compound subject expectations on thread append ([#1045](https://github.com/kicksideai/kickside/issues/1045)) ([5473b3f](https://github.com/kicksideai/kickside/commit/5473b3f0d61fba2361c44a28f2f4436cd76246cb))
+
+## [0.3.57](https://github.com/kicksideai/kickside/compare/core-v0.3.56...core-v0.3.57) (2026-12-04)
+
+
+### Bug Fixes
+
+* **core:** expose authorized projection positions and subject versions ([#1041](https://github.com/kicksideai/kickside/issues/1041)) ([fa75c72](https://github.com/kicksideai/kickside/commit/fa75c728fd64f76c7749856f5506aac9b0d7954c))
+
 ## [0.3.56](https://github.com/kicksideai/kickside/compare/core-v0.3.55...core-v0.3.56) (2026-11-28)
 
 

@@ -153,21 +153,71 @@ function M.resume(db: sql.DB, thread_id: string, params: table, enforce_access: 
     return result, nil
 end
 
-function M.wake_catch_up(db: sql.DB, thread_id: string, selected: table, authorize: table): (table?, error?)
-    local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (table?, error?)
+type LockBudget = () -> (number?, error?)
+
+local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budget: LockBudget?): error?
+    if dialect ~= sql.type.POSTGRES or not lock_budget then return nil end
+    local remaining_ms, expired = lock_budget()
+    if expired then return expired end
+    if not remaining_ms then return nil end
+    -- PostgreSQL's lock_timeout is a signed 32-bit millisecond setting.
+    local timeout_ms = math.max(1, math.min(2147483647, math.floor(remaining_ms)))
+    local _, err = tx:execute(string.format("SET LOCAL lock_timeout = %d", timeout_ms))
+    return err
+end
+
+function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget, control: boolean?): error?
+    local freshness = require("freshness_reader")
+    local wake_lock_error: error? = nil
+    local function needs_wake(executor: sql.DB | sql.Transaction): (boolean, error?)
+        local current, read_err = freshness.freshness_snapshot(executor, selected.id, {id = selected.cursor_id})
+        if read_err then return false, read_err end
+        if not current or current.generation ~= selected.generation or current.job_id ~= selected.job_id
+            or current.freshness_thread_incarnation ~= selected.freshness_thread_incarnation
+            or current.component_incarnation ~= selected.component_incarnation then
+            return false, nil
+        end
+        if control then return current.status == "active", nil end
+        return freshness.freshness_wake_needed(current, target), nil
+    end
+    -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
+    local pending, pending_err = needs_wake(db)
+    if pending_err or not pending then return pending_err end
+    local _, budget_err = lock_budget()
+    if budget_err then return budget_err end
+    local result, err = in_tx(db, function(tx: sql.Transaction, dialect: string): (any?, error?)
+        local timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
         local lock = dialect == sql.type.POSTGRES and " FOR UPDATE" or ""
-        local rows, read_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock, {selected.id})
+        local locked, lock_err = tx:query("SELECT id FROM kickside_projection_cursor WHERE id=$1" .. lock,
+            {selected.cursor_id})
+        if lock_err then
+            wake_lock_error = lock_err
+            return nil, lock_err
+        end
+        if not locked or not locked[1] then return {woken = false}, nil end
+        local needed, read_err = needs_wake(tx)
         if read_err then return nil, read_err end
-        if type(rows) ~= "table" then return nil, transaction_response("cursor lock") end
-        local current, progress_err = reader.catch_up_progress(tx, thread_id, selected, authorize)
-        if progress_err then return nil, progress_err end
-        if current.status ~= "active" then return nil, failure("projection cursor is not active", errors.CONFLICT) end
-        return jobs_wake.wake_job(tx, current.job_id, {control = true, ensure_due = true}, dialect)
+        if not needed then return {woken = false}, nil end
+        timeout_err = set_lock_timeout(tx, dialect, lock_budget)
+        if timeout_err then return nil, timeout_err end
+        local _, deadline_err = lock_budget()
+        if deadline_err then return nil, deadline_err end
+        local result, wake_err = jobs_wake.wake_job(tx, selected.job_id, {control = true, ensure_due = true}, dialect)
+        wake_lock_error = wake_err
+        return result, wake_lock_error
     end)
-    if err or not result or not result.woken then return result, err end
-    local _, nudge_err = jobs_wake.nudge_workers(db)
-    if nudge_err then return nil, committed_error.new(nudge_err) end
-    return result, nil
+    if err then
+        -- A timed-out wake can be skipped if rollback preserved the original lock error.
+        local details = err == wake_lock_error and err:details()
+        if details and details.sqlstate == "55P03" then return nil end
+        return err
+    end
+    if result and result.woken and (control or not result.already_due) then
+        local _, nudge_err = jobs_wake.nudge_workers(db)
+        if nudge_err then return committed_error.new(nudge_err) end
+    end
+    return nil
 end
 
 -- Boot pages the disabled slot index before looking up cursor owners. A page
@@ -271,8 +321,15 @@ function M.remove_projection(db: sql.DB, thread_id: string, params: table): (tab
         local cursor_ids: string[] = {}
         for _, c in ipairs(cursors or {}) do
             cursor_ids[#cursor_ids + 1] = tostring(c.id)
-            local pin_err = release_pin(tx, thread_id, tostring(c.id), "remove")
-            if pin_err then return nil, pin_err end
+            -- The thread lock fences failure handlers. Once the cursor is gone
+            -- its ID cannot acquire a pin, and the replacement has a new ID.
+            for _, pin_table in ipairs({retention_pin.TABLE, retention_pin.TOMBSTONE_TABLE}) do
+                local deleted, pin_err = tx:execute("DELETE FROM " .. pin_table
+                    .. " WHERE thread_id=$1 AND consumer_key=$2", {thread_id, "projection:" .. tostring(c.id)})
+                local _, proof_err = sql_boundary.bounded_row_count(deleted, pin_err,
+                    "remove projection retention fence", "pin.deleted", 1, transaction_response)
+                if proof_err then return nil, proof_err end
+            end
             if c.job_id then
                 local _, cancel_err, executions = cancellation.cancel_jobs_tx(tx, dialect,
                     { id = tostring(c.job_id), reason = "projection removed" })

@@ -25,6 +25,27 @@ local function callback_function_id(payload: any, success: boolean): string?
     return id
 end
 
+-- The upload migration re-seals a legacy token on its owning upload. The
+-- queued job still presents the original capability and idempotency key.
+local function upgraded_identity(metadata, original)
+    local function match(candidate)
+        if type(candidate) ~= "string" or candidate == original then return end
+        local replacement = upload_tokens.unpack(candidate)
+        if replacement and replacement.original_callback == original then
+            return execution_identity.from_row(replacement.actor_id, replacement.actor_context)
+        end
+    end
+    local saved, err = match(metadata.__upload_token)
+    if saved or err then return saved, err end
+    if type(metadata.__upload_tokens) == "table" then
+        for _, candidate in ipairs(metadata.__upload_tokens) do
+            saved, err = match(candidate)
+            if saved or err then return saved, err end
+        end
+    end
+    return nil, failure("upload callback has no migrated workload identity", errors.UNAVAILABLE, "infrastructure")
+end
+
 local function run(input: any): (any, any?)
     input = type(input) == "table" and input or {}
     local payload = type(input.payload) == "table" and input.payload or {}
@@ -61,6 +82,10 @@ local function run(input: any): (any, any?)
 
     local stored, row_err = execution_identity.from_row(token_payload.actor_id, token_payload.actor_context)
     if row_err or not stored then return nil, row_err end
+    if stored.credential_id ~= nil then
+        stored, row_err = upgraded_identity(upload.metadata or {}, token)
+        if row_err or not stored then return nil, row_err end
+    end
     local executor, bind_err = execution_identity.bind(stored, {
         deferred_owner = "kickside.uploads:uploads",
     })

@@ -57,6 +57,18 @@ retention windows. Size limits remain `max_row_bytes`,
 `prepared_bytes_per_item`, and `destination_slots_per_item`; oversized rows
 return refusal reason `row_too_large`.
 
+Settled event and completed timer or manual occurrence receipts expire by
+age. Collection mappings stay available to their live drive for reconciliation.
+Aged orphan receipts with recorded provenance expire after recovery obligations clear.
+
+Uncertain and parked deliveries retain their replay evidence until settlement
+or owner deletion. Explicitly discarded prepared output expires when no delivery
+or active round still references it.
+
+Delivery history expires at its stored deadline or the current history window,
+whichever arrives first. Automation deletion removes its history in bounded
+pages before completing.
+
 ## Commands and controls
 
 Declaration changes and controls enter each Automation's command stream. A
@@ -69,6 +81,8 @@ main drive may include `current_workflow_failure`. It describes the latest
 retained failed run that this Automation started for the current Workflow
 destination, provided the caller can read the Workflow. Activity history
 shows correlated runs for individual deliveries, including earlier destinations.
+Delivery history requires ADMIN on the automation and returns the recorded
+execution identity, including any inherited root.
 The type catalog publishes engine `controls` alongside kind-declared `actions`;
 see the [control model](../README.md).
 `resync` restarts source position and reconciliation; `replay` retries eligible

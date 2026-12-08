@@ -1880,6 +1880,7 @@ entries:
       lifecycle: app:worker_completion_native_lifecycle
       completion: app:worker_completion_native_completion
       lease_release: app:worker_completion_native_release
+      wake: kickside.core.jobs.persist:wake
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       error_envelope: kickside.contract:error_envelope
       canonical_json: kickside.contract:canonical_json

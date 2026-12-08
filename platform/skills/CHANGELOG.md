@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.54](https://github.com/kicksideai/kickside/compare/skills-v0.1.53...skills-v0.1.54) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** cover the observed thread head through one waiter path ([#1090](https://github.com/kicksideai/kickside/issues/1090)) ([fffb7a6](https://github.com/kicksideai/kickside/commit/fffb7a6cee94e32785d8435578e2d1dbef23fbe2))
+
 ## [0.1.53](https://github.com/kicksideai/kickside/compare/skills-v0.1.52...skills-v0.1.53) (2026-11-25)
 
 

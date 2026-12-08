@@ -52,7 +52,7 @@ local function handler()
     -- Freeze the authorizing identity into the token so on-upload-complete embedding
     -- runs as this actor and scope. Fail-closed: without a reconstructable identity
     -- the token is not minted.
-    local identity, capture_err = execution_identity.capture()
+    local identity, capture_err = execution_identity.capture_workload()
     if not identity then
         res:set_status((http_errors.classify(capture_err)))
         res:write_json({ success = false, error = "failed to capture execution identity: " .. tostring(capture_err) })

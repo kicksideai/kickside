@@ -145,6 +145,35 @@ local function define_tests()
                 user_lifecycle_repo.delete(ua)
                 user_lifecycle_repo.delete(ub)
             end)
+
+            test.it("pages only the selected role, ordered by account name and ID", function()
+                local group_id = "test:role_holder_page"
+                local accounts = {
+                    { id = "role_holder_c", name = "Zed" },
+                    { id = "role_holder_b", name = "Amy" },
+                    { id = "role_holder_a", name = "Amy" },
+                    { id = "role_holder_unrelated", name = "Aaron" },
+                }
+                for i, account in ipairs(accounts) do
+                    assert(user_repo.create({ user_id = account.id, email = account.id .. "@test.local",
+                        full_name = account.name, password = "testpass123", status = "active" }))
+                    if i < 4 then assert(user_groups_repo.assign_user_to_group(account.id, group_id)) end
+                end
+
+                local options = { group_id = group_id }
+                for offset, expected in ipairs({ "role_holder_a", "role_holder_b", "role_holder_c" }) do
+                    local status, page = list_users.process(1, offset - 1, options)
+                    test.eq(status, 200)
+                    test.eq(#page.users, 1)
+                    test.eq(page.users[1].user_id, expected)
+                    test.eq(page.users[1].security_groups[1], group_id)
+                end
+                local status, past_last = list_users.process(1, 3, options)
+                test.eq(status, 200)
+                test.eq(#past_last.users, 0)
+
+                for _, account in ipairs(accounts) do assert(user_lifecycle_repo.delete(account.id)) end
+            end)
         end)
 
         test.describe("verify_password", function()

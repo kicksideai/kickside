@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.107](https://github.com/kicksideai/kickside/compare/jobs-v0.1.106...jobs-v0.1.107) (2026-12-08)
+
+
+### Bug Fixes
+
+* restore green main for the workload identity release ([#1109](https://github.com/kicksideai/kickside/issues/1109)) ([eb3358c](https://github.com/kicksideai/kickside/commit/eb3358ce8675843bc974c10062026d8bbeece787))
+
+## [0.1.106](https://github.com/kicksideai/kickside/compare/jobs-v0.1.105...jobs-v0.1.106) (2026-12-08)
+
+
+### Bug Fixes
+
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.1.105](https://github.com/kicksideai/kickside/compare/jobs-v0.1.104...jobs-v0.1.105) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** drain unused retention state ([#1083](https://github.com/kicksideai/kickside/issues/1083)) ([03bbbfc](https://github.com/kicksideai/kickside/commit/03bbbfcc53d3d4c2870065e060dad7e3a69ba685))
+
 ## [0.1.104](https://github.com/kicksideai/kickside/compare/jobs-v0.1.103...jobs-v0.1.104) (2026-11-28)
 
 

@@ -131,14 +131,23 @@ local run_cases = test.run_cases(function()
             test.is_nil(append_err, tostring(append_err))
         end
 
-        local function catch_up(item: any)
+        local function await_head(item: any)
             local threads = assert(contract.get(THREADS)):with_actor(item.actor):with_scope(item.scope):open()
             local deadline = time.now():add(15 * time.SECOND):utc():format(time.RFC3339)
-            local result, catch_err = threads:catch_up_projection({ thread_id = item.component_id, kind = SUMMARY,
-                deadline = deadline })
-            test.is_nil(catch_err, tostring(catch_err))
+            local observation, observe_err = threads:observe_projection({
+                thread_id = item.component_id, kind = SUMMARY, through = "head",
+            })
+            test.is_nil(observe_err, tostring(observe_err))
+            local result, wait_err = threads:await_projection({
+                thread_id = item.component_id, token = observation.token, deadline = deadline,
+            })
+            if result and not result.covered then
+                wait_err = errors.new({kind = errors.UNAVAILABLE, retryable = true,
+                    message = "projection wait reached the caller's deadline before the cursor reached the thread head"})
+            end
+            test.is_nil(wait_err, tostring(wait_err))
             test.not_nil(result)
-            test.is_true((result :: any).done, "the uploads projection reached its thread head")
+            test.is_true((result :: any).covered, "the uploads projection reached its thread head")
         end
 
         test.it("sends processing completed and error payloads only to the persisted owner through the projection runner", function()
@@ -161,7 +170,7 @@ local run_cases = test.run_cases(function()
             }) do
                 append(component.component_id, id, step, transition.type, { upload_id = id, actor_id = other,
                     filename = "fixture.pdf", size = 24, mime_type = "application/pdf", error = transition.error })
-                catch_up(component)
+                await_head(component)
                 local row, row_err = read_model.get_for_actor(owner, id)
                 test.is_nil(row_err)
                 test.eq(row.status, transition.status)
@@ -186,7 +195,7 @@ local run_cases = test.run_cases(function()
                 test.eq(#receipts(other_probe), 0)
             end
             append(component.component_id, id, 5, types.EVENT.DELETED, { upload_id = id })
-            catch_up(component)
+            await_head(component)
             test.eq(#receipts(own_probe), 4, "deleted events do not notify chat")
             test.eq(#receipts(other_probe), 0)
         end)
@@ -204,7 +213,7 @@ local run_cases = test.run_cases(function()
             start_jobs_pool()
             append(component.component_id, id, 1, types.EVENT.COMPLETED,
                 { upload_id = id, filename = "fixture.pdf", size = 24, mime_type = "application/pdf" })
-            catch_up(component)
+            await_head(component)
             local own = receipts(own_probe)
             test.eq(#own, 1, "the completed upload never reached the owner's hub")
             test.eq(own[1].topic, "upload:" .. id)

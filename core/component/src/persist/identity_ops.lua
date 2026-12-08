@@ -33,20 +33,36 @@ function M.json_string(value: any): string
     return "\"" .. M.escape_json(tostring(value)) .. "\""
 end
 
--- Canonical v2 bytes in fixed field order.
+local function scope_json(workload_scope: any): string
+    local scope = '{"kind":' .. M.json_string(workload_scope.kind)
+    if workload_scope.prefixes ~= nil then
+        local prefixes: {string} = {}
+        for _, prefix in ipairs(workload_scope.prefixes) do prefixes[#prefixes + 1] = M.json_string(prefix) end
+        table.sort(prefixes)
+        scope = scope .. ',"prefixes":[' .. table.concat(prefixes, ",") .. ']'
+    end
+    return scope .. '}'
+end
+
+-- Canonical workload identity bytes in fixed field order.
 function M.canonical_identity(principal: Principal, authorizer: Principal, component_id: string, captured_at: string,
-    credential_id: string?, link_id: string?): string
+    link_id: string?, workload_scope: any?): string
+    local suffix = ',"version":2}'
+    if workload_scope then
+        suffix = ',"version":3,"workload_scope":' .. scope_json(workload_scope) .. '}'
+    end
     return "{\"authorized_by\":{\"id\":" .. M.json_string(authorizer.id) .. ",\"kind\":" .. M.json_string(authorizer.kind) .. "}"
         .. ",\"captured_at\":" .. M.json_string(captured_at)
         .. ",\"component_id\":" .. M.json_string(component_id)
-        .. ",\"credential_id\":" .. M.json_string(credential_id) .. ",\"link_id\":" .. M.json_string(link_id)
+        .. ",\"link_id\":" .. M.json_string(link_id)
         .. ",\"principal\":{\"id\":" .. M.json_string(principal.id) .. ",\"kind\":" .. M.json_string(principal.kind) .. "}"
-        .. ",\"version\":2}"
+        .. suffix
 end
 
-function M.request_digest(principal: Principal, expected_generation: number): string
+function M.request_digest(principal: Principal, expected_generation: number, workload_scope: any?): string
+    local scope = workload_scope and (',"workload_scope":' .. scope_json(workload_scope)) or ""
     return "{\"expected_generation\":" .. tostring(expected_generation)
-        .. ",\"principal\":{\"id\":" .. M.json_string(principal.id) .. ",\"kind\":" .. M.json_string(principal.kind) .. "}}"
+        .. ",\"principal\":{\"id\":" .. M.json_string(principal.id) .. ",\"kind\":" .. M.json_string(principal.kind) .. "}" .. scope .. "}"
 end
 
 function M.audit_record(old_principal: string, principal: Principal, authorizer: Principal, request_id: string,

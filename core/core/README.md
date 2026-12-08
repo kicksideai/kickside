@@ -101,30 +101,50 @@ fold, output events and cursor together.
 | --- | --- |
 | [`kickside.core:source_delete_fence`](src/_index.yaml) | `fence` |
 | [`kickside.core:read_models`](src/registry/read_models/_index.yaml) | `get` |
-| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `observe_projection`, `await_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+
+`catch_up_projection` is deprecated and scheduled for removal. Pass an append
+write token to `await_projection` for read-your-write coverage. To cover a
+sampled thread head, call `observe_projection` with `through = "head"`, then
+pass its token and thread ID to `await_projection`. Later appends leave the
+target fixed. Check `covered` before reading. To verify a multi-step read,
+await the same token again with a deadline of now and discard the read on
+`cursor_changed`.
 
 Each Lua Threads `append_events` write and `append_event` accepts an optional
-`expect`. A write guarded by a subject version can also check a second subject
-in the same thread.
+`expect`. When passing `writes` to `append_events`, put `thread_id`, `events`,
+and `expect` inside each entry. Writes to the same thread run in input order.
+A write can check up to 65 subjects in the same thread.
 
 ```lua
 expect = {
-    subject = item_subject,
-    version = item_version,
-    also = { subject = "schema", version = schema_version },
+    subjects = {
+        { subject = item_subject, version = item_version },
+        { subject = "schema", version = schema_version },
+        { subject = parent_subject, version = parent_version },
+    },
 }
 ```
 
-`also` requires a complete primary subject/version pair and a distinct subject
-name. Both versions must be non-negative integers. An absent subject reads as
-zero. Core checks any supplied `head` first, followed by the primary and
-secondary versions under the append transaction's thread lock. A version
+The legacy form accepts `subject`, `version`, and an optional `also` object or
+array of 1–64 entries. Use one form per write. All subjects in the expectation
+must be distinct, use 1–256 UTF-8 bytes, and contain no ASCII
+control characters. All versions must be non-negative integers.
+An absent subject reads as zero. Under the append transaction's thread lock,
+Core checks any supplied `head` first and reads all expected subject versions
+in one query. It checks subjects in array order and reports the first mismatch. A version
 mismatch returns CONFLICT with `reason = "version_mismatch"` and, for callers
 with event-read access, the failing `subject`, current `version`, and
 `expected` version. A failed expectation rolls back the entire append
 transaction. A fully duplicate retry identified by event IDs or external
-identities returns its original event receipts even after either version
+identities returns its original event receipts even after a guarded version
 advances, subject to event-read access.
+
+Take subject expectations from the authorized read model. Fold the subject
+version alongside the command receipt and use `expect.subjects` on append.
+Pass the append or conflict token to `await_projection` before rereading the
+model. Use `observe_projection` to obtain a token for watching for changes
+under component READ.
 
 ### Host requirements
 
@@ -197,6 +217,12 @@ return their original identity/version without a new write.
 ## License
 
 [KickSide Community License 1.0](LICENSE). Vendored dependencies retain their own licenses.
+
+The lifecycle reaper advances in report order. While owned components still
+have live delete jobs, the reaper rearms its existing slot and holds the
+cursor. A committed principal-cleanup page with more rows rearms immediately.
+A dead or missing assigned child job leaves the cursor in place and reports the
+component and job diagnostic.
 
 ## Review retained lifecycle custody before upgrading
 
