@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.39](https://github.com/kicksideai/kickside/compare/users-v0.2.38...users-v0.2.39) (2026-12-08)
+
+
+### Features
+
+* **users:** let the first change of a generated admin password skip the current password ([#1070](https://github.com/kicksideai/kickside/issues/1070)) ([efdfd19](https://github.com/kicksideai/kickside/commit/efdfd19c3ada1ee74020f5f808e7801af2aa1368))
+
 ## [0.2.38](https://github.com/kicksideai/kickside/compare/users-v0.2.37...users-v0.2.38) (2026-12-08)
 
 

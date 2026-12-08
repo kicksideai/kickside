@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.112...knowledge-v0.1.113) (2026-12-08)
+
+
+### Features
+
+* **uploads:** fence linked knowledge publications on delete ([#1030](https://github.com/kicksideai/kickside/issues/1030)) ([58dc13e](https://github.com/kicksideai/kickside/commit/58dc13e947d9f93b43a7e657b3618035086273bc))
+
+
+### Bug Fixes
+
+* **knowledge:** propagate Drive folder removals ([#1027](https://github.com/kicksideai/kickside/issues/1027)) ([5b73f09](https://github.com/kicksideai/kickside/commit/5b73f098361db714ad1c855d9a4e1040cb28a1dc))
+
 ## [0.1.112](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.111...knowledge-v0.1.112) (2026-12-07)
 
 

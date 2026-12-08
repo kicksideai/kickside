@@ -13,7 +13,7 @@
   "platform/hub": "0.1.81",
   "platform/identity": "0.1.47",
   "platform/inbox": "0.1.83",
-  "platform/knowledge": "0.1.112",
+  "platform/knowledge": "0.1.113",
   "platform/mcp": "0.2.19",
   "platform/models": "0.1.102",
   "platform/oauth": "0.1.47",
@@ -31,9 +31,9 @@
   "platform/ui": "0.2.21",
   "platform/ui-kit": "1.7.11",
   "platform/uploads": "0.3.48",
-  "platform/users": "0.2.38",
+  "platform/users": "0.2.39",
   "platform/webhooks": "0.1.49",
   "platform/widgets": "0.1.78",
   "platform/workflows": "0.2.32",
-  "app": "0.2.82"
+  "app": "0.2.83"
 }
