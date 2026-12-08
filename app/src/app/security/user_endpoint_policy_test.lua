@@ -131,19 +131,17 @@ local function define_tests()
             test.is_nil(contract_err)
             test.not_nil(contract)
         end)
-        test.it("shows System navigation through its declared settings capability", function()
+        test.it("shows System navigation to signed-in callers through its declared settings capability", function()
             local system = assert(registry.get("app.ui:system"))
             local gate = (system.data or system).access
             test.eq(gate, "kickside.ui.api:list_settings_tabs.endpoint")
             for _, group in ipairs({"app.security:user", "app.security:members", "app.security:admin"}) do
                 test.eq(decision(group, "registry.get", "app.ui:system"), "allow", group)
+                test.eq(decision(group, "access", gate), "allow", group)
             end
             test.eq(decision("app.security:stranger", "registry.get", "app.ui:system"), "undefined")
-            test.eq(decision("app.security:user", "access", gate), "undefined")
-            test.eq(decision("app.security:members", "access", gate), "undefined")
-            test.eq(decision("app.security:admin", "access", gate), "allow")
-            local management = security.new_scope({assert(security.policy("kickside.users.security:module_access"))})
-            test.eq(management:evaluate(security.new_actor("users-manager", {}), "access", gate, nil), "allow")
+            test.eq(decision("app.security:stranger", "access", gate), "undefined")
+            test.eq(decision("app.security:user", "access", "kickside.users.api:list_users.endpoint"), "undefined")
         end)
         test.it("lets account creators discover the declared new-account memberships", function()
             for _, id in ipairs({"app.composition:default_member_enrollment", "app.composition:core_member_enrollment"}) do

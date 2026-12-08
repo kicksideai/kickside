@@ -1,10 +1,41 @@
 -- Workflows consumes the published Dataflow client only. Engine ownership and
 -- duplicate start fencing belong to Dataflow, not to a workflow-side protocol.
 local errors = require("errors")
+local client = require("client")
+local types = require("types")
 
 local M = {}
+local RUN_HANDLER = "kickside.workflows.runs:resume"
+M.RUN_HANDLERS = { RUN_HANDLER, types.RUN_COMPLETED_FUNC }
 local REQUIRED = { "create_workflow", "start", "execute", "output", "get_status" }
 local TERMINAL = { completed = true, failed = true, cancelled = true, terminated = true }
+
+function M.delete_finished(rows: { any }, handler: string?): error?
+    local cli: any = nil
+    for _, row in ipairs(rows) do
+        if type(row.dataflow_id) == "string" and row.dataflow_id ~= "" then
+            if not cli then
+                local opened, open_err = client.new()
+                if open_err then return errors.wrap(open_err, "Open Dataflow retention client") end
+                cli = opened
+            end
+            local _, err = cli:delete_finished(row.dataflow_id, handler or RUN_HANDLER)
+            -- A run row carries only the flow ID. Let Dataflow check the legacy
+            -- handler when its ownership check rejects the current handler.
+            if not handler and err and errors.is(err, errors.PERMISSION_DENIED) then
+                _, err = cli:delete_finished(row.dataflow_id, types.RUN_COMPLETED_FUNC)
+            end
+            if err then return err end
+        end
+    end
+    return nil
+end
+
+function M.list_finished(handler: string, after: string?, limit: integer): ({ any }?, error?)
+    local cli, err = client.new()
+    if err then return nil, errors.wrap(err, "Open Dataflow retention client") end
+    return cli:list_finished(handler, after, limit)
+end
 
 function M.require_methods(client_instance: any): (any?, any?)
     for _, name in ipairs(REQUIRED) do

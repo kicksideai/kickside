@@ -8,8 +8,6 @@ local routes = {
     {name = "list_cursors", stage = "query", fail_at = 1},
     {name = "cursor_anchor", stage = "query", fail_at = 2},
     {name = "find_projection_cursor", stage = "query", fail_at = 1},
-    {name = "select_projection_cursor", stage = "query", fail_at = 1},
-    {name = "selected_cursor", stage = "query", fail_at = 2, first_rows = {{id = "projection"}}},
     {name = "find_id", stage = "type", fail_at = 1},
     {name = "find_key", stage = "type", fail_at = 1},
     {name = "find_id", stage = "query", fail_at = 1},
@@ -22,8 +20,7 @@ local function invoke(route: any, db: any): (any?, error?)
     if route.name == "cursor_anchor" then return reader.list_cursors(db, "thread", 2, {id = "cursor"}) end
     if route.name == "find_projection_cursor" then return reader.find_projection_cursor(db, "thread", {kind = "model"}) end
     if route.name == "find_id" then return reader.find_cursor(db, "thread", {cursor_id = "cursor"}) end
-    if route.name == "find_key" then return reader.find_cursor(db, "thread", {kind = "model"}) end
-    return reader.select_projection_cursor(db, "thread", {kind = "model", projection_key = "default", cursor_key = "default"})
+    return reader.find_cursor(db, "thread", {kind = "model"})
 end
 return {run = test.run_cases(function()
     test.describe("native projection reader dependencies", function()
@@ -38,7 +35,7 @@ return {run = test.run_cases(function()
                         if not db then error(errors.new({kind = errors.INTERNAL, message = "reader guard has no database", retryable = false})) end
                         local source = errors.new({kind = kind, message = "projection reader dependency refusal", retryable = options.retryable,
                             details = {code = "projection_reader_dependency", nested = {route = route.name, stage = route.stage}}})
-                        fixture.reset(db, route.stage, source, route.fail_at, route.first_rows or {})
+                        fixture.reset(db, route.stage, source, route.fail_at)
                         local result, err = invoke(route, fixture.database())
                         db:release()
                         test.is_nil(result)

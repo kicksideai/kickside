@@ -16,7 +16,7 @@ entries:
     meta: {type: test_helper}
     source: file://execution_root_selection.lua
     method: run
-    modules: [contract, security]
+    modules: [contract, security, time]
     imports:
       provision: kickside.core.threads:provision
       events: kickside.uploads.persist:uploads_events

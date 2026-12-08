@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.13](https://github.com/kicksideai/kickside/compare/execution-v0.2.12...execution-v0.2.13) (2026-12-08)
+
+
+### Bug Fixes
+
+* restore green main for the workload identity release ([#1109](https://github.com/kicksideai/kickside/issues/1109)) ([eb3358c](https://github.com/kicksideai/kickside/commit/eb3358ce8675843bc974c10062026d8bbeece787))
+* unblock legacy workload migrations and Automation CI ([#1112](https://github.com/kicksideai/kickside/issues/1112)) ([8f8137b](https://github.com/kicksideai/kickside/commit/8f8137bff20a3dd2dacf93cab4e17d4af3971fe4))
+
+## [0.2.12](https://github.com/kicksideai/kickside/compare/execution-v0.2.11...execution-v0.2.12) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.2.11](https://github.com/kicksideai/kickside/compare/execution-v0.2.10...execution-v0.2.11) (2026-12-07)
+
+
+### Features
+
+* **execution:** capture durable workload scope independently of setup credentials ([#1094](https://github.com/kicksideai/kickside/issues/1094)) ([1558839](https://github.com/kicksideai/kickside/commit/1558839e9fd9a6c85a8e24e8ce299a78f81fa246))
+
 ## [0.2.10](https://github.com/kicksideai/kickside/compare/execution-v0.2.9...execution-v0.2.10) (2026-11-19)
 
 

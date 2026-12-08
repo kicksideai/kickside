@@ -2,6 +2,14 @@ version: "1.0"
 namespace: kickside.uploads.security
 
 entries:
+  - name: legacy_callback_bindings
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.mcp:db_config, kickside.component:db_config]
+      actions: [registry.get]
+      effect: allow
+
   - name: retention_db_access
     kind: security.policy
     meta:
@@ -66,6 +74,30 @@ entries:
         - kickside.uploads.env:storage_id
         - kickside.uploads.env:storage_s3
       actions: env.get
+      effect: allow
+
+  - name: multipart_settings_lookup
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.settings:settings
+      actions: contract.get
+      effect: allow
+
+  - name: multipart_settings_binding
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.settings:settings_binding
+      actions: contract.open
+      effect: allow
+
+  - name: multipart_settings_read
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: get_namespace
+      actions: contract.call
       effect: allow
 
   - name: user_security_scope

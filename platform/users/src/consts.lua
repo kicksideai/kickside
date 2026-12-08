@@ -149,6 +149,18 @@ function consts.get_db_resource()
     return db_resource
 end
 
+function consts.implicit_baseline_group(config)
+    local baseline, admin
+    if config then
+        baseline, admin = config.baseline_group_id, config.admin_group_id
+    else
+        baseline = env.get(consts.ENV_IDS.BASELINE_GROUP_ID)
+        admin = env.get(consts.ENV_IDS.ADMIN_GROUP_ID)
+    end
+    -- The administrator designation still depends on an explicit assignment.
+    if type(baseline) == "string" and baseline ~= "" and baseline ~= admin then return baseline end
+end
+
 -- Load configuration from environment variables
 function consts.get_config()
     local admin_group_id, _ = env.get(consts.ENV_IDS.ADMIN_GROUP_ID)

@@ -3,6 +3,7 @@ local http_errors = require("http_errors")
 local security = require("security")
 local json = require("json")
 local logger = require("logger")
+local contract = require("contract")
 
 local upload_lib = require("upload_lib")
 local metadata_sanitizer = require("metadata_sanitizer")
@@ -10,12 +11,31 @@ local upload_types = require("types")
 
 local upload_log = logger:named("uploads.api")
 
+local DEFAULT_MULTIPART_MEMORY_BYTES = 2147483648
+
 local function new(dependencies: any?): any
     local deps = dependencies or {}
     local http = deps.http or http
     local security = deps.security or security
     local upload_lib = deps.upload_lib or upload_lib
     local log = deps.log or upload_log
+    local contract = deps.contract or contract
+
+local function multipart_memory_bytes(): (number?, any?)
+    local def, err = contract.get("kickside.settings:settings")
+    if errors.is(err, errors.NOT_FOUND) then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    if err or not def then return nil, err or "Settings contract unavailable" end
+    local inst, open_err = def:open()
+    if open_err or not inst then return nil, open_err or "Settings binding unavailable" end
+    local response, read_err = inst:get_namespace({ namespace = "kickside.uploads" })
+    if read_err then return nil, read_err end
+    if not response or not response.success or not response.values then
+        return nil, response and response.error or "Invalid Uploads settings response"
+    end
+    local bytes = response.values.multipart_memory_bytes
+    if bytes == nil then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    return bytes
+end
 
 local function form_value(values, key): string?
     if type(values) ~= "table" then
@@ -91,9 +111,17 @@ local function handler()
         return
     end
 
-    -- Parse multipart form with size limit
-    local max_size = 2 * 1024 * 1024 * 1024 -- 2GB limit (supports large archives)
-    local form, err = req:parse_multipart(max_size)
+    local memory_bytes, settings_err = multipart_memory_bytes()
+    if settings_err then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({
+            success = false,
+            error = "Failed to read upload settings",
+            details = tostring(settings_err)
+        })
+        return
+    end
+    local form, err = req:parse_multipart(memory_bytes)
     if err then
         res:set_status(http.STATUS.BAD_REQUEST)
         res:write_json({

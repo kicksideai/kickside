@@ -46,6 +46,33 @@ end
 
 local function define_tests()
     test.describe("skill portability import", function()
+        test.it("returns a portable failure result when the history cursor cannot cover the import", function()
+            local dst = uuid_v4()
+            local owner_exec = test_identity.executor(OWNER)
+            local registered = assert(owner_exec:call("app:skill_portability_register", {component_id = dst}))
+            test.is_true(registered.success)
+            local path = "skillport/" .. dst
+            local storage = assert(fs.get(SCRATCH))
+            assert(pio.ensure_dir(storage, path .. "/data"))
+            local versions_path = path .. "/data/versions.jsonl"
+            local version = {version = 1, body = "SKILL"}
+            local args = {storage_id = SCRATCH, path = path}
+            local importer = owner_exec:with_context({component_id = dst})
+            assert(pio.write_jsonl(storage, versions_path, {version}))
+            test.is_true(assert(importer:call(PORT .. ":import_into_func", args)).success)
+            local paused = assert(owner_exec:call("kickside.core.threads:pause_projection_method",
+                {thread_id = dst, kind = "kickside.skills:history"}))
+            test.eq(paused.status, "paused")
+
+            assert(pio.write_jsonl(storage, versions_path, {version, {version = 2, body = "NEXT"}}))
+            local result, err = importer:call(PORT .. ":import_into_func", args)
+            test.is_nil(err)
+            test.is_false(result.success)
+            test.eq(result.error, "project versions: projection cursor is not active")
+            assert(storage:remove(versions_path))
+            assert(owner_exec:call("kickside.skills:skill_delete", {skill_id = dst}))
+        end)
+
         test.it("reconstructs bundles from raw part files, bytes verbatim", function()
             local db = sql.get("app:db")
             test.not_nil(db)

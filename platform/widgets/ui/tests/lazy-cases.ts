@@ -62,7 +62,10 @@ function fixture(factory: (load: () => Promise<Component>) => WippyVueElementCon
   return { Surface, element, error, load, mounted, resolve: () => pending.resolve(root), reject: pending.reject }
 }
 
-export function lazyCases(factories: Record<string, (load: () => Promise<Component>) => WippyVueElementConfig>) {
+export function lazyCases(
+  factories: Record<string, (load: () => Promise<Component>) => WippyVueElementConfig>,
+  expectedMessage = message,
+) {
   for (const [kind, factory] of Object.entries(factories)) {
     describe(kind, () => {
       it('imports only on connection and mounts the resolved component', async () => {
@@ -112,10 +115,10 @@ export function lazyCases(factories: Record<string, (load: () => Promise<Compone
         f.reject(error)
         await vi.advanceTimersByTimeAsync(0)
         expect(f.error).toHaveBeenCalledOnce()
-        expect(f.error.mock.calls[0]![0].detail).toEqual({ message, error })
+        expect(f.error.mock.calls[0]![0].detail).toEqual({ message: expectedMessage, error })
         const failure = f.element.shadowRoot?.querySelector('wippy-error, [role="alert"]')
         expect(failure).not.toBeNull()
-        expect(failure?.getAttribute('message') || failure?.textContent).toBe(message)
+        expect(failure?.getAttribute('message') || failure?.textContent).toBe(expectedMessage)
         await vi.advanceTimersByTimeAsync(30000)
         expect(vi.getTimerCount()).toBe(0)
       })
@@ -128,7 +131,7 @@ export function lazyCases(factories: Record<string, (load: () => Promise<Compone
         await vi.advanceTimersByTimeAsync(1)
         expect(f.error).toHaveBeenCalledOnce()
         const detail = f.error.mock.calls[0]![0].detail
-        expect(detail.message).toBe(message)
+        expect(detail.message).toBe(expectedMessage)
         expect(detail.error).toBeInstanceOf(Error)
         expect(detail.error.message).toMatch(/timed out|did not load in time/i)
         expect(f.element.shadowRoot?.querySelector('wippy-error, [role="alert"]')).not.toBeNull()

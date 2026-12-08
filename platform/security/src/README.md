@@ -133,7 +133,11 @@ the directory is unavailable. Existing scopes and unmanaged declarations keep th
 
 The projector uses the existing `delegation_fencer` requirement, which defaults
 to `kickside.users.persist:delegation_fencer`. Hosts can bind another fencing
-operation. Existing `sessions_invalidator` bindings retain session and account
+operation. When a custom scope is deleted, the same reconciliation request
+passes its exact ID in `deleted_group_ids` so the membership owner can remove
+the corresponding rows. Disabling a custom scope or
+deleting an overlay preserves memberships of the underlying role.
+Existing `sessions_invalidator` bindings retain session and account
 revocation. Execution identity resolves current source IDs and captures those
 IDs in new authority snapshots; existing snapshots remain issuance audit data.
 

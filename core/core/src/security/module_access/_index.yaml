@@ -4,7 +4,7 @@ entries:
 - name: module_access
   kind: security.policy
   meta:
-    title: Core
+    title: Threads and events
     surface: kickside.core
     intent: module_access
     includes:
@@ -95,7 +95,7 @@ entries:
     - field: resource
       operator: nin
       value:
-      - kickside.core.threads:cursor_waiter_signal
+      - kickside.core.threads:cursor_committed
       - kickside.core.projections.persist:wake_freshness
 - name: user_security_scope
   kind: ns.requirement

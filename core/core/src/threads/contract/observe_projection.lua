@@ -5,14 +5,18 @@ local freshness = require("freshness_common")
 
 local MISSING_THREAD = "00000000-0000-4000-8000-000000000000"
 
-local function observe_projection(args: any): (table?, error?)
-    args = type(args) == "table" and args or {}
-    local selected, address_err = freshness.address(args)
+local function observe_projection(args: unknown): (table?, error?)
+    local request = type(args) == "table" and args or {}
+    local through = request.through
+    if through ~= nil and through ~= "head" then
+        return nil, errors.new({kind = errors.INVALID, message = "through must be head"})
+    end
+    local selected, address_err = freshness.address(request)
     if address_err then return nil, address_err end
-    local id, alias = freshness.thread_id(args.thread_id)
+    local id, alias = freshness.thread_id(request.thread_id)
     local thread_id = id or MISSING_THREAD
 
-    local current, err = freshness.in_db(function(db: sql.DB): (table?, error?)
+    local current, err = freshness.in_db(function(db: sql.DB): (readers.Snapshot?, error?)
         return readers.freshness_snapshot(db, thread_id, selected :: table, alias)
     end)
     if err then return nil, err end
@@ -22,7 +26,9 @@ local function observe_projection(args: any): (table?, error?)
     if not current.cursor_id then
         return nil, errors.new({kind = errors.NOT_FOUND, message = "projection cursor not found"})
     end
-    local claim = codec.position(current, tonumber(current.last_seq) :: number)
+    local seq = through == "head" and tonumber(current.event_count) or tonumber(current.last_seq)
+    local claim = codec.position(current, seq :: number)
+    claim.through = through
     claim.cursor_id, claim.generation = current.cursor_id, current.generation
     for key, value in pairs(selected :: table) do claim[key] = value end
     local token, seal_err = freshness.in_db(function(db: sql.DB): (string?, error?)

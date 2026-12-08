@@ -42,6 +42,7 @@ entries:
     kind: security.policy
     meta:
       type: app.security.policy_binding
+      title: Full access
       surface: app.root
       intent: root_admin
       comment: Root administrator access for the security harness.

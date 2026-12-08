@@ -1,8 +1,7 @@
 local fixture = require("fixture")
-return {call = function(target, topic, payload)
+return {call = function(target, payload)
     fixture.calls = fixture.calls + 1
-    fixture.target, fixture.topic, fixture.payload = target, topic, payload
+    fixture.target, fixture.payload = target, payload
     if fixture.stage == "call" then return nil, fixture.source end
-    if fixture.stage == "timeout" then return topic == "cursor_waiter.register", nil end
     return false, nil
 end}

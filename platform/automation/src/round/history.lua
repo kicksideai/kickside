@@ -208,4 +208,22 @@ function M.prune_tx(tx: any, cutoff: string, limit: integer): (integer?,error?)
     return count,nil
 end
 
+function M.oldest_expiry(executor: any): (string?, error?)
+    local rows, err = executor:query("SELECT MIN(expires_at) AS at FROM " .. TABLE, {})
+    if err then return nil, errors.wrap(err, "delivery history expiry deadline read fails") end
+    return rows[1] and rows[1].at, nil
+end
+
+function M.prune_expired_tx(tx: any, now: string, limit: integer): (integer?, error?)
+    local deleted, err = tx:execute("DELETE FROM " .. TABLE .. " WHERE (" .. KEY .. ") IN (SELECT " .. KEY
+        .. " FROM " .. TABLE .. " WHERE expires_at <= $1 ORDER BY expires_at," .. KEY .. " LIMIT $2)"
+        .. " AND expires_at <= $1", { now, limit })
+    if err then return nil, errors.wrap(err, "delivery history expiry prune fails") end
+    local count = deleted and tonumber(deleted.rows_affected)
+    if count == nil then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "delivery history expiry prune returns no count", retryable = true })
+    end
+    return math.floor(count), nil
+end
+
 return M

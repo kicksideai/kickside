@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.3.48](https://github.com/kicksideai/kickside/compare/uploads-v0.3.47...uploads-v0.3.48) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** hash stored uploads in chunks ([#1120](https://github.com/kicksideai/kickside/issues/1120)) ([f08dcfb](https://github.com/kicksideai/kickside/commit/f08dcfb17b556354602f186c3ad02c74ca2db2c6))
+
+## [0.3.47](https://github.com/kicksideai/kickside/compare/uploads-v0.3.46...uploads-v0.3.47) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** write large multipart uploads to disk when the host has a temporary directory ([#1117](https://github.com/kicksideai/kickside/issues/1117)) ([c2fe037](https://github.com/kicksideai/kickside/commit/c2fe037c2b00c60f0900699cb67c7d2e911aac9e))
+
+## [0.3.46](https://github.com/kicksideai/kickside/compare/uploads-v0.3.45...uploads-v0.3.46) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.3.45](https://github.com/kicksideai/kickside/compare/uploads-v0.3.44...uploads-v0.3.45) (2026-12-06)
+
+
+### Bug Fixes
+
+* **uploads:** recover expired component upload copies ([#1067](https://github.com/kicksideai/kickside/issues/1067)) ([5ceb7d7](https://github.com/kicksideai/kickside/commit/5ceb7d7108dbddc6d4db8343542fc2eb16c98f85))
+
+## [0.3.44](https://github.com/kicksideai/kickside/compare/uploads-v0.3.43...uploads-v0.3.44) (2026-12-05)
+
+
+### Bug Fixes
+
+* **uploads:** fence component reap at its exact address ([edb86ee](https://github.com/kicksideai/kickside/commit/edb86ee1b3f20c472ce851ee2a90a8a2eabdec9a))
+* **uploads:** fence component reap at its exact address ([b9631a3](https://github.com/kicksideai/kickside/commit/b9631a3a2553c8e40a3e090b92e7c2153eac302e))
+
 ## [0.3.43](https://github.com/kicksideai/kickside/compare/uploads-v0.3.42...uploads-v0.3.43) (2026-12-05)
 
 

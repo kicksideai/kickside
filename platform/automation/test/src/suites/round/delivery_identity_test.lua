@@ -212,6 +212,53 @@ return test.run_cases(function()
             test.eq(h.read_drive(env.automation_id,"direct_scope").phase,"active")
         end)
 
+        test.it("wakes the original event drive after setup-key revocation and preserves owner and manual pauses",function()
+            local env=h.setup("recover_blocked_drive")
+            local setup_error=assert(json.encode({message="credential revoked",kind=errors.PERMISSION_DENIED,error_kind="subject"}))
+            for _,key in ipairs({"recover","manual_pause","owner_denied"}) do
+                h.new_drive({automation_id=env.automation_id,drive_key=key,source_kind="event",
+                    source_thread_id=env.thread_id,action={source_ref="fixture:live",event_type=h.EVENT_TYPE},
+                    applied={sink_port=STORE}})
+                h.set_drive(env.automation_id,key,"job_id=NULL",{})
+            end
+            env.append("after setup key revocation")
+            local original=assert(slot.provision(env.automation_id,"recover"))
+            local paused=assert(slot.provision(env.automation_id,"manual_pause"))
+            local denied=assert(slot.provision(env.automation_id,"owner_denied"))
+            h.exec("UPDATE kickside_job SET scheduled_at=NULL WHERE id IN ($1,$2,$3)",{original,paused,denied})
+            h.set_drive(env.automation_id,"recover","phase='blocked_identity',last_error_json=$1",{setup_error})
+            h.set_drive(env.automation_id,"manual_pause","phase='paused',enabled=false,last_error_json=$1",{setup_error})
+            h.set_drive(env.automation_id,"owner_denied","phase='blocked_identity',last_error_json=$1",
+                {assert(json.encode({message="owner access denied",kind=errors.PERMISSION_DENIED,error_kind="subject"}))})
+            local initial=h.read_drive(env.automation_id,"recover")
+            for pass=1,2 do
+                local ledger=uuid.v7()
+                local applied=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
+                    {database_id="app:db",id=ledger}))
+                test.eq(applied.status,"complete",tostring(applied.error))
+                local reverted=assert(funcs.call("kickside.automation.migrations:25_resume_identity_blocked_drives",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
+                local restored=h.read_drive(env.automation_id,"recover")
+                test.eq(restored.wake_generation,initial.wake_generation+1)
+                test.eq(restored.event_seq,initial.event_seq)
+                test.eq(restored.job_id,original)
+            end
+            local probe_key=h.probe_key_for(original)
+            live_worker=h.start_worker()
+            local deadline=time.now():add("20s")
+            repeat
+                if #h.log_rows(env.automation_id,"transform")==1 then break end
+                test.is_true(time.now():before(deadline),"the original Jobs slot must deliver")
+                time.sleep("50ms")
+            until false
+            h.await_worker_pass(probe_key,original)
+            test.eq(#h.log_rows(env.automation_id,"transform"),1)
+            test.eq(h.read_drive(env.automation_id,"recover").phase,"active")
+            test.eq(h.read_drive(env.automation_id,"manual_pause").phase,"paused")
+            test.eq(h.read_drive(env.automation_id,"owner_denied").phase,"blocked_identity")
+        end)
+
         test.it("redelivers unresolved work under its admitted identity after replacement",function()
             local env=h.setup("ledger_provenance")
             local key="unresolved"
@@ -259,6 +306,55 @@ return test.run_cases(function()
             local rows=sends(env)
             test.eq(#rows,2)
             test.eq(json.decode(rows[2].detail_json).actor_id,env.owner)
+        end)
+
+        test.it("restores a prepared delivery, retry ledger and drive journal under their admitted owner",function()
+            local env=h.setup("legacy_prepared_provenance")
+            test.eq(first_timed_out_send(env),1)
+            select_replacement(env)
+            local id=env.automation_id
+            local saved=h.query("SELECT idempotency_key,execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
+            local evidence=assert(json.decode(saved.execution_identity_json))
+            evidence.identity.credential_id=uuid.v7()
+            local encoded=assert(json.encode(evidence))
+            h.exec([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,whitelist_json TEXT NOT NULL)]],{})
+            h.exec("UPDATE kickside_automation_prepared SET execution_identity_json=$1 WHERE automation_id=$2",{encoded,id})
+            h.exec([[UPDATE kickside_trigger_item_ledger SET execution_identity_json=$1,state='parked',identity_parked=true,
+                error_message='credential expired',error_code=$2,next_attempt_at=NULL WHERE owner_id=$3]],
+                {encoded,errors.PERMISSION_DENIED,id})
+            test.eq(h.ledger_row(id,"record").state,"parked")
+            local odd_key='key.with/"quotes"'
+            h.set_drive(id,"prepared","admission_json=$1",{assert(json.encode({
+                [saved.idempotency_key]=evidence,[odd_key]={unresolved=true,generation=4},
+            }))})
+            for pass=1,2 do
+                local ledger=uuid.v7()
+                local upgraded=assert(funcs.call("kickside.automation.migrations:24_delivery_workload_identity",
+                    {database_id="app:db",id=ledger}))
+                test.eq(upgraded.status,"complete",tostring(upgraded.error))
+                local reverted=assert(funcs.call("kickside.automation.migrations:24_delivery_workload_identity",
+                    {database_id="app:db",id=ledger,direction="down"}))
+                test.eq(reverted.status,"complete",tostring(reverted.error))
+            end
+            local prepared=h.query("SELECT execution_identity_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})[1]
+            local retained=h.query("SELECT execution_identity_json,identity_parked FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND identity_key=$2",
+                {id,saved.idempotency_key})[1]
+            test.not_nil(retained)
+            test.is_true(retained.identity_parked==false or retained.identity_parked==0)
+            local journal=h.read_drive(id,"prepared").admission
+            test.is_true(journal[odd_key].unresolved)
+            for _,item in ipairs({assert(json.decode(prepared.execution_identity_json)),assert(json.decode(retained.execution_identity_json)),
+                assert(journal[saved.idempotency_key])}) do
+                test.is_nil(item.identity.credential_id)
+                test.eq(item.identity.principal.id,env.owner)
+                test.eq(item.generation,evidence.generation)
+            end
+            run(env,"prepared")
+            local output=sends(env)
+            test.eq(#output,2)
+            test.eq(json.decode(output[2].detail_json).actor_id,env.owner)
+            test.eq(#h.log_rows(id,"transform"),1)
         end)
 
         test.it("parks revoked original prepared authority without substituting the replacement",function()
@@ -591,7 +687,7 @@ return test.run_cases(function()
                 test.eq(evidence.inferred.reason,mode == "equal" and "selection_not_after_admission" or "selection_audit_missing")
                 run(env,"legacy")
                 test.eq(h.ledger_row(env.automation_id,"legacy").state,"resolved")
-                local retained=h.query("SELECT execution_identity_json FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND item_key='legacy'",{env.automation_id})
+                local retained=h.query("SELECT execution_identity_json,identity_parked FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND item_key='legacy'",{env.automation_id})
                 test.eq(#retained,1)
                 local admission=json.decode(retained[1].execution_identity_json)
                 test.eq(admission.identity.principal.id,replacement)

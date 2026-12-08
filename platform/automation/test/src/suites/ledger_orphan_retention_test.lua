@@ -129,6 +129,44 @@ return test.run_cases(function()
             test.eq(rows[2].idempotency_key, "unproven")
         end)
 
+        test.it("drains explicitly discarded prepared output on a live drive in bounded pages", function()
+            local owner, held = uuid.v7(), uuid.v7()
+            for _, id in ipairs({ owner, held }) do
+                exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,admission_json)
+                    VALUES ($1,'main','none',$2)]], { id, id == held and '{"held":{"prepared_key":"discarded"}}' or '{}' })
+            end
+            for _, row in ipairs({
+                { owner, "discarded-a" }, { owner, "discarded-b" }, { owner, "discarded-c" }, { owner, "unproven" },
+                { held, "discarded" },
+            }) do
+                exec([[INSERT INTO kickside_automation_prepared
+                    (automation_id,idempotency_key,payload_hash,prepared_json,created_at)
+                    VALUES ($1,$2,'hash','{}','1900-01-01T00:00:00Z')]], row)
+                if row[2] ~= "unproven" then
+                    item(row[1], row[2], "resolved", "1900-01-01T00:00:00Z")
+                    exec("UPDATE kickside_trigger_item_ledger SET error_code='discarded' WHERE owner_id=$1 AND item_key=$2", row)
+                end
+            end
+            local opened = db()
+            local tx = assert(opened:begin())
+            for _, expected in ipairs({ 2, 1, 0 }) do
+                local removed, err = prepared_retention.prune_orphans_tx(tx, "1950-01-01T00:00:00Z", 2)
+                test.is_nil(err, tostring(err))
+                test.eq(removed, expected)
+            end
+            test.is_nil(select(2, tx:commit()))
+            local rows, err = opened:query([[SELECT automation_id,idempotency_key FROM kickside_automation_prepared
+                WHERE automation_id IN ($1,$2) ORDER BY idempotency_key]], { owner, held })
+            opened:release()
+            test.is_nil(err, tostring(err))
+            test.eq(#rows, 2)
+            test.eq(rows[1].automation_id, held)
+            test.eq(rows[2].idempotency_key, "unproven")
+            exec("DELETE FROM kickside_automation_prepared WHERE automation_id IN ($1,$2)", { owner, held })
+            exec("DELETE FROM kickside_trigger_item_ledger WHERE owner_id IN ($1,$2)", { owner, held })
+            exec("DELETE FROM kickside_automation_drive WHERE automation_id IN ($1,$2)", { owner, held })
+        end)
+
         test.it("drains old terminal orphans in bounded batches and preserves unresolved evidence", function()
             test.not_nil(ledger.prune_orphans_tx)
             local orphan, active, pending, recent = uuid.v7(), uuid.v7(), uuid.v7(), uuid.v7()

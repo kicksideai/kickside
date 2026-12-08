@@ -226,6 +226,14 @@ entries:
       server: gateway
     prefix: /api/public
 
+  - name: api.authenticated
+    kind: http.router
+    meta: {server: gateway, credential_admission: host}
+    middleware: [token_auth]
+    post_middleware: [endpoint_firewall]
+    options: {token_store: "kickside.users.security:tokens"}
+    prefix: /api/authenticated
+
   - name: api.views
     kind: http.router
     meta:

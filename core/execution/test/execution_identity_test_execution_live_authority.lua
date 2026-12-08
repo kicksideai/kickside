@@ -165,6 +165,69 @@ local function define_tests()
                 end)
             end)
         end)
+        test.it("restores an admitted workload after its setup key disappears", function()
+            local caller = {kind = "user", id = "u1"}
+            local answer = live_answer(caller)
+            local lookups = 0
+            local setup_complete = false
+            local credential = {credential_id = "setup-key", actor_id = caller.id, status = "active",
+                whitelist_component_ids = {"kb-approved"}, whitelist_prefixes = {"org.kb-approved"},
+                scope_policy_ids = {"kickside.mcp.security:session_deny_control_plane"}}
+            local frame = resolve_frame()
+            frame.actor = function() return fake_actor("u1", {credential_id = "setup-key"}) end
+            with_security(frame, function()
+                with_contract({get = function() return resolver_double(answer, nil) end}, function()
+                    with_funcs({new = function() return {call = function(_, name)
+                        test.eq(name, "kickside.mcp:credential_restriction")
+                        lookups = lookups + 1
+                        if setup_complete then
+                            return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "credential not found"})
+                        end
+                        return credential, nil
+                    end} end}, function()
+                        local raw, missing_scope = execution_identity.capture_workload()
+                        test.is_nil(raw)
+                        test.is_true(errors.is(missing_scope, errors.PERMISSION_DENIED))
+                        local issuer = v2_identity(caller, caller)
+                        issuer.credential_id = "setup-key"
+                        local admitted, initial_err = execution_identity.authorize(issuer)
+                        test.is_nil(initial_err)
+                        frame.actor = function() return fake_actor("u1", admitted.meta) end
+                        local admitted_lookups = lookups
+                        local workload, capture_err = execution_identity.capture_workload({component_id = "kb-approved"})
+                        test.eq(lookups, admitted_lookups)
+                        test.is_nil(capture_err)
+                        local row, encode_err = execution_identity.to_row(workload)
+                        test.is_nil(encode_err)
+                        test.is_nil(row.actor_context:find("setup-key", 1, true))
+                        local restored, decode_err = execution_identity.from_row(row.actor_id, row.actor_context)
+                        test.is_nil(decode_err)
+                        setup_complete = true
+                        local setup_lookups = lookups
+                        local admission, admission_err = execution_identity.authorize(restored, {deferred_owner = "test:worker"})
+                        test.is_nil(admission_err)
+                        test.eq(lookups, setup_lookups)
+                        test.eq(admission.actor_id, "u1")
+                        test.eq(#admission.meta.access_filter.prefixes, 1)
+                        test.eq(admission.meta.access_filter.prefixes[1], "org.kb-approved")
+                        test.eq(admission.scope_policy_ids[1], "kickside.mcp.security:session_deny_control_plane")
+                        frame.actor = function() return fake_actor("u1", admission.meta) end
+                        local nested, nested_err = execution_identity.capture()
+                        test.is_nil(nested_err)
+                        test.eq(nested.version, restored.version)
+                        test.eq(nested.workload_scope.prefixes[1], "org.kb-approved")
+                        local changed, changed_err = execution_identity.capture({principal = {kind = "user", id = "other"}})
+                        test.is_nil(changed)
+                        test.is_true(errors.is(changed_err, errors.PERMISSION_DENIED))
+                        local nested_admission, nested_admission_err = execution_identity.authorize(nested)
+                        test.is_nil(nested_admission_err)
+                        test.eq(nested_admission.meta.access_filter.prefixes[1], "org.kb-approved")
+                        test.eq(lookups, setup_lookups)
+                    end)
+                end)
+            end)
+        end)
+
         test.it("binds legacy credentials to optional provider baselines without affecting other identities", function()
             local identity = v2_identity({kind = "user", id = "u1"}, {kind = "user", id = "u1"})
             local answer = live_answer(identity.principal)

@@ -203,6 +203,18 @@ local function define_tests()
             test.eq(driver.timers[1].duration, "1000ms")
         end)
 
+        test.it("waits for the retry deadline when failed retention is still overdue", function()
+            local driver = make_driver({ "events" }, { 0 }, nil, {
+                run_time = { until_ms = function(_deadline: string): (number, nil) return 1000, nil end },
+                func_call = function(): (any?, error?)
+                    return nil, errors.new({ kind = errors.CONFLICT, retryable = true,
+                        message = "Dataflow family is active" })
+                end,
+            })
+            maintenance_loop.run(driver.deps)
+            test.eq(driver.timers[1].duration, "1000ms")
+        end)
+
         test.it("fires the earliest exact deadline once and rearms from the next schedule", function()
             local driver = make_driver({ "timer", "events" }, { 1250, 3000 })
             maintenance_loop.run(driver.deps)

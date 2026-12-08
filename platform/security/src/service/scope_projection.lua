@@ -18,7 +18,7 @@ local policy_groups = require("policy_groups")
 
 local M = {}
 
-local function fence_delegations(groups, allow_only, previous_group_rules, reason: string?)
+local function fence_delegations(groups, allow_only, previous_group_rules, reason: string?, deleted_group_ids: {string}?)
     if #groups == 0 then return true, nil end
     local config, config_err = registry.get("kickside.security:composition_config")
     if config_err then return nil, config_err end
@@ -28,11 +28,13 @@ local function fence_delegations(groups, allow_only, previous_group_rules, reaso
     if type(id) ~= "string" or id == "" then return nil, (errors.new({kind = errors.UNAVAILABLE,
         retryable = true, message = "host delegation fencer is unconfigured"}) :: error) end
     local result, err = funcs.call(id, {group_ids = groups, allow_only = allow_only == true,
-        previous_group_rules = previous_group_rules, reason = reason or "group policy composition changes"})
+        previous_group_rules = previous_group_rules, reason = reason or "group policy composition changes",
+        deleted_group_ids = deleted_group_ids})
     if err then return nil, err end
     if not result or result.success ~= true then
         return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
-            message = "group delegation fencing failed: " .. tostring(result and result.error)}) :: error)
+            message = "group delegation operation did not succeed",
+            details = {reason = result and result.error}}) :: error)
     end
     return true, nil
 end
@@ -286,16 +288,37 @@ local function project(snap: any, fence_groups: any?): (any, error?, any?)
     return { created = created, updated = updated, deleted = deleted }, nil, applied
 end
 
+-- Deleted custom scopes have no source row. Disabled scopes keep their row,
+-- and overlays never own membership in the built-in group they extend.
+local function clear_deleted_memberships(slugs: {string}?): (boolean?, error?)
+    if not slugs or #slugs == 0 then return true, nil end
+    local existing, read_err = store.selections(slugs)
+    if not existing then return nil, read_err end
+    local removed, seen = {}, {}
+    for _, slug in ipairs(slugs) do
+        if not existing[slug] and not seen[slug] then
+            removed[#removed + 1] = entry_id(slug)
+            seen[slug] = true
+        end
+    end
+    if #removed == 0 then return true, nil end
+    return fence_delegations(removed, false, nil, "custom scopes deleted", removed)
+end
+
 -- reconcile runs one projection pass against the current registry snapshot and
 -- returns its statistics and the registry version it leaves. A registry commit
 -- landing between the snapshot and the apply fails the pass with the registry
 -- conflict; that commit's own event starts the next pass.
-function M.reconcile(fence_groups: any?): (any, error?, any?)
+function M.reconcile(fence_groups: any?, scope_slugs: {string}?): (any, error?, any?)
     local snap, serr = registry.snapshot()
     if serr then return nil, serr end
     if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
         message = "registry snapshot failed"}) :: error) end
-    return project(snap, fence_groups)
+    local stats, project_err, applied = project(snap, fence_groups)
+    if project_err then return nil, project_err, applied end
+    local _, cleanup_err = clear_deleted_memberships(scope_slugs)
+    if cleanup_err then return nil, cleanup_err, applied end
+    return stats, nil, applied
 end
 
 local PREVIEW_KEYS = {[".kind"] = "kind", [".id"] = "id"}

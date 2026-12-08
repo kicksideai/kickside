@@ -132,6 +132,21 @@ local function define_tests()
             test.not_nil(db_config)
             test.eq(types.db_id(), tostring((db_config.meta :: Map).db_id))
         end)
+
+        test.it("binds completion storage access through the database requirement", function()
+            local policy_id = "kickside.workflows.security:maintenance_completion_db"
+            local requirement = select(1, registry.get("kickside.workflows:target_db")) :: Map
+            test.not_nil(requirement)
+            local bound = false
+            for _, target in ipairs(((requirement.data or requirement).targets or {}) :: { Map }) do
+                if target.entry == policy_id and target.path == ".policy.resources" then bound = true end
+            end
+            test.eq(bound, true)
+
+            local entry = select(1, registry.get(policy_id)) :: Map
+            test.not_nil(entry)
+            test.eq((entry.data.policy :: Map).resources, types.db_id())
+        end)
     end)
 end
 

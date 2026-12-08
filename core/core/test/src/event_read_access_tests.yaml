@@ -34,8 +34,16 @@ entries:
       claim: kickside.core.jobs.persist:claim
       invoke: kickside.core.projections:invoke
       event_access: kickside.core.threads:event_access
-      projection_reader: kickside.core.projections.persist:reader
-      projection_writer: kickside.core.projections.persist:writer
+  - name: freshness_wake_conflict
+    kind: library.lua
+    source: file://freshness_wake_conflict_fixture.lua
+    imports:
+      jobs_wake: kickside.core.jobs.persist:wake
+  - name: freshness_nudge_conflict
+    kind: library.lua
+    source: file://freshness_nudge_conflict_fixture.lua
+    imports:
+      jobs_wake: kickside.core.jobs.persist:wake
   - name: freshness_load_test
     kind: function.lua
     source: file://event_read_access_test.lua
@@ -53,7 +61,7 @@ entries:
     kind: process.lua
     source: file://freshness_load_clients.lua
     method: main
-    modules: [channel, time, contract]
+    modules: [channel, time, contract, security]
   - name: callback_fold
     kind: function.lua
     source: file://event_read_callback_worker.lua
@@ -129,7 +137,7 @@ entries:
       conditions:
         - field: resource
           operator: nin
-          value: [kickside.core.threads:cursor_waiter_signal]
+          value: [kickside.core.threads:cursor_committed]
 
   - name: narrow_message
     kind: function.lua
@@ -312,24 +320,6 @@ entries:
     method: POST
     path: /event-read/admin/{id}/messages
     func: admin_messages
-  - name: position_access
-    kind: security.policy
-    policy:
-      resources: "event.read.test:position"
-      actions: [threads.projection_position.read, threads.projection_position.wake, threads.subject_version.read]
-      effect: allow
-  - name: position_catch_up_calls
-    kind: security.policy
-    policy:
-      resources: [kickside.core.threads:catch_up_projection_position_method, kickside.core.threads:catch_up_projection_method]
-      actions: [funcs.call, funcs.security]
-      effect: allow
-  - name: position_catch_up_database
-    kind: security.policy
-    policy:
-      resources: [app:db, kickside.core:db_config, kickside.core.jobs:policy]
-      actions: [db.get, registry.get]
-      effect: allow
   - name: reader_scope
     kind: security.policy
     policy:

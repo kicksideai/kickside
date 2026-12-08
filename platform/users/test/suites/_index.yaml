@@ -701,6 +701,7 @@ entries:
     imports:
       user_consts: kickside.users:consts
       session_index: kickside.users:delegation_fencing_failure
+      user_groups_repo: kickside.users.persist:user_groups_repo
   - name: delegation_fencing_native_test
     kind: function.lua
     meta: {type: test, suite: users}

@@ -8,6 +8,8 @@ local repo = require("workflow_repo")
 local component = require("component")
 local security = require("security")
 local funcs = require("funcs")
+local admission = require("admission")
+local maintenance = require("maintenance")
 
 type Map = { [string]: any }
 local C = types.COMMAND
@@ -131,6 +133,76 @@ local function define_tests()
             test.is_nil(meta_err)
             test.eq(tonumber(components[1].meta.runs_total), 1)
             test.is_true(type(components[1].meta.last_run_at) == "string")
+        end)
+
+        test.it("publishes the retained terminal total without counting run rows", function()
+            local created, create_err = repo.create("Retained terminal total")
+            test.is_nil(create_err)
+            local id = (created :: Map).id
+            publishable(id)
+            local scoped = runs.new({ client_new = function() return stub_client({ created = 0, started = 0 }) end })
+            local function finish(): string
+                local launched, launch_err = scoped.launch(id, { version = 1, input = {} })
+                test.is_nil(launch_err)
+                local run_id = (launched :: Map).run_id
+                local _, complete_err = complete_stub(scoped, { run_id = run_id, status = "completed" })
+                test.is_nil(complete_err)
+                return run_id
+            end
+
+            local old = finish()
+            local current = finish()
+            local _, replay_err = complete_stub(scoped, { run_id = current, status = "completed" })
+            test.is_nil(replay_err)
+            local publisher = maintenance.new({ append_event = function() return true, nil end,
+                admission = {
+                    now = admission.now,
+                    transaction = function(action: any): (any?, any?)
+                        return admission.transaction(function(tx: any): (any?, any?)
+                            return action({
+                                query = function(_: any, query: string, params: any): (any?, any?)
+                                    if query:upper():find("COUNT%(") then
+                                        return nil, errors.new({ kind = errors.INTERNAL,
+                                            message = "terminal publication counts retained run rows" })
+                                    end
+                                    return tx:query(query, params)
+                                end,
+                                execute = function(_: any, query: string, params: any): (any?, any?)
+                                    return tx:execute(query, params)
+                                end,
+                            })
+                        end)
+                    end,
+                },
+            })
+            local function publish_total(run_id: string, expected: number)
+                local db = assert(store.open_db())
+                local _, claim_err = db:execute("UPDATE workflow_runs SET terminal_event_token=$1 WHERE run_id=$2",
+                    { "retained-total", run_id })
+                db:release()
+                test.is_nil(claim_err)
+                local published, publish_err = publisher.row_action({
+                    phase = "publish_event", run_id = run_id, token = "retained-total",
+                })
+                test.is_nil(publish_err, tostring(publish_err))
+                test.is_true(published)
+                local components, meta_err = component.query({
+                    component_ids = { id }, include = { meta = true }, limit = 1,
+                })
+                test.is_nil(meta_err)
+                test.eq(tonumber(components[1].meta.runs_total), expected)
+            end
+
+            publish_total(old, 2)
+            local db = assert(store.open_db())
+            local _, age_err = db:execute([[UPDATE workflow_runs SET finished_at='2000-01-01T00:00:00Z',
+                terminal_event_pending=FALSE WHERE run_id=$1]], { old })
+            db:release()
+            test.is_nil(age_err)
+            local removed, prune_err = maintenance.prune_terminal(1)
+            test.is_nil(prune_err)
+            test.eq(removed, 1)
+            publish_total(current, 1)
         end)
 
     end)

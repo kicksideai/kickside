@@ -160,6 +160,47 @@ return test.run_cases(function()
             end
         end)
 
+        test.it("drains completed occurrences and orphaned collection mappings while preserving live mappings", function()
+            local timer, manual, orphan, collection = uuid.v7(), uuid.v7(), uuid.v7(), uuid.v7()
+            for _, drive in ipairs({ { timer, "timer" }, { manual, "manual" }, { collection, "collection" } }) do
+                exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,occurrence_key)
+                    VALUES ($1,'main',$2,'main:2')]], drive)
+            end
+            for _, receipt in ipairs({
+                { timer, "timer:main", "main:1", "timer" },
+                { manual, "timer:main", "main:1", "manual" },
+                { orphan, "source", "orphan-a", "collection" },
+                { orphan, "source", "orphan-b", "collection" },
+                { timer, "timer:main", "main:2", "timer" },
+                { manual, "timer:main", "main:2", "manual" },
+                { collection, "source", "live", "collection" },
+            }) do
+                exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,source_kind,dest_ref_json,updated_at)
+                    VALUES ($1,$2,$3,'slot',$3,$4,'{"id":"remote"}','2000-01-01T00:00:00Z')]], receipt)
+            end
+            local opened = db()
+            local tx = assert(opened:begin())
+            for _, expected in ipairs({ 2, 2, 0 }) do
+                local removed, err = retention.prune_orphans_tx(tx, "2020-01-01T00:00:00Z", 2)
+                test.is_nil(err, tostring(err))
+                test.eq(removed, expected)
+            end
+            test.is_nil(select(2, tx:commit()))
+            opened:release()
+            test.eq(count(orphan), 0)
+            for _, owner in ipairs({ timer, manual, collection }) do
+                local opened = db()
+                local rows, err = opened:query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                opened:release()
+                test.is_nil(err, tostring(err))
+                test.eq(#rows, 1)
+                test.eq(rows[1].item_key, owner == collection and "live" or "main:2")
+                exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
+            end
+        end)
+
         test.it("retains a mapped orphan until destination deletion is proven", function()
             local owner = uuid.v7()
             exec([[INSERT INTO kickside_automation_receipt

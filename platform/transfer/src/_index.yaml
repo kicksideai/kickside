@@ -46,6 +46,28 @@ entries:
     meta:
       comment: Holds the requirement-injected transfer scratch filesystem id.
 
+  - name: setting.multipart_memory_bytes
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+    namespace: kickside.transfer
+    key: multipart_memory_bytes
+    value_type: int
+    default: 2147483648
+    title: Upload memory buffer (bytes)
+    category: Limits
+    description: Multipart file parts exceeding this memory buffer are written to the host temporary directory. Lower the buffer only where that directory is writable.
+    scope: global
+    editable: true
+    visible: true
+    schema: { type: integer, minimum: 1048576 }
+    validate_func: kickside.transfer:validate_multipart_memory_bytes
+
+  - name: validate_multipart_memory_bytes
+    kind: function.lua
+    source: file://validate_multipart_memory_bytes.lua
+    method: validate
+
   # ─── Bundle codec + orchestrator ─────────────────────────────────────
   - name: consts
     kind: library.lua

@@ -207,3 +207,21 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 21_workload_identity
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: ''
+      depends_on: [ns:wippy.migration]
+      timestamp: '2026-12-07T12:00:21Z'
+    source: file://21_workload_identity.lua
+    modules: [json]
+    imports:
+      migration: wippy.migration:migration
+      legacy_workload: kickside.execution:legacy_workload
+      component_types: kickside.component:types
+      context_ops: kickside.component.persist:context_ops
+      identity_ops: kickside.component.persist:identity_ops
+      audit_policy: kickside.component.persist:audit_policy
+    method: migrate

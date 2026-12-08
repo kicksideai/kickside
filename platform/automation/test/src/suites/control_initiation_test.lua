@@ -160,7 +160,7 @@ local function define_tests()
                         test.eq(saved.principal.id, "first-operator")
                         test.eq(opts.deferred_owner, "kickside.automation:command_dispatcher")
                         return {principal = saved.principal, meta = {security_groups = {}}}, nil
-                    end, capture = function()
+                    end, capture_workload = function()
                     return {version = 2, principal = {kind = "user", id = "first-operator"},
                         authorized_by = {kind = "user", id = "first-operator"}, captured_at = "2026-10-01T00:00:00Z"}, nil
                 end}}

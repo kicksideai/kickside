@@ -51,7 +51,7 @@ local function mark_generated_admin(db: any, handoff_secret: string, email: stri
 end
 
 local migrate = require("migration").define(function()
-    migration("17 generated password flag", function()
+    migration("18 generated password flag", function()
         for _, engine in ipairs({ "postgres", "sqlite" }) do
             database(engine, function()
                 up(function(db)
