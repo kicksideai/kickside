@@ -63,28 +63,6 @@ local function run()
             if not ok then error(err) end
         end)
 
-        test.it("omits only the implicit baseline from editable human roles", function()
-            local old_users, old_groups = list._user_repo, list._user_groups_repo
-            local baseline, assigned = "app.security:user", "app.security:member"
-            list._user_repo = { list = function()
-                return { { user_id = "human" }, { user_id = "bot", bot_account = true } }
-            end }
-            list._user_groups_repo = { get_user_groups_batch = function()
-                return { human = { baseline, assigned }, bot = { baseline, assigned } }
-            end }
-            local ok, err = pcall(function()
-                local status, body = list.process(100, 0, { baseline_group_id = baseline })
-                test.eq(200, status)
-                test.eq(1, #body.users[1].security_groups)
-                test.eq(assigned, body.users[1].security_groups[1])
-                test.eq(2, #body.users[2].security_groups)
-                test.eq(baseline, body.users[2].security_groups[1])
-                test.eq(assigned, body.users[2].security_groups[2])
-            end)
-            list._user_repo, list._user_groups_repo = old_users, old_groups
-            if not ok then error(err) end
-        end)
-
         for _, stage in ipairs({ "begin", "commit", "users", "memberships", "rollback" }) do
             test.it("releases the database and propagates a " .. stage .. " failure", function()
                 local old_db, old_users, old_groups = support.get_db, list._user_repo, list._user_groups_repo

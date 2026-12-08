@@ -34,7 +34,8 @@ function user_groups_repo.assign_user_to_group(user_id, group_id)
         end
         user_id = resolved
 
-        local preflight, preflight_err = sources.preflight_membership_change(db, user_id, function(_, before_groups)
+        local preflight, preflight_err = sources.preflight_membership_change(db, user_id, function(_, before_groups, _, baseline)
+            if group_id == baseline then return before_groups, { already_assigned = true }, nil end
             for _, existing in ipairs(before_groups) do
                 if existing == group_id then return before_groups, { already_assigned = true }, nil end
             end

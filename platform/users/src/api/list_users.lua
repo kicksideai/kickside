@@ -5,8 +5,6 @@ local user_groups_repo = require("user_groups_repo")
 local logger = require("logger")
 local sql = require("sql")
 local user_repo_support = require("user_repo_support")
-local env = require("env")
-local consts = require("user_consts")
 
 local log = logger:named("list_users")
 
@@ -46,19 +44,8 @@ function M.process(limit: number, offset: number, options: any?): (number, any)
         if err and finish_err then message = tostring(err) .. "; rollback failed: " .. tostring(finish_err) end
         return http.STATUS.INTERNAL_ERROR, { success = false, error = message }
     end
-    local baseline_group_id = options and options.baseline_group_id
     for _, user in ipairs(users) do
         user.security_groups = memberships[user.user_id] or {}
-        -- A legacy row for the signed-in baseline is redundant for a human.
-        -- The editor replaces assigned roles, so omit the implicit scope.
-        if baseline_group_id and not user.bot_account then
-            for index, group_id in ipairs(user.security_groups) do
-                if group_id == baseline_group_id then
-                    table.remove(user.security_groups, index)
-                    break
-                end
-            end
-        end
     end
 
     return http.STATUS.OK, { success = true, users = users, limit = limit, offset = offset, count = #users }
@@ -80,11 +67,7 @@ function M.handler()
     if offset < 0 then offset = 0 end
 
     local group_id = req and req:query("group_id")
-    local baseline_group_id = env.get(consts.ENV_IDS.BASELINE_GROUP_ID)
-    local status, body = M.process(limit, offset, {
-        group_id = group_id ~= "" and group_id or nil,
-        baseline_group_id = baseline_group_id ~= "" and baseline_group_id or nil,
-    })
+    local status, body = M.process(limit, offset, { group_id = group_id ~= "" and group_id or nil })
     res:set_status(status)
     res:write_json(body)
 end
