@@ -103,6 +103,10 @@ entries:
   - name: drive_capabilities
     kind: library.lua
     source: file://drive_capabilities.lua
+    modules: [registry]
+    imports:
+      engines: kickside.knowledge:engines
+      kb_access: kickside.knowledge:kb_access
 
   - name: drive_folder_access
     kind: security.policy
@@ -114,11 +118,9 @@ entries:
         - kickside.knowledge.sink:kb_upload
         - kickside.sync:dep.kickside.automation
         - kickside.sync:sync_prepare_install
-        - kickside.google.source:drive_tree
         - kickside.uploads:attachment_relative_path_capability
         - kickside.automation:config_revision_capability
         - kickside.sync:confirm_subfolder_removal_capability
-        - kickside.kb10:document_relative_path_capability
       actions: [registry.get]
       effect: allow
 

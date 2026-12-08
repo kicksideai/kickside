@@ -26,6 +26,27 @@ interface FolderPage {
   error?: string
 }
 
+interface SourceSchema {
+  type?: string
+  properties?: Record<string, SourceSchema>
+}
+
+interface SourcePort {
+  id: string
+  surface: string
+  config_schema?: { include_subfolders?: { type?: string; default?: boolean } }
+  output_schema?: SourceSchema
+}
+
+async function sourceSupportsRecursion() {
+  const { data } = await api.get<{ success: boolean; sources?: SourcePort[] }>('/api/v1/automations/sources')
+  if (!data.success || !Array.isArray(data.sources)) return false
+  const port = data.sources.find((source: SourcePort) => source?.id === DRIVE_FOLDER_SOURCE && source.surface === 'collection')
+  const field = port?.config_schema?.include_subfolders
+  const relativePath = port?.output_schema?.properties?.attachment?.properties?.ref?.properties?.relative_path
+  return field?.type === 'boolean' && field.default === false && relativePath?.type === 'string'
+}
+
 const endpoint = computed(() => `/api/v1/knowledge/${encodeURIComponent(props.kbId)}/drive-folders`)
 const actorId = ref('')
 const connectionId = ref('')
@@ -46,19 +67,26 @@ const linkAvailable = ref(false)
 const includeSubfolders = ref(false)
 const recursiveAvailable = ref(false)
 let generation = 0
+let active = true
 let install: { component_id: string; request_id: string } | undefined
 
 onMounted(async () => {
   try {
-    const { data } = await api.get<{ available: boolean; link_available?: boolean; recursive_available?: boolean; actor_id?: string }>(endpoint.value)
-    if (data.available && data.actor_id) {
+    const { data } = await api.get<{ available: boolean; link_available?: boolean; recursive_supported?: boolean; actor_id?: string }>(endpoint.value)
+    if (active && data.available && data.actor_id) {
       actorId.value = data.actor_id
       linkAvailable.value = data.link_available === true
-      recursiveAvailable.value = data.recursive_available === true
+      if (data.recursive_supported) {
+        const supported = await sourceSupportsRecursion()
+        if (active) recursiveAvailable.value = supported
+      }
     }
   } catch { /* The source controls are optional and require write access. */ }
 })
-onBeforeUnmount(() => { generation += 1 })
+onBeforeUnmount(() => {
+  active = false
+  generation += 1
+})
 
 function resetPage() {
   generation += 1
@@ -126,6 +154,10 @@ function openFolder(folder: Folder) {
   }
 }
 
+function recursiveFolderConfig() {
+  return recursiveAvailable.value ? { include_subfolders: includeSubfolders.value } : {}
+}
+
 async function linkFolder() {
   const folder = parent.value
   if (linking.value || loading.value || !folder || !connectionId.value) return
@@ -148,7 +180,7 @@ async function linkFolder() {
           source: DRIVE_FOLDER_SOURCE,
           backfill: 'all',
           schedule: { type: 'interval', expression: '15m' },
-          config: { connection_id: connectionId.value, folder_id: folder.id, propagate_removals: true, include_subfolders: includeSubfolders.value },
+          config: { connection_id: connectionId.value, folder_id: folder.id, propagate_removals: true, ...recursiveFolderConfig() },
         },
         sink_port: KNOWLEDGE_UPLOAD_SINK,
         sink_config: { kb_id: props.kbId },
@@ -201,7 +233,7 @@ async function linkResolved() {
   try {
     const config = item.kind === 'file'
       ? { connection_id: connectionId.value, file_id: item.id, source_url: item.source_url }
-      : { connection_id: connectionId.value, folder_id: item.id, propagate_removals: true, include_subfolders: includeSubfolders.value }
+      : { connection_id: connectionId.value, folder_id: item.id, propagate_removals: true, ...recursiveFolderConfig() }
     const { data } = await api.post<{ success: boolean; id?: string; error?: string }>('/api/v1/automations/selected', {
       ...install,
       principal: { kind: 'user', id: actorId.value },

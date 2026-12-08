@@ -69,7 +69,7 @@ local function handle(action: string)
     if action == "availability" then
         local enabled = available()
         local recursive = enabled and drive_capabilities.recursive(registry, component, kb_id)
-        res:write_json({success = true, available = enabled, link_available = link_available(), recursive_available = recursive,
+        res:write_json({success = true, available = enabled, link_available = link_available(), recursive_supported = recursive,
             actor_id = enabled and actor:id() or nil})
 
         return
