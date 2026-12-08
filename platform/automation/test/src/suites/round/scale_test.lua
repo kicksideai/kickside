@@ -392,10 +392,6 @@ local function define_tests()
             h.exec("DELETE FROM kickside_trigger_item_ledger WHERE owner_id=$1",{ledger_owner})
             h.exec("DELETE FROM kickside_automation_command WHERE automation_id=$1",{ledger_owner})
             h.exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1 AND drive_key LIKE 'scale-neighbor-%'",{id})
-            if postgres then
-                -- Restore the shared test database after deleting two million fixture rows.
-                h.exec("VACUUM (ANALYZE) kickside_automation_delivery_history, kickside_trigger_item_ledger")
-            end
         end)
     end)
 end
