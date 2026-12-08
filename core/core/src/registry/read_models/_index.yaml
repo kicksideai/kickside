@@ -5,7 +5,7 @@ entries:
     kind: contract.definition
     meta:
       title: Committed Read Models
-      comment: Read-only access to materialized projection bodies. This contract has no history, cursor, replay, or catch-up operations.
+      comment: Read-only access to materialized projection bodies. This contract has no history, cursor, or replay operations.
     methods:
       - name: get
         description: Return one committed materialized-view body. Requires component READ, or ADMIN when the owner's kind declares events.read as admin.

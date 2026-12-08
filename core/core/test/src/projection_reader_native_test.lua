@@ -35,7 +35,7 @@ return {run = test.run_cases(function()
                         if not db then error(errors.new({kind = errors.INTERNAL, message = "reader guard has no database", retryable = false})) end
                         local source = errors.new({kind = kind, message = "projection reader dependency refusal", retryable = options.retryable,
                             details = {code = "projection_reader_dependency", nested = {route = route.name, stage = route.stage}}})
-                        fixture.reset(db, route.stage, source, route.fail_at, {})
+                        fixture.reset(db, route.stage, source, route.fail_at)
                         local result, err = invoke(route, fixture.database())
                         db:release()
                         test.is_nil(result)

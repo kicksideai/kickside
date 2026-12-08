@@ -29,7 +29,7 @@ return {run = test.run_cases(function()
                         local source = errors.new({kind = kind, message = "worker dependency refusal", retryable = options.retryable,
                             details = {code = "worker_dependency", reason = "source_reason", cause = {original = true}, nested = {stage = stage}}})
                         fixture.reset(stage, source)
-                        sql_fixture.reset(db, stage, source, 1, {})
+                        sql_fixture.reset(db, stage, source, 1)
                         local result: any = nil
                         local err: any = nil
                         if stage == "query" then

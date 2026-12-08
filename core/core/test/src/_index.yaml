@@ -426,8 +426,7 @@ entries:
     imports:
       thread_access: kickside.core.threads.api:thread_access
 
-  # A registered function.lua used as a func:// projection worker by the worker
-  # and catch-up suites. It counts the events it sees and returns a body patch.
+  # A func:// projection worker that counts events and returns a body patch.
   - name: test_count_worker
     kind: function.lua
     meta:
@@ -3839,20 +3838,17 @@ entries:
   - name: projection_api_native_source
     kind: library.lua
     source: file://projection_api_native_source.lua
-    modules: [sql, time]
+    modules: [sql]
     imports:
-      event_access: kickside.core.threads:event_access
       committed_error: kickside.contract:committed_error
       error_envelope: kickside.contract:error_envelope
       contract_common: app:projection_api_native_contract_common
       core_types: kickside.core:types
-      jobs: app:projection_api_native_jobs
       proj_reader: app:projection_api_native_proj_reader
       page_cursor: app:projection_api_native_page_cursor
       proj_worker: app:projection_api_native_proj_worker
       proj_writer: app:projection_api_native_proj_writer
       threads_reader: app:projection_api_native_threads_reader
-      threads_writer: app:projection_api_native_threads_writer
 
   - name: projection_api_native_test
     kind: function.lua
@@ -3865,11 +3861,6 @@ entries:
       fixture: app:projection_api_native_fixture
 
   - name: projection_api_native_contract_common
-    kind: library.lua
-    source: file://projection_api_native_adapter.lua
-    imports: {fixture: app:projection_api_native_fixture}
-
-  - name: projection_api_native_jobs
     kind: library.lua
     source: file://projection_api_native_adapter.lua
     imports: {fixture: app:projection_api_native_fixture}
@@ -3895,11 +3886,6 @@ entries:
     imports: {fixture: app:projection_api_native_fixture}
 
   - name: projection_api_native_threads_reader
-    kind: library.lua
-    source: file://projection_api_native_adapter.lua
-    imports: {fixture: app:projection_api_native_fixture}
-
-  - name: projection_api_native_threads_writer
     kind: library.lua
     source: file://projection_api_native_adapter.lua
     imports: {fixture: app:projection_api_native_fixture}

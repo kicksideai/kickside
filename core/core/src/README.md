@@ -15,7 +15,7 @@ read/write on the contract's access context, and removes the component on delete
 | Slice | Responsibility |
 |---|---|
 | `threads` | Thread + event aggregate; implements the `kickside.core:threads` contract; access via the component contract. |
-| `projections` | Derived views, cursors, catch-up, projection-worker execution (function + supervised process). |
+| `projections` | Derived views, cursor advancement, projection-worker execution (function + supervised process). |
 | `retention` | Per-thread retention policy and sweeper. |
 | `lifecycle` | Owner-delete cascade reaper. |
 
