@@ -39,15 +39,3 @@ entries:
     kind: env.variable
     storage: kickside.uploads.env:key_storage
     default: ENCRYPTION_KEY
-
-  # kickside.uploads.env:temp_dir
-
-  - name: temp_dir
-    kind: env.variable
-    meta:
-      comment: Writable temporary directory of the host. When it is set, multipart uploads go to disk and not to memory.
-      icon: tabler:folder
-      private: true
-    storage: kickside.uploads.env:key_storage
-    default: ""
-    variable: TMPDIR

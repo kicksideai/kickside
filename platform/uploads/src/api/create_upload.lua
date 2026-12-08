@@ -3,7 +3,7 @@ local http_errors = require("http_errors")
 local security = require("security")
 local json = require("json")
 local logger = require("logger")
-local env = require("env")
+local contract = require("contract")
 
 local upload_lib = require("upload_lib")
 local metadata_sanitizer = require("metadata_sanitizer")
@@ -11,9 +11,7 @@ local upload_types = require("types")
 
 local upload_log = logger:named("uploads.api")
 
-local TEMP_DIR_ENV = "kickside.uploads.env:temp_dir"
-local MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
-local MEMORY_BYTES_WITH_TEMP_DIR = 32 * 1024 * 1024
+local DEFAULT_MULTIPART_MEMORY_BYTES = 2147483648
 
 local function new(dependencies: any?): any
     local deps = dependencies or {}
@@ -21,18 +19,22 @@ local function new(dependencies: any?): any
     local security = deps.security or security
     local upload_lib = deps.upload_lib or upload_lib
     local log = deps.log or upload_log
-    local env = deps.env or env
+    local contract = deps.contract or contract
 
--- parse_multipart takes the number of bytes that it keeps in memory, not a size limit. Above this number it
--- writes the file to the temporary directory of the host. A host with a read-only root has no such
--- directory unless TMPDIR names one, and then the full file must stay in memory.
-local function multipart_memory_bytes(): number
-    local dir = env.get(TEMP_DIR_ENV)
-    if type(dir) == "string" and dir ~= "" then
-        return MEMORY_BYTES_WITH_TEMP_DIR
+local function multipart_memory_bytes(): (number?, any?)
+    local def, err = contract.get("kickside.settings:settings")
+    if errors.is(err, errors.NOT_FOUND) then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    if err or not def then return nil, err or "Settings contract unavailable" end
+    local inst, open_err = def:open()
+    if open_err or not inst then return nil, open_err or "Settings binding unavailable" end
+    local response, read_err = inst:get_namespace({ namespace = "kickside.uploads" })
+    if read_err then return nil, read_err end
+    if not response or not response.success or not response.values then
+        return nil, response and response.error or "Invalid Uploads settings response"
     end
-
-    return MAX_UPLOAD_BYTES
+    local bytes = response.values.multipart_memory_bytes
+    if bytes == nil then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    return bytes
 end
 
 local function form_value(values, key): string?
@@ -109,7 +111,17 @@ local function handler()
         return
     end
 
-    local form, err = req:parse_multipart(multipart_memory_bytes())
+    local memory_bytes, settings_err = multipart_memory_bytes()
+    if settings_err then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({
+            success = false,
+            error = "Failed to read upload settings",
+            details = tostring(settings_err)
+        })
+        return
+    end
+    local form, err = req:parse_multipart(memory_bytes)
     if err then
         res:set_status(http.STATUS.BAD_REQUEST)
         res:write_json({
