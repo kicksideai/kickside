@@ -5,7 +5,30 @@ local subject = require("subject")
 
 return test.run_cases(function()
     test.describe("transfer upload staging errors", function()
-        test.before_each(function() state.reset(); fixture.body = nil; fixture.status = nil end)
+        test.before_each(function()
+            state.reset()
+            fixture.body = nil
+            fixture.status = nil
+            fixture.memory_bytes = nil
+            fixture.settings_memory_bytes = nil
+            fixture.settings_error = nil
+        end)
+        test.it("passes the default or configured memory buffer to multipart parsing", function()
+            subject.handler()
+            test.eq(fixture.settings_contract, "kickside.settings:settings")
+            test.eq(fixture.settings_namespace, "kickside.transfer")
+            test.eq(fixture.memory_bytes, 2147483648)
+            fixture.settings_memory_bytes = 33554432
+            subject.handler()
+            test.eq(fixture.memory_bytes, 33554432)
+        end)
+        test.it("reports settings read errors before parsing multipart data", function()
+            fixture.settings_error = "Settings cache unavailable"
+            subject.handler()
+            test.eq(fixture.status, 500)
+            test.eq(fixture.body.details, fixture.settings_error)
+            test.is_nil(fixture.memory_bytes)
+        end)
         test.it("stops before writing when parent creation fails", function()
             subject.handler()
             test.eq(state.counters().written, 0)

@@ -76,6 +76,30 @@ entries:
       actions: env.get
       effect: allow
 
+  - name: multipart_settings_lookup
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.settings:settings
+      actions: contract.get
+      effect: allow
+
+  - name: multipart_settings_binding
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.settings:settings_binding
+      actions: contract.open
+      effect: allow
+
+  - name: multipart_settings_read
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: get_namespace
+      actions: contract.call
+      effect: allow
+
   - name: user_security_scope
     kind: ns.requirement
     default: kickside.security.groups:members

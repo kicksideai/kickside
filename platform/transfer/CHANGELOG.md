@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.38](https://github.com/kicksideai/kickside/compare/transfer-v0.1.37...transfer-v0.1.38) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** write large multipart uploads to disk when the host has a temporary directory ([#1117](https://github.com/kicksideai/kickside/issues/1117)) ([c2fe037](https://github.com/kicksideai/kickside/commit/c2fe037c2b00c60f0900699cb67c7d2e911aac9e))
+
 ## [0.1.37](https://github.com/kicksideai/kickside/compare/transfer-v0.1.36...transfer-v0.1.37) (2026-11-25)
 
 

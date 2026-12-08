@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.47](https://github.com/kicksideai/kickside/compare/uploads-v0.3.46...uploads-v0.3.47) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** write large multipart uploads to disk when the host has a temporary directory ([#1117](https://github.com/kicksideai/kickside/issues/1117)) ([c2fe037](https://github.com/kicksideai/kickside/commit/c2fe037c2b00c60f0900699cb67c7d2e911aac9e))
+
 ## [0.3.46](https://github.com/kicksideai/kickside/compare/uploads-v0.3.45...uploads-v0.3.46) (2026-12-07)
 
 
