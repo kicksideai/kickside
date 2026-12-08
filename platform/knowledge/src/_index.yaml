@@ -49,10 +49,10 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.uploads
-    version: '>=0.3.32'
+    version: '>=0.3.42'
     kind: ns.dependency
     meta:
-      comment: Supplies upload tokens, artifact lookup, upload ingestion, and URL safety policy.
+      comment: Supplies upload tokens, artifact lookup, upload ingestion, linked publication reservations, and URL safety policy.
     component: kickside/uploads
 
   - name: dep.wippy.agent

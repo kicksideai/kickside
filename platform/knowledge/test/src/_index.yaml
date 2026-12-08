@@ -40,6 +40,7 @@ entries:
     method: handle
     imports:
       thread_ingest: kickside.knowledge.injection:thread_ingest
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
 
   - name: env_storage
     kind: env.storage.file
