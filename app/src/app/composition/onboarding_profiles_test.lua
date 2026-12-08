@@ -218,7 +218,7 @@ local function define_tests()
             })
             for _, package in ipairs(value(connected_apps, "packages")) do
                 local provider = package.component:match("/([^/]+)$")
-                assert_parameters(package, {{"kickside." .. provider .. ":env_storage", "app:env_storage"}})
+                assert_parameters(package, {{"kickside." .. provider .. ":env_storage", "app.env:store"}})
             end
 
             test.eq(value(channels, "profile"), "channels")
