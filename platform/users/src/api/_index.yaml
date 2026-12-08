@@ -329,11 +329,14 @@ entries:
   - name: list_users
     kind: function.lua
     source: file://list_users.lua
-    modules: [http, security, logger, sql]
+    modules: [http, security, logger, sql, env]
     imports:
       user_repo_support: kickside.users.persist:user_repo_support
       user_repo: kickside.users.persist:user_repo
       user_groups_repo: kickside.users.persist:user_groups_repo
+      user_consts: kickside.users:consts
+    security:
+      policies: [kickside.users.security:list_users_baseline_read]
     method: handler
 
   - name: list_users.endpoint

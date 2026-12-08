@@ -21,6 +21,14 @@ entries:
       actions: registry.get
       effect: allow
 
+  - name: list_users_baseline_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: kickside.users.env:baseline_group_id
+      actions: env.get
+      effect: allow
+
   - name: run_as_candidate_endpoint_access
     kind: security.policy
     meta: {private: true}
