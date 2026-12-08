@@ -58,7 +58,9 @@ entries:
     kind: security.policy
     meta: { private: true, service_only: true }
     policy:
-      resources: kickside.workflows.runs:resume
+      resources:
+        - kickside.workflows.runs:resume
+        - kickside.workflows.runs:run_completed
       actions: dataflow.retention
       effect: allow
 
