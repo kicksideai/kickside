@@ -17,9 +17,11 @@ return {run = test.run_cases(function()
         for _, method in ipairs({"run", "run_for_thread"}) do
             local query_field = method == "run" and "candidates.query"
                 or "thread_policy.query"
-            for _, response in ipairs({{}, {value = "invalid"}, {value = {false}},
-                {value = {unexpected = {}}}, {value = {[2] = {}}}}) do
-                test.it(method .. "/heads/" .. tostring(response.value), function()
+            for _, response in ipairs({
+                {name = "nil"}, {name = "invalid", value = "invalid"}, {name = "invalid_row", value = {false}},
+                {name = "keyed", value = {unexpected = {}}}, {name = "sparse", value = {[2] = {}}},
+            }) do
+                test.it(method .. "/heads/" .. response.name, function()
                     fixture.reset(method, "", nil, sql.type.SQLITE)
                     fixture.responses.heads = response
                     local ok, result, err = pcall(methods[method], fixture.database())
@@ -38,9 +40,13 @@ return {run = test.run_cases(function()
             local fields = {type = "db.type", policy = "policy", prune = "prune.deleted"}
             if method == "run" then fields.purge = "purge.deleted" end
             for stage, field in pairs(fields) do
-                local responses = stage == "type" and {{}} or {{}, {value = false}, {value = {}}}
+                local responses = {{name = "nil"}}
+                if stage ~= "type" then
+                    responses[2] = {name = "false", value = false}
+                    responses[3] = {name = "empty_table", value = {}}
+                end
                 for _, response in ipairs(responses) do
-                    test.it(method .. "/" .. stage .. "/" .. tostring(response.value), function()
+                    test.it(method .. "/" .. stage .. "/" .. response.name, function()
                         fixture.reset(method, "", nil, sql.type.SQLITE)
                         fixture.responses[stage] = response
                         local ok, result, err = pcall(methods[method], fixture.database())
@@ -56,8 +62,11 @@ return {run = test.run_cases(function()
                 end
             end
         end
-        for _, response in ipairs({{}, {value = false}, {value = {false}}, {value = {unexpected = {}}}}) do
-            test.it("next_receipt_deadline_ms/" .. tostring(response.value), function()
+        for _, response in ipairs({
+            {name = "nil"}, {name = "false", value = false}, {name = "invalid_row", value = {false}},
+            {name = "keyed", value = {unexpected = {}}},
+        }) do
+            test.it("next_receipt_deadline_ms/" .. response.name, function()
                 fixture.reset("next_receipt_deadline_ms", "", nil, sql.type.SQLITE)
                 fixture.responses.receipts = response
                 local ok, result, err = pcall(sweeper.next_receipt_deadline_ms, fixture.database())
