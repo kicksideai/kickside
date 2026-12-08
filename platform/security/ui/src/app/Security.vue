@@ -19,7 +19,8 @@ import { messageOf, useSecurityApi } from './useSecurityApi.ts'
 // palette into the scope, reorder, remove. Saving writes the DB row; the projection
 // service materializes it as a security.scope registry entry.
 const store = useSecurityApi()
-const { scopes, assignablePolicies, accounts, accountsError, loading, saving, error } = store
+const { scopes, assignablePolicies, loading, saving, error } = store
+const holdersRevision = ref(0)
 
 const railSearch = ref('')
 const paletteSearch = ref('')
@@ -44,6 +45,7 @@ async function selectTab(value: string | number) {
 async function refreshRoles() {
   resetComposition()
   await store.load()
+  holdersRevision.value++
 }
 
 useHostVisibilityRefresh(async () => {
@@ -356,7 +358,7 @@ function shortId(id: string): string {
           </FormField>
         </div>
 
-        <RoleHolders v-if="selectedId" :role-id="selectedId" :accounts="accounts" :error="accountsError" />
+        <RoleHolders v-if="selectedId && activeTab === 'scopes'" :role-id="selectedId" :revision="holdersRevision" />
 
         <div class="ks-panes" :class="{ three: isOverlay }">
           <section v-if="isOverlay" class="ks-pane locked-pane">
@@ -421,7 +423,7 @@ function shortId(id: string): string {
         <p class="ks-view-note">
           Adding permissions affects everyone with this role. Copy permissions starts a custom role with the permissions available to assign.
         </p>
-        <RoleHolders :role-id="readOnlyScope.id" :accounts="accounts" :error="accountsError" />
+        <RoleHolders v-if="activeTab === 'scopes'" :role-id="readOnlyScope.id" :revision="holdersRevision" />
         <section class="ks-view-list">
           <header class="ks-pane-head">Permissions</header>
           <div class="ks-pane-body">

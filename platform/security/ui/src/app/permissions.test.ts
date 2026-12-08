@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { api } from '@wippy-fe/proxy'
 import type { Policy } from '../types.ts'
-import { groupPolicies, holdersOf, intentLabel, moduleTitles } from './permissions.ts'
+import { groupPolicies, intentLabel, moduleTitles } from './permissions.ts'
+import { useSecurityApi } from './useSecurityApi'
+
+vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
 
 const catalog: Policy[] = [
   { id: 'kickside.work.templates.security:publish', title: 'Work Templates publishing', surface: 'kickside.work.templates', intent: 'module_management', effect: 'allow' },
@@ -33,18 +37,12 @@ describe('permission groups', () => {
   })
 })
 
-describe('role holders', () => {
-  it('lists the accounts holding a role in name order', () => {
-    const accounts = [
-      { user_id: '2', email: 'zed@example.test', full_name: 'Zed', security_groups: ['app.security:admin'] },
-      { user_id: '1', email: 'amy@example.test', full_name: '', security_groups: ['kickside.security.groups:members', 'app.security:admin'] },
-      { user_id: '3', email: 'bot@example.test', full_name: 'Build bot', bot_account: true, security_groups: ['kickside.security.groups:members'] },
-    ]
-    expect(holdersOf('app.security:admin', accounts).map(holder => holder.user_id)).toEqual(['1', '2'])
-    expect(holdersOf('kickside.security.groups:members', accounts)).toEqual([
-      { user_id: '1', email: 'amy@example.test', full_name: '', bot_account: undefined },
-      { user_id: '3', email: 'bot@example.test', full_name: 'Build bot', bot_account: true },
-    ])
-    expect(holdersOf('kickside.security.scopes:none', accounts)).toEqual([])
+describe('security catalog loading', () => {
+  it('loads the role and permission catalogs without requesting accounts', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { scopes: [], policies: [] } } as Awaited<ReturnType<typeof api.get>>)
+    await useSecurityApi().load()
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(api.get).toHaveBeenNthCalledWith(1, '/api/v1/security/scopes?view=permissions&include_unavailable=true')
+    expect(api.get).toHaveBeenNthCalledWith(2, '/api/v1/security/policies?assignable=true')
   })
 })
