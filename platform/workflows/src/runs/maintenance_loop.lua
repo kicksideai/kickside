@@ -13,6 +13,9 @@ local maintenance_wake = require("maintenance_wake")
 
 local M = {}
 
+-- Orphan sweep position returned by the maintenance tick.
+type OrphanCursor = { handler_index: integer, after: string }
+
 local function retry_deadline(time_module: any, settings: any): string
     return (time_module.now():utc():add((settings :: any).completion_initial_ms * time_module.MILLISECOND)
         :format(time_module.RFC3339))
@@ -48,7 +51,7 @@ local function run(dependencies: any): ()
     local process_events = proc.events()
     local retry_at: string? = nil
     local retry_recovery = false
-    local dataflow_after: any = nil
+    local dataflow_after: OrphanCursor? = nil
 
     local function arm_retry(): ()
         local settings, settings_err = owner_policy.policy()
@@ -78,7 +81,7 @@ local function run(dependencies: any): ()
         elseif not retry_recovery then
             retry_at = nil
         end
-        dataflow_after = type(result) == "table" and (result :: any).dataflow_after or nil
+        dataflow_after = type(result) == "table" and (result :: any).dataflow_after :: OrphanCursor? or nil
         return type(result) == "table" and (result :: any).continue_immediately == true
     end
 
