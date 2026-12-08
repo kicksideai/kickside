@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.82](https://github.com/kicksideai/kickside/compare/kickside-v0.2.81...kickside-v0.2.82) (2026-12-08)
+
+
+### Bug Fixes
+
+* remove deprecated catch_up_projection ([#1116](https://github.com/kicksideai/kickside/issues/1116)) ([e62a5c0](https://github.com/kicksideai/kickside/commit/e62a5c086d1d64eed09b2947686e59699e6f9c8f))
+
 ## [0.2.81](https://github.com/kicksideai/kickside/compare/kickside-v0.2.80...kickside-v0.2.81) (2026-12-08)
 
 

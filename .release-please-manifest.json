@@ -1,7 +1,7 @@
 {
   "core/component": "0.3.39",
   "core/contract": "0.3.14",
-  "core/core": "0.3.66",
+  "core/core": "0.3.67",
   "core/execution": "0.2.13",
   "core/jobs": "0.1.107",
   "platform/agents": "0.2.27",
@@ -35,5 +35,5 @@
   "platform/webhooks": "0.1.49",
   "platform/widgets": "0.1.78",
   "platform/workflows": "0.2.32",
-  "app": "0.2.81"
+  "app": "0.2.82"
 }
