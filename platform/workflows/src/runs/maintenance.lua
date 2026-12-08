@@ -17,6 +17,8 @@ local component = require("component")
 local policy = require("policy")
 local run_time = require("run_time")
 
+type OrphanCursor = { handler_index: integer, after: string }
+
 local function construct(dependencies: any): any
 local selected_admission = dependencies.admission or admission
 local client_new = dependencies.client_new or client.new
@@ -26,6 +28,9 @@ local component_exists = dependencies.component_exists or function(id: string): 
     return funcs.call("kickside.component.system:exists", id)
 end
 local selected_identity = dependencies.execution_identity or execution_identity
+local read_completion_output = dependencies.read_completion_output or function(dataflow_id: string): (any?, error?)
+    return funcs.call("kickside.workflows.runs:maintenance_completion_output", dataflow_id)
+end
 local M = {}
 local log = logger:named("workflows.runs.maintenance")
 
@@ -59,38 +64,112 @@ local function prune_orphan_gates(tx: any, dbtype: string, cap: number): (intege
     return removed_total, nil
 end
 
--- One indexed, bounded batch from the existing maintenance service. A
--- terminal row is retained until its event has been published and acknowledged.
+-- Retain unpublished engine references so owner cleanup can resolve them.
 local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
     local days = (runtime_policy :: any).retention_runs_days :: integer
     local cutoff = time.now():utc():add(-days * 24 * time.HOUR):format(time.RFC3339)
+    local age = admission.RETENTION_TIMESTAMP
+    local eligible = admission.RETENTION_FILTER
+    local rows, query_err = selected_admission.transaction(function(tx: any): (any?, any?)
+        return tx:query("SELECT run_id,workflow_id,dataflow_id FROM workflow_runs WHERE " .. eligible
+            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { cutoff, cap })
+    end)
+    if query_err then return nil, query_err end
+    if type(rows) ~= "table" then
+        return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
+    end
+    -- Delete the terminal engine before its owning row. A failed run-row
+    -- commit can retry the same idempotent engine deletion.
+    local engine_err = engine_api.delete_finished(rows)
+    if engine_err then return nil, engine_err end
     return selected_admission.transaction(function(tx: any, dbtype: string): (any?, any?)
         -- Gate cleanup runs before run locks to preserve the admission lock order.
         local gates_pruned, gate_err = prune_orphan_gates(tx, dbtype, cap)
         if gate_err then return nil, gate_err end
-        local rows, query_err = tx:query([[SELECT run_id,workflow_id FROM workflow_runs
-            WHERE status IN ('completed','failed','cancelled','terminated')
-              AND NOT terminal_event_pending
-              AND finished_at <= $1 ORDER BY finished_at,run_id LIMIT $2]], { cutoff, cap })
-        if query_err then return nil, query_err end
-        if type(rows) ~= "table" then
-            return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
+        local removed_by_owner: { [string]: integer } = {}
+        local owners: { string } = {}
+        for _, row in ipairs(rows) do
+            local owner = row.workflow_id
+            if removed_by_owner[owner] == nil then
+                removed_by_owner[owner] = 0
+                owners[#owners + 1] = owner
+            end
+        end
+        table.sort(owners)
+        -- Owner teardown locks definition state before deleting runs.
+        if dbtype == sql.type.POSTGRES then
+            for _, owner in ipairs(owners) do
+                local _, lock_err = tx:query("SELECT workflow_id FROM workflow_def_state WHERE workflow_id=$1 FOR UPDATE",
+                    { owner })
+                if lock_err then return nil, lock_err end
+            end
         end
         table.sort(rows, function(a: any, b: any): boolean return tostring(a.run_id) < tostring(b.run_id) end)
         local count = 0
         for _, row in ipairs(rows) do
-            local removed, remove_err = tx:query([[DELETE FROM workflow_runs
-                WHERE run_id=$1 AND status IN ('completed','failed','cancelled','terminated')
-                  AND NOT terminal_event_pending
-                  AND finished_at <= $2 RETURNING workflow_id]], { row.run_id, cutoff })
-            if remove_err or type(removed) ~= "table" or #removed > 1 then
-                return nil, errors.new({ message = "workflow terminal delete returned no physical proof: "
-                    .. tostring(remove_err or row.run_id), kind = errors.INTERNAL, retryable = true })
+            local removed, remove_err = tx:query("DELETE FROM workflow_runs WHERE run_id=$1 AND " .. eligible
+                .. " AND " .. age .. " <= $2 RETURNING workflow_id", { row.run_id, cutoff })
+            if remove_err then return nil, errors.wrap(remove_err, "delete terminal Workflow run") end
+            if type(removed) ~= "table" or #removed > 1 then
+                return nil, errors.new({ message = "workflow terminal delete returned no physical proof",
+                    kind = errors.INTERNAL, retryable = true, details = { run_id = row.run_id } })
             end
-            if removed[1] then count = count + 1 end
+            if removed[1] then
+                count = count + 1
+                local owner = removed[1].workflow_id
+                removed_by_owner[owner] = (removed_by_owner[owner] or 0) + 1
+            end
+        end
+        for _, owner in ipairs(owners) do
+            local removed = removed_by_owner[owner]
+            if removed > 0 then
+                local _, count_err = tx:execute([[UPDATE workflow_def_state
+                    SET terminal_runs=terminal_runs-$1 WHERE workflow_id=$2]], { removed, owner })
+                if count_err then return nil, count_err end
+            end
         end
         return { pruned = count, gates_pruned = gates_pruned :: integer }, nil
     end)
+end
+
+local function delete_orphan_page(page: { any }, handler: string): error?
+    if #page == 0 then return nil end
+    local ids, bindings = {}, {}
+    for i, row in ipairs(page) do
+        ids[i] = row.dataflow_id
+        bindings[i] = "$" .. tostring(i)
+    end
+    local retained, read_err = selected_admission.transaction(function(tx: any): (any?, any?)
+        return tx:query("SELECT DISTINCT dataflow_id FROM workflow_runs WHERE dataflow_id IN ("
+            .. table.concat(bindings, ",") .. ")", ids)
+    end)
+    if read_err then return read_err end
+    local linked = {}
+    for _, row in ipairs(retained) do linked[row.dataflow_id] = true end
+    local orphaned = {}
+    for _, row in ipairs(page) do
+        if not linked[row.dataflow_id] then orphaned[#orphaned + 1] = row end
+    end
+    return engine_api.delete_finished(orphaned, handler)
+end
+
+local function sweep_orphans(cursor: OrphanCursor?, cap: integer): (OrphanCursor?, error?)
+    local first = cursor and cursor.handler_index or 1
+    local after = cursor and cursor.after or nil
+    local handlers = engine_api.RUN_HANDLERS
+    for index = first, #handlers do
+        local handler = handlers[index] :: string
+        local page, page_err = engine_api.list_finished(handler, after, cap)
+        if page_err or not page then return nil, page_err end
+        local delete_err = delete_orphan_page(page, handler)
+        if delete_err then return nil, delete_err end
+        if #page == cap then
+            return { handler_index = index, after = page[#page].dataflow_id }, nil
+        end
+        cap = cap - #page
+        after = nil
+    end
+    return nil, nil
 end
 
 function M.prune_terminal(limit: number?): (integer?, error?, integer?)
@@ -225,7 +304,11 @@ function M.complete(row: any): (any?, any?)
         local envelope: any = { token = completion.token, run_id = row.run_id, dataflow_id = row.dataflow_id,
             flow_ref = { kind = "flow", id = row.workflow_id, version = tonumber(row.version) },
             status = row.status, started_at = row.started_at, ended_at = row.finished_at }
-        if row.status ~= "completed" then
+        if row.status == "completed" then
+            local outputs, output_err = read_completion_output(row.dataflow_id)
+            if output_err then return nil, output_err end
+            if outputs and next(outputs) then envelope.outputs = outputs end
+        else
             local message = byte_prefix(tostring(row.error or row.status), 4096)
             envelope.error = { code = row.status, message = message }
             local encoded, encode_err = json.encode(envelope.error)
@@ -249,17 +332,20 @@ end
 local function refresh_public_meta(row: any): (boolean?, error?)
     if row.public_meta_refreshed_at ~= nil then return true, nil end
     local total, count_err = selected_admission.transaction(function(tx: any): (any?, any?)
-        local rows, err = tx:query([[SELECT COUNT(*) AS c FROM workflow_runs
-            WHERE workflow_id=$1 AND status IN ('completed','failed','cancelled','terminated')]],
+        local rows, err = tx:query("SELECT terminal_runs FROM workflow_def_state WHERE workflow_id=$1",
             { row.workflow_id })
         if err then return nil, err end
-        return rows and rows[1] and tonumber(rows[1].c) or 0, nil
+        if type(rows) ~= "table" then
+            return nil, errors.new({ kind = errors.INTERNAL, message = "workflow terminal total query returned no result",
+                retryable = true })
+        end
+        return rows[1] and tonumber(rows[1].terminal_runs) or 0, nil
     end)
     if count_err then return nil, count_err end
-    local updated, update_err = component.set_runtime_meta(tostring(row.workflow_id), {
+    local updated, update_err = component.set_meta(tostring(row.workflow_id), {
         runs_total = total, last_run_at = selected_admission.now(),
         last_error = type(row.error) == "string" and row.error or "",
-    })
+    }, { trusted_runtime = true })
     if update_err or not updated then return nil, update_err or errors.new({
         kind = errors.INTERNAL, message = "workflow public metadata write returned no result" }) end
     local receipt, receipt_err = selected_admission.transaction(function(tx: any): (any?, any?)
@@ -370,7 +456,7 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
     return result, nil
 end
 
-function M.tick(limit: number?, run_id: string?, recover: boolean?): (any?, any?)
+function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: OrphanCursor?): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer
@@ -410,14 +496,20 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?): (any?, any?
     local pruned, prune_err, gates_pruned = M.prune_terminal(cap)
     if prune_err then return nil, prune_err end
     stats.pruned = pruned :: integer
-    stats.continue_immediately = (stats.pruned > 0) or ((gates_pruned or 0) >= cap and cap > 0)
+    if recover or dataflow_after then
+        local after, orphan_err = sweep_orphans(dataflow_after, cap)
+        if orphan_err then return nil, orphan_err end
+        stats.dataflow_after = after
+    end
+    stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0) or (gates_pruned or 0) >= cap
     return stats, nil
 end
 
 function M.worker(args: any): (any?, any?)
     return M.tick(type(args) == "table" and args.limit or nil,
         type(args) == "table" and args.run_id or nil,
-        not (type(args) == "table" and args.recover == false))
+        not (type(args) == "table" and args.recover == false),
+        type(args) == "table" and args.dataflow_after or nil)
 end
 
 M.new = construct

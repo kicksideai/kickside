@@ -107,8 +107,9 @@ entries:
   - name: prepared_retention
     kind: library.lua
     meta:
-      comment: Bounded dispatcher prune of aged prepared output after its recovery owner is absent.
+      comment: Bounded retention of settled or explicitly discarded prepared output.
     source: file://../prepared_retention.lua
+    modules: [sql]
 
   - name: receipt_retention
     kind: library.lua

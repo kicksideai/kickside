@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.19](https://github.com/kicksideai/kickside/compare/mcp-v0.2.18...mcp-v0.2.19) (2026-12-08)
+
+
+### Bug Fixes
+
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.2.18](https://github.com/kicksideai/kickside/compare/mcp-v0.2.17...mcp-v0.2.18) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
 ## [0.2.17](https://github.com/kicksideai/kickside/compare/mcp-v0.2.16...mcp-v0.2.17) (2026-12-04)
 
 

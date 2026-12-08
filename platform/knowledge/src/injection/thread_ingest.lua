@@ -257,6 +257,7 @@ function M.pending_source(kb_id: string, impl_id: string): (any?, any?)
     return {
         count = pending.count,
         truncated = pending.truncated,
+        status = source.projection.status,
         retrying = source.projection.status == "active" and trim(source.projection.last_error) ~= "",
     }, nil
 end

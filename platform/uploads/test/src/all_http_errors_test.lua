@@ -15,10 +15,13 @@ local function context(body: string): (any, any, any)
         body = function() return body end,
         body_json = function() return { upload_id = "upload", filename = "file", size = 1 } end,
         is_content_type = function() return true end,
-        parse_multipart = function() return { values = {}, files = { file = { {
-            name = function() return "file" end, header = function() return "text/plain" end,
-            size = function() return 1 end, stream = function() return {} end,
-        } } } } end,
+        parse_multipart = function(_, bytes)
+            captured.memory_bytes = bytes
+            return { values = {}, files = { file = { {
+                name = function() return "file" end, header = function() return "text/plain" end,
+                size = function() return 1 end, stream = function() return {} end,
+            } } } }
+        end,
     }
     local response = {
         set_content_type = function() end,
@@ -28,6 +31,18 @@ local function context(body: string): (any, any, any)
     return { request = function() return request end, response = function() return response end,
         STATUS = http.STATUS, CONTENT = http.CONTENT },
         { actor = function() return { id = function() return "actor" end } end }, captured
+end
+local function settings_contract(captured, values, read_err)
+    return { get = function(id)
+        captured.settings_contract = id
+        return { open = function()
+            return { get_namespace = function(_, args)
+                captured.settings_namespace = args.namespace
+                if read_err then return nil, read_err end
+                return { success = true, values = values }
+            end }
+        end }
+    end }
 end
 local create_api = require("create_api")
 local complete_api = require("complete_api")
@@ -42,7 +57,7 @@ local function exercise(adapter, message, failure, status, stream)
             size = function() return 1 end, stream = function() return nil, failure end,
         } } } } end
     end
-    adapter.new({ http = runtime, security = security, log = {
+    adapter.new({ http = runtime, security = security, contract = settings_contract(captured, {}), log = {
         warn = function(_, text, fields) warnings[#warnings + 1] = { text = text, fields = fields } end,
     }, upload_lib = {
         upload_file = function() return nil, failure end,
@@ -115,6 +130,27 @@ return test.run_cases(function()
                 text = "upload creation failed",
                 fields = { operation = "create_upload", status = 500, kind = errors.INTERNAL, retryable = false },
             } }))
+        end)
+
+        test.it("passes the default or configured memory buffer to multipart parsing", function()
+            for _, row in ipairs({ { {}, 2147483648 }, { { multipart_memory_bytes = 33554432 }, 33554432 } }) do
+                local runtime, security, captured = context('{}')
+                create_api.new({ http = runtime, security = security, contract = settings_contract(captured, row[1]),
+                    upload_lib = { upload_file = function() return { uuid = "upload" } end } }).handler()
+                test.eq(captured.settings_contract, "kickside.settings:settings")
+                test.eq(captured.settings_namespace, "kickside.uploads")
+                test.eq(captured.memory_bytes, row[2])
+            end
+        end)
+
+        test.it("reports settings read errors before parsing multipart data", function()
+            local runtime, security, captured = context('{}')
+            local failure = errors.new({ kind = errors.UNAVAILABLE, message = "Settings cache unavailable" })
+            create_api.new({ http = runtime, security = security,
+                contract = settings_contract(captured, nil, failure) }).handler()
+            test.eq(captured.status, 500)
+            test.eq(captured.body.details, tostring(failure))
+            test.is_nil(captured.memory_bytes)
         end)
 
         test.it("keeps plain failures internal in all handlers", function()

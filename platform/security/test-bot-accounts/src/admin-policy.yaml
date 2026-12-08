@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     type: app.security.policy_binding
+    title: Full access
     surface: app.root
     intent: root_admin
     comment: Root administrator access. Keeper and app-management surfaces are reachable

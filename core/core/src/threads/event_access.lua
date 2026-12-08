@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Event and projection payloads carry their component binding from the same SQL statement.
 local sql = require("sql")
-local security = require("security")
+local binding = require("thread_binding")
 local event_declaration = require("event_declaration")
 local uuid = require("uuid")
 local consts = require("threads_consts")
@@ -10,36 +10,15 @@ local masks = require("core_types")
 
 local M = {}
 
-M.binding_columns = {"t.component_id", "c.impl_id AS component_impl_id",
-    "CAST(c.created_at AS TEXT) AS component_incarnation",
-    "CAST(t.created_at AS TEXT) AS thread_incarnation"}
-
--- The thread's link is text on both engines and can contain historical non-UUID
--- values. Cast the link on PostgreSQL, keeping the component primary key usable.
-function M.component_key(db: any, dbtype: string?): (string?, error?)
-    local dialect, err = dbtype, nil
-    if not dialect then
-        if db.db_type then dialect, err = db:db_type()
-        else dialect, err = db:type() end
-    end
-    if err then return nil, err end
-    if dialect == sql.type.SQLITE then return "t.component_id", nil end
-    if dialect == sql.type.POSTGRES then
-        return [[CASE WHEN t.component_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                 THEN CAST(t.component_id AS UUID) END]], nil
-    end
-    return nil, errors.new({kind = errors.INTERNAL, message = "thread component lookup requires a database type"})
-end
+M.binding_columns = binding.binding_columns
+M.component_key = binding.component_key
 
 function M.clear_binding(row: table)
     row.component_id, row.component_impl_id, row.component_incarnation, row.thread_incarnation = nil, nil, nil, nil
     row.payload_allowed = nil
 end
 
-function M.component_join(key: string): string
-    return "kickside_components c ON c.component_id = " .. key
-        .. " AND NOT EXISTS (SELECT 1 FROM kickside_component_thread_reap r WHERE r.component_id=CAST(c.component_id AS TEXT))"
-end
+M.component_join = binding.component_join
 
 function M.same_binding(a: table, b: table): boolean
     return a.component_id == b.component_id and a.component_impl_id == b.component_impl_id
@@ -59,14 +38,7 @@ function M.restricted(impl_id: any, snapshot: any?): (boolean, error?)
     return restricted, nil
 end
 
-function M.binding_query(db: any, thread_id: string, query: any): (any?, error?)
-    local key, err = M.component_key(db)
-    if err then return nil, err end
-    query = query:columns(table.unpack(M.binding_columns))
-        :from("kickside_thread t")
-        :left_join(M.component_join(key :: string))
-    return query:where("t.id = ?", thread_id), nil
-end
+M.binding_query = binding.binding_query
 
 local function source_query(db: any, thread_id: string, query: any, lazy: boolean?): (any?, error?)
     if not lazy then return M.binding_query(db, thread_id, query) end
@@ -103,23 +75,7 @@ function M.component_matches(query: any, binding: table): any
         binding.component_impl_id, binding.component_incarnation)
 end
 
-local function refresh_class_access(request: table, binding: table): error?
-    if type(binding.thread_class) ~= "string" or security.can(request.class_action, binding.thread_class) ~= true then
-        return M.denied()
-    end
-    local acl, acl_err = component_query.snapshot_access(binding.component_id, request.mask)
-    if acl_err then return acl_err end
-    if request.or_admin then
-        local admin, admin_err = component_query.snapshot_access(binding.component_id, masks.ACCESS.ADMIN)
-        if admin_err then return admin_err end
-        request.admin_acl = admin
-    end
-    request.binding, request.acl = binding, acl
-    return nil
-end
-
-function M.refresh_access(request: table, binding: table): error?
-    if request.class_action then return refresh_class_access(request, binding) end
+local function refresh_access(request: table, binding: table): error?
     local restricted, policy_err = M.restricted(binding.component_impl_id)
     if policy_err then return policy_err end
     local mask = M.read_mask(restricted)
@@ -136,7 +92,6 @@ function M.bind(db: any, thread_id: string, request: table): error?
     if request.binding then return nil end
     local query, build_err = source_query(db, thread_id, sql.builder.select(), request.lazy)
     if build_err then return build_err end
-    if request.class_action then query = query:columns("t.thread_class") end
     local rows, err = M.raw_with(db, "", {}, query)
     if err then return errors.wrap(err, "failed to resolve thread payload binding") end
     if type(rows) ~= "table" then
@@ -150,7 +105,7 @@ function M.bind(db: any, thread_id: string, request: table): error?
             details = {code = "thread_access_not_found"}})
     end
     if type(binding.component_incarnation) ~= "string" then return M.denied() end
-    return M.refresh_access(request, binding)
+    return refresh_access(request, binding)
 end
 
 -- The source is selected before consulting the registry. All exposed rows,
@@ -167,7 +122,6 @@ function M.authorized_query(db: any, thread_id: string, payload: any, query: any
     if bind_err then return nil, bind_err end
     query, bind_err = source_query(db, thread_id, query, request.lazy)
     if bind_err then return nil, bind_err end
-    if request.class_action then query = query:columns("t.thread_class") end
     query = query:columns("CASE WHEN EXISTS (SELECT 1 FROM eligible) THEN 1 ELSE 0 END AS payload_allowed")
     if payload then
         local statement, args = M.limit_payload(payload, limit :: integer):to_sql()
@@ -194,15 +148,7 @@ function M.execute(db: any, thread_id: string, query: any, request: table): (any
     local acl_statement, acl_args = request.acl:to_sql()
     local proof, err = source_query(db, thread_id, sql.builder.select("1"), request.lazy)
     if err then return nil, err end
-    proof = M.component_matches(proof, binding)
-    local access = "c.component_id IN (" .. acl_statement .. ")"
-    if request.admin_acl then
-        local admin_statement, admin_args = request.admin_acl:to_sql()
-        access = "(" .. access .. " OR c.component_id IN (" .. admin_statement .. "))"
-        for _, value in ipairs(admin_args) do acl_args[#acl_args + 1] = value end
-    end
-    proof = proof:where(access, table.unpack(acl_args))
-    if request.class_action then proof = proof:where("t.thread_class = ?", binding.thread_class) end
+    proof = M.component_matches(proof, binding):where("c.component_id IN (" .. acl_statement .. ")", table.unpack(acl_args))
     if binding.thread_incarnation then
         proof = proof:where("CAST(t.created_at AS TEXT) = ?", binding.thread_incarnation)
     else
@@ -214,7 +160,6 @@ end
 
 function M.verify(request: table, row: table?): error?
     if not row or not M.same_binding(request.binding, row) then return changed() end
-    if request.class_action and row.thread_class ~= request.binding.thread_class then return changed() end
     if row.payload_allowed ~= 1 then return M.denied() end
     return nil
 end

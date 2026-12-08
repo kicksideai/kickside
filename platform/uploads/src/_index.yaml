@@ -98,7 +98,7 @@ entries:
     pipeline: []
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     meta:
       comment: Execution identity primitive (principal codec, delegation, live run-as).
@@ -139,6 +139,12 @@ entries:
       - entry: kickside.uploads.migrations:06_index_terminal_checkpoints
         path: .meta.target_db
       - entry: kickside.uploads.migrations:07_create_upload_link_fences
+        path: .meta.target_db
+      - entry: kickside.uploads.migrations:08_component_upload_retirement
+        path: .meta.target_db
+      - entry: kickside.uploads.migrations:09_processing_identity
+        path: .meta.target_db
+      - entry: kickside.uploads.migrations:10_callback_workload_identity
         path: .meta.target_db
 
   - name: storage_id
@@ -350,6 +356,29 @@ entries:
     imports:
       execution_identity: kickside.execution:execution_identity
 
+  - name: setting.multipart_memory_bytes
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+    namespace: kickside.uploads
+    key: multipart_memory_bytes
+    value_type: int
+    default: 2147483648
+    title: Upload memory buffer (bytes)
+    category: Limits
+    order: 22
+    description: Multipart file parts exceeding this memory buffer are written to the host temporary directory. Lower the buffer only where that directory is writable.
+    scope: global
+    editable: true
+    visible: true
+    schema: { type: integer, minimum: 1048576 }
+    validate_func: kickside.uploads:validate_multipart_memory_bytes
+
+  - name: validate_multipart_memory_bytes
+    kind: function.lua
+    source: file://validate_multipart_memory_bytes.lua
+    method: validate
+
   - name: setting.process_max_execution_ms
     kind: registry.entry
     meta:
@@ -486,8 +515,6 @@ entries:
     modules: [logger]
     imports:
       upload_record_repo: kickside.uploads.persist:upload_record_repo
-      upload_read_model: kickside.uploads.persist:upload_read_model
-      pipeline_lib: kickside.uploads:pipeline
       upload_tokens: kickside.uploads.persist:upload_tokens
 
   - name: uploads_presigned

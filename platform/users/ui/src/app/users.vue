@@ -11,6 +11,7 @@ import Dialog from 'primevue/dialog'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { formatDate } from '@widgets/app/datetime'
+import { grantSummary, grantTitles, type RoleGrant } from './roleGrants.ts'
 
 // Standalone WC: no SPA composables — the authenticated API comes through the
 // synchronous @wippy-fe/proxy import and the universal --p-* theme
@@ -31,6 +32,8 @@ interface Role {
   label: string
   description?: string
   built_in?: boolean
+  summary: string
+  grants: string
 }
 
 const STATUS_OPTIONS = [
@@ -93,12 +96,12 @@ function initials(u: User): string {
   return base.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
 }
 
-async function fetchUsers() {
+async function fetchUsers(deletedUserId?: string) {
   loading.value = true
   error.value = ''
   try {
     const { data } = await api.get<{ success?: boolean; users?: User[] }>(accountTab.value === 'bots' ? '/api/v1/users/bots' : '/api/v1/users')
-    users.value = data.success ? (data.users || []) : []
+    users.value = data.success ? (data.users || []).filter((user: User) => user.user_id !== deletedUserId) : []
   } catch (e) {
     users.value = []
     error.value = e instanceof Error ? e.message : 'failed to load users'
@@ -111,7 +114,7 @@ async function fetchUsers() {
 // by the kickside.contract:security_scopes port — so the editor sees the full
 // normalized catalog (built-in roles AND custom scopes), not just policy-granted
 // app.security roles.
-interface ScopeRecord { id: string; label?: string; description?: string; source?: string }
+interface ScopeRecord { id: string; label?: string; description?: string; source?: string; grants?: RoleGrant[] }
 async function fetchRoles() {
   rolesError.value = ''
   try {
@@ -122,6 +125,8 @@ async function fetchRoles() {
       label: s.label || s.id,
       description: s.description,
       built_in: s.source === 'builtin',
+      summary: grantSummary(s.grants ?? []),
+      grants: grantTitles(s.grants ?? []),
     }))
   } catch (e) {
     roles.value = []
@@ -218,14 +223,16 @@ async function askDelete(user: User) {
     icon: 'tabler:trash',
     acceptLabel: user.bot_account ? 'Disable' : 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   error.value = ''
   try {
-    const { data } = await api.delete<{ success?: boolean; error?: string }>(`/api/v1/users/${user.user_id}`)
+    const { data } = await api.delete<{ success?: boolean; error?: string; result?: { deletion_queued?: boolean } }>(
+      `/api/v1/users/${user.user_id}`)
     if (data.success) {
-      await fetchUsers()
+      await fetchUsers(data.result?.deletion_queued ? user.user_id : undefined)
     } else {
       error.value = data.error || 'failed to delete user'
     }
@@ -270,7 +277,7 @@ useHostVisibilityRefresh(async () => {
 
         <DataTable v-else :value="users" data-key="user_id" class="ku-list" :row-class="() => 'ku-row'"
           :pt="{ table: { 'aria-label': accountTab === 'bots' ? 'Bots' : 'All users' } }">
-          <Column header="Account">
+          <Column header="Account" class="ku-account-col" header-class="ku-account-col">
             <template #body="{ data: user }">
                   <div class="ku-account">
                     <span class="ku-avatar">{{ initials(user) }}</span>
@@ -333,9 +340,12 @@ useHostVisibilityRefresh(async () => {
                 <span class="ku-check-label">Use the default Member role</span>
               </label>
               <template v-if="isBotForm || !useDefaultMembership">
-                <label v-for="sg in roles" :key="sg.id" class="ku-check">
+                <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="sg.grants">
                   <input type="checkbox" v-model="createForm.groups" :value="sg.id" />
-                  <span class="ku-check-label">{{ sg.label }}</span>
+                  <span class="ku-check-text">
+                    <span class="ku-check-label">{{ sg.label }}</span>
+                    <span class="ku-check-hint">{{ sg.summary }}</span>
+                  </span>
                 </label>
               </template>
             </div>
@@ -362,9 +372,12 @@ useHostVisibilityRefresh(async () => {
             </div>
             <div class="ku-field">
               <label class="ku-label">Roles</label>
-              <label v-for="sg in roles" :key="sg.id" class="ku-check">
+              <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="sg.grants">
                 <input type="checkbox" v-model="editForm.groups" :value="sg.id" />
-                <span class="ku-check-label">{{ sg.label }}</span>
+                <span class="ku-check-text">
+                  <span class="ku-check-label">{{ sg.label }}</span>
+                  <span class="ku-check-hint">{{ sg.summary }}</span>
+                </span>
               </label>
             </div>
           </template>

@@ -196,17 +196,25 @@ local function define_tests()
             end
         end)
 
-        test.it("declares the same string rules for the primary subject on both append schemas", function()
+        test.it("applies the same primary subject byte limit through both append methods", function()
             local event = { type = "app:threads_test_external" }
+            local created = assert(as_owner(CREATE, { impl_id = "app:threads_test_event_kind" }))
             for _, method in ipairs({ APPEND_EVENT, APPEND_EVENTS }) do
                 local schema = append_input_schema(method)
                 local expect = { subject = string.rep("é", 128), version = 0 }
-                local args = { thread_id = "thread", expect = expect }
+                local args = { thread_id = created.thread_id, expect = expect }
                 if method == APPEND_EVENT then args.event = event else args.events = { event } end
                 test.is_true((json.validate_string(schema, assert(json.encode(args)))))
-                for _, invalid in ipairs({ "", "line\nbreak", "control\127", string.rep("a", 257) }) do
+                test.eq(assert(as_owner(method, args)).inserted, 1)
+                for _, invalid in ipairs({ "", "line\nbreak", "control\127" }) do
                     expect.subject = invalid
                     test.is_false((json.validate_string(schema, assert(json.encode(args)))))
+                end
+                for _, oversized in ipairs({ string.rep("a", 257), string.rep("é", 129) }) do
+                    expect.subject = oversized
+                    local result, err = as_owner(method, args)
+                    test.is_nil(result)
+                    test.is_true(errors.is(err, errors.INVALID))
                 end
             end
         end)
@@ -286,6 +294,55 @@ local function define_tests()
             test.is_nil(next_err)
             test.eq(next.events[1].seq, 4)
             test.eq(next.events[1].subject_version, 2)
+        end)
+
+        test.it("normalizes subject guards and preserves the order of writes to one thread", function()
+            local created = assert(as_owner(CREATE, { impl_id = "app:threads_test_event_kind" }))
+            local id = created.thread_id
+            local event = { type = "app:threads_test_external", subject = "item", body = {} }
+            local writes = {}
+            for i = 1, 8 do
+                local item = { subject = "item", version = i - 1 }
+                local schema = { subject = "schema", version = 0 }
+                local expect = { subjects = { item, schema } }
+                if i % 2 == 0 then
+                    expect = { subject = item.subject, version = item.version, also = i == 2 and schema or { schema } }
+                end
+                writes[i] = { thread_id = id, expect = expect, events = { event } }
+            end
+            local result = assert(as_owner(APPEND_EVENTS, { writes = writes }))
+            for i, written in ipairs(result.writes) do
+                test.eq(written.events[1].seq, i)
+                test.eq(written.events[1].subject_version, i)
+            end
+        end)
+
+        test.it("refuses ambiguous append arguments and bounds the uniform guard", function()
+            local created = assert(as_owner(CREATE, { impl_id = "app:threads_test_event_kind" }))
+            local id = created.thread_id
+            local event = { type = "app:threads_test_external", subject = "item", body = {} }
+            local writes = { { thread_id = id, events = { event } } }
+            local function invalid(method, args)
+                local result, err = as_owner(method, args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            end
+            invalid(APPEND_EVENTS, { writes = writes, thread_id = id })
+            invalid(APPEND_EVENTS, { writes = writes, events = { event } })
+            invalid(APPEND_EVENT, { thread_id = id, writes = writes, event = event })
+            local misplaced = { type = event.type, expect = { head = 0 } }
+            invalid(APPEND_EVENT, { thread_id = id, event = misplaced })
+            invalid(APPEND_EVENTS, { thread_id = id, events = { misplaced } })
+            invalid(APPEND_EVENT, { thread_id = id, event = event,
+                expect = { subject = "item", version = 0, subjects = { { subject = "schema", version = 0 } } } })
+            invalid(APPEND_EVENT, { thread_id = id, event = event,
+                expect = { subjects = { { subject = "item", version = 0 }, { subject = "item", version = 1 } } } })
+            local subjects = {}
+            for i = 1, 65 do subjects[i] = { subject = "guard:" .. i, version = 0 } end
+            local result = assert(as_owner(APPEND_EVENT, { thread_id = id, event = event, expect = { subjects = subjects } }))
+            test.eq(result.inserted, 1)
+            subjects[66] = { subject = "guard:66", version = 0 }
+            invalid(APPEND_EVENT, { thread_id = id, event = event, expect = { subjects = subjects } })
         end)
 
         test.it("preserves a nested table through an identity-bound contract call", function()

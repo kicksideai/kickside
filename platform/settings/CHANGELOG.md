@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.21](https://github.com/kicksideai/kickside/compare/settings-v0.3.20...settings-v0.3.21) (2026-12-05)
+
+
+### Bug Fixes
+
+* **settings:** preserve explicit selector fields on upgrade ([#1058](https://github.com/kicksideai/kickside/issues/1058)) ([e64804f](https://github.com/kicksideai/kickside/commit/e64804fedb7021c9d2cdd27e1b5f4122b0060b2d))
+* **settings:** show editors only when their declared endpoint is accessible ([#1062](https://github.com/kicksideai/kickside/issues/1062)) ([35fed38](https://github.com/kicksideai/kickside/commit/35fed383339ea5d2e0c012c4e54426be0d50d318))
+
+## [0.3.20](https://github.com/kicksideai/kickside/compare/settings-v0.3.19...settings-v0.3.20) (2026-12-05)
+
+
+### Bug Fixes
+
+* **settings:** scope registry claims for composite settings ([#1052](https://github.com/kicksideai/kickside/issues/1052)) ([f6df5e6](https://github.com/kicksideai/kickside/commit/f6df5e66bf411d9b2bda57c12a685ba10fe9329b))
+
 ## [0.3.19](https://github.com/kicksideai/kickside/compare/settings-v0.3.18...settings-v0.3.19) (2026-12-04)
 
 

@@ -45,9 +45,12 @@ return { run = test.run_cases(function()
                 test.is_nil(register_err)
                 local batch = {}
                 for _ = 1, 48 do batch[#batch + 1] = { type = "kickside.test.threads:trigger", role = "user", body = {} } end
-                test.is_nil(select(2, context.as_owner("append_events", { thread_id = thread_id, events = batch })))
+                local appended = assert(context.as_owner("append_events", {thread_id = thread_id, events = batch}))
+                test.eq(type(appended.token), "string")
                 local db, db_err = sql.get("app:db")
                 test.is_nil(db_err)
+                test.is_nil(select(2, db:execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
+                    {time.now():add("10m"):format_rfc3339(), selected.projection.job_id})))
                 for first = 1, count, 40 do
                     local projections = sql.builder.insert("kickside_projection"):columns("id", "thread_id", "kind", "projection_key", "body", "state", "last_event_seq")
                     local cursors = sql.builder.insert("kickside_projection_cursor"):columns("id", "projection_id", "thread_id", "cursor_key", "generation", "last_seq", "status", "debounce_idle_ms", "debounce_max_ms", "job_id")
@@ -70,19 +73,22 @@ return { run = test.run_cases(function()
                 test.is_nil(spawn_err)
                 worker_pid = tostring(pid)
                 local started = time.now()
-                local result, catch_err = context.as_owner("catch_up_projection", {
-                    thread_id = thread_id, kind = "target", deadline = started:add(5 * time.SECOND):utc():format("2006-01-02T15:04:05.999999999Z07:00") })
+                local result, wait_err = context.as_owner("await_projection", {
+                    thread_id = thread_id, kind = "target", token = appended.token,
+                    deadline = started:add(5 * time.SECOND):utc():format("2006-01-02T15:04:05.999999999Z07:00"),
+                })
                 local elapsed = time.now():sub(started):milliseconds()
+                local cursor = assert(context.as_owner("get_projection_cursor", {thread_id = thread_id, kind = "target"})).cursor
                 local storage, storage_err = fs.get("app:uploads")
                 test.is_nil(storage_err)
-                local encoded, encode_err = json.encode({ unrelated_cursors = count, elapsed_ms = elapsed,
-                    error = catch_err and tostring(catch_err) or nil, last_seq = result and result.last_seq or nil })
+                local encoded, encode_err = json.encode({unrelated_cursors = count, elapsed_ms = elapsed,
+                    error = wait_err and tostring(wait_err) or nil, last_seq = cursor.last_seq})
                 test.is_nil(encode_err)
                 test.is_nil(select(2, storage:writefile("projection-scale-" .. tostring(count) .. ".json", encoded)))
-                test.is_nil(catch_err)
-                test.is_true(result.done)
-                test.eq(result.cursor_id, selected.projection.cursor_id)
-                test.eq(result.last_seq, 48)
+                test.is_nil(wait_err)
+                test.is_true(result.covered)
+                test.eq(cursor.id, selected.projection.cursor_id)
+                test.eq(cursor.last_seq, 48)
                 test.is_true(elapsed < 5000)
             end)
         end

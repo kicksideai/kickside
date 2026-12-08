@@ -1,13 +1,9 @@
 local sql = require("sql")
-local time = require("time")
-local M = {stage = "", source = nil, release_source = nil, opens = 0, releases = 0, closes = 0, effects = 0}
+local M = {stage = "", source = nil, release_source = nil, opens = 0, releases = 0, effects = 0}
 function M.reset(stage: string, source: error?, release_source: error?): ()
     M.stage, M.source, M.release_source = stage, source, release_source
-    M.opens, M.releases, M.closes, M.effects = 0, 0, 0, 0
-    M.progress_release_source = nil
+    M.opens, M.releases, M.effects = 0, 0, 0
     M.effect_id = nil
-    M.target_seq = nil
-    M.waits, M.wakes = 0, 0
 end
 local function failure(stage: string): error?
     if M.stage == stage then return M.source end
@@ -19,29 +15,13 @@ function M.normalize_int_arg(value: any, ...: any): (any, error?) return value, 
 function M.is_maintenance_actor(): boolean return false end
 function M.open_db(): (any, error?)
     M.opens = M.opens + 1
-    local id = M.opens
-    local err = failure(id == 1 and "open" or "progress_open")
+    local err = failure("open")
     if err then return nil, err end
     return {
         release = function(_self: any): (any, error?)
             M.releases = M.releases + 1
-            if id == 2 and M.progress_release_source then return nil, M.progress_release_source end
-            if (M.stage == "progress_release" and id == 2) or (M.stage ~= "progress_release" and id == 1) then
-                return nil, M.release_source
-            end
+            if M.release_source then return nil, M.release_source end
             return true, nil
-        end,
-        query = function(_self: any, query: string, args: table): (any, error?)
-            local err = failure("progress_read")
-            if err then return nil, err end
-            local seq = M.stage == "target" and M.waits == 0 and 0 or 1
-            if M.stage == "position_target" then seq = M.waits end
-            if M.stage == "position_late_progress" then
-                while time.now():before(M.deadline) do time.sleep("1ms") end
-                seq = 2
-            end
-            return {{last_seq = seq, status = "active", generation = M.stage == "changed_progress" and 2 or 1,
-                job_id = "job"}}, nil
         end,
     }, nil
 end
@@ -90,37 +70,5 @@ function M.list_cursors(...: any): (any, error?, any)
 end
 function M.find_projection_cursor(...: any): (any, error?)
     return {id = "cursor", projection_id = "projection"}, failure("gate") or failure("find")
-end
-function M.select_projection_cursor(...: any): (any, error?, number)
-    return {id = "cursor", projection_id = "projection", job_id = "job", status = "active", generation = 1, last_seq = 0},
-        failure("gate") or failure("select"), M.stage == "target" and 2 or 1
-end
-function M.select_projection_position(...: any): (any, error?, number)
-    local result, err = M.select_projection_cursor(...)
-    return result, err, 2
-end
-function M.begin_wait(_cursor_id: string, target_seq: integer, _timeout_ms: integer, _deadline_ns: integer?): (any, error?)
-    M.target_seq = target_seq
-    return {}, failure("begin_wait")
-end
-function M.close_wait(...: any): () M.closes = M.closes + 1 end
-function M.wait_until_reached(...: any): (any, boolean, error?)
-    M.waits = M.waits + 1
-    return true, false, failure("wait")
-end
-function M.wake_job(...: any): (any, error?)
-    M.wakes = M.wakes + 1
-    return true, failure("wake")
-end
-M.wake_catch_up = M.wake_job
-function M.catch_up_progress(db: any, _thread_id: string, selected: table, _authorize: table): (any, error?)
-    local rows, err = db:query("test progress", {selected.id})
-    if err then return nil, err end
-    local row = rows[1]
-    row.id = selected.id
-    if row.generation ~= selected.generation or row.job_id ~= selected.job_id then
-        return nil, errors.new({kind = errors.CONFLICT, retryable = true, message = "projection catch-up cursor changed"})
-    end
-    return row, nil
 end
 return M

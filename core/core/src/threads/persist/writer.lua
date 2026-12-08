@@ -7,6 +7,7 @@
 
 local sql = require("sql")
 local event_access = require("event_access")
+local thread_binding = require("thread_binding")
 local sql_boundary = require("sql_boundary")
 local error_envelope = require("error_envelope")
 local committed_error = require("committed_error")
@@ -67,6 +68,7 @@ function writer.lock_thread_rows_tx(tx: sql.Transaction, dbtype: string, thread_
         local key, key_err = event_access.component_key(tx, dbtype)
         if key_err then return nil, key_err end
         columns = "t.id,t.event_count,t.max_pruned_seq,t.deleting_at," .. table.concat(event_access.binding_columns, ",")
+            .. "," .. thread_binding.freshness_incarnation(dbtype)
         source = "kickside_thread t LEFT JOIN " .. event_access.component_join(key :: string)
         id_field = "t.id"
         if lock ~= "" then lock = lock .. " OF t" end
@@ -141,17 +143,22 @@ type BatchResult = { [string]: any }
 -- whole transaction. Waking each thread inline would interleave wake and job locks
 -- per thread and break that global order. Returns the per-thread BatchResults
 -- (each carries its thread_id).
-function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, system: boolean?, exposed: boolean?): ({ BatchResult }?, error?)
+function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, system: boolean?, exposed: boolean?,
+    prepare: (() -> error?)?): ({ BatchResult }?, error?, table?)
     if type(writes) ~= "table" or #writes == 0 then
         return nil, (errors.new({ message = "writes array is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_writes_required"} }) :: error)
     end
 
     local ordered: { table } = table.create(#writes, 0)
-    for i, w in ipairs(writes) do ordered[i] = w end
-    table.sort(ordered, function(a, b) return trim(a.thread_id) < trim(b.thread_id) end)
+    for i, w in ipairs(writes) do ordered[i] = { index = i, write = w, thread_id = trim(w.thread_id) } end
+    table.sort(ordered, function(a, b)
+        if a.thread_id == b.thread_id then return a.index < b.index end
+        return a.thread_id < b.thread_id
+    end)
 
     local member_primary = exposed and not system and #ordered == 1
-    for _, w in ipairs(ordered) do
+    for _, entry in ipairs(ordered) do
+        local w = entry.write
         if trim(w.thread_id) == "" then
             return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID, retryable = false, details = {code = "thread_ingest_thread_required"} }) :: error)
         end
@@ -170,6 +177,8 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
     local dbtype, dbtype_err = writer.dbtype_of(db)
     if dbtype_err then return nil, dbtype_err end
     local dt = dbtype :: string
+    local prepare_err = prepare and prepare()
+    if prepare_err then return nil, prepare_err end
 
     local tx, tx_err = db:begin()
     tx, tx_err = error_envelope.binding(tx, tx_err, "commit", "begin event ingest", "thread_writer_response")
@@ -183,7 +192,7 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
     local transaction = tx :: sql.Transaction
 
     local thread_ids: { string } = table.create(#ordered, 0)
-    for i, w in ipairs(ordered) do thread_ids[i] = trim(w.thread_id) end
+    for i, entry in ipairs(ordered) do thread_ids[i] = entry.thread_id end
     local snapshots, lock_err = writer.lock_thread_rows_tx(transaction, dt, thread_ids, exposed)
     if lock_err then
         return nil, rollback(transaction, lock_err)
@@ -191,7 +200,9 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
 
     local results: { BatchResult } = table.create(#ordered, 0)
     local wake_keys: { string } = {}
-    for _, w in ipairs(ordered) do
+    local committed_heads: { [string]: number } = {}
+    for _, entry in ipairs(ordered) do
+        local w = entry.write
         local snapshot = snapshots[thread_key(dt, trim(w.thread_id))]
         if member_primary then
             if not snapshot then
@@ -203,10 +214,18 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
                     kind = errors.INVALID, retryable = false, details = {code = "thread_event_invalid"}}))
             end
         end
-        local result, append_err = append.append_events_tx(transaction, trim(w.thread_id), (w.events :: { table }),
+        if exposed and snapshot and committed_heads[snapshot.id] == nil then
+            committed_heads[snapshot.id] = tonumber(snapshot.event_count)
+        end
+        local result, append_err, precondition = append.append_events_tx(transaction, trim(w.thread_id), (w.events :: { table }),
             {defer_wake = true, expect = w.expect, locked_thread = snapshot, check_receipts = exposed and not system})
         result, append_err = error_envelope.binding(result, append_err, nil, "append event ingest", "thread_writer_response")
-        if append_err then return nil, rollback(transaction, append_err) end
+        if append_err then
+            local rejected = rollback(transaction, append_err)
+            local proof = exposed and precondition and snapshot and errors.is(rejected, errors.CONFLICT)
+                and {binding = snapshot, seq = committed_heads[snapshot.id]} or nil
+            return nil, rejected, proof
+        end
         if snapshot then snapshot.event_count = result.max_seq end
         if exposed then result.binding = snapshot end
         results[#results + 1] = result :: BatchResult

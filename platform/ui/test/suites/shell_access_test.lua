@@ -30,21 +30,31 @@ local function define_tests()
             end
         end)
 
-        test.it("keeps contribution access independent from the catalog capability", function()
-            local ids = assert(composition.expand({"kickside.ui.security:module_access"}))
-            local policies = {}
-            for _, id in ipairs(ids) do policies[#policies + 1] = assert(security.policy(id)) end
-            policies[#policies + 1] = assert(security.policy("kickside.ui.security:system_tabs_access"))
+        test.it("opens System and lists only the tabs granted by the caller's role", function()
             local actor = security.new_actor("scoped-system-reader", {})
             for _, grant_tab in ipairs({false, true}) do
-                if grant_tab then policies[#policies + 1] = assert(security.policy("kickside.ui:shell_fixture_management")) end
-                local entries, err = funcs.new():with_actor(actor):with_scope(security.new_scope(policies))
-                    :call("kickside.ui:shell_access_probe")
+                local roots = {"kickside.ui.security:module_access"}
+                if grant_tab then roots[#roots + 1] = "kickside.ui:shell_fixture_management" end
+                local ids = assert(composition.expand(roots))
+                local policies = {}
+                for _, id in ipairs(ids) do policies[#policies + 1] = assert(security.policy(id)) end
+                local scope = security.new_scope(policies)
+                test.eq(scope:evaluate(actor, "access", "kickside.ui.api:list_settings_tabs.endpoint"), "allow")
+                test.eq(scope:evaluate(actor, "access", "kickside.users.api:list_users.endpoint"), "undefined")
+
+                local caller = funcs.new():with_actor(actor):with_scope(scope)
+                local listed, list_err = caller:call("kickside.ui:shell_nav_probe")
+                test.is_nil(list_err)
+                local system
+                for _, item in ipairs(listed.items) do
+                    if item.path == "/system" then system = item end
+                end
+                test.not_nil(system)
+
+                local entries, err = caller:call("kickside.ui:shell_access_probe")
                 test.is_nil(err)
-                local visible = {}
-                for _, entry in ipairs(entries) do visible[entry.id] = true end
-                test.eq(visible["kickside.ui:tab.gated_fixture"] == true, grant_tab)
-                test.is_nil(visible["kickside.ui:tab.appearance"], "catalog discovery must not grant Appearance")
+                test.eq(#entries, grant_tab and 1 or 0)
+                if grant_tab then test.eq(entries[1].id, "kickside.ui:tab.gated_fixture") end
             end
         end)
 

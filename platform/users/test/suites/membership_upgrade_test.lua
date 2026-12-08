@@ -13,6 +13,7 @@ local lookup = require("subject_lookup")
 local sql = require("sql")
 local uuid = require("uuid")
 local funcs = require("funcs")
+local users = require("user_repo")
 
 local OLD, MEMBER, CUSTOM = "test:former_members", "test:member", "test:restricted_role"
 local BASE = "app.security:user"
@@ -41,7 +42,7 @@ local function fixture(run)
         created[#created + 1] = id
         return id
     end
-    local ok, failure = pcall(run, account)
+    local ok, failure = pcall(run, account, created)
     for _, id in ipairs(created) do test.not_nil((lifecycle.delete(id))) end
     changes = assert(registry.snapshot()):changes()
     changes:update(membership)
@@ -93,7 +94,7 @@ return test.run_cases(function()
         end)
         test.it("stores only the selected role on a new account and supplies signed-in access at login", function()
             fixture(function(account)
-                local id = account("new", {MEMBER})
+                local id = account("new", {MEMBER, BASE})
                 local user = assert(groups.get_user_with_groups(id))
                 local minted, mint_err = session.mint(user)
                 test.is_nil(mint_err)
@@ -107,7 +108,7 @@ return test.run_cases(function()
             end)
         end)
 
-        test.it("replaces the former default, removes its duplicate and keeps custom roles and live sessions", function()
+        test.it("replaces the former default and keeps custom roles and live sessions", function()
             fixture(function(account)
                 local id = account("existing", {OLD, MEMBER, BASE, CUSTOM})
                 local current = assert(groups.get_user_with_groups(id))
@@ -143,6 +144,57 @@ return test.run_cases(function()
                 local id = account("restricted", {BASE, CUSTOM})
                 test.not_nil((sources.upgrade_memberships(OLD, MEMBER)))
                 test.eq(table.concat(assert(groups.get_user_groups(id)).groups, ","), CUSTOM)
+            end)
+        end)
+
+        test.it("never materializes the inherited scope through manual or provider membership writers", function()
+            fixture(function(account, created)
+                local id = account("writers", {CUSTOM})
+                test.eq(assert(groups.assign_user_to_group(id, BASE)).assigned, false)
+                test.not_nil((admin.update(id, {}, {CUSTOM, BASE})))
+                local synced = assert(sources.write_sourced_plan(id, "sso:fixture", {BASE, MEMBER}, {}))
+                test.eq(synced.groups_added, 1)
+                local assigned = assert(groups.get_user_groups(id)).groups
+                table.sort(assigned)
+                test.eq(table.concat(assigned, ","), MEMBER .. "," .. CUSTOM)
+                test.eq(assert(sources.initialize_default_group(BASE, "fixture:implicit-baseline")).groups_added, 0)
+
+                local pending = assert(users.create_passwordless({email = "membership_upgrade_sso@test.local",
+                    full_name = "Synthetic SSO account", status = consts.USER_STATUS.PENDING}))
+                created[#created + 1] = pending.user_id
+                local completed = assert(sources.complete_passwordless_provisioning(
+                    pending.user_id, BASE, "sso:fixture", {BASE, MEMBER}))
+                test.eq(completed.status, consts.USER_STATUS.ACTIVE)
+                test.eq(table.concat(assert(groups.get_user_groups(pending.user_id)).groups, ","), MEMBER)
+
+                local bot = assert(admin.create_bot("Synthetic explicit baseline bot", {BASE}))
+                created[#created + 1] = bot.user_id
+                test.eq(table.concat(assert(groups.get_user_groups(bot.user_id)).groups, ","), BASE)
+            end)
+        end)
+
+        test.it("removes historical human copies once and preserves explicit bot memberships", function()
+            fixture(function()
+                local db = assert(sql.get("app:db"))
+                local tx = assert(db:begin())
+                local ok, failure = pcall(function()
+                    assert(tx:execute("CREATE TEMP TABLE app_user_groups (user_id TEXT, group_id TEXT)"))
+                    assert(tx:execute("CREATE TEMP TABLE app_user_bot_accounts (user_id TEXT PRIMARY KEY)"))
+                    assert(tx:execute("INSERT INTO app_user_bot_accounts (user_id) VALUES ('test-bot')"))
+                    assert(tx:execute([[INSERT INTO app_user_groups (user_id,group_id)
+                        VALUES ('test-human',$1), ('test-human',$2), ('test-bot',$1)]], {BASE, MEMBER}))
+                    test.eq(assert(sources.remove_implicit_baseline_in(tx)), 1)
+                    test.eq(assert(sources.remove_implicit_baseline_in(tx)), 0)
+                    local rows = assert(tx:query("SELECT user_id,group_id FROM app_user_groups ORDER BY user_id"))
+                    test.eq(#rows, 2)
+                    test.eq(rows[1].user_id, "test-bot")
+                    test.eq(rows[1].group_id, BASE)
+                    test.eq(rows[2].user_id, "test-human")
+                    test.eq(rows[2].group_id, MEMBER)
+                end)
+                tx:rollback()
+                db:release()
+                if not ok then error(failure) end
             end)
         end)
 

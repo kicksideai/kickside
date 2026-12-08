@@ -97,7 +97,7 @@ local function freeze_current_identity(metadata: any, parent_upload_id: string?,
         metadata[IDENTITY_META_KEY] = { actor_id = row.actor_id, actor_context = row.actor_context }
         return nil
     end
-    local identity, capture_err = execution_identity.capture()
+    local identity, capture_err = execution_identity.capture_workload()
     if not identity then
         return capture_err
     end
@@ -118,7 +118,7 @@ local function remove_storage_path(storage: any, storage_path: any, upload_id: a
     if not storage then return failure("storage unavailable", errors.UNAVAILABLE, "infrastructure", true) end
     local _, remove_err = storage:remove(path)
     if remove_err ~= nil then
-        if tostring(remove_err):find("no such file or directory", 1, true) then
+        if errors.is(remove_err, errors.NOT_FOUND) or tostring(remove_err):find("no such file or directory", 1, true) then
             return nil
         end
         return typed(remove_err, errors.UNAVAILABLE, "infrastructure", "upload storage cleanup failed: ")
@@ -230,12 +230,38 @@ end
 
 local token_flow = require("uploads_tokens")
 
+local HASH_CHUNK_BYTES = 1024 * 1024
+
+local function stored_sha256(storage: any, storage_path: string): string?
+    local hasher = hash.new("sha256")
+    if not hasher then return nil end
+    local file = storage:open(storage_path, "r")
+    if not file then return nil end
+    local complete = false
+    while true do
+        local chunk, read_err = file:read(HASH_CHUNK_BYTES)
+        if read_err then
+            complete = errors.is(read_err, errors.NOT_FOUND)
+            break
+        end
+        if not chunk or #chunk == 0 then complete = true; break end
+        local updated = hasher:update(chunk)
+        if not updated then break end
+    end
+    local _, close_err = file:close()
+    if not complete or close_err then return nil end
+    local digest = hasher:sum()
+    return type(digest) == "string" and digest or nil
+end
+
 local function persist_file(actor_id: string, file_data: string | stream.Stream, filename: string, size: number, mime_type: string?, storage_id: string?, metadata: any, parent_upload_id: string?, processing: boolean, multipart_token: string?, admission_id: string?)
     metadata = type(metadata) == "table" and metadata or {}
     local bound_id, multipart_payload
     if multipart_token ~= nil then
-        multipart_payload = upload_tokens.unpack(multipart_token)
-        if not multipart_payload then
+        local admission_err
+        multipart_payload, admission_err, multipart_token = upload_tokens.admit(multipart_token)
+        if type(admission_err) == "userdata" then return nil, admission_err end
+        if admission_err or not multipart_payload then
             return nil, failure("Invalid or expired upload token", errors.INVALID, "declaration")
         end
         bound_id = multipart_payload.upload_id
@@ -330,10 +356,7 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     if processing and type(file_data) == "string" then
         content_sha256 = hash.sha256(file_data :: string)
     elseif processing then
-        local stored = storage:readfile(storage_path)
-        if type(stored) == "string" then
-            content_sha256 = hash.sha256(stored)
-        end
+        content_sha256 = stored_sha256(storage, storage_path)
     end
     -- A callback token names this upload exactly; content dedup cannot redirect it
     -- to a prior upload with a different UUID.
@@ -362,7 +385,6 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
             local remove_err = remove_storage_path(storage, storage_path, existing.uuid)
             if remove_err then return nil, remove_err end
             token_flow.fill_missing_trace_context(existing, trace_context)
-            token_flow.handle_dedup_upload_token(existing, metadata)
             existing.deduped = true
             return existing
         end
@@ -414,11 +436,76 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
         local remove_err = remove_storage_path(storage, storage_path, upload.uuid)
         if remove_err then return nil, remove_err end
         token_flow.fill_missing_trace_context(upload, trace_context)
-        token_flow.handle_dedup_upload_token(upload, metadata)
         return upload
     end
 
     return upload
+end
+
+local function reserve_component_upload(version_id: string, owner_key: string, size: integer,
+    filename: string, mime_type: string, type_id: string, owner_impl: string, digest: string, lease_ms: integer,
+    path: string)
+    local asset, lookup_err = upload_query_repo.get(version_id)
+    if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then return nil, lookup_err end
+    if not asset then
+        local storage_id = resources.get_storage_id()
+        local _, storage_err = resources.get_storage(storage_id)
+        if storage_err then return nil, storage_err end
+        local metadata = {filename = filename, _component_owner_impl = owner_impl, _component_write_until_ms = lease_ms}
+        local created, err = upload_record_repo.create(version_id, owner_key,
+            size, mime_type, storage_id, path, type_id, metadata, upload_types.ASSET_STAGING, digest)
+        if err or not created or not created.deduped then return created, err end
+        asset = created
+    end
+    if asset.actor_id ~= owner_key or asset.content_sha256 ~= digest then
+        return nil, failure("upload already exists", errors.CONFLICT, "subject")
+    end
+    if asset.metadata._component_owner_impl ~= owner_impl then
+        return nil, failure("upload is owned by another component implementation", errors.PERMISSION_DENIED, "subject")
+    end
+    if asset.storage_state == "completed" then
+        asset.deduped = true
+        return asset, nil
+    end
+    local busy = failure("asset version is already being stored", errors.CONFLICT, "subject", true)
+    if asset.storage_state == upload_types.ASSET_STAGING then
+        local cutoff = tonumber(asset.metadata._component_write_until_ms)
+        if not cutoff or cutoff < 0 or cutoff ~= math.floor(cutoff) or time.now():unix_nano() // 1000000 < cutoff then
+            return nil, busy
+        end
+    elseif asset.storage_state ~= upload_types.ASSET_COLLECTING then
+        return nil, busy
+    end
+
+    local previous_id, previous_path = asset.storage_id, asset.storage_path
+    if type(previous_id) ~= "string" or previous_id == "" or type(previous_path) ~= "string" or previous_path == "" then
+        return nil, failure("expired component upload address is invalid", errors.INTERNAL, "infrastructure")
+    end
+    local previous = {storage_id = previous_id :: string, storage_path = previous_path :: string}
+    local held, hold_err = upload_record_repo.hold_component_retirement(version_id, owner_key, previous)
+    if hold_err then return nil, hold_err end
+    if held then
+        local storage, storage_err = resources.get_storage(previous.storage_id)
+        if storage_err then return nil, storage_err end
+        local remove_err = remove_storage_path(storage, previous.storage_path, version_id)
+        if remove_err then return nil, remove_err end
+        asset.metadata._component_write_until_ms = lease_ms
+        local renewed, renew_err = upload_record_repo.renew_component_upload(version_id, owner_key, previous,
+            path, asset.metadata)
+        if renew_err then return nil, renew_err end
+        if renewed then
+            asset.storage_state, asset.storage_path, asset.deduped = upload_types.ASSET_STAGING, path, nil
+            return asset, nil
+        end
+    end
+    local current, read_err = upload_query_repo.get(version_id)
+    if read_err and not errors.is(read_err, errors.NOT_FOUND) then return nil, read_err end
+    if current and current.storage_state == "completed" and current.actor_id == owner_key
+        and current.metadata._component_owner_impl == owner_impl and current.content_sha256 == digest then
+        current.deduped = true
+        return current, nil
+    end
+    return nil, busy
 end
 
 function upload_lib.store_component_file(component_id: string, version_id: string, data: string,
@@ -431,29 +518,20 @@ function upload_lib.store_component_file(component_id: string, version_id: strin
         return nil, errors.new({kind = errors.CONFLICT, message = "upload bytes do not match their checksum",
             details = {code = "upload_checksum_mismatch"}})
     end
-    local storage, storage_err = resources.get_storage()
-    if storage_err then return nil, storage_err end
     local type_id, type_err = determine_upload_type(mime_type, filename)
     if type_err then return nil, type_err end
-    -- Reserve the exact storage address before opening it for write. A repeated
-    -- UUID can only use the existing completed record, never overwrite its bytes.
+    -- Open the exact reserved address only after the durable admission.
     local expired = errors.new({kind = errors.CONFLICT, message = "asset adoption lease expired",
         details = {code = "asset_lease_expired"}})
     if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
     local path, owner_key = uuid.v4(), upload_types.component_owner_key(component_id)
-    local asset, record_err = upload_record_repo.create(version_id, owner_key,
-        #data, mime_type, resources.get_storage_id(), path, type_id,
-        {filename = filename, _component_owner_impl = owner_impl, _component_write_until_ms = lease_ms},
-        upload_types.ASSET_STAGING, digest)
-    if record_err then return nil, record_err end
-    if asset.deduped then
-        if asset.storage_state == "completed" then return asset, nil end
-        return nil, failure("asset version is already being stored", errors.CONFLICT, "subject", true)
-    end
-    if time.now():unix_nano() // 1000000 >= lease_ms then
-        local _, forget_err = upload_record_repo.delete(version_id, owner_key, path)
-        return nil, forget_err or expired
-    end
+    local asset, record_err = reserve_component_upload(version_id, owner_key, #data,
+        filename, mime_type, type_id, owner_impl, digest, lease_ms, path)
+    if record_err or not asset then return nil, record_err end
+    if asset.deduped then return asset, nil end
+    if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
+    local storage, storage_err = resources.get_storage(asset.storage_id :: string)
+    if storage_err then return nil, storage_err end
     local file, file_err = upload_record_repo.open_component_upload(version_id, owner_key, path, storage)
     if file_err then return nil, file_err end
     local written, write_err = file:write(data)
@@ -572,15 +650,16 @@ local function delete_upload(uuid, teardown_owner: string?, owner_impl: string?)
     -- Fence first. Universal delete stages can now enumerate a stable, bounded
     -- set of Uploads-owned links; concurrent ingestion either reserved before
     -- this point (and is visible) or is refused after it.
-    local deletion_fenced, fence_err = upload_record_repo.fence_delete(uuid)
-    if fence_err or not deletion_fenced then
-        return nil, typed(fence_err or "upload was removed while deletion started", errors.UNAVAILABLE,
-            "infrastructure", "could not fence upload deletion: ")
-    end
     if component_owner then
-        local fence_err = upload_record_repo.fence_component_reap(uuid, upload.actor_id, upload.storage_path)
+        local fence_err = upload_record_repo.fence_component_reap(uuid, upload.actor_id, upload.storage_path,
+            upload.storage_id :: string)
         if fence_err then return nil, fence_err end
     else
+        local deletion_fenced, fence_err = upload_record_repo.fence_delete(uuid)
+        if fence_err or not deletion_fenced then
+            return nil, typed(fence_err or "upload was removed while deletion started", errors.UNAVAILABLE,
+                "infrastructure", "could not fence upload deletion: ")
+        end
         cancel_processing_job(upload)
         local stage_err = invoke_on_delete(upload, teardown_owner ~= nil)
         if stage_err then return nil, stage_err end

@@ -41,12 +41,17 @@ entries:
     meta:
       comment: POST /transfer/import — multipart upload of a KXB1 bundle; streams to scratch, reconstructs (batch-atomic), removes the upload.
     source: file://import.lua
-    modules: [http, security, fs, uuid]
+    modules: [http, security, fs, uuid, contract]
     imports:
       orchestrator: kickside.transfer:orchestrator
       consts: kickside.transfer:consts
       portable_io: kickside.component.portability:portable_io
     method: handler
+    security:
+      policies:
+        - kickside.transfer.security:multipart_settings_lookup
+        - kickside.transfer.security:multipart_settings_binding
+        - kickside.transfer.security:multipart_settings_read
 
   - name: import.endpoint
     kind: http.endpoint

@@ -9,6 +9,7 @@ local contract = require("contract")
 local RESOLVER = "kickside.agents:agent_resolver_func"
 local RESOLVER_CONTRACT = "wippy.agent:resolver"
 local CONTEXT_PROBE = "app:agent_context_resolver_probe"
+local USER_AGENTS_PROBE = "app:user_agents_shared_read_probe"
 local USER_AGENT_IMPL = "kickside.agents:user_agent"
 local PROC_SCOPE = "wippy.security:process"
 local APP_DB = "app:db"
@@ -16,6 +17,7 @@ local AGENTS_NS = "kickside.agents.registry"
 local CURATOR_TRAIT = "kickside.agents.traits:trait_curator"
 local ROSTER_TRAIT = "kickside.agents.traits:agent_roster"
 local DELEGATE_TRAIT = "kickside.agents.traits:delegate"
+local KB_READER_TRAIT = "kickside.knowledge.traits:kb_reader"
 
 local function new_executor(user_id: string): any
     local actor: any = security.new_actor(user_id, {})
@@ -156,6 +158,34 @@ local function define_tests()
             test.eq(resolved.id, "user_agent:" .. cid)
             test.eq(resolved.prompt, "You are a test agent.")
             test.eq(resolved.model, "class:fast")
+        end)
+
+        test.it("loads and updates a saved agent with legacy Reader selections", function()
+            local kb_ids = { "Home Files", uuid_v4(), (uuid_v4():gsub("-", "")) }
+            local cid = insert_raw_user_agent({
+                model = "class:fast",
+                traits = { KB_READER_TRAIT },
+                trait_contexts = { [KB_READER_TRAIT] = { kb_ids = kb_ids } },
+            }, "Saved Reader Agent")
+            local exec = new_executor(owner)
+            local resolved, resolve_err = exec:call(RESOLVER, { agent_id = cid })
+            test.is_nil(resolve_err, tostring(resolve_err))
+            test.not_nil(resolved)
+            test.not_nil(find_trait(resolved, KB_READER_TRAIT))
+
+            local updated, update_err = exec:call(USER_AGENTS_PROBE, {
+                op = "update", component_id = cid, patch = { prompt = "Updated prompt." },
+            })
+            test.is_nil(update_err, tostring(update_err))
+            test.is_nil(updated.error, tostring(updated.error))
+            test.is_true(updated.result.success)
+
+            local reopened, reopen_err = exec:call(RESOLVER, { agent_id = cid })
+            test.is_nil(reopen_err, tostring(reopen_err))
+            test.eq(reopened.prompt, "Updated prompt.")
+            local reader = find_trait(reopened, KB_READER_TRAIT)
+            test.not_nil(reader)
+            test.eq(table.concat(reader.context.kb_ids, ","), table.concat(kb_ids, ","))
         end)
 
         test.it("resolves the same agent by prefixed user_agent: id", function()

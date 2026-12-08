@@ -100,16 +100,13 @@ return test.run_cases(function()
             local reported, report_err = funcs.new():with_actor(actor):with_scope(scope):call(
                 "kickside.core.lifecycle:publish_report", {event_type = lifecycle.EVENT.PRINCIPAL_DELETED, subject_id = owner})
             test.is_nil(report_err, tostring(report_err)); test.is_true(reported)
-            db = assert(sql.get("app:db"))
-            local rows = assert(db:query([[SELECT seq FROM kickside_event
-                WHERE thread_id=$1 AND external_source='lifecycle' AND external_id=$2 AND external_version='1']],
-                {thread_id, lifecycle.EVENT.PRINCIPAL_DELETED .. ":" .. owner}))
-            assert(db:release())
             local threads = assert(assert(contract.get("kickside.core:threads")):with_actor(actor):with_scope(scope):open())
-            local result, catch_err = threads:catch_up_projection({
-                thread_id = thread_id, kind = "lifecycle.reap", target_seq = tonumber(rows[1].seq), max_ticks = 50,
-            })
-            test.is_nil(catch_err, tostring(catch_err)); test.is_true(result.done)
+            local observation = assert(threads:observe_projection({
+                thread_id = thread_id, kind = "lifecycle.reap", through = "head",
+            }))
+            local result, wait_err = threads:await_projection({thread_id = thread_id, token = observation.token})
+            test.is_nil(wait_err, tostring(wait_err))
+            test.is_true(result.covered)
             db = assert(sql.get("app:db"))
             local failed = assert(db:query([[SELECT id FROM kickside_job_run
                 WHERE job_id=$1 AND execution_seq>$2 AND status='failed']], {slot.id, slot.execution_seq}))

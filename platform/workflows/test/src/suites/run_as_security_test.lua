@@ -43,15 +43,42 @@ end
 
 local function define_tests()
     test.describe("workflow admitted identity propagation", function()
+        test.it("upgrades a stored run without changing its admission or its recorded authorizer", function()
+            local run_id = require("uuid").v7()
+            local prior = {version = 2, principal = {kind = "user", id = "run-owner"},
+                authorized_by = {kind = "user", id = "authorizing-admin"}, component_id = "run-root",
+                credential_id = require("uuid").v7(), link_id = "run-link", captured_at = "2026-11-23T11:15:45Z"}
+            local db = assert(store.open_db())
+            assert(db:execute([[CREATE TABLE IF NOT EXISTS kickside_mcp_credentials
+                (credential_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, whitelist_json TEXT NOT NULL)]]))
+            assert(db:execute([[INSERT INTO workflow_runs(run_id,workflow_id,version,started_at,admission_hash,execution_identity_json)
+                VALUES ($1,$2,1,$3,'saved',$4)]], {run_id, require("uuid").v7(), prior.captured_at, assert(json.encode(prior))}))
+            assert(db:release())
+            local migration = assert(funcs.call("kickside.workflows.migrations:14_workload_identity",
+                {database_id = "app:db", id = "test:workflow-workload:" .. run_id}))
+            test.eq(migration.status, "complete", tostring(migration.error))
+            local restored = stored_identity(run_id)
+            test.is_nil(restored.credential_id)
+            test.eq(restored.principal.id, prior.principal.id)
+            test.eq(restored.authorized_by.id, prior.authorized_by.id)
+            test.eq(restored.link_id, prior.link_id)
+            test.eq(restored.component_id, prior.component_id)
+            db = assert(store.open_db())
+            local row = assert(db:query("SELECT admission_hash,status FROM workflow_runs WHERE run_id=$1", {run_id}))[1]
+            test.eq(row.admission_hash, "saved")
+            test.eq(row.status, "pending")
+            assert(db:execute("DELETE FROM workflow_runs WHERE run_id=$1", {run_id}))
+            assert(db:release())
+        end)
         test.it("retains the original authorizer and restrictions when a nested workflow launch captures identity", function()
             local workflow_id = require("uuid").v4()
             publishable_workflow(workflow_id)
             local admitted = {
-                version = 2,
+                version = 3,
                 principal = { kind = "user", id = "nested-bot" },
                 authorized_by = { kind = "user", id = "configuring-admin" },
                 component_id = "automation-root",
-                credential_id = "credential-boundary",
+                workload_scope = {kind = "mcp", prefixes = {"approved-subtree"}},
                 link_id = "link-boundary",
                 captured_at = "2026-10-07T00:00:00Z",
             }
@@ -72,7 +99,9 @@ local function define_tests()
             test.eq(identity.principal.id, "nested-bot")
             test.eq(identity.authorized_by.id, "configuring-admin")
             test.eq(identity.component_id, "automation-root")
-            test.eq(identity.credential_id, "credential-boundary")
+            test.is_nil(identity.credential_id)
+            test.eq(identity.version, 3)
+            test.eq(identity.workload_scope.prefixes[1], "approved-subtree")
             test.eq(identity.link_id, "link-boundary")
         end)
     end)

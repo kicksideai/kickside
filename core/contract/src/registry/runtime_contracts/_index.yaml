@@ -239,7 +239,21 @@ entries:
                         "description": { "type": "string" },
                         "source": { "type": "string" },
                         "internal": { "type": "boolean" },
-                        "enabled": { "type": "boolean" }
+                        "enabled": { "type": "boolean" },
+                        "grants": {
+                          "type": "array",
+                          "description": "Permissions the scope gives its holders.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string" },
+                              "title": { "type": "string" },
+                              "intent": { "type": "string" },
+                              "surface": { "type": "string" }
+                            },
+                            "required": ["id"]
+                          }
+                        }
                       },
                       "required": ["id"]
                     }

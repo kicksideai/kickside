@@ -31,6 +31,7 @@ entries:
       provision: kickside.core.threads:provision
       types: kickside.uploads:types
       secret_cipher: kickside.contract:secret_cipher
+      token_flow: kickside.uploads:uploads_tokens
       upload_tokens: kickside.uploads.persist:upload_tokens
 
   - name: upload_app_policy_test
@@ -195,7 +196,7 @@ entries:
     meta: { type: test, suite: uploads }
     source: file://shared_upload_access_test.lua
     method: run
-    modules: [uuid, security, funcs, contract, sql, json, fs, hash, time]
+    modules: [uuid, security, funcs, contract, sql, json, fs, hash, time, channel]
     imports:
       test: wippy.test:test
       provision: kickside.core.threads:provision
@@ -244,6 +245,11 @@ entries:
     kind: ns.dependency
     component: wippy/test
     version: "*"
+
+  - name: dep.kickside.core
+    kind: ns.dependency
+    component: kickside/core
+    version: '>=0.3.64'
 
   - name: db
     kind: db.sql.sqlite

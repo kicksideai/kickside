@@ -76,11 +76,11 @@ entries:
     kind: function.lua
     meta:
       comment: Jobs slot worker for one projection cursor batch.
-      # Synchronous consumers (catch_up_projection) wait on this slot, so it
-      # runs on the jobs pool's awaited slots.
+      # Projection waiters share Jobs' capacity for awaited work.
       job_class: awaited
     security:
       policies:
+        - kickside.core.threads:cursor_commit_access
         - kickside.core.threads:event_policy_read
         - kickside.core.projections:owned_worker.actor
         - kickside.core.projections:owned_worker.scope
