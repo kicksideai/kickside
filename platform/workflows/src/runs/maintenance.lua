@@ -17,6 +17,8 @@ local component = require("component")
 local policy = require("policy")
 local run_time = require("run_time")
 
+type OrphanCursor = { handler_index: integer, after: string }
+
 local function construct(dependencies: any): any
 local selected_admission = dependencies.admission or admission
 local client_new = dependencies.client_new or client.new
@@ -130,10 +132,8 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
     end)
 end
 
-local function sweep_orphans(after: string?, cap: integer): (string?, error?)
-    local page, page_err = engine_api.list_finished(after, cap)
-    if page_err or not page then return nil, page_err end
-    if #page == 0 then return nil, nil end
+local function delete_orphan_page(page: { any }, handler: string): error?
+    if #page == 0 then return nil end
     local ids, bindings = {}, {}
     for i, row in ipairs(page) do
         ids[i] = row.dataflow_id
@@ -143,16 +143,32 @@ local function sweep_orphans(after: string?, cap: integer): (string?, error?)
         return tx:query("SELECT DISTINCT dataflow_id FROM workflow_runs WHERE dataflow_id IN ("
             .. table.concat(bindings, ",") .. ")", ids)
     end)
-    if read_err then return nil, read_err end
+    if read_err then return read_err end
     local linked = {}
     for _, row in ipairs(retained) do linked[row.dataflow_id] = true end
     local orphaned = {}
     for _, row in ipairs(page) do
         if not linked[row.dataflow_id] then orphaned[#orphaned + 1] = row end
     end
-    local delete_err = engine_api.delete_finished(orphaned)
-    if delete_err then return nil, delete_err end
-    if #page == cap then return ids[#ids], nil end
+    return engine_api.delete_finished(orphaned, handler)
+end
+
+local function sweep_orphans(cursor: OrphanCursor?, cap: integer): (OrphanCursor?, error?)
+    local first = cursor and cursor.handler_index or 1
+    local after = cursor and cursor.after or nil
+    local handlers = engine_api.RUN_HANDLERS
+    for index = first, #handlers do
+        local handler = handlers[index] :: string
+        local page, page_err = engine_api.list_finished(handler, after, cap)
+        if page_err or not page then return nil, page_err end
+        local delete_err = delete_orphan_page(page, handler)
+        if delete_err then return nil, delete_err end
+        if #page == cap then
+            return { handler_index = index, after = page[#page].dataflow_id }, nil
+        end
+        cap = cap - #page
+        after = nil
+    end
     return nil, nil
 end
 
@@ -440,7 +456,7 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
     return result, nil
 end
 
-function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: string?): (any?, any?)
+function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: OrphanCursor?): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer

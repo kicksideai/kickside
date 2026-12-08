@@ -5,60 +5,68 @@ local json = require("json")
 local store = require("store")
 local maintenance = require("maintenance")
 
+local old = "1900-01-01T00:00:00Z"
+local recent = "2999-01-01T00:00:00Z"
+local resume = { resume_handler = "kickside.workflows.runs:resume" }
+local completion = { on_complete = "kickside.workflows.runs:run_completed" }
+
+local function seed(db: any, status: string, stamp: string, metadata: any, options: any?): (string, string)
+    local spec = options or {}
+    local id, run, node = spec.id or uuid.v4(), uuid.v4(), uuid.v4()
+    local encoded = assert(json.encode({
+        resume_handler = metadata.resume_handler, on_complete = metadata.on_complete, run_id = run,
+    }))
+    local _, flow_err = db:execute([[INSERT INTO dataflows
+        (dataflow_id,actor_id,type,status,metadata,created_at,updated_at,parent_dataflow_id)
+        VALUES ($1,'retention-fixture','workflow',$2,$3,$4,$4,$5)]],
+        { id, status, encoded, stamp, spec.parent or sql.NULL })
+    test.is_nil(flow_err, tostring(flow_err))
+    local _, node_err = db:execute([[INSERT INTO dataflow_nodes
+        (node_id,dataflow_id,type,status,created_at,updated_at)
+        VALUES ($1,$2,'func',$3,$4,$4)]], { node, id, status, stamp })
+    test.is_nil(node_err)
+    local _, commit_err = db:execute([[INSERT INTO dataflow_commits
+        (commit_id,dataflow_id,payload,created_at) VALUES ($1,$2,'{}',$3)]], { uuid.v4(), id, stamp })
+    test.is_nil(commit_err)
+    local _, data_err = db:execute([[INSERT INTO dataflow_data
+        (data_id,dataflow_id,node_id,type,content,created_at)
+        VALUES ($1,$2,$3,'node.result','retention proof',$4)]], { uuid.v4(), id, node, stamp })
+    test.is_nil(data_err)
+    if spec.workflow then
+        local _, run_err = db:execute([[INSERT INTO workflow_runs
+            (run_id,workflow_id,version,status,started_at,finished_at,dataflow_id)
+            VALUES ($1,$2,1,$3,$4,$4,$5)]], { run, spec.workflow, spec.run_status or status, stamp, id })
+        test.is_nil(run_err)
+    end
+    return id, run
+end
+
+local function assert_flow_rows(db: any, id: string, expected: number)
+    for _, name in ipairs({ "dataflows", "dataflow_commits", "dataflow_data", "dataflow_nodes" }) do
+        local rows, err = db:query("SELECT dataflow_id FROM " .. name .. " WHERE dataflow_id=$1", { id })
+        test.is_nil(err)
+        test.eq(#rows, expected, name)
+    end
+end
+
 local function define_tests()
     test.describe("workflow run retention", function()
         test.it("deletes run data on expiry and drains historical orphan families", function()
             local workflow_id, retained_id = uuid.v4(), uuid.v4()
             local db = assert(store.open_db())
-            local old = "1900-01-01T00:00:00Z"
-            local recent = "2999-01-01T00:00:00Z"
-            local function seed(status: string, stamp: string, link: string?, handler: string): string
-                local id, run, node = uuid.v4(), uuid.v4(), uuid.v4()
-                local metadata = assert(json.encode({ resume_handler = handler, run_id = run }))
-                local _, flow_err = db:execute([[INSERT INTO dataflows
-                    (dataflow_id,actor_id,type,status,metadata,created_at,updated_at)
-                    VALUES ($1,'retention-fixture','workflow',$2,$3,$4,$4)]], { id, status, metadata, stamp })
-                test.is_nil(flow_err)
-                local _, node_err = db:execute([[INSERT INTO dataflow_nodes
-                    (node_id,dataflow_id,type,status,created_at,updated_at)
-                    VALUES ($1,$2,'func',$3,$4,$4)]], { node, id, status, stamp })
-                test.is_nil(node_err)
-                local _, commit_err = db:execute([[INSERT INTO dataflow_commits
-                    (commit_id,dataflow_id,payload,created_at) VALUES ($1,$2,'{}',$3)]], { uuid.v4(), id, stamp })
-                test.is_nil(commit_err)
-                local _, data_err = db:execute([[INSERT INTO dataflow_data
-                    (data_id,dataflow_id,node_id,type,content,created_at)
-                    VALUES ($1,$2,$3,'node.result','retention proof',$4)]], { uuid.v4(), id, node, stamp })
-                test.is_nil(data_err)
-                if link then
-                    local _, run_err = db:execute([[INSERT INTO workflow_runs
-                        (run_id,workflow_id,version,status,started_at,finished_at,dataflow_id)
-                        VALUES ($1,$2,1,$3,$4,$4,$5)]], { run, link, status, stamp, id })
-                    test.is_nil(run_err)
-                end
-                return id
-            end
-            local handler = "kickside.workflows.runs:resume"
-            local expired = seed("completed", old, workflow_id, handler)
+            local expired = seed(db, "completed", old, resume, { workflow = workflow_id })
             local orphans = {}
-            for i = 1, 5 do orphans[i] = seed("completed", recent, nil, handler) end
-            local retained = seed("completed", recent, retained_id, handler)
-            local running = seed("running", old, workflow_id, handler)
-            local unrelated = seed("completed", old, nil, "app:unrelated_completion")
+            for i = 1, 5 do orphans[i] = seed(db, "completed", recent, resume) end
+            local retained = seed(db, "completed", recent, resume, { workflow = retained_id })
+            local running = seed(db, "running", old, resume, { workflow = workflow_id })
+            local unrelated = seed(db, "completed", old, { resume_handler = "app:unrelated_completion" })
             db:release()
 
             local removed, prune_err = maintenance.prune_terminal(10)
             test.is_nil(prune_err)
             test.eq(removed, 1)
             db = assert(store.open_db())
-            local function assert_rows(id: string, expected: number)
-                for _, name in ipairs({"dataflows", "dataflow_commits", "dataflow_data", "dataflow_nodes"}) do
-                    local rows, err = db:query("SELECT dataflow_id FROM " .. name .. " WHERE dataflow_id=$1", { id })
-                    test.is_nil(err)
-                    test.eq(#rows, expected, name)
-                end
-            end
-            assert_rows(expired, 0)
+            assert_flow_rows(db, expired, 0)
             db:release()
 
             local args: any = { recover = true, limit = 2, run_id = "test-orphan-retention" }
@@ -74,15 +82,52 @@ local function define_tests()
             test.is_true(pages > 1)
 
             db = assert(store.open_db())
-            for _, id in ipairs(orphans) do assert_rows(id, 0) end
-            for _, id in ipairs({retained, running, unrelated}) do assert_rows(id, 1) end
+            for _, id in ipairs(orphans) do assert_flow_rows(db, id, 0) end
+            for _, id in ipairs({retained, running, unrelated}) do assert_flow_rows(db, id, 1) end
             db:release()
             local purged, purge_err = store.purge(retained_id)
             test.is_nil(purge_err)
             test.is_true(purged)
             db = assert(store.open_db())
-            assert_rows(retained, 0)
+            assert_flow_rows(db, retained, 0)
             db:release()
+        end)
+
+        test.it("sweeps completion-handler orphans across capped pages", function()
+            local db = assert(store.open_db())
+            -- Every resume ID sorts after the completion orphans.
+            local current = seed(db, "completed", recent, resume, { id = "f" .. uuid.v4():sub(2) })
+            local orphan = seed(db, "completed", recent, completion, { id = "0" .. uuid.v4():sub(2) })
+            local child = seed(db, "completed", recent, {}, { parent = orphan })
+            local other = seed(db, "completed", recent, completion, { id = "1" .. uuid.v4():sub(2) })
+            local linked, live_run = seed(db, "completed", recent, completion,
+                { id = "2" .. uuid.v4():sub(2), workflow = uuid.v4(), run_status = "running" })
+            local active = seed(db, "running", recent, completion)
+            db:release()
+
+            local after
+            local pages = 0
+            repeat
+                local stats, err = maintenance.tick(1, "test-completion-orphans", pages == 0, after)
+                test.is_nil(err, tostring(err))
+                after = stats.dataflow_after
+                test.eq(stats.continue_immediately, after ~= nil)
+                pages = pages + 1
+                test.is_true(pages <= 12)
+                if pages == 1 then
+                    db = assert(store.open_db())
+                    assert_flow_rows(db, orphan, 1)
+                    assert_flow_rows(db, other, 1)
+                    db:release()
+                end
+            until not after
+
+            db = assert(store.open_db())
+            for _, id in ipairs({ current, orphan, child, other }) do assert_flow_rows(db, id, 0) end
+            for _, id in ipairs({ linked, active }) do assert_flow_rows(db, id, 1) end
+            local rows = assert(db:query("SELECT status FROM workflow_runs WHERE run_id=$1", { live_run }))
+            db:release()
+            test.eq(rows[1].status, "running")
         end)
 
         test.it("removes aged published terminal runs and protects unfinished publication and live runs", function()
@@ -90,8 +135,9 @@ local function define_tests()
             test.is_nil(open_err, tostring(open_err))
             local flow = uuid.v4()
             local ids = {}
+            local expired, expired_run = seed(db, "completed", old, completion, { workflow = flow })
+            ids.old = expired_run
             for _, spec in ipairs({
-                { name = "old", status = "completed", finished = "2000-01-01T00:00:00Z", pending = false },
                 { name = "unpublished", status = "failed", finished = "2000-01-01T00:00:00Z", pending = true,
                     dataflow_id = uuid.v4() },
                 { name = "live", status = "running", finished = "2000-01-01T00:00:00Z", pending = false },
@@ -113,6 +159,7 @@ local function define_tests()
             db, open_err = store.open_db()
             test.is_nil(open_err, tostring(open_err))
             local rows, query_err = db:query("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { flow })
+            assert_flow_rows(db, expired, 0)
             db:release()
             test.is_nil(query_err, tostring(query_err))
             test.eq(#rows, 3)
@@ -124,22 +171,16 @@ local function define_tests()
             test.is_true(found[ids.recent])
         end)
 
-        test.it("purging a workflow removes its retained runs", function()
-            local flow, run_id = uuid.v4(), uuid.v4()
-            local db, open_err = store.open_db()
-            test.is_nil(open_err, tostring(open_err))
-            local _, run_err = db:execute([[INSERT INTO workflow_runs
-                (run_id,workflow_id,version,trigger_kind,status,started_at,finished_at)
-                VALUES ($1,$2,1,'manual','completed','2000-01-01T00:00:00Z','2000-01-01T00:00:00Z')]],
-                { run_id, flow })
-            test.is_nil(run_err, tostring(run_err))
-
+        test.it("purging a workflow removes its completion-handler flow and run", function()
+            local flow = uuid.v4()
+            local db = assert(store.open_db())
+            local dataflow_id, run_id = seed(db, "completed", recent, completion, { workflow = flow })
             db:release()
             local purged, purge_err = store.purge(flow)
             test.is_nil(purge_err, tostring(purge_err))
             test.is_true(purged)
-            db, open_err = store.open_db()
-            test.is_nil(open_err, tostring(open_err))
+            db = assert(store.open_db())
+            assert_flow_rows(db, dataflow_id, 0)
             local rows, query_err = db:query("SELECT run_id FROM workflow_runs WHERE run_id=$1", { run_id })
             db:release()
             test.is_nil(query_err, tostring(query_err))

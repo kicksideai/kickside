@@ -48,7 +48,7 @@ local function run(dependencies: any): ()
     local process_events = proc.events()
     local retry_at: string? = nil
     local retry_recovery = false
-    local dataflow_after: string? = nil
+    local dataflow_after: any = nil
 
     local function arm_retry(): ()
         local settings, settings_err = owner_policy.policy()
