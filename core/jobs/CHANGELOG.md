@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.107](https://github.com/kicksideai/kickside/compare/jobs-v0.1.106...jobs-v0.1.107) (2026-12-08)
+
+
+### Bug Fixes
+
+* restore green main for the workload identity release ([#1109](https://github.com/kicksideai/kickside/issues/1109)) ([eb3358c](https://github.com/kicksideai/kickside/commit/eb3358ce8675843bc974c10062026d8bbeece787))
+
 ## [0.1.106](https://github.com/kicksideai/kickside/compare/jobs-v0.1.105...jobs-v0.1.106) (2026-12-08)
 
 
