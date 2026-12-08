@@ -58,21 +58,3 @@ export function groupPolicies(policies: Policy[], titles: Map<string, string>): 
   const lead = (group: PolicyGroup) => (intentRank(group.policies[0]!) === 0 ? 0 : 1)
   return out.sort((a, b) => lead(a) - lead(b) || a.title.localeCompare(b.title) || a.surface.localeCompare(b.surface))
 }
-
-export interface Holder {
-  user_id: string
-  email: string
-  full_name: string
-  bot_account?: boolean
-}
-
-export interface Account extends Holder {
-  security_groups?: string[]
-}
-
-export function holdersOf(roleId: string, accounts: Account[]): Holder[] {
-  return accounts
-    .filter(account => account.security_groups?.includes(roleId))
-    .map(({ user_id, email, full_name, bot_account }) => ({ user_id, email, full_name, bot_account }))
-    .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email) || a.user_id.localeCompare(b.user_id))
-}

@@ -1,8 +1,8 @@
-import { B as Z, R as Jt, s as nt, f as lt, k as mn, b as Wn, Q as Bt, z as It, a as Ft, c as Rt, T as Hn, C as Gn, K as _t, v as qn, V as dn, d as yn, e as Kt, u as Zn, P as Jn } from "./wc-runtime-DZjbiMMb.js";
-import { mergeProps as w, resolveDirective as Qt, withDirectives as vt, openBlock as r, createBlock as x, resolveDynamicComponent as ut, withCtx as _, renderSlot as E, normalizeClass as tt, createElementBlock as s, createElementVNode as l, createCommentVNode as y, defineComponent as W, unref as i, createVNode as m, Fragment as rt, renderList as it, createTextVNode as I, toDisplayString as $, resolveComponent as un, getCurrentInstance as Qn, computed as L, createSlots as Yn, ref as z, onMounted as Xn, watch as Ut, onBeforeUnmount as te, nextTick as kn, useId as ne, withModifiers as mt, shallowRef as cn, onUnmounted as ee, vShow as pn } from "vue";
-import { Icon as K } from "@iconify/vue";
-import { loadByTagName as oe, api as at, host as $n } from "@wippy-fe/proxy";
-var ae = {
+import { B as Z, R as Jt, s as Q, f as at, k as gn, b as Mn, Q as Pt, z as At, a as Vt, c as jt, T as Wn, C as Hn, K as _t, v as Gn, V as sn, d as mn, e as Ut, u as qn, P as Zn } from "./wc-runtime-DZjbiMMb.js";
+import { mergeProps as C, resolveDirective as Qt, withDirectives as vt, openBlock as r, createBlock as x, resolveDynamicComponent as ut, withCtx as B, renderSlot as V, normalizeClass as J, createElementBlock as d, createElementVNode as s, createCommentVNode as m, defineComponent as U, unref as i, createVNode as k, Fragment as et, renderList as ot, createTextVNode as I, toDisplayString as w, resolveComponent as dn, getCurrentInstance as Jn, computed as L, createSlots as Qn, ref as _, onMounted as Yn, watch as zt, onBeforeUnmount as Xn, nextTick as yn, useId as te, withModifiers as yt, shallowRef as un, onUnmounted as ne, vShow as cn } from "vue";
+import { Icon as R } from "@iconify/vue";
+import { loadByTagName as ee, api as nt, host as kn } from "@wippy-fe/proxy";
+var oe = {
   root: function(n) {
     var e = n.instance, o = n.props;
     return ["p-tab", {
@@ -10,12 +10,12 @@ var ae = {
       "p-disabled": o.disabled
     }];
   }
-}, re = Z.extend({
+}, ae = Z.extend({
   name: "tab",
-  classes: ae
-}), ie = {
+  classes: oe
+}), re = {
   name: "BaseTab",
-  extends: nt,
+  extends: Q,
   props: {
     value: {
       type: [String, Number],
@@ -34,16 +34,16 @@ var ae = {
       default: !1
     }
   },
-  style: re,
+  style: ae,
   provide: function() {
     return {
       $pcTab: this,
       $parentInstance: this
     };
   }
-}, wn = {
+}, $n = {
   name: "Tab",
-  extends: ie,
+  extends: re,
   inheritAttrs: !1,
   inject: ["$pcTabs", "$pcTabList"],
   methods: {
@@ -107,11 +107,11 @@ var ae = {
     },
     findNextTab: function(n) {
       var e = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = e ? n : n.nextElementSibling;
-      return o ? Bt(o, "data-p-disabled") || Bt(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : It(o, '[data-pc-name="tab"]') : null;
+      return o ? Pt(o, "data-p-disabled") || Pt(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : At(o, '[data-pc-name="tab"]') : null;
     },
     findPrevTab: function(n) {
       var e = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = e ? n : n.previousElementSibling;
-      return o ? Bt(o, "data-p-disabled") || Bt(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : It(o, '[data-pc-name="tab"]') : null;
+      return o ? Pt(o, "data-p-disabled") || Pt(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : At(o, '[data-pc-name="tab"]') : null;
     },
     findFirstTab: function() {
       return this.findNextTab(this.$pcTabList.$refs.tabs.firstElementChild, !0);
@@ -123,7 +123,7 @@ var ae = {
       this.$pcTabs.updateValue(this.value);
     },
     changeFocusedTab: function(n, e) {
-      Wn(e), this.scrollInView(e);
+      Mn(e), this.scrollInView(e);
     },
     scrollInView: function(n) {
       var e;
@@ -135,7 +135,7 @@ var ae = {
   computed: {
     active: function() {
       var n;
-      return mn((n = this.$pcTabs) === null || n === void 0 ? void 0 : n.d_value, this.value);
+      return gn((n = this.$pcTabs) === null || n === void 0 ? void 0 : n.d_value, this.value);
     },
     id: function() {
       var n;
@@ -146,7 +146,7 @@ var ae = {
       return "".concat((n = this.$pcTabs) === null || n === void 0 ? void 0 : n.$id, "_tabpanel_").concat(this.value);
     },
     attrs: function() {
-      return w(this.asAttrs, this.a11yAttrs, this.ptmi("root", this.ptParams));
+      return C(this.asAttrs, this.a11yAttrs, this.ptmi("root", this.ptParams));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -176,7 +176,7 @@ var ae = {
       };
     },
     dataP: function() {
-      return lt({
+      return at({
         active: this.active
       });
     }
@@ -185,50 +185,50 @@ var ae = {
     ripple: Jt
   }
 };
-function le(t, n, e, o, u, a) {
-  var v = Qt("ripple");
-  return t.asChild ? E(t.$slots, "default", {
+function ie(t, n, e, o, c, a) {
+  var b = Qt("ripple");
+  return t.asChild ? V(t.$slots, "default", {
     key: 1,
     dataP: a.dataP,
-    class: tt(t.cx("root")),
+    class: J(t.cx("root")),
     active: a.active,
     a11yAttrs: a.a11yAttrs,
     onClick: a.onClick
-  }) : vt((r(), x(ut(t.as), w({
+  }) : vt((r(), x(ut(t.as), C({
     key: 0,
     class: t.cx("root"),
     "data-p": a.dataP,
     onClick: a.onClick
   }, a.attrs), {
-    default: _(function() {
-      return [E(t.$slots, "default")];
+    default: B(function() {
+      return [V(t.$slots, "default")];
     }),
     _: 3
-  }, 16, ["class", "data-p", "onClick"])), [[v]]);
+  }, 16, ["class", "data-p", "onClick"])), [[b]]);
 }
-wn.render = le;
-var xn = {
+$n.render = ie;
+var wn = {
   name: "ChevronLeftIcon",
-  extends: Ft
+  extends: Vt
 };
-function se(t) {
-  return pe(t) || ce(t) || ue(t) || de();
+function le(t) {
+  return ce(t) || ue(t) || de(t) || se();
 }
-function de() {
+function se() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function ue(t, n) {
+function de(t, n) {
   if (t) {
     if (typeof t == "string") return Mt(t, n);
     var e = {}.toString.call(t).slice(8, -1);
     return e === "Object" && t.constructor && (e = t.constructor.name), e === "Map" || e === "Set" ? Array.from(t) : e === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(e) ? Mt(t, n) : void 0;
   }
 }
-function ce(t) {
+function ue(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function pe(t) {
+function ce(t) {
   if (Array.isArray(t)) return Mt(t);
 }
 function Mt(t, n) {
@@ -236,41 +236,41 @@ function Mt(t, n) {
   for (var e = 0, o = Array(n); e < n; e++) o[e] = t[e];
   return o;
 }
-function be(t, n, e, o, u, a) {
-  return r(), s("svg", w({
+function pe(t, n, e, o, c, a) {
+  return r(), d("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), se(n[0] || (n[0] = [l("path", {
+  }, t.pti()), le(n[0] || (n[0] = [s("path", {
     d: "M9.61296 13C9.50997 13.0005 9.40792 12.9804 9.3128 12.9409C9.21767 12.9014 9.13139 12.8433 9.05902 12.7701L3.83313 7.54416C3.68634 7.39718 3.60388 7.19795 3.60388 6.99022C3.60388 6.78249 3.68634 6.58325 3.83313 6.43628L9.05902 1.21039C9.20762 1.07192 9.40416 0.996539 9.60724 1.00012C9.81032 1.00371 10.0041 1.08597 10.1477 1.22959C10.2913 1.37322 10.3736 1.56698 10.3772 1.77005C10.3808 1.97313 10.3054 2.16968 10.1669 2.31827L5.49496 6.99022L10.1669 11.6622C10.3137 11.8091 10.3962 12.0084 10.3962 12.2161C10.3962 12.4238 10.3137 12.6231 10.1669 12.7701C10.0945 12.8433 10.0083 12.9014 9.91313 12.9409C9.81801 12.9804 9.71596 13.0005 9.61296 13Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-xn.render = be;
-var Cn = {
+wn.render = pe;
+var xn = {
   name: "ChevronRightIcon",
-  extends: Ft
+  extends: Vt
 };
-function ve(t) {
-  return me(t) || ge(t) || he(t) || fe();
+function be(t) {
+  return ge(t) || he(t) || fe(t) || ve();
 }
-function fe() {
+function ve() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function he(t, n) {
+function fe(t, n) {
   if (t) {
     if (typeof t == "string") return Wt(t, n);
     var e = {}.toString.call(t).slice(8, -1);
     return e === "Object" && t.constructor && (e = t.constructor.name), e === "Map" || e === "Set" ? Array.from(t) : e === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(e) ? Wt(t, n) : void 0;
   }
 }
-function ge(t) {
+function he(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function me(t) {
+function ge(t) {
   if (Array.isArray(t)) return Wt(t);
 }
 function Wt(t, n) {
@@ -278,43 +278,43 @@ function Wt(t, n) {
   for (var e = 0, o = Array(n); e < n; e++) o[e] = t[e];
   return o;
 }
-function ye(t, n, e, o, u, a) {
-  return r(), s("svg", w({
+function me(t, n, e, o, c, a) {
+  return r(), d("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), ve(n[0] || (n[0] = [l("path", {
+  }, t.pti()), be(n[0] || (n[0] = [s("path", {
     d: "M4.38708 13C4.28408 13.0005 4.18203 12.9804 4.08691 12.9409C3.99178 12.9014 3.9055 12.8433 3.83313 12.7701C3.68634 12.6231 3.60388 12.4238 3.60388 12.2161C3.60388 12.0084 3.68634 11.8091 3.83313 11.6622L8.50507 6.99022L3.83313 2.31827C3.69467 2.16968 3.61928 1.97313 3.62287 1.77005C3.62645 1.56698 3.70872 1.37322 3.85234 1.22959C3.99596 1.08597 4.18972 1.00371 4.3928 1.00012C4.59588 0.996539 4.79242 1.07192 4.94102 1.21039L10.1669 6.43628C10.3137 6.58325 10.3962 6.78249 10.3962 6.99022C10.3962 7.19795 10.3137 7.39718 10.1669 7.54416L4.94102 12.7701C4.86865 12.8433 4.78237 12.9014 4.68724 12.9409C4.59212 12.9804 4.49007 13.0005 4.38708 13Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Cn.render = ye;
-var ke = {
+xn.render = me;
+var ye = {
   root: "p-tablist",
   content: "p-tablist-content p-tablist-viewport",
   tabList: "p-tablist-tab-list",
   activeBar: "p-tablist-active-bar",
   prevButton: "p-tablist-prev-button p-tablist-nav-button",
   nextButton: "p-tablist-next-button p-tablist-nav-button"
-}, $e = Z.extend({
+}, ke = Z.extend({
   name: "tablist",
-  classes: ke
-}), we = {
+  classes: ye
+}), $e = {
   name: "BaseTabList",
-  extends: nt,
+  extends: Q,
   props: {},
-  style: $e,
+  style: ke,
   provide: function() {
     return {
       $pcTabList: this,
       $parentInstance: this
     };
   }
-}, Sn = {
+}, Cn = {
   name: "TabList",
-  extends: we,
+  extends: $e,
   inheritAttrs: !1,
   inject: ["$pcTabs"],
   data: function() {
@@ -353,12 +353,12 @@ var ke = {
       this.showNavigators && this.updateButtonState(), n.preventDefault();
     },
     onPrevButtonClick: function() {
-      var n = this.$refs.content, e = this.getVisibleButtonWidths(), o = Rt(n) - e, u = Math.abs(n.scrollLeft), a = o * 0.8, v = u - a, g = Math.max(v, 0);
-      n.scrollLeft = dn(n) ? -1 * g : g;
+      var n = this.$refs.content, e = this.getVisibleButtonWidths(), o = jt(n) - e, c = Math.abs(n.scrollLeft), a = o * 0.8, b = c - a, y = Math.max(b, 0);
+      n.scrollLeft = sn(n) ? -1 * y : y;
     },
     onNextButtonClick: function() {
-      var n = this.$refs.content, e = this.getVisibleButtonWidths(), o = Rt(n) - e, u = Math.abs(n.scrollLeft), a = o * 0.8, v = u + a, g = n.scrollWidth - o, S = Math.min(v, g);
-      n.scrollLeft = dn(n) ? -1 * S : S;
+      var n = this.$refs.content, e = this.getVisibleButtonWidths(), o = jt(n) - e, c = Math.abs(n.scrollLeft), a = o * 0.8, b = c + a, y = n.scrollWidth - o, S = Math.min(b, y);
+      n.scrollLeft = sn(n) ? -1 * S : S;
     },
     bindResizeObserver: function() {
       var n = this;
@@ -373,7 +373,7 @@ var ke = {
     bindInkBarObserver: function() {
       var n = this;
       this.unbindInkBarObserver();
-      var e = this.$refs.content, o = It(e, '[data-pc-name="tab"][data-p-active="true"]');
+      var e = this.$refs.content, o = At(e, '[data-pc-name="tab"][data-p-active="true"]');
       o && (this.inkBarObserver = new ResizeObserver(function() {
         return n.updateInkBar();
       }), this.inkBarObserver.observe(o));
@@ -383,19 +383,19 @@ var ke = {
       (n = this.inkBarObserver) === null || n === void 0 || n.disconnect(), this.inkBarObserver = void 0;
     },
     updateInkBar: function() {
-      var n = this.$refs, e = n.content, o = n.inkbar, u = n.tabs;
+      var n = this.$refs, e = n.content, o = n.inkbar, c = n.tabs;
       if (o) {
-        var a = It(e, '[data-pc-name="tab"][data-p-active="true"]');
-        this.$pcTabs.isVertical() ? (o.style.height = Gn(a) + "px", o.style.top = _t(a).top - _t(u).top + "px") : (o.style.width = qn(a) + "px", o.style.left = _t(a).left - _t(u).left + "px");
+        var a = At(e, '[data-pc-name="tab"][data-p-active="true"]');
+        this.$pcTabs.isVertical() ? (o.style.height = Hn(a) + "px", o.style.top = _t(a).top - _t(c).top + "px") : (o.style.width = Gn(a) + "px", o.style.left = _t(a).left - _t(c).left + "px");
       }
     },
     updateButtonState: function() {
-      var n = this.$refs, e = n.list, o = n.content, u = o.scrollTop, a = o.scrollWidth, v = o.scrollHeight, g = o.offsetWidth, S = o.offsetHeight, A = Math.abs(o.scrollLeft), B = [Rt(o), Hn(o)], C = B[0], b = B[1];
-      this.$pcTabs.isVertical() ? (this.isPrevButtonEnabled = u !== 0, this.isNextButtonEnabled = e.offsetHeight >= S && parseInt(u) !== v - b) : (this.isPrevButtonEnabled = A !== 0, this.isNextButtonEnabled = e.offsetWidth >= g && parseInt(A) !== a - C);
+      var n = this.$refs, e = n.list, o = n.content, c = o.scrollTop, a = o.scrollWidth, b = o.scrollHeight, y = o.offsetWidth, S = o.offsetHeight, P = Math.abs(o.scrollLeft), h = [jt(o), Wn(o)], l = h[0], N = h[1];
+      this.$pcTabs.isVertical() ? (this.isPrevButtonEnabled = c !== 0, this.isNextButtonEnabled = e.offsetHeight >= S && parseInt(c) !== b - N) : (this.isPrevButtonEnabled = P !== 0, this.isNextButtonEnabled = e.offsetWidth >= y && parseInt(P) !== a - l);
     },
     getVisibleButtonWidths: function() {
-      var n = this.$refs, e = n.prevButton, o = n.nextButton, u = 0;
-      return this.showNavigators && (u = (e?.offsetWidth || 0) + (o?.offsetWidth || 0)), u;
+      var n = this.$refs, e = n.prevButton, o = n.nextButton, c = 0;
+      return this.showNavigators && (c = (e?.offsetWidth || 0) + (o?.offsetWidth || 0)), c;
     }
   },
   computed: {
@@ -415,26 +415,26 @@ var ke = {
       return this.$primevue.config.locale.aria ? this.$primevue.config.locale.aria.next : void 0;
     },
     dataP: function() {
-      return lt({
+      return at({
         scrollable: this.$pcTabs.scrollable
       });
     }
   },
   components: {
-    ChevronLeftIcon: xn,
-    ChevronRightIcon: Cn
+    ChevronLeftIcon: wn,
+    ChevronRightIcon: xn
   },
   directives: {
     ripple: Jt
   }
-}, xe = ["data-p"], Ce = ["aria-label", "tabindex"], Se = ["data-p"], Be = ["aria-orientation"], _e = ["aria-label", "tabindex"];
-function Pe(t, n, e, o, u, a) {
-  var v = Qt("ripple");
-  return r(), s("div", w({
+}, we = ["data-p"], xe = ["aria-label", "tabindex"], Ce = ["data-p"], Se = ["aria-orientation"], Be = ["aria-label", "tabindex"];
+function Pe(t, n, e, o, c, a) {
+  var b = Qt("ripple");
+  return r(), d("div", C({
     ref: "list",
     class: t.cx("root"),
     "data-p": a.dataP
-  }, t.ptmi("root")), [a.showNavigators && u.isPrevButtonEnabled ? vt((r(), s("button", w({
+  }, t.ptmi("root")), [a.showNavigators && c.isPrevButtonEnabled ? vt((r(), d("button", C({
     key: 0,
     ref: "prevButton",
     type: "button",
@@ -446,26 +446,26 @@ function Pe(t, n, e, o, u, a) {
     })
   }, t.ptm("prevButton"), {
     "data-pc-group-section": "navigator"
-  }), [(r(), x(ut(a.templates.previcon || "ChevronLeftIcon"), w({
+  }), [(r(), x(ut(a.templates.previcon || "ChevronLeftIcon"), C({
     "aria-hidden": "true"
-  }, t.ptm("prevIcon")), null, 16))], 16, Ce)), [[v]]) : y("", !0), l("div", w({
+  }, t.ptm("prevIcon")), null, 16))], 16, xe)), [[b]]) : m("", !0), s("div", C({
     ref: "content",
     class: t.cx("content"),
     onScroll: n[1] || (n[1] = function() {
       return a.onScroll && a.onScroll.apply(a, arguments);
     }),
     "data-p": a.dataP
-  }, t.ptm("content")), [l("div", w({
+  }, t.ptm("content")), [s("div", C({
     ref: "tabs",
     class: t.cx("tabList"),
     role: "tablist",
     "aria-orientation": a.$pcTabs.orientation || "horizontal"
-  }, t.ptm("tabList")), [E(t.$slots, "default"), l("span", w({
+  }, t.ptm("tabList")), [V(t.$slots, "default"), s("span", C({
     ref: "inkbar",
     class: t.cx("activeBar"),
     role: "presentation",
     "aria-hidden": "true"
-  }, t.ptm("activeBar")), null, 16)], 16, Be)], 16, Se), a.showNavigators && u.isNextButtonEnabled ? vt((r(), s("button", w({
+  }, t.ptm("activeBar")), null, 16)], 16, Se)], 16, Ce), a.showNavigators && c.isNextButtonEnabled ? vt((r(), d("button", C({
     key: 1,
     ref: "nextButton",
     type: "button",
@@ -477,12 +477,12 @@ function Pe(t, n, e, o, u, a) {
     })
   }, t.ptm("nextButton"), {
     "data-pc-group-section": "navigator"
-  }), [(r(), x(ut(a.templates.nexticon || "ChevronRightIcon"), w({
+  }), [(r(), x(ut(a.templates.nexticon || "ChevronRightIcon"), C({
     "aria-hidden": "true"
-  }, t.ptm("nextIcon")), null, 16))], 16, _e)), [[v]]) : y("", !0)], 16, xe);
+  }, t.ptm("nextIcon")), null, 16))], 16, Be)), [[b]]) : m("", !0)], 16, we);
 }
-Sn.render = Pe;
-var Te = `
+Cn.render = Pe;
+var _e = `
     .p-tabs {
         display: flex;
         flex-direction: column;
@@ -630,20 +630,20 @@ var Te = `
         background: dt('tabs.active.bar.background');
         transition: 250ms cubic-bezier(0.35, 0, 0.25, 1);
     }
-`, Ie = {
+`, Te = {
   root: function(n) {
     var e = n.props;
     return ["p-tabs p-component", {
       "p-tabs-scrollable": e.scrollable
     }];
   }
-}, Ae = Z.extend({
+}, Ie = Z.extend({
   name: "tabs",
-  style: Te,
-  classes: Ie
-}), ze = {
+  style: _e,
+  classes: Te
+}), Ae = {
   name: "BaseTabs",
-  extends: nt,
+  extends: Q,
   props: {
     value: {
       type: [String, Number],
@@ -670,16 +670,16 @@ var Te = `
       default: !1
     }
   },
-  style: Ae,
+  style: Ie,
   provide: function() {
     return {
       $pcTabs: this,
       $parentInstance: this
     };
   }
-}, Bn = {
+}, Sn = {
   name: "Tabs",
-  extends: ze,
+  extends: Ae,
   inheritAttrs: !1,
   emits: ["update:value"],
   data: function() {
@@ -701,16 +701,16 @@ var Te = `
     }
   }
 };
-function Le(t, n, e, o, u, a) {
-  return r(), s("div", w({
+function ze(t, n, e, o, c, a) {
+  return r(), d("div", C({
     class: t.cx("root")
-  }, t.ptmi("root")), [E(t.$slots, "default")], 16);
+  }, t.ptmi("root")), [V(t.$slots, "default")], 16);
 }
-Bn.render = Le;
-const Ne = {
+Sn.render = ze;
+const Le = {
   key: 0,
   class: "kx-system-tab-count"
-}, Fe = /* @__PURE__ */ W({
+}, Ne = /* @__PURE__ */ U({
   __name: "SystemTabs",
   props: {
     value: {},
@@ -719,24 +719,24 @@ const Ne = {
   },
   emits: ["update:value"],
   setup(t) {
-    return (n, e) => (r(), x(i(Bn), {
+    return (n, e) => (r(), x(i(Sn), {
       class: "kx-system-tabs",
       "data-kx-separator": "surface",
       value: t.value,
       "onUpdate:value": e[0] || (e[0] = (o) => n.$emit("update:value", String(o)))
     }, {
-      default: _(() => [
-        m(i(Sn), {
+      default: B(() => [
+        k(i(Cn), {
           pt: { tabList: { "aria-label": t.label } }
         }, {
-          default: _(() => [
-            (r(!0), s(rt, null, it(t.items, (o) => (r(), x(i(wn), w({
+          default: B(() => [
+            (r(!0), d(et, null, ot(t.items, (o) => (r(), x(i($n), C({
               key: o.value,
               value: o.value
             }, { ref_for: !0 }, o.controls ? { "aria-controls": o.controls } : {}), {
-              default: _(() => [
-                I($(o.label), 1),
-                o.count !== void 0 ? (r(), s("b", Ne, $(o.count), 1)) : y("", !0)
+              default: B(() => [
+                I(w(o.label), 1),
+                o.count !== void 0 ? (r(), d("b", Le, w(o.count), 1)) : m("", !0)
               ]),
               _: 2
             }, 1040, ["value"]))), 128))
@@ -747,58 +747,58 @@ const Ne = {
       _: 1
     }, 8, ["value"]));
   }
-}), Oe = { class: "kx-shell" }, Ve = { class: "kx-rail" }, Re = { class: "kx-main kx-system-pane" }, Ee = /* @__PURE__ */ W({
+}), Fe = { class: "kx-shell" }, Oe = { class: "kx-rail" }, Ve = { class: "kx-main kx-system-pane" }, Re = /* @__PURE__ */ U({
   __name: "Shell",
   setup(t) {
-    return (n, e) => (r(), s("div", Oe, [
-      l("aside", Ve, [
-        E(n.$slots, "rail")
+    return (n, e) => (r(), d("div", Fe, [
+      s("aside", Oe, [
+        V(n.$slots, "rail")
       ]),
-      l("main", Re, [
-        E(n.$slots, "default")
+      s("main", Ve, [
+        V(n.$slots, "default")
       ])
     ]));
   }
-}), je = { class: "kx-railhead" }, De = { class: "kx-railhead-title" }, Ke = { key: 0 }, Ue = { class: "kx-railhead-acts" }, Me = /* @__PURE__ */ W({
+}), Ee = { class: "kx-railhead" }, je = { class: "kx-railhead-title" }, De = { key: 0 }, Ke = { class: "kx-railhead-acts" }, Ue = /* @__PURE__ */ U({
   __name: "RailHeader",
   props: {
     title: {},
     count: {}
   },
   setup(t) {
-    return (n, e) => (r(), s("div", je, [
-      l("span", De, [
-        I($(t.title), 1),
-        t.count !== void 0 ? (r(), s("b", Ke, $(t.count), 1)) : y("", !0)
+    return (n, e) => (r(), d("div", Ee, [
+      s("span", je, [
+        I(w(t.title), 1),
+        t.count !== void 0 ? (r(), d("b", De, w(t.count), 1)) : m("", !0)
       ]),
-      l("div", Ue, [
-        E(n.$slots, "actions")
+      s("div", Ke, [
+        V(n.$slots, "actions")
       ])
     ]));
   }
 });
 var Yt = {
   name: "SpinnerIcon",
-  extends: Ft
+  extends: Vt
 };
-function We(t) {
-  return Ze(t) || qe(t) || Ge(t) || He();
+function Me(t) {
+  return qe(t) || Ge(t) || He(t) || We();
 }
-function He() {
+function We() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function Ge(t, n) {
+function He(t, n) {
   if (t) {
     if (typeof t == "string") return Ht(t, n);
     var e = {}.toString.call(t).slice(8, -1);
     return e === "Object" && t.constructor && (e = t.constructor.name), e === "Map" || e === "Set" ? Array.from(t) : e === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(e) ? Ht(t, n) : void 0;
   }
 }
-function qe(t) {
+function Ge(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Ze(t) {
+function qe(t) {
   if (Array.isArray(t)) return Ht(t);
 }
 function Ht(t, n) {
@@ -806,20 +806,20 @@ function Ht(t, n) {
   for (var e = 0, o = Array(n); e < n; e++) o[e] = t[e];
   return o;
 }
-function Je(t, n, e, o, u, a) {
-  return r(), s("svg", w({
+function Ze(t, n, e, o, c, a) {
+  return r(), d("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), We(n[0] || (n[0] = [l("path", {
+  }, t.pti()), Me(n[0] || (n[0] = [s("path", {
     d: "M6.99701 14C5.85441 13.999 4.72939 13.7186 3.72012 13.1832C2.71084 12.6478 1.84795 11.8737 1.20673 10.9284C0.565504 9.98305 0.165424 8.89526 0.041387 7.75989C-0.0826496 6.62453 0.073125 5.47607 0.495122 4.4147C0.917119 3.35333 1.59252 2.4113 2.46241 1.67077C3.33229 0.930247 4.37024 0.413729 5.4857 0.166275C6.60117 -0.0811796 7.76026 -0.0520535 8.86188 0.251112C9.9635 0.554278 10.9742 1.12227 11.8057 1.90555C11.915 2.01493 11.9764 2.16319 11.9764 2.31778C11.9764 2.47236 11.915 2.62062 11.8057 2.73C11.7521 2.78503 11.688 2.82877 11.6171 2.85864C11.5463 2.8885 11.4702 2.90389 11.3933 2.90389C11.3165 2.90389 11.2404 2.8885 11.1695 2.85864C11.0987 2.82877 11.0346 2.78503 10.9809 2.73C9.9998 1.81273 8.73246 1.26138 7.39226 1.16876C6.05206 1.07615 4.72086 1.44794 3.62279 2.22152C2.52471 2.99511 1.72683 4.12325 1.36345 5.41602C1.00008 6.70879 1.09342 8.08723 1.62775 9.31926C2.16209 10.5513 3.10478 11.5617 4.29713 12.1803C5.48947 12.7989 6.85865 12.988 8.17414 12.7157C9.48963 12.4435 10.6711 11.7264 11.5196 10.6854C12.3681 9.64432 12.8319 8.34282 12.8328 7C12.8328 6.84529 12.8943 6.69692 13.0038 6.58752C13.1132 6.47812 13.2616 6.41667 13.4164 6.41667C13.5712 6.41667 13.7196 6.47812 13.8291 6.58752C13.9385 6.69692 14 6.84529 14 7C14 8.85651 13.2622 10.637 11.9489 11.9497C10.6356 13.2625 8.85432 14 6.99701 14Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Yt.render = Je;
-var Qe = `
+Yt.render = Ze;
+var Je = `
     .p-badge {
         display: inline-flex;
         border-radius: dt('badge.border.radius');
@@ -894,12 +894,12 @@ var Qe = `
         min-width: dt('badge.xl.min.width');
         height: dt('badge.xl.height');
     }
-`, Ye = {
+`, Qe = {
   root: function(n) {
     var e = n.props, o = n.instance;
     return ["p-badge p-component", {
-      "p-badge-circle": Kt(e.value) && String(e.value).length === 1,
-      "p-badge-dot": yn(e.value) && !o.$slots.default,
+      "p-badge-circle": Ut(e.value) && String(e.value).length === 1,
+      "p-badge-dot": mn(e.value) && !o.$slots.default,
       "p-badge-sm": e.size === "small",
       "p-badge-lg": e.size === "large",
       "p-badge-xl": e.size === "xlarge",
@@ -911,13 +911,13 @@ var Qe = `
       "p-badge-contrast": e.severity === "contrast"
     }];
   }
-}, Xe = Z.extend({
+}, Ye = Z.extend({
   name: "badge",
-  style: Qe,
-  classes: Ye
-}), to = {
+  style: Je,
+  classes: Qe
+}), Xe = {
   name: "BaseBadge",
-  extends: nt,
+  extends: Q,
   props: {
     value: {
       type: [String, Number],
@@ -932,7 +932,7 @@ var Qe = `
       default: null
     }
   },
-  style: Xe,
+  style: Ye,
   provide: function() {
     return {
       $pcBadge: this,
@@ -940,54 +940,54 @@ var Qe = `
     };
   }
 };
-function yt(t) {
+function kt(t) {
   "@babel/helpers - typeof";
-  return yt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return kt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, yt(t);
+  }, kt(t);
 }
-function bn(t, n, e) {
-  return (n = no(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function pn(t, n, e) {
+  return (n = to(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function no(t) {
-  var n = eo(t, "string");
-  return yt(n) == "symbol" ? n : n + "";
+function to(t) {
+  var n = no(t, "string");
+  return kt(n) == "symbol" ? n : n + "";
 }
-function eo(t, n) {
-  if (yt(t) != "object" || !t) return t;
+function no(t, n) {
+  if (kt(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if (yt(o) != "object") return o;
+    if (kt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var _n = {
+var Bn = {
   name: "Badge",
-  extends: to,
+  extends: Xe,
   inheritAttrs: !1,
   computed: {
     dataP: function() {
-      return lt(bn(bn({
+      return at(pn(pn({
         circle: this.value != null && String(this.value).length === 1,
         empty: this.value == null && !this.$slots.default
       }, this.severity, this.severity), this.size, this.size));
     }
   }
-}, oo = ["data-p"];
-function ao(t, n, e, o, u, a) {
-  return r(), s("span", w({
+}, eo = ["data-p"];
+function oo(t, n, e, o, c, a) {
+  return r(), d("span", C({
     class: t.cx("root"),
     "data-p": a.dataP
-  }, t.ptmi("root")), [E(t.$slots, "default", {}, function() {
-    return [I($(t.value), 1)];
-  })], 16, oo);
+  }, t.ptmi("root")), [V(t.$slots, "default", {}, function() {
+    return [I(w(t.value), 1)];
+  })], 16, eo);
 }
-_n.render = ao;
-var ro = `
+Bn.render = oo;
+var ao = `
     .p-button {
         display: inline-flex;
         cursor: pointer;
@@ -1638,35 +1638,35 @@ var ro = `
         color: dt('button.link.active.color');
     }
 `;
-function kt(t) {
+function $t(t) {
   "@babel/helpers - typeof";
-  return kt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return $t = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, kt(t);
+  }, $t(t);
 }
-function ot(t, n, e) {
-  return (n = io(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function tt(t, n, e) {
+  return (n = ro(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function io(t) {
-  var n = lo(t, "string");
-  return kt(n) == "symbol" ? n : n + "";
+function ro(t) {
+  var n = io(t, "string");
+  return $t(n) == "symbol" ? n : n + "";
 }
-function lo(t, n) {
-  if (kt(t) != "object" || !t) return t;
+function io(t, n) {
+  if ($t(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if (kt(o) != "object") return o;
+    if ($t(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var so = {
+var lo = {
   root: function(n) {
     var e = n.instance, o = n.props;
-    return ["p-button p-component", ot(ot(ot(ot(ot(ot(ot(ot(ot({
+    return ["p-button p-component", tt(tt(tt(tt(tt(tt(tt(tt(tt({
       "p-button-icon-only": e.hasIcon && !o.label && !o.badge,
       "p-button-vertical": (o.iconPos === "top" || o.iconPos === "bottom") && o.label,
       "p-button-loading": o.loading,
@@ -1676,16 +1676,16 @@ var so = {
   loadingIcon: "p-button-loading-icon",
   icon: function(n) {
     var e = n.props;
-    return ["p-button-icon", ot({}, "p-button-icon-".concat(e.iconPos), e.label)];
+    return ["p-button-icon", tt({}, "p-button-icon-".concat(e.iconPos), e.label)];
   },
   label: "p-button-label"
-}, uo = Z.extend({
+}, so = Z.extend({
   name: "button",
-  style: ro,
-  classes: so
-}), co = {
+  style: ao,
+  classes: lo
+}), uo = {
   name: "BaseButton",
-  extends: nt,
+  extends: Q,
   props: {
     label: {
       type: String,
@@ -1772,7 +1772,7 @@ var so = {
       default: null
     }
   },
-  style: uo,
+  style: so,
   provide: function() {
     return {
       $pcButton: this,
@@ -1780,34 +1780,34 @@ var so = {
     };
   }
 };
-function $t(t) {
+function wt(t) {
   "@babel/helpers - typeof";
-  return $t = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return wt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, $t(t);
+  }, wt(t);
 }
-function G(t, n, e) {
-  return (n = po(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function H(t, n, e) {
+  return (n = co(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function po(t) {
-  var n = bo(t, "string");
-  return $t(n) == "symbol" ? n : n + "";
+function co(t) {
+  var n = po(t, "string");
+  return wt(n) == "symbol" ? n : n + "";
 }
-function bo(t, n) {
-  if ($t(t) != "object" || !t) return t;
+function po(t, n) {
+  if (wt(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if ($t(o) != "object") return o;
+    if (wt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var St = {
+var Bt = {
   name: "Button",
-  extends: co,
+  extends: uo,
   inheritAttrs: !1,
   inject: {
     $pcFluid: {
@@ -1835,7 +1835,7 @@ var St = {
       return this.icon || this.$slots.icon;
     },
     attrs: function() {
-      return w(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
+      return C(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -1852,80 +1852,80 @@ var St = {
       };
     },
     hasFluid: function() {
-      return yn(this.fluid) ? !!this.$pcFluid : this.fluid;
+      return mn(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
-      return lt(G(G(G(G(G(G(G(G(G(G({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
+      return at(H(H(H(H(H(H(H(H(H(H({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
     },
     dataIconP: function() {
-      return lt(G(G({}, this.iconPos, this.iconPos), this.size, this.size));
+      return at(H(H({}, this.iconPos, this.iconPos), this.size, this.size));
     },
     dataLabelP: function() {
-      return lt(G(G({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
+      return at(H(H({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
     }
   },
   components: {
     SpinnerIcon: Yt,
-    Badge: _n
+    Badge: Bn
   },
   directives: {
     ripple: Jt
   }
-}, vo = ["data-p"], fo = ["data-p"];
-function ho(t, n, e, o, u, a) {
-  var v = un("SpinnerIcon"), g = un("Badge"), S = Qt("ripple");
-  return t.asChild ? E(t.$slots, "default", {
+}, bo = ["data-p"], vo = ["data-p"];
+function fo(t, n, e, o, c, a) {
+  var b = dn("SpinnerIcon"), y = dn("Badge"), S = Qt("ripple");
+  return t.asChild ? V(t.$slots, "default", {
     key: 1,
-    class: tt(t.cx("root")),
+    class: J(t.cx("root")),
     a11yAttrs: a.a11yAttrs
-  }) : vt((r(), x(ut(t.as), w({
+  }) : vt((r(), x(ut(t.as), C({
     key: 0,
     class: t.cx("root"),
     "data-p": a.dataP
   }, a.attrs), {
-    default: _(function() {
-      return [E(t.$slots, "default", {}, function() {
-        return [t.loading ? E(t.$slots, "loadingicon", w({
+    default: B(function() {
+      return [V(t.$slots, "default", {}, function() {
+        return [t.loading ? V(t.$slots, "loadingicon", C({
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (r(), s("span", w({
+          return [t.loadingIcon ? (r(), d("span", C({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
-          }, t.ptm("loadingIcon")), null, 16)) : (r(), x(v, w({
+          }, t.ptm("loadingIcon")), null, 16)) : (r(), x(b, C({
             key: 1,
             class: [t.cx("loadingIcon"), t.cx("icon")],
             spin: ""
           }, t.ptm("loadingIcon")), null, 16, ["class"]))];
-        }) : E(t.$slots, "icon", w({
+        }) : V(t.$slots, "icon", C({
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (r(), s("span", w({
+          return [t.icon ? (r(), d("span", C({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": a.dataIconP
-          }, t.ptm("icon")), null, 16, vo)) : y("", !0)];
-        }), t.label ? (r(), s("span", w({
+          }, t.ptm("icon")), null, 16, bo)) : m("", !0)];
+        }), t.label ? (r(), d("span", C({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": a.dataLabelP
-        }), $(t.label), 17, fo)) : y("", !0), t.badge ? (r(), x(g, {
+        }), w(t.label), 17, vo)) : m("", !0), t.badge ? (r(), x(y, {
           key: 3,
           value: t.badge,
-          class: tt(t.badgeClass),
+          class: J(t.badgeClass),
           severity: t.badgeSeverity,
           unstyled: t.unstyled,
           pt: t.ptm("pcBadge")
-        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : y("", !0)];
+        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : m("", !0)];
       })];
     }),
     _: 3
   }, 16, ["class", "data-p"])), [[S]]);
 }
-St.render = ho;
-const At = /* @__PURE__ */ W({
+Bt.render = fo;
+const Lt = /* @__PURE__ */ U({
   __name: "IconButton",
   props: {
     icon: {},
@@ -1938,19 +1938,19 @@ const At = /* @__PURE__ */ W({
   },
   emits: ["click"],
   setup(t, { emit: n }) {
-    const e = t, o = n, u = Qn(), a = L(
-      () => Object.prototype.hasOwnProperty.call(u?.vnode.props ?? {}, "active")
-    ), v = L(
+    const e = t, o = n, c = Jn(), a = L(
+      () => Object.prototype.hasOwnProperty.call(c?.vnode.props ?? {}, "active")
+    ), b = L(
       () => e.variant === "danger" ? "danger" : e.variant === "bordered" ? "secondary" : void 0
-    ), g = L(
+    ), y = L(
       () => e.size === "sm" ? "small" : e.size === "lg" ? "large" : void 0
     );
-    return (S, A) => (r(), x(i(St), {
+    return (S, P) => (r(), x(i(Bt), {
       type: "button",
-      severity: v.value,
+      severity: b.value,
       text: t.variant !== "bordered" && !t.active,
       outlined: t.variant === "bordered",
-      size: g.value,
+      size: y.value,
       loading: t.spin,
       disabled: t.disabled || t.spin,
       pt: {
@@ -1960,10 +1960,10 @@ const At = /* @__PURE__ */ W({
           title: t.label
         }
       },
-      onClick: A[0] || (A[0] = (B) => o("click"))
+      onClick: P[0] || (P[0] = (h) => o("click"))
     }, {
-      icon: _(() => [
-        m(i(K), {
+      icon: B(() => [
+        k(i(R), {
           icon: t.icon,
           "aria-hidden": "true"
         }, null, 8, ["icon"])
@@ -1971,7 +1971,7 @@ const At = /* @__PURE__ */ W({
       _: 1
     }, 8, ["severity", "text", "outlined", "size", "loading", "disabled", "pt"]));
   }
-}), X = /* @__PURE__ */ W({
+}), G = /* @__PURE__ */ U({
   __name: "Button",
   props: {
     icon: {},
@@ -1983,38 +1983,38 @@ const At = /* @__PURE__ */ W({
   },
   emits: ["click"],
   setup(t, { emit: n }) {
-    const e = t, o = n, u = L(
+    const e = t, o = n, c = L(
       () => e.variant === "danger" ? "danger" : e.variant === "primary" ? void 0 : "secondary"
     );
-    return (a, v) => (r(), x(i(St), {
+    return (a, b) => (r(), x(i(Bt), {
       type: t.type,
-      severity: u.value,
+      severity: c.value,
       outlined: t.variant === "ghost",
       loading: t.loading,
       disabled: t.disabled || t.loading,
       size: t.small ? "small" : void 0,
-      onClick: v[0] || (v[0] = (g) => o("click"))
+      onClick: b[0] || (b[0] = (y) => o("click"))
     }, {
-      default: _(() => [
+      default: B(() => [
         t.loading ? (r(), x(i(Yt), {
           key: 0,
           class: "p-button-loading-icon p-button-icon",
           spin: ""
-        })) : y("", !0),
-        t.icon && !t.loading ? (r(), x(i(K), {
+        })) : m("", !0),
+        t.icon && !t.loading ? (r(), x(i(R), {
           key: 1,
           icon: t.icon,
           "aria-hidden": "true"
-        }, null, 8, ["icon"])) : y("", !0),
-        E(a.$slots, "default")
+        }, null, 8, ["icon"])) : m("", !0),
+        V(a.$slots, "default")
       ]),
       _: 3
     }, 8, ["type", "severity", "outlined", "loading", "disabled", "size"]));
   }
 });
-var go = {
+var ho = {
   name: "BaseEditableHolder",
-  extends: nt,
+  extends: Q,
   emits: ["update:modelValue", "value-change"],
   props: {
     modelValue: {
@@ -2099,8 +2099,8 @@ var go = {
   formField: {},
   methods: {
     writeValue: function(n, e) {
-      var o, u;
-      this.controlled && (this.d_value = n, this.$emit("update:modelValue", n)), this.$emit("value-change", n), (o = (u = this.formField).onChange) === null || o === void 0 || o.call(u, {
+      var o, c;
+      this.controlled && (this.d_value = n, this.$emit("update:modelValue", n)), this.$emit("value-change", n), (o = (c = this.formField).onChange) === null || o === void 0 || o.call(c, {
         originalEvent: e,
         value: n
       });
@@ -2109,12 +2109,12 @@ var go = {
     findNonEmpty: function() {
       for (var n = arguments.length, e = new Array(n), o = 0; o < n; o++)
         e[o] = arguments[o];
-      return e.find(Kt);
+      return e.find(Ut);
     }
   },
   computed: {
     $filled: function() {
-      return Kt(this.d_value);
+      return Ut(this.d_value);
     },
     $invalid: function() {
       var n, e;
@@ -2150,7 +2150,7 @@ var go = {
   }
 }, Pn = {
   name: "BaseInput",
-  extends: go,
+  extends: ho,
   props: {
     size: {
       type: String,
@@ -2187,7 +2187,7 @@ var go = {
       return this.$fluid;
     }
   }
-}, mo = `
+}, go = `
     .p-inputtext {
         font-family: inherit;
         font-feature-settings: inherit;
@@ -2265,7 +2265,7 @@ var go = {
     .p-inputtext-fluid {
         width: 100%;
     }
-`, yo = {
+`, mo = {
   root: function(n) {
     var e = n.instance, o = n.props;
     return ["p-inputtext p-component", {
@@ -2277,14 +2277,14 @@ var go = {
       "p-inputtext-fluid": e.$fluid
     }];
   }
-}, ko = Z.extend({
+}, yo = Z.extend({
   name: "inputtext",
-  style: mo,
-  classes: yo
-}), $o = {
+  style: go,
+  classes: mo
+}), ko = {
   name: "BaseInputText",
   extends: Pn,
-  style: ko,
+  style: yo,
   provide: function() {
     return {
       $pcInputText: this,
@@ -2292,34 +2292,34 @@ var go = {
     };
   }
 };
-function wt(t) {
+function xt(t) {
   "@babel/helpers - typeof";
-  return wt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return xt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, wt(t);
+  }, xt(t);
 }
-function wo(t, n, e) {
-  return (n = xo(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function $o(t, n, e) {
+  return (n = wo(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function xo(t) {
-  var n = Co(t, "string");
-  return wt(n) == "symbol" ? n : n + "";
+function wo(t) {
+  var n = xo(t, "string");
+  return xt(n) == "symbol" ? n : n + "";
 }
-function Co(t, n) {
-  if (wt(t) != "object" || !t) return t;
+function xo(t, n) {
+  if (xt(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if (wt(o) != "object") return o;
+    if (xt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
 var Xt = {
   name: "InputText",
-  extends: $o,
+  extends: ko,
   inheritAttrs: !1,
   methods: {
     onInput: function(n) {
@@ -2328,7 +2328,7 @@ var Xt = {
   },
   computed: {
     attrs: function() {
-      return w(this.ptmi("root", {
+      return C(this.ptmi("root", {
         context: {
           filled: this.$filled,
           disabled: this.disabled
@@ -2336,16 +2336,16 @@ var Xt = {
       }), this.formField);
     },
     dataP: function() {
-      return lt(wo({
+      return at($o({
         invalid: this.$invalid,
         fluid: this.$fluid,
         filled: this.$variant === "filled"
       }, this.size, this.size));
     }
   }
-}, So = ["value", "name", "disabled", "aria-invalid", "data-p"];
-function Bo(t, n, e, o, u, a) {
-  return r(), s("input", w({
+}, Co = ["value", "name", "disabled", "aria-invalid", "data-p"];
+function So(t, n, e, o, c, a) {
+  return r(), d("input", C({
     type: "text",
     class: t.cx("root"),
     value: t.d_value,
@@ -2356,10 +2356,10 @@ function Bo(t, n, e, o, u, a) {
     onInput: n[0] || (n[0] = function() {
       return a.onInput && a.onInput.apply(a, arguments);
     })
-  }, a.attrs), null, 16, So);
+  }, a.attrs), null, 16, Co);
 }
-Xt.render = Bo;
-var _o = `
+Xt.render = So;
+var Bo = `
     .p-iconfield {
         position: relative;
         display: block;
@@ -2406,40 +2406,40 @@ var _o = `
     }
 `, Po = {
   root: "p-iconfield"
-}, To = Z.extend({
+}, _o = Z.extend({
   name: "iconfield",
-  style: _o,
+  style: Bo,
   classes: Po
-}), Io = {
+}), To = {
   name: "BaseIconField",
-  extends: nt,
-  style: To,
+  extends: Q,
+  style: _o,
   provide: function() {
     return {
       $pcIconField: this,
       $parentInstance: this
     };
   }
-}, Tn = {
+}, _n = {
   name: "IconField",
-  extends: Io,
+  extends: To,
   inheritAttrs: !1
 };
-function Ao(t, n, e, o, u, a) {
-  return r(), s("div", w({
+function Io(t, n, e, o, c, a) {
+  return r(), d("div", C({
     class: t.cx("root")
-  }, t.ptmi("root")), [E(t.$slots, "default")], 16);
+  }, t.ptmi("root")), [V(t.$slots, "default")], 16);
 }
-Tn.render = Ao;
-var zo = {
+_n.render = Io;
+var Ao = {
   root: "p-inputicon"
-}, Lo = Z.extend({
+}, zo = Z.extend({
   name: "inputicon",
-  classes: zo
-}), No = {
+  classes: Ao
+}), Lo = {
   name: "BaseInputIcon",
-  extends: nt,
-  style: Lo,
+  extends: Q,
+  style: zo,
   props: {
     class: null
   },
@@ -2449,9 +2449,9 @@ var zo = {
       $parentInstance: this
     };
   }
-}, In = {
+}, Tn = {
   name: "InputIcon",
-  extends: No,
+  extends: Lo,
   inheritAttrs: !1,
   computed: {
     containerClass: function() {
@@ -2459,15 +2459,15 @@ var zo = {
     }
   }
 };
-function Fo(t, n, e, o, u, a) {
-  return r(), s("span", w({
+function No(t, n, e, o, c, a) {
+  return r(), d("span", C({
     class: a.containerClass
   }, t.ptmi("root"), {
     "aria-hidden": "true"
-  }), [E(t.$slots, "default")], 16);
+  }), [V(t.$slots, "default")], 16);
 }
-In.render = Fo;
-const vn = /* @__PURE__ */ W({
+Tn.render = No;
+const bn = /* @__PURE__ */ U({
   __name: "SearchField",
   props: {
     modelValue: {},
@@ -2476,61 +2476,61 @@ const vn = /* @__PURE__ */ W({
   emits: ["update:modelValue"],
   setup(t, { emit: n }) {
     const e = n;
-    return (o, u) => (r(), x(i(Tn), { class: "km-search" }, {
-      default: _(() => [
-        m(i(In), null, {
-          default: _(() => [
-            m(i(K), {
+    return (o, c) => (r(), x(i(_n), { class: "km-search" }, {
+      default: B(() => [
+        k(i(Tn), null, {
+          default: B(() => [
+            k(i(R), {
               icon: "tabler:search",
               "aria-hidden": "true"
             })
           ]),
           _: 1
         }),
-        m(i(Xt), {
+        k(i(Xt), {
           class: "km-search-input",
           "aria-label": t.placeholder || "Search",
           "model-value": t.modelValue,
           placeholder: t.placeholder || "Search",
-          "onUpdate:modelValue": u[0] || (u[0] = (a) => e("update:modelValue", a ?? ""))
+          "onUpdate:modelValue": c[0] || (c[0] = (a) => e("update:modelValue", a ?? ""))
         }, null, 8, ["aria-label", "model-value", "placeholder"]),
-        t.modelValue ? (r(), x(i(St), {
+        t.modelValue ? (r(), x(i(Bt), {
           key: 0,
           text: "",
           severity: "secondary",
           class: "km-search-clear",
           "aria-label": "Clear search",
-          onClick: u[1] || (u[1] = (a) => e("update:modelValue", ""))
+          onClick: c[1] || (c[1] = (a) => e("update:modelValue", ""))
         }, {
-          icon: _(() => [
-            m(i(K), {
+          icon: B(() => [
+            k(i(R), {
               icon: "tabler:x",
               "aria-hidden": "true"
             })
           ]),
           _: 1
-        })) : y("", !0)
+        })) : m("", !0)
       ]),
       _: 1
     }));
   }
-}), Oo = { class: "km-field" }, Vo = { class: "km-field-label" }, Ro = {
+}), Fo = { class: "km-field" }, Oo = { class: "km-field-label" }, Vo = {
   key: 0,
   class: "km-field-help"
-}, zt = /* @__PURE__ */ W({
+}, Nt = /* @__PURE__ */ U({
   __name: "FormField",
   props: {
     label: {},
     help: {}
   },
   setup(t) {
-    return (n, e) => (r(), s("label", Oo, [
-      l("span", Vo, $(t.label), 1),
-      E(n.$slots, "default"),
-      t.help ? (r(), s("small", Ro, $(t.help), 1)) : y("", !0)
+    return (n, e) => (r(), d("label", Fo, [
+      s("span", Oo, w(t.label), 1),
+      V(n.$slots, "default"),
+      t.help ? (r(), d("small", Vo, w(t.help), 1)) : m("", !0)
     ]));
   }
-}), fn = /* @__PURE__ */ W({
+}), vn = /* @__PURE__ */ U({
   __name: "TextInput",
   props: {
     modelValue: {},
@@ -2547,8 +2547,8 @@ const vn = /* @__PURE__ */ W({
   emits: ["update:modelValue"],
   setup(t, { emit: n }) {
     const e = n;
-    return (o, u) => (r(), x(i(Xt), {
-      class: tt(["km-input", t.mono && "mono"]),
+    return (o, c) => (r(), x(i(Xt), {
+      class: J(["km-input", t.mono && "mono"]),
       type: t.type,
       "model-value": String(t.modelValue),
       placeholder: t.placeholder,
@@ -2558,11 +2558,11 @@ const vn = /* @__PURE__ */ W({
       min: t.min,
       max: t.max,
       step: t.step,
-      "onUpdate:modelValue": u[0] || (u[0] = (a) => e("update:modelValue", a ?? ""))
+      "onUpdate:modelValue": c[0] || (c[0] = (a) => e("update:modelValue", a ?? ""))
     }, null, 8, ["class", "type", "model-value", "placeholder", "readonly", "disabled", "autocomplete", "min", "max", "step"]));
   }
 });
-var Eo = `
+var Ro = `
     .p-tag {
         display: inline-flex;
         align-items: center;
@@ -2615,7 +2615,7 @@ var Eo = `
         background: dt('tag.contrast.background');
         color: dt('tag.contrast.color');
     }
-`, jo = {
+`, Eo = {
   root: function(n) {
     var e = n.props;
     return ["p-tag p-component", {
@@ -2630,20 +2630,20 @@ var Eo = `
   },
   icon: "p-tag-icon",
   label: "p-tag-label"
-}, Do = Z.extend({
+}, jo = Z.extend({
   name: "tag",
-  style: Eo,
-  classes: jo
-}), Ko = {
+  style: Ro,
+  classes: Eo
+}), Do = {
   name: "BaseTag",
-  extends: nt,
+  extends: Q,
   props: {
     value: null,
     severity: null,
     rounded: Boolean,
     icon: String
   },
-  style: Do,
+  style: jo,
   provide: function() {
     return {
       $pcTag: this,
@@ -2651,67 +2651,67 @@ var Eo = `
     };
   }
 };
-function xt(t) {
+function Ct(t) {
   "@babel/helpers - typeof";
-  return xt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return Ct = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, xt(t);
+  }, Ct(t);
 }
-function Uo(t, n, e) {
-  return (n = Mo(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function Ko(t, n, e) {
+  return (n = Uo(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function Mo(t) {
-  var n = Wo(t, "string");
-  return xt(n) == "symbol" ? n : n + "";
+function Uo(t) {
+  var n = Mo(t, "string");
+  return Ct(n) == "symbol" ? n : n + "";
 }
-function Wo(t, n) {
-  if (xt(t) != "object" || !t) return t;
+function Mo(t, n) {
+  if (Ct(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if (xt(o) != "object") return o;
+    if (Ct(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var An = {
+var In = {
   name: "Tag",
-  extends: Ko,
+  extends: Do,
   inheritAttrs: !1,
   computed: {
     dataP: function() {
-      return lt(Uo({
+      return at(Ko({
         rounded: this.rounded
       }, this.severity, this.severity));
     }
   }
-}, Ho = ["data-p"];
-function Go(t, n, e, o, u, a) {
-  return r(), s("span", w({
+}, Wo = ["data-p"];
+function Ho(t, n, e, o, c, a) {
+  return r(), d("span", C({
     class: t.cx("root"),
     "data-p": a.dataP
-  }, t.ptmi("root")), [t.$slots.icon ? (r(), x(ut(t.$slots.icon), w({
+  }, t.ptmi("root")), [t.$slots.icon ? (r(), x(ut(t.$slots.icon), C({
     key: 0,
     class: t.cx("icon")
-  }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (r(), s("span", w({
+  }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (r(), d("span", C({
     key: 1,
     class: [t.cx("icon"), t.icon]
-  }, t.ptm("icon")), null, 16)) : y("", !0), t.value != null || t.$slots.default ? E(t.$slots, "default", {
+  }, t.ptm("icon")), null, 16)) : m("", !0), t.value != null || t.$slots.default ? V(t.$slots, "default", {
     key: 2
   }, function() {
-    return [l("span", w({
+    return [s("span", C({
       class: t.cx("label")
-    }, t.ptm("label")), $(t.value), 17)];
-  }) : y("", !0)], 16, Ho);
+    }, t.ptm("label")), w(t.value), 17)];
+  }) : m("", !0)], 16, Wo);
 }
-An.render = Go;
-const qo = {
+In.render = Ho;
+const Go = {
   key: 0,
   class: "km-pill-dot",
   "aria-hidden": "true"
-}, Lt = /* @__PURE__ */ W({
+}, Ft = /* @__PURE__ */ U({
   __name: "Pill",
   props: {
     severity: { default: "secondary" },
@@ -2719,46 +2719,46 @@ const qo = {
     icon: {}
   },
   setup(t) {
-    return (n, e) => (r(), x(i(An), {
+    return (n, e) => (r(), x(i(In), {
       severity: t.severity || void 0,
       class: "km-pill kx-tag-sm"
     }, {
-      default: _(() => [
-        t.dot ? (r(), s("span", qo)) : t.icon ? (r(), x(i(K), {
+      default: B(() => [
+        t.dot ? (r(), d("span", Go)) : t.icon ? (r(), x(i(R), {
           key: 1,
           icon: t.icon,
           "aria-hidden": "true"
-        }, null, 8, ["icon"])) : y("", !0),
-        E(n.$slots, "default")
+        }, null, 8, ["icon"])) : m("", !0),
+        V(n.$slots, "default")
       ]),
       _: 3
     }, 8, ["severity"]));
   }
-}), Zo = { class: "km-notice-text" }, Nt = /* @__PURE__ */ W({
+}), qo = { class: "km-notice-text" }, Ot = /* @__PURE__ */ U({
   __name: "Notice",
   props: {
     severity: { default: "info" }
   },
   emits: ["dismiss"],
   setup(t, { emit: n }) {
-    const e = n, o = (u) => u === "danger" ? "tabler:alert-triangle" : u === "success" ? "tabler:circle-check" : "tabler:info-circle";
-    return (u, a) => (r(), s("div", {
-      class: tt(["km-notice", `is-${t.severity}`]),
+    const e = n, o = (c) => c === "danger" ? "tabler:alert-triangle" : c === "success" ? "tabler:circle-check" : "tabler:info-circle";
+    return (c, a) => (r(), d("div", {
+      class: J(["km-notice", `is-${t.severity}`]),
       role: "status"
     }, [
-      m(i(K), {
+      k(i(R), {
         icon: o(t.severity),
         "aria-hidden": "true"
       }, null, 8, ["icon"]),
-      l("span", Zo, [
-        E(u.$slots, "default")
+      s("span", qo, [
+        V(c.$slots, "default")
       ]),
-      l("button", {
+      s("button", {
         class: "km-notice-x",
         "aria-label": "Dismiss",
-        onClick: a[0] || (a[0] = (v) => e("dismiss"))
+        onClick: a[0] || (a[0] = (b) => e("dismiss"))
       }, [
-        m(i(K), {
+        k(i(R), {
           icon: "tabler:x",
           "aria-hidden": "true"
         })
@@ -2766,7 +2766,7 @@ const qo = {
     ], 2));
   }
 });
-var Jo = `
+var Zo = `
     .p-progressspinner {
         position: relative;
         margin: 0 auto;
@@ -2839,17 +2839,17 @@ var Jo = `
             stroke: dt('progressspinner.color.four');
         }
     }
-`, Qo = {
+`, Jo = {
   root: "p-progressspinner",
   spin: "p-progressspinner-spin",
   circle: "p-progressspinner-circle"
-}, Yo = Z.extend({
+}, Qo = Z.extend({
   name: "progressspinner",
-  style: Jo,
-  classes: Qo
-}), Xo = {
+  style: Zo,
+  classes: Jo
+}), Yo = {
   name: "BaseProgressSpinner",
-  extends: nt,
+  extends: Q,
   props: {
     strokeWidth: {
       type: String,
@@ -2864,16 +2864,16 @@ var Jo = `
       default: "2s"
     }
   },
-  style: Yo,
+  style: Qo,
   provide: function() {
     return {
       $pcProgressSpinner: this,
       $parentInstance: this
     };
   }
-}, zn = {
+}, An = {
   name: "ProgressSpinner",
-  extends: Xo,
+  extends: Yo,
   inheritAttrs: !1,
   computed: {
     svgStyle: function() {
@@ -2882,16 +2882,16 @@ var Jo = `
       };
     }
   }
-}, ta = ["fill", "stroke-width"];
-function na(t, n, e, o, u, a) {
-  return r(), s("div", w({
+}, Xo = ["fill", "stroke-width"];
+function ta(t, n, e, o, c, a) {
+  return r(), d("div", C({
     class: t.cx("root"),
     role: "progressbar"
-  }, t.ptmi("root")), [(r(), s("svg", w({
+  }, t.ptmi("root")), [(r(), d("svg", C({
     class: t.cx("spin"),
     viewBox: "25 25 50 50",
     style: a.svgStyle
-  }, t.ptm("spin")), [l("circle", w({
+  }, t.ptm("spin")), [s("circle", C({
     class: t.cx("circle"),
     cx: "50",
     cy: "50",
@@ -2899,27 +2899,27 @@ function na(t, n, e, o, u, a) {
     fill: t.fill,
     "stroke-width": t.strokeWidth,
     strokeMiterlimit: "10"
-  }, t.ptm("circle")), null, 16, ta)], 16))], 16);
+  }, t.ptm("circle")), null, 16, Xo)], 16))], 16);
 }
-zn.render = na;
-const ea = { class: "km-loading" }, oa = { key: 0 }, Gt = /* @__PURE__ */ W({
+An.render = ta;
+const na = { class: "km-loading" }, ea = { key: 0 }, Gt = /* @__PURE__ */ U({
   __name: "Spinner",
   props: {
     label: {}
   },
   setup(t) {
-    return (n, e) => (r(), s("div", ea, [
-      m(i(zn), {
+    return (n, e) => (r(), d("div", na, [
+      k(i(An), {
         style: { width: "22px", height: "22px", margin: "0" },
         "aria-label": t.label || "Loading"
       }, null, 8, ["aria-label"]),
-      t.label ? (r(), s("span", oa, $(t.label), 1)) : y("", !0)
+      t.label ? (r(), d("span", ea, w(t.label), 1)) : m("", !0)
     ]));
   }
-}), aa = { class: "kx-empty" }, ra = { class: "kx-empty-ico" }, ia = { class: "kx-empty-title" }, la = {
+}), oa = { class: "kx-empty" }, aa = { class: "kx-empty-ico" }, ra = { class: "kx-empty-title" }, ia = {
   key: 0,
   class: "kx-empty-sub"
-}, Ln = /* @__PURE__ */ W({
+}, zn = /* @__PURE__ */ U({
   __name: "EmptyState",
   props: {
     icon: {},
@@ -2930,61 +2930,61 @@ const ea = { class: "km-loading" }, oa = { key: 0 }, Gt = /* @__PURE__ */ W({
   },
   emits: ["cta"],
   setup(t) {
-    return (n, e) => (r(), s("div", aa, [
-      l("div", ra, [
-        m(i(K), {
+    return (n, e) => (r(), d("div", oa, [
+      s("div", aa, [
+        k(i(R), {
           icon: t.icon,
           "aria-hidden": "true"
         }, null, 8, ["icon"])
       ]),
-      l("div", ia, $(t.title), 1),
-      t.hint || n.$slots.hint ? (r(), s("p", la, [
-        E(n.$slots, "hint", {}, () => [
-          I($(t.hint), 1)
+      s("div", ra, w(t.title), 1),
+      t.hint || n.$slots.hint ? (r(), d("p", ia, [
+        V(n.$slots, "hint", {}, () => [
+          I(w(t.hint), 1)
         ])
-      ])) : y("", !0),
-      t.cta ? (r(), x(i(St), {
+      ])) : m("", !0),
+      t.cta ? (r(), x(i(Bt), {
         key: 1,
         label: t.cta,
         onClick: e[0] || (e[0] = (o) => n.$emit("cta"))
-      }, Yn({ _: 2 }, [
+      }, Qn({ _: 2 }, [
         t.ctaIcon ? {
           name: "icon",
-          fn: _(({ class: o }) => [
-            m(i(K), {
+          fn: B(({ class: o }) => [
+            k(i(R), {
               icon: t.ctaIcon,
-              class: tt(o),
+              class: J(o),
               "aria-hidden": "true"
             }, null, 8, ["icon", "class"])
           ]),
           key: "0"
         } : void 0
-      ]), 1032, ["label"])) : y("", !0)
+      ]), 1032, ["label"])) : m("", !0)
     ]));
   }
 });
-var Nn = {
+var Ln = {
   name: "TimesCircleIcon",
-  extends: Ft
+  extends: Vt
 };
-function sa(t) {
-  return pa(t) || ca(t) || ua(t) || da();
+function la(t) {
+  return ca(t) || ua(t) || da(t) || sa();
 }
-function da() {
+function sa() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function ua(t, n) {
+function da(t, n) {
   if (t) {
     if (typeof t == "string") return qt(t, n);
     var e = {}.toString.call(t).slice(8, -1);
     return e === "Object" && t.constructor && (e = t.constructor.name), e === "Map" || e === "Set" ? Array.from(t) : e === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(e) ? qt(t, n) : void 0;
   }
 }
-function ca(t) {
+function ua(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function pa(t) {
+function ca(t) {
   if (Array.isArray(t)) return qt(t);
 }
 function qt(t, n) {
@@ -2992,22 +2992,22 @@ function qt(t, n) {
   for (var e = 0, o = Array(n); e < n; e++) o[e] = t[e];
   return o;
 }
-function ba(t, n, e, o, u, a) {
-  return r(), s("svg", w({
+function pa(t, n, e, o, c, a) {
+  return r(), d("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), sa(n[0] || (n[0] = [l("path", {
+  }, t.pti()), la(n[0] || (n[0] = [s("path", {
     "fill-rule": "evenodd",
     "clip-rule": "evenodd",
     d: "M7 14C5.61553 14 4.26215 13.5895 3.11101 12.8203C1.95987 12.0511 1.06266 10.9579 0.532846 9.67879C0.00303296 8.3997 -0.13559 6.99224 0.134506 5.63437C0.404603 4.2765 1.07129 3.02922 2.05026 2.05026C3.02922 1.07129 4.2765 0.404603 5.63437 0.134506C6.99224 -0.13559 8.3997 0.00303296 9.67879 0.532846C10.9579 1.06266 12.0511 1.95987 12.8203 3.11101C13.5895 4.26215 14 5.61553 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14ZM7 1.16667C5.84628 1.16667 4.71846 1.50879 3.75918 2.14976C2.79989 2.79074 2.05222 3.70178 1.61071 4.76768C1.16919 5.83358 1.05367 7.00647 1.27876 8.13803C1.50384 9.26958 2.05941 10.309 2.87521 11.1248C3.69102 11.9406 4.73042 12.4962 5.86198 12.7212C6.99353 12.9463 8.16642 12.8308 9.23232 12.3893C10.2982 11.9478 11.2093 11.2001 11.8502 10.2408C12.4912 9.28154 12.8333 8.15373 12.8333 7C12.8333 5.45291 12.2188 3.96918 11.1248 2.87521C10.0308 1.78125 8.5471 1.16667 7 1.16667ZM4.66662 9.91668C4.58998 9.91704 4.51404 9.90209 4.44325 9.87271C4.37246 9.84333 4.30826 9.8001 4.2544 9.74557C4.14516 9.6362 4.0838 9.48793 4.0838 9.33335C4.0838 9.17876 4.14516 9.0305 4.2544 8.92113L6.17553 7L4.25443 5.07891C4.15139 4.96832 4.09529 4.82207 4.09796 4.67094C4.10063 4.51982 4.16185 4.37563 4.26872 4.26876C4.3756 4.16188 4.51979 4.10066 4.67091 4.09799C4.82204 4.09532 4.96829 4.15142 5.07887 4.25446L6.99997 6.17556L8.92106 4.25446C9.03164 4.15142 9.1779 4.09532 9.32903 4.09799C9.48015 4.10066 9.62434 4.16188 9.73121 4.26876C9.83809 4.37563 9.89931 4.51982 9.90198 4.67094C9.90464 4.82207 9.84855 4.96832 9.74551 5.07891L7.82441 7L9.74554 8.92113C9.85478 9.0305 9.91614 9.17876 9.91614 9.33335C9.91614 9.48793 9.85478 9.6362 9.74554 9.74557C9.69168 9.8001 9.62748 9.84333 9.55669 9.87271C9.4859 9.90209 9.40996 9.91704 9.33332 9.91668C9.25668 9.91704 9.18073 9.90209 9.10995 9.87271C9.03916 9.84333 8.97495 9.8001 8.9211 9.74557L6.99997 7.82444L5.07884 9.74557C5.02499 9.8001 4.96078 9.84333 4.88999 9.87271C4.81921 9.90209 4.74326 9.91704 4.66662 9.91668Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Nn.render = ba;
-var va = `
+Ln.render = pa;
+var ba = `
     .p-chip {
         display: inline-flex;
         align-items: center;
@@ -3060,19 +3060,19 @@ var va = `
         outline: dt('chip.remove.icon.focus.ring.width') dt('chip.remove.icon.focus.ring.style') dt('chip.remove.icon.focus.ring.color');
         outline-offset: dt('chip.remove.icon.focus.ring.offset');
     }
-`, fa = {
+`, va = {
   root: "p-chip p-component",
   image: "p-chip-image",
   icon: "p-chip-icon",
   label: "p-chip-label",
   removeIcon: "p-chip-remove-icon"
-}, ha = Z.extend({
+}, fa = Z.extend({
   name: "chip",
-  style: va,
-  classes: fa
-}), ga = {
+  style: ba,
+  classes: va
+}), ha = {
   name: "BaseChip",
-  extends: nt,
+  extends: Q,
   props: {
     label: {
       type: [String, Number],
@@ -3095,16 +3095,16 @@ var va = `
       default: void 0
     }
   },
-  style: ha,
+  style: fa,
   provide: function() {
     return {
       $pcChip: this,
       $parentInstance: this
     };
   }
-}, Fn = {
+}, Nn = {
   name: "Chip",
-  extends: ga,
+  extends: ha,
   inheritAttrs: !1,
   emits: ["remove"],
   data: function() {
@@ -3122,52 +3122,52 @@ var va = `
   },
   computed: {
     dataP: function() {
-      return lt({
+      return at({
         removable: this.removable
       });
     }
   },
   components: {
-    TimesCircleIcon: Nn
+    TimesCircleIcon: Ln
   }
-}, ma = ["aria-label", "data-p"], ya = ["src"];
-function ka(t, n, e, o, u, a) {
-  return u.visible ? (r(), s("div", w({
+}, ga = ["aria-label", "data-p"], ma = ["src"];
+function ya(t, n, e, o, c, a) {
+  return c.visible ? (r(), d("div", C({
     key: 0,
     class: t.cx("root"),
     "aria-label": t.label
   }, t.ptmi("root"), {
     "data-p": a.dataP
-  }), [E(t.$slots, "default", {}, function() {
-    return [t.image ? (r(), s("img", w({
+  }), [V(t.$slots, "default", {}, function() {
+    return [t.image ? (r(), d("img", C({
       key: 0,
       src: t.image
     }, t.ptm("image"), {
       class: t.cx("image")
-    }), null, 16, ya)) : t.$slots.icon ? (r(), x(ut(t.$slots.icon), w({
+    }), null, 16, ma)) : t.$slots.icon ? (r(), x(ut(t.$slots.icon), C({
       key: 1,
       class: t.cx("icon")
-    }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (r(), s("span", w({
+    }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (r(), d("span", C({
       key: 2,
       class: [t.cx("icon"), t.icon]
-    }, t.ptm("icon")), null, 16)) : y("", !0), t.label !== null ? (r(), s("div", w({
+    }, t.ptm("icon")), null, 16)) : m("", !0), t.label !== null ? (r(), d("div", C({
       key: 3,
       class: t.cx("label")
-    }, t.ptm("label")), $(t.label), 17)) : y("", !0)];
-  }), t.removable ? E(t.$slots, "removeicon", {
+    }, t.ptm("label")), w(t.label), 17)) : m("", !0)];
+  }), t.removable ? V(t.$slots, "removeicon", {
     key: 0,
     removeCallback: a.close,
     keydownCallback: a.onKeydown
   }, function() {
-    return [(r(), x(ut(t.removeIcon ? "span" : "TimesCircleIcon"), w({
+    return [(r(), x(ut(t.removeIcon ? "span" : "TimesCircleIcon"), C({
       class: [t.cx("removeIcon"), t.removeIcon],
       onClick: a.close,
       onKeydown: a.onKeydown
     }, t.ptm("removeIcon")), null, 16, ["class", "onClick", "onKeydown"]))];
-  }) : y("", !0)], 16, ma)) : y("", !0);
+  }) : m("", !0)], 16, ga)) : m("", !0);
 }
-Fn.render = ka;
-var $a = `
+Nn.render = ya;
+var ka = `
     .p-radiobutton {
         position: relative;
         display: inline-flex;
@@ -3311,7 +3311,7 @@ var $a = `
         width: dt('radiobutton.icon.lg.size');
         height: dt('radiobutton.icon.lg.size');
     }
-`, wa = {
+`, $a = {
   root: function(n) {
     var e = n.instance, o = n.props;
     return ["p-radiobutton p-component", {
@@ -3326,11 +3326,11 @@ var $a = `
   box: "p-radiobutton-box",
   input: "p-radiobutton-input",
   icon: "p-radiobutton-icon"
-}, xa = Z.extend({
+}, wa = Z.extend({
   name: "radiobutton",
-  style: $a,
-  classes: wa
-}), Ca = {
+  style: ka,
+  classes: $a
+}), xa = {
   name: "BaseRadioButton",
   extends: Pn,
   props: {
@@ -3365,7 +3365,7 @@ var $a = `
       default: null
     }
   },
-  style: xa,
+  style: wa,
   provide: function() {
     return {
       $pcRadioButton: this,
@@ -3373,34 +3373,34 @@ var $a = `
     };
   }
 };
-function Ct(t) {
+function St(t) {
   "@babel/helpers - typeof";
-  return Ct = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return St = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, Ct(t);
+  }, St(t);
 }
-function Sa(t, n, e) {
-  return (n = Ba(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+function Ca(t, n, e) {
+  return (n = Sa(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function Ba(t) {
-  var n = _a(t, "string");
-  return Ct(n) == "symbol" ? n : n + "";
+function Sa(t) {
+  var n = Ba(t, "string");
+  return St(n) == "symbol" ? n : n + "";
 }
-function _a(t, n) {
-  if (Ct(t) != "object" || !t) return t;
+function Ba(t, n) {
+  if (St(t) != "object" || !t) return t;
   var e = t[Symbol.toPrimitive];
   if (e !== void 0) {
     var o = e.call(t, n);
-    if (Ct(o) != "object") return o;
+    if (St(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
 var Zt = {
   name: "RadioButton",
-  extends: Ca,
+  extends: xa,
   inheritAttrs: !1,
   emits: ["change", "focus", "blur"],
   inject: {
@@ -3438,10 +3438,10 @@ var Zt = {
     },
     checked: function() {
       var n = this.$pcRadioButtonGroup ? this.$pcRadioButtonGroup.d_value : this.d_value;
-      return n != null && (this.binary ? !!n : mn(n, this.value));
+      return n != null && (this.binary ? !!n : gn(n, this.value));
     },
     dataP: function() {
-      return lt(Sa({
+      return at(Ca({
         invalid: this.$invalid,
         checked: this.checked,
         disabled: this.disabled,
@@ -3449,15 +3449,15 @@ var Zt = {
       }, this.size, this.size));
     }
   }
-}, Pa = ["data-p-checked", "data-p-disabled", "data-p"], Ta = ["id", "value", "name", "checked", "tabindex", "disabled", "readonly", "aria-labelledby", "aria-label", "aria-invalid"], Ia = ["data-p"], Aa = ["data-p"];
-function za(t, n, e, o, u, a) {
-  return r(), s("div", w({
+}, Pa = ["data-p-checked", "data-p-disabled", "data-p"], _a = ["id", "value", "name", "checked", "tabindex", "disabled", "readonly", "aria-labelledby", "aria-label", "aria-invalid"], Ta = ["data-p"], Ia = ["data-p"];
+function Aa(t, n, e, o, c, a) {
+  return r(), d("div", C({
     class: t.cx("root")
   }, a.getPTOptions("root"), {
     "data-p-checked": a.checked,
     "data-p-disabled": t.disabled,
     "data-p": a.dataP
-  }), [l("input", w({
+  }), [s("input", C({
     id: t.inputId,
     type: "radio",
     class: [t.cx("input"), t.inputClass],
@@ -3480,22 +3480,22 @@ function za(t, n, e, o, u, a) {
     onChange: n[2] || (n[2] = function() {
       return a.onChange && a.onChange.apply(a, arguments);
     })
-  }, a.getPTOptions("input")), null, 16, Ta), l("div", w({
+  }, a.getPTOptions("input")), null, 16, _a), s("div", C({
     class: t.cx("box")
   }, a.getPTOptions("box"), {
     "data-p": a.dataP
-  }), [l("div", w({
+  }), [s("div", C({
     class: t.cx("icon")
   }, a.getPTOptions("icon"), {
     "data-p": a.dataP
-  }), null, 16, Aa)], 16, Ia)], 16, Pa);
+  }), null, 16, Ia)], 16, Ta)], 16, Pa);
 }
-Zt.render = za;
-const La = { class: "kx-wcmount" }, Na = {
+Zt.render = Aa;
+const za = { class: "kx-wcmount" }, La = {
   key: 0,
   class: "kx-wcmount-fail",
   role: "alert"
-}, Et = /* @__PURE__ */ W({
+}, Dt = /* @__PURE__ */ U({
   __name: "WcMount",
   props: {
     tag: {},
@@ -3508,604 +3508,586 @@ const La = { class: "kx-wcmount" }, Na = {
   },
   emits: ["change", "select", "created", "close", "error"],
   setup(t, { emit: n }) {
-    const e = t, o = n, u = z(null), a = z(!1);
-    let v = null, g = 0;
+    const e = t, o = n, c = _(null), a = _(!1);
+    let b = null, y = 0;
     const S = /* @__PURE__ */ new Set();
-    function A(k) {
-      k.composedPath()[0] === v && (k.stopPropagation(), o("change", k.detail));
+    function P($) {
+      $.composedPath()[0] === b && ($.stopPropagation(), o("change", $.detail));
     }
-    function B(k) {
-      return k.composedPath()[0] !== v ? !1 : (k.stopPropagation(), !0);
+    function h($) {
+      return $.composedPath()[0] !== b ? !1 : ($.stopPropagation(), !0);
     }
-    function C(k) {
-      B(k) && o("select", k.detail);
+    function l($) {
+      h($) && o("select", $.detail);
     }
-    function b(k) {
-      B(k) && o("created", k.detail);
+    function N($) {
+      h($) && o("created", $.detail);
     }
-    function F(k) {
-      B(k) && o("close", k.detail);
+    function F($) {
+      h($) && o("close", $.detail);
     }
-    function P(k) {
-      B(k) && o("error", k.detail);
+    function M($) {
+      h($) && o("error", $.detail);
     }
-    function N(k) {
-      if (typeof k == "string") return k;
+    function W($) {
+      if (typeof $ == "string") return $;
       try {
-        return JSON.stringify(k ?? {});
+        return JSON.stringify($ ?? {});
       } catch {
         return null;
       }
     }
-    function j() {
-      if (!v) return;
-      const k = N(e.config);
-      if (k !== null && v.setAttribute("config", k), e.schema !== void 0 && e.schema !== null) {
-        const V = N(e.schema);
-        V !== null && v.setAttribute("schema", V);
+    function D() {
+      if (!b) return;
+      const $ = W(e.config);
+      if ($ !== null && b.setAttribute("config", $), e.schema !== void 0 && e.schema !== null) {
+        const A = W(e.schema);
+        A !== null && b.setAttribute("schema", A);
       }
       if (e.meta !== void 0 && e.meta !== null) {
-        const V = N(e.meta);
-        V !== null && v.setAttribute("meta", V);
+        const A = W(e.meta);
+        A !== null && b.setAttribute("meta", A);
       }
-      e.provider && v.setAttribute("provider", e.provider), e.label && v.setAttribute("label", e.label);
-      const H = e.attrs || {};
-      for (const V of [...S])
-        (!(V in H) || H[V] == null) && (v.removeAttribute(V), S.delete(V));
-      for (const [V, O] of Object.entries(H)) {
-        if (O == null) continue;
-        const D = typeof O == "object" ? N(O) : String(O);
-        D !== null && (v.setAttribute(V, D), S.add(V));
+      e.provider && b.setAttribute("provider", e.provider), e.label && b.setAttribute("label", e.label);
+      const K = e.attrs || {};
+      for (const A of [...S])
+        (!(A in K) || K[A] == null) && (b.removeAttribute(A), S.delete(A));
+      for (const [A, T] of Object.entries(K)) {
+        if (T == null) continue;
+        const E = typeof T == "object" ? W(T) : String(T);
+        E !== null && (b.setAttribute(A, E), S.add(A));
       }
     }
-    function R(k = v) {
-      k && (k.removeEventListener("config-changed", A), k.removeEventListener("change", A), k.removeEventListener("select", C), k.removeEventListener("created", b), k.removeEventListener("close", F), k.removeEventListener("error", P), k === v && (v = null), S.clear());
+    function O($ = b) {
+      $ && ($.removeEventListener("config-changed", P), $.removeEventListener("change", P), $.removeEventListener("select", l), $.removeEventListener("created", N), $.removeEventListener("close", F), $.removeEventListener("error", M), $ === b && (b = null), S.clear());
     }
-    async function J(k) {
-      if (!customElements.get(k))
+    async function it($) {
+      if (!customElements.get($))
         try {
-          await oe(k, { timeoutMs: 8e3 });
+          await ee($, { timeoutMs: 8e3 });
         } catch {
         }
     }
-    async function et() {
-      const k = ++g, H = u.value, V = e.tag;
-      if (a.value = !1, !!H && (R(), H.innerHTML = "", !!V))
+    async function rt() {
+      const $ = ++y, K = c.value, A = e.tag;
+      if (a.value = !1, !!K && (O(), K.innerHTML = "", !!A))
         try {
-          if (await J(V), k !== g || u.value !== H || e.tag !== V) return;
-          const O = document.createElement(V);
-          O.classList.add("kx-wcmount-surface"), v = O, j(), O.addEventListener("config-changed", A), O.addEventListener("change", A), O.addEventListener("select", C), O.addEventListener("created", b), O.addEventListener("close", F), O.addEventListener("error", P), O.style.display = "block", H.appendChild(O), a.value = !customElements.get(V);
+          if (await it(A), $ !== y || c.value !== K || e.tag !== A) return;
+          const T = document.createElement(A);
+          T.classList.add("kx-wcmount-surface"), b = T, D(), T.addEventListener("config-changed", P), T.addEventListener("change", P), T.addEventListener("select", l), T.addEventListener("created", N), T.addEventListener("close", F), T.addEventListener("error", M), T.style.display = "block", K.appendChild(T), a.value = !customElements.get(A);
         } catch {
-          k === g && (a.value = !0);
+          $ === y && (a.value = !0);
         }
     }
-    async function Q() {
-      a.value = !1, await kn(), await et();
+    async function Y() {
+      a.value = !1, await yn(), await rt();
     }
-    return Xn(et), Ut(() => e.tag, et), Ut(() => [e.config, e.schema, e.meta, e.provider, e.label, e.attrs], j, { deep: !0 }), te(() => {
-      g += 1, R();
-    }), (k, H) => (r(), s("div", La, [
-      a.value ? (r(), s("div", Na, [
-        H[0] || (H[0] = l("span", null, "This setup panel couldn’t load.", -1)),
-        l("button", {
+    return Yn(rt), zt(() => e.tag, rt), zt(() => [e.config, e.schema, e.meta, e.provider, e.label, e.attrs], D, { deep: !0 }), Xn(() => {
+      y += 1, O();
+    }), ($, K) => (r(), d("div", za, [
+      a.value ? (r(), d("div", La, [
+        K[0] || (K[0] = s("span", null, "This setup panel couldn’t load.", -1)),
+        s("button", {
           type: "button",
-          onClick: Q
+          onClick: Y
         }, "Try again")
-      ])) : (r(), s("div", {
+      ])) : (r(), d("div", {
         key: 1,
         ref_key: "host",
-        ref: u
+        ref: c
       }, null, 512))
     ]));
   }
-}), jt = 100;
+});
 function st(t, n) {
   const e = t?.response?.data ?? t?.data;
   return typeof e?.error == "string" && e.error ? e.error : typeof e?.message == "string" && e.message ? e.message : t instanceof Error ? t.message : n;
 }
-function Fa() {
-  const t = z([]), n = z([]), e = z([]), o = z(""), u = z(!0), a = z(!1), v = z("");
-  let g = 0;
-  async function S() {
-    const F = [];
-    for (let P = 0; ; P += jt) {
-      const { data: N } = await at.get(`/api/v1/users?limit=${jt}&offset=${P}`), j = N?.users ?? [];
-      if (F.push(...j), j.length < jt) return F;
-    }
-  }
-  async function A() {
-    const F = ++g;
-    u.value = !0, v.value = "";
-    const P = S().then(
-      (N) => {
-        F === g && (e.value = N, o.value = "");
-      },
-      (N) => {
-        F === g && (e.value = [], o.value = st(N, "failed to load role holders"));
-      }
-    );
+function Na() {
+  const t = _([]), n = _([]), e = _(!0), o = _(!1), c = _("");
+  let a = 0;
+  async function b() {
+    const h = ++a;
+    e.value = !0, c.value = "";
     try {
-      const [N, j] = await Promise.all([
-        at.get("/api/v1/security/scopes?view=permissions&include_unavailable=true"),
-        at.get("/api/v1/security/policies?assignable=true")
+      const [l, N] = await Promise.all([
+        nt.get("/api/v1/security/scopes?view=permissions&include_unavailable=true"),
+        nt.get("/api/v1/security/policies?assignable=true")
       ]);
-      if (F !== g) return;
-      t.value = N.data?.scopes ?? [], n.value = j.data?.policies ?? [], await P;
-    } catch (N) {
-      F === g && (v.value = st(N, "failed to load security"));
+      if (h !== a) return;
+      t.value = l.data?.scopes ?? [], n.value = N.data?.policies ?? [];
+    } catch (l) {
+      h === a && (c.value = st(l, "failed to load security"));
     } finally {
-      F === g && (u.value = !1);
+      h === a && (e.value = !1);
     }
   }
-  async function B(F) {
-    const N = (await at.get(`/api/v1/security/scopes?id=${encodeURIComponent(F)}`)).data?.scopes?.[0];
+  async function y(h) {
+    const N = (await nt.get(`/api/v1/security/scopes?id=${encodeURIComponent(h)}`)).data?.scopes?.[0];
     if (!N) throw new Error("Role no longer available");
     return N;
   }
-  async function C(F) {
-    a.value = !0, v.value = "";
+  async function S(h) {
+    o.value = !0, c.value = "";
     try {
-      return await at.post("/api/v1/security/scopes", F), await A(), !0;
-    } catch (P) {
-      return v.value = st(P, "failed to save scope"), !1;
+      return await nt.post("/api/v1/security/scopes", h), await b(), !0;
+    } catch (l) {
+      return c.value = st(l, "failed to save scope"), !1;
     } finally {
-      a.value = !1;
+      o.value = !1;
     }
   }
-  async function b(F) {
-    a.value = !0, v.value = "";
+  async function P(h) {
+    o.value = !0, c.value = "";
     try {
-      return await at.delete(`/api/v1/security/scopes?slug=${encodeURIComponent(F)}`), await A(), !0;
-    } catch (P) {
-      return v.value = st(P, "failed to delete scope"), !1;
+      return await nt.delete(`/api/v1/security/scopes?slug=${encodeURIComponent(h)}`), await b(), !0;
+    } catch (l) {
+      return c.value = st(l, "failed to delete scope"), !1;
     } finally {
-      a.value = !1;
+      o.value = !1;
     }
   }
-  return { scopes: t, assignablePolicies: n, accounts: e, accountsError: o, loading: u, saving: a, error: v, load: A, loadComposition: B, saveScope: C, deleteScope: b };
+  return { scopes: t, assignablePolicies: n, loading: e, saving: o, error: c, load: b, loadComposition: y, saveScope: S, deleteScope: P };
 }
-function Oa() {
-  const t = z([]), n = z(!1), e = z(!1), o = z(""), u = z(""), a = z(null);
-  let v = 0;
-  async function g() {
-    const B = ++v;
+function Fa() {
+  const t = _([]), n = _(!1), e = _(!1), o = _(""), c = _(""), a = _(null);
+  let b = 0;
+  async function y() {
+    const h = ++b;
     n.value = !0, o.value = "";
     try {
-      const { data: C } = await at.get("/api/v1/security/delegations");
-      if (C?.success !== !0 || !Array.isArray(C.delegations))
-        throw new Error(C?.error || "Delegation inventory is unconfirmed");
-      B === v && (t.value = C.delegations);
-    } catch (C) {
-      B === v && (o.value = st(C, "Could not load run-as permissions"));
+      const { data: l } = await nt.get("/api/v1/security/delegations");
+      if (l?.success !== !0 || !Array.isArray(l.delegations))
+        throw new Error(l?.error || "Delegation inventory is unconfirmed");
+      h === b && (t.value = l.delegations);
+    } catch (l) {
+      h === b && (o.value = st(l, "Could not load run-as permissions"));
     } finally {
-      B === v && (n.value = !1);
+      h === b && (n.value = !1);
     }
   }
   async function S() {
     if (!a.value || e.value) return;
-    const B = a.value;
-    e.value = !0, o.value = "", u.value = "";
+    const h = a.value;
+    e.value = !0, o.value = "", c.value = "";
     try {
-      const { data: C } = B.method === "save" ? await at.post("/api/v1/security/delegations", B.request) : await at.delete("/api/v1/security/delegations", { data: B.request });
-      if (C?.success !== !0) throw new Error(C?.error || "Run-as request is unconfirmed");
-      a.value = null, u.value = B.method === "save" ? "Run-as permission saved" : "Run-as permission revoked", await g();
-    } catch (C) {
-      o.value = st(C, "Could not confirm run-as request");
-      const b = C?.response?.status;
-      b && b >= 400 && b < 500 && (a.value = null);
+      const { data: l } = h.method === "save" ? await nt.post("/api/v1/security/delegations", h.request) : await nt.delete("/api/v1/security/delegations", { data: h.request });
+      if (l?.success !== !0) throw new Error(l?.error || "Run-as request is unconfirmed");
+      a.value = null, c.value = h.method === "save" ? "Run-as permission saved" : "Run-as permission revoked", await y();
+    } catch (l) {
+      o.value = st(l, "Could not confirm run-as request");
+      const N = l?.response?.status;
+      N && N >= 400 && N < 500 && (a.value = null);
     } finally {
       e.value = !1;
     }
   }
-  async function A(B, C) {
-    a.value || e.value || (a.value = { method: B, request: {
-      ...C,
-      principal: { ...C.principal },
-      ...C.groups ? { groups: [...C.groups].sort() } : {}
+  async function P(h, l) {
+    a.value || e.value || (a.value = { method: h, request: {
+      ...l,
+      principal: { ...l.principal },
+      ...l.groups ? { groups: [...l.groups].sort() } : {}
     } }, await S());
   }
-  return { delegations: t, loading: n, saving: e, error: o, confirmation: u, pending: a, load: g, mutate: A, submit: S };
+  return { delegations: t, loading: n, saving: e, error: o, confirmation: c, pending: a, load: y, mutate: P, submit: S };
 }
-const Va = {
+const Oa = {
   class: "ks-runas kx-system-pane",
   "aria-label": "Run-as permissions"
-}, Ra = { class: "kx-system-tools" }, Ea = { class: "ks-runas-head kx-system-toolbar" }, ja = { class: "ks-runas-count" }, Da = { class: "ks-runas-acts" }, Ka = { class: "kx-system-body ks-runas-body" }, Ua = {
+}, Va = { class: "kx-system-tools" }, Ra = { class: "ks-runas-head kx-system-toolbar" }, Ea = { class: "ks-runas-count" }, ja = { class: "ks-runas-acts" }, Da = { class: "kx-system-body ks-runas-body" }, Ka = {
   key: 0,
   role: "alert"
-}, Ma = { class: "ks-runas-form-head" }, Wa = ["disabled", "inert"], Ha = { class: "ks-runas-steps" }, Ga = {
+}, Ua = { class: "ks-runas-form-head" }, Ma = ["disabled", "inert"], Wa = { class: "ks-runas-steps" }, Ha = {
   key: 0,
   class: "ks-runas-chips",
   "aria-label": "Selected groups"
-}, qa = { class: "ks-runas-component-options" }, Za = ["for"], Ja = ["for"], Qa = { class: "ks-runas-form-foot" }, Ya = {
+}, Ga = { class: "ks-runas-component-options" }, qa = ["for"], Za = ["for"], Ja = { class: "ks-runas-form-foot" }, Qa = {
   key: 3,
   class: "ks-runas-pending"
-}, Xa = {
+}, Ya = {
   key: 6,
   class: "ks-runas-list"
-}, tr = { class: "ks-runas-grant-body" }, nr = { class: "ks-runas-grant-line" }, er = {
+}, Xa = { class: "ks-runas-grant-body" }, tr = { class: "ks-runas-grant-line" }, nr = {
   key: 0,
   class: "ks-runas-who"
-}, or = { class: "ks-runas-verb" }, ar = { class: "ks-runas-who" }, rr = { class: "ks-runas-grant-meta" }, ir = { key: 0 }, lr = { key: 1 }, sr = { key: 2 }, dr = /* @__PURE__ */ W({
+}, er = { class: "ks-runas-verb" }, or = { class: "ks-runas-who" }, ar = { class: "ks-runas-grant-meta" }, rr = { key: 0 }, ir = { key: 1 }, lr = { key: 2 }, sr = /* @__PURE__ */ U({
   __name: "Delegations",
   props: {
     scopes: {}
   },
   setup(t, { expose: n }) {
-    const e = t, o = Oa(), { delegations: u, loading: a, saving: v, error: g, confirmation: S, pending: A } = o, B = z(!1), C = z(!1), b = z(""), F = z(""), P = z(!0), N = ne(), j = z([]), R = L(() => v.value || !!A.value), J = L(() => !!b.value && j.value.length > 0 && (P.value || !!F.value)), et = L(() => {
-      const T = {};
-      for (const f of e.scopes) T[f.id] = f.label || "Group unavailable";
-      return T;
-    }), Q = z({});
-    Ut(u, async (T) => {
-      const f = [...new Set(T.map((h) => h.principal.id))].filter((h) => !Q.value[h]);
+    const e = t, o = Fa(), { delegations: c, loading: a, saving: b, error: y, confirmation: S, pending: P } = o, h = _(!1), l = _(!1), N = _(""), F = _(""), M = _(!0), W = te(), D = _([]), O = L(() => b.value || !!P.value), it = L(() => !!N.value && D.value.length > 0 && (M.value || !!F.value)), rt = L(() => {
+      const z = {};
+      for (const f of e.scopes) z[f.id] = f.label || "Group unavailable";
+      return z;
+    }), Y = _({});
+    zt(c, async (z) => {
+      const f = [...new Set(z.map((g) => g.principal.id))].filter((g) => !Y.value[g]);
       if (f.length)
         try {
-          const { data: h } = await at.post("/api/v1/principals/resolve", { refs: f.map((Y) => ({ type: "user", id: Y })) }), q = { ...Q.value };
-          for (const Y of Array.isArray(h?.principals) ? h.principals : [])
-            Y && typeof Y.id == "string" && typeof Y.label == "string" && (q[Y.id] = Y.label);
-          Q.value = q;
-        } catch (h) {
-          g.value = h && typeof h == "object" && "message" in h ? String(h.message) : "Could not resolve account names";
+          const { data: g } = await nt.post("/api/v1/principals/resolve", { refs: f.map((q) => ({ type: "user", id: q })) }), X = { ...Y.value };
+          for (const q of Array.isArray(g?.principals) ? g.principals : [])
+            q && typeof q.id == "string" && typeof q.label == "string" && (X[q.id] = q.label);
+          Y.value = X;
+        } catch (g) {
+          y.value = g && typeof g == "object" && "message" in g ? String(g.message) : "Could not resolve account names";
         }
     });
-    const k = L(() => u.value.filter((T) => T.active)), H = L(() => u.value.filter((T) => !T.active)), V = L(() => C.value ? [...k.value, ...H.value] : k.value);
-    function O(T, f) {
-      if (!T || typeof T != "object") return;
-      const h = T;
-      R.value || h.type !== f || typeof h.id != "string" || (f === "user" ? b.value = h.id : h.id && !j.value.some((q) => q.id === h.id) && j.value.push({ id: h.id, label: typeof h.label == "string" ? h.label : h.id }));
+    const $ = L(() => c.value.filter((z) => z.active)), K = L(() => c.value.filter((z) => !z.active)), A = L(() => l.value ? [...$.value, ...K.value] : $.value);
+    function T(z, f) {
+      if (!z || typeof z != "object") return;
+      const g = z;
+      O.value || g.type !== f || typeof g.id != "string" || (f === "user" ? N.value = g.id : g.id && !D.value.some((X) => X.id === g.id) && D.value.push({ id: g.id, label: typeof g.label == "string" ? g.label : g.id }));
     }
-    function D(T) {
-      const f = T && typeof T == "object" ? T.thread_id : void 0;
-      !R.value && typeof f == "string" && (F.value = f);
+    function E(z) {
+      const f = z && typeof z == "object" ? z.thread_id : void 0;
+      !O.value && typeof f == "string" && (F.value = f);
     }
-    function M(T) {
-      g.value = T && typeof T == "object" && "message" in T ? String(T.message) : "Could not load the picker";
+    function lt(z) {
+      y.value = z && typeof z == "object" && "message" in z ? String(z.message) : "Could not load the picker";
     }
-    function ct() {
-      b.value = "", F.value = "", P.value = !0, j.value = [], B.value = !0;
+    function ft() {
+      N.value = "", F.value = "", M.value = !0, D.value = [], h.value = !0;
     }
-    async function pt() {
-      J.value && (await o.mutate("save", {
-        principal: { kind: "user", id: b.value },
-        root: P.value ? "*" : F.value,
-        groups: j.value.map((T) => T.id)
-      }), !g.value && !A.value && (B.value = !1));
+    async function ct() {
+      it.value && (await o.mutate("save", {
+        principal: { kind: "user", id: N.value },
+        root: M.value ? "*" : F.value,
+        groups: D.value.map((z) => z.id)
+      }), !y.value && !P.value && (h.value = !1));
     }
-    async function ft(T) {
-      await $n.confirm({
+    async function pt(z) {
+      await kn.confirm({
         header: "Revoke run-as permission?",
-        message: `Members of ${T.groups.map((h) => et.value[h] || "Group unavailable").join(", ")} can no longer choose ${Q.value[T.principal.id] || "Account unavailable"} in the Run as setting.`,
+        message: `Members of ${z.groups.map((g) => rt.value[g] || "Group unavailable").join(", ")} can no longer choose ${Y.value[z.principal.id] || "Account unavailable"} in the Run as setting.`,
         icon: "tabler:user-off",
         acceptLabel: "Revoke",
         rejectLabel: "Cancel",
         acceptProps: { severity: "danger" },
         rejectProps: { severity: "secondary", outlined: !0 }
-      }) && await o.mutate("revoke", { principal: T.principal, root: T.root });
+      }) && await o.mutate("revoke", { principal: z.principal, root: z.root });
     }
-    return n({ load: o.load }), (T, f) => (r(), s("section", Va, [
-      l("div", Ra, [
-        l("header", Ea, [
-          l("span", ja, $(k.value.length) + " active " + $(k.value.length === 1 ? "permission" : "permissions"), 1),
-          l("div", Da, [
-            m(i(At), {
+    return n({ load: o.load }), (z, f) => (r(), d("section", Oa, [
+      s("div", Va, [
+        s("header", Ra, [
+          s("span", Ea, w($.value.length) + " active " + w($.value.length === 1 ? "permission" : "permissions"), 1),
+          s("div", ja, [
+            k(i(Lt), {
               icon: "tabler:refresh",
               label: "Refresh",
-              disabled: i(a) || R.value,
+              disabled: i(a) || O.value,
               spin: i(a),
               onClick: i(o).load
             }, null, 8, ["disabled", "spin", "onClick"]),
-            B.value ? y("", !0) : (r(), x(i(X), {
+            h.value ? m("", !0) : (r(), x(i(G), {
               key: 0,
               variant: "primary",
               icon: "tabler:plus",
-              disabled: R.value,
-              onClick: ct
+              disabled: O.value,
+              onClick: ft
             }, {
-              default: _(() => [...f[9] || (f[9] = [
+              default: B(() => [...f[9] || (f[9] = [
                 I("New permission", -1)
               ])]),
               _: 1
             }, 8, ["disabled"]))
           ])
         ]),
-        f[10] || (f[10] = l("p", { class: "ks-runas-lede" }, [
+        f[10] || (f[10] = s("p", { class: "ks-runas-lede" }, [
           I(" Agents, automations and workflows run with the access of the account set in their "),
-          l("b", null, "Run as"),
+          s("b", null, "Run as"),
           I(" setting. A permission lets members of a group choose a specific account there, typically a bot account, so the component works with that account's access instead of their own. ")
         ], -1))
       ]),
-      l("div", Ka, [
-        i(g) ? (r(), s("div", Ua, [
-          m(i(Nt), {
+      s("div", Da, [
+        i(y) ? (r(), d("div", Ka, [
+          k(i(Ot), {
             severity: "danger",
-            onDismiss: f[0] || (f[0] = (h) => g.value = "")
+            onDismiss: f[0] || (f[0] = (g) => y.value = "")
           }, {
-            default: _(() => [
-              I($(i(g)), 1)
+            default: B(() => [
+              I(w(i(y)), 1)
             ]),
             _: 1
           })
-        ])) : y("", !0),
-        i(S) ? (r(), x(i(Nt), {
+        ])) : m("", !0),
+        i(S) ? (r(), x(i(Ot), {
           key: 1,
           "data-test": "delegation-confirmation",
           severity: "success",
-          onDismiss: f[1] || (f[1] = (h) => S.value = "")
+          onDismiss: f[1] || (f[1] = (g) => S.value = "")
         }, {
-          default: _(() => [
-            I($(i(S)), 1)
+          default: B(() => [
+            I(w(i(S)), 1)
           ]),
           _: 1
-        })) : y("", !0),
-        B.value ? (r(), s("form", {
+        })) : m("", !0),
+        h.value ? (r(), d("form", {
           key: 2,
           class: "ks-runas-form",
-          onSubmit: mt(pt, ["prevent"])
+          onSubmit: yt(ct, ["prevent"])
         }, [
-          l("div", Ma, [
-            f[11] || (f[11] = l("span", null, "New run-as permission", -1)),
-            m(i(At), {
+          s("div", Ua, [
+            f[11] || (f[11] = s("span", null, "New run-as permission", -1)),
+            k(i(Lt), {
               icon: "tabler:x",
               label: "Cancel",
-              disabled: R.value,
-              onClick: f[2] || (f[2] = (h) => B.value = !1)
+              disabled: O.value,
+              onClick: f[2] || (f[2] = (g) => h.value = !1)
             }, null, 8, ["disabled"])
           ]),
-          l("fieldset", {
-            disabled: R.value,
-            inert: R.value
+          s("fieldset", {
+            disabled: O.value,
+            inert: O.value
           }, [
-            l("ol", Ha, [
-              l("li", null, [
-                m(i(zt), {
+            s("ol", Wa, [
+              s("li", null, [
+                k(i(Nt), {
                   label: "Account to run as",
                   help: "The account whose access the component uses. Its group memberships decide what the component can do."
                 }, {
-                  default: _(() => [
-                    m(Et, {
+                  default: B(() => [
+                    k(Dt, {
                       tag: "wc-principal-picker",
                       attrs: { kinds: "user", placeholder: "Choose an account…" },
-                      config: { principal_id: b.value },
-                      onChange: f[3] || (f[3] = (h) => O(h, "user")),
-                      onError: M
+                      config: { principal_id: N.value },
+                      onChange: f[3] || (f[3] = (g) => T(g, "user")),
+                      onError: lt
                     }, null, 8, ["config"])
                   ]),
                   _: 1
                 })
               ]),
-              l("li", null, [
-                m(i(zt), {
+              s("li", null, [
+                k(i(Nt), {
                   label: "Who may choose it",
                   help: "Members of these groups see this account in the Run as setting. Nobody's group membership changes."
                 }, {
-                  default: _(() => [
-                    m(Et, {
+                  default: B(() => [
+                    k(Dt, {
                       tag: "wc-principal-picker",
                       attrs: { kinds: "group", placeholder: "Add a group…" },
                       config: {},
-                      onChange: f[4] || (f[4] = (h) => O(h, "group")),
-                      onError: M
+                      onChange: f[4] || (f[4] = (g) => T(g, "group")),
+                      onError: lt
                     })
                   ]),
                   _: 1
                 }),
-                j.value.length ? (r(), s("div", Ga, [
-                  (r(!0), s(rt, null, it(j.value, (h) => (r(), x(i(Fn), {
-                    key: h.id,
-                    label: h.label,
-                    removable: !R.value,
-                    pt: { removeIcon: { "aria-label": `Remove group ${h.label}` } },
-                    onRemove: (q) => j.value = j.value.filter((Y) => Y.id !== h.id)
+                D.value.length ? (r(), d("div", Ha, [
+                  (r(!0), d(et, null, ot(D.value, (g) => (r(), x(i(Nn), {
+                    key: g.id,
+                    label: g.label,
+                    removable: !O.value,
+                    pt: { removeIcon: { "aria-label": `Remove group ${g.label}` } },
+                    onRemove: (X) => D.value = D.value.filter((q) => q.id !== g.id)
                   }, null, 8, ["label", "removable", "pt", "onRemove"]))), 128))
-                ])) : y("", !0)
+                ])) : m("", !0)
               ]),
-              l("li", null, [
-                l("fieldset", null, [
-                  f[14] || (f[14] = l("legend", { class: "km-field-label" }, "On which components", -1)),
-                  l("div", qa, [
-                    l("label", {
+              s("li", null, [
+                s("fieldset", null, [
+                  f[14] || (f[14] = s("legend", { class: "km-field-label" }, "On which components", -1)),
+                  s("div", Ga, [
+                    s("label", {
                       class: "ks-runas-component-option",
-                      for: `${i(N)}-any`
+                      for: `${i(W)}-any`
                     }, [
-                      m(i(Zt), {
-                        modelValue: P.value,
-                        "onUpdate:modelValue": f[5] || (f[5] = (h) => P.value = h),
-                        "input-id": `${i(N)}-any`,
-                        name: i(N),
+                      k(i(Zt), {
+                        modelValue: M.value,
+                        "onUpdate:modelValue": f[5] || (f[5] = (g) => M.value = g),
+                        "input-id": `${i(W)}-any`,
+                        name: i(W),
                         value: !0,
-                        disabled: R.value
+                        disabled: O.value
                       }, null, 8, ["modelValue", "input-id", "name", "disabled"]),
                       f[12] || (f[12] = I(" Any component ", -1))
-                    ], 8, Za),
-                    l("label", {
+                    ], 8, qa),
+                    s("label", {
                       class: "ks-runas-component-option",
-                      for: `${i(N)}-one`
+                      for: `${i(W)}-one`
                     }, [
-                      m(i(Zt), {
-                        modelValue: P.value,
-                        "onUpdate:modelValue": f[6] || (f[6] = (h) => P.value = h),
-                        "input-id": `${i(N)}-one`,
-                        name: i(N),
+                      k(i(Zt), {
+                        modelValue: M.value,
+                        "onUpdate:modelValue": f[6] || (f[6] = (g) => M.value = g),
+                        "input-id": `${i(W)}-one`,
+                        name: i(W),
                         value: !1,
-                        disabled: R.value
+                        disabled: O.value
                       }, null, 8, ["modelValue", "input-id", "name", "disabled"]),
                       f[13] || (f[13] = I(" One component ", -1))
-                    ], 8, Ja)
+                    ], 8, Za)
                   ]),
-                  f[15] || (f[15] = l("small", { class: "km-field-help" }, "The person choosing the account must also be able to manage the component.", -1))
+                  f[15] || (f[15] = s("small", { class: "km-field-help" }, "The person choosing the account must also be able to manage the component.", -1))
                 ]),
-                P.value ? y("", !0) : (r(), x(Et, {
+                M.value ? m("", !0) : (r(), x(Dt, {
                   key: 0,
                   class: "ks-runas-component",
                   tag: "wc-component-picker",
                   attrs: { source: "/api/v1/security/delegations/roots", title: "Component", placeholder: "Choose a component you manage…" },
                   config: F.value ? { thread_id: F.value } : {},
-                  onChange: D,
-                  onError: M
+                  onChange: E,
+                  onError: lt
                 }, null, 8, ["config"]))
               ])
             ])
-          ], 8, Wa),
-          l("div", Qa, [
-            m(i(X), {
+          ], 8, Ma),
+          s("div", Ja, [
+            k(i(G), {
               variant: "ghost",
               small: "",
-              disabled: R.value,
-              onClick: f[7] || (f[7] = (h) => B.value = !1)
+              disabled: O.value,
+              onClick: f[7] || (f[7] = (g) => h.value = !1)
             }, {
-              default: _(() => [...f[16] || (f[16] = [
+              default: B(() => [...f[16] || (f[16] = [
                 I("Cancel", -1)
               ])]),
               _: 1
             }, 8, ["disabled"]),
-            m(i(X), {
+            k(i(G), {
               variant: "primary",
               small: "",
               icon: "tabler:device-floppy",
-              disabled: !J.value || R.value,
-              loading: i(v),
-              onClick: pt
+              disabled: !it.value || O.value,
+              loading: i(b),
+              onClick: ct
             }, {
-              default: _(() => [...f[17] || (f[17] = [
+              default: B(() => [...f[17] || (f[17] = [
                 I("Save permission", -1)
               ])]),
               _: 1
             }, 8, ["disabled", "loading"])
           ])
-        ], 32)) : y("", !0),
-        i(A) && !i(v) ? (r(), s("div", Ya, [
-          f[19] || (f[19] = l("span", null, "We could not confirm whether the permission changed. Select Retry to check before making another change.", -1)),
-          m(i(X), {
+        ], 32)) : m("", !0),
+        i(P) && !i(b) ? (r(), d("div", Qa, [
+          f[19] || (f[19] = s("span", null, "We could not confirm whether the permission changed. Select Retry to check before making another change.", -1)),
+          k(i(G), {
             small: "",
             onClick: i(o).submit
           }, {
-            default: _(() => [...f[18] || (f[18] = [
+            default: B(() => [...f[18] || (f[18] = [
               I("Retry", -1)
             ])]),
             _: 1
           }, 8, ["onClick"])
-        ])) : y("", !0),
-        H.value.length ? (r(), x(i(X), {
+        ])) : m("", !0),
+        K.value.length ? (r(), x(i(G), {
           key: 4,
           class: "ks-runas-history",
           variant: "ghost",
           small: "",
-          "aria-expanded": C.value,
-          onClick: f[8] || (f[8] = (h) => C.value = !C.value)
+          "aria-expanded": l.value,
+          onClick: f[8] || (f[8] = (g) => l.value = !l.value)
         }, {
-          default: _(() => [
-            I($(C.value ? "Hide revoked permissions" : "Show revoked permissions"), 1)
+          default: B(() => [
+            I(w(l.value ? "Hide revoked permissions" : "Show revoked permissions"), 1)
           ]),
           _: 1
-        }, 8, ["aria-expanded"])) : y("", !0),
-        i(a) && !i(u).length ? (r(), x(i(Gt), {
+        }, 8, ["aria-expanded"])) : m("", !0),
+        i(a) && !i(c).length ? (r(), x(i(Gt), {
           key: 5,
           label: "Loading run-as permissions…"
-        })) : V.value.length ? (r(), s("div", Xa, [
-          (r(!0), s(rt, null, it(V.value, (h) => (r(), s("article", {
-            key: h.policy_id,
-            class: tt(["kx-card ks-runas-grant", { revoked: !h.active }])
+        })) : A.value.length ? (r(), d("div", Ya, [
+          (r(!0), d(et, null, ot(A.value, (g) => (r(), d("article", {
+            key: g.policy_id,
+            class: J(["kx-card ks-runas-grant", { revoked: !g.active }])
           }, [
-            m(i(K), {
+            k(i(R), {
               class: "ks-runas-grant-icon",
               icon: "tabler:user-shield",
               "aria-hidden": "true"
             }),
-            l("div", tr, [
-              l("div", nr, [
-                h.active ? (r(), s("span", er, $(h.groups.map((q) => et.value[q] || "Group unavailable").join(", ")), 1)) : y("", !0),
-                l("span", or, $(h.active ? "can run as" : "Permission to run as"), 1),
-                l("span", ar, $(Q.value[h.principal.id] || "Account unavailable"), 1)
+            s("div", Xa, [
+              s("div", tr, [
+                g.active ? (r(), d("span", nr, w(g.groups.map((X) => rt.value[X] || "Group unavailable").join(", ")), 1)) : m("", !0),
+                s("span", er, w(g.active ? "can run as" : "Permission to run as"), 1),
+                s("span", or, w(Y.value[g.principal.id] || "Account unavailable"), 1)
               ]),
-              l("div", rr, [
-                h.root === "*" ? (r(), s("span", ir, "on any component they manage")) : h.root_label ? (r(), s("span", lr, [
+              s("div", ar, [
+                g.root === "*" ? (r(), d("span", rr, "on any component they manage")) : g.root_label ? (r(), d("span", ir, [
                   f[20] || (f[20] = I("on ", -1)),
-                  l("b", null, $(h.root_label), 1)
-                ])) : (r(), s("span", sr, "on an unavailable component"))
+                  s("b", null, w(g.root_label), 1)
+                ])) : (r(), d("span", lr, "on an unavailable component"))
               ])
             ]),
-            h.active ? (r(), x(i(X), {
+            g.active ? (r(), x(i(G), {
               key: 1,
               variant: "ghost",
               small: "",
               icon: "tabler:user-off",
-              disabled: R.value,
-              "aria-label": `Revoke run-as permission for ${Q.value[h.principal.id] || "Account unavailable"}`,
-              onClick: (q) => ft(h)
+              disabled: O.value,
+              "aria-label": `Revoke run-as permission for ${Y.value[g.principal.id] || "Account unavailable"}`,
+              onClick: (X) => pt(g)
             }, {
-              default: _(() => [...f[22] || (f[22] = [
+              default: B(() => [...f[22] || (f[22] = [
                 I("Revoke", -1)
               ])]),
               _: 1
-            }, 8, ["disabled", "aria-label", "onClick"])) : (r(), x(i(Lt), {
+            }, 8, ["disabled", "aria-label", "onClick"])) : (r(), x(i(Ft), {
               key: 0,
               severity: "secondary"
             }, {
-              default: _(() => [...f[21] || (f[21] = [
+              default: B(() => [...f[21] || (f[21] = [
                 I("revoked", -1)
               ])]),
               _: 1
             }))
           ], 2))), 128))
-        ])) : !i(g) && !B.value ? (r(), x(i(Ln), {
+        ])) : !i(y) && !h.value ? (r(), x(i(zn), {
           key: 7,
           icon: "tabler:user-shield",
           title: "No active run-as permissions"
         }, {
-          hint: _(() => [...f[23] || (f[23] = [
+          hint: B(() => [...f[23] || (f[23] = [
             I("Without an active permission, the Run as setting offers only ", -1),
-            l("b", null, "Me", -1),
+            s("b", null, "Me", -1),
             I(".", -1)
           ])]),
           _: 1
-        })) : y("", !0)
+        })) : m("", !0)
       ])
     ]));
   }
-}), ur = {
+}), dr = {
   root_admin: "Full access",
   module_access: "Member access",
   module_management: "Administration",
   tool_access: "Agent tools"
-}, hn = ["root_admin", "module_access", "module_management", "tool_access"];
-function cr(t) {
-  return t.effect === "deny" ? "Blocks" : t.intent && ur[t.intent] || "Allows";
+}, fn = ["root_admin", "module_access", "module_management", "tool_access"];
+function ur(t) {
+  return t.effect === "deny" ? "Blocks" : t.intent && dr[t.intent] || "Allows";
 }
-function Dt(t) {
-  const n = hn.indexOf(t.intent ?? "");
-  return n === -1 ? hn.length : n;
+function Kt(t) {
+  const n = fn.indexOf(t.intent ?? "");
+  return n === -1 ? fn.length : n;
 }
-function Tt(t) {
+function It(t) {
   return t.title || t.id;
 }
-function pr(t) {
+function cr(t) {
   const n = /* @__PURE__ */ new Map();
   for (const e of t)
-    e.surface && e.intent === "module_access" && !n.has(e.surface) && n.set(e.surface, Tt(e));
+    e.surface && e.intent === "module_access" && !n.has(e.surface) && n.set(e.surface, It(e));
   return n;
 }
-function br(t, n) {
+function pr(t, n) {
   const e = /* @__PURE__ */ new Map();
   for (const a of t) {
-    const v = a.surface ?? "", g = e.get(v);
-    g ? g.push(a) : e.set(v, [a]);
+    const b = a.surface ?? "", y = e.get(b);
+    y ? y.push(a) : e.set(b, [a]);
   }
   const o = [];
-  for (const [a, v] of e)
-    v.sort((g, S) => Dt(g) - Dt(S) || Tt(g).localeCompare(Tt(S)) || g.id.localeCompare(S.id)), o.push({ surface: a, title: n.get(a) ?? Tt(v[0]), policies: v });
-  const u = (a) => Dt(a.policies[0]) === 0 ? 0 : 1;
-  return o.sort((a, v) => u(a) - u(v) || a.title.localeCompare(v.title) || a.surface.localeCompare(v.surface));
+  for (const [a, b] of e)
+    b.sort((y, S) => Kt(y) - Kt(S) || It(y).localeCompare(It(S)) || y.id.localeCompare(S.id)), o.push({ surface: a, title: n.get(a) ?? It(b[0]), policies: b });
+  const c = (a) => Kt(a.policies[0]) === 0 ? 0 : 1;
+  return o.sort((a, b) => c(a) - c(b) || a.title.localeCompare(b.title) || a.surface.localeCompare(b.surface));
 }
-function vr(t, n) {
-  return n.filter((e) => e.security_groups?.includes(t)).map(({ user_id: e, email: o, full_name: u, bot_account: a }) => ({ user_id: e, email: o, full_name: u, bot_account: a })).sort((e, o) => (e.full_name || e.email).localeCompare(o.full_name || o.email) || e.user_id.localeCompare(o.user_id));
-}
-const fr = ["draggable"], hr = { class: "ks-pcard-row" }, gr = { class: "ks-pcard-body" }, mr = { class: "ks-pcard-head" }, yr = ["title"], kr = {
+const br = ["draggable"], vr = { class: "ks-pcard-row" }, fr = { class: "ks-pcard-body" }, hr = { class: "ks-pcard-head" }, gr = ["title"], mr = {
   key: 0,
   class: "ks-pcard-comment"
-}, $r = {
+}, yr = {
   key: 1,
   class: "ks-pcard-comment"
-}, wr = ["aria-label"], xr = ["aria-label"], On = /* @__PURE__ */ W({
+}, kr = ["aria-label"], $r = ["aria-label"], Fn = /* @__PURE__ */ U({
   __name: "PolicyCard",
   props: {
     policy: {},
@@ -4113,74 +4095,74 @@ const fr = ["draggable"], hr = { class: "ks-pcard-row" }, gr = { class: "ks-pcar
   },
   emits: ["add", "remove"],
   setup(t, { emit: n }) {
-    const e = t, o = n, u = L(() => e.policy.title || e.policy.id), a = L(() => cr(e.policy)), v = L(() => e.policy.effect === "deny" ? "danger" : e.policy.intent === "root_admin" || e.policy.intent === "module_management" ? "warn" : e.policy.intent === "tool_access" ? "info" : "success");
-    function g(S) {
+    const e = t, o = n, c = L(() => e.policy.title || e.policy.id), a = L(() => ur(e.policy)), b = L(() => e.policy.effect === "deny" ? "danger" : e.policy.intent === "root_admin" || e.policy.intent === "module_management" ? "warn" : e.policy.intent === "tool_access" ? "info" : "success");
+    function y(S) {
       e.mode === "locked" || !S.dataTransfer || (S.dataTransfer.setData("text/plain", e.policy.id), S.dataTransfer.effectAllowed = e.mode === "palette" ? "copy" : "move");
     }
-    return (S, A) => (r(), s("div", {
-      class: tt(["kx-card ks-pcard", t.mode]),
+    return (S, P) => (r(), d("div", {
+      class: J(["kx-card ks-pcard", t.mode]),
       draggable: t.mode !== "locked",
-      onDragstart: g,
-      onDblclick: A[2] || (A[2] = (B) => t.mode === "palette" && o("add"))
+      onDragstart: y,
+      onDblclick: P[2] || (P[2] = (h) => t.mode === "palette" && o("add"))
     }, [
-      l("div", hr, [
-        t.mode === "locked" ? (r(), x(i(K), {
+      s("div", vr, [
+        t.mode === "locked" ? (r(), x(i(R), {
           key: 0,
           icon: "tabler:lock",
           class: "ks-pcard-grip locked",
           "aria-hidden": "true"
-        })) : (r(), x(i(K), {
+        })) : (r(), x(i(R), {
           key: 1,
           icon: "tabler:grip-vertical",
           class: "ks-pcard-grip",
           "aria-hidden": "true"
         })),
-        l("div", gr, [
-          l("div", mr, [
-            t.policy.available !== !1 ? (r(), x(Lt, {
+        s("div", fr, [
+          s("div", hr, [
+            t.policy.available !== !1 ? (r(), x(Ft, {
               key: 0,
-              severity: v.value
+              severity: b.value
             }, {
-              default: _(() => [
-                I($(a.value), 1)
+              default: B(() => [
+                I(w(a.value), 1)
               ]),
               _: 1
-            }, 8, ["severity"])) : y("", !0),
-            l("span", {
+            }, 8, ["severity"])) : m("", !0),
+            s("span", {
               class: "ks-pcard-title",
-              title: u.value
-            }, $(u.value), 9, yr)
+              title: c.value
+            }, w(c.value), 9, gr)
           ]),
-          t.policy.available === !1 ? (r(), s("div", kr, "No longer available")) : t.policy.comment ? (r(), s("div", $r, $(t.policy.comment), 1)) : y("", !0)
+          t.policy.available === !1 ? (r(), d("div", mr, "No longer available")) : t.policy.comment ? (r(), d("div", yr, w(t.policy.comment), 1)) : m("", !0)
         ]),
-        t.mode === "palette" ? (r(), s("button", {
+        t.mode === "palette" ? (r(), d("button", {
           key: 2,
           class: "ks-pcard-act add",
-          "aria-label": `Add permission ${u.value}`,
-          onClick: A[0] || (A[0] = mt((B) => o("add"), ["stop"]))
+          "aria-label": `Add permission ${c.value}`,
+          onClick: P[0] || (P[0] = yt((h) => o("add"), ["stop"]))
         }, [
-          m(i(K), {
+          k(i(R), {
             icon: "tabler:plus",
             "aria-hidden": "true"
           })
-        ], 8, wr)) : t.mode === "selected" ? (r(), s("button", {
+        ], 8, kr)) : t.mode === "selected" ? (r(), d("button", {
           key: 3,
           class: "ks-pcard-act remove",
-          "aria-label": `Remove permission ${u.value}`,
-          onClick: A[1] || (A[1] = mt((B) => o("remove"), ["stop"]))
+          "aria-label": `Remove permission ${c.value}`,
+          onClick: P[1] || (P[1] = yt((h) => o("remove"), ["stop"]))
         }, [
-          m(i(K), {
+          k(i(R), {
             icon: "tabler:x",
             "aria-hidden": "true"
           })
-        ], 8, xr)) : y("", !0)
+        ], 8, $r)) : m("", !0)
       ])
-    ], 42, fr));
+    ], 42, br));
   }
-}), Cr = ["aria-label"], Sr = { class: "ks-pgroup-head" }, Br = { class: "ks-pgroup-title" }, _r = {
+}), wr = ["aria-label"], xr = { class: "ks-pgroup-head" }, Cr = { class: "ks-pgroup-title" }, Sr = {
   key: 0,
   class: "ks-pane-sub"
-}, Pt = /* @__PURE__ */ W({
+}, Tt = /* @__PURE__ */ U({
   __name: "PolicyGroups",
   props: {
     policies: {},
@@ -4189,653 +4171,701 @@ const fr = ["draggable"], hr = { class: "ks-pcard-row" }, gr = { class: "ks-pcar
   },
   emits: ["add"],
   setup(t, { emit: n }) {
-    const e = t, o = n, u = L(() => br(e.policies, e.titles));
-    return (a, v) => (r(!0), s(rt, null, it(u.value, (g) => (r(), s("section", {
-      key: g.surface,
+    const e = t, o = n, c = L(() => pr(e.policies, e.titles));
+    return (a, b) => (r(!0), d(et, null, ot(c.value, (y) => (r(), d("section", {
+      key: y.surface,
       class: "ks-pgroup",
-      "aria-label": g.title
+      "aria-label": y.title
     }, [
-      l("header", Sr, [
-        l("span", Br, $(g.title), 1),
-        g.policies.length > 1 ? (r(), s("span", _r, $(g.policies.length), 1)) : y("", !0)
+      s("header", xr, [
+        s("span", Cr, w(y.title), 1),
+        y.policies.length > 1 ? (r(), d("span", Sr, w(y.policies.length), 1)) : m("", !0)
       ]),
-      (r(!0), s(rt, null, it(g.policies, (S) => (r(), x(On, {
+      (r(!0), d(et, null, ot(y.policies, (S) => (r(), x(Fn, {
         key: S.id,
         policy: S,
         mode: t.mode,
-        onAdd: (A) => o("add", S.id)
+        onAdd: (P) => o("add", S.id)
       }, null, 8, ["policy", "mode", "onAdd"]))), 128))
-    ], 8, Cr))), 128));
+    ], 8, wr))), 128));
   }
-}), Pr = {
-  class: "ks-holders",
-  "aria-label": "Assigned to"
-}, Tr = {
+}), Br = ["aria-busy"], Pr = {
   key: 0,
   class: "ks-holders-empty",
   role: "alert"
-}, Ir = {
+}, _r = {
   key: 1,
   class: "ks-holders-list"
-}, Ar = ["title"], zr = {
+}, Tr = ["title"], Ir = {
   key: 2,
   class: "ks-holders-empty"
-}, gn = /* @__PURE__ */ W({
+}, Ar = {
+  key: 3,
+  class: "ks-holders-empty"
+}, mt = 50, hn = /* @__PURE__ */ U({
   __name: "RoleHolders",
   props: {
     roleId: {},
-    accounts: {},
-    error: {}
+    revision: {}
   },
   setup(t) {
-    const n = t, e = L(() => vr(n.roleId, n.accounts));
-    return (o, u) => (r(), s("section", Pr, [
-      m(i(K), {
+    const n = t, e = _([]), o = _(0), c = _(!1), a = _(!1), b = _("");
+    let y = 0;
+    async function S(P) {
+      const h = ++y, l = new URLSearchParams({
+        group_id: n.roleId,
+        limit: String(mt + 1),
+        offset: String(P)
+      });
+      b.value = "", a.value = !0;
+      try {
+        const { data: N } = await nt.get(`/api/v1/users?${l}`);
+        if (h !== y) return;
+        const F = Array.isArray(N?.users) ? N.users : [];
+        e.value = F.slice(0, mt), o.value = P, c.value = F.length > mt;
+      } catch (N) {
+        h === y && (b.value = st(N, "Failed to load role holders"));
+      } finally {
+        h === y && (a.value = !1);
+      }
+    }
+    return zt(() => [n.roleId, n.revision], () => {
+      e.value = [], o.value = 0, c.value = !1, S(0);
+    }, { immediate: !0 }), (P, h) => (r(), d("section", {
+      class: "ks-holders",
+      "aria-label": "Assigned to",
+      "aria-busy": a.value
+    }, [
+      k(i(R), {
         icon: "tabler:users",
         class: "ks-holders-icon",
         "aria-hidden": "true"
       }),
-      u[0] || (u[0] = l("span", { class: "ks-holders-label" }, "Assigned to", -1)),
-      t.error ? (r(), s("span", Tr, "Assignments are unavailable: " + $(t.error), 1)) : e.value.length ? (r(), s("ul", Ir, [
-        (r(!0), s(rt, null, it(e.value, (a) => (r(), s("li", {
-          key: a.user_id,
+      h[4] || (h[4] = s("span", { class: "ks-holders-label" }, "Assigned to", -1)),
+      b.value ? (r(), d("span", Pr, "Assignments are unavailable: " + w(b.value), 1)) : m("", !0),
+      e.value.length ? (r(), d("ul", _r, [
+        (r(!0), d(et, null, ot(e.value, (l) => (r(), d("li", {
+          key: l.user_id,
           class: "ks-holder",
-          title: a.email || a.full_name
+          title: l.email || l.full_name || void 0
         }, [
-          a.bot_account ? (r(), x(i(K), {
+          l.bot_account ? (r(), x(i(R), {
             key: 0,
             icon: "tabler:robot",
             "aria-label": "Bot"
-          })) : y("", !0),
-          I(" " + $(a.full_name || a.email), 1)
-        ], 8, Ar))), 128))
-      ])) : (r(), s("span", zr, "No one yet. Assign roles in System → Users."))
-    ]));
+          })) : m("", !0),
+          I(" " + w(l.full_name || l.email), 1)
+        ], 8, Tr))), 128))
+      ])) : a.value ? (r(), d("span", Ir, "Loading assignments…")) : b.value ? m("", !0) : (r(), d("span", Ar, w(o.value ? "No assignments on this page." : "No one yet. Assign roles in System → Users."), 1)),
+      o.value ? (r(), x(i(G), {
+        key: 4,
+        small: "",
+        variant: "soft",
+        disabled: a.value,
+        onClick: h[0] || (h[0] = (l) => S(o.value - mt))
+      }, {
+        default: B(() => [...h[2] || (h[2] = [
+          I("Previous", -1)
+        ])]),
+        _: 1
+      }, 8, ["disabled"])) : m("", !0),
+      c.value ? (r(), x(i(G), {
+        key: 5,
+        small: "",
+        variant: "soft",
+        disabled: a.value,
+        onClick: h[1] || (h[1] = (l) => S(o.value + mt))
+      }, {
+        default: B(() => [...h[3] || (h[3] = [
+          I("Next", -1)
+        ])]),
+        _: 1
+      }, 8, ["disabled"])) : m("", !0)
+    ], 8, Br));
   }
-}), Lr = { class: "ks" }, Nr = { class: "ks-rail-search" }, Fr = { class: "ks-rail-list" }, Or = {
+}), zr = { class: "ks" }, Lr = { class: "ks-rail-search" }, Nr = { class: "ks-rail-list" }, Fr = {
   key: 0,
   class: "ks-rail-group"
-}, Vr = ["onClick"], Rr = { class: "ks-scope-name" }, Er = ["onClick"], jr = { class: "ks-scope-name" }, Dr = {
+}, Or = ["onClick"], Vr = { class: "ks-scope-name" }, Rr = ["onClick"], Er = { class: "ks-scope-name" }, jr = {
   key: 0,
   class: "ks-builder"
-}, Kr = { class: "ks-builder-head" }, Ur = { class: "ks-builder-title" }, Mr = { class: "ks-builder-acts" }, Wr = {
+}, Dr = { class: "ks-builder-head" }, Kr = { class: "ks-builder-title" }, Ur = { class: "ks-builder-acts" }, Mr = {
   key: 0,
   class: "ks-overlay-warn"
-}, Hr = {
+}, Wr = {
   key: 1,
   class: "ks-view-note"
-}, Gr = { class: "ks-fields" }, qr = {
+}, Hr = { class: "ks-fields" }, Gr = {
   key: 0,
   class: "ks-pane locked-pane"
-}, Zr = { class: "ks-pane-head" }, Jr = { class: "ks-pane-sub" }, Qr = { class: "ks-pane-body" }, Yr = {
+}, qr = { class: "ks-pane-head" }, Zr = { class: "ks-pane-sub" }, Jr = { class: "ks-pane-body" }, Qr = {
   key: 0,
   class: "ks-pane-empty"
-}, Xr = { class: "ks-pane" }, ti = { class: "ks-pane-search" }, ni = { class: "ks-pane-body" }, ei = {
+}, Yr = { class: "ks-pane" }, Xr = { class: "ks-pane-search" }, ti = { class: "ks-pane-body" }, ni = {
   key: 0,
   class: "ks-pane-empty"
-}, oi = { class: "ks-pane-head" }, ai = { class: "ks-pane-sub" }, ri = { class: "ks-pane-body" }, ii = ["onDrop"], li = {
+}, ei = { class: "ks-pane-head" }, oi = { class: "ks-pane-sub" }, ai = { class: "ks-pane-body" }, ri = ["onDrop"], ii = {
   key: 0,
   class: "ks-drop-hint"
-}, si = {
+}, li = {
   key: 1,
   class: "ks-view"
-}, di = { class: "ks-builder-head" }, ui = { class: "ks-builder-title" }, ci = { class: "ks-builder-acts" }, pi = {
+}, si = { class: "ks-builder-head" }, di = { class: "ks-builder-title" }, ui = { class: "ks-builder-acts" }, ci = {
   key: 0,
   class: "ks-view-note"
-}, bi = { class: "ks-view-list" }, vi = { class: "ks-pane-body" }, fi = {
+}, pi = { class: "ks-view-list" }, bi = { class: "ks-pane-body" }, vi = {
   key: 0,
   class: "ks-pane-empty"
-}, hi = {
+}, fi = {
   key: 1,
   class: "ks-view-note",
   role: "alert"
-}, gi = {
+}, hi = {
   key: 2,
   class: "ks-technical-list"
-}, mi = {
+}, gi = {
   key: 3,
   class: "ks-view-note"
-}, yi = {
-  key: 1,
+}, mi = {
+  key: 2,
   class: "ks-ext-block"
-}, ki = { class: "ks-ext-head" }, $i = { class: "ks-pane-body ks-view-list" }, wi = {
+}, yi = { class: "ks-ext-head" }, ki = { class: "ks-pane-body ks-view-list" }, $i = {
   key: 2,
   class: "kx-system-body"
-}, xi = /* @__PURE__ */ W({
+}, wi = /* @__PURE__ */ U({
   __name: "Security",
   setup(t) {
-    const n = Fa(), { scopes: e, assignablePolicies: o, accounts: u, accountsError: a, loading: v, saving: g, error: S } = n, A = z(""), B = z(""), C = z(null), b = z(null), F = z(null), P = cn(null), N = z(!1), j = cn(/* @__PURE__ */ new Set());
-    let R = 0;
-    const J = z("scopes"), et = z(null), Q = z(!1);
-    async function k(c) {
-      J.value = String(c), c === "delegations" && (Q.value = !0, await kn(), await et.value?.load());
+    const n = Na(), { scopes: e, assignablePolicies: o, loading: c, saving: a, error: b } = n, y = _(0), S = _(""), P = _(""), h = _(null), l = _(null), N = _(null), F = un(null), M = _(!1), W = un(/* @__PURE__ */ new Set());
+    let D = 0;
+    const O = _("scopes"), it = _(null), rt = _(!1);
+    async function Y(p) {
+      O.value = String(p), p === "delegations" && (rt.value = !0, await yn(), await it.value?.load());
     }
-    async function H() {
-      q(), await n.load();
+    async function $() {
+      g(), await n.load(), y.value++;
     }
-    Zn(async () => {
-      await H(), J.value === "delegations" && await et.value?.load();
+    qn(async () => {
+      await $(), O.value === "delegations" && await it.value?.load();
     });
-    const V = L(() => {
-      const c = A.value.trim().toLowerCase(), d = (p) => !c || p.label.toLowerCase().includes(c) || p.id.toLowerCase().includes(c);
+    const K = L(() => {
+      const p = S.value.trim().toLowerCase(), u = (v) => !p || v.label.toLowerCase().includes(p) || v.id.toLowerCase().includes(p);
       return {
-        custom: e.value.filter((p) => p.source === "custom" && d(p)),
-        builtin: e.value.filter((p) => p.source !== "custom" && d(p))
+        custom: e.value.filter((v) => v.source === "custom" && u(v)),
+        builtin: e.value.filter((v) => v.source !== "custom" && u(v))
       };
-    }), O = L(() => e.value.find((c) => c.id === C.value) || null), D = L(() => O.value && O.value.source !== "custom" ? O.value : null), M = L(() => !!b.value?.target), ct = L(() => D.value?.policies ?? []), pt = L(() => M.value ? ct.value : []), ft = L(() => new Map(o.value.map((c) => [c.id, c]))), T = L(() => pr(o.value)), f = L(() => {
-      const c = O.value, d = M.value ? c?.overlay_policies : c?.policies;
-      return new Map((d ?? []).map((p) => [p.id, p]));
-    }), h = L(() => (b.value?.policyIds ?? []).map((c) => f.value.get(c) ?? ft.value.get(c) ?? { id: c, available: !1 }));
-    function q() {
-      R++, N.value = !1, P.value = null, F.value && (F.value.open = !1);
+    }), A = L(() => e.value.find((p) => p.id === h.value) || null), T = L(() => A.value && A.value.source !== "custom" ? A.value : null), E = L(() => !!l.value?.target), lt = L(() => T.value?.policies ?? []), ft = L(() => E.value ? lt.value : []), ct = L(() => new Map(o.value.map((p) => [p.id, p]))), pt = L(() => cr(o.value)), z = L(() => {
+      const p = A.value, u = E.value ? p?.overlay_policies : p?.policies;
+      return new Map((u ?? []).map((v) => [v.id, v]));
+    }), f = L(() => (l.value?.policyIds ?? []).map((p) => z.value.get(p) ?? ct.value.get(p) ?? { id: p, available: !1 }));
+    function g() {
+      D++, M.value = !1, F.value = null, N.value && (N.value.open = !1);
     }
-    async function Y(c) {
-      const d = c.currentTarget, p = D.value;
-      if (!d.open || !p || P.value && !P.value.error) return;
-      const U = { scope: null, loading: !0, error: "" };
-      P.value = U;
+    async function X(p) {
+      const u = p.currentTarget, v = T.value;
+      if (!u.open || !v || F.value && !F.value.error) return;
+      const j = { scope: null, loading: !0, error: "" };
+      F.value = j;
       try {
-        const dt = await n.loadComposition(p.id);
-        if (P.value !== U) return;
-        P.value = { scope: dt, loading: !1, error: "" };
+        const dt = await n.loadComposition(v.id);
+        if (F.value !== j) return;
+        F.value = { scope: dt, loading: !1, error: "" };
       } catch (dt) {
-        if (P.value !== U) return;
-        P.value = { scope: null, loading: !1, error: st(dt, "Failed to load technical policies") };
+        if (F.value !== j) return;
+        F.value = { scope: null, loading: !1, error: st(dt, "Failed to load technical policies") };
       }
     }
-    const tn = L(() => {
-      const c = P.value?.scope;
-      if (!c) return [];
-      const d = new Set(ct.value.map((p) => p.id));
-      return (c.base_policies ?? c.policies).filter((p) => !d.has(p.id));
+    const q = L(() => {
+      const p = F.value?.scope;
+      if (!p) return [];
+      const u = new Set(lt.value.map((v) => v.id));
+      return (p.base_policies ?? p.policies).filter((v) => !u.has(v.id));
     });
-    function nn(c) {
-      return [...new Set([...c.policies, ...c.overlay_policies ?? []].filter((d) => d.available !== !1 && ft.value.has(d.id)).map((d) => d.id))];
+    function tn(p) {
+      return [...new Set([...p.policies, ...p.overlay_policies ?? []].filter((u) => u.available !== !1 && ct.value.has(u.id)).map((u) => u.id))];
     }
-    const en = L(() => O.value && nn(O.value).length > 0), on = L(() => {
-      if (!b.value) return [];
-      const c = /* @__PURE__ */ new Set([...b.value.policyIds, ...M.value ? j.value : []]), d = B.value.trim().toLowerCase();
-      return o.value.filter((p) => !c.has(p.id) && (!d || (p.title || "").toLowerCase().includes(d) || p.id.toLowerCase().includes(d) || (p.comment || "").toLowerCase().includes(d)));
+    const nn = L(() => A.value && tn(A.value).length > 0), en = L(() => {
+      if (!l.value) return [];
+      const p = /* @__PURE__ */ new Set([...l.value.policyIds, ...E.value ? W.value : []]), u = P.value.trim().toLowerCase();
+      return o.value.filter((v) => !p.has(v.id) && (!u || (v.title || "").toLowerCase().includes(u) || v.id.toLowerCase().includes(u) || (v.comment || "").toLowerCase().includes(u)));
     });
-    function an(c) {
-      q(), B.value = "", C.value = c.id, b.value = c.source === "custom" ? { slug: c.slug || "", label: c.label, description: c.description, policyIds: c.policies.map((d) => d.id), enabled: c.enabled, isNew: !1, target: "" } : null;
+    function on(p) {
+      g(), P.value = "", h.value = p.id, l.value = p.source === "custom" ? { slug: p.slug || "", label: p.label, description: p.description, policyIds: p.policies.map((u) => u.id), enabled: p.enabled, isNew: !1, target: "" } : null;
     }
-    function Ot() {
-      q(), B.value = "", C.value = null, b.value = { slug: Array.from(crypto.getRandomValues(new Uint8Array(16)), (c) => c.toString(16).padStart(2, "0")).join(""), label: "", description: "", policyIds: [], enabled: !0, isNew: !0, target: "" };
+    function Rt() {
+      g(), P.value = "", h.value = null, l.value = { slug: Array.from(crypto.getRandomValues(new Uint8Array(16)), (p) => p.toString(16).padStart(2, "0")).join(""), label: "", description: "", policyIds: [], enabled: !0, isNew: !0, target: "" };
     }
-    function rn(c) {
-      const d = nn(c);
-      d.length && (Ot(), Object.assign(b.value, {
-        label: c.label ? `Copy of ${c.label}` : "",
-        description: c.description,
-        policyIds: d
+    function an(p) {
+      const u = tn(p);
+      u.length && (Rt(), Object.assign(l.value, {
+        label: p.label ? `Copy of ${p.label}` : "",
+        description: p.description,
+        policyIds: u
       }));
     }
-    function ln(c) {
-      return c.replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "");
+    function rn(p) {
+      return p.replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "");
     }
-    async function Vn(c) {
-      const d = R;
-      N.value = !0;
+    async function On(p) {
+      const u = D;
+      M.value = !0;
       try {
-        const p = P.value?.scope ?? await n.loadComposition(c.id);
-        if (d !== R) return;
-        q(), B.value = "", j.value = new Set((p.base_policies ?? p.policies).map((U) => U.id)), b.value = {
-          slug: c.overlay_slug || ln(c.id),
-          label: c.label || bt(c.id),
-          description: c.description,
-          policyIds: (c.overlay_policies ?? []).map((U) => U.id),
+        const v = F.value?.scope ?? await n.loadComposition(p.id);
+        if (u !== D) return;
+        g(), P.value = "", W.value = new Set((v.base_policies ?? v.policies).map((j) => j.id)), l.value = {
+          slug: p.overlay_slug || rn(p.id),
+          label: p.label || bt(p.id),
+          description: p.description,
+          policyIds: (p.overlay_policies ?? []).map((j) => j.id),
           enabled: !0,
-          isNew: !c.overlay_slug,
-          target: c.id
+          isNew: !p.overlay_slug,
+          target: p.id
         };
-      } catch (p) {
-        d === R && (S.value = st(p, "Failed to open the role extension"));
+      } catch (v) {
+        u === D && (b.value = st(v, "Failed to open the role extension"));
       } finally {
-        d === R && (N.value = !1);
+        u === D && (M.value = !1);
       }
     }
-    function Vt(c, d) {
-      !b.value || b.value.policyIds.includes(c) || M.value && j.value.has(c) || ft.value.has(c) && b.value.policyIds.splice(d ?? b.value.policyIds.length, 0, c);
+    function Et(p, u) {
+      !l.value || l.value.policyIds.includes(p) || E.value && W.value.has(p) || ct.value.has(p) && l.value.policyIds.splice(u ?? l.value.policyIds.length, 0, p);
     }
-    function Rn(c) {
-      b.value && (b.value.policyIds = b.value.policyIds.filter((d) => d !== c));
+    function Vn(p) {
+      l.value && (l.value.policyIds = l.value.policyIds.filter((u) => u !== p));
     }
-    function En(c) {
-      const d = c.dataTransfer?.getData("text/plain");
-      d && Vt(d);
+    function Rn(p) {
+      const u = p.dataTransfer?.getData("text/plain");
+      u && Et(u);
     }
-    function jn(c, d) {
-      c.stopPropagation();
-      const p = c.dataTransfer?.getData("text/plain");
-      if (!p || !b.value || p === d) return;
-      const U = b.value.policyIds, dt = U.indexOf(p);
+    function En(p, u) {
+      p.stopPropagation();
+      const v = p.dataTransfer?.getData("text/plain");
+      if (!v || !l.value || v === u) return;
+      const j = l.value.policyIds, dt = j.indexOf(v);
       if (dt === -1) {
-        Vt(p, U.indexOf(d));
+        Et(v, j.indexOf(u));
         return;
       }
-      U.splice(dt, 1), U.splice(U.indexOf(d), 0, p);
+      j.splice(dt, 1), j.splice(j.indexOf(u), 0, v);
     }
-    const Dn = L(() => b.value ? !b.value.isNew || b.value.target ? b.value.slug : `${ln(b.value.label.normalize("NFKD").replace(/\p{M}/gu, "")).toLowerCase() || "role"}_${b.value.slug}` : ""), sn = L(() => !!b.value && b.value.label.trim() !== "" && (!b.value.isNew || b.value.policyIds.length > 0)), ht = z("");
+    const jn = L(() => l.value ? !l.value.isNew || l.value.target ? l.value.slug : `${rn(l.value.label.normalize("NFKD").replace(/\p{M}/gu, "")).toLowerCase() || "role"}_${l.value.slug}` : ""), ln = L(() => !!l.value && l.value.label.trim() !== "" && (!l.value.isNew || l.value.policyIds.length > 0)), ht = _("");
     let gt = null;
-    ee(() => {
+    ne(() => {
       gt && clearTimeout(gt);
     });
-    function Kn(c) {
-      ht.value = c, gt && clearTimeout(gt), gt = setTimeout(() => {
+    function Dn(p) {
+      ht.value = p, gt && clearTimeout(gt), gt = setTimeout(() => {
         ht.value = "";
       }, 3e3);
     }
-    async function Un() {
-      if (!b.value || !sn.value) return;
-      const c = b.value, d = Dn.value, p = b.value.target, U = b.value.label.trim() || d;
+    async function Kn() {
+      if (!l.value || !ln.value) return;
+      const p = l.value, u = jn.value, v = l.value.target, j = l.value.label.trim() || u;
       await n.saveScope({
-        slug: d,
-        target: p,
-        label: b.value.label.trim(),
-        description: b.value.description.trim(),
-        policies: [...b.value.policyIds],
-        enabled: b.value.enabled
-      }) && (c.slug = d, c.isNew = !1, b.value === c && (C.value = p || `kickside.security.scopes:${d}`), Kn(`Saved “${U}”. The role will be available when assigning users.`));
+        slug: u,
+        target: v,
+        label: l.value.label.trim(),
+        description: l.value.description.trim(),
+        policies: [...l.value.policyIds],
+        enabled: l.value.enabled
+      }) && (p.slug = u, p.isNew = !1, l.value === p && (h.value = v || `kickside.security.scopes:${u}`), Dn(`Saved “${j}”. The role will be available when assigning users.`));
     }
-    async function Mn() {
-      if (!b.value || b.value.isNew) return;
-      const c = M.value;
-      if (!await $n.confirm({
-        header: c ? "Remove extension?" : "Delete role?",
-        message: c ? "This removes the added permissions. Users keep the role’s original permissions." : "This removes the custom role and its permissions.",
+    async function Un() {
+      if (!l.value || l.value.isNew) return;
+      const p = E.value;
+      if (!await kn.confirm({
+        header: p ? "Remove extension?" : "Delete role?",
+        message: p ? "This removes the added permissions. Users keep the role’s original permissions." : "This removes the custom role and its permissions.",
         icon: "tabler:trash",
-        acceptLabel: c ? "Remove extension" : "Delete",
+        acceptLabel: p ? "Remove extension" : "Delete",
         rejectLabel: "Cancel",
         acceptProps: { severity: "danger" },
         rejectProps: { severity: "secondary", outlined: !0 }
       })) return;
-      await n.deleteScope(b.value.slug) && (b.value = null, C.value = null);
+      await n.deleteScope(l.value.slug) && (l.value = null, h.value = null);
     }
-    function bt(c) {
-      return c.includes(":") ? c.split(":").slice(-1)[0] : c;
+    function bt(p) {
+      return p.includes(":") ? p.split(":").slice(-1)[0] : p;
     }
-    return (c, d) => (r(), s("div", Lr, [
-      m(Fe, {
-        value: J.value,
+    return (p, u) => (r(), d("div", zr, [
+      k(Ne, {
+        value: O.value,
         label: "Security administration",
         items: [
           { value: "scopes", label: "Roles" },
           { value: "delegations", label: "Run as" }
         ],
-        "onUpdate:value": k
+        "onUpdate:value": Y
       }, null, 8, ["value"]),
-      Q.value ? vt((r(), x(dr, {
+      rt.value ? vt((r(), x(sr, {
         key: 0,
         ref_key: "delegationPanel",
-        ref: et,
+        ref: it,
         scopes: i(e)
       }, null, 8, ["scopes"])), [
-        [pn, J.value === "delegations"]
-      ]) : y("", !0),
-      i(S) ? (r(), x(i(Nt), {
+        [cn, O.value === "delegations"]
+      ]) : m("", !0),
+      i(b) ? (r(), x(i(Ot), {
         key: 1,
         severity: "danger",
         class: "ks-top-notice",
-        onDismiss: d[0] || (d[0] = (p) => S.value = "")
+        onDismiss: u[0] || (u[0] = (v) => b.value = "")
       }, {
-        default: _(() => [
-          I($(i(S)), 1)
+        default: B(() => [
+          I(w(i(b)), 1)
         ]),
         _: 1
-      })) : ht.value ? (r(), x(i(Nt), {
+      })) : ht.value ? (r(), x(i(Ot), {
         key: 2,
         severity: "success",
         class: "ks-top-notice",
-        onDismiss: d[1] || (d[1] = (p) => ht.value = "")
+        onDismiss: u[1] || (u[1] = (v) => ht.value = "")
       }, {
-        default: _(() => [
-          I($(ht.value), 1)
+        default: B(() => [
+          I(w(ht.value), 1)
         ]),
         _: 1
-      })) : y("", !0),
-      J.value === "scopes" && i(v) && !i(e).length ? (r(), x(i(Gt), {
+      })) : m("", !0),
+      O.value === "scopes" && i(c) && !i(e).length ? (r(), x(i(Gt), {
         key: 3,
         label: "Loading security…"
-      })) : vt((r(), x(i(Ee), { key: 4 }, {
-        rail: _(() => [
-          m(i(Me), {
+      })) : vt((r(), x(i(Re), { key: 4 }, {
+        rail: B(() => [
+          k(i(Ue), {
             title: "Roles",
             count: i(e).length
           }, {
-            actions: _(() => [
-              m(i(At), {
+            actions: B(() => [
+              k(i(Lt), {
                 icon: "tabler:plus",
                 label: "New role",
-                disabled: i(g),
-                onClick: Ot
+                disabled: i(a),
+                onClick: Rt
               }, null, 8, ["disabled"]),
-              m(i(At), {
+              k(i(Lt), {
                 icon: "tabler:refresh",
                 label: "Refresh",
-                disabled: i(v),
-                spin: i(v),
-                onClick: H
+                disabled: i(c),
+                spin: i(c),
+                onClick: $
               }, null, 8, ["disabled", "spin"])
             ]),
             _: 1
           }, 8, ["count"]),
-          l("div", Nr, [
-            m(i(vn), {
-              modelValue: A.value,
-              "onUpdate:modelValue": d[2] || (d[2] = (p) => A.value = p),
+          s("div", Lr, [
+            k(i(bn), {
+              modelValue: S.value,
+              "onUpdate:modelValue": u[2] || (u[2] = (v) => S.value = v),
               placeholder: "Find a role…"
             }, null, 8, ["modelValue"])
           ]),
-          l("div", Fr, [
-            V.value.custom.length ? (r(), s("div", Or, "Custom")) : y("", !0),
-            (r(!0), s(rt, null, it(V.value.custom, (p) => (r(), s("button", {
-              key: p.id,
-              class: tt(["ks-scope-row", { active: p.id === C.value }]),
-              onClick: (U) => an(p)
+          s("div", Nr, [
+            K.value.custom.length ? (r(), d("div", Fr, "Custom")) : m("", !0),
+            (r(!0), d(et, null, ot(K.value.custom, (v) => (r(), d("button", {
+              key: v.id,
+              class: J(["ks-scope-row", { active: v.id === h.value }]),
+              onClick: (j) => on(v)
             }, [
-              l("span", Rr, $(p.label || bt(p.id)), 1)
-            ], 10, Vr))), 128)),
-            d[11] || (d[11] = l("div", { class: "ks-rail-group" }, "Default", -1)),
-            (r(!0), s(rt, null, it(V.value.builtin, (p) => (r(), s("button", {
-              key: p.id,
-              class: tt(["ks-scope-row", { active: p.id === C.value }]),
-              onClick: (U) => an(p)
+              s("span", Vr, w(v.label || bt(v.id)), 1)
+            ], 10, Or))), 128)),
+            u[11] || (u[11] = s("div", { class: "ks-rail-group" }, "Default", -1)),
+            (r(!0), d(et, null, ot(K.value.builtin, (v) => (r(), d("button", {
+              key: v.id,
+              class: J(["ks-scope-row", { active: v.id === h.value }]),
+              onClick: (j) => on(v)
             }, [
-              l("span", jr, $(p.label || bt(p.id)), 1)
-            ], 10, Er))), 128))
+              s("span", Er, w(v.label || bt(v.id)), 1)
+            ], 10, Rr))), 128))
           ])
         ]),
-        default: _(() => [
-          b.value ? (r(), s("div", Dr, [
-            l("div", Kr, [
-              l("div", Ur, [
-                m(i(K), {
-                  icon: M.value ? "tabler:stack-2" : "tabler:shield-lock",
+        default: B(() => [
+          l.value ? (r(), d("div", jr, [
+            s("div", Dr, [
+              s("div", Kr, [
+                k(i(R), {
+                  icon: E.value ? "tabler:stack-2" : "tabler:shield-lock",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"]),
-                l("span", null, $(M.value ? `Extend ${b.value.label || bt(b.value.target)}` : b.value.isNew ? "New role" : b.value.label || b.value.slug), 1),
-                M.value ? (r(), x(i(Lt), {
+                s("span", null, w(E.value ? `Extend ${l.value.label || bt(l.value.target)}` : l.value.isNew ? "New role" : l.value.label || l.value.slug), 1),
+                E.value ? (r(), x(i(Ft), {
                   key: 0,
                   severity: "warn"
                 }, {
-                  default: _(() => [...d[12] || (d[12] = [
+                  default: B(() => [...u[12] || (u[12] = [
                     I("Additional permissions", -1)
                   ])]),
                   _: 1
-                })) : y("", !0)
+                })) : m("", !0)
               ]),
-              l("div", Mr, [
-                !b.value.isNew && !M.value && O.value ? (r(), x(i(X), {
+              s("div", Ur, [
+                !l.value.isNew && !E.value && A.value ? (r(), x(i(G), {
                   key: 0,
                   variant: "soft",
                   small: "",
                   icon: "tabler:copy",
-                  disabled: i(g) || !en.value,
-                  onClick: d[3] || (d[3] = (p) => rn(O.value))
+                  disabled: i(a) || !nn.value,
+                  onClick: u[3] || (u[3] = (v) => an(A.value))
                 }, {
-                  default: _(() => [...d[13] || (d[13] = [
+                  default: B(() => [...u[13] || (u[13] = [
                     I("Copy permissions", -1)
                   ])]),
                   _: 1
-                }, 8, ["disabled"])) : y("", !0),
-                b.value.isNew ? y("", !0) : (r(), x(i(X), {
+                }, 8, ["disabled"])) : m("", !0),
+                l.value.isNew ? m("", !0) : (r(), x(i(G), {
                   key: 1,
                   variant: "danger",
                   small: "",
                   icon: "tabler:trash",
-                  disabled: i(g),
-                  onClick: Mn
+                  disabled: i(a),
+                  onClick: Un
                 }, {
-                  default: _(() => [
-                    I($(M.value ? "Remove extension" : "Delete"), 1)
+                  default: B(() => [
+                    I(w(E.value ? "Remove extension" : "Delete"), 1)
                   ]),
                   _: 1
                 }, 8, ["disabled"])),
-                m(i(X), {
+                k(i(G), {
                   variant: "primary",
                   small: "",
                   icon: "tabler:device-floppy",
-                  loading: i(g),
-                  disabled: !sn.value,
-                  onClick: Un
+                  loading: i(a),
+                  disabled: !ln.value,
+                  onClick: Kn
                 }, {
-                  default: _(() => [
-                    I($(M.value ? "Save extension" : "Save role"), 1)
+                  default: B(() => [
+                    I(w(E.value ? "Save extension" : "Save role"), 1)
                   ]),
                   _: 1
                 }, 8, ["loading", "disabled"])
               ])
             ]),
-            M.value ? (r(), s("div", Wr, [
-              m(i(K), {
+            E.value ? (r(), d("div", Mr, [
+              k(i(R), {
                 icon: "tabler:alert-triangle",
                 "aria-hidden": "true"
               }),
-              l("span", null, [
-                d[14] || (d[14] = I("Adding permissions grants them to ", -1)),
-                l("b", null, "everyone assigned " + $(O.value?.label || bt(b.value.target)), 1),
-                d[15] || (d[15] = I(". You can remove permissions added by this extension. To restrict access, create a new role with only the permissions needed.", -1))
+              s("span", null, [
+                u[14] || (u[14] = I("Adding permissions grants them to ", -1)),
+                s("b", null, "everyone assigned " + w(A.value?.label || bt(l.value.target)), 1),
+                u[15] || (u[15] = I(". You can remove permissions added by this extension. To restrict access, create a new role with only the permissions needed.", -1))
               ])
-            ])) : (r(), s("p", Hr, "Choose the permissions this role grants, then assign it in System → Users. To restrict a Member, assign this role instead of Member; other assigned roles may still grant access.")),
-            l("div", Gr, [
-              m(i(zt), { label: "Name" }, {
-                default: _(() => [
-                  m(i(fn), {
-                    modelValue: b.value.label,
-                    "onUpdate:modelValue": d[4] || (d[4] = (p) => b.value.label = p),
+            ])) : (r(), d("p", Wr, "Choose the permissions this role grants, then assign it in System → Users. To restrict a Member, assign this role instead of Member; other assigned roles may still grant access.")),
+            s("div", Hr, [
+              k(i(Nt), { label: "Name" }, {
+                default: B(() => [
+                  k(i(vn), {
+                    modelValue: l.value.label,
+                    "onUpdate:modelValue": u[4] || (u[4] = (v) => l.value.label = v),
                     placeholder: "Reviewer"
                   }, null, 8, ["modelValue"])
                 ]),
                 _: 1
               }),
-              m(i(zt), { label: "Description" }, {
-                default: _(() => [
-                  m(i(fn), {
-                    modelValue: b.value.description,
-                    "onUpdate:modelValue": d[5] || (d[5] = (p) => b.value.description = p),
+              k(i(Nt), { label: "Description" }, {
+                default: B(() => [
+                  k(i(vn), {
+                    modelValue: l.value.description,
+                    "onUpdate:modelValue": u[5] || (u[5] = (v) => l.value.description = v),
                     placeholder: "Read-only reviewer role"
                   }, null, 8, ["modelValue"])
                 ]),
                 _: 1
               })
             ]),
-            C.value ? (r(), x(gn, {
+            h.value && O.value === "scopes" ? (r(), x(hn, {
               key: 2,
-              "role-id": C.value,
-              accounts: i(u),
-              error: i(a)
-            }, null, 8, ["role-id", "accounts", "error"])) : y("", !0),
-            l("div", {
-              class: tt(["ks-panes", { three: M.value }])
+              "role-id": h.value,
+              revision: y.value
+            }, null, 8, ["role-id", "revision"])) : m("", !0),
+            s("div", {
+              class: J(["ks-panes", { three: E.value }])
             }, [
-              M.value ? (r(), s("section", qr, [
-                l("header", Zr, [
-                  d[16] || (d[16] = l("span", null, "Original permissions", -1)),
-                  l("span", Jr, $(pt.value.length) + " · locked", 1)
+              E.value ? (r(), d("section", Gr, [
+                s("header", qr, [
+                  u[16] || (u[16] = s("span", null, "Original permissions", -1)),
+                  s("span", Zr, w(ft.value.length) + " · locked", 1)
                 ]),
-                l("div", Qr, [
-                  m(Pt, {
-                    policies: pt.value,
-                    titles: T.value,
+                s("div", Jr, [
+                  k(Tt, {
+                    policies: ft.value,
+                    titles: pt.value,
                     mode: "locked"
                   }, null, 8, ["policies", "titles"]),
-                  pt.value.length ? y("", !0) : (r(), s("div", Yr, "No original permissions available to assign."))
+                  ft.value.length ? m("", !0) : (r(), d("div", Qr, "No original permissions available to assign."))
                 ])
-              ])) : y("", !0),
-              l("section", Xr, [
-                d[17] || (d[17] = l("header", { class: "ks-pane-head" }, [
-                  l("span", null, "Available permissions"),
-                  l("span", { class: "ks-pane-sub" }, "Click + to add")
+              ])) : m("", !0),
+              s("section", Yr, [
+                u[17] || (u[17] = s("header", { class: "ks-pane-head" }, [
+                  s("span", null, "Available permissions"),
+                  s("span", { class: "ks-pane-sub" }, "Click + to add")
                 ], -1)),
-                l("div", ti, [
-                  m(i(vn), {
-                    modelValue: B.value,
-                    "onUpdate:modelValue": d[6] || (d[6] = (p) => B.value = p),
+                s("div", Xr, [
+                  k(i(bn), {
+                    modelValue: P.value,
+                    "onUpdate:modelValue": u[6] || (u[6] = (v) => P.value = v),
                     placeholder: "Search permissions…"
                   }, null, 8, ["modelValue"])
                 ]),
-                l("div", ni, [
-                  m(Pt, {
-                    policies: on.value,
-                    titles: T.value,
+                s("div", ti, [
+                  k(Tt, {
+                    policies: en.value,
+                    titles: pt.value,
                     mode: "palette",
-                    onAdd: Vt
+                    onAdd: Et
                   }, null, 8, ["policies", "titles"]),
-                  on.value.length ? y("", !0) : (r(), s("div", ei, "No matching permissions."))
+                  en.value.length ? m("", !0) : (r(), d("div", ni, "No matching permissions."))
                 ])
               ]),
-              l("section", {
+              s("section", {
                 class: "ks-pane drop",
-                onDragover: d[8] || (d[8] = mt(() => {
+                onDragover: u[8] || (u[8] = yt(() => {
                 }, ["prevent"])),
-                onDrop: En
+                onDrop: Rn
               }, [
-                l("header", oi, [
-                  l("span", null, $(M.value ? "Added by you" : "In this role"), 1),
-                  l("span", ai, $(h.value.length) + " " + $(h.value.length === 1 ? "permission" : "permissions"), 1)
+                s("header", ei, [
+                  s("span", null, w(E.value ? "Added by you" : "In this role"), 1),
+                  s("span", oi, w(f.value.length) + " " + w(f.value.length === 1 ? "permission" : "permissions"), 1)
                 ]),
-                l("div", ri, [
-                  (r(!0), s(rt, null, it(h.value, (p) => (r(), s("div", {
-                    key: p.id,
-                    onDragover: d[7] || (d[7] = mt(() => {
+                s("div", ai, [
+                  (r(!0), d(et, null, ot(f.value, (v) => (r(), d("div", {
+                    key: v.id,
+                    onDragover: u[7] || (u[7] = yt(() => {
                     }, ["prevent"])),
-                    onDrop: (U) => jn(U, p.id)
+                    onDrop: (j) => En(j, v.id)
                   }, [
-                    m(On, {
-                      policy: p,
+                    k(Fn, {
+                      policy: v,
                       mode: "selected",
-                      onRemove: (U) => Rn(p.id)
+                      onRemove: (j) => Vn(v.id)
                     }, null, 8, ["policy", "onRemove"])
-                  ], 40, ii))), 128)),
-                  h.value.length ? y("", !0) : (r(), s("div", li, [
-                    m(i(K), {
+                  ], 40, ri))), 128)),
+                  f.value.length ? m("", !0) : (r(), d("div", ii, [
+                    k(i(R), {
                       icon: "tabler:drag-drop",
                       "aria-hidden": "true"
                     }),
-                    d[18] || (d[18] = l("span", null, "Use + on an available permission, or drag it here.", -1))
+                    u[18] || (u[18] = s("span", null, "Use + on an available permission, or drag it here.", -1))
                   ]))
                 ])
               ], 32)
             ], 2)
-          ])) : D.value ? (r(), s("div", si, [
-            l("div", di, [
-              l("div", ui, [
-                m(i(K), {
+          ])) : T.value ? (r(), d("div", li, [
+            s("div", si, [
+              s("div", di, [
+                k(i(R), {
                   icon: "tabler:shield",
                   "aria-hidden": "true"
                 }),
-                l("span", null, $(D.value.label || bt(D.value.id)), 1)
+                s("span", null, w(T.value.label || bt(T.value.id)), 1)
               ]),
-              l("div", ci, [
-                m(i(X), {
+              s("div", ui, [
+                k(i(G), {
                   variant: "primary",
                   small: "",
                   icon: "tabler:stack-2",
-                  loading: N.value,
-                  disabled: P.value?.loading,
-                  onClick: d[9] || (d[9] = (p) => Vn(D.value))
+                  loading: M.value,
+                  disabled: F.value?.loading,
+                  onClick: u[9] || (u[9] = (v) => On(T.value))
                 }, {
-                  default: _(() => [
-                    I($(D.value.overlay_slug ? "Edit extension" : "Add permissions"), 1)
+                  default: B(() => [
+                    I(w(T.value.overlay_slug ? "Edit extension" : "Add permissions"), 1)
                   ]),
                   _: 1
                 }, 8, ["loading", "disabled"]),
-                m(i(X), {
+                k(i(G), {
                   variant: "soft",
                   small: "",
                   icon: "tabler:copy",
-                  disabled: !en.value,
-                  onClick: d[10] || (d[10] = (p) => rn(D.value))
+                  disabled: !nn.value,
+                  onClick: u[10] || (u[10] = (v) => an(T.value))
                 }, {
-                  default: _(() => [...d[19] || (d[19] = [
+                  default: B(() => [...u[19] || (u[19] = [
                     I("Copy permissions", -1)
                   ])]),
                   _: 1
                 }, 8, ["disabled"])
               ])
             ]),
-            D.value.description ? (r(), s("p", pi, $(D.value.description), 1)) : y("", !0),
-            d[23] || (d[23] = l("p", { class: "ks-view-note" }, " Adding permissions affects everyone with this role. Copy permissions starts a custom role with the permissions available to assign. ", -1)),
-            m(gn, {
-              "role-id": D.value.id,
-              accounts: i(u),
-              error: i(a)
-            }, null, 8, ["role-id", "accounts", "error"]),
-            l("section", bi, [
-              d[20] || (d[20] = l("header", { class: "ks-pane-head" }, "Permissions", -1)),
-              l("div", vi, [
-                m(Pt, {
-                  policies: ct.value,
-                  titles: T.value,
+            T.value.description ? (r(), d("p", ci, w(T.value.description), 1)) : m("", !0),
+            u[23] || (u[23] = s("p", { class: "ks-view-note" }, " Adding permissions affects everyone with this role. Copy permissions starts a custom role with the permissions available to assign. ", -1)),
+            O.value === "scopes" ? (r(), x(hn, {
+              key: 1,
+              "role-id": T.value.id,
+              revision: y.value
+            }, null, 8, ["role-id", "revision"])) : m("", !0),
+            s("section", pi, [
+              u[20] || (u[20] = s("header", { class: "ks-pane-head" }, "Permissions", -1)),
+              s("div", bi, [
+                k(Tt, {
+                  policies: lt.value,
+                  titles: pt.value,
                   mode: "locked"
                 }, null, 8, ["policies", "titles"]),
-                ct.value.length ? y("", !0) : (r(), s("div", fi, "No permissions in the original role."))
+                lt.value.length ? m("", !0) : (r(), d("div", vi, "No permissions in the original role."))
               ])
             ]),
-            (r(), s("details", {
-              key: D.value.id,
+            (r(), d("details", {
+              key: T.value.id,
               ref_key: "technicalDetails",
-              ref: F,
+              ref: N,
               class: "ks-technical",
-              onToggle: Y
+              onToggle: X
             }, [
-              d[21] || (d[21] = l("summary", null, "Technical policies", -1)),
-              P.value?.loading ? (r(), x(i(Gt), {
+              u[21] || (u[21] = s("summary", null, "Technical policies", -1)),
+              F.value?.loading ? (r(), x(i(Gt), {
                 key: 0,
                 label: "Loading technical policies…"
-              })) : P.value?.error ? (r(), s("p", hi, $(P.value.error) + ". Reopen to try again.", 1)) : tn.value.length ? (r(), s("ul", gi, [
-                (r(!0), s(rt, null, it(tn.value, (p) => (r(), s("li", {
-                  key: p.id
+              })) : F.value?.error ? (r(), d("p", fi, w(F.value.error) + ". Reopen to try again.", 1)) : q.value.length ? (r(), d("ul", hi, [
+                (r(!0), d(et, null, ot(q.value, (v) => (r(), d("li", {
+                  key: v.id
                 }, [
-                  l("code", null, $(p.id), 1)
+                  s("code", null, w(v.id), 1)
                 ]))), 128))
-              ])) : P.value ? (r(), s("p", mi, "No additional technical policies.")) : y("", !0)
+              ])) : F.value ? (r(), d("p", gi, "No additional technical policies.")) : m("", !0)
             ], 32)),
-            D.value.overlay_policies && D.value.overlay_policies.length ? (r(), s("div", yi, [
-              l("div", ki, [
-                m(i(K), {
+            T.value.overlay_policies && T.value.overlay_policies.length ? (r(), d("div", mi, [
+              s("div", yi, [
+                k(i(R), {
                   icon: "tabler:stack-2",
                   "aria-hidden": "true"
                 }),
-                d[22] || (d[22] = l("span", null, "Additional permissions", -1)),
-                m(i(Lt), { severity: "warn" }, {
-                  default: _(() => [
-                    I($(D.value.overlay_policies.length), 1)
+                u[22] || (u[22] = s("span", null, "Additional permissions", -1)),
+                k(i(Ft), { severity: "warn" }, {
+                  default: B(() => [
+                    I(w(T.value.overlay_policies.length), 1)
                   ]),
                   _: 1
                 })
               ]),
-              l("div", $i, [
-                m(Pt, {
-                  policies: D.value.overlay_policies,
-                  titles: T.value,
+              s("div", ki, [
+                k(Tt, {
+                  policies: T.value.overlay_policies,
+                  titles: pt.value,
                   mode: "locked"
                 }, null, 8, ["policies", "titles"])
               ])
-            ])) : y("", !0)
-          ])) : (r(), s("div", wi, [
-            m(i(Ln), {
+            ])) : m("", !0)
+          ])) : (r(), d("div", $i, [
+            k(i(zn), {
               icon: "tabler:shield-lock",
               title: "Roles",
               hint: "Choose a role to view its permissions, or create one with the permissions your team needs. Assign roles in System → Users.",
               cta: "New role",
               "cta-icon": "tabler:plus",
-              onCta: Ot
+              onCta: Rt
             })
           ]))
         ]),
         _: 1
       }, 512)), [
-        [pn, J.value === "scopes"]
+        [cn, O.value === "scopes"]
       ])
     ]));
   }
 }), Pi = {
-  rootComponent: xi,
-  plugins: [Jn]
+  rootComponent: wi,
+  plugins: [Zn]
 };
 export {
   Pi as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DByR61qN.js.map
+//# sourceMappingURL=lazy-mount-0_ZbYsgB.js.map
