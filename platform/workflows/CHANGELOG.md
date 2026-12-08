@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32](https://github.com/kicksideai/kickside/compare/workflows-v0.2.31...workflows-v0.2.32) (2026-12-08)
+
+
+### Bug Fixes
+
+* sweep flows owned by the completion handler ([#1108](https://github.com/kicksideai/kickside/issues/1108)) ([6353956](https://github.com/kicksideai/kickside/commit/6353956faea5192d0630d8028511a6f4ed4e1fe6))
+
 ## [0.2.31](https://github.com/kicksideai/kickside/compare/workflows-v0.2.30...workflows-v0.2.31) (2026-12-07)
 
 

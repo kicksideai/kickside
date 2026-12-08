@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.39](https://github.com/kicksideai/kickside/compare/component-v0.3.38...component-v0.3.39) (2026-12-08)
+
+
+### Bug Fixes
+
+* restore green main for the workload identity release ([#1109](https://github.com/kicksideai/kickside/issues/1109)) ([eb3358c](https://github.com/kicksideai/kickside/commit/eb3358ce8675843bc974c10062026d8bbeece787))
+* unblock legacy workload migrations and Automation CI ([#1112](https://github.com/kicksideai/kickside/issues/1112)) ([8f8137b](https://github.com/kicksideai/kickside/commit/8f8137bff20a3dd2dacf93cab4e17d4af3971fe4))
+
 ## [0.3.38](https://github.com/kicksideai/kickside/compare/component-v0.3.37...component-v0.3.38) (2026-12-08)
 
 
