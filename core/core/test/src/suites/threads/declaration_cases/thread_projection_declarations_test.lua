@@ -35,7 +35,6 @@ local LIST_EDGES = "list_edges"
 local LIST_CLASSES = "list_classes"
 local REGISTER_PROJECTION = "register_projection"
 local LIST_PROJECTIONS = "list_projections"
-local CATCH_UP_PROJECTION = "catch_up_projection"
 local PAUSE_PROJECTION = "pause_projection"
 local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
@@ -153,11 +152,12 @@ local function define_tests()
             test.eq(first.inserted, 1)
 
             -- Fold the history: the worker accumulates a read-model in the body.
+            local observation = assert(as_owner("observe_projection",
+                {thread_id = thread_id, kind = "test.count", through = "head"}))
             start_jobs_pool()
-            local caught, cerr = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "test.count", max_ticks = 5 })
-            test.is_nil(cerr)
-            -- The resident projection worker may have caught up first; the
-            -- contract must still report the durable cursor at sequence 1.
+            test.is_true(assert(as_owner("await_projection", {
+                thread_id = thread_id, token = observation.token, deadline = time.now():add("8s"):format_rfc3339(),
+            })).covered)
             local folded = projection_body_of(thread_id, "test.count") :: table
             test.eq(tonumber((folded.stats :: table).count), 1)
             -- The fold is durable now, so park the worker: the re-registration
@@ -231,15 +231,17 @@ local function define_tests()
 
             -- The re-registered projection still folds: restart the worker and
             -- catch up the second event exactly once.
+            observation = assert(as_owner("observe_projection",
+                {thread_id = thread_id, kind = "test.count", through = "head"}))
             start_jobs_pool()
-            local reconverged, reconverge_err = as_owner(CATCH_UP_PROJECTION,
-                { thread_id = thread_id, kind = "test.count", max_ticks = 5 })
-            test.is_nil(reconverge_err)
+            test.is_true(assert(as_owner("await_projection", {
+                thread_id = thread_id, token = observation.token, deadline = time.now():add("8s"):format_rfc3339(),
+            })).covered)
             local refolded = projection_body_of(thread_id, "test.count") :: table
             test.eq(tonumber((refolded.stats :: table).count), 2)
         end)
 
-        test.it("catch_up_projection advances a first-touch declared projection", function()
+        test.it("covers a first-touch declared projection through the observed head", function()
             local thread_id = uuid.v4()
 
             local emitted, emit_err = as_owner(EMIT, {
@@ -258,43 +260,18 @@ local function define_tests()
             test.not_nil(emitted)
             test.eq(emitted.inserted, 1)
 
-            local _, register_err = process.registry.register("app:projection_catchup_test")
-            test.is_nil(register_err)
-            local ready, listen_err = process.listen("projection.test.worker", { message = true })
-            test.is_nil(listen_err)
-            test.not_nil(ready)
-            worker_events = process.events()
-            local envelope, call_err = funcs.new():with_actor(security.new_actor(owner, { security_groups = {} }))
-                :with_scope(test_scope()):call("app:catchup_after_commit", {
-                thread_id = thread_id,
-                kind = "test.count",
-                max_ticks = 5,
+            local observation = assert(as_owner("observe_projection",
+                {thread_id = thread_id, kind = "test.count", through = "head"}))
+            start_jobs_pool()
+            local covered, coverage_err = as_owner("await_projection", {
+                thread_id = thread_id, token = observation.token, deadline = time.now():add("8s"):format_rfc3339(),
             })
-            local cerr = call_err or (envelope and envelope.error)
-            if not envelope and not cerr then cerr = "missing catch-up reply" end
-            local caught = envelope and envelope.result
-            if cerr then
-                local pending = channel.select({ ready:case_receive(), default = true })
-                if pending.channel == ready then worker_pid = tostring(pending.value:payload():data().pid) end
-                process.unlisten(ready)
-                local _, unregister_err = process.registry.unregister("app:projection_catchup_test")
-                test.is_nil(unregister_err)
-                error(tostring(cerr))
-            end
-            local started = ready:receive()
-            worker_pid = tostring(started:payload():data().pid)
-            local _, monitor_err = process.monitor(worker_pid)
-            test.is_nil(monitor_err)
-            worker_events = process.events()
-            process.unlisten(ready)
-            local _, unregister_err = process.registry.unregister("app:projection_catchup_test")
-            test.is_nil(unregister_err)
-            test.is_nil(cerr)
-            test.not_nil(caught)
-            test.eq(caught.thread_id, thread_id)
-            test.eq(caught.processed, 1)
-            test.eq(caught.last_seq, 1)
-            test.eq(caught.status, "active")
+            test.is_nil(coverage_err)
+            test.is_true(covered.covered)
+            local addressed = assert(as_owner("get_projection_cursor", {thread_id = thread_id, kind = "test.count"}))
+            test.eq(addressed.thread_id, thread_id)
+            test.eq(tonumber(addressed.cursor.last_seq), 1)
+            test.eq(addressed.cursor.status, "active")
 
             local listed, lerr = as_owner(LIST_PROJECTIONS, { thread_id = thread_id })
             test.is_nil(lerr)

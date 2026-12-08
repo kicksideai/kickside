@@ -81,7 +81,7 @@ local function define_tests()
                 }
                 local captured_identity = {}
                 for key, value in pairs(execution_identity) do captured_identity[key] = value end
-                captured_identity.capture = function() return pending.input.operator_identity, nil end
+                captured_identity.capture_workload = function() return pending.input.operator_identity, nil end
                 controls.attach({}, { drive = drive, command = command, sql = sql,
                     component = fixture.component_stub({sets = {}, access = {}}, {[id] = 15}),
                     security = fixture.actor_frame("operator"), execution_identity = captured_identity }, shared)

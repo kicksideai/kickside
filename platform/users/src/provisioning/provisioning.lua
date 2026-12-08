@@ -144,8 +144,9 @@ function M.reconcile_sourced_groups(identifier, source, group_ids)
 
     -- Dedupe the desired set and index it for membership tests.
     local desired, want = {}, {}
+    local baseline = consts.implicit_baseline_group()
     for _, gid in ipairs(group_ids) do
-        if type(gid) == "string" and gid ~= "" and not want[gid] then
+        if type(gid) == "string" and gid ~= "" and gid ~= baseline and not want[gid] then
             want[gid] = true
             desired[#desired + 1] = gid
         end

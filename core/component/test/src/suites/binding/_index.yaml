@@ -191,5 +191,6 @@ entries:
     method: run
     modules: [sql, uuid, json, contract, security, registry]
     imports:
+      component: kickside.component:component
       deletion_worker: app:deletion_test_worker
       test: wippy.test:test

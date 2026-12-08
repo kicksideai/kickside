@@ -123,7 +123,7 @@ end
 -- The probe shares the round's awaited class, so its later due time follows
 -- the round before it acquires their shared concurrency key. Its direct reply
 -- is the completion barrier.
-function M.await_worker_pass(concurrency_key: string, park_job_id: string?): ()
+function M.await_worker_pass(concurrency_key: string, park_job_id: string?): string
     local topic = "round.worker.probe." .. uuid.v7()
     local ready = process.listen(topic, { message = true })
     local queued, queue_err = jobs.enqueue({ namespace = "automation-live-test", scope = "process",
@@ -150,6 +150,7 @@ function M.await_worker_pass(concurrency_key: string, park_job_id: string?): ()
         or (rows[1].status ~= "running" and rows[1].status ~= "done") then
         error("live jobs probe replied without its committed keyed claim")
     end
+    return queued.id
 end
 
 function M.probe_key_for(job_id: string): string

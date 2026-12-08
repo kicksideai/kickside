@@ -90,6 +90,36 @@ entries:
     group_id: app.security:members
     groups: [app.security:user, kickside.security.groups:members]
 
+  - name: shell_access
+    namespace: app.composition
+    kind: registry.entry
+    meta: {type: kickside.security.group_composition}
+    group_id: app.security:user
+    policies: [kickside.ui.security:module_access]
+
+  - name: facade_content_fs
+    kind: fs.directory
+    directory: ../static
+
+  - name: dep.wippy.facade
+    kind: ns.dependency
+    component: wippy/facade
+    version: '*'
+    parameters:
+    - {name: server, value: app:endpoint_policy_gateway}
+    - {name: router, value: app:endpoint_policy_public_router}
+    - {name: content_fs, value: app:facade_content_fs}
+
+  - name: dep.kickside.ui
+    kind: ns.dependency
+    component: kickside/ui
+    version: '*'
+    parameters:
+    - {name: kickside.ui:api_router, value: app:endpoint_policy_router}
+    - {name: kickside.ui:public_api_router, value: app:endpoint_policy_public_router}
+    - {name: kickside.ui:ui_server, value: app:endpoint_policy_gateway}
+    - {name: kickside.ui.security:admin_scope, value: app.security:admin}
+
   - name: dep.kickside.renderers
     kind: ns.dependency
     component: kickside/renderers

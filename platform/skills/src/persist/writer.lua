@@ -143,9 +143,7 @@ local function append_version(thread_id: string, etype: string, record: skill_ty
         skill_types.THREAD_CLASS
     )
     if append_err then return append_err end
-    local _, catch_up_err = (inst :: any):catch_up_projection({ thread_id = thread_id, kind = skill_types.PROJECTION_KIND })
-    if catch_up_err then return catch_up_err end
-    return nil
+    return version_append.await_history(inst, thread_id, skill_types.PROJECTION_KIND)
 end
 
 local function latest_version(thread_id: string): (any?, error?)

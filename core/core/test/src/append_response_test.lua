@@ -21,9 +21,11 @@ return {run = test.run_cases(function()
                 responses[#responses + 1] = {name = field .. "/" .. tostring(value), value = {row}}
             end
         end
-        for _, value in ipairs({true, {[2] = {}}, {named = {}}}) do
-            local row = answer(); row.events = value
-            responses[#responses + 1] = {name = "event_rows/" .. tostring(value), value = {row}}
+        for _, invalid in ipairs({
+            {name = "true", value = true}, {name = "sparse", value = {[2] = {}}}, {name = "keyed", value = {named = {}}},
+        }) do
+            local row = answer(); row.events = invalid.value
+            responses[#responses + 1] = {name = "event_rows/" .. invalid.name, value = {row}}
         end
         for _, response in ipairs(responses) do
             test.it(response.name, function()

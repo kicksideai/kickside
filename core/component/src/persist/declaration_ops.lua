@@ -9,6 +9,7 @@ local json = require("json")
 local security = require("security")
 local context_ops = require("context_ops")
 local meta_ops = require("meta_ops")
+local placement = require("placement")
 local declaration_fence = require("declaration_fence")
 local execution_identity = require("execution_identity")
 local lifecycle_rollback = require("lifecycle_rollback")
@@ -118,6 +119,10 @@ function M.write_declaration_tx(tx: any, input: any): (any?, error?)
         or type(input.declaration) ~= "table" then
         return nil, failure("validated declaration command is required", errors.INVALID)
     end
+    if meta_ops.changes_owner(input.public_meta) then
+        local tree_err = placement.lock_tree(tx)
+        if tree_err then return nil, tree_err end
+    end
     local stored, err, _, row = context_ops.lock_and_read_tx(tx, input.component_id :: string)
     if err then return nil, err end
     if not row then return nil, failure("component not found", errors.NOT_FOUND) end
@@ -200,6 +205,9 @@ function M.prepare_creation(input: any, verify: any): (any?, error?)
     if receipt.captured_identity ~= nil then
         local valid, identity_err = execution_identity.validate(receipt.captured_identity)
         if not valid then return nil, identity_err end
+        if receipt.captured_identity.credential_id ~= nil then
+            return nil, failure("declared creation requires an admitted workload identity", errors.INVALID, "declaration")
+        end
         if execution_identity.actor_key(receipt.captured_identity.principal) ~= receipt.execution_subject_id then
             return nil, failure("captured identity does not match the verified execution subject", errors.INVALID, "declaration")
         end

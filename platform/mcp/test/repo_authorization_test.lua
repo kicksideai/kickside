@@ -140,6 +140,30 @@ local function define_tests()
             test.not_nil(nerr)
         end)
 
+        test.it("records first use and preserves a later admission timestamp", function()
+            seed(consts.STATUS.ACTIVE, nil)
+            local d = db()
+            local first, first_err = repo.resolve_token(raw_token)
+            test.is_nil(first_err)
+            test.not_nil(first)
+            local query = "SELECT last_used_at FROM " .. consts.TABLES.CREDENTIALS .. " WHERE credential_id = $1"
+            local rows, read_err = d:query(query, {credential_id})
+            test.is_nil(read_err)
+            local stamp = tonumber(rows[1].last_used_at)
+            test.is_true(stamp ~= nil and stamp > 0)
+            local later = stamp + 60
+            local _, write_err = d:execute("UPDATE " .. consts.TABLES.CREDENTIALS
+                .. " SET last_used_at = $1 WHERE credential_id = $2", {later, credential_id})
+            test.is_nil(write_err)
+            local next_request, next_err = repo.resolve_token(raw_token)
+            test.is_nil(next_err)
+            test.not_nil(next_request)
+            rows, read_err = d:query(query, {credential_id})
+            d:release()
+            test.is_nil(read_err)
+            test.eq(tonumber(rows[1].last_used_at), later)
+        end)
+
         test.it("keeps a persisted empty trait set after resolving the next request", function()
             seed(consts.STATUS.ACTIVE, nil, {
                 allowed_trait_ids = { "app:trait-a" },
@@ -498,6 +522,32 @@ local function define_tests()
             test.is_nil(err)
             test.eq(frame.credential_id, "credential")
             test.eq(table.concat(calls, ","), "load:credential,resolve")
+        end)
+
+        test.it("bearer admission resolves one credential before binding the execution frame", function()
+            local reads, resolutions = 0, 0
+            local instance = mcp_security.new({
+                repo = { resolve_token = function(raw: string)
+                    reads = reads + 1
+                    if raw ~= "valid" then return nil, "invalid token" end
+                    return {credential_id = "key", execution_identity = {credential_id = "key"}}, nil
+                end },
+                execution_identity = { resolve = function(identity: any)
+                    resolutions = resolutions + 1
+                    test.eq(identity.credential_id, "key")
+                    return {actor = {}, scope = {}}, nil
+                end },
+            })
+            local principal, frame, err = instance.authorize_bearer("valid")
+            test.is_nil(err)
+            test.eq(frame.credential_id, principal.credential_id)
+            test.eq(reads, 1)
+            test.eq(resolutions, 1)
+            local invalid, refused, token_err = instance.authorize_bearer("invalid")
+            test.is_nil(invalid)
+            test.is_nil(refused)
+            test.not_nil(token_err)
+            test.eq(resolutions, 1)
         end)
 
         test.it("a tool call runs under the public endpoint's own security context", function()

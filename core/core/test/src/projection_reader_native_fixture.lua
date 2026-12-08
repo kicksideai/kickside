@@ -1,7 +1,7 @@
 local sql = require("sql")
-local M = {source = nil, stage = "", fail_at = 1, queries = 0, dialects = 0, db = nil, first_rows = {}}
-function M.reset(db: any, stage: string, source: any, fail_at: integer, first_rows: any)
-    M.db, M.stage, M.source, M.fail_at, M.first_rows = db, stage, source, fail_at, first_rows
+local M = {source = nil, stage = "", fail_at = 1, queries = 0, dialects = 0, db = nil}
+function M.reset(db: any, stage: string, source: any, fail_at: integer)
+    M.db, M.stage, M.source, M.fail_at = db, stage, source, fail_at
     M.queries, M.dialects = 0, 0
 end
 function M.database(): any
@@ -25,7 +25,7 @@ function M.select(...: any): any
         return {query = function(_self: any): (any, error?)
             M.queries = M.queries + 1
             if M.stage == "query" and M.queries == M.fail_at then return nil, M.source end
-            if M.queries < M.fail_at then return M.first_rows, nil end
+            if M.queries < M.fail_at then return {}, nil end
             return executor:query()
         end}
     end

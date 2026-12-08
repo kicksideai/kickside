@@ -114,6 +114,7 @@ entries:
     modules: [funcs, security]
     security:
       policies:
+        - kickside.core.threads:cursor_commit_access
         - kickside.core.lifecycle:report_publish_runtime
         - kickside.core.lifecycle:report_publish_audit
         - kickside.core.jobs.persist:pool_nudge_access
@@ -233,7 +234,7 @@ entries:
       comment: Projection worker over the lifecycle thread -- reaps every component a reported owner still owns via the trusted system delete, recursing into nested ownership.
     source: file://reaper.lua
     method: run
-    modules: [registry, funcs, security]
+    modules: [registry, funcs, security, time]
     imports:
       component_teardown: kickside.component.persist:teardown
       persisted_json: kickside.contract:persisted_json

@@ -1133,6 +1133,7 @@ entries:
     source: file://fence_native_source.lua
     modules: [time]
     imports:
+      placement: kickside.component.persist:placement
       sql: app:fence_native_sql_adapter
       component_types: kickside.component:types
       context_ops: kickside.component.persist:context_ops
@@ -1406,6 +1407,7 @@ entries:
     - registry
     - time
     imports:
+      job_listing: kickside.core.jobs.persist:listing
       kind_authority: kickside.component:kind_authority
       jobs: kickside.core.jobs:jobs
       error_envelope: kickside.contract:error_envelope
@@ -1488,6 +1490,7 @@ entries:
     - sql
     - time
     imports:
+      job_listing: kickside.core.jobs.persist:listing
       kind_authority: kickside.component:kind_authority
       jobs: kickside.core.jobs:jobs
       error_envelope: kickside.contract:error_envelope
@@ -1780,6 +1783,7 @@ entries:
   - name: grant_cleanup_sql
     kind: library.lua
     source: file://grant_cleanup_sql.lua
+    modules: [sql, process, time]
     imports:
       fixture: app:grant_cleanup_fixture
 
@@ -1798,6 +1802,17 @@ entries:
     meta:
       type: test
       suite: component_grant_cleanup_native
+    modules: [sql, uuid, time, process, channel, funcs]
+    imports:
+      test: wippy.test:test
+      cleanup: app:grant_cleanup_source
+      fixture: app:grant_cleanup_fixture
+
+  - name: grant_cleanup_crash_probe
+    kind: process.lua
+    source: file://grant_cleanup_native_test.lua
+    method: crash_probe
+    modules: [sql, uuid, time, process, channel, funcs]
     imports:
       test: wippy.test:test
       cleanup: app:grant_cleanup_source
@@ -1840,6 +1855,7 @@ entries:
     - registry
     - time
     imports:
+      job_listing: kickside.core.jobs.persist:listing
       kind_authority: kickside.component:kind_authority
       meta_service: app:deletion_notify_fixture
       persisted_json: kickside.contract:persisted_json
@@ -2294,8 +2310,9 @@ entries:
   - name: committed_retry_fixture
     kind: library.lua
     source: file://committed_retry_fixture.lua
-    modules:
-    - sql
+    modules: [sql]
+    imports:
+      meta_ops: kickside.component.persist:meta_ops
 
   - name: committed_retry_sql
     kind: library.lua
@@ -2477,6 +2494,7 @@ entries:
     kind: library.lua
     source: file://declaration_serial_native_source.lua
     imports:
+      placement: kickside.component.persist:placement
       json: app:declaration_serial_native_json
       security: app:declaration_serial_native_fixture
       context_ops: kickside.component.persist:context_ops
@@ -2711,6 +2729,8 @@ entries:
   - name: metadata_tx_fixture
     kind: library.lua
     source: file://metadata_tx_fixture.lua
+    imports:
+      meta_ops: kickside.component.persist:meta_ops
 
   - name: metadata_tx_sql
     kind: library.lua
@@ -3006,6 +3026,8 @@ entries:
     source: file://adoption_storage_source.lua
     modules: [uuid]
     imports:
+      placement: kickside.component.persist:placement
+      meta_ops: kickside.component.persist:meta_ops
       sql: app:adoption_storage_sql
       json: app:adoption_storage_json
       component_types: kickside.component:types

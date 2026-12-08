@@ -1,5 +1,6 @@
 local sql = require("sql")
 local consts = require("mcp_consts")
+local error_envelope = require("error_envelope")
 
 -- Credential lifecycle and read-only management queries.
 return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
@@ -73,39 +74,41 @@ return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
             return false, (errors.new({ message = "actor_id is required", kind = errors.INVALID }) :: error)
         end
         local db, db_err = db_open()
-        if not db then return false, (errors.new({ message = "MCP database unavailable: " .. tostring(db_err),
-            kind = errors.UNAVAILABLE, retryable = true }) :: error) end
+        if not db then
+            return false, errors.new({message = db_err or "MCP database unavailable", kind = errors.UNAVAILABLE, retryable = true})
+        end
+        local function close(err: error?): error?
+            return error_envelope.cleanup(function(): (any, error?) return db:release() end, err, "release MCP cleanup database")
+        end
         local tx, begin_err = db:begin({ isolation = sql.isolation.SERIALIZABLE })
         if begin_err or not tx then
-            db:release()
-            return false, (errors.new({ message = "actor credential delete begin failed: " .. tostring(begin_err),
-                kind = errors.UNAVAILABLE, retryable = true }) :: error)
+            return false, close(begin_err or errors.new({message = "actor credential delete begin returned no transaction",
+                kind = errors.UNAVAILABLE, retryable = true}))
+        end
+        local function abort(err: error?): error?
+            return close(error_envelope.cleanup(function(): (any, error?) return tx:rollback() end, err, "rollback MCP cleanup page"))
         end
         local table_name = consts.TABLES.CREDENTIALS
         local result, del_err = tx:execute("WITH page AS (SELECT credential_id FROM " .. table_name
             .. " WHERE actor_id=$1 ORDER BY credential_id LIMIT $2) DELETE FROM " .. table_name
             .. " WHERE credential_id IN (SELECT credential_id FROM page)", { actor_id, 100 })
-        if del_err then tx:rollback(); db:release(); return false, (errors.new({ message = "delete by actor failed: " .. tostring(del_err),
-            kind = errors.INTERNAL, retryable = true }) :: error) end
-        if not result or tonumber(result.rows_affected) == nil then
-            tx:rollback(); db:release()
-            return false, (errors.new({ message = "actor credential delete returned no result",
-                kind = errors.INTERNAL, retryable = true }) :: error)
+        if del_err or not result or tonumber(result.rows_affected) == nil then
+            return false, abort(del_err or errors.new({message = "actor credential delete returned no count",
+                kind = errors.INTERNAL, retryable = true}))
         end
         local remaining, read_err = tx:query("SELECT credential_id FROM " .. table_name
             .. " WHERE actor_id=$1 LIMIT 1", { actor_id })
         if read_err or type(remaining) ~= "table" then
-            tx:rollback(); db:release()
-            return false, (errors.new({ message = "actor credential continuation read failed: "
-                .. tostring(read_err or "missing rows"), kind = errors.INTERNAL, retryable = true }) :: error)
+            return false, abort(read_err or errors.new({message = "actor credential continuation returned no rows",
+                kind = errors.INTERNAL, retryable = true}))
         end
         local more = remaining[1] ~= nil
-        local _, commit_err = tx:commit()
-        db:release()
-        if commit_err then return false, (errors.new({ message = "actor credential page commit failed: "
-            .. tostring(commit_err), kind = errors.UNAVAILABLE, retryable = true }) :: error) end
+        local committed, commit_err = tx:commit()
+        local close_err = close(commit_err or (committed ~= true and errors.new({
+            message = "actor credential page commit returned no proof", kind = errors.UNAVAILABLE, retryable = true}) or nil))
+        if close_err then return false, errors.wrap(close_err, "actor credential page settlement failed") end
         if more then return false, (errors.new({ message = "actor credentials need another cleanup page",
-            kind = errors.CONFLICT, retryable = true }) :: error) end
+            kind = errors.CONFLICT, retryable = true, details = {cleanup_pending = true, needs_continue = true} }) :: error) end
         return true, nil
     end
 

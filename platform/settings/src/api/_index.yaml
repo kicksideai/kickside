@@ -41,6 +41,8 @@ entries:
     modules: [http, contract, security]
     imports:
       settings_blocks: kickside.settings:settings_blocks
+    security:
+      policies: [kickside.settings:reader_registry]
 
   - name: list_blocks.endpoint
     kind: http.endpoint

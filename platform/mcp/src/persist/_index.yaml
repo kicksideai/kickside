@@ -42,6 +42,7 @@ entries:
     modules: [sql]
     imports:
       mcp_consts: kickside.mcp:consts
+      error_envelope: kickside.contract:error_envelope
 
   - name: cleanup_principal
     kind: function.lua

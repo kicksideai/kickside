@@ -5,6 +5,9 @@ entries:
   - name: engine_api
     kind: library.lua
     source: file://engine_api.lua
+    imports:
+      client: userspace.dataflow:client
+      types: kickside.workflows:types
 
   - name: admission
     kind: library.lua
@@ -195,6 +198,17 @@ entries:
       policy: kickside.workflows:policy_config
       run_time: kickside.workflows.runs:run_time
 
+  - name: maintenance_completion_output
+    kind: function.lua
+    meta: { private: true, comment: "Read final Dataflow outputs for authorized completion delivery." }
+    source: file://maintenance_completion_output.lua
+    method: read
+    security:
+      policies:
+        - kickside.workflows.security:maintenance_completion_db
+    imports:
+      client: userspace.dataflow:client
+
   - name: maintenance_publish
     kind: function.lua
     meta: { private: true, comment: "Publish one claimed terminal audit event as workflow maintenance." }
@@ -228,6 +242,7 @@ entries:
         - kickside.workflows.security:maintenance_component_exists
         - kickside.workflows.security:maintenance_store
         - kickside.workflows.security:maintenance_db
+        - kickside.workflows.security:run_data_retention
     imports:
       maintenance: kickside.workflows.runs:maintenance
 

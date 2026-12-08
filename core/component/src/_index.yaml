@@ -250,6 +250,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.component.migrations:20_lifecycle_incarnation
         path: .meta.target_db
+      - entry: kickside.component.migrations:21_workload_identity
+        path: .meta.target_db
       - entry: kickside.component.migrations:15_delete_intent
         path: .meta.target_db
       - entry: kickside.component:db_config

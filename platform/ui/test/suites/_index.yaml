@@ -270,6 +270,10 @@ entries:
     meta: {type: ui.settings_tab}
     key: gated_fixture
     access: kickside.ui:fixture_management
+  - name: nav.system_fixture
+    kind: registry.entry
+    meta: {type: ui.nav_item, path: /system, route_name: system, title: System}
+    access: kickside.ui.api:list_settings_tabs.endpoint
   - name: shell_access_deny
     kind: security.policy
     policy: {actions: access, resources: 'kickside.ui:fixture_management', effect: deny}
@@ -347,5 +351,5 @@ entries:
 
   - name: shell_fixture_management
     kind: security.policy
-    meta: {type: test_helper, comment: Grants only the independently declared fixture tab.}
+    meta: {type: test_helper, intent: module_management, comment: Grants only the independently declared fixture tab.}
     policy: {actions: access, resources: 'kickside.ui:fixture_management', effect: allow}

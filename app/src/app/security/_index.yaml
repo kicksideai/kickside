@@ -64,6 +64,7 @@ entries:
     method: run
     modules:
       - security
+      - funcs
     imports:
       test: wippy.test:test
       scope_projection: kickside.security.service:scope_projection
@@ -103,6 +104,7 @@ entries:
     kind: security.policy
     meta:
       type: app.security.policy_binding
+      title: Full access
       surface: app.root
       intent: root_admin
       comment: Root administrator access. Keeper and app-management surfaces are reachable only through this scope. Thread output publication and command-owned Work transitions require module service capabilities.
@@ -115,7 +117,12 @@ entries:
       conditions:
         - field: action
           operator: nin
-          value: [threads.output.publish, work.transition.command]
+          value: [threads.output.publish, work.transition.command, threads.freshness.wake, threads.cursor_waiter.commit]
+        - field: resource
+          operator: nin
+          value:
+            - kickside.core.threads:cursor_committed
+            - kickside.core.projections.persist:wake_freshness
 
   - name: ingress.endpoint_access
     kind: security.policy

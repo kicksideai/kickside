@@ -38,14 +38,7 @@ local function seed(id: string, item: string, evidence: any, fields: Map?): ()
 end
 
 local function engine(id: string, mask: integer?, actor: string?): any
-    return cf.engine_with(actor or "reader",cf.component_stub({sets={},access={}},{[id]=mask or 15}),{
-        execution_identity={validate=function(value: any): (boolean,error?)
-            if type(value) ~= "table" or value.component_id ~= id then
-                return false,errors.new({kind=errors.INVALID,message="invalid retained identity"})
-            end
-            return true,nil
-        end},
-    })
+    return cf.engine_with(actor or "reader",cf.component_stub({sets={},access={}},{[id]=mask or 15}))
 end
 
 local function read(id: string, opts: Map?): Map

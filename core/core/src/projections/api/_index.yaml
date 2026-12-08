@@ -61,6 +61,8 @@ entries:
     kind: function.lua
     meta:
       comment: Delete a projection and cascade its cursors.
+    security:
+      policies: [kickside.core.threads:cursor_commit_access]
     source: file://remove_projection.lua
     method: handler
     modules:
@@ -88,7 +90,7 @@ entries:
     meta:
       comment: Pause a projection cursor.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read]
     source: file://pause_projection.lua
     method: handler
     modules:
@@ -116,7 +118,7 @@ entries:
     meta:
       comment: Resume a paused/failed projection cursor.
     security:
-      policies: [kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read]
     source: file://resume_projection.lua
     method: handler
     modules:

@@ -7,10 +7,11 @@ local M = {}
 
 function M.probe(input)
     dependency.configure(input)
-    local result, err = reaper.run({thread_id = consts.thread_id(), range = {to_seq = 42},
-        events = {{type = consts.EVENT.PRINCIPAL_DELETED, body = {subject_id = "owner"}}}})
+    local result, err = reaper.run({thread_id = consts.thread_id(), cursor = {last_seq = 41}, range = {to_seq = 42},
+        events = {{seq = 42, type = consts.EVENT.PRINCIPAL_DELETED, body = {subject_id = "owner"}}}})
     local calls = dependency.calls
-    if input.stage == "scan" or input.stage == "delete" or input.stage == "continuation" then
+    if input.stage == "scan" or input.stage == "delete" or input.stage == "continuation"
+        or input.stage == "budget_after_recursion" then
         test.eq(calls.discovery, 0)
         test.eq(calls.dispatch, 0)
     elseif input.stage == "discovery" then test.eq(calls.dispatch, 0)
@@ -47,6 +48,37 @@ local function define_tests()
                     end
                 end
             end
+        end
+        for _, shape in ipairs({"dispatch", "native", "envelope"}) do
+            test.it("holds the prefix for a committed hook page/" .. shape, function()
+                local result, err = M.probe({stage = shape, kind = errors.CONFLICT, retryable = true, page = true})
+                test.is_nil(err)
+                test.eq(result.last_seq, 41)
+                test.eq(type(result.rearm), "string")
+                test.eq(result.body.stats.reaped, 0)
+            end)
+        end
+        test.it("keeps the admission bound when a nested page finishes during the scan", function()
+            local result, err = M.probe({stage = "budget_after_recursion", kind = errors.INTERNAL})
+            test.is_nil(err)
+            test.eq(dependency.calls.delete, 50)
+            test.eq(result.last_seq, 41)
+            test.eq(type(result.rearm), "string")
+        end)
+        for _, input in ipairs({
+            {stage = "dispatch", kind = errors.PERMISSION_DENIED, retryable = false},
+            {stage = "native", kind = errors.PERMISSION_DENIED, retryable = true},
+            {stage = "envelope", kind = errors.CONFLICT, retryable = false},
+        }) do
+            test.it("keeps a flagged hook failure as an error/" .. input.stage, function()
+                input.page = true
+                local result, err = M.probe(input)
+                test.is_nil(result)
+                test.is_true(errors.is(err, input.kind), tostring(err))
+                test.eq(err:retryable(), input.retryable)
+                test.is_true(err:details().cleanup_pending)
+                test.is_true(err:details().needs_continue)
+            end)
         end
         test.it("retains successful cleanup and cursor advancement", function()
             local result, err = M.probe({stage = "valid", kind = errors.INTERNAL})

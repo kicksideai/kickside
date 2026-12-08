@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.51](https://github.com/kicksideai/kickside/compare/automation-v0.2.50...automation-v0.2.51) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.2.50](https://github.com/kicksideai/kickside/compare/automation-v0.2.49...automation-v0.2.50) (2026-12-07)
+
+
+### Bug Fixes
+
+* **automation:** drain expired delivery and recovery records ([#1082](https://github.com/kicksideai/kickside/issues/1082)) ([39c6b01](https://github.com/kicksideai/kickside/commit/39c6b016d6df39bc31b0fb4df25809d9055bfc29))
+
+## [0.2.49](https://github.com/kicksideai/kickside/compare/automation-v0.2.48...automation-v0.2.49) (2026-12-06)
+
+
+### Bug Fixes
+
+* **automation:** accept inherited identity roots in delivery history ([#1077](https://github.com/kicksideai/kickside/issues/1077)) ([3692a85](https://github.com/kicksideai/kickside/commit/3692a85087a0b6d135f8c35d413b4d61d0f62326))
+
 ## [0.2.48](https://github.com/kicksideai/kickside/compare/automation-v0.2.47...automation-v0.2.48) (2026-11-28)
 
 

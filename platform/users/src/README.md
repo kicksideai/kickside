@@ -59,7 +59,10 @@ advances their delegation epochs transactionally. This path uses no policy-body
 coverage proof. Saved sessions retain their bearer tokens, ownership rows and
 authentication generation while live validation reflects the current selection.
 
-`kickside.users.persist:session_revoker` retains user, token and group revocation.
+The authenticated logout handler calls `kickside.users.persist:session_revoker`
+through a private runtime policy. It takes the account identity from the
+authenticated actor for logout-all and the presented bearer token for single
+logout. The revoker also supports group revocation.
 Omitting `preserve_sessions` revokes group sessions and delegation authority.
 The published `preserve_sessions = true` request retains its fencing behavior;
 new callers use the explicit delegation operation. The published

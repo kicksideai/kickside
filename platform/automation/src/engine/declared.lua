@@ -377,7 +377,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local writes = spec.writer ~= nil
         local operator_identity: any = spec.operator_identity
         if operator_identity == nil and writes then
-            local captured, capture_err = (dependencies.execution_identity :: any).capture()
+            local captured, capture_err = (dependencies.execution_identity :: any).capture_workload()
             if capture_err or not captured then return refuse(capture_err) end
             operator_identity = captured
         end

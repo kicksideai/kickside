@@ -61,6 +61,31 @@ local function define_tests()
             test.eq(#assert(scope_catalog.scopes({id = "app.security:ingress"})), 0)
         end)
 
+        test.it("shows a role's full-access grant as a permission without offering it for selection", function()
+            local admin = assert(scope_catalog.scopes({id = "app.security:admin", permissions_only = true}))
+            test.eq(#admin, 1)
+            local shown = {}
+            for _, policy in ipairs(admin[1].policies) do shown[policy.id] = policy end
+            test.not_nil(shown["app.security:test_admin"])
+            test.eq(shown["app.security:test_admin"].title, "Full access")
+            test.eq(shown["app.security:test_admin"].intent, "root_admin")
+            for _, policy in ipairs(assert(scope_catalog.policies({assignable = true}))) do
+                test.is_false(policy.id == "app.security:test_admin")
+            end
+        end)
+
+        test.it("orders scopes by label, then id, on every read", function()
+            local first = assert(scope_catalog.scopes({include_internal = true}))
+            for index = 2, #first do
+                local left, right = first[index - 1], first[index]
+                local a, b = string.lower(left.label), string.lower(right.label)
+                test.is_true(a < b or (a == b and left.id < right.id), left.id .. " before " .. right.id)
+            end
+            local second = assert(scope_catalog.scopes({include_internal = true}))
+            test.eq(#second, #first)
+            for index, scope in ipairs(first) do test.eq(second[index].id, scope.id) end
+        end)
+
         test.it("keeps restricted declarations in diagnostics only, even with a public role descriptor", function()
             local list = {}
             for _, scope in ipairs(assert(scope_catalog.scopes({include_internal = true}))) do

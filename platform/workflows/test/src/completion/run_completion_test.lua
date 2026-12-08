@@ -45,6 +45,10 @@ local function fixture(): any
     end
     sc.writable._component = selected_component
     sc.maintenance._component = selected_component
+    sc.maintenance._read_completion_output = function(id: string): (any?, any?)
+        if state.output_error then return nil, state.output_error end
+        return cli:output(id)
+    end
     -- The deterministic driver exercises publication with the same identity
     -- boundary as production; live authority is independently covered below.
     sc.maintenance._execution_identity = {
@@ -85,6 +89,21 @@ local cases = test.run_cases(function()
             local sink = registry.get("kickside.workflows:run_sink")
             test.not_nil((sink.data or sink).config_schema.completion)
         end)
+        test.it("accepts an optional nonempty output map on the completion contract", function()
+            local entry = registry.get("kickside.workflows:run_completion")
+            local schema = json.decode((entry.data or entry).methods[1].input_schemas[1].definition)
+            local envelope: any = { token = { item = "test" }, run_id = uuid.v4(), dataflow_id = uuid.v4(),
+                flow_ref = { kind = "flow", id = uuid.v4(), version = 1 }, status = "completed",
+                ended_at = "2026-11-17T00:00:00Z" }
+            test.is_true(select(1, json.validate(schema, envelope)))
+            envelope.outputs = json.decode('{"result":{},"empty":[],"count":0,"ready":false}')
+            test.is_true(select(1, json.validate(schema, envelope)))
+            for _, invalid in ipairs({ '{}', '[]', '[1]', '"result"' }) do
+                envelope.outputs = json.decode(invalid)
+                local valid = json.validate(schema, envelope)
+                test.is_false(valid == true, invalid)
+            end
+        end)
         for _, status in ipairs({ "completed", "failed", "cancelled", "terminated" }) do
             test.it("delivers authoritative " .. status .. " completion without publishing Start input", function()
                 local f = fixture()
@@ -112,10 +131,52 @@ local cases = test.run_cases(function()
                 test.is_nil(envelope.token.private)
                 test.is_nil(envelope.input)
                 test.not_nil(envelope.ended_at)
+                test.is_nil(envelope.outputs)
                 if status ~= "completed" then test.is_true(#envelope.error.message <= 4096) end
                 test.eq(tonumber(f.sc.pending_count(f.req.automation_ref.id)), 0)
             end)
         end
+        test.it("redelivers an intact output map after the receiver commits", function()
+            local f = fixture()
+            local result = f.sc.writable.write(f.req)
+            test.is_true(result.success)
+            local id = result.dest_ref.run_id
+            f.sc.mark_terminal(f.engine, id)
+            local outputs = json.decode('{"result":{},"empty":[],"count":0,"ready":false}')
+            outputs.large = string.rep("x", 65537)
+            f.engine[f.row(id).dataflow_id].output = outputs
+            f.state.crash_after_commit = true
+            test.eq(f.tick(id).failures, 1)
+            test.eq(f.sc.pending_count(f.req.automation_ref.id), 1)
+            test.eq(f.tick(id).failures, 0)
+            test.eq(f.sc.pending_count(f.req.automation_ref.id), 0)
+            test.eq(f.state.commits, 1)
+            test.eq(#f.state.callbacks, 2)
+            for _, callback in ipairs(f.state.callbacks) do
+                test.eq(json.encode(callback.outputs.result), "{}")
+                test.eq(json.encode(callback.outputs.empty), "[]")
+                test.eq(callback.outputs.count, 0)
+                test.eq(callback.outputs.ready, false)
+                test.eq(callback.outputs.large, outputs.large)
+            end
+        end)
+        test.it("keeps publication pending when the final output read fails", function()
+            local f = fixture()
+            local result = f.sc.writable.write(f.req)
+            local id = result.dest_ref.run_id
+            f.sc.mark_terminal(f.engine, id)
+            f.state.output_error = errors.new({ kind = errors.UNAVAILABLE, message = "final outputs unavailable" })
+            local failed = f.tick(id)
+            test.eq(failed.failures, 1)
+            test.eq(failed.last_error:kind(), errors.UNAVAILABLE)
+            test.eq(failed.last_error:message(), "final outputs unavailable")
+            test.eq(#f.state.callbacks, 0)
+            test.eq(f.sc.pending_count(f.req.automation_ref.id), 1)
+            f.state.output_error = nil
+            test.eq(f.tick(id).failures, 0)
+            test.eq(f.state.callbacks[1].outputs.value, "persisted output")
+            test.eq(f.sc.pending_count(f.req.automation_ref.id), 0)
+        end)
         test.it("bounds the encoded callback error even for escaped and multibyte messages", function()
             for _, message in ipairs({string.rep("e", 5000), string.rep("\\\"\n", 2000), string.rep("🌱", 2000)}) do
                 local f = fixture()

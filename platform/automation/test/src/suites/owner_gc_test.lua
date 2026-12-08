@@ -85,13 +85,14 @@ local function define_tests(group: integer)
                 return funcs.new():with_actor(framework_actor):with_scope(framework_scope)
                     :call("kickside.core.lifecycle:reaper", {
                         thread_id = lifecycle_consts.thread_id(),
-                        events = { { type = "kickside.lifecycle.events:principal.deleted", body = { subject_id = owner } } },
-                        range = { to_seq = 1 }, projection = { body = {} },
+                        events = { { seq = 1, type = "kickside.lifecycle.events:principal.deleted", body = { subject_id = owner } } },
+                        cursor = {last_seq = 0}, range = { to_seq = 1 }, projection = { body = {} },
                     })
             end
             local pending, pending_err = reap()
-            test.is_nil(pending)
-            test.is_true(errors.is(pending_err, errors.CONFLICT), tostring(pending_err))
+            test.is_nil(pending_err, tostring(pending_err))
+            test.eq(pending.last_seq, 0)
+            test.eq(type(pending.rearm), "string")
             local finished, finish_err = deletion_worker.run(id)
             test.is_nil(finish_err, tostring(finish_err))
             test.is_true(finished.deleted)
@@ -324,6 +325,32 @@ local function define_tests(group: integer)
             test.not_nil(third)
             test.eq(count("kickside_automation_receipt", "owner_id", owner), 0)
             test.eq(count("owner_gc_rollback_log", "component_id", owner), 1)
+        end)
+
+        test.it("pages delivery history on owner deletion and preserves other owners", function()
+            local owner, other = uuid.v7(), uuid.v7()
+            execute([[WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<205)
+                INSERT INTO kickside_automation_delivery_history
+                (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,round_at,expires_at)
+                SELECT $1,'main',CAST(x AS TEXT),'source',CAST(x AS TEXT),CAST(x AS TEXT),'resolved',
+                    '2026-01-01T00:00:00Z','2999-01-01T00:00:00Z' FROM n]], { owner })
+            execute([[INSERT INTO kickside_automation_delivery_history
+                (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,round_at,expires_at)
+                VALUES ($1,'main','round','source','item','identity','resolved','2026-01-01T00:00:00Z','2999-01-01T00:00:00Z')]], { other })
+            for _, remaining in ipairs({ 106, 6 }) do
+                local result, pending = owner_gc.delete(owner)
+                test.is_nil(result)
+                test.not_nil(pending)
+                test.is_true(pending:details().cleanup_pending)
+                test.eq(pending:details().removed, 100)
+                test.eq(count("kickside_automation_delivery_history", "automation_id", owner), remaining)
+            end
+            local result, err = owner_gc.delete(owner)
+            test.is_nil(err, tostring(err))
+            test.not_nil(result)
+            test.eq(count("kickside_automation_delivery_history", "automation_id", owner), 0)
+            test.eq(count("kickside_automation_delivery_history", "automation_id", other), 1)
+            execute("DELETE FROM kickside_automation_delivery_history WHERE automation_id=$1", { other })
         end)
 
         test.it("retires a mapped destination's receipt with its owner and reports it, leaving the destination's records", function()

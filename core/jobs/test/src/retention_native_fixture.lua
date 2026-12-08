@@ -36,6 +36,7 @@ function M.database(): any
         return true, nil
     end
     function db:query(statement, params)
+        if statement:find("SELECT f.thread_id,(NOT EXISTS", 1, true) == 1 then return {}, nil end
         if statement:find("SELECT last_key,upper_key FROM kickside_job_wake_retention", 1, true) == 1 then
             if M.mode == "wake" then return M.result("position", {}) end
             return {}, nil

@@ -1,10 +1,8 @@
--- kickside.core:threads projection management: register, list, catch up,
+-- kickside.core:threads projection management: register, list,
 -- pause, resume, remove, attach and detach. Each method checks the caller's
 -- access on the thread and delegates to the projections slice.
 
 local sql = require("sql")
-local time = require("time")
-local writer = require("threads_writer")
 local reader = require("threads_reader")
 local proj_writer = require("proj_writer")
 local proj_reader = require("proj_reader")
@@ -19,7 +17,6 @@ local trim = common.trim
 local normalize_int_arg = common.normalize_int_arg
 local declared_identity = common.declared_identity
 local open_db = common.open_db
-local CATCH_UP_MS_PER_TICK = 1500
 
 local M = {}
 
@@ -198,154 +195,6 @@ function M.get_projection_cursor(args: any): (any?, error?)
     find_err = release(db :: sql.DB, find_err)
     if find_err then return nil, find_err end
     return pair, nil
-end
-
-local function deadline_passed(position: string): error
-    return (errors.new({ message = "projection catch-up reached the caller's deadline before the cursor reached " .. position,
-        kind = errors.UNAVAILABLE, retryable = true }) :: error)
-end
-
--- catch_up_projection asks the supervised Jobs pool to advance one projection
--- cursor, then observes its committed progress under the event read policy. This is the
--- read-after-write consistency seam for components whose public read model is a
--- projection body: callers do not replay events or query private tables.
--- The caller's deadline (an RFC3339 instant), parsed at the contract boundary.
-local function parse_deadline(value: any): (any?, error?)
-    if value == nil then return nil, nil end
-    if type(value) ~= "string" then
-        return nil, (errors.new({ message = "deadline must be an RFC3339 instant", kind = errors.INVALID }) :: error)
-    end
-    local parsed, err = time.parse(time.RFC3339, value)
-    if err or not parsed then
-        return nil, (errors.new({ message = "deadline must be an RFC3339 instant", kind = errors.INVALID }) :: error)
-    end
-    return parsed, nil
-end
-
--- A caller waits on the cursor's jobs slot (the pool runs awaited slots on
--- their own reserved capacity) at most until its own deadline when it names
--- one, else for max_ticks observation periods.
-function M.catch_up_projection(args: any): (any?, error?)
-    local cursor_waiters = require("cursor_waiters")
-    args = type(args) == "table" and args or {}
-    if not is_str(args.thread_id) then
-        return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
-    end
-    if not is_str(args.kind) then
-        return nil, (errors.new({ message = "kind is required", kind = errors.INVALID }) :: error)
-    end
-    local max_ticks, max_err = normalize_int_arg(args.max_ticks, "max_ticks", 1, 1000)
-    if max_err then return nil, max_err end
-    max_ticks = max_ticks or 20
-    local deadline, deadline_err = parse_deadline(args.deadline)
-    if deadline_err then return nil, deadline_err end
-    local target_seq: integer? = nil
-    if args.target_seq ~= nil then
-        target_seq = type(args.target_seq) == "number" and math.tointeger(args.target_seq) or nil
-        if target_seq == nil or target_seq < 0 then
-            return nil, (errors.new({ message = "target_seq must be a non-negative integer", kind = errors.INVALID }) :: error)
-        end
-    end
-
-    local db, db_err = open_db()
-    if db_err then return nil, db_err end
-    local _db = db :: sql.DB
-
-    local authorize = {}
-    local selected, select_err, event_count =
-        proj_reader.select_projection_cursor(_db, args.thread_id :: string, args, authorize)
-    select_err = release(_db, select_err)
-    if select_err or not selected then return nil, select_err end
-    local head = math.floor(event_count or 0)
-    if target_seq and target_seq > head then
-        return nil, (errors.new({ message = "target_seq exceeds the thread head", kind = errors.INVALID }) :: error)
-    end
-    local projection_id = tostring(selected.projection_id)
-    local cursor_id = tostring(selected.id)
-    local job_id = selected.job_id
-    local current_status = selected.status
-    local initial_seq = tonumber(selected.last_seq)
-    if current_status ~= "active" then
-        return nil, (errors.new({ message = "projection cursor is not active", kind = errors.CONFLICT }) :: error)
-    end
-    if type(job_id) ~= "string" or job_id == "" then
-        return nil, (errors.new({ message = "projection cursor has no jobs slot", kind = errors.INTERNAL }) :: error)
-    end
-    if initial_seq == nil then
-        return nil, (errors.new({ message = "projection cursor sequence missing", kind = errors.INTERNAL }) :: error)
-    end
-    local target = target_seq or head
-    local position = target_seq and "the target sequence" or "the thread head"
-    local tick_limit = max_ticks :: integer
-    local bound_ms = tick_limit * CATCH_UP_MS_PER_TICK
-    local bounded_by_deadline = false
-    if deadline then
-        local remaining_ms = math.floor(((deadline :: any):sub(time.now()) :: any):milliseconds())
-        if remaining_ms < 1 then return nil, deadline_passed(position) end
-        if remaining_ms < bound_ms then bound_ms, bounded_by_deadline = remaining_ms, true end
-    end
-    if initial_seq >= target then
-        return {
-            thread_id = args.thread_id, projection_id = projection_id, cursor_id = cursor_id,
-            event_count = head, target_seq = target_seq, last_seq = initial_seq, status = current_status,
-            ticks = 0, max_ticks = max_ticks, processed = 0, done = true,
-        }, nil
-    end
-    local waiter, waiter_err = cursor_waiters.begin_wait(cursor_id, target, bound_ms)
-    if waiter_err or not waiter then return nil, waiter_err end
-    local function close_wait(): () cursor_waiters.close_wait(waiter :: table) end
-    local observations = 0
-    local wake = true
-    while true do
-        -- Registration is acknowledged before this authoritative snapshot, so
-        -- a commit racing the read is either visible here or queued to waiter.
-        local progress_db, progress_db_err = open_db()
-        if progress_db_err or not progress_db then
-            close_wait()
-            return nil, progress_db_err
-        end
-        local current, read_err
-        if wake then
-            local _, wake_err = proj_writer.wake_catch_up(progress_db, args.thread_id, selected, authorize)
-            read_err = wake_err
-            wake = false
-        end
-        if not read_err then current, read_err = proj_reader.catch_up_progress(progress_db, args.thread_id, selected, authorize) end
-        read_err = release(progress_db :: sql.DB, read_err)
-        if read_err then close_wait(); return nil, read_err end
-        if not current then
-            close_wait()
-            return nil, (errors.new({ message = "projection cursor was removed", kind = errors.NOT_FOUND }) :: error)
-        end
-        local last_seq = tonumber(current.last_seq) or 0
-        if last_seq >= target then
-            close_wait()
-            return {
-                thread_id = args.thread_id, projection_id = projection_id, cursor_id = cursor_id,
-                event_count = head, target_seq = target_seq, last_seq = last_seq, status = current.status,
-                ticks = observations, max_ticks = max_ticks,
-                processed = last_seq - initial_seq,
-                done = true,
-            }, nil
-        end
-        if current.status ~= "active" then
-            close_wait()
-            return nil, (errors.new({ message = "projection cursor stopped before reaching " .. position, kind = errors.CONFLICT }) :: error)
-        end
-        if observations >= tick_limit then
-            close_wait()
-            return nil, (errors.new({ message = "projection cursor did not reach " .. position .. " within the observation bound", kind = errors.INTERNAL, retryable = true }) :: error)
-        end
-
-        local _, timed_out, wait_err = cursor_waiters.wait_until_reached(waiter :: table)
-        if wait_err then close_wait(); return nil, wait_err end
-        if timed_out then
-            close_wait()
-            if bounded_by_deadline then return nil, deadline_passed(position) end
-            return nil, (errors.new({ message = "projection cursor did not reach " .. position .. " within the wait bound", kind = errors.INTERNAL, retryable = true }) :: error)
-        end
-        observations = observations + 1
-    end
 end
 
 function M.pause_projection(args: any): (any?, error?)

@@ -33,7 +33,7 @@ local function mutate(...)
         inserted = M.stage == "duplicate" and 0 or 1, duplicates = M.stage == "duplicate" and 1 or 0, max_seq = 1}, nil
 end
 M.create, M.update, M.delete, M.append_events = mutate, mutate, mutate, mutate
-function M.append_event(input: any)
+function M.append_event(input: any, _omit_token: boolean?)
     M.appended = input.event
     return mutate()
 end

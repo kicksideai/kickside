@@ -38,7 +38,7 @@ local TABLE_COLUMNS: { [string]: { string } } = {
     },
     workflow_def_state = {
         "workflow_id", "head_seq", "definition_edit_seq", "node_order", "edge_order",
-        "note_order", "params", "labels", "version_lineage",
+        "note_order", "params", "labels", "version_lineage", "terminal_runs",
     },
 }
 

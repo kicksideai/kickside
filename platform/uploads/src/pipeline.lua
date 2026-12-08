@@ -350,6 +350,7 @@ local function enqueue_upload_token(upload, token: string, success, error_msg, t
         return trace_err, trace_err == nil
     end
 
+    token = payload.original_callback or token
     local job_payload = {
         upload_id = upload.uuid,
         token = token,
