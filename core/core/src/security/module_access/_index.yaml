@@ -4,7 +4,7 @@ entries:
 - name: module_access
   kind: security.policy
   meta:
-    title: Core
+    title: Threads and events
     surface: kickside.core
     intent: module_access
     includes:

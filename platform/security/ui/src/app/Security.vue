@@ -8,6 +8,9 @@ import type { Policy, Scope, ScopeDraft } from '../types.ts'
 import { Button, EmptyState, FormField, IconButton, Notice, Pill, RailHeader, SearchField, Shell, Spinner, TextInput } from './shared'
 import Delegations from './Delegations.vue'
 import PolicyCard from './PolicyCard.vue'
+import PolicyGroups from './PolicyGroups.vue'
+import RoleHolders from './RoleHolders.vue'
+import { moduleTitles } from './permissions.ts'
 import { messageOf, useSecurityApi } from './useSecurityApi.ts'
 
 // kickside-security — roles/scopes admin. Rail lists scopes (built-in groups +
@@ -16,7 +19,7 @@ import { messageOf, useSecurityApi } from './useSecurityApi.ts'
 // palette into the scope, reorder, remove. Saving writes the DB row; the projection
 // service materializes it as a security.scope registry entry.
 const store = useSecurityApi()
-const { scopes, assignablePolicies, loading, saving, error } = store
+const { scopes, assignablePolicies, accounts, accountsError, loading, saving, error } = store
 
 const railSearch = ref('')
 const paletteSearch = ref('')
@@ -64,6 +67,7 @@ const originalPolicies = computed(() => readOnlyScope.value?.policies ?? [])
 const basePolicies = computed(() => isOverlay.value ? originalPolicies.value : [])
 
 const assignableById = computed(() => new Map(assignablePolicies.value.map(policy => [policy.id, policy])))
+const surfaceTitles = computed(() => moduleTitles(assignablePolicies.value))
 const draftPolicies = computed(() => {
   const role = selectedScope.value
   const stored = isOverlay.value ? role?.overlay_policies : role?.policies
@@ -259,7 +263,8 @@ async function askDelete() {
     icon: 'tabler:trash',
     acceptLabel: overlay ? 'Remove extension' : 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   const deleted = await store.deleteScope(draft.value.slug)
@@ -351,14 +356,16 @@ function shortId(id: string): string {
           </FormField>
         </div>
 
+        <RoleHolders v-if="selectedId" :role-id="selectedId" :accounts="accounts" :error="accountsError" />
+
         <div class="ks-panes" :class="{ three: isOverlay }">
           <section v-if="isOverlay" class="ks-pane locked-pane">
             <header class="ks-pane-head">
-              <span>Original assignable permissions</span>
+              <span>Original permissions</span>
               <span class="ks-pane-sub">{{ basePolicies.length }} · locked</span>
             </header>
             <div class="ks-pane-body">
-              <PolicyCard v-for="p in basePolicies" :key="p.id" :policy="p" mode="locked" />
+              <PolicyGroups :policies="basePolicies" :titles="surfaceTitles" mode="locked" />
               <div v-if="!basePolicies.length" class="ks-pane-empty">No original permissions available to assign.</div>
             </div>
           </section>
@@ -370,13 +377,7 @@ function shortId(id: string): string {
             </header>
             <div class="ks-pane-search"><SearchField v-model="paletteSearch" placeholder="Search permissions…" /></div>
             <div class="ks-pane-body">
-              <PolicyCard
-                v-for="p in palettePolicies"
-                :key="p.id"
-                :policy="p"
-                mode="palette"
-                @add="addPolicy(p.id)"
-              />
+              <PolicyGroups :policies="palettePolicies" :titles="surfaceTitles" mode="palette" @add="addPolicy" />
               <div v-if="!palettePolicies.length" class="ks-pane-empty">No matching permissions.</div>
             </div>
           </section>
@@ -420,11 +421,12 @@ function shortId(id: string): string {
         <p class="ks-view-note">
           Adding permissions affects everyone with this role. Copy permissions starts a custom role with the permissions available to assign.
         </p>
+        <RoleHolders :role-id="readOnlyScope.id" :accounts="accounts" :error="accountsError" />
         <section class="ks-view-list">
-          <header class="ks-pane-head">Assignable permissions</header>
+          <header class="ks-pane-head">Permissions</header>
           <div class="ks-pane-body">
-            <PolicyCard v-for="p in originalPolicies" :key="p.id" :policy="p" mode="locked" />
-            <div v-if="!originalPolicies.length" class="ks-pane-empty">No assignable permissions in the original role.</div>
+            <PolicyGroups :policies="originalPolicies" :titles="surfaceTitles" mode="locked" />
+            <div v-if="!originalPolicies.length" class="ks-pane-empty">No permissions in the original role.</div>
           </div>
         </section>
         <details :key="readOnlyScope.id" ref="technicalDetails" class="ks-technical" @toggle="showComposition">
@@ -444,7 +446,7 @@ function shortId(id: string): string {
             <Pill severity="warn">{{ readOnlyScope.overlay_policies.length }}</Pill>
           </div>
           <div class="ks-pane-body ks-view-list">
-            <PolicyCard v-for="p in readOnlyScope.overlay_policies" :key="p.id" :policy="p" mode="locked" />
+            <PolicyGroups :policies="readOnlyScope.overlay_policies" :titles="surfaceTitles" mode="locked" />
           </div>
         </div>
       </div>

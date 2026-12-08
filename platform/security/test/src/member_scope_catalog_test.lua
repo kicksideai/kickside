@@ -42,6 +42,36 @@ local function define_tests()
             if not ok then error(failure) end
         end)
 
+        test.it("lists the permissions each scope grants, including an extension of a default role", function()
+            local slug = "member_catalog_grants"
+            local overlay = "app_security_user_grants"
+            test.not_nil((store.upsert({slug = slug, policies = {"app:module_access", "app:sample_tool"}}, "tester")))
+            test.not_nil((store.upsert({slug = overlay, target = "app.security:user", policies = {"app:manage_samples"}}, "tester")))
+            local ok, failure = pcall(function()
+                local member = assert(security.new_scope({assert(security.policy("app:member_catalog_caller"))}))
+                local result, err = funcs.new():with_actor(security.new_actor("member-catalog-caller", {}))
+                    :with_scope(member):call(LIST, {})
+                test.is_nil(err)
+                local by_id = {}
+                for _, scope in ipairs(result.scopes) do by_id[scope.id] = scope end
+                local function granted(id)
+                    local out = {}
+                    for _, grant in ipairs(by_id[id].grants) do
+                        out[#out + 1] = grant.id .. "=" .. tostring(grant.intent) .. ":" .. tostring(grant.title)
+                    end
+                    return table.concat(out, ",")
+                end
+                test.eq(granted("kickside.security.scopes:" .. slug),
+                    "app:module_access=module_access:Module access,app:sample_tool=tool_access:Sample tools")
+                test.eq(granted("app.security:admin"), "app.security:test_admin=root_admin:Full access")
+                test.is_true(granted("app.security:user"):find("app:manage_samples=module_management:Sample management", 1, true) ~= nil)
+                test.is_false(granted("app.security:user"):find("runtime_registry_read", 1, true) ~= nil)
+            end)
+            store.delete(slug)
+            store.delete(overlay)
+            if not ok then error(failure) end
+        end)
+
         test.it("lists a stored scope whose selected policy an update retired", function()
             local slug = "retired_catalog_selection"
             local retired_id = "app:retired_catalog_before"

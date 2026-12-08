@@ -13,6 +13,21 @@ local scope_catalog = require("scope_catalog")
 local LIST_GATE = "kickside.security.api:list_scopes.endpoint"
 local READ_ASSIGNABLE = "kickside.security.binding:read_assignable_scopes"
 
+-- grants lists the permissions a role gives its holders, including the
+-- permissions an administrator added to a default role.
+local function grants(scope: any): { any }
+    local out, seen = {}, {}
+    for _, policies in ipairs({ scope.policies or {}, scope.overlay_policies or {} }) do
+        for _, policy in ipairs(policies) do
+            if policy.available ~= false and not seen[policy.id] then
+                seen[policy.id] = true
+                out[#out + 1] = { id = policy.id, title = policy.title, intent = policy.intent, surface = policy.surface }
+            end
+        end
+    end
+    return out
+end
+
 local function list(args: any): (any?, error?)
     if not security.actor() then
         return { scopes = {} }
@@ -23,7 +38,7 @@ local function list(args: any): (any?, error?)
         if not security.can("access", LIST_GATE) then
             return { scopes = {} }
         end
-        catalog, catalog_err = scope_catalog.scopes({ include_internal = true })
+        catalog, catalog_err = scope_catalog.scopes({ include_internal = true, permissions_only = true })
     else
         catalog, catalog_err = funcs.call(READ_ASSIGNABLE)
     end
@@ -38,6 +53,7 @@ local function list(args: any): (any?, error?)
             source = scope.source,
             internal = scope.internal == true,
             enabled = scope.enabled ~= false,
+            grants = grants(scope),
         }
     end
     return { scopes = scopes }
