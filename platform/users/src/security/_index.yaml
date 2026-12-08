@@ -2,6 +2,17 @@ version: "1.0"
 namespace: kickside.users.security
 
 entries:
+  - name: logout_revocation
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets the logout handler revoke the authenticated caller's sessions.
+    policy:
+      actions: funcs.call
+      resources: kickside.users.persist:session_revoker
+      effect: allow
+
   - name: membership_config_read
     kind: security.policy
     meta: {private: true, service_only: true}

@@ -41,7 +41,21 @@ local function member_scope(no_reader: boolean?)
     return scope
 end
 function M.request(args: any): any
-    return service(args.owner):delete({component_id = args.id, delete_options = args.options})
+    if args.mode == "guarded" then
+        local _, err, outcome = component.system_delete(args.id, "reparent_root", args.owner)
+        if err then return nil, err end
+        return {outcome = outcome}
+    end
+    local svc = service(args.owner)
+    if args.mode == "transfer" then
+        return svc:set_meta({component_id = args.id, fields = {owner = "replacement"}})
+    end
+    if args.mode == "remove" then
+        return svc:update({component_id = args.id, commands = {
+            {type = "SET_META", payload = {fields = {race_probe = "owner removed"}, delete_keys = {"owner"}}},
+        }})
+    end
+    return svc:delete({component_id = args.id, delete_options = args.options})
 end
 local function query(statement: string, args: any?): any
     local db = assert(sql.get("app:db"))
@@ -240,6 +254,124 @@ M.run = test.run_cases(function()
             test.eq(#moved, 1); test.is_nil(moved[1].parent_id)
             test.is_true(service(owner):delete({component_id = child}).in_progress)
             pool_until(child)
+        end)
+        test.it("reports reassignment before a placement child conflict on guarded deletion", function()
+            local owner = "delete-job-" .. uuid.v4()
+            local replacement = "replacement-" .. uuid.v4()
+            local parent = seed("retention", owner)
+            local child = seed("retention", owner, parent)
+            local svc = service(owner)
+            test.is_true(svc:set_meta({component_id = parent, fields = {owner = replacement}}).success)
+
+            local absent, err, outcome = component.system_delete(parent, nil, owner)
+            test.is_nil(err, tostring(err))
+            test.is_false(absent)
+            test.eq(outcome, "owner_changed")
+            local _, conflict = component.system_delete(parent, nil, replacement)
+            test.is_true(errors.is(conflict, errors.CONFLICT), tostring(conflict))
+            test.eq(#jobs(parent), 0)
+            test.eq(query("SELECT deleting_at FROM kickside_components WHERE component_id=$1", {parent})[1].deleting_at, nil)
+            test.eq(query("SELECT parent_id FROM kickside_components WHERE component_id=$1", {child})[1].parent_id, parent)
+        end)
+        test.it("checks the current owner and leaf status before admitting a delete", function()
+            local owner = "delete-job-" .. uuid.v4()
+            local id = seed("retention", owner)
+            local svc = service(owner)
+            test.is_true(svc:set_meta({component_id = id, fields = {owner = "other"}}).success)
+            local _, err, outcome = component.system_delete(id, "reparent_root", owner)
+            test.is_nil(err); test.eq(outcome, "owner_changed"); test.eq(#jobs(id), 0)
+            test.is_true(svc:update({component_id = id, commands = {
+                {type = "SET_META", payload = {fields = {}, delete_keys = {"owner"}}},
+            }}).success)
+            _, err, outcome = component.system_delete(id, "reparent_root", "other")
+            test.is_nil(err); test.eq(outcome, "owner_changed"); test.eq(#jobs(id), 0)
+            test.is_true(svc:set_meta({component_id = id, fields = {owner = owner}}).success)
+
+            local child = seed("retention", owner)
+            test.is_true(svc:set_meta({component_id = child, fields = {owner = id}}).success)
+            _, err, outcome = component.system_delete(id, "reparent_root", owner)
+            test.is_nil(err); test.eq(outcome, "has_children"); test.eq(#jobs(id), 0)
+            test.is_true(svc:set_meta({component_id = child, fields = {}, delete_keys = {"owner"}}).success)
+
+            _, err, outcome = component.system_delete(id, "reparent_root", owner)
+            test.is_nil(err); test.eq(outcome, "enrolled")
+            test.is_false(svc:set_meta({component_id = id, fields = {owner = "other"}}).success)
+            test.is_false(svc:update({component_id = id, commands = {
+                {type = "SET_META", payload = {fields = {label = "rolled back"}}},
+                {type = "SET_META", payload = {fields = {}, delete_keys = {"owner"}}},
+            }}).success)
+            local rows = query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='owner'", {id})
+            test.eq(rows[1].value, owner)
+
+            local job_id = jobs(id)[1].id
+            _, err, outcome = component.system_delete(id, "reparent_root", owner)
+            test.is_nil(err); test.eq(outcome, "waiting"); test.eq(jobs(id)[1].id, job_id)
+            local db = assert(sql.get("app:db"))
+            assert(db:execute("DELETE FROM kickside_job WHERE id=$1", {job_id}))
+            assert(db:release())
+            _, err = component.system_delete(id, "reparent_root", owner)
+            test.eq(err:details().status, "missing")
+            test.eq(err:details().component_id, id)
+            test.eq(err:details().job_id, job_id)
+            test.eq(#jobs(id), 0)
+        end)
+        for _, mode in ipairs({"transfer", "remove"}) do
+            test.it("serializes guarded admission against a concurrent owner " .. mode, function()
+                local owner = "delete-race-" .. uuid.v4()
+                local id = seed("retention", owner)
+                local events, deadline = process.events(), time.after("10s")
+                local guarded = tostring(assert(process.spawn_monitored("app:deletion_jobs_request", "app:processes",
+                    {id = id, owner = owner, mode = "guarded"})))
+                local writer = tostring(assert(process.spawn_monitored("app:deletion_jobs_request", "app:processes",
+                    {id = id, owner = owner, mode = mode})))
+                local results = {}
+                while not results[guarded] or not results[writer] do
+                    local selected = channel.select({events:case_receive(), deadline:case_receive()})
+                    test.eq(selected.channel, events, "owner race does not finish")
+                    local event = selected.value
+                    local from = tostring(event.from)
+                    if event.kind == process.event.EXIT and (from == guarded or from == writer) then
+                        test.is_nil(event.result.error, tostring(event.result.error))
+                        results[from] = event.result.value
+                    end
+                end
+                local rows = query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='owner'", {id})
+                if results[writer].success then
+                    test.eq(results[guarded].outcome, "owner_changed")
+                    test.eq(#jobs(id), 0)
+                    if mode == "transfer" then test.eq(rows[1].value, "replacement") else test.eq(#rows, 0) end
+                    test.is_true(service(owner):delete({component_id = id}).in_progress)
+                else
+                    test.eq(results[guarded].outcome, "enrolled")
+                    test.eq(#jobs(id), 1)
+                    test.eq(rows[1].value, owner)
+                    local probe = query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='race_probe'", {id})
+                    test.eq(#probe, 0)
+                end
+                local finished, err = deletion_worker.run(id)
+                test.is_nil(err, tostring(err)); test.is_true(finished.deleted)
+            end)
+        end
+        test.it("keeps the owner visible through a committed auxiliary page", function()
+            local owner = "delete-job-" .. uuid.v4()
+            local id = seed("retention", owner)
+            local db = assert(sql.get("app:db"))
+            for i = 1, 101 do
+                assert(db:execute("INSERT INTO kickside_component_meta (meta_id,component_id,key,value) VALUES ($1,$2,$3,'test')",
+                    {uuid.v7(), id, "fixture_" .. i}))
+            end
+            assert(db:release())
+            local accepted = service(owner):delete({component_id = id})
+            local page, page_err = deletion_worker.run(id)
+            test.is_nil(page_err, tostring(page_err)); test.is_false(page.deleted)
+            test.eq(type(page.rearm), "string")
+            test.eq(jobs(id)[1].id, accepted.job_id)
+            test.eq(jobs(id)[1].status, "pending")
+            test.eq(query("SELECT value FROM kickside_component_meta WHERE component_id=$1 AND key='owner'", {id})[1].value, owner)
+            local result, err = deletion_worker.run(id)
+            test.is_nil(err, tostring(err)); test.is_true(result.deleted)
+            test.eq(#query("SELECT component_id FROM kickside_components WHERE component_id=$1", {id}), 0)
+            test.eq(#query("SELECT meta_id FROM kickside_component_meta WHERE component_id=$1", {id}), 0)
         end)
         test.it("rejects structural writes involving a component after deletion intent commits", function()
             local owner = "delete-job-" .. uuid.v4()

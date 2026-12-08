@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.36](https://github.com/kicksideai/kickside/compare/security-v0.2.35...security-v0.2.36) (2026-12-08)
+
+
+### Bug Fixes
+
+* page Security role holders by selected role ([#1107](https://github.com/kicksideai/kickside/issues/1107)) ([f41da13](https://github.com/kicksideai/kickside/commit/f41da132147b30c63183c6299eabf38c25f634c2))
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
+## [0.2.35](https://github.com/kicksideai/kickside/compare/security-v0.2.34...security-v0.2.35) (2026-12-07)
+
+
+### Bug Fixes
+
+* **users:** restore logout and clean up deleted accounts and roles ([#1098](https://github.com/kicksideai/kickside/issues/1098)) ([7c07915](https://github.com/kicksideai/kickside/commit/7c079158d0be57781123e0e5ec80fe215f2c6370))
+
+## [0.2.34](https://github.com/kicksideai/kickside/compare/security-v0.2.33...security-v0.2.34) (2026-12-03)
+
+
+### Bug Fixes
+
+* **security:** budget large registry projection plans ([#1023](https://github.com/kicksideai/kickside/issues/1023)) ([ab16e55](https://github.com/kicksideai/kickside/commit/ab16e55e45f8bdf173280e12bb1bbaa2f47ca398))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/security-v0.2.32...security-v0.2.33) (2026-11-28)
 
 

@@ -22,7 +22,8 @@ local function define_tests()
                 test.is_false(common.table_has(caps(id), "reasoning"), id)
             end
             for _, provider in ipairs({ common.PROVIDERS.OPENAI_COMPAT, common.PROVIDERS.OPENAI_COMPAT_PLAIN }) do
-                test.is_false(common.table_has(caps("gpt-6", nil, { provider_id = provider }), "reasoning"))
+            local profile = { provider_id = provider, config = { base_url = "https://example.invalid" } }
+            test.is_false(common.table_has(caps("gpt-6", nil, profile), "reasoning"))
             end
         end)
 
@@ -36,7 +37,8 @@ local function define_tests()
             }) do
                 test.is_false(common.table_has(caps(id), "generate"), id)
                 if not id:find("embedding", 1, true) then
-                    test.is_true(common.table_has(caps(id, nil, { provider_id = common.PROVIDERS.OPENAI_COMPAT }), "generate"), id)
+                local profile = { provider_id = common.PROVIDERS.OPENAI_COMPAT, config = { base_url = "https://example.invalid" } }
+                test.is_true(common.table_has(caps(id, nil, profile), "generate"), id)
                 end
             end
             for _, id in ipairs({ "gpt-4o", "gpt-4.1-mini", "gpt-6", "o4-mini", "chatgpt-4o-latest" }) do

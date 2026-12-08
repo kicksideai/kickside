@@ -1,10 +1,12 @@
 -- One workflow owner cleanup call removes at most PAGE rows. The component's
 -- committed delete mark is the durable continuation across calls/restarts.
 local sql = require("sql")
+local engine_api = require("engine_api")
 
 return function(M: any, I: any)
 local T = I.T
 local PAGE = 100
+local BLOCKS_PURGE = "(status IN ('pending','running') OR terminal_event_pending)"
 
 local function failure(message: string, kind: string, cause: any?): error
     return (errors.new({ message = message .. (cause and ": " .. tostring(cause) or ""),
@@ -32,10 +34,23 @@ local function selector(spec: any, limit: boolean): string
         .. spec.key .. " LIMIT " .. (limit and "$2" or "1")
 end
 
-local function page(tx: any, spec: any, id: string, limit: integer): (integer?, error?)
-    local result, err = tx:execute("WITH doomed AS (" .. selector(spec, true) .. ") DELETE FROM "
+local function page(tx: any, spec: any, id: string, limit: integer, runs: { any }): (integer?, error?)
+    local predicate = selector(spec, true)
+    local params: { any } = { id, limit }
+    if spec.table == T.RUNS then
+        if #runs == 0 then return 0, nil end
+        params = { id }
+        local bindings = {}
+        for _, run in ipairs(runs) do
+            params[#params + 1] = run.run_id
+            bindings[#bindings + 1] = "$" .. tostring(#params)
+        end
+        predicate = "SELECT run_id FROM " .. T.RUNS .. " WHERE workflow_id=$1 AND run_id IN ("
+            .. table.concat(bindings, ",") .. ")"
+    end
+    local result, err = tx:execute("WITH doomed AS (" .. predicate .. ") DELETE FROM "
         .. spec.table .. " WHERE " .. spec.key .. " IN (SELECT " .. spec.key .. " FROM doomed)"
-        .. " AND workflow_id=$1", { id, limit })
+        .. " AND workflow_id=$1", params)
     if err then return nil, failure("workflow owner page failed for " .. spec.table, errors.INTERNAL, err) end
     local count = result and tonumber(result.rows_affected)
     if count == nil or count > limit then
@@ -48,10 +63,23 @@ end
 function M.purge(workflow_id: string): (boolean, error?)
     local db, db_err = M.open_db()
     if not db then return false, failure("workflow database unavailable", errors.UNAVAILABLE, db_err) end
+    local runs, run_err = db:query("SELECT run_id,dataflow_id FROM " .. T.RUNS .. " WHERE workflow_id=$1"
+        .. " AND NOT EXISTS (SELECT 1 FROM " .. T.RUNS .. " WHERE workflow_id=$1 AND " .. BLOCKS_PURGE
+        .. ") ORDER BY run_id LIMIT $2", { workflow_id, PAGE })
+    db:release()
+    if run_err then return false, errors.wrap(run_err, "Read Workflow runs for owner cleanup") end
+    if type(runs) ~= "table" then
+        return false, errors.new({ kind = errors.INTERNAL, message = "Workflow cleanup query returned no rows result" })
+    end
+    local engine_err = engine_api.delete_finished(runs)
+    if engine_err then return false, engine_err end
+
+    db, db_err = M.open_db()
+    if not db then return false, failure("workflow database unavailable", errors.UNAVAILABLE, db_err) end
     local tx, begin_err = db:begin()
     if begin_err or not tx then db:release(); return false, failure("workflow purge begin failed", errors.UNAVAILABLE, begin_err) end
     local active, active_err = tx:query("SELECT run_id FROM " .. T.RUNS ..
-        " WHERE workflow_id=$1 AND (status IN ('pending','running') OR terminal_event_pending) LIMIT 1",
+        " WHERE workflow_id=$1 AND " .. BLOCKS_PURGE .. " LIMIT 1",
         { workflow_id })
     if active_err or type(active) ~= "table" then
         tx:rollback(); db:release()
@@ -77,7 +105,7 @@ function M.purge(workflow_id: string): (boolean, error?)
     local removed = 0
     for _, spec in ipairs(SPECS) do
         if removed >= PAGE then break end
-        local count, page_err = page(tx, spec, workflow_id, PAGE - removed)
+        local count, page_err = page(tx, spec, workflow_id, PAGE - removed, runs)
         if page_err then tx:rollback(); db:release(); return false, page_err end
         removed = removed + (count :: integer)
     end

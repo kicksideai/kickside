@@ -175,6 +175,7 @@ entries:
     imports:
       component_types: kickside.component:types
       context_ops: kickside.component.persist:context_ops
+      placement: kickside.component.persist:placement
       declaration_ops: kickside.component.persist:declaration_ops
       declaration_fence: kickside.component.persist:declaration_fence
       meta_ops: kickside.component.persist:meta_ops
@@ -209,6 +210,8 @@ entries:
     source: file://adoption.lua
     modules: [sql, json, uuid]
     imports:
+      placement: kickside.component.persist:placement
+      meta_ops: kickside.component.persist:meta_ops
       error_envelope: kickside.contract:error_envelope
       component_types: kickside.component:types
       access_ops: kickside.component.persist:access_ops
@@ -234,6 +237,7 @@ entries:
     source: file://declaration_ops.lua
     modules: [json, security]
     imports:
+      placement: kickside.component.persist:placement
       context_ops: kickside.component.persist:context_ops
       meta_ops: kickside.component.persist:meta_ops
       declaration_fence: kickside.component.persist:declaration_fence
@@ -347,3 +351,4 @@ entries:
       placement: kickside.component.persist:placement
       component_lifecycle: kickside.component:component_lifecycle
       delete_admission: kickside.component:delete_admission
+      job_listing: kickside.core.jobs.persist:listing

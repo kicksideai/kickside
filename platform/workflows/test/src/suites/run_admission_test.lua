@@ -59,7 +59,9 @@ local function seed_runs(template_id: string, count: integer): ()
     for column in pairs(rows[1]) do
         columns[#columns + 1] = column
         if column == "run_id" then values[#values + 1] = "'seed-' || CAST(x AS TEXT) || '-' || r.run_id"
-        elseif column == "dataflow_id" then values[#values + 1] = "'seed-flow-' || CAST(x AS TEXT) || '-' || r.run_id"
+        elseif column == "dataflow_id" then
+            -- Each seeded run uses the template UUID prefix and a distinct 12-digit suffix.
+            values[#values + 1] = "substr(r.dataflow_id, 1, 24) || CAST(100000000000 + x AS TEXT)"
         elseif column == "dedup_key" then values[#values + 1] = "'seed-' || CAST(x AS TEXT)"
         else values[#values + 1] = "r." .. column end
     end

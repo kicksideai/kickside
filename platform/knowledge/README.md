@@ -55,6 +55,21 @@ commit regenerated tracked assets with the source.
 
 Create a knowledge base with an installed engine, ingest content, and inspect processing state before querying it. Select the base on an agent capability and share it with the execution principal. The engine owns document, graph, and embedding storage; Knowledge owns the base lifecycle and engine-neutral interfaces.
 
+### KB10 chunk enrichment budget
+
+During indexing, KB10 can ask a model to add context to chunks that lack a
+prefix. The default per-document budget is eight batches of 32 chunks, so up
+to 256 chunks can receive generated context. Chunks beyond the budget are
+still embedded and searchable. A chunk that already has a prefix keeps it
+without using the model budget.
+
+KB10 reads `chunk_enrichment_batch_size` (1–64) and
+`max_chunk_enrichment_batches` (0–100) from the knowledge base's engine
+configuration. A materialization worker can override these settings. With
+32 chunks per batch, 1,352 chunks without prefixes need 43 batches for full
+coverage. Increasing the budget permits more model calls during indexing.
+A model failure can still leave chunks without a generated prefix.
+
 ### Recover a document from its original upload
 
 After indexing resumes, compare the expected upload IDs with the documents in the

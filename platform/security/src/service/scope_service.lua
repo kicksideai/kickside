@@ -102,7 +102,7 @@ function M.main()
                 take(queued)
             end
 
-            local answered, fences = {}, {}
+            local answered, fences, scope_slugs = {}, {}, {}
             for _, message in ipairs(requests) do
                 if type(message) ~= "table" or type(message.reply_pid) ~= "string" or type(message.reply_topic) ~= "string" then
                     logger:warn("scope reconcile request rejected: it names no reply destination")
@@ -130,6 +130,9 @@ function M.main()
                     end
                 else
                     for _, group in ipairs(message.fence_groups or {}) do fences[#fences + 1] = group end
+                    if type(message.slug) == "string" and message.slug ~= "" then
+                        scope_slugs[#scope_slugs + 1] = message.slug
+                    end
                     -- Registry-only callers with a committed-version receipt
                     -- may acknowledge the event-driven pass that already
                     -- reached the current registry version. All DB-backed,
@@ -154,7 +157,7 @@ function M.main()
             local rerr
             local applied
             if needs_pass then
-                stats, rerr, applied = projection.reconcile(fences)
+                stats, rerr, applied = projection.reconcile(fences, scope_slugs)
             end
             if rerr then
                 projected = nil

@@ -217,6 +217,29 @@ onMounted(load)
             </div>
             <p class="ap-hint">A conversion/OCR run exceeding this is terminated by the job worker and retried.</p>
           </template>
+
+          <template v-if="has(NS_UPLOADS, 'multipart_memory_bytes')">
+            <label class="ap-blabel" for="multipart-memory-bytes">Upload memory buffer (bytes)</label>
+            <div class="ap-unit">
+              <input id="multipart-memory-bytes" class="ap-binput" type="number" min="1048576" step="1"
+                :value="draft[id(NS_UPLOADS, 'multipart_memory_bytes')]"
+                @input="draft[id(NS_UPLOADS, 'multipart_memory_bytes')] = Number(($event.target as HTMLInputElement).value)" />
+              <Button
+                v-if="!isDefault(NS_UPLOADS, 'multipart_memory_bytes')"
+                type="button"
+                severity="secondary"
+                text
+                rounded
+                title="Reset to default"
+                aria-label="Reset upload memory buffer to default"
+                @click="resetField(NS_UPLOADS, 'multipart_memory_bytes')">
+                <template #icon>
+                  <Icon icon="tabler:rotate" aria-hidden="true" />
+                </template>
+              </Button>
+            </div>
+            <p class="ap-hint">File parts exceeding the buffer are written to the host temporary directory. Lower the buffer only where that directory is writable.</p>
+          </template>
         </section>
 
         <!-- Page rasterization -->

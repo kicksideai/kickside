@@ -7,8 +7,8 @@ local M = {}
 
 function M.probe(input)
     dependency.configure({stage = "valid", kind = errors.INTERNAL})
-    local result, err = reaper.run({thread_id = consts.thread_id(), range = {to_seq = 42},
-        events = {{type = input.event_type, body = input.body}}})
+    local result, err = reaper.run({thread_id = consts.thread_id(), cursor = {last_seq = 41}, range = {to_seq = 42},
+        events = {{seq = 42, type = input.event_type, body = input.body}}})
     for _, name in ipairs({"scan", "delete", "discovery", "dispatch"}) do
         test.eq(dependency.calls[name], 0)
     end
@@ -41,12 +41,12 @@ M.run = test.run_cases(function()
             for _, body in ipairs({{subject_id = "owner"}, '{"subject_id":"owner"}'}) do
                 test.it(event_type .. "/valid/" .. type(body), function()
                     dependency.configure({stage = "valid", kind = errors.INTERNAL})
-                    local result, err = reaper.run({thread_id = consts.thread_id(), range = {to_seq = 42},
-                        events = {{type = event_type, body = body}}})
+                    local result, err = reaper.run({thread_id = consts.thread_id(), cursor = {last_seq = 41}, range = {to_seq = 42},
+                        events = {{seq = 42, type = event_type, body = body}}})
                     test.is_nil(err)
                     test.eq(result.last_seq, 42)
                     test.eq(result.body.stats.reaped, 0)
-                    test.eq(dependency.calls.scan, 1)
+                    test.eq(dependency.calls.scan, event_type == consts.EVENT.PRINCIPAL_DELETED and 2 or 1)
                     test.eq(dependency.calls.delete, 0)
                     test.eq(dependency.calls.dispatch, event_type == consts.EVENT.PRINCIPAL_DELETED and 1 or 0)
                 end)

@@ -201,6 +201,8 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
             { "kickside_automation_receipt", "owner_id", { "source_port", "item_key", "map_slot" }, "receipt_mapped" },
             { "kickside_automation_prepared", "automation_id", { "idempotency_key" }, "prepared_unsettled" },
             { "kickside_automation_op", "automation_id", { "request_id" }, "op_pending" },
+            { "kickside_automation_delivery_history", "automation_id",
+                { "drive_key", "round_token", "source_port", "item_key", "identity_key" } },
         }) do
             if remaining == 0 then break end
             local keys = spec[3] :: { string }
@@ -226,10 +228,11 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
                     return nil, internal("automation owner page delete failed for " .. spec[1], delete_err or "missing row proof")
                 end
                 local class = spec[4]
-                if class == "ledger_unresolved" and row.state ~= "resolved" and row.state ~= "dead"
+                if type(class) == "string" and (
+                    class == "ledger_unresolved" and row.state ~= "resolved" and row.state ~= "dead"
                     or class == "prepared_unsettled" and row.settled_at == nil
                     or class == "op_pending" and row.state == "pending"
-                    or class == "receipt_mapped" and row.dest_ref_json ~= nil then
+                    or class == "receipt_mapped" and row.dest_ref_json ~= nil) then
                     discarded[class] = discarded[class] + 1
                 end
                 removed = removed + 1
@@ -240,6 +243,7 @@ local function purge_rows(id: string, generation: integer): (Map?, error?)
         for _, spec in ipairs({
             { "kickside_trigger_item_ledger", "owner_id" }, { "kickside_automation_receipt", "owner_id" },
             { "kickside_automation_prepared", "automation_id" }, { "kickside_automation_op", "automation_id" },
+            { "kickside_automation_delivery_history", "automation_id" },
         }) do
             local rows, read_err = tx:query("SELECT 1 FROM " .. spec[1] .. " WHERE " .. spec[2] .. "=$1 LIMIT 1", { id })
             if read_err or type(rows) ~= "table" then

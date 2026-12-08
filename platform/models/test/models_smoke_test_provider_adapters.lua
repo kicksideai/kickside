@@ -97,7 +97,7 @@ local function define_tests()
 
         test.it("recognizes first-party OpenAI reasoning families by model id", function()
             local openai = { provider_id = "wippy.llm.openai:provider" }
-            local compat = { provider_id = "wippy.llm.openai_compat:provider" }
+            local compat = { provider_id = "wippy.llm.openai_compat:provider", config = { base_url = "https://example.invalid" } }
 
             -- OpenAI /v1/models reports bare ids, so the adapter carries the
             -- provider knowledge: o-series and gpt-5 series are reasoning

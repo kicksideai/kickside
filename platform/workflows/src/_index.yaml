@@ -18,7 +18,8 @@ entries:
     meta:
       comment: >-
         Workflow admission, per-row size limits and run retention. Settled runs
-        expire after retention.runs. Definition event history (workflow_def_events)
+        and terminal runs without a Dataflow reference expire after retention.runs.
+        Definition event history (workflow_def_events)
         is owner-lifetime data with no retention window; it is deleted with its
         workflow.
       limits:
@@ -66,13 +67,13 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     component: kickside/execution
 
   - name: dep.wippy.dataflow
     # Native bounded retries and execution timeouts require Dataflow 0.7.33.
-    version: '>=0.7.33'
+    version: '>=0.7.40'
     kind: ns.dependency
     meta:
       comment: Production Workflow compilation and runs directly create and execute Dataflow graphs.
@@ -123,6 +124,14 @@ entries:
         path: .meta.target_db
       - entry: kickside.workflows.migrations:11_current_automation_failure_index
         path: .meta.target_db
+      - entry: kickside.workflows.migrations:12_terminal_run_totals
+        path: .meta.target_db
+      - entry: kickside.workflows.migrations:13_unlinked_run_retention
+        path: .meta.target_db
+      - entry: kickside.workflows.migrations:14_workload_identity
+        path: .meta.target_db
+      - entry: kickside.workflows.security:maintenance_completion_db
+        path: .policy.resources
       - entry: kickside.workflows:db_config
         path: .meta.db_id
 
@@ -450,7 +459,7 @@ entries:
       comment: At-least-once terminal completion under the stored launch identity; receivers fence duplicate tokens.
     methods:
       - name: complete
-        description: Acknowledge an immutable run completion or return a typed native error. Outputs remain available through report.
+        description: Acknowledge an immutable run completion or return a typed native error. Completed runs may include their named outputs.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -474,6 +483,7 @@ entries:
                   },
                   "status": {"enum": ["completed", "failed", "cancelled", "terminated"]},
                   "started_at": {"type": "string"}, "ended_at": {"type": "string"},
+                  "outputs": {"type": "object", "minProperties": 1, "additionalProperties": true},
                   "error": {
                     "type": "object", "additionalProperties": false, "required": ["code", "message"],
                     "properties": {"code": {"type": "string"}, "message": {"type": "string", "maxLength": 4096}}

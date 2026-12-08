@@ -72,6 +72,8 @@ entries:
     kind: function.lua
     meta:
       comment: POST handler — create a thread (registers its component).
+    security:
+      policies: [kickside.core.threads:cursor_commit_access]
     source: file://create_thread.lua
     method: handler
     modules: [http, json]
@@ -131,6 +133,8 @@ entries:
     kind: function.lua
     meta:
       comment: DELETE handler — remove a thread and its component.
+    security:
+      policies: [kickside.core.threads:cursor_commit_access]
     source: file://delete_thread.lua
     method: handler
     modules: [http]

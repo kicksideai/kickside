@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.112](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.111...knowledge-v0.1.112) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.1.111](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.110...knowledge-v0.1.111) (2026-12-07)
+
+
+### Bug Fixes
+
+* **knowledge:** report source cursor status alongside pending work ([#1091](https://github.com/kicksideai/kickside/issues/1091)) ([162f3fe](https://github.com/kicksideai/kickside/commit/162f3fe0a1b11c1c073fec8357fb2ba985b31522))
+
+## [0.1.110](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.109...knowledge-v0.1.110) (2026-12-05)
+
+
+### Bug Fixes
+
+* **knowledge:** route named lookups through Knowledge Base Explorer ([#1055](https://github.com/kicksideai/kickside/issues/1055)) ([7b96e70](https://github.com/kicksideai/kickside/commit/7b96e70ac62bfbd9f2b43e663d398644f8d90f35))
+
 ## [0.1.109](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.108...knowledge-v0.1.109) (2026-11-25)
 
 

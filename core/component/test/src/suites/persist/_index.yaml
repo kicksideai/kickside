@@ -243,6 +243,8 @@ entries:
       policies: [app:test_scope_policy]
     modules: [sql, json, uuid, time, funcs, security]
     imports:
+      component: kickside.component:component
+      deletion_worker: app:deletion_test_worker
       test: wippy.test:test
       ops: kickside.component.persist:component_ops
 

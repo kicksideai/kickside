@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.2.32](https://github.com/kicksideai/kickside/compare/workflows-v0.2.31...workflows-v0.2.32) (2026-12-08)
+
+
+### Bug Fixes
+
+* sweep flows owned by the completion handler ([#1108](https://github.com/kicksideai/kickside/issues/1108)) ([6353956](https://github.com/kicksideai/kickside/commit/6353956faea5192d0630d8028511a6f4ed4e1fe6))
+
+## [0.2.31](https://github.com/kicksideai/kickside/compare/workflows-v0.2.30...workflows-v0.2.31) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep durable workloads independent of setup credentials ([#1100](https://github.com/kicksideai/kickside/issues/1100)) ([dd0852f](https://github.com/kicksideai/kickside/commit/dd0852f9eb29a53536c5d997b9a0913e60781def))
+
+## [0.2.30](https://github.com/kicksideai/kickside/compare/workflows-v0.2.29...workflows-v0.2.30) (2026-12-07)
+
+
+### Bug Fixes
+
+* **workflows:** drain expired unlinked runs and publish totals efficiently ([#1084](https://github.com/kicksideai/kickside/issues/1084)) ([065e577](https://github.com/kicksideai/kickside/commit/065e577e945ddf816ebb4e55b51730841cea468f))
+
+## [0.2.29](https://github.com/kicksideai/kickside/compare/workflows-v0.2.28...workflows-v0.2.29) (2026-12-06)
+
+
+### Features
+
+* **workflows:** deliver final outputs to completion receivers ([#1078](https://github.com/kicksideai/kickside/issues/1078)) ([09a9727](https://github.com/kicksideai/kickside/commit/09a97274f53f32251ad4895092bf06e07d63d8a3))
+
+## [0.2.28](https://github.com/kicksideai/kickside/compare/workflows-v0.2.27...workflows-v0.2.28) (2026-12-03)
+
+
+### Bug Fixes
+
+* **workflows:** improve active run tab contrast ([#1022](https://github.com/kicksideai/kickside/issues/1022)) ([dbe0d87](https://github.com/kicksideai/kickside/commit/dbe0d8709c5564a5c0eed78e49662a0eb4907e2b))
+
 ## [0.2.27](https://github.com/kicksideai/kickside/compare/workflows-v0.2.26...workflows-v0.2.27) (2026-11-28)
 
 

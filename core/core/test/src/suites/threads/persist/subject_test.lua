@@ -183,7 +183,7 @@ local function define_tests()
                 { subject = "settings", version = 0 }, { subject = "schema", version = -1 },
                 { subject = "schema", version = 0.5 }, { subject = "schema", version = math.huge },
                 { subject = "schema", version = "0" }, { subject = "schema", version = 1, thread_id = other },
-                { { subject = "schema", version = 0 } },
+                { { subject = "schema", version = 0 }, [3] = { subject = "layout", version = 0 } },
             }) do
                 local _, err = write(id, events, { subject = "settings", version = 0, also = also })
                 test.is_true(errors.is(err, errors.INVALID))
@@ -195,6 +195,41 @@ local function define_tests()
             test.eq(#scaffold.seqs_of(id), 0)
             test.is_nil(select(2, write(id, events,
                 { subject = "settings", version = 0, also = { subject = "schema", version = 0 } })))
+        end)
+        test.it("requires a bounded array of distinct additional subjects", function()
+            local id = scaffold.make_thread()
+            local events = { { subject = "settings" } }
+            local schema = { subject = "schema", version = 0 }
+            for _, also in ipairs({
+                { schema, { subject = "schema", version = 1 } },
+                { schema, { subject = "settings", version = 0 } },
+                { schema, { subject = "layout" } },
+                { schema, { subject = "layout", version = 0, extra = true } },
+                { schema, false },
+                { schema, label = "mixed" },
+            }) do
+                local result, err = write(id, events, { subject = "settings", version = 0, also = also })
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID))
+            end
+            local result, err = write(id, events, { head = 0, also = { schema } })
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID))
+
+            local also = {}
+            for i = 1, 65 do also[i] = { subject = "item:" .. i, version = 0 } end
+            result, err = write(id, events, { subject = "settings", version = 0, also = also })
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID))
+            test.eq(#scaffold.seqs_of(id), 0)
+
+            table.remove(also)
+            result, err = write(id, events, { subject = "settings", version = 0, also = also })
+            test.is_nil(err)
+            test.eq(result.events[1].subject_version, 1)
+            local next, next_err = write(id, events, { subject = "settings", version = 1, also = { schema } })
+            test.is_nil(next_err)
+            test.eq(next.events[1].subject_version, 2)
         end)
         test.it("keeps versions through pruning and removes them through teardown", function()
             local id = scaffold.make_thread()
@@ -284,6 +319,49 @@ local function define_tests()
                 end
             end)
         end
+        for _, first_subject in ipairs({ "other-item", "item" }) do
+            test.it("checks compound guards under the thread lock after a concurrent " .. first_subject .. " append", function()
+                local id = scaffold.make_thread()
+                local dbtype = scaffold.dialect()
+                local db = open_db()
+                local tx, begin_err = db:begin()
+                test.is_nil(begin_err)
+                local also = {
+                    { subject = "schema", version = 0 },
+                    { subject = "parent", version = 0 },
+                    { subject = "publication", version = 0 },
+                }
+                local first, err = append.append_events_tx(tx, id, { { subject = first_subject } },
+                    { expect = { subject = first_subject, version = 0, also = also } })
+                test.is_nil(err)
+                local done = channel.new(1)
+                coroutine.spawn(function()
+                    local result, stale = write(id, { { subject = "item" } },
+                        { subject = "item", version = 0, also = also })
+                    done:send({ result = result, err = stale })
+                end)
+                scaffold.await_lock_waiter(dbtype)
+                local _, commit_err = tx:commit()
+                db:release()
+                test.is_nil(commit_err)
+                test.eq(first.events[1].seq, 1)
+                test.eq(first.events[1].subject_version, 1)
+                local second = done:receive()
+                if first_subject == "item" then
+                    test.is_nil(second.result)
+                    conflict(second.err, "version_mismatch")
+                    test.eq(second.err:details().subject, "item")
+                    test.eq(second.err:details().version, 1)
+                    test.eq(second.err:details().expected, 0)
+                    test.eq(#scaffold.seqs_of(id), 1)
+                else
+                    test.is_nil(second.err)
+                    test.eq(second.result.events[1].seq, 2)
+                    test.eq(second.result.events[1].subject_version, 1)
+                    test.eq(#scaffold.seqs_of(id), 2)
+                end
+            end)
+        end
         local function check_index(statement: string, args: {string})
             local dbtype = scaffold.dialect()
             local db = open_db()
@@ -312,6 +390,12 @@ local function define_tests()
             check_index("SELECT version FROM kickside_thread_subject WHERE thread_id=$1 AND subject=$2", { id, "settings" })
             check_index("SELECT subject, version FROM kickside_thread_subject WHERE thread_id=$1 AND subject IN ($2, $3)",
                 { id, "settings", "schema" })
+        end)
+        test.it("uses the subject primary key for compound version reads", function()
+            local id = scaffold.make_thread()
+            test.is_nil(select(2, write(id, { { subject = "settings" }, { subject = "schema" } }, nil)))
+            check_index("SELECT subject, version FROM kickside_thread_subject WHERE thread_id=$1 AND subject IN ($2, $3, $4, $5)",
+                { id, "settings", "schema", "parent", "publication" })
         end)
     end)
 end

@@ -8,5 +8,6 @@ local M = {}
 -- SQL resource id the thread binding + endpoints open, resolved from the root
 -- target_db requirement's runtime config.
 M.db_id = core_db.id
+M.resolve = core_db.resolve
 
 return M

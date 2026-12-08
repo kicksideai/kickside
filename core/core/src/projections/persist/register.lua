@@ -893,12 +893,14 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
     end
     local job_id, job_err = writer.enqueue_slot(tx, dbtype, thread_id, cursor_id, cursor_head >= event_count)
     if not job_id then return nil, job_err end
-    local linked, link_err = sql.builder.update("kickside_projection_cursor")
-        :set("job_id", job_id):where(sql.builder.eq({ id = cursor_id }))
-        :run_with(tx):exec()
-    local _, link_proof_err = sql_boundary.exact_row_count(linked, link_err,
-        "failed to link projection slot", "cursor.link", 1, response_error)
-    if link_proof_err then return nil, link_proof_err end
+    if not cursor or cursor.job_id ~= job_id then
+        local linked, link_err = sql.builder.update("kickside_projection_cursor")
+            :set("job_id", job_id):where(sql.builder.eq({ id = cursor_id }))
+            :run_with(tx):exec()
+        local _, link_proof_err = sql_boundary.exact_row_count(linked, link_err,
+            "failed to link projection slot", "cursor.link", 1, response_error)
+        if link_proof_err then return nil, link_proof_err end
+    end
     if params.ensure ~= true and cursor and (cursor_head < event_count or reset) then
         local _, wake_err = jobs_wake.wake_job(tx, job_id, { control = true }, dbtype)
         if wake_err then return nil, wake_err end

@@ -327,7 +327,7 @@ entries:
     component: kickside/component
 
   - name: dep.kickside.execution
-    version: '*'
+    version: ">=0.2.11"
     kind: ns.dependency
     meta:
       comment: Execution identity primitive (principal codec, delegation, live run-as).

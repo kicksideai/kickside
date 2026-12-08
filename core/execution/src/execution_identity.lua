@@ -18,6 +18,8 @@ local contract = dependencies.contract or production_contract
 local M = {}
 
 M.VERSION = 2
+M.WORKLOAD_VERSION = 3
+M.same_workload_scope = identity_restrictions.same_workload_scope
 
 -- Canonical private_context key for a component's v2 execution identity.
 M.CONTEXT_KEY = "_execution_identity"
@@ -57,6 +59,7 @@ type ExecutionIdentity = {
     authorized_by: AuthorizerPrincipal,
     component_id: string?,
     credential_id: string?,
+    workload_scope: Map?,
     link_id: string?,
     captured_at: string,
 }
@@ -255,7 +258,10 @@ end
 function M.validate(identity: any): (boolean, error?)
     if type(identity) ~= "table" then return false, failure("identity must be a table", errors.INVALID, "declaration", false) end
     local id = identity :: ExecutionIdentity
-    if (tonumber(id.version) or 0) ~= M.VERSION then return false, failure("unsupported execution identity version", errors.INVALID, "declaration", false) end
+    if id.version == M.WORKLOAD_VERSION then
+        local valid, scope_err = identity_restrictions.validate_workload(id)
+        if not valid then return false, scope_err end
+    elseif id.workload_scope ~= nil or (tonumber(id.version) or 0) ~= M.VERSION then return false, failure("unsupported execution identity version", errors.INVALID, "declaration", false) end
     local principal, principal_err = M.check_principal(id.principal, "principal")
     if principal_err or not principal then return false, failure("invalid principal", errors.INVALID, "declaration", false, principal_err) end
     if type(id.authorized_by) ~= "table" then return false, failure("missing authorized_by", errors.INVALID, "declaration", false) end
@@ -282,7 +288,7 @@ function M.utc_now(): string
     return "1970-01-01T00:00:00Z"
 end
 
-local DERIVED_INPUT_FIELDS = { "authorized_by", "credential_id", "link_id", "captured_at", "version" }
+local DERIVED_INPUT_FIELDS = { "authorized_by", "credential_id", "link_id", "captured_at", "version", "workload_scope" }
 
 local function ambient_caller(): (Principal?, error?, Map?, string?)
     local actor = security.actor()
@@ -339,7 +345,7 @@ end
 -- admission: principal defaults to self; only principal and component_id may
 -- be supplied. authorized_by names the ambient caller. Recording is not
 -- authorization: resolve enforces may_act_as before anything executes.
-function M.capture(input: any?): (ExecutionIdentity?, error?)
+local function capture(input: any?, workload: boolean?): (ExecutionIdentity?, error?)
     local args: Map = {}
     if input ~= nil then
         if type(input) ~= "table" then
@@ -366,6 +372,9 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
             and not M.same_principal((admitted :: ExecutionIdentity).authorized_by, caller :: Principal) then
             return nil, failure("capture cannot replace the admitted principal", errors.PERMISSION_DENIED, "subject", false)
         end
+        if admitted and admitted.workload_scope and not M.same_principal(selected, principal) then
+            return nil, failure("a workload cannot replace its admitted principal", errors.PERMISSION_DENIED, "subject", false)
+        end
         principal = selected :: Principal
     end
     for _, field in ipairs({ "component_id", "credential_id", "link_id" }) do
@@ -385,7 +394,8 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
         component_id = args.component_id
     end
     local identity: ExecutionIdentity = {
-        version = M.VERSION,
+        version = admitted and admitted.version or M.VERSION,
+        workload_scope = admitted and admitted.workload_scope or nil,
         principal = principal,
         authorized_by = admitted and {
             kind = (admitted :: ExecutionIdentity).authorized_by.kind,
@@ -396,7 +406,28 @@ function M.capture(input: any?): (ExecutionIdentity?, error?)
         link_id = authority.link_id,
         captured_at = M.utc_now(),
     }
+    if workload and identity.credential_id ~= nil then
+        if identity.principal.id ~= actor_id or identity.principal.kind ~= M.KIND.USER
+            or inherited.credential_id ~= identity.credential_id or type(inherited.admitted_workload_scope) ~= "table" then
+            return nil, failure("workload requires an admitted setup scope", errors.PERMISSION_DENIED, "subject", false)
+        end
+        identity.version = M.WORKLOAD_VERSION
+        identity.workload_scope = inherited.admitted_workload_scope
+        identity.credential_id = nil
+        local valid, err = M.validate(identity)
+        if not valid then return nil, err end
+    end
     return identity, nil
+end
+
+function M.capture(input: any?): (ExecutionIdentity?, error?)
+    return capture(input, false)
+end
+
+-- Use the scope already admitted on the request frame. This also keeps
+-- component creation free of nested database reads inside its transaction.
+function M.capture_workload(input: any?): (ExecutionIdentity?, error?)
+    return capture(input, true)
 end
 
 local function open_resolver(): (any?, error?)
@@ -475,7 +506,7 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
         execution_root = root,
         deferred_owner = deferred_owner,
-        authority_only = restrictions.authority ~= nil,
+        authority_only = id.workload_scope ~= nil or restrictions.authority ~= nil,
     })
     if resolve_err then return nil, resolve_err end
     if type(params) ~= "table" then
@@ -515,6 +546,7 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
     meta.link_id = restrictions.link_id
     meta.component_id = id.component_id
     meta.access_filter = restrictions.access_filter
+    meta.admitted_workload_scope = identity_restrictions.workload_scope(restrictions)
     meta.principal = { kind = id.principal.kind, id = id.principal.id }
     if id.principal.kind == M.KIND.USER then
         meta.user_id = id.principal.id
@@ -522,7 +554,8 @@ function M.authorize(identity: any, opts: any?): (any?, error?)
         meta.user_id = nil
     end
     meta.execution_identity = {
-        version = M.VERSION,
+        version = id.version,
+        workload_scope = id.workload_scope,
         principal = { kind = id.principal.kind, id = id.principal.id },
         authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
         component_id = id.component_id,

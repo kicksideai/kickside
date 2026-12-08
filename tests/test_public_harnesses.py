@@ -16,6 +16,23 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from release_artifacts import prepared_artifact
 
 
+def public_workspace_configs(root):
+    # Public checkouts and packaged frozen sources contain the same product roots.
+    paths = []
+    for name in ('app', 'core', 'platform'):
+        for directory, dirs, files in os.walk(root / name, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if d not in {'.git', '.wippy', 'node_modules'}
+                             and not (Path(directory) / d).is_symlink())
+            for filename in ('.wippy.yaml', 'wippy.yaml'):
+                path = Path(directory) / filename
+                if filename in files and path.is_file() and not path.is_symlink():
+                    paths.append(path.relative_to(root).as_posix())
+    build_config = root / 'build-inputs/.wippy.yaml'
+    if build_config.is_file() and not build_config.is_symlink():
+        paths.append(build_config.relative_to(root).as_posix())
+    return sorted(paths)
+
+
 class PublicHarnessTests(unittest.TestCase):
     def test_ci_and_release_use_the_supported_runtime_for_every_gate(self):
         for name in ('ci.yml', 'release.yml'):
@@ -271,8 +288,7 @@ sys.exit(int(os.environ['TEST_STATUS']))
                 self.assertEqual(list(scratch.iterdir()), [], 'the harness retains an owned database or WAL')
 
     def test_workspace_replacements_resolve_from_public_sources(self):
-        paths = subprocess.check_output(['git', 'ls-files', '**/.wippy.yaml', '**/wippy.yaml'],
-                                        cwd=ROOT, text=True).splitlines()
+        paths = public_workspace_configs(ROOT)
         checked = []
         for path in paths:
             config = ROOT / path

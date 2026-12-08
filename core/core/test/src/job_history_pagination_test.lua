@@ -112,12 +112,16 @@ return { run = test.run_cases(function()
                 test.eq(result.cursor, "v1:" .. name .. ":" .. ids[1] .. ":" .. owner)
             end)
         end
-        for _, value in ipairs({ "invalid", "v2:jobs:id:owner", "v1:runs:" .. uuid.v7() .. ":" .. uuid.v7(),
-                "v1:jobs:invalid:" .. uuid.v7(), "v1:jobs:" .. uuid.v7() .. ":invalid" }) do
-            local cursor = value
-            test.it("rejects malformed or cross-collection cursor " .. cursor, function()
+        for _, case in ipairs({
+            { name = "invalid", cursor = "invalid" },
+            { name = "v2:jobs:id:owner", cursor = "v2:jobs:id:owner" },
+            { name = "runs collection", cursor = "v1:runs:" .. uuid.v7() .. ":" .. uuid.v7() },
+            { name = "invalid job id", cursor = "v1:jobs:invalid:" .. uuid.v7() },
+            { name = "invalid owner id", cursor = "v1:jobs:" .. uuid.v7() .. ":invalid" },
+        }) do
+            test.it("rejects malformed or cross-collection cursor " .. case.name, function()
                 local instance = history.new({ jobs = {}, threads_contract = {} })
-                local result, err = instance.list("jobs", {}, 2, cursor)
+                local result, err = instance.list("jobs", {}, 2, case.cursor)
                 test.is_nil(result)
                 test.is_true(errors.is(err, errors.INVALID))
             end)

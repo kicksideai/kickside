@@ -9,6 +9,7 @@ type ExecutionIdentity = {
     authorized_by: Principal,
     component_id: string?,
     credential_id: string?,
+    workload_scope: { [string]: any }?,
     link_id: string?,
     captured_at: string,
 }
@@ -73,7 +74,8 @@ return function(M: any, failure: any)
         if not ok then return nil, verr end
         local id = identity :: ExecutionIdentity
         local encoded, jerr = json.encode({
-            version = M.VERSION,
+            version = id.version,
+            workload_scope = id.workload_scope,
             principal = { kind = id.principal.kind, id = id.principal.id },
             authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
             component_id = id.component_id,
@@ -114,7 +116,8 @@ return function(M: any, failure: any)
             return nil, failure("actor_id does not match the stored principal", errors.INVALID, "declaration", false)
         end
         return {
-            version = M.VERSION,
+            version = id.version,
+            workload_scope = id.workload_scope,
             principal = { kind = id.principal.kind, id = id.principal.id },
             authorized_by = { kind = id.authorized_by.kind, id = id.authorized_by.id },
             component_id = id.component_id,

@@ -15,7 +15,7 @@ read/write on the contract's access context, and removes the component on delete
 | Slice | Responsibility |
 |---|---|
 | `threads` | Thread + event aggregate; implements the `kickside.core:threads` contract; access via the component contract. |
-| `projections` | Derived views, cursors, catch-up, projection-worker execution (function + supervised process). |
+| `projections` | Derived views, cursor advancement, projection-worker execution (function + supervised process). |
 | `retention` | Per-thread retention policy and sweeper. |
 | `lifecycle` | Owner-delete cascade reaper. |
 
@@ -224,7 +224,9 @@ descriptor takes over from a retired locator. The predecessor continues processi
 through that position, including any in-flight fold. Subsequent appends keep
 their existing Jobs demand. Ordinary completion retries the transition after
 the predecessor's post-commit callback. A paused cursor keeps its pause and
-can process a pending backlog when its operator resumes it. Convergence
+can process a pending backlog when its operator resumes it. Removing a
+projection also removes the retention pins and fences owned by its cursor IDs.
+Convergence
 preserves the fold, cursor position, IDs and reset generation.
 A successful transition authorizes the change in worker declaration. The
 destination owns durable publication and recovery in a separate target store.

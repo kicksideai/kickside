@@ -553,6 +553,17 @@ wippy-loading, wippy-error { height: 100%; }
 .ks-technical summary { cursor: pointer; width: fit-content; }
 .ks-technical-list { margin: 8px 0 0; padding-inline-start: 20px; overflow-wrap: anywhere; }
 
+.ks-holders { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 8px; font-size: 12px; color: var(--p-text-muted-color); }
+.ks-holders-icon { align-self: center; font-size: 15px; }
+.ks-holders-label { font-weight: 700; color: var(--p-text-color); }
+.ks-holders-list { display: contents; list-style: none; }
+.ks-holder { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--p-content-border-color); background: var(--p-content-background); color: var(--p-text-color); }
+
+/* ── scopes admin: PolicyGroups.vue ──────────────────────────────────── */
+.ks-pgroup { display: flex; flex-direction: column; gap: 6px; }
+.ks-pgroup + .ks-pgroup { margin-top: 6px; }
+.ks-pgroup-head { display: flex; align-items: baseline; gap: 6px; padding: 4px 2px 0; }
+.ks-pgroup-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted-color); }
 
 /* ── scopes admin: PolicyCard.vue ────────────────────────────────────── */
 .ks-pcard { cursor: grab; }

@@ -2,6 +2,7 @@ local sql = require("sql")
 local M: any = {}
 function M.reset(stage: string, source: any, mode: string)
     M.stage, M.source, M.mode = stage, source, mode
+    M.complete_options = nil
     M.missing, M.proof, M.rollback_source, M.release_source = false, nil, nil, nil
     M.rollbacks, M.releases, M.commits, M.executions, M.encodes = 0, 0, 0, 0, 0
     M.appends, M.deferred, M.wakes, M.completing = 0, 0, 0, nil
@@ -46,7 +47,10 @@ function M.lock_thread_rows_tx(...: any): (any, error?)
 end
 function M.lower_tx(...: any): (any, error?) return M.outcome("pin", {pin_generation = 1}) end
 function M.active_tx(...: any): (any, error?) return M.outcome("lease", true) end
-function M.complete_tx(...: any): (any, error?) return M.outcome("complete", {completed = true}) end
+function M.complete_tx(_tx: any, _job_id: any, _lease: any, opts: any): (any, error?)
+    M.complete_options = opts
+    return M.outcome("complete", {completed = true})
+end
 function M.notify_cursor(...: any): (any, error?) return M.outcome("notify", false) end
 function M.notify(...: any): (any, error?) return M.outcome("retention", false) end
 function M.database(): any

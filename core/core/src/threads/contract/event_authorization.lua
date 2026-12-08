@@ -246,6 +246,7 @@ function M.normalize_writes(writes: any): error?
         if not dense_array(write.events) or #write.events == 0 then return invalid("events must be a non-empty dense array") end
         for _, event in ipairs(write.events) do
             if type(event) ~= "table" or not is_str(event.type) then return invalid("event type is required") end
+            if event.expect ~= nil then return invalid("put expect on the write, not on the event") end
             if event.id ~= nil then
                 local event_id, event_id_err = M.normalize_id(event.id)
                 if event_id_err then return event_id_err end

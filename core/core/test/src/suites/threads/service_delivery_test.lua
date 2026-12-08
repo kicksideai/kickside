@@ -40,7 +40,7 @@ local function define_tests()
         end
 
         test.it("notifies a cursor waiter registered and committed by a writer without process messaging authority", function()
-            local created, create_err = constrained("create", { thread_class = "delivery_cursor_" .. uuid.v4():sub(1, 8) })
+            local created, create_err = constrained("create", { impl_id = "kickside.test.threads:thread_kind", thread_class = "delivery_cursor_" .. uuid.v4():sub(1, 8) })
             test.is_nil(create_err, tostring(create_err))
             local thread_id = (created :: any).thread_id
             local pause = { thread_id = thread_id, kind = "count", projection_key = "delivery", cursor_key = "default" }
@@ -49,18 +49,15 @@ local function define_tests()
                 worker_ref = "func://" .. TEST_WORKER, debounce_idle_ms = 600000, debounce_max_ms = 600000,
             })
             test.is_nil(register_err, tostring(register_err))
-            local listed, list_err = constrained("list_projections", { thread_id = thread_id })
-            test.is_nil(list_err, tostring(list_err))
-            local cursor_id = tostring(((listed :: any).cursors[1] :: any).id)
+            assert(constrained("append_event", {thread_id = thread_id,
+                type = "kickside.test.threads:trigger", body = {}}))
 
             local result, probe_err = funcs.new():with_actor(owner_actor()):with_scope(constrained_scope())
-                :call(PROBE, { cursor_id = cursor_id, target_seq = 1000, pause = pause })
+                :call(PROBE, pause)
             test.is_nil(probe_err, tostring(probe_err))
             test.not_nil(result)
             test.eq((result :: any).paused.status, "paused")
-            test.is_false((result :: any).timed_out, "the paused cursor never reached its waiter")
-            test.eq((result :: any).notice.kind, "changed")
-            test.eq((result :: any).notice.status, "paused")
+            test.eq((result :: any).reason, "cursor_changed")
         end)
 
         test.it("delivers the realtime update of an append by a writer without process messaging authority", function()

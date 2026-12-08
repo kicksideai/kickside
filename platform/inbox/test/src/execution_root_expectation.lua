@@ -22,11 +22,11 @@ local function fixture(restricted: boolean?): (any, any, any, string, string, st
     test.is_true(source.success)
     local root = source.component_id
     -- Model the admitted owner identity carried by a Workflow/component frame.
-    local captured = {version = 2, principal = {kind = "user", id = user},
+    local captured = {version = restricted and execution_identity.WORKLOAD_VERSION or execution_identity.VERSION, principal = {kind = "user", id = user},
         authorized_by = {kind = "user", id = user}, component_id = root,
         captured_at = "2026-11-16T00:00:00Z"}
     if restricted then
-        captured.credential_id = uuid.v4()
+        captured.workload_scope = {kind = "mcp", prefixes = {root}}
         captured.link_id = uuid.v4()
     end
     local framed_actor = assert(security.new_actor(user,
@@ -65,13 +65,13 @@ return {run = test.run_cases(function()
             test.eq(stored.authorized_by.id, user)
             local before, before_err = fresh:call("app:inbox_select_identity_probe", {operation = "catchup", component_id = inbox})
             test.is_nil(before_err, "initial projection: " .. tostring(before_err))
-            test.eq(before.last_seq, before.event_count)
+            test.is_true(before.covered)
             remove(service, root)
             test.is_true((component.validate_identity_authorizer_admin(inbox, {kind = "user", id = user}, {})))
             local result = deliver(fresh, "after-delete")
             local projected, projection_err = fresh:call("app:inbox_select_identity_probe", {operation = "catchup", component_id = inbox})
             test.is_nil(projection_err, "projection after deleting creator: " .. tostring(projection_err))
-            test.eq(projected.last_seq, projected.event_count, tostring(projected.error))
+            test.is_true(projected.covered)
             local item, read_err = fresh:call("app:inbox_read_probe", {id = result.dest_ref.item_id})
             test.is_nil(read_err)
             test.eq(item.content, "after-delete")
@@ -113,7 +113,7 @@ return {run = test.run_cases(function()
             deliver(fresh, "delegated-before-revoke")
             local before, before_err = fresh:call("app:inbox_select_identity_probe", {operation = "catchup", component_id = inbox})
             test.is_nil(before_err, tostring(before_err))
-            test.eq(before.last_seq, before.event_count)
+            test.is_true(before.covered)
             changes = assert(registry.snapshot()):changes()
             changes:delete(policy_id)
             -- The harness baseline allows all actions. An explicit revocation
@@ -130,9 +130,14 @@ return {run = test.run_cases(function()
             test.is_true(errors.is(revoke_err, errors.PERMISSION_DENIED), tostring(revoke_err))
             deliver(fresh, "delegated-after-revoke")
             local after, after_err = fresh:call("app:inbox_select_identity_probe",
-                {operation = "catchup", component_id = inbox, max_ticks = 1})
-            test.is_nil(after)
-            test.not_nil(after_err)
+                {operation = "catchup", component_id = inbox, deadline_ms = 1500})
+            if after_err then
+                test.is_nil(after)
+                test.is_true(errors.is(after_err, errors.CONFLICT))
+                test.eq(after_err:details().reason, "cursor_inactive")
+            else
+                test.is_false(after.covered)
+            end
             local db = assert(sql.get("app:db"))
             local cursors = assert(db:query("SELECT last_seq FROM kickside_projection_cursor WHERE id=$1", {before.cursor_id}))
             assert(db:release())
@@ -143,7 +148,7 @@ return {run = test.run_cases(function()
             changes:delete(policy_id .. "_revoked")
             assert(changes:apply())
         end)
-        test.it("provisions its own owner identity without losing credential or link restrictions", function()
+        test.it("provisions its own owner identity with the admitted workload scope and link", function()
             local fresh, framed, service, user, root, inbox = fixture(true)
             local result, err = framed:call("app:inbox_select_identity_probe", {operation = "provision"})
             test.is_nil(err)
@@ -158,13 +163,17 @@ return {run = test.run_cases(function()
             test.eq(inherited.component_id, root)
             test.eq(inherited.authorized_by.id, user)
             test.is_false(inherited.can_create_actor)
-            test.eq(stored.credential_id, inherited.credential_id)
+            test.is_nil(stored.credential_id)
+            test.eq(stored.workload_scope.kind, "mcp")
+            test.eq(#stored.workload_scope.prefixes, 1)
+            test.eq(stored.workload_scope.prefixes[1], root)
             test.eq(stored.link_id, inherited.link_id)
             -- Idempotent provisioning does not replace an existing identity.
             test.not_nil(fresh:call("app:inbox_select_identity_probe", {operation = "provision"}))
             local unchanged = assert(component.get_private_context(inbox))._execution_identity
             test.eq(unchanged.captured_at, stored.captured_at)
-            test.eq(unchanged.credential_id, stored.credential_id)
+            test.is_nil(unchanged.credential_id)
+            test.is_true(execution_identity.same_workload_scope(unchanged.workload_scope, stored.workload_scope))
             test.eq(unchanged.link_id, stored.link_id)
             remove(service, root)
             remove(service, inbox)

@@ -235,12 +235,11 @@ function M.write(request: any): any
     if decode_err or not valid then
         return fail("invalid_identity", decode_err or validate_err or "run identity unavailable", false, "identity")
     end
-    if not execution_identity.same_principal(stored.principal, selected.principal)
-        or not execution_identity.same_principal(stored.authorized_by, selected.authorized_by)
-        or stored.component_id ~= selected.component_id
-        or stored.credential_id ~= selected.credential_id
-        or stored.link_id ~= selected.link_id
-        or stored.captured_at ~= selected.captured_at then
+    local stored_bytes, stored_err = canonical_json.encode(stored)
+    if stored_err then return pending(stored_err) end
+    local selected_bytes, selected_err = canonical_json.encode(selected)
+    if selected_err then return pending(selected_err) end
+    if stored_bytes ~= selected_bytes then
         return fail("permission_denied", "run identity differs from the invoking automation", false, "identity")
     end
     if row.admission_state == "admitted" then return receipt(row, true) end
