@@ -73,6 +73,7 @@ entries:
         - kickside.uploads.env:database_resource
         - kickside.uploads.env:storage_id
         - kickside.uploads.env:storage_s3
+        - kickside.uploads.env:temp_dir
       actions: env.get
       effect: allow
 

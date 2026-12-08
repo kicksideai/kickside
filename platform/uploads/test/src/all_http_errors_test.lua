@@ -117,6 +117,24 @@ return test.run_cases(function()
             } }))
         end)
 
+        test.it("keeps a multipart upload on disk only when the host has a temporary directory", function()
+            for _, row in ipairs({ { "/data/tmp", 32 * 1024 * 1024 }, { "", 2 * 1024 * 1024 * 1024 },
+                { nil, 2 * 1024 * 1024 * 1024 } }) do
+                local runtime, security = context('{}')
+                local req = runtime.request()
+                local parse = req.parse_multipart
+                local memory
+                req.parse_multipart = function(self, bytes)
+                    memory = bytes
+                    return parse(self)
+                end
+                create_api.new({ http = runtime, security = security, env = { get = function() return row[1] end },
+                    log = { warn = function() end },
+                    upload_lib = { upload_file = function() return nil, "not_found" end } }).handler()
+                test.eq(memory, row[2])
+            end
+        end)
+
         test.it("keeps plain failures internal in all handlers", function()
             for _, row in ipairs({ { create_api, "Failed to upload file" }, { complete_api, "Failed to complete upload" },
                 { presign_api, "Failed to generate presigned URL" } }) do exercise(row[1], row[2], "not_found", 500) end

@@ -230,6 +230,7 @@ entries:
       - security
       - json
       - logger
+      - env
     imports:
       http_errors: kickside.contract:http_errors
       upload_lib: kickside.uploads:uploads

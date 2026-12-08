@@ -3,6 +3,7 @@ local http_errors = require("http_errors")
 local security = require("security")
 local json = require("json")
 local logger = require("logger")
+local env = require("env")
 
 local upload_lib = require("upload_lib")
 local metadata_sanitizer = require("metadata_sanitizer")
@@ -10,12 +11,29 @@ local upload_types = require("types")
 
 local upload_log = logger:named("uploads.api")
 
+local TEMP_DIR_ENV = "kickside.uploads.env:temp_dir"
+local MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+local MEMORY_BYTES_WITH_TEMP_DIR = 32 * 1024 * 1024
+
 local function new(dependencies: any?): any
     local deps = dependencies or {}
     local http = deps.http or http
     local security = deps.security or security
     local upload_lib = deps.upload_lib or upload_lib
     local log = deps.log or upload_log
+    local env = deps.env or env
+
+-- parse_multipart takes the number of bytes that it keeps in memory, not a size limit. Above this number it
+-- writes the file to the temporary directory of the host. A host with a read-only root has no such
+-- directory unless TMPDIR names one, and then the full file must stay in memory.
+local function multipart_memory_bytes(): number
+    local dir = env.get(TEMP_DIR_ENV)
+    if type(dir) == "string" and dir ~= "" then
+        return MEMORY_BYTES_WITH_TEMP_DIR
+    end
+
+    return MAX_UPLOAD_BYTES
+end
 
 local function form_value(values, key): string?
     if type(values) ~= "table" then
@@ -91,9 +109,7 @@ local function handler()
         return
     end
 
-    -- Parse multipart form with size limit
-    local max_size = 2 * 1024 * 1024 * 1024 -- 2GB limit (supports large archives)
-    local form, err = req:parse_multipart(max_size)
+    local form, err = req:parse_multipart(multipart_memory_bytes())
     if err then
         res:set_status(http.STATUS.BAD_REQUEST)
         res:write_json({
