@@ -407,6 +407,40 @@ local function define_tests()
             test.eq(#tombstones, 1)
             test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publications[1].id)
         end)
+        test.it("keeps a committed publication proof when a later duplicate attempt refuses the upload", function()
+            local user = owner()
+            local id = target(user, "document")
+            local upload_id = upload(user)
+            local path = "/api/knowledge/" .. id .. "/ingest-upload"
+            local payload = assert(json.encode({upload_id = upload_id}))
+            local remove_fault = reject_upload_link_ack(upload_id)
+            local ok, accepted = pcall(content_request, user, "POST", path, payload)
+            remove_fault()
+            test.is_true(ok, tostring(accepted))
+            test.is_false(assert(json.decode(accepted.body)).results[1].success)
+
+            local publication = rows([[SELECT id FROM kickside_event
+                WHERE thread_id=$1 AND type='kickside.knowledge.events:content.upserted']], {id})[1]
+            local pending = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id=$1", {upload_id})[1]
+            test.eq(pending.link_id, publication.id)
+            test.eq(pending.state, "pending")
+
+            execute("UPDATE kickside_components SET impl_id='app:admission_refusing_engine' WHERE component_id=$1", {id})
+            local refused = content_request(user, "POST", path, payload)
+            test.is_false(assert(json.decode(refused.body)).results[1].success)
+            local remaining = rows("SELECT link_id FROM kickside_upload_links WHERE upload_id=$1", {upload_id})
+
+            local deleted, delete_err = uploads.delete_upload(upload_id)
+            test.is_nil(delete_err, tostring(delete_err))
+            test.not_nil(deleted)
+            upload_ids[#upload_ids] = nil
+            local tombstones = rows([[SELECT body FROM kickside_event
+                WHERE thread_id=$1 AND type='kickside.knowledge.events:content.deleted']], {id})
+            test.eq(#tombstones, 1, "committed source " .. tostring(publication.id)
+                .. " lost its deletion proof after a refused retry; links remaining before deletion = " .. tostring(#remaining))
+            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publication.id)
+        end)
+
         test.it("runs universal cleanup for a legacy upload with no type", function()
             local user = owner()
             local id = target(user, "document")
