@@ -1,6 +1,6 @@
-import { openBlock as l, createElementBlock as p, mergeProps as w, createElementVNode as v, renderSlot as M, createTextVNode as ue, toDisplayString as _, resolveComponent as ee, resolveDirective as it, withDirectives as Ce, createBlock as N, resolveDynamicComponent as Pe, withCtx as Z, createCommentVNode as x, normalizeClass as se, watch as pe, onBeforeUnmount as Ie, computed as G, createVNode as T, Transition as St, Fragment as Y, renderList as ge, normalizeProps as Yt, createSlots as Xt, withModifiers as Jt, defineComponent as ze, ref as F, onMounted as Ue, nextTick as qe, unref as j, vModelText as We, vShow as Qt } from "vue";
+import { openBlock as l, createElementBlock as p, mergeProps as w, createElementVNode as v, renderSlot as M, createTextVNode as ue, toDisplayString as _, resolveComponent as ee, resolveDirective as it, withDirectives as Ce, createBlock as N, resolveDynamicComponent as Pe, withCtx as Z, createCommentVNode as x, normalizeClass as se, watch as pe, onBeforeUnmount as Ie, computed as G, createVNode as T, Transition as St, Fragment as Y, renderList as ge, normalizeProps as Yt, createSlots as Xt, withModifiers as Jt, defineComponent as ze, ref as E, onMounted as Ue, nextTick as qe, unref as j, vModelText as We, vShow as Qt } from "vue";
 import { Icon as ce } from "@iconify/vue";
-import { c as ye, B as fe, d as xt, e as me, s as Se, f as de, R as rt, L as Ot, g as J, v as Le, h as en, U as tn, I as st, i as nn, r as $t, j as on, k as Lt, m as _t, C as rn, n as an, S as zt, _ as ln, x as _e, o as sn, z as Et, p as Re, q as Ee, T as Fe, F as dn, M as dt, t as un, w as cn, Y as pn, y as fn, A as bn, D as hn, O as mn, $ as vn, J as gn, E as $e } from "./wc-runtime-CPT3aEO7.js";
+import { c as ye, B as fe, d as xt, e as me, s as Se, f as de, R as rt, L as Ot, g as J, v as Le, h as en, U as tn, I as st, i as nn, r as $t, j as on, k as Lt, m as _t, C as rn, n as an, S as zt, _ as ln, x as _e, o as sn, z as Ft, p as Re, q as Fe, T as Ee, F as dn, M as dt, t as un, w as cn, Y as pn, y as fn, A as bn, D as hn, O as mn, $ as vn, J as gn, E as $e } from "./wc-runtime-CPT3aEO7.js";
 import { on as yn, loadByTagName as Ne, api as ve } from "@wippy-fe/proxy";
 import { a as kn, s as wn } from "./componentRealtime-m98w4dre.js";
 var Ge = {
@@ -141,7 +141,7 @@ var Ln = `
   name: "badge",
   style: Ln,
   classes: _n
-}), En = {
+}), Fn = {
   name: "BaseBadge",
   extends: Se,
   props: {
@@ -175,9 +175,9 @@ function De(t) {
   }, De(t);
 }
 function ut(t, e, n) {
-  return (e = Fn(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = En(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Fn(t) {
+function En(t) {
   var e = An(t, "string");
   return De(e) == "symbol" ? e : e + "";
 }
@@ -191,9 +191,9 @@ function An(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var Ft = {
+var Et = {
   name: "Badge",
-  extends: En,
+  extends: Fn,
   inheritAttrs: !1,
   computed: {
     dataP: function() {
@@ -212,7 +212,7 @@ function Dn(t, e, n, o, r, i) {
     return [ue(_(t.value), 1)];
   })], 16, Pn);
 }
-Ft.render = Dn;
+Et.render = Dn;
 var Mn = `
     .p-button {
         display: inline-flex;
@@ -1092,7 +1092,7 @@ var W = {
   },
   components: {
     SpinnerIcon: Ge,
-    Badge: Ft
+    Badge: Et
   },
   directives: {
     ripple: rt
@@ -1981,7 +1981,7 @@ function Oo(t, e) {
   return (e === "string" ? String : Number)(t);
 }
 var $o = ["data-p"], Lo = ["aria-labelledby", "aria-modal", "data-p"], _o = ["id"], zo = ["data-p"];
-function Eo(t, e, n, o, r, i) {
+function Fo(t, e, n, o, r, i) {
   var s = ee("Button"), f = ee("Portal"), u = it("focustrap");
   return l(), N(f, {
     appendTo: t.appendTo
@@ -2121,12 +2121,12 @@ function Eo(t, e, n, o, r, i) {
     _: 3
   }, 8, ["appendTo"]);
 }
-Dt.render = Eo;
+Dt.render = Fo;
 var Mt = {
   name: "BlankIcon",
   extends: ye
 };
-function Fo(t) {
+function Eo(t) {
   return Mo(t) || Do(t) || Po(t) || Ao();
 }
 function Ao() {
@@ -2158,7 +2158,7 @@ function To(t, e, n, o, r, i) {
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), Fo(e[0] || (e[0] = [v("rect", {
+  }, t.pti()), Eo(e[0] || (e[0] = [v("rect", {
     width: "1",
     height: "1",
     fill: "currentColor",
@@ -3059,7 +3059,7 @@ var Ut = {
   },
   methods: {
     viewInit: function() {
-      Re(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Ee(this.element), this.defaultHeight = Fe(this.element), this.defaultContentWidth = Ee(this.content), this.defaultContentHeight = Fe(this.content), this.initialized = !0), this.element && this.bindResizeListener();
+      Re(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Fe(this.element), this.defaultHeight = Ee(this.element), this.defaultContentWidth = Fe(this.content), this.defaultContentHeight = Ee(this.content), this.initialized = !0), this.element && this.bindResizeListener();
     },
     init: function() {
       this.disabled || (this.setSize(), this.calculateOptions(), this.setSpacerSize());
@@ -3212,7 +3212,7 @@ var Ut = {
         if (e.content) {
           var n = e.isBoth(), o = e.isHorizontal(), r = e.isVertical();
           e.content.style.minHeight = e.content.style.minWidth = "auto", e.content.style.position = "relative", e.element.style.contain = "none";
-          var i = [Ee(e.element), Fe(e.element)], s = i[0], f = i[1];
+          var i = [Fe(e.element), Ee(e.element)], s = i[0], f = i[1];
           (n || o) && (e.element.style.width = s < e.defaultWidth ? s + "px" : e.scrollWidth || e.defaultWidth + "px"), (n || r) && (e.element.style.height = f < e.defaultHeight ? f + "px" : e.scrollHeight || e.defaultHeight + "px"), e.content.style.minHeight = e.content.style.minWidth = "", e.content.style.position = "", e.element.style.contain = "";
         }
       });
@@ -3368,8 +3368,8 @@ var Ut = {
       var e = this;
       this.resizeTimeout && clearTimeout(this.resizeTimeout), this.resizeTimeout = setTimeout(function() {
         if (Re(e.element)) {
-          var n = e.isBoth(), o = e.isVertical(), r = e.isHorizontal(), i = [Ee(e.element), Fe(e.element)], s = i[0], f = i[1], u = s !== e.defaultWidth, c = f !== e.defaultHeight, a = n ? u || c : r ? u : o ? c : !1;
-          a && (e.d_numToleratedItems = e.numToleratedItems, e.defaultWidth = s, e.defaultHeight = f, e.defaultContentWidth = Ee(e.content), e.defaultContentHeight = Fe(e.content), e.init());
+          var n = e.isBoth(), o = e.isVertical(), r = e.isHorizontal(), i = [Fe(e.element), Ee(e.element)], s = i[0], f = i[1], u = s !== e.defaultWidth, c = f !== e.defaultHeight, a = n ? u || c : r ? u : o ? c : !1;
+          a && (e.d_numToleratedItems = e.numToleratedItems, e.defaultWidth = s, e.defaultHeight = f, e.defaultContentWidth = Fe(e.content), e.defaultContentHeight = Ee(e.content), e.init());
         }
       }, this.resizeDelay);
     },
@@ -3411,7 +3411,7 @@ var Ut = {
       return this.step && !this.lazy ? this.page !== this.getPageByFirst(e ?? this.first) : !0;
     },
     setContentEl: function(e) {
-      this.content = e || this.content || Et(this.element, '[data-pc-section="content"]');
+      this.content = e || this.content || Ft(this.element, '[data-pc-section="content"]');
     },
     elementRef: function(e) {
       this.element = e;
@@ -3819,7 +3819,7 @@ var Li = `
   name: "select",
   style: Li,
   classes: _i
-}), Ei = {
+}), Fi = {
   name: "BaseSelect",
   extends: Kt,
   props: {
@@ -4003,7 +4003,7 @@ function Ke(t) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
   }, Ke(t);
 }
-function Fi(t) {
+function Ei(t) {
   return Mi(t) || Di(t) || Pi(t) || Ai();
 }
 function Ai() {
@@ -4068,7 +4068,7 @@ function Vi(t, e) {
 }
 var Gt = {
   name: "Select",
-  extends: Ei,
+  extends: Fi,
   inheritAttrs: !1,
   emits: ["change", "focus", "blur", "before-show", "before-hide", "show", "hide", "filter"],
   outsideClickListener: null,
@@ -4553,7 +4553,7 @@ var Gt = {
     scrollInView: function() {
       var e = this, n = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : -1;
       this.$nextTick(function() {
-        var o = n !== -1 ? "".concat(e.$id, "_").concat(n) : e.focusedOptionId, r = Et(e.list, 'li[id="'.concat(o, '"]'));
+        var o = n !== -1 ? "".concat(e.$id, "_").concat(n) : e.focusedOptionId, r = Ft(e.list, 'li[id="'.concat(o, '"]'));
         r ? r.scrollIntoView && r.scrollIntoView({
           block: "nearest",
           inline: "nearest"
@@ -4604,7 +4604,7 @@ var Gt = {
             var f = e.getOptionGroupChildren(s), u = f.filter(function(c) {
               return o.includes(c);
             });
-            u.length > 0 && i.push(kt(kt({}, s), {}, we({}, typeof e.optionGroupChildren == "string" ? e.optionGroupChildren : "items", Fi(u))));
+            u.length > 0 && i.push(kt(kt({}, s), {}, we({}, typeof e.optionGroupChildren == "string" ? e.optionGroupChildren : "items", Ei(u))));
           }), this.flatOptions(i);
         }
         return o;
@@ -5085,7 +5085,7 @@ const Wi = /* @__PURE__ */ ze({
   },
   emits: ["update:modelValue"],
   setup(t, { emit: e }) {
-    const n = t, o = e, r = F(null);
+    const n = t, o = e, r = E(null);
     let i = null;
     function s(u) {
       o("update:modelValue", u.detail || "");
@@ -5138,7 +5138,7 @@ const qi = { class: "kx-wcmount" }, Zi = {
   },
   emits: ["change", "select", "created", "close", "error"],
   setup(t, { emit: e }) {
-    const n = t, o = e, r = F(null), i = F(!1);
+    const n = t, o = e, r = E(null), i = E(!1);
     let s = null, f = 0;
     const u = /* @__PURE__ */ new Set();
     function c(I) {
@@ -5277,29 +5277,29 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
     sync: {}
   },
   setup(t) {
-    const e = t, n = G(() => `/api/v1/automations/${encodeURIComponent(e.sync.id)}`), o = F(e.sync.drive_status), r = G(() => o.value?.drives?.find((E) => E.source_kind === "collection")), i = G(() => r.value?.last_round_at), s = G(() => o.value?.delivery_failures?.count || 0), f = G(() => o.value?.delivery_failures?.last_error), u = G(() => !e.sync.deleting_at && ((e.sync.access_level || 0) & 2) !== 0 && !!r.value?.drive_key && r.value.enabled !== !1), c = G(() => ((e.sync.access_level || 0) & 8) !== 0), a = F(!1), b = F(""), d = F(""), C = F(!1), $ = F(!1), S = F(!1), O = wt();
+    const e = t, n = G(() => `/api/v1/automations/${encodeURIComponent(e.sync.id)}`), o = E(e.sync.drive_status), r = G(() => o.value?.drives?.find((F) => F.source_kind === "collection")), i = G(() => r.value?.last_round_at), s = G(() => o.value?.delivery_failures?.count || 0), f = G(() => o.value?.delivery_failures?.last_error), u = G(() => !e.sync.deleting_at && ((e.sync.access_level || 0) & 2) !== 0 && !!r.value?.drive_key && r.value.enabled !== !1), c = G(() => ((e.sync.access_level || 0) & 8) !== 0), a = E(!1), b = E(""), d = E(""), C = E(!1), $ = E(!1), S = E(!1), O = wt();
     let P = "", B = !1;
     async function A() {
-      const E = O();
+      const F = O();
       a.value = !0, b.value = "";
       try {
         const { data: V } = await ve.get(`${n.value}/status`);
         if (!V.success) throw new Error(ne({ response: { data: V } }, "Could not refresh sync status"));
-        E() && (o.value = V);
+        F() && (o.value = V);
       } catch (V) {
-        E() && (b.value = ne(V, "Could not refresh sync status"));
+        F() && (b.value = ne(V, "Could not refresh sync status"));
       } finally {
-        E() && (a.value = !1);
+        F() && (a.value = !1);
       }
     }
     async function z() {
-      const E = r.value;
-      if (!(!E || !u.value || S.value)) {
+      const F = r.value;
+      if (!(!F || !u.value || S.value)) {
         P ||= crypto.randomUUID(), S.value = !0, $.value = !1, d.value = "";
         try {
           const { data: V } = await ve.post(`${n.value}/control`, {
             control: "run_now",
-            drive_key: E.drive_key,
+            drive_key: F.drive_key,
             request_id: P
           });
           if (B) return;
@@ -5313,28 +5313,28 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
         }
       }
     }
-    const I = F(!1), D = F([]), m = F(""), g = F(!1), L = F(""), R = wt(), H = G(() => D.value.filter((E) => E.state === "dead" || E.state === "failed" || E.state === "uncertain"));
-    function K(E) {
-      return /^google:drive:([\w-]+)$/.exec(E)?.[1];
+    const I = E(!1), D = E([]), m = E(""), g = E(!1), L = E(""), R = wt(), H = G(() => D.value.filter((F) => F.state === "dead" || F.state === "failed" || F.state === "uncertain"));
+    function K(F) {
+      return /^google:drive:([\w-]+)$/.exec(F)?.[1];
     }
-    function re(E) {
-      return `https://drive.google.com/open?id=${encodeURIComponent(E)}`;
+    function re(F) {
+      return `https://drive.google.com/open?id=${encodeURIComponent(F)}`;
     }
-    function oe(E) {
-      return typeof E == "string" ? E : E?.message || "No reason recorded";
+    function oe(F) {
+      return typeof F == "string" ? F : F?.message || "No reason recorded";
     }
-    function X(E) {
-      return E === "resolved" ? "Delivered" : E === "dead" || E === "failed" || E === "uncertain" ? "Failed" : "Pending";
+    function X(F) {
+      return F === "resolved" ? "Delivered" : F === "dead" || F === "failed" || F === "uncertain" ? "Failed" : "Pending";
     }
-    function ie(E) {
-      return { pending: "Pending", indexed: "Indexed", failed: "Failed", superseded: "Superseded" }[E];
+    function ie(F) {
+      return { pending: "Pending", indexed: "Indexed", failed: "Failed", superseded: "Superseded" }[F];
     }
-    function te(E) {
-      return new Date(E).toLocaleString();
+    function te(F) {
+      return new Date(F).toLocaleString();
     }
-    async function be(E = !1) {
-      const V = R(), U = E ? m.value : "";
-      E || (D.value = [], m.value = ""), g.value = !0, L.value = "";
+    async function be(F = !1) {
+      const V = R(), U = F ? m.value : "";
+      F || (D.value = [], m.value = ""), g.value = !0, L.value = "";
       try {
         const { data: ae } = await ve.get(`${n.value}/history`, {
           params: { kind: "deliveries", page_size: 25, ...U ? { page_token: U } : {} }
@@ -5355,17 +5355,17 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
     function he() {
       I.value = !I.value, I.value && be();
     }
-    pe(() => e.sync.drive_status, (E) => {
-      o.value = E;
-    }), pe(() => i.value, (E, V) => {
-      E !== V && ($.value = !1, I.value && be());
+    pe(() => e.sync.drive_status, (F) => {
+      o.value = F;
+    }), pe(() => i.value, (F, V) => {
+      F !== V && ($.value = !1, I.value && be());
     });
     const xe = wn(e.sync.id, () => {
       A();
     });
     return Ie(() => {
       B = !0, O(), R(), xe?.();
-    }), (E, V) => (l(), p("section", {
+    }), (F, V) => (l(), p("section", {
       class: "kx-drive-sync",
       "aria-label": t.sync.title || "Linked Drive folder"
     }, [
@@ -5478,7 +5478,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
     linkedFolder: {}
   },
   setup(t) {
-    const e = t, n = F([]), o = F(!1), r = F(""), i = F(!1);
+    const e = t, n = E([]), o = E(!1), r = E(""), i = E(!1);
     let s = 0, f = 0;
     async function u(a, b) {
       try {
@@ -5567,10 +5567,10 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
   key: 1,
   role: "alert",
   class: "kx-err inline"
-}, Er = {
+}, Fr = {
   key: 2,
   class: "kx-2p-r-note"
-}, Fr = {
+}, Er = {
   key: 3,
   class: "kx-drive-folders"
 }, Ar = { class: "kx-drive-actions" }, Pr = {
@@ -5586,7 +5586,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
     kbId: {}
   },
   setup(t) {
-    const e = t, n = G(() => `/api/v1/knowledge/${encodeURIComponent(e.kbId)}/drive-folders`), o = F(""), r = F(""), i = F([]), s = G(() => i.value.at(-1)), f = F(), u = F([]), c = F(), a = F(!1), b = F(!1), d = F(""), C = F(""), $ = F("");
+    const e = t, n = G(() => `/api/v1/knowledge/${encodeURIComponent(e.kbId)}/drive-folders`), o = E(""), r = E(""), i = E([]), s = G(() => i.value.at(-1)), f = E(), u = E([]), c = E(), a = E(!1), b = E(!1), d = E(""), C = E(""), $ = E("");
     let S = 0, O;
     Ue(async () => {
       try {
@@ -5656,7 +5656,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
               source: Wt,
               backfill: "all",
               schedule: { type: "interval", expression: "15m" },
-              config: { connection_id: r.value, folder_id: m.id }
+              config: { connection_id: r.value, folder_id: m.id, propagate_removals: !0 }
             },
             sink_port: qt,
             sink_config: { kb_id: e.kbId },
@@ -5679,7 +5679,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
         "kb-id": t.kbId,
         "linked-folder": $.value
       }, null, 8, ["kb-id", "linked-folder"]),
-      $.value ? (l(), p("p", xr, _($.value) + " is linked and will sync every 15 minutes. Manage the sync in Automations. ", 1)) : (l(), p(Y, { key: 1 }, [
+      $.value ? (l(), p("p", xr, _($.value) + " is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations. ", 1)) : (l(), p(Y, { key: 1 }, [
         v("div", { inert: b.value }, [
           T(Yi, {
             tag: "wc-connection-picker",
@@ -5720,8 +5720,8 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
             v("span", null, _(s.value.label), 1)
           ]),
           a.value ? (l(), p("p", _r, "Loading Drive folders…")) : x("", !0),
-          d.value ? (l(), p("p", zr, _(d.value), 1)) : !a.value && !u.value.length && !c.value ? (l(), p("p", Er, _(s.value.action === "list_shared_drives" ? "No shared drives found." : "No subfolders found."), 1)) : x("", !0),
-          u.value.length ? (l(), p("ul", Fr, [
+          d.value ? (l(), p("p", zr, _(d.value), 1)) : !a.value && !u.value.length && !c.value ? (l(), p("p", Fr, _(s.value.action === "list_shared_drives" ? "No shared drives found." : "No subfolders found."), 1)) : x("", !0),
+          u.value.length ? (l(), p("ul", Er, [
             (l(!0), p(Y, null, ge(u.value, (L) => (l(), p("li", {
               key: L.id
             }, [
@@ -5755,7 +5755,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
               onClick: D
             }, null, 8, ["label", "loading", "disabled"])) : x("", !0)
           ]),
-          f.value ? (l(), p("p", Pr, "Files directly in this folder will sync every 15 minutes.")) : x("", !0),
+          f.value ? (l(), p("p", Pr, "File changes directly in this folder sync every 15 minutes. A separate reconciliation also checks for missing files.")) : x("", !0),
           C.value ? (l(), p("p", Dr, _(C.value), 1)) : x("", !0)
         ], 64)) : x("", !0)
       ], 64))
@@ -5818,14 +5818,14 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
       header: { class: "kx-modal-head" },
       content: { class: "kx-dialog-content" },
       footer: { class: "kx-modal-foot" }
-    }, o = t, r = e, i = F(!1), s = F(""), f = F(""), u = F({ name: "", description: "", icon: "", kb_type: "" }), c = F({ embedding_model: "", config: {} }), a = G(() => !!o.target);
+    }, o = t, r = e, i = E(!1), s = E(""), f = E(""), u = E({ name: "", description: "", icon: "", kb_type: "" }), c = E({ embedding_model: "", config: {} }), a = G(() => !!o.target);
     function b(k) {
       return o.engines.find((h) => h.kb_type === k);
     }
     const d = G(() => b(u.value.kb_type)), C = G(() => !!d.value?.create_ui_id), $ = G(() => {
       const k = f.value.trim().toLowerCase();
       return k ? o.engines.filter((h) => (h.label || "").toLowerCase().includes(k) || (h.description || "").toLowerCase().includes(k) || (h.kb_type || "").toLowerCase().includes(k)) : o.engines;
-    }), S = G(() => !a.value && o.engines.length > 6), O = F({}), P = F(""), B = G(() => {
+    }), S = G(() => !a.value && o.engines.length > 6), O = E({}), P = E(""), B = G(() => {
       const k = d.value?.config_schema?.properties || {};
       return Object.entries(k).map(([h, y]) => ({ key: h, ...y })).sort((h, y) => (h.order ?? 100) - (y.order ?? 100) || h.key.localeCompare(y.key));
     });
@@ -5879,7 +5879,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
     function K(k) {
       P.value = k.detail || "", H();
     }
-    const re = F(null);
+    const re = E(null);
     let oe = null, X = 0;
     function ie(k) {
       const h = k.detail;
@@ -5938,13 +5938,13 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
       Ne("wc-model-picker", { timeoutMs: 8e3 }).catch(() => {
       });
     });
-    function E() {
+    function F() {
       te(), r("close");
     }
     const V = G({
       get: () => o.open,
       set: (k) => {
-        k || E();
+        k || F();
       }
     }), U = G(() => !u.value.name.trim() || !u.value.kb_type ? !1 : a.value ? !0 : !!c.value.embedding_model);
     async function ae() {
@@ -6026,7 +6026,7 @@ const Xi = ["aria-label"], Ji = { class: "kx-field-lbl" }, Qi = { class: "kx-2p-
           severity: "secondary",
           outlined: "",
           disabled: i.value,
-          onClick: E
+          onClick: F
         }, null, 8, ["disabled"]),
         T(j(W), {
           type: "button",
@@ -6249,4 +6249,4 @@ export {
   W as s,
   Wn as u
 };
-//# sourceMappingURL=KbDialog.vue_vue_type_script_setup_true_lang-kdYNKpWo.js.map
+//# sourceMappingURL=KbDialog.vue_vue_type_script_setup_true_lang-BhWuTT9V.js.map
