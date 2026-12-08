@@ -278,7 +278,7 @@ local function handle(args)
     end
     -- Freeze the authorizing identity so on-upload-complete embedding runs as this
     -- actor and scope. Fail-closed: without a reconstructable identity, no token.
-    local identity, capture_err = execution_identity.capture()
+    local identity, capture_err = execution_identity.capture_workload()
     if not identity then
         return nil, errors.new({ message = tostring("failed to capture execution identity: " .. tostring(capture_err)), kind = errors.INTERNAL })
     end

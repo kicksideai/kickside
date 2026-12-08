@@ -2,6 +2,7 @@
 local test = require("test")
 local json = require("json")
 local time = require("time")
+local channel = require("channel")
 local process = require("process")
 local funcs = require("funcs")
 local logger = require("logger")
@@ -15,27 +16,43 @@ type Map = { [string]: any }
 local KIND = "kickside.automation.agent.fixture:automation_type"
 
 local function wait_until(check: () -> boolean, message: string): ()
-    for _ = 1, 1500 do
-        if check() then return end
-        time.sleep("10ms")
+    local ticker, ticker_err = time.ticker("10ms")
+    test.is_nil(ticker_err, tostring(ticker_err))
+    local ticks = ticker:response()
+    local deadline = time.after("15s")
+    while not check() do
+        local selected = channel.select({ticks:case_receive(), deadline:case_receive()})
+        if selected.channel == deadline then
+            ticker:stop()
+            test.fail(message)
+            return
+        end
     end
-    test.fail(message)
+    ticker:stop()
 end
 
--- Previous releases can leave an accepted deletion with a terminal job even
--- after its stored rollback chain has already been upgraded.
-local function dead_deletion(env: Map, id: string): ()
+-- An accepted deletion can have a terminal job and a current rollback chain.
+local function dead_deletion(env: Map, id: string): string
     local result, err = env.caller:call("kickside.automation.agent:automations_manage", {action = "uninstall", id = id})
     test.is_nil(err, tostring(err))
     test.is_true(result.success, json.encode(result))
-    h.exec("UPDATE kickside_job SET status='dead',attempts=1,last_error='no handler registered for target'"
-        .. " WHERE owner_kind='component' AND owner_id=$1", {id})
+    local deletions = h.query("UPDATE kickside_job SET status='dead',attempts=1,last_error='no handler registered for target'"
+        .. " WHERE owner_kind='component' AND owner_id=$1 RETURNING id", {id})
+    test.eq(#deletions, 1)
+    return deletions[1].id :: string
 end
 
 return {run = test.run_cases(function()
     test.describe("rollback maintenance with live deletion workers", function()
         local worker: string? = nil
+        local held_job: Map? = nil
         test.after_each(function()
+            if held_job then
+                local _, err = jobs.complete(held_job.id,
+                    {token = held_job.lease_token, execution_seq = held_job.execution_seq}, {})
+                held_job = nil
+                test.is_nil(err, tostring(err))
+            end
             if worker then
                 -- Drain work left by a failed assertion before the next case
                 -- starts its idle pool. This notice is outside the assertion.
@@ -50,27 +67,57 @@ return {run = test.run_cases(function()
             end
         end)
 
-        local function idle_pool(): ()
+        local function start_idle_pool(probe_key: string): ()
+            local before, health_err = jobs.health()
+            test.is_nil(health_err, tostring(health_err))
+            local previous_workers: {[string]: boolean} = {}
+            for _, slot in ipairs(before.workers) do previous_workers[slot.id] = true end
+
             worker = h.start_worker()
+            local probe_id = h.await_worker_pass(probe_key)
             wait_until(function(): boolean
-                return process.registry.lookup("kickside.core.jobs.worker_pool", process.registry.CONSISTENT) == worker
-                    and #h.query("SELECT id FROM kickside_job_worker", {}) > 0
-                    and #h.query("SELECT id FROM kickside_job WHERE status='running'", {}) == 0
-            end, "Jobs pool starts idle")
-            -- Let the startup dispatch finish before maintenance enqueues work.
-            time.sleep("200ms")
+                local probe, probe_err = jobs.get_job(probe_id)
+                test.is_nil(probe_err, tostring(probe_err))
+                if probe.status ~= "done" then return false end
+
+                local health, err = jobs.health()
+                test.is_nil(err, tostring(err))
+                local ready = false
+                for _, slot in ipairs(health.workers) do
+                    if slot.healthy and not previous_workers[slot.id] then
+                        if slot.current_job_id ~= nil then return false end
+                        ready = true
+                    end
+                end
+                return ready
+            end, "the new Jobs pool settles the probe and becomes idle")
+            local pid = process.registry.lookup("kickside.core.jobs.worker_pool", process.registry.CONSISTENT)
+            test.eq(pid, worker, "the same pool remains registered after the probe")
         end
 
         test.it("wakes an idle pool after maintenance commits an accepted deletion", function()
             local env = h.setup("rollback_idle", KIND)
-            dead_deletion(env, env.automation_id)
-            idle_pool()
+            local deletion_id = dead_deletion(env, env.automation_id)
+            local unrelated, enqueue_err = jobs.enqueue({namespace = "automation-live-test", scope = "process",
+                key = env.owner, job_type = "kickside.automation:round_live_probe",
+                owner_locator = {kind = "test", id = env.owner}, immutable_payload = {}})
+            test.is_nil(enqueue_err, tostring(enqueue_err))
+            held_job = h.lease_job(unrelated.id)
+
+            start_idle_pool(env.owner)
+            local deletion, read_err = jobs.get_job(deletion_id)
+            test.is_nil(read_err, tostring(read_err))
+            test.eq(deletion.status, "dead", "startup leaves the deletion parked")
+
             local result, err = funcs.new():call("kickside.automation:rollback_upgrade")
             test.is_nil(err, tostring(err))
             test.eq(result.status, "success", json.encode(result))
             local deleted, delete_err = deletion_worker.await(env.automation_id)
             test.is_nil(delete_err, tostring(delete_err))
             test.is_true(deleted, "maintenance wakes the existing idle pool without another enqueue")
+            local held, held_err = jobs.get_job(unrelated.id)
+            test.is_nil(held_err, tostring(held_err))
+            test.eq(held.status, "running", "the unrelated lease stays active through deletion")
         end)
 
         test.it("visits every deletion when workers remove the previous page", function()
@@ -84,7 +131,7 @@ return {run = test.run_cases(function()
                 ids[#ids + 1] = result.id :: string
             end
             for _, id in ipairs(ids) do dead_deletion(env, id) end
-            idle_pool()
+            start_idle_pool(env.owner)
             local previous: {Map} = {}
             local pages = 0
             local engine: any = {}

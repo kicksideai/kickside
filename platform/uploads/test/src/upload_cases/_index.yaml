@@ -156,6 +156,7 @@ entries:
     - kickside.uploads.security:deferred_actor
   modules:
   - registry
+  - env
   - funcs
   - fs
   - uuid
@@ -168,6 +169,7 @@ entries:
   - hash
   - process
   imports:
+    secret_cipher: kickside.contract:secret_cipher
     proc_supervisor: kickside.core.jobs:proc_supervisor
     jobs: kickside.core.jobs:jobs
     jobs_claim: kickside.core.jobs.persist:claim

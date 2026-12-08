@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.27](https://github.com/kicksideai/kickside/compare/agents-v0.2.26...agents-v0.2.27) (2026-12-03)
+
+
+### Bug Fixes
+
+* **agents:** answer agent lookups for agents that are not listed ([#1018](https://github.com/kicksideai/kickside/issues/1018)) ([b5517f5](https://github.com/kicksideai/kickside/commit/b5517f52979a3b769c99294c0aac0ba517dc1580))
+
 ## [0.2.26](https://github.com/kicksideai/kickside/compare/agents-v0.2.25...agents-v0.2.26) (2026-11-26)
 
 

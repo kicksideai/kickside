@@ -22,6 +22,23 @@ function M.threads(): (any?, error?)
     return inst, nil
 end
 
+function M.await_history(threads: any, thread_id: string, kind: string): error?
+    local observation, observe_err = threads:observe_projection({thread_id = thread_id, kind = kind, through = "head"})
+    if observe_err then return observe_err end
+    if type(observation) ~= "table" or type(observation.token) ~= "string" then
+        return errors.new({kind = errors.INTERNAL, message = "invalid Threads observation response"})
+    end
+    local result, wait_err = threads:await_projection({thread_id = thread_id, token = observation.token})
+    if wait_err then return wait_err end
+    if type(result) ~= "table" or type(result.covered) ~= "boolean" then
+        return errors.new({kind = errors.INTERNAL, message = "invalid Threads coverage response"})
+    end
+    if not result.covered then
+        return errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "skill history projection is behind"})
+    end
+    return nil
+end
+
 local EXTERNAL_SOURCE = "kickside.skills"
 
 local function deep_equal(left: any, right: any): boolean

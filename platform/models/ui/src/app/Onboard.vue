@@ -7,7 +7,7 @@ import ExternalProviderEditor from './ExternalProviderEditor.vue'
 import { isBuiltInEditorTag, specForProviderTag } from '../providerSpecs.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { makeLookups, profileEndpoint, statusLabel, statusSeverity } from './presenters.ts'
-import { usableFastModelContext } from '../modelReadiness.ts'
+import { availableForGeneration, hasEmbedding, usableFastModelContext } from '../modelReadiness.ts'
 import { connectFailure, type ProviderErrorType } from '../providerBilling.ts'
 import { Avatar, Button, Notice, SelectField, Spinner, Toggle } from './shared'
 import ModelEditor from './ModelEditor.vue'
@@ -52,17 +52,8 @@ const selectedEditorTag = computed(
 const spec = computed(() => specForProviderTag(selectedEditorTag.value))
 const useBuiltInEditor = computed(() => isBuiltInEditorTag(selectedEditorTag.value))
 
-// Capability membership, derived from the model card's own capabilities.
-function hasCap(m: ModelCard, cap: string): boolean {
-  return (m.capabilities ?? []).some(c => c.toLowerCase() === cap)
-}
-function isEmbedOnly(m: ModelCard): boolean {
-  const caps = (m.capabilities ?? []).map(c => c.toLowerCase())
-  return caps.length > 0 && caps.every(c => c === 'embed' || c === 'embedding' || c === 'embeddings')
-}
-const generateModels = computed(() => models.value.filter(m => m.enabled !== false && !isEmbedOnly(m)))
-const embedModels = computed(() => models.value.filter(m => m.enabled !== false
-  && (hasCap(m, 'embed') || hasCap(m, 'embedding') || hasCap(m, 'embeddings'))))
+const generateModels = computed(() => models.value.filter(availableForGeneration))
+const embedModels = computed(() => models.value.filter(m => m.enabled !== false && hasEmbedding(m)))
 const discoveredModels = computed(() => models.value.filter(m => m.source === 'discovered'))
 
 // Class tiers, split by their DECLARED capability (model_class.capability), not by
@@ -71,6 +62,10 @@ const generateClasses = computed(() => classes.value.filter(c => c.declared && c
 const embedClasses = computed(() => classes.value.filter(c => c.declared && c.capability === 'embed'))
 function topModelFor(name: string): string {
   return classes.value.find(c => c.name === name)?.models?.[0]?.name ?? ''
+}
+function selectedModelFor(name: string, options: ModelCard[]): string {
+  const top = topModelFor(name)
+  return options.some(model => model.name === top) ? top : ''
 }
 function modelOptions(sectionModels: ModelCard[]): { label: string; value: string }[] {
   return sectionModels.map(m => ({ label: m.title || m.name, value: m.name }))
@@ -256,10 +251,7 @@ function compareOptionalLimit(a?: number | null, b?: number | null): number {
   return b == null ? 1 : a - b
 }
 
-// Pool to auto-pick generation tiers from. Native /models APIs don't report
-// capabilities (every native model lands as just "generate"), so a chat model is
-// identified by excluding the non-text name patterns rather than by a tool_use
-// flag. Native providers are preferred so aggregator noise never becomes a default.
+// Prefer text chat models and native providers among the generation-capable cards.
 function chatCandidates(): ModelCard[] {
   const chat = generateModels.value.filter(m => !NON_CHAT.test(m.name))
   const native = chat.filter(isNative)
@@ -460,7 +452,7 @@ onMounted(async () => {
                 <span class="ob-class-name">{{ c.title || c.name }}</span>
               </div>
               <SelectField
-                :model-value="topModelFor(c.name)"
+                :model-value="selectedModelFor(c.name, sec.models)"
                 :options="modelOptions(sec.models)"
                 :placeholder="sec.models.length ? 'Select a model' : 'No models yet'"
                 :aria-label="`Model for ${c.title || c.name}`"

@@ -267,14 +267,14 @@ type InstallTypeResult = {
     drives: { string },
 }
 
--- The v2 execution identity (IDENTITY-1) the component stores under
+-- The workload identity the component stores under
 -- _execution_identity; kickside.execution:execution_identity owns its shape.
 type ExecutionIdentity = {
     version: number,
     principal: { kind: string, id: string },
     authorized_by: { kind: string, id: string },
     component_id: string?,
-    credential_id: string?,
+    workload_scope: { kind: string, prefixes: {string}? }?,
     link_id: string?,
     captured_at: string,
 }

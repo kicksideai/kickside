@@ -1,4 +1,6 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
+@import "@kickside/ui-kit/kx-overlay.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-settings-rail.css";
@@ -45,6 +47,8 @@ wippy-loading, wippy-error { height: 100%; }
   background: color-mix(in srgb, var(--p-danger-500) 12%, transparent);
   color: var(--p-danger-600, var(--p-danger-500));
 }
+
+.ks-warn { margin: 14px var(--system-surface-gutter) 0; }
 
 /* Two-pane Settings shell: a scrollable block nav on the left, a scrollable
    content pane on the right. Each scrolls independently; the shell itself does

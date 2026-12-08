@@ -37,6 +37,11 @@ entries:
     source: file://import_http_security.lua
     imports:
       fixture: app:import_http_fixture
+  - name: import_http_contract
+    kind: library.lua
+    source: file://import_http_contract.lua
+    imports:
+      fixture: app:import_http_fixture
   - name: import_http_orchestrator
     kind: library.lua
     source: file://import_http_orchestrator.lua
@@ -48,6 +53,7 @@ entries:
     source: file://import_http_subject.lua
     modules: [uuid]
     imports:
+      contract: app:import_http_contract
       http: app:import_http_fixture
       security: app:import_http_security
       orchestrator: app:import_http_orchestrator

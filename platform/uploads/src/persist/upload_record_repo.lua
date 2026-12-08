@@ -11,6 +11,8 @@ local upload_types = require("upload_types")
 
 local upload_record_repo = {}
 
+type ComponentAddress = { storage_id: string, storage_path: string }
+
 local function typed(kind: any, message: string): any
     return errors.new({ message = message, kind = kind })
 end
@@ -317,6 +319,43 @@ function upload_record_repo.mark_storage_completed(uuid)
     return mark_storage_state(uuid, "completed")
 end
 
+-- Keep the expired address durable for adoption retry. The collecting state
+-- hides it from readers and writers. The marker distinguishes retirement from reap.
+function upload_record_repo.hold_component_retirement(uuid: string, owner: string,
+    previous: ComponentAddress): (boolean?, error?)
+    local db, open_err = resources.get_db()
+    if not db then return nil, open_err end
+    local result, err = sql.builder.update("kickside_uploads")
+        :set("storage_state", upload_types.ASSET_COLLECTING):set("component_retiring", 1):set("updated_at", now_rfc3339())
+        :where("uuid = ? AND actor_id = ? AND storage_id = ? AND storage_path = ? AND delete_fence = 0",
+            uuid, owner, previous.storage_id, previous.storage_path)
+        :where("((storage_state = ? AND component_retiring = 0) OR (storage_state = ? AND component_retiring = 1))",
+            upload_types.ASSET_STAGING, upload_types.ASSET_COLLECTING):run_with(db):exec()
+    db:release()
+    if err then return nil, err end
+    return result ~= nil and tonumber(result.rows_affected) == 1, nil
+end
+
+-- Only replace the retired address after its bytes are gone. Each new write
+-- gets a fresh path in the original reservation's storage resource.
+function upload_record_repo.renew_component_upload(uuid: string, owner: string, previous: ComponentAddress,
+    path: string, metadata: { [string]: unknown }): (boolean?, error?)
+    local encoded, encode_err = json.encode(metadata)
+    if encode_err then return nil, encode_err end
+    local db, open_err = resources.get_db()
+    if not db then return nil, open_err end
+    local result, err = sql.builder.update("kickside_uploads")
+        :set("storage_path", path):set("storage_state", upload_types.ASSET_STAGING):set("component_retiring", 0)
+        :set("metadata", encoded):set("updated_at", now_rfc3339())
+        :where("uuid = ? AND actor_id = ? AND storage_id = ? AND storage_path = ?",
+            uuid, owner, previous.storage_id, previous.storage_path)
+        :where("storage_state = ? AND delete_fence = 0 AND component_retiring = 1",
+            upload_types.ASSET_COLLECTING):run_with(db):exec()
+    db:release()
+    if err then return nil, err end
+    return result ~= nil and tonumber(result.rows_affected) == 1, nil
+end
+
 -- The short transaction serializes opening the name with the reap fence.
 -- Bytes are written after commit through the open filesystem handle.
 function upload_record_repo.open_component_upload(uuid: string, owner: string, path: string, storage: any): (any?, error?)
@@ -326,7 +365,7 @@ function upload_record_repo.open_component_upload(uuid: string, owner: string, p
     if begin_err then db:release(); return nil, begin_err end
     local held, fence_err = sql.builder.update("kickside_uploads")
         :set("storage_state", upload_types.ASSET_STAGING)
-        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_state = ?",
+        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_state = ? AND delete_fence = 0",
             uuid, owner, path, upload_types.ASSET_STAGING):run_with(tx):exec()
     if fence_err or not held or tonumber(held.rows_affected) ~= 1 then
         tx:rollback()
@@ -348,12 +387,14 @@ function upload_record_repo.open_component_upload(uuid: string, owner: string, p
     return file, nil
 end
 
-function upload_record_repo.fence_component_reap(uuid: string, owner: string, path: string): error?
+function upload_record_repo.fence_component_reap(uuid: string, owner: string, path: string, storage_id: string): error?
     local db, open_err = resources.get_db()
     if open_err then return open_err end
     local held, err = sql.builder.update("kickside_uploads")
         :set("storage_state", upload_types.ASSET_COLLECTING)
-        :where("uuid = ? AND actor_id = ? AND storage_path = ?", uuid, owner, path):run_with(db):exec()
+        :set("delete_fence", 1):set("component_retiring", 0):set("updated_at", now_rfc3339())
+        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_id = ?",
+            uuid, owner, path, storage_id):run_with(db):exec()
     db:release()
     if err then return err end
     if not held or tonumber(held.rows_affected) ~= 1 then return typed(errors.NOT_FOUND, "Upload reservation not found") end
@@ -365,7 +406,7 @@ function upload_record_repo.complete_component_upload(uuid: string, owner: strin
     if open_err then return nil, open_err end
     local result, err = sql.builder.update("kickside_uploads")
         :set("storage_state", "completed"):set("updated_at", now_rfc3339())
-        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_state = ?",
+        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_state = ? AND delete_fence = 0",
             uuid, owner, path, upload_types.ASSET_STAGING):run_with(db):exec()
     db:release()
     if err then return nil, err end
@@ -671,6 +712,27 @@ function upload_record_repo.update_type_id(uuid, type_id)
         updated_at = now,
         updated = true
     }
+end
+
+-- Once deletion begins, no new cross-module publication may reserve this
+-- upload. The flag intentionally survives stage/storage failures: the live row
+-- is the retry target, but it cannot acquire a new dependent document midway
+-- through deletion.
+function upload_record_repo.fence_delete(uuid: string): (boolean?, any?)
+    if type(uuid) ~= "string" or uuid == "" then return nil, "Upload ID is required" end
+    local db, db_err = resources.get_db()
+    if db_err or not db then return nil, db_err end
+    -- A single write obtains the same PostgreSQL row lock as reserve and
+    -- avoids upgrading a SQLite read transaction to a writer.
+    local result, update_err = sql.builder.update("kickside_uploads")
+        :set("delete_fence", 1):set("updated_at", now_rfc3339())
+        :where("uuid = ?", uuid):run_with(db):exec()
+    db:release()
+    if update_err then return nil, update_err end
+    if not result or tonumber(result.rows_affected) == nil then return nil, "could not fence upload deletion" end
+    if tonumber(result.rows_affected) == 0 then return nil, typed(errors.NOT_FOUND, "Upload not found") end
+    if tonumber(result.rows_affected) ~= 1 then return nil, "could not fence upload deletion" end
+    return true, nil
 end
 
 -- Delete an upload

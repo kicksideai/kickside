@@ -34,14 +34,13 @@ local function publication_ref(raw: any): (Map?,error?)
     return {kb_id=ref.kb_id,external_id=ref.external_id,publication_id=ref.publication_id},nil
 end
 
-local function admission(raw: any, id: string, validate: any): (Map?,string?,error?)
+local function admission(raw: any, validate: any): (Map?,string?,error?)
     if raw == nil then return nil,"absent",nil end
     local evidence,err=provenance.decode(raw)
     if err or not evidence then return nil,nil,err end
     if evidence.identity ~= nil then
         local valid,identity_err=validate(evidence.identity)
         if not valid then return nil,nil,identity_err or internal("invalid retained identity",nil) end
-        if evidence.identity.component_id ~= id then return nil,nil,internal("retained identity root mismatch",id) end
     end
     if evidence.unresolved == true then return evidence,"unresolved",nil end
     if evidence.inferred ~= nil then
@@ -111,7 +110,7 @@ function M.list(db: any, id: string, opts: any, validate: any): (Map?,error?)
         local entry: Map={state=row.state}
         for _,key in ipairs(keys) do entry[key]=row[key] end
         if kind == "deliveries" then
-            local evidence,status,evidence_err=admission(row.execution_identity_json,id,validate)
+            local evidence,status,evidence_err=admission(row.execution_identity_json,validate)
             if evidence_err then return nil,evidence_err end
             entry.evidence=evidence;entry.evidence_status=status
             local ref,ref_err=publication_ref(row.publication_ref_json)

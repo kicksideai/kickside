@@ -59,7 +59,7 @@ local function handler(): ()
             trace_context = (data :: any).trace_context,
             created_at = (data :: any).created_at,
         },
-    })
+    }, true)
     if not post_err then
         _, post_err = error_envelope.binding(result, nil, nil, "Write post message", "core_http_write_response")
     end

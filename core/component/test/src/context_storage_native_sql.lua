@@ -20,9 +20,9 @@ local function builder(...)
             if fixture.stage == "replay" then return nil, fixture.source end
             return fixture.records or {}, nil
         end
-        if self.columns[1] == "identity_generation" then
+        if self.columns[2] == "identity_generation" then
             if fixture.stage == "fence" then return nil, fixture.source end
-            return {{identity_generation = 7, identity_hash = "hash"}}, nil
+            return {{private_context = fixture.raw, identity_generation = 7, identity_hash = "hash"}}, nil
         end
         return fixture.rows or {{component_id = "component", impl_id = "app:context_storage_kind", private_context = fixture.raw, context_revision = 7}}, nil
     end

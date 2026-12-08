@@ -48,6 +48,8 @@ commit regenerated tracked assets with the source.
 
 Export and import components through the owning portability interfaces. Preserve the declared component identities, references, and backing-data envelope. The caller needs the required Component administration access; an imported file does not grant authority over unrelated resources.
 
+The global `kickside.transfer` setting `multipart_memory_bytes` sets the multipart memory buffer for `POST /api/v1/transfer/import` and defaults to 2 GiB. The runtime writes file parts that exceed the buffer to the host temporary directory. Lower it only where that directory is writable.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration

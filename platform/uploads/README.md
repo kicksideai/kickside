@@ -78,6 +78,8 @@ granting exact native-resource access to Uploads' reads and processing. It owns
 its Settings policy and endpoints; it does not install by default. Uploads depends
 on neither Settings nor a specific storage extension.
 
+In **Settings → Files & Uploads**, `kickside.uploads` → `multipart_memory_bytes` sets the multipart memory buffer for `POST /api/v1/uploads` and defaults to 2 GiB. The runtime writes file parts that exceed the buffer to the host temporary directory. Lower it only where that directory is writable.
+
 Upload get and list responses also supply optional `view_url`, a stable relative app path
 (`/uploads/<upload UUID>`). The Uploads page opens the existing preview
 drawer directly from this link, including files outside the current list page.

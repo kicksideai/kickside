@@ -21,6 +21,8 @@ local function automation_error(message: string, kind: string, cause: any?): err
     return (errors.new({ message = message .. (cause ~= nil and (": " .. tostring(cause)) or ""), kind = kind }) :: error)
 end
 
+P.same_workload_scope = execution_identity.same_workload_scope
+
 local trim = require("text_trim").trim
 
 local function copy_map(raw: any): Map

@@ -28,7 +28,7 @@ function M.process(limit: number, offset: number, options: any?): (number, any)
         return http.STATUS.INTERNAL_ERROR, { success = false, error = begin_err }
     end
     local users, err = M._user_repo.list({ limit = limit, offset = offset,
-        bot_accounts = options and options.bot_accounts }, tx)
+        bot_accounts = options and options.bot_accounts, group_id = options and options.group_id }, tx)
     local memberships
     if not err then
         local user_ids = {}
@@ -66,7 +66,8 @@ function M.handler()
     local offset = tonumber(req and req:query("offset")) or 0
     if offset < 0 then offset = 0 end
 
-    local status, body = M.process(limit, offset)
+    local group_id = req and req:query("group_id")
+    local status, body = M.process(limit, offset, { group_id = group_id ~= "" and group_id or nil })
     res:set_status(status)
     res:write_json(body)
 end

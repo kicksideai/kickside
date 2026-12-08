@@ -314,23 +314,22 @@ function M.handle(body: any, auth_header: any, session_id: any): (any, integer)
 
     local raw = extract_bearer(auth_header)
     if not raw then return rpc_error(id, -32001, "authorization required"), 401 end
-    local principal, perr = repo.resolve_token(raw)
-    if not principal then
-        local unavailable = type(perr) == "userdata"
-            and (perr:kind() == errors.UNAVAILABLE or perr:kind() == errors.TIMEOUT or perr:kind() == errors.INTERNAL)
-        return rpc_error(id, unavailable and -32002 or -32001, tostring(perr or "invalid token")),
+    local principal, authorized, auth_err
+    if handshake then
+        principal, auth_err = repo.resolve_token(raw)
+    else
+        principal, authorized, auth_err = mcp_security.authorize_bearer(raw)
+    end
+    if not principal or (not handshake and not authorized) then
+        local unavailable = type(auth_err) == "userdata"
+            and (auth_err:kind() == errors.UNAVAILABLE or auth_err:kind() == errors.TIMEOUT
+                or (not principal and auth_err:kind() == errors.INTERNAL))
+        return rpc_error(id, unavailable and -32002 or -32001, tostring(auth_err or "identity unavailable")),
             unavailable and 503 or 401
     end
     if handshake then
         local response, status = handle_handshake(method :: string, id)
         return response, status
-    end
-    local authorized, auth_err = mcp_security.authorize(principal)
-    if auth_err or not authorized then
-        local unavailable = type(auth_err) == "userdata"
-            and (auth_err:kind() == errors.UNAVAILABLE or auth_err:kind() == errors.TIMEOUT)
-        return rpc_error(id, unavailable and -32002 or -32001, tostring(auth_err or "identity unavailable")),
-            unavailable and 503 or 401
     end
 
     local result, dispatch_err = mcp_security.invoke("kickside.mcp:dispatch_authenticated", {

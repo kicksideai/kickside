@@ -135,9 +135,9 @@ local run_cases = test.run_cases(function()
             end
 
             local selection_actor
-            local function with_actor(actor_id, body)
+            local function with_actor(actor_id, body, metadata)
                 local original = selection_actor
-                selection_actor = assert(security.new_actor(actor_id, {}))
+                selection_actor = assert(security.new_actor(actor_id, metadata or {}))
                 local ok, err = pcall(body)
                 selection_actor = original
                 if not ok then error(err) end
@@ -240,7 +240,7 @@ local run_cases = test.run_cases(function()
                 d:release()
             end)
 
-            test.it("preserves inherited credential and link restrictions when adopting an identity", function()
+            test.it("drops the prior credential and preserves the external link on a new selection", function()
                 local d = db()
                 ensure_identity_schema(d)
                 local id = seed(d, {})
@@ -268,11 +268,53 @@ local run_cases = test.run_cases(function()
                 end)
                 local adopted = context(d, id)._execution_identity
                 test.eq(adopted.principal.id, "owner-1")
-                test.eq(adopted.credential_id, "cred-1")
+                test.is_nil(adopted.credential_id)
                 test.eq(adopted.link_id, "link-1")
                 local _, hash = generation(d, id)
-                test.is_true(string.find(hash, "\"credential_id\":\"cred-1\"", 1, true) ~= nil)
+                test.is_nil((string.find(hash, "cred-1", 1, true)))
                 test.is_true(string.find(hash, "\"link_id\":\"link-1\"", 1, true) ~= nil)
+                d:release()
+            end)
+
+            test.it("lets a direct administrator reauthorize self after the setup credential disappears", function()
+                local d = db()
+                ensure_identity_schema(d)
+                local id = seed(d, { _execution_identity = {
+                    version = 2, principal = {kind = "user", id = "prior"},
+                    authorized_by = {kind = "user", id = "prior"}, credential_id = "removed-key",
+                    captured_at = "2026-11-23T11:15:45Z",
+                } })
+                grant_for(d, id, "owner-1", ops.ACCESS.ADMIN)
+                with_actor("owner-1", function()
+                    local args = {kind = "user", id = "owner-1"}
+                    local selected, err = set_identity(id, args, "reauthorize", 0)
+                    test.is_nil(err)
+                    test.eq(selected.identity_generation, 1)
+                    local replay, replay_err = set_identity(id, args, "reauthorize", 0)
+                    test.is_nil(replay_err)
+                    test.is_false(replay.changes_made)
+                end, {user_id = "owner-1", session = {}})
+                local selected = context(d, id)._execution_identity
+                test.eq(selected.principal.id, "owner-1")
+                test.is_nil(selected.credential_id)
+                test.eq(#audit_rows(d, id), 1)
+                with_actor("owner-1", function()
+                    local next_selection, err = set_identity(id, {kind = "user", id = "owner-1"},
+                        "credential-scoped-selection", 1)
+                    test.is_nil(err)
+                    test.eq(next_selection.identity_generation, 2)
+                end, {user_id = "owner-1", credential_id = "current-key", admitted_workload_scope = {kind = "mcp", prefixes = {"/approved/"}}})
+                local durable = context(d, id)._execution_identity
+                test.is_nil(durable.credential_id)
+                test.eq(durable.version, 3)
+                test.eq(durable.workload_scope.prefixes[1], "/approved/")
+                with_actor("owner-1", function()
+                    local replay, err = set_identity(id, {kind = "user", id = "owner-1"},
+                        "credential-scoped-selection", 1)
+                    test.is_nil(replay)
+                    test.is_true(errors.is(err, errors.CONFLICT))
+                end, {user_id = "owner-1", credential_id = "another-key", admitted_workload_scope = {kind = "mcp"}})
+                test.eq(#audit_rows(d, id), 2)
                 d:release()
             end)
 
@@ -462,6 +504,7 @@ local run_cases = test.run_cases(function()
                 local _, hash = generation(d, id)
                 test.is_true(type(hash) == "string"
                     and string.find(hash, "\"principal\":{\"id\":\"owner-1\",\"kind\":\"user\"}", 1, true) ~= nil)
+                test.is_nil((string.find(hash, "credential_id", 1, true)))
                 test.is_true(string.find(hash, "\"version\":2}", 1, true) ~= nil)
                 d:release()
             end)

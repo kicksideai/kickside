@@ -7,6 +7,24 @@ export interface UsableFastModelContext {
   provider_id: string
 }
 
+function isEmbeddingCapability(capability: string): boolean {
+  return ['embed', 'embedding', 'embeddings'].includes(capability.toLowerCase())
+}
+
+export function hasEmbedding(model: ModelCard): boolean {
+  return (model.capabilities ?? []).some(isEmbeddingCapability)
+}
+
+export function availableForGeneration(model: ModelCard): boolean {
+  if (model.enabled === false) return false
+  const capabilities = model.capabilities ?? []
+  if (model.source !== 'discovered') {
+    return !capabilities.length || !capabilities.every(isEmbeddingCapability)
+  }
+  const normalized = capabilities.map(capability => capability.toLowerCase())
+  return normalized.includes('generate') || (normalized.includes('tool_use') && !hasEmbedding(model))
+}
+
 // The app onboarding recommender resolves `model: class:fast`; readiness must
 // prove that exact class is backed by an enabled persisted model/profile pair.
 export function usableFastModelContext(
@@ -18,7 +36,7 @@ export function usableFastModelContext(
   if (!enabledProfiles.length) return null
   const fastName = classes.find(group => group.declared && group.name === 'fast')?.models?.[0]?.name
   if (!fastName) return null
-  const model = models.find(row => row.name === fastName && row.enabled !== false && !isEmbedOnly(row))
+  const model = models.find(row => row.name === fastName && availableForGeneration(row))
   if (!model) return null
   const profile = model.provider_profile_id
     ? enabledProfiles.find(row => row.id === model.provider_profile_id)
@@ -33,9 +51,4 @@ export function usableFastModelContext(
     title: model.title || model.name,
     provider_id: model.provider_id || profile.provider_id,
   }
-}
-
-function isEmbedOnly(model: ModelCard): boolean {
-  const caps = (model.capabilities ?? []).map(capability => capability.toLowerCase())
-  return caps.length > 0 && caps.every(capability => capability === 'embed' || capability === 'embedding' || capability === 'embeddings')
 }

@@ -6,6 +6,8 @@ local drive = require("drive")
 local claim = require("round_claim")
 local automation_db = require("automation_db")
 local deletion_worker = require("deletion_worker")
+local component = require("component")
+local execution_identity = require("execution_identity")
 
 type Map = { [string]: any }
 local PORT = "kickside.automation.round.fixture:records"
@@ -42,6 +44,34 @@ local function define_tests()
             end
             environments={}
         end)
+        test.it("returns the original parent-rooted identity from public delivery history", function()
+            local env = h.setup("inherited_history")
+            environments[#environments+1] = env
+            local child, install_err = env.caller:call("kickside.automation:history_install_child", {parent_id = env.thread_id})
+            test.is_nil(install_err, tostring(install_err))
+            test.is_true(child.success)
+            environments[#environments+1] = {caller = env.caller, automation_id = child.id}
+
+            local receipt, receipt_err = component.get_identity_receipt(child.id)
+            test.is_nil(receipt_err, tostring(receipt_err))
+            local original = receipt.execution_identity
+            test.eq(original.component_id, env.thread_id)
+            h.set_drive(child.id, "main", "next_run_at=$1", {h.PAST})
+            local _, run_err = env.run(child.id, "main", execution_identity.run_as)
+            test.is_nil(run_err, tostring(run_err))
+
+            local response, read_err = env.caller:call("kickside.automation:history_read_public", {id = child.id})
+            test.is_nil(read_err, tostring(read_err))
+            test.eq(response.status, 200, h.encoded(response.body))
+            test.is_true(response.body.success)
+            test.eq(#response.body.entries, 1)
+            local entry = response.body.entries[1]
+            test.eq(entry.item_key, "board-item")
+            test.eq(entry.state, "resolved")
+            test.eq(entry.evidence_status, "recorded")
+            test.eq(h.encoded(entry.evidence.identity), h.encoded(original))
+        end)
+
         for _,case in ipairs({{directive="observe_identity",state="resolved"},
             {directive="skip",state="resolved"},{directive="fail_dead",state="dead"},
             {directive="fail_always",state="retrying"},{directive="wait",state="waiting"},

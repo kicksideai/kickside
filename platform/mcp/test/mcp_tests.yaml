@@ -12,7 +12,11 @@ entries:
   modules:
   - sql
   - uuid
+  - funcs
+  - security
+  - contract
   imports:
+    lifecycle_consts: kickside.core.lifecycle:consts
     test: wippy.test:test
     mcp_oauth_repo: kickside.mcp.oauth:repo
     mcp_retention: kickside.mcp:retention
@@ -214,6 +218,9 @@ entries:
   - security
   - funcs
   imports:
+    projections: kickside.core.projections.persist:writer
+    threads: kickside.core.threads.persist:writer
+    execution_identity: kickside.execution:execution_identity
     mcp_repo: kickside.mcp.persist:repo
     mcp_security: kickside.mcp:mcp_core_security
     mcp_dispatcher: kickside.mcp:mcp_dispatcher

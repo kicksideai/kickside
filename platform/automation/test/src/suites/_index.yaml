@@ -322,7 +322,7 @@ entries:
     timeout: 120s
   source: file://rollback_maintenance_live_test.lua
   method: run
-  modules: [json, time, process, funcs, logger]
+  modules: [json, time, channel, process, funcs, logger]
   imports:
     test: wippy.test:test
     component: kickside.component:component
@@ -774,3 +774,13 @@ entries:
     test: wippy.test:test
     round_harness: kickside.automation:round_harness
     retention: kickside.automation:receipt_retention
+
+- name: command_identity_upgrade_test
+  kind: function.lua
+  meta: { type: test, suite: automation_upgrade }
+  source: file://command_identity_upgrade_test.lua
+  method: run
+  modules: [json, sql, funcs, uuid]
+  imports:
+    test: wippy.test:test
+    command: kickside.automation:command

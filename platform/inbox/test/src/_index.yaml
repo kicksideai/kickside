@@ -119,7 +119,7 @@ entries:
     kind: function.lua
     meta:
       type: test_helper
-      comment: Advances the Inbox projection through the public thread contract for deterministic read-after-write assertions.
+      comment: Waits for the Inbox projection through the public thread contract for deterministic read-after-write assertions.
     source: file://inbox_catchup_probe.lua
     method: run
     modules: [contract, security]

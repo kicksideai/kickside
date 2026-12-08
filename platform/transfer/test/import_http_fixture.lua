@@ -16,7 +16,8 @@ end
 function M.request()
     return {
         is_content_type = function() return true end,
-        parse_multipart = function()
+        parse_multipart = function(_, bytes)
+            M.memory_bytes = bytes
             return { files = { file = {{ size = function() return 1 end, stream = function() return "stream", nil end }} } }, nil
         end,
         query = function() return "" end,
