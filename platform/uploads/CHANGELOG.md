@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.48](https://github.com/kicksideai/kickside/compare/uploads-v0.3.47...uploads-v0.3.48) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** hash stored uploads in chunks ([#1120](https://github.com/kicksideai/kickside/issues/1120)) ([f08dcfb](https://github.com/kicksideai/kickside/commit/f08dcfb17b556354602f186c3ad02c74ca2db2c6))
+
 ## [0.3.47](https://github.com/kicksideai/kickside/compare/uploads-v0.3.46...uploads-v0.3.47) (2026-12-08)
 
 
