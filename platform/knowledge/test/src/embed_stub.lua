@@ -47,8 +47,8 @@ local function handle(request: any): any
     })
     if ingest_err or not queued then
         -- Preserve the canonical producer's outcome across the contract
-        -- boundary: a post-commit acknowledgement fault must retain its
-        -- Uploads deletion proof, while a proved rollback can release it.
+        -- boundary so callers can distinguish a refusal from a committed append
+        -- whose Uploads acknowledgement failed.
         return { success = false, error = "ingest enqueue failed: " .. tostring(ingest_err), publication = publication }
     end
 

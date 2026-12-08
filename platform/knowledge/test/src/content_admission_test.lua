@@ -284,7 +284,7 @@ local function define_tests()
                 WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.deleted']], {id})
             test.eq(#tombstones, 1)
         end)
-        test.it("releases a delivery reservation when its source CAS conflicts", function()
+        test.it("keeps a pending delivery reservation when its source CAS conflicts", function()
             local user = owner()
             local id = target(user, "document")
             local upload_id = upload(user)
@@ -296,7 +296,7 @@ local function define_tests()
             test.is_nil(probe_err, tostring(probe_err))
             test.is_nil(result.result)
             test.contains(result.error, "thread head mismatch")
-            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+            test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
         end)
         test.it("admits a direct linked upload after unrelated KB progress", function()
             local user = owner()
@@ -348,23 +348,23 @@ local function define_tests()
             test.is_nil(stale)
             test.contains(tostring(stale_err), "subject version mismatch")
         end)
-        test.it("releases a receipt engine's explicitly unpublished upload relation", function()
+        test.it("leaves an explicitly unpublished upload relation pending", function()
             local user = owner()
             local id = target(user, "receipt")
             local result = admit(user, id, "existing_upload")
             test.is_true(result.success, assert(json.encode(result)))
             local upload_id = upload_ids[#upload_ids]
-            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0)
+            test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
         end)
-        test.it("releases a failed reservation so the same upload can be retried", function()
+        test.it("reuses a pending reservation when the same upload is retried", function()
             local user = owner()
             local id = target(user, "document")
             execute("UPDATE kickside_components SET impl_id = 'app:admission_refusing_engine' WHERE component_id = $1", {id})
             local refused = admit(user, id, "existing_upload", true)
             test.is_false(refused.success)
             local upload_id = upload_ids[#upload_ids]
-            test.eq(#rows("SELECT link_id FROM kickside_upload_links WHERE upload_id = $1", {upload_id}), 0,
-                "a refused engine must not retain a pending reservation")
+            local pending = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1]
+            test.eq(pending.state, "pending")
 
             execute("UPDATE kickside_components SET impl_id = 'test.kb:embeddable' WHERE component_id = $1", {id})
             local response = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest-upload",
@@ -372,9 +372,10 @@ local function define_tests()
             test.eq(response.status_code, 200, response.body)
             local retried = assert(json.decode(response.body)).results[1]
             test.is_true(retried.success, assert(json.encode(retried)))
-            local links = rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
+            local links = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})
             test.eq(#links, 1)
             test.eq(links[1].state, "published")
+            test.eq(links[1].link_id, pending.link_id)
         end)
         test.it("retains a pending deletion proof when publication commits before acknowledgement fails", function()
             local user = owner()
@@ -419,7 +420,7 @@ local function define_tests()
             test.is_true(ok, tostring(accepted))
             test.is_false(assert(json.decode(accepted.body)).results[1].success)
 
-            local publication = rows([[SELECT id FROM kickside_event
+            local publication = rows([[SELECT id, external_id, external_version FROM kickside_event
                 WHERE thread_id=$1 AND type='kickside.knowledge.events:content.upserted']], {id})[1]
             local pending = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id=$1", {upload_id})[1]
             test.eq(pending.link_id, publication.id)
@@ -429,6 +430,18 @@ local function define_tests()
             local refused = content_request(user, "POST", path, payload)
             test.is_false(assert(json.decode(refused.body)).results[1].success)
             local remaining = rows("SELECT link_id FROM kickside_upload_links WHERE upload_id=$1", {upload_id})
+            test.eq(#remaining, 1)
+            test.eq(remaining[1].link_id, publication.id)
+
+            execute("UPDATE kickside_components SET impl_id='test.kb:embeddable' WHERE component_id=$1", {id})
+            local replacement, replacement_err = executor(user):call("app:thread_ingest_append_probe", {
+                kb_id = id, content = "replacement", external_id = publication.external_id,
+                external_version = "replacement-v2",
+            })
+            test.is_nil(replacement_err, tostring(replacement_err))
+            test.not_nil(replacement)
+            -- Simulate pruning the original event before fenced upload deletion.
+            execute("DELETE FROM kickside_event WHERE thread_id=$1 AND id=$2", {id, publication.id})
 
             local deleted, delete_err = uploads.delete_upload(upload_id)
             test.is_nil(delete_err, tostring(delete_err))
@@ -436,9 +449,13 @@ local function define_tests()
             upload_ids[#upload_ids] = nil
             local tombstones = rows([[SELECT body FROM kickside_event
                 WHERE thread_id=$1 AND type='kickside.knowledge.events:content.deleted']], {id})
-            test.eq(#tombstones, 1, "committed source " .. tostring(publication.id)
-                .. " lost its deletion proof after a refused retry; links remaining before deletion = " .. tostring(#remaining))
-            test.eq(assert(json.decode(tombstones[1].body)).expected_publication_id, publication.id)
+            test.eq(#tombstones, 1)
+            local tombstone = assert(json.decode(tombstones[1].body))
+            test.eq(tombstone.expected_publication_id, publication.id)
+            test.eq(tombstone.source_ref.external_version, publication.external_version)
+            test.eq(#rows([[SELECT id FROM kickside_event
+                WHERE thread_id=$1 AND external_id=$2 AND external_version='replacement-v2']],
+                {id, publication.external_id}), 1)
         end)
 
         test.it("runs universal cleanup for a legacy upload with no type", function()

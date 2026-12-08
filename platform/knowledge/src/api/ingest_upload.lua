@@ -74,15 +74,6 @@ local function actor_id(): string?
     return type(id) == "string" and id ~= "" and id or nil
 end
 
--- A pending relation means no durable publication exists yet, so it can be
--- released on an ordinary engine refusal or an explicit no-publication result.
--- A published relation is never released: it is the deletion proof.
-local function release_pending_link(link: any, upload_id: string, owner_id: string?): any?
-    if type(link) ~= "table" or type(link.link_id) ~= "string" or not owner_id then return nil end
-    local _, release_err = upload_links.release(link.link_id, upload_id, owner_id)
-    return release_err
-end
-
 local PRIVATE_UPLOAD_LOCATOR_KEYS = {
     storage_id = true,
     storage_path = true,
@@ -374,6 +365,18 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
     params.external_version = external_version
     metadata.external_version = external_version
     source_ref.external_version = external_version
+    local engine
+    if not upload_delivery and not reingest_key then
+        local open_err
+        engine, open_err = component.open(kb_id, component.ACCESS.WRITE, "kickside.contract:embeddable")
+        if open_err then return nil, open_err end
+        if not engine then
+            return nil, typed(errors.INTERNAL, "knowledge base has no embeddable engine binding")
+        end
+    end
+
+    -- Attempts share the reservation. Keep pending proof until fenced
+    -- deletion because an earlier or concurrent attempt may have committed.
     local upload_link = nil
     local upload_owner_id = actor_id()
     if not reingest_key then
@@ -384,14 +387,7 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         metadata.upload_link_id = upload_link.link_id
     end
     if upload_delivery then
-        local queued, append_err, publication = thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head)
-        -- Only the canonical producer's explicit rollback outcome can release
-        -- this reservation. Transport/commit errors and post-commit
-        -- acknowledgement failures retain the relation as deletion proof.
-        if append_err and publication == "not_published" then
-            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-            if release_err then return nil, release_err end
-        end
+        local queued, append_err = thread_ingest.append_content(kb_id, params, nil, upload_delivery.expected_head)
         return queued, append_err
     end
     if reingest_key then
@@ -408,47 +404,21 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         return queued, nil
     end
 
-    local engine, open_err = component.open(kb_id, component.ACCESS.WRITE, "kickside.contract:embeddable")
-    if open_err then
-        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-        return nil, release_err or open_err
-    end
-    if not engine then
-        local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-        return nil, release_err or errors.new({ message = "knowledge base has no embeddable engine binding", kind = errors.INTERNAL })
-    end
     local result, ingest_err = engine:embed_content(params)
     if ingest_err or not result or result.success ~= true then
         ingest_err = ingest_err or (result and result.error)
-        -- Only an explicit producer rollback outcome is safe to release. A
-        -- raw contract error, an unmarked negative result, or a canonical
-        -- committed/unknown outcome may follow a durable source append.
-        local publication = type(result) == "table" and result.publication or nil
-        local known_not_published = publication == "not_published"
-        if known_not_published then
-            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-            if release_err then return nil, release_err end
-        end
         return nil, "failed to queue upload artifact: " .. tostring(ingest_err)
     end
 
-    -- An engine either appends through thread_ingest (which marks this proof
-    -- published) or explicitly declares that it accepted work without creating
-    -- a Knowledge publication. Silent success would otherwise leak a pending
-    -- relation and make future upload deletion ambiguous.
+    -- An engine either acknowledges the exact publication through
+    -- thread_ingest or explicitly says it accepted work without publishing.
     if upload_link then
         local observed, observed_err = upload_links.get_for_publish(upload_link.link_id, upload_id, upload_owner_id,
             "knowledge.content", kb_id, external_id, external_version)
         if observed_err or not observed then return nil, observed_err or typed(errors.CONFLICT, "upload publication was fenced") end
-        if observed.state == "published" then
-            -- Canonical append_content acknowledged the exact relation.
-        elseif result.publication == "not_published" then
-            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-            if release_err then return nil, release_err end
+        if result.publication == "not_published" then
             result.publication = nil
-        else
-            local release_err = release_pending_link(upload_link, upload_id, upload_owner_id)
-            if release_err then return nil, release_err end
+        elseif observed.state ~= "published" then
             return nil, typed(errors.INVALID,
                 "embeddable engine accepted an upload without publishing or declaring publication=not_published")
         end

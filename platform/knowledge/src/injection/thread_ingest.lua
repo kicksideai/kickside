@@ -565,6 +565,11 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
     end
 
     if upload_link then
+        local receipt = appended and appended.events and appended.events[1]
+        if not receipt or receipt.event_id ~= upload_link.link_id then
+            return nil, errors.new({kind = errors.CONFLICT, retryable = false,
+                message = "append did not confirm the reserved upload publication"}), "unknown"
+        end
         local acknowledged, acknowledge_err = upload_links.mark_published(upload_link.link_id,
             upload_link.upload_id, current_actor_id())
         if acknowledge_err or not acknowledged then
