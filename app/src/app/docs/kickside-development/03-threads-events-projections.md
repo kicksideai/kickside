@@ -276,12 +276,10 @@ by its destination. [Channel responder](https://github.com/kicksideai/kickside/b
 
 Use `get_projection_cursor` when a caller needs the projection and cursor
 records or a pending event count. It applies the thread's event-read policy.
-`catch_up_projection` is deprecated and scheduled for removal. Existing calls
-still request immediate Jobs dispatch and retain their `max_ticks` and caller
-deadline budget. Pass an append write token to `await_projection` for read-your-write coverage. To cover a
-sampled thread head, call `observe_projection` with `through = "head"`, then
-pass its token and thread ID to `await_projection`. Later appends leave the
-target fixed. Check `covered` before reading. To verify a multi-step read,
+Pass an append write token to `await_projection` for read-your-write coverage.
+To cover a sampled thread head, call `observe_projection` with
+`through = "head"`, then pass its token and thread ID to `await_projection`.
+Later appends leave the target fixed. Check `covered` before reading. To verify a multi-step read,
 await the same token again with a deadline of now and discard the read on
 `cursor_changed`.
 

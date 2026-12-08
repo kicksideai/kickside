@@ -956,7 +956,6 @@ local function define_tests()
             test.not_nil(models)
             test.is_nil((models :: any).list_events)
             test.is_nil((models :: any).list_projections)
-            test.is_nil((models :: any).catch_up_projection)
 
             local result, read_err = (models :: any):get({ owner_id = cid, kind = "test.count" })
             test.is_nil(read_err)

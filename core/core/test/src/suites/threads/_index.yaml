@@ -146,19 +146,6 @@ entries:
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture
 
-  - name: projection_catchup_address_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_core}
-    source: file://projection_catchup_address_test.lua
-    method: run
-    modules: [uuid, sql, time]
-    imports:
-      deletion_worker: app:deletion_test_worker
-      test: wippy.test:test
-      fixture: kickside.core.threads:contract_fixture
-      component: kickside.component:component
-      teardown: kickside.core.threads.persist:teardown
-
   - name: bounded_delete_test
     kind: function.lua
     meta: {type: test, suite: kickside_core}

@@ -34,7 +34,6 @@ local LIST_EDGES = "list_edges"
 local LIST_CLASSES = "list_classes"
 local REGISTER_PROJECTION = "register_projection"
 local LIST_PROJECTIONS = "list_projections"
-local CATCH_UP_PROJECTION = "catch_up_projection"
 local PAUSE_PROJECTION = "pause_projection"
 local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
@@ -174,7 +173,6 @@ local function define_tests()
             assert_invalid(LIST_CHILDREN, { thread_id = thread_id, limit = 0 }, "limit must be >= 1")
             assert_invalid(LIST_EDGES, { thread_id = thread_id, limit = 1001 }, "limit must be <= 1000")
             assert_invalid(LIST_PROJECTIONS, { thread_id = thread_id, limit = 2.5 }, "limit must be an integer")
-            assert_invalid(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "x", max_ticks = 0 }, "max_ticks must be >= 1")
         end)
 
         test.it("find resolves the owner's thread and is nil for a non-member", function()
@@ -359,62 +357,6 @@ local function define_tests()
             test.not_nil(res)
             test.eq(#res.projections, 0)
             test.eq(#res.cursors, 0)
-        end)
-
-        -- A synchronous consumer waits on the projection slot only until its own
-        -- deadline (a round's work deadline), then gets a retriable failure.
-        local function lagging_projection(label: string): string
-            local thread_id = uuid.v4()
-            local _, create_err = as_owner(CREATE, { id = thread_id,
-                impl_id = "kickside.test.threads:thread_kind", thread_class = "ct_deadline_" .. label .. "_" .. suffix })
-            test.is_nil(create_err)
-            -- The idle debounce holds the slot well past every deadline below.
-            local _, register_err = as_owner(REGISTER_PROJECTION, {
-                thread_id = thread_id, kind = "count", projection_key = "deadline", cursor_key = "default",
-                worker_ref = "func://" .. TEST_WORKER, debounce_idle_ms = 600000, debounce_max_ms = 600000,
-            })
-            test.is_nil(register_err)
-            local _, append_err = as_owner(APPEND_EVENT, { thread_id = thread_id,
-                event = { type = "kickside.test.threads:trigger", role = "user", body = {} } })
-            test.is_nil(append_err)
-            return thread_id
-        end
-
-        local function utc_after(ms: integer): string
-            return time.now():add(ms * time.MILLISECOND):utc():format(time.RFC3339)
-        end
-
-        test.it("ends a catch-up wait at the caller's deadline with a retriable failure", function()
-            local thread_id = lagging_projection("future")
-            local started = time.now()
-            local result, err = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "count", projection_key = "deadline",
-                max_ticks = 1000, deadline = utc_after(2000) })
-            local waited_ms = math.floor((time.now():sub(started) :: any):milliseconds())
-            test.is_nil(result)
-            test.not_nil(err)
-            test.eq((err :: any):kind(), errors.UNAVAILABLE)
-            test.is_true((err :: any):retryable(), "a deadline is a retriable outcome")
-            test.contains(tostring(err), "deadline")
-            test.is_true(waited_ms < 10000, "the wait ends at the deadline, not the tick bound: " .. tostring(waited_ms))
-        end)
-
-        test.it("refuses a catch-up whose deadline has already passed without waiting", function()
-            local thread_id = lagging_projection("past")
-            local result, err = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "count",
-                deadline = utc_after(-1000) })
-            test.is_nil(result)
-            test.not_nil(err)
-            test.eq((err :: any):kind(), errors.UNAVAILABLE)
-            test.is_true((err :: any):retryable())
-        end)
-
-        test.it("rejects a malformed catch-up deadline", function()
-            local thread_id = lagging_projection("malformed")
-            local result, err = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "count",
-                deadline = "tomorrow" })
-            test.is_nil(result)
-            test.not_nil(err)
-            test.eq((err :: any):kind(), errors.INVALID)
         end)
 
         test.it("lists, pauses, and resumes projection cursors through the contract", function()

@@ -3835,28 +3835,6 @@ entries:
     kind: library.lua
     source: file://projection_api_native_fixture.lua
     modules: [sql]
-    imports: {envelope: kickside.contract:error_envelope}
-
-  - name: projection_api_native_catch_up
-    kind: library.lua
-    source: file://src_link/threads/contract/catch_up_projection.lua
-    modules: [sql, time]
-    imports:
-      contract_common: app:projection_api_native_contract_common
-      freshness_common: app:projection_api_native_fixture
-      proj_reader: app:projection_api_native_proj_reader
-      observe_projection: app:projection_api_native_observe
-      await_projection: app:projection_api_native_await
-
-  - name: projection_api_native_observe
-    kind: library.lua
-    source: file://projection_api_native_adapter.lua
-    imports: {fixture: app:projection_api_native_fixture}
-
-  - name: projection_api_native_await
-    kind: library.lua
-    source: file://projection_api_native_adapter.lua
-    imports: {fixture: app:projection_api_native_fixture}
 
   - name: projection_api_native_source
     kind: library.lua
@@ -3884,7 +3862,6 @@ entries:
     imports:
       test: wippy.test:test
       api: app:projection_api_native_source
-      catch_up: app:projection_api_native_catch_up
       fixture: app:projection_api_native_fixture
 
   - name: projection_api_native_contract_common

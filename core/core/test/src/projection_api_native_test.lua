@@ -1,16 +1,15 @@
 local test = require("test")
 local api = require("api")
-local catch_up = require("catch_up").catch_up_projection
 local fixture = require("fixture")
 local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED,
     errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED, errors.CONFLICT, errors.TIMEOUT, errors.RATE_LIMITED, errors.UNKNOWN}
-local methods = {"register_projection", "list_projections", "get_projection_cursor", "catch_up_projection",
+local methods = {"register_projection", "list_projections", "get_projection_cursor",
     "pause_projection", "resume_projection", "remove_projection"}
 local mutations = {register_projection = true, pause_projection = true, resume_projection = true, remove_projection = true}
 local stages = {
     register_projection = {"gate", "identity", "validate", "register"},
     list_projections = {"gate", "projections", "cursors"},
-    get_projection_cursor = {"gate", "find"}, catch_up_projection = {"gate", "select"},
+    get_projection_cursor = {"gate", "find"},
     pause_projection = {"gate", "pause"}, resume_projection = {"gate", "resume"}, remove_projection = {"gate", "remove"},
 }
 local function required(err: error?): error
@@ -35,8 +34,7 @@ local function envelope(value: any, source: error): ()
     else test.is_nil(value.details) end
 end
 local function invoke(method: string): (any, error?)
-    local call = method == "catch_up_projection" and catch_up or api[method]
-    return call({thread_id = "thread", kind = "kind", worker_ref = "func://app:worker"})
+    return api[method]({thread_id = "thread", kind = "kind", worker_ref = "func://app:worker"})
 end
 return {run = test.run_cases(function()
     test.describe("projection contract native SQL boundaries", function()
@@ -88,66 +86,16 @@ return {run = test.run_cases(function()
                             end)
                         end
                     end
-                    for _, stage in ipairs({"progress_release", "progress_read"}) do
-                        test.it("catch-up/" .. stage .. "/" .. label, function()
-                            local cause = source()
-                            fixture.reset(stage, stage == "progress_read" and cause or nil, stage == "progress_release" and cause or nil)
-                            local result, err = invoke("catch_up_projection")
-                            test.is_nil(result)
-                            retains(required(err), cause)
-                            test.eq(fixture.releases, 2)
-                            test.eq(fixture.opens, 2)
-                            test.eq(fixture.waits, 0)
-                        end)
-                    end
                 end
             end
         end
-        test.it("catch-up refuses progress from a replacement cursor generation", function()
-            fixture.reset("changed_progress", nil, nil)
-            local result, err = invoke("catch_up_projection")
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.CONFLICT))
-            test.is_true(err:retryable())
-            test.eq(fixture.waits, 0)
-        end)
-        test.it("observation cleanup retains both causes before waiting", function()
-            local primary = errors.new({kind = errors.PERMISSION_DENIED, retryable = false, message = "read refusal", details = {code = "read", nested = {marker = "kept"}}})
-            local cleanup = errors.new({kind = errors.TIMEOUT, retryable = true, message = "release refusal", details = {code = "release", nested = {marker = "kept"}}})
-            fixture.reset("progress_read", primary, nil)
-            fixture.progress_release_source = cleanup
-            local result, err = invoke("catch_up_projection")
-            test.is_nil(result)
-            local actual = required(err)
-            test.is_true(errors.is(actual, errors.TIMEOUT))
-            envelope(actual:details().operation_error, primary)
-            envelope(actual:details().cause, cleanup)
-            test.eq(fixture.releases, 2)
-            test.eq(fixture.waits, 0)
-        end)
-        test.it("delegates the requested sequence to observation and returns the covered receipt", function()
-            fixture.reset("target", nil, nil)
-            local result, err = catch_up({
-                thread_id = "thread", kind = "kind", target_seq = 1, max_ticks = 1,
-            })
-            test.is_nil(err)
-            test.is_true(result.done)
-            test.eq(result.last_seq, 1)
-            test.eq(result.event_count, 2)
-            test.eq(result.target_seq, 1)
-            test.eq(result.processed, 1)
-            test.eq(fixture.target_seq, 1)
-            test.eq(fixture.waits, 1)
-            test.eq(fixture.releases, 3)
-        end)
         for _, method in ipairs(methods) do
             test.it(method .. "/success", function()
                 fixture.reset("", nil, nil)
                 local result, err = invoke(method)
                 test.is_nil(err)
                 test.not_nil(result)
-                test.eq(fixture.releases, method == "catch_up_projection" and 3 or 1)
-                test.eq(fixture.waits, method == "catch_up_projection" and 1 or 0)
+                test.eq(fixture.releases, 1)
             end)
         end
         test.it("a missing lazy thread keeps a failed release instead of reporting an empty list", function()
