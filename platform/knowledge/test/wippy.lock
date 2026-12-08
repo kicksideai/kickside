@@ -3,24 +3,24 @@ directories:
     src: .
 modules:
     - name: kickside/component
-      version: 0.3.38
+      version: 0.3.12
     - name: kickside/contract
-      version: 0.3.14
+      version: 0.3.9
     - name: kickside/core
-      version: 0.3.66
+      version: 0.3.17
     - name: kickside/doc2md
-      version: 0.8.28
-      hash: 075f61918db65641b3d7a0a625e2715a1b4c64462c6a6f1edf7d3d8d3c3e8b0a
+      version: 0.8.24
+      hash: 7cc8af30e6cdbba2f40a77ac2115891311bb91c4227b4c0892dc0be03b29ab72
     - name: kickside/execution
-      version: 0.2.12
+      version: 0.2.7
     - name: kickside/jobs
-      version: 0.1.106
+      version: 0.1.76
     - name: kickside/knowledge
       version: 0.0.0
     - name: kickside/knowledge-engine-fixture
       version: 0.0.0
     - name: kickside/models
-      version: 0.1.102
+      version: 0.0.0
     - name: kickside/realtime
       version: 0.0.0
     - name: kickside/realtime-dispatch
@@ -30,7 +30,7 @@ modules:
     - name: kickside/settings
       version: 0.0.0
     - name: kickside/uploads
-      version: 0.3.46
+      version: 0.0.0
     - name: kickside/users
       version: 0.0.0
     - name: wippy/agent
