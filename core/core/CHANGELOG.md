@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.66](https://github.com/kicksideai/kickside/compare/core-v0.3.65...core-v0.3.66) (2026-12-08)
+
+
+### Bug Fixes
+
+* **security:** group role permissions by module and show role holders and grants ([#1099](https://github.com/kicksideai/kickside/issues/1099)) ([ddab448](https://github.com/kicksideai/kickside/commit/ddab44813bfffd6fc436ed2860b6009b34d1795d))
+
 ## [0.3.65](https://github.com/kicksideai/kickside/compare/core-v0.3.64...core-v0.3.65) (2026-12-07)
 
 
