@@ -62,12 +62,13 @@ function M.create(user_data, groups)
     if type(groups) ~= "table" then
         return nil, consts.new_error(consts.ERROR_CODE.INVALID_FIELD_VALUE, { message = consts.ERROR.INVALID_FIELD_VALUE .. "groups must be an array" })
     end
+    local baseline = consts.implicit_baseline_group()
     local db, tx, begin_err = begin()
     if begin_err then return nil, begin_err end
 
     local user, create_err = user_repo.create_in(tx, user_data)
     if create_err or not user then return abort(db, tx, create_err or consts.new_error(consts.ERROR_CODE.DB_OPERATION_FAILED, { message = "user create failed" })) end
-    local group_result, group_err = user_group_sources_repo.replace_new_in(tx, user.user_id, groups)
+    local group_result, group_err = user_group_sources_repo.replace_new_in(tx, user.user_id, groups, baseline)
     if group_err then return abort(db, tx, group_err) end
 
     local ok, commit_err = finish(db, tx)
