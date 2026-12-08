@@ -54,14 +54,13 @@ function schedule.new(dependencies: any): any
         job_cursor = stats.job_cursor
         completed_fence_cursor = stats.completed_fence_cursor or false
         local interval = policy.retention_interval_ms * 1000000
-        local wake_full = scan_wake and stats.wake_rows >= policy.retention_batch
-        -- Other retention lanes can drain immediately without rescanning idle
-        -- wake keys. A full deletion page still gets another pass.
-        if scan_wake and not wake_full then wake_scan_at = now_ns + interval end
+        local wake_needs_continue = scan_wake and stats.wake_needs_continue == true
+        -- Other retention lanes can drain without starting another wake rotation.
+        if scan_wake and not wake_needs_continue then wake_scan_at = now_ns + interval end
         local full = job_cursor ~= nil or completed_fence_cursor ~= false
             or stats.jobs >= policy.retention_batch or stats.job_runs > 0
             or stats.workers >= policy.retention_batch or stats.worker_pulses >= policy.retention_batch
-            or wake_full
+            or wake_needs_continue
             or stats.thread_cleanup_receipts >= policy.retention_batch
             or stats.thread_cleanup_fences >= policy.retention_batch
             or stats.thread_cleanup_leftovers > 0

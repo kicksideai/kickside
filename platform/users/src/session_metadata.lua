@@ -7,7 +7,7 @@ local RESERVED_METADATA = {
     principal = true, authorized_by = true, component_id = true, execution_root = true,
     authority_epochs = true, session = true, ip_address = true, user_agent = true,
     credential_id = true, link_id = true, execution_identity = true,
-    _execution_identity = true, inherited_identity = true,
+    admitted_workload_scope = true, _execution_identity = true, inherited_identity = true,
 }
 
 -- Facts about one sign-in. They live only under `session`: relay compares the

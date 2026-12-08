@@ -237,9 +237,15 @@ function user_repo.list(options, executor)
 
     local query = sql.builder.select("user_id", "email", "full_name", "status", "created_at", "updated_at", support.BOT_ACCOUNT_PREDICATE .. " AS bot_account")
         :from("app_users")
-        :order_by("created_at DESC")
         :limit(limit)
         :offset(offset)
+
+    if options.group_id then
+        query = query:where("user_id IN (SELECT user_id FROM app_user_groups WHERE group_id = ?)", options.group_id)
+            :order_by("LOWER(COALESCE(NULLIF(full_name, ''), email)) ASC, user_id ASC")
+    else
+        query = query:order_by("created_at DESC")
+    end
 
     if options.status then
         query = query:where("status = ?", options.status)

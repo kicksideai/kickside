@@ -2,7 +2,7 @@ local sql = require("sql")
 local worker_pool = require("worker_pool")
 local config = require("config")
 
--- The core Jobs pool with only its awaited slots. Projection catch-up runs on
+-- The core Jobs pool with only its awaited slots. Projection workers run on
 -- awaited capacity; upload and maintenance jobs the suites drive themselves stay
 -- unclaimed.
 local function main(): (any?, error?)

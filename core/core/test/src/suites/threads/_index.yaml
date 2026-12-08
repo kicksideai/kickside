@@ -35,7 +35,7 @@ entries:
       comment: binding orchestration — create registers a component, list access-filtered, non-member excluded, upsert idempotency, projection rollback.
     source: file://contract_test.lua
     method: run
-    modules: [json, uuid, sql, security]
+    modules: [json, uuid, sql, security, registry]
     imports:
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture
@@ -64,7 +64,6 @@ entries:
       deletion_worker: app:deletion_test_worker
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture
-      cursor_waiters: kickside.core.threads:cursor_waiters
 
   - name: contract_lifecycle_test
     kind: function.lua
@@ -147,19 +146,6 @@ entries:
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture
 
-  - name: projection_catchup_address_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_core}
-    source: file://projection_catchup_address_test.lua
-    method: run
-    modules: [uuid, sql, time]
-    imports:
-      deletion_worker: app:deletion_test_worker
-      test: wippy.test:test
-      fixture: kickside.core.threads:contract_fixture
-      component: kickside.component:component
-      teardown: kickside.core.threads.persist:teardown
-
   - name: bounded_delete_test
     kind: function.lua
     meta: {type: test, suite: kickside_core}
@@ -175,12 +161,10 @@ entries:
     kind: function.lua
     meta:
       type: test_helper
-      comment: Registers a cursor waiter, pauses the projection, and waits for the change in the caller's frame.
+      comment: Waits for a head token while pausing the projection in the caller's frame.
     source: file://cursor_waiter_probe.lua
     method: run
-    modules: [contract]
-    imports:
-      cursor_waiters: kickside.core.threads:cursor_waiters
+    modules: [contract, funcs, time]
 
   - name: service_delivery_test
     kind: function.lua

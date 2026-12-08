@@ -10,6 +10,8 @@ local uuid = require("uuid")
 local component_types = require("component_types")
 local access_ops = require("access_ops")
 local context_ops = require("context_ops")
+local placement = require("placement")
+local meta_ops = require("meta_ops")
 local declaration_fence = require("declaration_fence")
 local identity = require("identity_ops")
 local audit_policy = require("audit_policy")
@@ -98,8 +100,11 @@ end
 -- identity_generation, request_id, prior_access }?, err?). adopter is the
 -- authorized operator's user principal.
 function M.adopt_tx(tx: any, db: any, component_id: string, adopter: Principal): (any?, error?)
+    local tree_err = placement.lock_tree(tx)
+    if tree_err then return nil, tree_err end
     local state, state_err = context_ops.lock_and_read_identity_tx(tx, component_id)
     if state_err or not state then return nil, state_err end
+    if state.deleting_at ~= nil then return nil, meta_ops.owner_write_refused() end
     local fence_owner, fence_err = declaration_fence.owner(tx, component_id)
     if fence_err then return nil, fence_err end
     if fence_owner ~= nil then

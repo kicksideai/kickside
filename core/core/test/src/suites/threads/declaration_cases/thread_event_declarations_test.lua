@@ -33,7 +33,6 @@ local LIST_EDGES = "list_edges"
 local LIST_CLASSES = "list_classes"
 local REGISTER_PROJECTION = "register_projection"
 local LIST_PROJECTIONS = "list_projections"
-local CATCH_UP_PROJECTION = "catch_up_projection"
 local PAUSE_PROJECTION = "pause_projection"
 local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
@@ -619,6 +618,14 @@ local function define_tests()
                 test.is_nil(result)
                 test.is_true(errors.is(err, errors.INVALID), tostring(err))
             end
+        end)
+
+        test.it("keeps the released emit receipt free of append freshness tokens", function()
+            local id = uuid.v4()
+            assert(as_owner(CREATE, {id = id, impl_id = "kickside.test.threads:thread_kind"}))
+            local emitted = assert(as_owner(EMIT, {component_id = id, type = "kickside.test.threads:changed", body = {}}))
+            test.eq(emitted.inserted, 1)
+            test.is_nil(emitted.token)
         end)
 
         test.it("a serialized body with duplicate JSON keys rejects the entire append", function()

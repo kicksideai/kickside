@@ -93,7 +93,8 @@ async function revoke(grant: Delegation) {
     icon: 'tabler:user-off',
     acceptLabel: 'Revoke',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (ok) await store.mutate('revoke', { principal: grant.principal, root: grant.root })
 }

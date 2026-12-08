@@ -88,6 +88,20 @@ local function lock_component_tx(tx: Executor, component_id: string): error?
     return nil
 end
 
+local function changes_owner(fields: any, delete_keys: any?): boolean
+    if type(fields) == "table" and fields.owner ~= nil then return true end
+    if type(delete_keys) == "table" then
+        for _, key in ipairs(delete_keys) do
+            if key == "owner" then return true end
+        end
+    end
+    return false
+end
+
+local function owner_write_refused(): error
+    return errors.new({kind = errors.CONFLICT, message = "cannot change the owner of a marked component"})
+end
+
 local function set_public_meta(tx: Executor, component_id: string?, fields: any, delete_keys: any?): ({ any }?, boolean, error?)
     if type(component_id) ~= "string" or component_id == "" then
         return nil, false, (errors.new({ message = "component ID is required", kind = errors.INVALID }) :: error)
@@ -102,11 +116,14 @@ local function set_public_meta(tx: Executor, component_id: string?, fields: any,
     local lock_err = lock_component_tx(tx, component_id)
     if lock_err then return nil, false, lock_err end
 
-    local rows, read_err = sql.builder.select("impl_id"):from(component_types.TABLES.COMPONENTS)
+    local rows, read_err = sql.builder.select("impl_id", "deleting_at"):from(component_types.TABLES.COMPONENTS)
         :where("component_id = ?", component_id):run_with(tx):query()
     if read_err then return nil, false, read_err :: error end
     if not rows or not rows[1] then
         return nil, false, errors.new({kind = errors.NOT_FOUND, message = "component not found"})
+    end
+    if rows[1].deleting_at ~= nil and changes_owner(fields, delete_keys) then
+        return nil, false, owner_write_refused()
     end
     local kind_err = kind_authority.check(rows[1].impl_id :: string, "update")
     if kind_err then return nil, false, kind_err end
@@ -327,6 +344,8 @@ local function set_meta(tx: Executor, _db: Executor, command: component_types.Co
 end
 
 return {
+    changes_owner = changes_owner,
+    owner_write_refused = owner_write_refused,
     raise_meta_floor = raise_meta_floor,
     validate_public_meta_changes = validate_public_meta_changes,
     validate_public_meta_key = validate_public_meta_key,

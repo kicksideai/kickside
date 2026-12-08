@@ -225,7 +225,8 @@ local function discover_universal(meta_type: string, function_field: string?)
             local reports = d.reports_progress
             if reports == nil then reports = meta(e).reports_progress end
             stages[#stages + 1] = { id = tostring(e.id or ""), func = tostring(func), title = d.title or "stage",
-                priority = priority(e), owner_func = d.owner_func or meta(e).owner_func, reports_progress = reports }
+                priority = priority(e), owner_func = d.owner_func or meta(e).owner_func,
+                maintenance_func = d.maintenance_func or meta(e).maintenance_func, reports_progress = reports }
         end
     end
     table.sort(stages, function(a, b)
@@ -303,7 +304,8 @@ function upload_type.get_on_delete(type_id, owner_teardown: boolean?)
     local universal, universal_err = discover_universal("upload.delete_stage")
     if universal_err then return nil, universal_err end
     for _, s in ipairs(universal) do
-        list[#list + 1] = { func = s.func, title = s.title, owner_func = s.owner_func }
+        list[#list + 1] = { func = s.func, title = s.title, owner_func = s.owner_func,
+            maintenance_func = s.maintenance_func }
     end
     return list
 end

@@ -10,13 +10,29 @@ local http = require("http")
 local security = require("security")
 local fs = require("fs")
 local uuid = require("uuid")
+local contract = require("contract")
 local orchestrator = require("orchestrator")
 local consts = require("consts")
 local portable_io = require("portable_io")
 
 local SCRATCH_DIR = consts.SCRATCH_DIR
--- Matches the archive unpack ceiling (kickside.uploads.archive).
-local MAX_BYTES = 2147483648
+local DEFAULT_MULTIPART_MEMORY_BYTES = 2147483648
+
+local function multipart_memory_bytes(): (number?, any?)
+    local def, err = contract.get("kickside.settings:settings")
+    if errors.is(err, errors.NOT_FOUND) then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    if err or not def then return nil, err or "Settings contract unavailable" end
+    local inst, open_err = def:open()
+    if open_err or not inst then return nil, open_err or "Settings binding unavailable" end
+    local response, read_err = inst:get_namespace({ namespace = "kickside.transfer" })
+    if read_err then return nil, read_err end
+    if not response or not response.success or not response.values then
+        return nil, response and response.error or "Invalid Transfer settings response"
+    end
+    local bytes = response.values.multipart_memory_bytes
+    if bytes == nil then return DEFAULT_MULTIPART_MEMORY_BYTES end
+    return bytes
+end
 
 local function handler()
     local res = http.response()
@@ -37,7 +53,13 @@ local function handler()
         return
     end
 
-    local form, perr = req:parse_multipart(MAX_BYTES)
+    local memory_bytes, settings_err = multipart_memory_bytes()
+    if settings_err then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({ success = false, error = "Failed to read transfer settings", details = tostring(settings_err) })
+        return
+    end
+    local form, perr = req:parse_multipart(memory_bytes)
     if perr or not form or not form.files or not form.files.file or #form.files.file == 0 then
         res:set_status(http.STATUS.BAD_REQUEST)
         res:write_json({ success = false, error = "missing 'file' field" .. (perr and (": " .. tostring(perr)) or "") })

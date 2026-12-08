@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /threads/{id}/events — append one typed event. Body: { type?, role?,
 -- body?, seq?, content?, external?, created_at? }. Unlike post_message this carries
 -- an arbitrary event type and a structured body. Response: { success, inserted,
@@ -49,7 +50,7 @@ local function handler(): ()
         created_at = (data :: any).created_at,
     }
 
-    local result, post_err = contract.append_event({ thread_id = thread_id, event = event })
+    local result, post_err = contract.append_event({ thread_id = thread_id, event = event }, true)
     if not post_err then
         _, post_err = error_envelope.binding(result, nil, nil, "Write post event", "core_http_write_response")
     end

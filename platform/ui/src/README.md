@@ -67,12 +67,9 @@ field preserves the current chat appearance.
 
 ## Scoped System access
 
-Hosts may compose `kickside.ui.security:system_tabs_access` into a scoped
-administrator role to open System's tab catalog. It is unassigned by default and
-grants only `GET /settings/tabs`; it does not grant Settings, Appearance, user
-management or system onboarding. Each `ui.settings_tab` still requires its own
-declared `access` capability, so a catalog reader cannot open unrelated tabs.
-The application owns choosing which roles receive this navigation capability.
+The UI member capability includes `kickside.ui.security:system_tabs_access`
+for `GET /settings/tabs`. Each `ui.settings_tab` requires its own declared
+`access` capability, so signed-in callers see only the tabs they can open.
 
 ## Splash
 

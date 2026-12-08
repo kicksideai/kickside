@@ -93,6 +93,7 @@ entries:
       job_types: kickside.core.jobs:types
       lifecycle: kickside.core.jobs.persist:lifecycle
       completion: kickside.core.jobs.persist:completion
+      wake: kickside.core.jobs.persist:wake
       sql_boundary: kickside.core.jobs.persist:sql_boundary
       error_envelope: kickside.contract:error_envelope
       canonical_json: kickside.contract:canonical_json

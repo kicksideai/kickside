@@ -230,6 +230,7 @@ entries:
       - security
       - json
       - logger
+      - contract
     imports:
       http_errors: kickside.contract:http_errors
       upload_lib: kickside.uploads:uploads
@@ -242,6 +243,9 @@ entries:
     security:
       policies:
         - kickside.uploads:token_call
+        - kickside.uploads.security:multipart_settings_lookup
+        - kickside.uploads.security:multipart_settings_binding
+        - kickside.uploads.security:multipart_settings_read
 
   # kickside.uploads.api:upload_handler.endpoint
 

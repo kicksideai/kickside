@@ -87,7 +87,7 @@ function M.database(): any
 end
 function M.enqueue_job(...: any): (any, error?)
     if M.stage == "enqueue" then return M.enqueue_value, M.source end
-    return "job", nil
+    return M.enqueue_value, nil
 end
 function M.nudge_workers(...: any): (any, error?)
     M.notifications = M.notifications + 1

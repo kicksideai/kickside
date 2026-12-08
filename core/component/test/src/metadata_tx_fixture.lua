@@ -74,4 +74,5 @@ function M.dispatch(tx, db, command)
     return M.result("dispatch", result)
 end
 function M.validate_public_meta_changes(...) return M.result("metadata_authorization", {}) end
+M.changes_owner = require("meta_ops").changes_owner
 return M

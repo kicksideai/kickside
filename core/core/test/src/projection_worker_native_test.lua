@@ -29,7 +29,7 @@ return {run = test.run_cases(function()
                         local source = errors.new({kind = kind, message = "worker dependency refusal", retryable = options.retryable,
                             details = {code = "worker_dependency", reason = "source_reason", cause = {original = true}, nested = {stage = stage}}})
                         fixture.reset(stage, source)
-                        sql_fixture.reset(db, stage, source, 1, {})
+                        sql_fixture.reset(db, stage, source, 1)
                         local result: any = nil
                         local err: any = nil
                         if stage == "query" then
@@ -63,13 +63,13 @@ return {run = test.run_cases(function()
                 end
             end
         end
-        for _, payload in ipairs({
-            {ok = false, error = "refused", error_kind = "permanent"},
-            {ok = false, error_native = "refused"},
-            {ok = false, error_native = {kind = "unsupported", message = "refused"}},
+        for _, case in ipairs({
+            {name = "nil", value = {ok = false, error = "refused", error_kind = "permanent"}},
+            {name = "refused", value = {ok = false, error_native = "refused"}},
+            {name = "unsupported error kind", value = {ok = false, error_native = {kind = "unsupported", message = "refused"}}},
         }) do
-            test.it("rejects missing or malformed native transport " .. tostring(payload.error_native), function()
-                fixture.reset("payload", payload)
+            test.it("rejects missing or malformed native transport " .. case.name, function()
+                fixture.reset("payload", case.value)
                 local result, err = worker.run_proc_supervised({worker_ref = "proc://app:worker", worker_runtime = "proc", target_id = "app:worker"}, {}, {proc_host = "host"})
                 test.is_nil(result)
                 test.eq(err:kind(), errors.INVALID)

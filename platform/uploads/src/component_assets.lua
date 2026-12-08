@@ -82,7 +82,11 @@ function M.reap(request: any)
     if err and not errors.is(err, errors.NOT_FOUND) then return nil, err end
     if errors.is(err, errors.NOT_FOUND) then
         local remaining, read_err = records.get(request.version_id)
-        if remaining or not errors.is(read_err, errors.NOT_FOUND) then return nil, read_err or err end
+        if remaining then
+            return nil, errors.new({kind = errors.CONFLICT, retryable = true,
+                message = "Asset reservation changed during collection"})
+        end
+        if not errors.is(read_err, errors.NOT_FOUND) then return nil, read_err or err end
     end
     return {deleted = deleted ~= nil}, nil
 end

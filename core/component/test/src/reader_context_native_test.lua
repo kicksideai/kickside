@@ -23,7 +23,9 @@ return {run = test.run_cases(function()
                 end)
             end
             for _, raw in ipairs({"{}", "{\"nested\":{\"kept\":true}}", {nested = {kept = true}}}) do
-                test.it(route .. "/healthy/" .. type(raw) .. "/" .. tostring(raw), function()
+                local raw_type = type(raw)
+                local case_name = raw_type == "table" and "nested_table" or tostring(raw)
+                test.it(route .. "/healthy/" .. raw_type .. "/" .. case_name, function()
                     fixture.reset(route, "", nil); fixture.context = raw
                     local result, err = invoke(route, true); test.is_nil(err); test.eq(fixture.releases, 1)
                     local component = route == "all" and result[1] or result

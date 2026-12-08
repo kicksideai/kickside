@@ -114,7 +114,7 @@ local function create_component(tx: Executor, db: Executor, command: component_t
         local actor, actor_err = security.actor()
         if actor_err then return nil, actor_err end
         if actor and actor:id() == payload.actor_id then
-            local captured, capture_err = execution_identity.capture()
+            local captured, capture_err = execution_identity.capture_workload()
             if capture_err then return nil, capture_err end
             initial_identity = captured
         end
@@ -133,7 +133,7 @@ local function create_component(tx: Executor, db: Executor, command: component_t
         if initial_identity.component_id == nil then initial_identity.component_id = component_id end
         initial_hash = identity.canonical_identity(initial_identity.principal, initial_identity.authorized_by,
             initial_identity.component_id, initial_identity.captured_at,
-            initial_identity.credential_id, initial_identity.link_id)
+            initial_identity.link_id, initial_identity.workload_scope)
         context._execution_identity = initial_identity
     end
     local incarnation = uuid.v4()

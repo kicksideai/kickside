@@ -80,15 +80,17 @@ For each type, the worker prunes a bounded page of expired runs before
 checking jobs. It keeps jobs that still own run history. When a run page
 fills the sweep budget, the next sweep starts at the following type.
 Each sweep bounds the rows and types it examines and resumes through the
-existing retention timer.
+existing retention timer. Expiry removes a thread's blank cleanup fence when
+its last job and run are gone. The sweep also pages through empty fences and
+keeps fences that protect work, a cleanup receipt, or a cleanup sequence.
 
 Wake retention inspects at most `retention.batch` fanout keys per wake pass
 and saves the last inspected key and the rotation's upper key in Jobs storage.
 The pool resumes from those keys after a restart. Keys added above the upper
 key enter the next rotation, so new arrivals at the tail cannot postpone
-revisiting older keys. The pool waits for `retention.sweep_interval`
-before inspecting another wake page, unless the
-previous page deleted a full batch. A wake key with a pending or running
+revisiting older keys. The pool continues immediately until it reaches the
+upper key, then waits for `retention.sweep_interval` before starting another
+rotation. A wake key with a pending or running
 subscriber retains its generation. PostgreSQL skips wake keys held by a
 publisher and checks them again on the next rotation.
 

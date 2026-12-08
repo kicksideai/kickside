@@ -10,6 +10,7 @@ local context_ops = require("context_ops")
 local declaration_ops = require("declaration_ops")
 local declaration_fence = require("declaration_fence")
 local meta_ops = require("meta_ops")
+local placement = require("placement")
 local delete_ops = require("delete_ops")
 local placement_ops = require("placement_ops")
 local access_ops = require("access_ops")
@@ -156,6 +157,8 @@ return {
     component_summary_tx = component_summary_tx,
     validate_public_meta_changes = meta_ops.validate_public_meta_changes,
     set_public_meta = meta_ops.set_public_meta,
+    changes_owner = meta_ops.changes_owner,
+    lock_tree = placement.lock_tree,
     raise_meta_floor = meta_ops.raise_meta_floor,
     public_meta_tx = meta_ops.public_meta_tx,
     lock_component_tx = meta_ops.lock_component_tx,

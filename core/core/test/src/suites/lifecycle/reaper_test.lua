@@ -99,13 +99,13 @@ local function define_tests()
         -- The 51-row page cases exercise the reaper, not registration. Seed
         -- canonical owner pointers in one transaction so runner load cannot
         -- spend the 30-second case budget on 51 service round trips.
-        local function seed_owned_page(principal: string, grant_to: string?): ()
+        local function seed_owned_page(principal: string, grant_to: string?, count: integer?): ()
             local db, db_err = sql.get("app:db")
             if db_err or not db then error(tostring(db_err)) end
             local tx, begin_err = db:begin()
             if begin_err or not tx then db:release(); error(tostring(begin_err)) end
             local dbtype = tostring(db:type())
-            for index = 1, 51 do
+            for index = 1, count or 51 do
                 local id = uuid.v7()
                 local path = dbtype == sql.type.POSTGRES and id:gsub("%-", "") or "/" .. id .. "/"
                 local _, component_err = tx:execute([[INSERT INTO kickside_components
@@ -151,12 +151,18 @@ local function define_tests()
             if not actor or not process_scope then error("system lifecycle identity unavailable: " .. tostring(scope_err)) end
             return funcs.new():with_actor(actor):with_scope(process_scope):call("kickside.core.lifecycle:reaper", input)
         end
-        local function tick(subject_id: string?)
+        local function tick(subject_id: string?, later: string?)
+            local batch = {{seq = 1, type = lifecycle_consts.EVENT.PRINCIPAL_DELETED, role = "system",
+                body = {subject_id = subject_id or owner_id}}}
+            if later then
+                batch[#batch + 1] = {seq = 2, type = lifecycle_consts.EVENT.COMPONENT_DELETED, role = "system",
+                    body = {subject_id = later}}
+            end
             return run_as_system({
                 thread_id = lifecycle_thread_id(),
-                events = { { type = "kickside.lifecycle.events:principal.deleted", role = "system",
-                    body = { subject_id = subject_id or owner_id } } },
-                range = { to_seq = 1 },
+                events = batch,
+                cursor = {last_seq = 0},
+                range = {to_seq = #batch},
                 projection = { body = {} },
             })
         end
@@ -375,7 +381,7 @@ local function define_tests()
             test.is_nil(actor_err)
             local dispatched, dispatch_err = system_funcs:call("kickside.core.lifecycle:reaper_dispatch_probe", {
                 binding = system_binding,
-                input = { thread_id = thread_id, events = {}, range = { to_seq = 0 }, projection = { body = {} } },
+                input = {thread_id = thread_id, events = {}, cursor = {last_seq = 0}, range = {to_seq = 0}, projection = {body = {}}},
             })
             test.is_nil(dispatch_err, tostring(dispatch_err))
             test.is_nil(dispatched.error)
@@ -487,7 +493,7 @@ local function define_tests()
             test.eq(owned_count(), 2)
 
             local pending, pending_err = tick()
-            test.is_nil(pending); test.not_nil(pending_err)
+            test.is_nil(pending_err, tostring(pending_err)); test.eq(pending.last_seq, 0); test.eq(type(pending.rearm), "string")
             test.is_true((finish_owner()))
             local out = tick()
             test.is_true(type(out) == "table")
@@ -527,9 +533,9 @@ local function define_tests()
             local victim_component = register("malformed-subject-victim", victim)
             local out, run_err = run_as_system({
                 thread_id = lifecycle_thread_id(),
-                events = { { type = "kickside.lifecycle.events:principal.deleted", role = "system",
+                events = { { seq = 1, type = "kickside.lifecycle.events:principal.deleted", role = "system",
                     body = { subject_id = { victim } } } },
-                range = { to_seq = 1 },
+                cursor = {last_seq = 0}, range = {to_seq = 1},
                 projection = { body = {} },
             })
             test.is_nil(out)
@@ -543,7 +549,7 @@ local function define_tests()
             local out, run_err = run_as_system({
                 thread_id = lifecycle_thread_id(),
                 events = {},
-                range = { to_seq = 0 },
+                cursor = {last_seq = 0}, range = {to_seq = 0},
                 projection = { body = {} },
             }, "system:kickside.jobs")
             test.is_nil(run_err, tostring(run_err))
@@ -712,7 +718,7 @@ local function define_tests()
             test.not_nil(result)
             test.is_true(result.reported, tostring(result.error))
             local pending, pending_err = tick(principal)
-            test.is_nil(pending); test.not_nil(pending_err)
+            test.is_nil(pending_err, tostring(pending_err)); test.eq(pending.last_seq, 0); test.eq(type(pending.rearm), "string")
             test.is_true((finish_owner(principal)))
             local out, err = tick(principal)
             test.is_nil(err, tostring(err))
@@ -735,15 +741,14 @@ local function define_tests()
             local parent = register("parent", principal)
             local child = register_impl(RETRY_IMPL, "child", parent)
             local out, err = tick(principal)
-            test.is_nil(out)
-            test.not_nil(err)
+            test.is_nil(err, tostring(err)); test.eq(out.last_seq, 0); test.eq(type(out.rearm), "string")
             test.eq(owned_count(principal), 1, "parent remains a durable ownership pointer")
             test.eq(owned_count(parent), 1, "child remains for retry")
             local child_finished, child_err = finish_owner(parent)
             test.is_false(child_finished); test.not_nil(child_err)
             test.is_true((finish_owner(parent)))
             local parent_pending, parent_err = tick(principal)
-            test.is_nil(parent_pending); test.not_nil(parent_err)
+            test.is_nil(parent_err, tostring(parent_err)); test.eq(parent_pending.last_seq, 0); test.eq(type(parent_pending.rearm), "string")
             test.is_true((finish_owner(principal)))
             local retried, retry_err = tick(principal)
             test.is_nil(retry_err, tostring(retry_err))
@@ -756,7 +761,7 @@ local function define_tests()
             local principal = "terminal-reap-" .. uuid.v4():sub(1, 8)
             local id = register_impl(RETRY_IMPL, "terminal cleanup", principal)
             local first, first_err = tick(principal)
-            test.is_nil(first); test.not_nil(first_err)
+            test.is_nil(first_err, tostring(first_err)); test.eq(first.last_seq, 0); test.eq(type(first.rearm), "string")
             local db = assert(sql.get("app:db"))
             assert(db:execute("UPDATE kickside_job SET max_attempts=1 WHERE owner_kind='component' AND owner_id=$1", {id}))
             assert(db:release())
@@ -765,6 +770,11 @@ local function define_tests()
             for _ = 1, 2 do
                 local result, err = tick(principal)
                 test.is_nil(result); test.not_nil(err)
+                test.eq(err:details().component_id, id)
+                test.eq(err:details().status, "dead")
+                test.not_nil(err:details().job_id)
+                test.not_nil(err:details().last_error)
+                test.is_true(err:message():find(err:details().last_error, 1, true) ~= nil)
             end
             db = assert(sql.get("app:db"))
             local jobs = assert(db:query("SELECT id,status FROM kickside_job WHERE owner_kind='component' AND owner_id=$1", {id}))
@@ -775,16 +785,59 @@ local function define_tests()
             test.is_true((finish_owner(principal)))
         end)
 
-        test.it("drains a large owner's components over bounded retry ticks", function()
+        for _, status in ipairs({"dead", "missing"}) do
+            test.it("enrolls a healthy sibling after a " .. status .. " assignment", function()
+                local principal = "blocked-sibling-" .. uuid.v4()
+                local blocked = register("first", principal)
+                local healthy = register("second", principal)
+                if blocked > healthy then blocked, healthy = healthy, blocked end
+                local accepted = as_owner(principal):delete({component_id = blocked})
+                test.is_true(accepted.in_progress)
+                local db = assert(sql.get("app:db"))
+                if status == "dead" then
+                    assert(db:execute("UPDATE kickside_job SET status='dead' WHERE id=$1", {accepted.job_id}))
+                else
+                    assert(db:execute("DELETE FROM kickside_job WHERE id=$1", {accepted.job_id}))
+                end
+                assert(db:release())
+
+                local result, err = tick(principal)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+                test.eq(err:details().component_id, blocked)
+                test.eq(err:details().job_id, accepted.job_id)
+                test.eq(err:details().status, status)
+                local visible = as_owner(principal):get({component_id = healthy})
+                test.not_nil(visible.deletion_job_id)
+                test.eq(visible.deletion_job.status, "pending")
+                test.is_true(assert(deletion_worker.run(healthy)).deleted)
+                local retry = as_owner(principal):delete({component_id = blocked})
+                test.is_true(retry.in_progress)
+                test.is_true(assert(deletion_worker.run(blocked)).deleted)
+            end)
+        end
+
+        test.it("holds the ordered prefix across productive and waiting pages", function()
             local principal = "page-reap-" .. uuid.v4():sub(1, 8)
+            local later = "later-reap-" .. uuid.v4():sub(1, 8)
+            local later_id = register("later", later)
             seed_owned_page(principal)
-            local first, first_err = tick(principal)
-            test.is_nil(first)
-            test.not_nil(first_err)
+            local first, first_err = tick(principal, later)
+            local immediate = time.now()
+            test.is_nil(first_err, tostring(first_err))
+            test.eq(first.last_seq, 0)
+            test.eq(first.body.stats.reaped, 0)
+            test.is_true(assert(time.parse(time.RFC3339NANO, first.rearm)):sub(immediate):milliseconds() <= 0)
+            local waiting, wait_err = tick(principal, later)
+            test.is_nil(wait_err, tostring(wait_err))
+            test.eq(waiting.last_seq, 0)
+            test.is_true(assert(time.parse(time.RFC3339NANO, waiting.rearm)):sub(time.now()):milliseconds() > 0)
             test.eq(owned_count(principal), 51, "enrollment retains components until their workers run")
             local db = assert(sql.get("app:db"))
             local marked, mark_err = db:query("SELECT COUNT(*) AS n FROM kickside_components c JOIN kickside_component_meta m ON m.component_id=c.component_id WHERE m.key='owner' AND m.value=$1 AND c.deleting_at IS NOT NULL", {principal})
+            local later_row = assert(db:query("SELECT deleting_at FROM kickside_components WHERE component_id=$1", {later_id}))
             db:release()
+            test.is_nil(later_row[1].deleting_at)
             test.is_nil(mark_err)
             test.eq(tonumber(marked[1].n), 50, "the reaper enrolls its bounded independent page")
             local rows = component.list_system({meta = {owner = principal}, include = {meta = false}, limit = 100})
@@ -796,12 +849,17 @@ local function define_tests()
             end
             test.eq(owned_count(principal), 1)
             local pending, pending_err = tick(principal)
-            test.is_nil(pending); test.not_nil(pending_err)
+            test.is_nil(pending_err, tostring(pending_err)); test.eq(pending.last_seq, 0); test.eq(type(pending.rearm), "string")
             test.is_true((finish_owner(principal)))
-            local second, second_err = tick(principal)
+            local second, second_err = tick(principal, later)
             test.is_nil(second_err, tostring(second_err))
-            test.not_nil(second)
+            test.eq(second.last_seq, 1)
             test.eq(owned_count(principal), 0)
+            test.is_true((finish_owner(later)))
+            local final, final_err = tick(principal, later)
+            test.is_nil(final_err, tostring(final_err))
+            test.eq(final.last_seq, 2)
+            test.eq(owned_count(later), 0)
         end)
 
         test.it("removes a deleted user's grant while preserving a shared component", function()
@@ -825,28 +883,46 @@ local function define_tests()
             db:release()
         end)
 
-        test.it("drains shared-component grants in bounded retry pages", function()
+        test.it("drains shared-component grants while holding the report across committed pages", function()
             local sharer = "grant-owner-" .. uuid.v4():sub(1, 8)
             local deleted = "grant-recipient-" .. uuid.v4():sub(1, 8)
-            local db, db_err = sql.get("app:db")
-            if db_err or not db then error(tostring(db_err)) end
-            seed_owned_page(sharer, deleted)
+            seed_owned_page(sharer, deleted, 151)
+            local actor = security.new_actor("report-admin-" .. suffix, {security_groups = {"app.security:admin"}})
+            local caller = funcs.new():with_actor(actor):with_scope(admin_scope())
+            local published = assert(caller:call("kickside.core.lifecycle:reaper_report_probe", {subject_id = deleted}))
+            test.is_true(published.reported, tostring(published.error))
+
+            local thread_id = lifecycle_thread_id()
+            local db = assert(sql.get("app:db"))
+            local cursor: any = assert(db:query([[SELECT c.id AS cursor_id,c.job_id,c.generation,c.projection_id
+                FROM kickside_projection_cursor c JOIN kickside_projection p ON p.id=c.projection_id
+                WHERE p.thread_id=$1 AND p.kind='lifecycle.reap']], {thread_id}))[1]
+            local report = assert(db:query([[SELECT seq FROM kickside_event
+                WHERE thread_id=$1 AND external_source='lifecycle' AND external_id=$2 AND external_version='1']],
+                {thread_id, lifecycle_consts.EVENT.PRINCIPAL_DELETED .. ":" .. deleted}))[1]
+            assert(db:release())
+            local job_id = tostring(cursor.job_id)
+            local report_seq = assert(tonumber(report.seq)) :: integer
+            local generation = assert(tonumber(cursor.generation)) :: integer
             local function grant_count(): integer
-                local rows, err = db:query([[SELECT COUNT(*) AS n FROM kickside_component_access
-                    WHERE subject_type='user' AND subject_id=$1]], { deleted })
-                if err then error(tostring(err)) end
+                local handle = assert(sql.get("app:db"))
+                local rows = assert(handle:query([[SELECT COUNT(*) AS n FROM kickside_component_access
+                    WHERE subject_type='user' AND subject_id=$1]], {deleted}))
+                assert(handle:release())
                 return tonumber(rows[1].n) :: integer
             end
-            local first, first_err = tick(deleted)
-            test.is_nil(first)
-            test.not_nil(first_err)
-            test.eq(grant_count(), 1, "only one grant remains after a bounded page")
-            local second, second_err = tick(deleted)
-            test.is_nil(second_err, tostring(second_err))
-            test.not_nil(second)
+            for _, remaining in ipairs({101, 51, 1}) do
+                advance_lifecycle_cursor(cursor, (report_seq - 1) :: integer, generation)
+                test.eq(grant_count(), remaining)
+            end
+            advance_lifecycle_cursor(cursor, report_seq, generation)
             test.eq(grant_count(), 0)
-            test.eq(owned_count(sharer), 51, "the shared components survive")
-            db:release()
+            db = assert(sql.get("app:db"))
+            local survivors = assert(db:query("SELECT COUNT(*) AS n FROM kickside_component_meta WHERE key='owner' AND value=$1", {sharer}))
+            local failed = assert(db:query("SELECT id FROM kickside_job_run WHERE job_id=$1 AND status='failed'", {job_id}))
+            test.eq(tonumber(survivors[1].n), 151, "the shared components survive")
+            test.eq(#failed, 0)
+            assert(db:release())
         end)
 
         test.it("advances after the declared principal cleanup succeeds", function()

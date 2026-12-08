@@ -222,7 +222,7 @@ local function next_continuation(event: table, prior: table?, next_step: any): (
 end
 
 local function notify_progress(snapshot: table, last: number, progressed: boolean): error?
-    local _, err = cursor_waiters.notify_cursor(snapshot.id, last, "active")
+    local _, err = cursor_waiters.notify_cursor(snapshot.id, last, "active", snapshot.generation)
     if err then return err end
     if progressed then
         _, err = retention_notifier.notify({ kind = "projection_eligibility_changed", thread_id = snapshot.thread_id })
@@ -351,7 +351,7 @@ local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_la
         if done_err then return abort(done_err) end
         local _, commit_err = tx:commit()
         if commit_err then return nil, errors.wrap(commit_err, "stale projection completion failed") end
-        local _, notify_err = cursor_waiters.notify_cursor(snapshot.id, tonumber(cursor.last_seq), tostring(cursor.status))
+        local _, notify_err = cursor_waiters.notify_cursor(snapshot.id, tonumber(cursor.last_seq), tostring(cursor.status), cursor.generation)
         if notify_err then return nil, notify_err end
         return { self_completed = true, completion = done, stale = true }, nil
     end
@@ -495,7 +495,15 @@ local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_la
         if lease_err then return abort(lease_err) end
     else
         local options: table = {}
-        if last < current_head then options.rearm = now else options.demand_satisfied = true end
+        if last < current_head then
+            options.rearm = now
+            if not checkpoint and output.rearm ~= nil then
+                options.rearm = output.rearm
+                options.defer_demand = true
+            end
+        else
+            options.demand_satisfied = true
+        end
         if last > (checkpoint and checkpoint.first_seq or prior) then options.record = { status = "completed" } end
         local done_err
         done, done_err = completion(tx, job, options)
