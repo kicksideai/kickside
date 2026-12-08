@@ -6,6 +6,7 @@ local job_types = require("job_types")
 local lifecycle = require("lifecycle")
 local completion = require("completion")
 local lease_release = require("lease_release")
+local wake = require("wake")
 local sql_boundary = require("sql_boundary")
 local error_envelope = require("error_envelope")
 local canonical_json = require("canonical_json")
@@ -114,8 +115,16 @@ local function complete_job(db: sql.DB, dbtype: string, job: table, output: any,
     if commit_err then
         return errors.wrap(commit_err, "completion commit failed")
     end
-    return lease_release.notify(tostring(job.id), tonumber(job.execution_seq),
-        { kind = job.owner_kind, id = job.owner_id }), true
+    local notify_err = lease_release.notify(tostring(job.id), tonumber(job.execution_seq),
+        { kind = job.owner_kind, id = job.owner_id })
+    if done.scheduled_at ~= nil then
+        -- A replacement pool can scan before this rearm commits. Notify the
+        -- registered pool even when this worker reports idle to its old pool.
+        notify_err = error_envelope.cleanup(function()
+            return wake.nudge_workers(db, dbtype)
+        end, notify_err, "worker rearm notification failed")
+    end
+    return notify_err, true
 end
 worker_completion.complete_job = complete_job
 
