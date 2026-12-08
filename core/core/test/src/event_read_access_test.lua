@@ -21,7 +21,6 @@ local deletion_worker = require("deletion_worker")
 local claim = require("claim")
 local invoke = require("invoke")
 local event_access = require("event_access")
-local projection_reader = require("projection_reader")
 
 local OWNER = "event-read-admin"
 local READER = "event-read-reader"
@@ -157,7 +156,7 @@ local function wait_until_blocked(blocker_pid: integer): boolean
     assert(db:release())
     return false
 end
-local function catch_up_result(future: any): (any?, error?)
+local function future_result(future: any): (any?, error?)
     assert(select(2, future:response():receive()))
     local payload, err = future:result()
     if err then return nil, err end
@@ -510,11 +509,11 @@ M.run = test.run_cases(function()
                 if change == "covered" then
                     execute("UPDATE kickside_projection_cursor SET last_seq=last_seq+1 WHERE id=$1", {registration.cursor_id})
                     test.eq(receive_notice(inbox, "suppressed terminal reply"), change)
-                    test.is_true(assert(catch_up_result(future)).covered)
+                    test.is_true(assert(future_result(future)).covered)
                 else
                     execute("UPDATE kickside_projection_cursor SET generation=generation+1 WHERE id=$1", {registration.cursor_id})
                     test.eq(receive_notice(inbox, "suppressed terminal reply"), change)
-                    local result, err = catch_up_result(future)
+                    local result, err = future_result(future)
                     test.is_nil(result)
                     test.is_true(errors.is(err, errors.CONFLICT))
                     test.eq(err:details().reason, "cursor_changed")
@@ -754,7 +753,7 @@ M.run = test.run_cases(function()
             local head = assert(reader:observe_projection({thread_id = id, kind = addr.kind, through = "head"}))
             assert(run_projection(registration))
             test.is_true(assert(reader:await_projection({thread_id = id, token = head.token, deadline = deadline})).covered)
-            test.eq(assert(catch_up_result(future)).covered, true)
+            test.eq(assert(future_result(future)).covered, true)
             local cursor = assert(owner:get_projection_cursor(addr))
             test.eq(cursor.cursor.last_seq, 2)
             test.is_nil(json.decode(cursor.projection.body).stats)
@@ -782,7 +781,7 @@ M.run = test.run_cases(function()
             assert(tx:commit())
             assert(db:release())
 
-            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(assert(future_result(future)).covered)
             test.is_true(time.now():before(finish), "the shared recheck resolves before the caller deadline")
         end)
 
@@ -804,7 +803,7 @@ M.run = test.run_cases(function()
             assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
                 body = {text = "committed during restart"}}))
             assert(run_projection(registration))
-            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(assert(future_result(future)).covered)
             test.is_true(time.now():before(finish), "the replacement broker resolves the original call")
             test.is_true(tostring(assert(process.registry.lookup(name, process.registry.CONSISTENT))) ~= broker)
         end)
@@ -834,7 +833,7 @@ M.run = test.run_cases(function()
                         body = {text = "advance after revocation"}}))
                     assert(run_projection(registration))
                 end
-                local result, err = catch_up_result(future)
+                local result, err = future_result(future)
                 if control == "revoke" then
                     denied(result, err)
                 else
@@ -915,7 +914,7 @@ M.run = test.run_cases(function()
             process.unlisten(inbox)
 
             assert(run_projection(registration))
-            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(assert(future_result(future)).covered)
             test.is_true(assert(owner:await_projection({thread_id = id, kind = "count", token = write.token})).covered)
         end)
 
@@ -1008,7 +1007,7 @@ M.run = test.run_cases(function()
             until requested or not time.now():before(until_at)
             test.not_nil(requested)
             test.eq(assert(run_projection(registered)).last_seq, 2)
-            test.is_true(assert(catch_up_result(future)).covered)
+            test.is_true(assert(future_result(future)).covered)
         end)
 
         test.it("keeps the pending Jobs schedule once dispatch is requested", function()
@@ -1069,8 +1068,8 @@ M.run = test.run_cases(function()
             until requested or not time.now():before(until_at)
             test.not_nil(requested)
             test.eq(assert(run_projection(registration)).last_seq, 3)
-            test.is_true(assert(catch_up_result(first)).covered)
-            test.is_true(assert(catch_up_result(second)).covered)
+            test.is_true(assert(future_result(first)).covered)
+            test.is_true(assert(future_result(second)).covered)
             local quiet = channel.select({inbox:case_receive(), default = true})
             test.is_true(quiet.default, "one leader opens the wake transaction")
             process.unlisten(inbox)
@@ -1121,8 +1120,8 @@ M.run = test.run_cases(function()
             local second = assert(caller:async(wait, {thread_id = id, kind = "count", token = tokens[2]}))
             test.eq(receive_notice(inbox), 3)
             test.eq(assert(run_projection(registered)).last_seq, 3)
-            test.is_true(assert(catch_up_result(first)).covered)
-            test.is_true(assert(catch_up_result(second)).covered)
+            test.is_true(assert(future_result(first)).covered)
+            test.is_true(assert(future_result(second)).covered)
             local bound = time.after("100ms")
             test.eq(channel.select({inbox:case_receive(), bound:case_receive()}).channel, bound)
             process.unlisten(inbox)
@@ -1208,10 +1207,10 @@ M.run = test.run_cases(function()
                 test.is_true(successor.woken)
                 test.not_nil(slot_state(registration.job_id).dispatch_requested_at)
                 test.eq(assert(run_projection(registration)).last_seq, 3)
-                local first_result, first_err = catch_up_result(first)
+                local first_result, first_err = future_result(first)
                 test.is_nil(first_err, "the first caller continues awaiting after the lock timeout")
                 test.is_true(assert(first_result).covered)
-                test.is_true(assert(catch_up_result(second)).covered)
+                test.is_true(assert(future_result(second)).covered)
             end)
         end
 
@@ -1288,7 +1287,7 @@ M.run = test.run_cases(function()
             end
             table.sort(methods)
             test.eq(table.concat(methods, ","), table.concat({
-                "await_projection", "catch_up_projection", "get_projection_cursor", "list_projections",
+                "await_projection", "get_projection_cursor", "list_projections",
                 "observe_projection", "pause_projection", "register_projection", "remove_projection",
                 "resume_projection", "retire_subjects",
             }, ","))
@@ -2024,200 +2023,6 @@ M.run = test.run_cases(function()
             local model, err = service("kickside.core:read_models", ADMIN):get({owner_id = id, kind = "count"})
             test.is_nil(err); test.eq(next(model.body), nil)
         end)
-        test.it("catch_up_projection expedites and returns the released receipt under scoped grants", function()
-            local id = fixture("event.read.test:public_kind")
-            local selected = position_projection(id)
-            execute("UPDATE kickside_job SET scheduled_at=$1,dispatch_requested_at=NULL,wake_enabled=FALSE WHERE id=$2",
-                {time.now():add("10m"):format_rfc3339(), selected.job_id})
-            local scoped = assert(security.new_scope({
-                assert(security.policy("event.read.test:catch_up_calls")),
-                assert(security.policy("event.read.test:catch_up_database")),
-            }))
-            local caller = actor(WRITER)
-            for _, private in ipairs({"kickside.core.threads:cursor_committed", "kickside.core.jobs.persist:pool_nudge"}) do
-                test.is_false(scoped:evaluate(caller, "funcs.call", private) == "allow")
-            end
-            local future = assert(funcs.new():with_actor(caller):with_scope(scoped):async(
-                "kickside.core.threads:catch_up_projection_method",
-                {thread_id = id, kind = "count", max_ticks = 3, deadline = "9999-12-31T23:59:59Z"}))
-            local until_at = time.now():add("2s")
-            local requested
-            repeat
-                requested = slot_state(selected.job_id).dispatch_requested_at
-                if not requested then time.sleep("10ms") end
-            until requested or not time.now():before(until_at)
-            test.not_nil(requested)
-            test.eq(assert(run_projection(selected)).last_seq, 1)
-            local result, err = catch_up_result(future)
-            test.is_nil(err)
-            local fields = {thread_id = id, projection_id = selected.projection_id, cursor_id = selected.cursor_id,
-                last_seq = 1, event_count = 1, status = "active", ticks = 1, max_ticks = 3, processed = 1, done = true}
-            for key, value in pairs(fields) do test.eq(result[key], value) end
-            for key in pairs(result) do test.not_nil(fields[key]) end
-        end)
-        test.it("catch_up_projection keeps deadlines and tick budgets beyond 30 seconds", function()
-            local id = fixture("event.read.test:public_kind")
-            local selected = position_projection(id)
-            park_projection(selected)
-            local topic = "test.catch_up.wake_budget." .. uuid.v7()
-            local inbox = assert(process.listen(topic))
-            original_version = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            changed_source(changes, "kickside.core.projections.persist:wake_freshness", function(data: table)
-                local modules = {}
-                for index, name in ipairs(data.modules) do modules[index] = name end
-                modules[#modules + 1] = "process"
-                data.modules = modules
-                local probe = string.format('    if cursor.id == %q then require("process").send(%q, %q, deadline_ns) end\n',
-                    id, tostring(process.pid()), topic)
-                local count
-                data.source, count = data.source:gsub("(local function run[^\n]+\n)", "%1" .. probe, 1)
-                test.eq(count, 1)
-            end)
-            assert(changes:apply())
-            local start = time.now()
-            local caller = funcs.new():with_actor(actor(OWNER)):with_scope(scope())
-            local timed = assert(caller:async("kickside.core.threads:catch_up_projection_method", {
-                thread_id = id, kind = "count", max_ticks = 1000, deadline = start:add("36s"):format_rfc3339(),
-            }))
-            local untimed = assert(caller:async("kickside.core.threads:catch_up_projection_method",
-                {thread_id = id, kind = "count", max_ticks = 1000}))
-            local first, second = receive_notice(inbox), receive_notice(inbox)
-            test.is_true(math.min(first, second) >= start:add("35s"):unix_nano())
-            test.is_true(math.max(first, second) >= start:add("1499s"):unix_nano())
-            process.unlisten(inbox)
-            time.sleep("31s")
-            execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
-                {time.now():format_rfc3339(), selected.job_id})
-            test.eq(assert(run_projection(selected)).last_seq, 1)
-            for _, future in ipairs({timed, untimed}) do
-                local receipt = assert(catch_up_result(future))
-                test.eq(receipt.max_ticks, 1000)
-                test.eq(receipt.last_seq, 1)
-                test.eq(receipt.processed, 1)
-                test.eq(receipt.ticks, 1)
-            end
-        end)
-        test.it("catch_up_projection keeps the released inactive cursor and expiry errors", function()
-            local id = fixture("event.read.test:public_kind")
-            local owner = threads(OWNER)
-            local selected = position_projection(id, true)
-            local address = {thread_id = id, kind = "count"}
-            assert(owner:pause_projection(address))
-            for _, status in ipairs({"paused", "invalid"}) do
-                execute("UPDATE kickside_projection_cursor SET status=$1 WHERE id=$2", {status, selected.cursor_id})
-                local result, err = owner:catch_up_projection(address)
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.CONFLICT))
-                test.eq(err:message(), "projection cursor is not active")
-                test.is_nil(err:retryable())
-                test.is_nil(err:details())
-            end
-            execute("UPDATE kickside_projection_cursor SET status='active',last_seq=0 WHERE id=$1", {selected.cursor_id})
-            park_projection(selected)
-            address.max_ticks = 1
-            local result, err = owner:catch_up_projection(address)
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.INTERNAL))
-            test.is_true(err:retryable())
-            test.eq(err:message(), "projection cursor did not reach the thread head within the wait bound")
-
-            address.deadline = time.now():add("200ms"):format_rfc3339()
-            result, err = owner:catch_up_projection(address)
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.is_true(err:retryable())
-            test.eq(err:message(), "projection catch-up reached the caller's deadline before the cursor reached the thread head")
-        end)
-        test.it("catch_up_projection counts each observed cursor change toward max_ticks", function()
-            local id = fixture("event.read.test:public_kind")
-            local owner = threads(OWNER)
-            assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created"}))
-            local selected = position_projection(id)
-            park_projection(selected)
-            local caller = funcs.new():with_actor(actor(OWNER)):with_scope(scope())
-            local future = assert(caller:async("kickside.core.threads:catch_up_projection_method",
-                {thread_id = id, kind = "count", max_ticks = 1}))
-            local until_at = time.now():add("1s")
-            local requested
-            repeat
-                requested = slot_state(selected.job_id).dispatch_requested_at
-                if not requested then time.sleep("10ms") end
-            until requested or not time.now():before(until_at)
-            test.not_nil(requested)
-            execute("UPDATE kickside_projection_cursor SET last_seq=1 WHERE id=$1", {selected.cursor_id})
-            assert(funcs.call("kickside.core.threads:cursor_committed",
-                {cursor_id = selected.cursor_id, last_seq = 1, status = "active"}))
-            local result, err = catch_up_result(future)
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.INTERNAL))
-            test.is_true(err:retryable())
-            test.eq(err:message(), "projection cursor did not reach the thread head within the observation bound")
-        end)
-
-        test.it("gates catch-up progress on the same policy as cursor reads", function()
-            local id = fixture("event.read.test:admin_kind")
-            local _, register_err = threads(OWNER):register_projection({
-                thread_id = id, kind = "count", worker_ref = "func://app:test_count_worker", start_at_head = true,
-            })
-            test.is_nil(register_err)
-            denied(threads(READER):catch_up_projection({thread_id = id, kind = "count"}))
-            denied(threads(READER):catch_up_projection({thread_id = id, kind = "count", target_seq = 1000}))
-            local progress, err = threads(ADMIN):catch_up_projection({thread_id = id, kind = "count"})
-            test.is_nil(err); test.is_true(progress.done)
-        end)
-        test.it("catch-up progress rechecks grants and the captured source binding", function()
-            local id = fixture("event.read.test:admin_kind")
-            assert(threads(OWNER):register_projection({thread_id = id, kind = "count",
-                worker_ref = "func://app:test_count_worker", start_at_head = true}))
-            local caller = assert(security.actor()):id()
-            local client = service("kickside.component:component_service", OWNER)
-            local subject = {subject_type = "user", subject_id = caller}
-            assert(client:grant_subtree({root_component_id = id, subject = subject, access_mask = 8}))
-            local db = assert(sql.get("app:db"))
-            local request = {}
-            local selected = assert(projection_reader.select_projection_cursor(db, id, {kind = "count"}, request))
-            assert(db:release())
-            assert(client:revoke_subtree({root_component_id = id, subject = subject, access_mask = 8}))
-            db = assert(sql.get("app:db"))
-            local progress, err = projection_reader.catch_up_progress(db, id, selected, request)
-            assert(db:release())
-            denied(progress, err)
-            assert(client:grant_subtree({root_component_id = id, subject = subject, access_mask = 8}))
-            execute("UPDATE kickside_projection_cursor SET generation=generation+1 WHERE id=$1", {selected.id})
-            db = assert(sql.get("app:db"))
-            progress, err = projection_reader.catch_up_progress(db, id, selected, request)
-            assert(db:release())
-            test.is_nil(progress)
-            test.is_true(errors.is(err, errors.CONFLICT))
-            test.is_true(err:retryable())
-        end)
-        test.it("catch-up progress rechecks the read policy after selection", function()
-            local kind = "event.read.test:live_kind"
-            local id = fixture(kind)
-            assert(threads(OWNER):register_projection({thread_id = id, kind = "count",
-                worker_ref = "func://app:test_count_worker"}))
-            local client = service("kickside.component:component_service", OWNER)
-            local subject = {subject_type = "user", subject_id = assert(security.actor()):id()}
-            test.is_true(assert(client:grant_subtree({root_component_id = id, subject = subject, access_mask = 1})).success)
-            local request = {}
-            local db = assert(sql.get("app:db"))
-            local selected = assert(projection_reader.select_projection_cursor(db, id, {kind = "count"}, request))
-            assert(db:release())
-
-            local original = assert(registry.get(kind))
-            local change = assert(registry.snapshot()):changes()
-            change:update({id = kind, kind = original.kind, data = original.data,
-                meta = {events = {read = "admin", input = original.meta.events.input}}})
-            assert(change:apply())
-            db = assert(sql.get("app:db"))
-            local progress, err = projection_reader.catch_up_progress(db, id, selected, request)
-            assert(db:release())
-            local restore = assert(registry.snapshot()):changes()
-            restore:update(original)
-            assert(restore:apply())
-            denied(progress, err)
-        end)
         test.it("publishes ensure as an optional registration flag", function()
             local entry = assert(registry.get("kickside.core:threads"))
             for _, method in ipairs(entry.data.methods) do
@@ -2276,8 +2081,6 @@ M.run = test.run_cases(function()
             test.eq(cursor().last_seq, paused.last_seq)
             assert(owner:resume_projection(address))
             assert(run_projection(updated))
-            local caught = assert(owner:catch_up_projection(address))
-            test.is_true(caught.done)
             local final = assert(owner:get_projection_cursor(address))
             test.eq(assert(json.decode(final.projection.body)).stats.count, 1)
             assert(owner:remove_projection(address))

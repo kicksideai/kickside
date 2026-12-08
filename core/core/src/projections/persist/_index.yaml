@@ -3,7 +3,7 @@ namespace: kickside.core.projections.persist
 
 entries:
   # Persistence + engine layer of the projections slice: projection/cursor reads
-  # and writes, the catch-up loop, and the generic worker boundary it drives.
+  # and writes, cursor advancement, and the generic worker boundary.
   # Shared vocabulary (types) and the runtime policy reader live in the slice root
   # (kickside.core.projections).
 

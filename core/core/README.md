@@ -101,13 +101,12 @@ fold, output events and cursor together.
 | --- | --- |
 | [`kickside.core:source_delete_fence`](src/_index.yaml) | `fence` |
 | [`kickside.core:read_models`](src/registry/read_models/_index.yaml) | `get` |
-| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `catch_up_projection`, `observe_projection`, `await_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
+| [`kickside.core:threads`](src/registry/thread_contract/_index.yaml) | `create`, `ensure_thread`, `emit`, `purge`, `find`, `upsert`, `update`, `delete`, `list`, `list_events`, `prune_boundary`, `retire_subjects`, `find_event_by_external`, `append_events`, `append_event`, `list_children`, `list_edges`, `list_classes`, `register_projection`, `list_projections`, `get_projection_cursor`, `observe_projection`, `await_projection`, `pause_projection`, `resume_projection`, `remove_projection` |
 
-`catch_up_projection` is deprecated and scheduled for removal. Pass an append
-write token to `await_projection` for read-your-write coverage. To cover a
-sampled thread head, call `observe_projection` with `through = "head"`, then
-pass its token and thread ID to `await_projection`. Later appends leave the
-target fixed. Check `covered` before reading. To verify a multi-step read,
+Pass an append write token to `await_projection` for read-your-write coverage.
+To cover a sampled thread head, call `observe_projection` with
+`through = "head"`, then pass its token and thread ID to `await_projection`.
+Later appends leave the target fixed. Check `covered` before reading. To verify a multi-step read,
 await the same token again with a deadline of now and discard the read on
 `cursor_changed`.
 

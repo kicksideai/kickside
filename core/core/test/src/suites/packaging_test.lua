@@ -9,7 +9,6 @@
 local trim = require("text_trim").trim
 local test = require("test")
 local registry = require("registry")
-local json = require("json")
 local core_db = require("core_db")
 local threads_env = require("threads_env")
 local retention_policy = require("retention_policy")
@@ -115,19 +114,6 @@ end
 
 local function define_tests()
     test.describe("kickside.core packaging", function()
-        test.it("advertises projection catch-up as deprecated on the Threads contract", function()
-            local threads = assert(registry.get("kickside.core:threads"))
-            local catch_up: any = nil
-            for _, method in ipairs(data_value(threads, "methods") or {}) do
-                if method.name == "catch_up_projection" then catch_up = method end
-            end
-            test.not_nil(catch_up)
-            local input = assert(json.decode(catch_up.input_schemas[1].definition))
-            test.is_true((input :: any).deprecated)
-            test.contains(catch_up.description, "observe_projection")
-            test.contains(catch_up.description, "await_projection")
-        end)
-
         test.it("projection management declarations omit waiter-only dependencies", function()
             for _, method in ipairs({"register", "list", "get", "pause", "resume", "remove"}) do
                 local suffix = (method == "get" and "get_projection_cursor")
