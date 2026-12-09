@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.49](https://github.com/kicksideai/kickside/compare/uploads-v0.3.48...uploads-v0.3.49) (2026-12-09)
+
+
+### Features
+
+* manage recursive Drive sync safely ([#1029](https://github.com/kicksideai/kickside/issues/1029)) ([98c65ac](https://github.com/kicksideai/kickside/commit/98c65acb0e5a07c7ac45b9a8b78a58a94c08748c))
+
 ## [0.3.48](https://github.com/kicksideai/kickside/compare/uploads-v0.3.47...uploads-v0.3.48) (2026-12-08)
 
 
