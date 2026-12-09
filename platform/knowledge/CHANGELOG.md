@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.114](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.113...knowledge-v0.1.114) (2026-12-09)
+
+
+### Features
+
+* **knowledge:** link individual Google Drive files ([#1028](https://github.com/kicksideai/kickside/issues/1028)) ([6c9eb08](https://github.com/kicksideai/kickside/commit/6c9eb085a0b9e6dbba7cb1129a0c4e0077a5431c))
+
 ## [0.1.113](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.112...knowledge-v0.1.113) (2026-12-08)
 
 
