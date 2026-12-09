@@ -140,16 +140,6 @@ entries:
       run_identity: kickside.workflows.runs:run_identity
       component: kickside.component:component
 
-  - name: run_settle
-    kind: function.lua
-    meta:
-      comment: Settle a delivery under its automation identity using the exact Flow, automation ref and idempotency key.
-    source: |
-      return { settle = require("run_writable").settle }
-    method: settle
-    imports:
-      run_writable: kickside.workflows.runs:run_writable
-
   - name: maintenance
     kind: library.lua
     source: file://maintenance.lua

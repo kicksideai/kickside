@@ -135,7 +135,6 @@ local function define_tests()
                         creation_payload_json = args.creation_payload_json } }, nil
                 end,
                 merge = function() return { admitted = true, terminal = false }, nil end,
-                begin_activation = function(row: any) return row, nil end,
                 creation_payload = function(row: any)
                     return json.decode(row.creation_payload_json)
                 end,

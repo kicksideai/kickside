@@ -134,67 +134,6 @@ local function identity_failure(err: any): any
     return fail("permission_denied", err, false, "identity")
 end
 
-local function authorize_run(row: any, selected: any): any?
-    local stored, decode_err = json.decode(tostring(row.execution_identity_json or ""))
-    local valid, validate_err = execution_identity.validate(stored)
-    if decode_err or not valid then
-        return fail("invalid_identity", decode_err or validate_err or "run identity unavailable", false, "identity")
-    end
-    local stored_bytes, stored_err = canonical_json.encode(stored)
-    if stored_err then return pending(stored_err) end
-    local selected_bytes, selected_err = canonical_json.encode(selected)
-    if selected_err then return pending(selected_err) end
-    if stored_bytes ~= selected_bytes then
-        return fail("permission_denied", "run identity differs from the invoking automation", false, "identity")
-    end
-    return nil
-end
-
-function M.settle(request: any): any
-    local req = type(request) == "table" and request or {}
-    local ref, ref_err = exact(req)
-    if ref_err or not ref then return fail("invalid_config", ref_err, false, "flow") end
-    local automation_ref, automation_err = exact_automation_ref.validate(req.automation_ref)
-    if automation_err or not automation_ref then
-        return fail("invalid_request", automation_err, false, "item")
-    end
-    local _, origin_failure = writable_sink.origin(req)
-    if origin_failure then return origin_failure end
-    if type(req.idempotency_key) ~= "string" or req.idempotency_key == "" then
-        return fail("invalid_request", "idempotency_key is required", false, "item")
-    end
-    local access_err = selected_repo.require_access(ref.id, selected_repo.ACCESS.READ)
-    if access_err then return fail("permission_denied", access_err, false, "flow") end
-    local version, version_err = selected_version_read.get(ref.id, ref.version)
-    if version_err then return pending(version_err) end
-    if not version then return fail("not_found", "published Flow version not found", false, "flow") end
-    local selected, identity_err = load_identity(automation_ref.id)
-    if identity_err or not selected then
-        return identity_failure(identity_err or "automation identity unavailable")
-    end
-    local identity_row, encode_err = execution_identity.to_row(selected)
-    if encode_err or not identity_row then
-        return fail("invalid_identity", encode_err or "automation identity invalid", false, "identity")
-    end
-    local result, settle_err = selected_admission.settle({
-        workflow_id = ref.id, version = ref.version, trigger_id = automation_ref.id,
-        dedup_key = req.idempotency_key, automation_revision = automation_ref.revision,
-        execution_identity_json = identity_row.actor_context,
-    }, function(row: any): any?
-        if row.trigger_kind ~= "binding" or (row.admission_hash == nil and not selected_admission.is_fenced(row)) then
-            return fail("invalid_run", "reservation does not belong to a writable delivery", false, "item")
-        end
-        if tonumber(row.version) ~= ref.version then
-            return fail("idempotency_conflict", "workflow delivery refers to a different version", false, "item")
-        end
-        return authorize_run(row, selected)
-    end)
-    if type(settle_err) == "table" and settle_err.success == false then return settle_err end
-    if settle_err or not result then return reservation_failure(settle_err or "workflow delivery settlement unavailable") end
-    result.success = true
-    return result
-end
-
 function M.write(request: any): any
     local req = type(request) == "table" and request or {}
     local ref, ref_err = exact(req)
@@ -297,8 +236,18 @@ function M.write(request: any): any
     end
     if reservation.capacity then return fail("rate_limited", "workflow run capacity reached", true, "capacity", 2000) end
     local row = reservation.row
-    local failure = authorize_run(row, selected)
-    if failure then return failure end
+    local stored, decode_err = json.decode(tostring(row.execution_identity_json or ""))
+    local valid, validate_err = execution_identity.validate(stored)
+    if decode_err or not valid then
+        return fail("invalid_identity", decode_err or validate_err or "run identity unavailable", false, "identity")
+    end
+    local stored_bytes, stored_err = canonical_json.encode(stored)
+    if stored_err then return pending(stored_err) end
+    local selected_bytes, selected_err = canonical_json.encode(selected)
+    if selected_err then return pending(selected_err) end
+    if stored_bytes ~= selected_bytes then
+        return fail("permission_denied", "run identity differs from the invoking automation", false, "identity")
+    end
     local include_started_at = req.config.max_active_runs ~= nil
     if row.admission_state == "admitted" then return receipt(row, true, include_started_at) end
     local cli, client_err = client_new()
@@ -309,10 +258,7 @@ function M.write(request: any): any
     end
     local payload, payload_err = selected_admission.creation_payload(row)
     if payload_err or not payload then return pending(payload_err or "run creation payload unavailable") end
-    local activation, activation_err = selected_admission.begin_activation(row)
-    if activation_err or not activation then return pending(activation_err) end
-    if activation.fenced then return fail("run_fenced", "workflow delivery has been fenced", false, "item") end
-    local current, engine_err = engine_api.run(cli, activation, payload)
+    local current, engine_err = engine_api.run(cli, row, payload)
     if engine_err or not current then return pending(engine_err or "dataflow start pending") end
     local merged, merge_err = selected_admission.merge(row, current)
     if merge_err or not merged then return pending(merge_err or "admission commit pending") end

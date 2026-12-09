@@ -364,10 +364,7 @@ end
 local function observe(client_instance: any, row: any): (any?, any?)
     local payload, payload_err = selected_admission.creation_payload(row)
     if payload_err or not payload then return nil, payload_err end
-    local activation, activation_err = selected_admission.begin_activation(row)
-    if activation_err or not activation then return nil, activation_err end
-    if activation.fenced then return { stale = true }, nil end
-    local current, engine_err = engine_api.run(client_instance, activation, payload)
+    local current, engine_err = engine_api.run(client_instance, row, payload)
     if engine_err or not current then return nil, engine_err end
     local merged, merge_err = selected_admission.merge(row, current, tostring(row.completion_check_token))
     if merge_err then return nil, merge_err end
