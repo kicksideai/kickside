@@ -139,23 +139,17 @@ function M.creation_payload(row: any): (any?, any?)
     return p, nil
 end
 
-local function insert_record(tx: any, record: any): (any?, any?)
-    local insert_err = run_insert.insert_tx(tx, record)
-    if insert_err then return nil, insert_err end
-    return { row = record, existing = false }, nil
-end
-
-local function insert_run(tx: any, args: any, id: string, dataflow_id: string, operation: string): (any?, any?)
-    local record, record_err = make_run(args, id, dataflow_id)
-    if record_err or not record then return nil, record_err end
+local function insert_record(tx: any, record: any, operation: string): (any?, any?)
     local encoded, encode_err = json.encode(record)
     if encode_err or type(encoded) ~= "string" then
         return nil, errors.new({ kind = errors.INTERNAL, retryable = true,
             message = "workflow run encoding failed: " .. tostring(encode_err) })
     end
-    local size_err = row_limit.check(tostring(args.workflow_id), encoded, operation)
+    local size_err = row_limit.check(tostring(record.workflow_id), encoded, operation)
     if size_err then return nil, size_err end
-    return insert_record(tx, record)
+    local insert_err = run_insert.insert_tx(tx, record)
+    if insert_err then return nil, insert_err end
+    return { row = record, existing = false }, nil
 end
 
 local function lock_gate(tx: any, dbtype: string, trigger_id: string): any?
@@ -242,7 +236,9 @@ function M.reserve(args: any): (any?, any?)
             if count >= max_inflight then return { capacity = true }, nil end
         end
         local id, dataflow_id = args.run_id or uuid.v4(), args.dataflow_id or uuid.v4()
-        return insert_run(tx, args, id, dataflow_id, "run_admission")
+        local record, record_err = make_run(args, id, dataflow_id)
+        if record_err or not record then return nil, record_err end
+        return insert_record(tx, record, "run_admission")
     end)
     if transaction_err or not result then return nil, transaction_err end
     local _, wake_err = wake_if_pending((result :: any).row)
@@ -286,7 +282,7 @@ function M.settle(args: any, authorize: (any) -> any?): (any?, any?)
                 origin = "automation", binding_id = args.trigger_id, binding_revision = args.automation_revision,
                 status = "cancelled", error = FENCE_MESSAGE, started_at = now(), admission_state = "unadmitted",
                 execution_identity_json = args.execution_identity_json,
-            })
+            }, "run_settle")
             if insert_err or not inserted then return nil, insert_err end
             return { status = "fenced" }, nil
         end
@@ -307,16 +303,20 @@ function M.settle(args: any, authorize: (any) -> any?): (any?, any?)
                 local activations, activation_err = tx:query(
                     "SELECT generation FROM dataflow_activations WHERE dataflow_id=$1", { row.dataflow_id })
                 if activation_err then return nil, activation_err end
-                if activations[1] or flow.status ~= "pending" and flow.status ~= "cancelled" then
+                local status = flow.status
+                if activations[1] or status == "running" or status == "waiting"
+                    or (M.terminal_status(status) and status ~= "cancelled") then
                     local _, mark_err = tx:execute([[UPDATE workflow_runs SET admission_state='admitted',status='running'
                         WHERE run_id=$1]], { row.run_id })
                     if mark_err then return nil, mark_err end
                     return activated(), nil
                 end
-                if flow.status == "pending" then
+                if status == "pending" then
                     local _, cancel_err = tx:execute([[UPDATE dataflows SET status='cancelled',updated_at=$1
                         WHERE dataflow_id=$2]], { now(), row.dataflow_id })
                     if cancel_err then return nil, cancel_err end
+                elseif status ~= "cancelled" then
+                    return nil, "workflow activation status is unavailable"
                 end
             elseif row.status == "running" then
                 return nil, errors.new({ kind = errors.UNAVAILABLE, retryable = true,

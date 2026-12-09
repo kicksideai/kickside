@@ -190,7 +190,7 @@ function M.settle(request: any): any
         return authorize_run(row, selected)
     end)
     if type(settle_err) == "table" and settle_err.success == false then return settle_err end
-    if settle_err or not result then return pending(settle_err or "workflow delivery settlement unavailable") end
+    if settle_err or not result then return reservation_failure(settle_err or "workflow delivery settlement unavailable") end
     result.success = true
     return result
 end
