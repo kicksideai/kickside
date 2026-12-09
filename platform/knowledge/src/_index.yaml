@@ -49,19 +49,19 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.uploads
-    version: '>=0.3.48'
+    version: '>=0.3.49'
     kind: ns.dependency
     meta:
       comment: Supplies upload tokens, artifact lookup, upload ingestion, linked publication reservations, and URL safety policy.
     component: kickside/uploads
 
   - name: dep.kickside.automation
-    version: '>=0.2.51'
+    version: '>=0.2.52'
     kind: ns.dependency
     component: kickside/automation
 
   - name: dep.kickside.sync
-    version: '>=0.1.102'
+    version: '>=0.1.103'
     kind: ns.dependency
     component: kickside/sync
 
