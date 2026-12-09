@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.103](https://github.com/kicksideai/kickside/compare/sync-v0.1.102...sync-v0.1.103) (2026-12-09)
+
+
+### Features
+
+* manage recursive Drive sync safely ([#1029](https://github.com/kicksideai/kickside/issues/1029)) ([98c65ac](https://github.com/kicksideai/kickside/commit/98c65acb0e5a07c7ac45b9a8b78a58a94c08748c))
+
 ## [0.1.102](https://github.com/kicksideai/kickside/compare/sync-v0.1.101...sync-v0.1.102) (2026-11-25)
 
 
