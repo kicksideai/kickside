@@ -542,6 +542,11 @@ entries:
             maxItems: 16
             uniqueItems: true
             items: { type: string, minLength: 1, maxLength: 128 }
+      max_active_runs:
+        type: integer
+        minimum: 1
+        title: Maximum active runs
+        description: Optional per-trigger admission limit, capped by host policy.
       correlation_fields:
         type: array
         title: Terminal correlation fields

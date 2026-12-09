@@ -441,13 +441,23 @@ local function define_tests()
             local created, created_err = threads:upsert({ thread_class = "fixture", impl_id = "app.fixture:record_feed", external_ref = "sync-kind:" .. uuid.v4(), title = "Upstream" })
             test.is_nil(created_err, tostring(created_err))
             local thread_id = tostring(created.thread_id)
-            local installed, err = install(declaration({ trigger = { v = 2, source = "app.fixture:record_arrived",
-                config = { thread_id = thread_id }, backfill = "none" } }))
+            local input = declaration({ trigger = { v = 2, source = "app.fixture:record_arrived",
+                config = { thread_id = thread_id }, backfill = "none", poll = { page_size = 1, max_unresolved = 1 } } })
+            local installed, err = install(input)
             test.is_nil(err, tostring(err))
             local main = read_drive((installed :: Map).id, "main") :: Map
             test.eq(main.source_kind, "event")
             test.eq(main.source_thread_id, thread_id)
             test.eq(main.action.event_type, "app.fixture.events:record.arrived")
+            test.eq(main.applied.policy.round.page_size, 1)
+            test.eq(main.applied.policy.round.max_unresolved, 1)
+            input.trigger.poll.max_unresolved = nil
+            local edited, edit_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = input })
+            test.is_nil(edit_err, tostring(edit_err))
+            test.is_true(edited.success)
+            local reconfigured = read_drive(installed.id, "main") :: Map
+            test.eq(reconfigured.applied.policy.round.max_unresolved, 1000)
+            test.eq(reconfigured.event_seq, main.event_seq)
             local _, scheduled_err = install(declaration({ trigger = { v = 2, source = "app.fixture:record_arrived",
                 config = { thread_id = thread_id }, backfill = "all", schedule = { type = "interval", expression = "1h" } } }))
             test.contains(tostring(scheduled_err), "schedule does not apply")

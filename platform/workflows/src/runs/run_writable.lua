@@ -80,6 +80,10 @@ end
 local function exact(req: any): (any?, any?)
     local config = type(req) == "table" and req.config or nil
     if type(config) ~= "table" then return nil, "config is required" end
+    local limit = config.max_active_runs
+    if limit ~= nil and (type(limit) ~= "number" or limit < 1 or limit == math.huge or limit ~= math.floor(limit)) then
+        return nil, "max_active_runs must be a positive integer"
+    end
     local selection_err = validate_correlation_fields(config.correlation_fields)
     if selection_err then return nil, selection_err end
     if config.completion ~= nil then
@@ -97,8 +101,9 @@ local function exact(req: any): (any?, any?)
     return flow_ref.validate(config.flow_ref)
 end
 
-local function receipt(row: any, existing: boolean): any
-    return { success = true, result = existing and "noop" or "created", dest_ref = { run_id = row.run_id } }
+local function receipt(row: any, existing: boolean, include_started_at: boolean): any
+    return { success = true, result = existing and "noop" or "created",
+        dest_ref = { run_id = row.run_id, started_at = include_started_at and row.started_at or nil } }
 end
 
 local function pending(message: any): any
@@ -216,6 +221,7 @@ function M.write(request: any): any
     local reserve_args: any = { workflow_id = ref.id, version = ref.version,
         trigger_id = trigger_id, dedup_key = req.idempotency_key,
         admission_hash = admission_hash, automation_revision = automation_ref.revision,
+        max_active_runs = req.config.max_active_runs,
         execution_identity_json = identity_row.actor_context }
     if not reservation then
         candidate_id, candidate_dataflow_id = uuid.v4(), uuid.v4()
@@ -242,7 +248,8 @@ function M.write(request: any): any
     if stored_bytes ~= selected_bytes then
         return fail("permission_denied", "run identity differs from the invoking automation", false, "identity")
     end
-    if row.admission_state == "admitted" then return receipt(row, true) end
+    local include_started_at = req.config.max_active_runs ~= nil
+    if row.admission_state == "admitted" then return receipt(row, true, include_started_at) end
     local cli, client_err = client_new()
     if client_err or not cli then return pending(client_err or "dataflow client unavailable") end
     local supported, support_err = engine_api.require_methods(cli)
@@ -256,7 +263,7 @@ function M.write(request: any): any
     local merged, merge_err = selected_admission.merge(row, current)
     if merge_err or not merged then return pending(merge_err or "admission commit pending") end
     if not merged.admitted then return pending("admission pending") end
-    return receipt(row, reservation.existing == true)
+    return receipt(row, reservation.existing == true, include_started_at)
 end
 
 
