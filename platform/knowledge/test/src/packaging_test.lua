@@ -23,14 +23,14 @@ type FunctionData = {
 type FunctionEntry = { data: FunctionData?, meta: { [string]: any }? }
 
 local EXPECTED: { [string]: { string } } = {
-    ["kickside.knowledge:dep.kickside.automation"] = { "kickside/automation", ">=0.2.51" },
+    ["kickside.knowledge:dep.kickside.automation"] = { "kickside/automation", ">=0.2.52" },
     ["kickside.knowledge:dep.kickside.component"] = { "kickside/component", ">=0.3.39" },
     ["kickside.knowledge:dep.kickside.execution"] = { "kickside/execution", ">=0.2.11" },
     ["kickside.knowledge:dep.kickside.contract"] = { "kickside/contract", ">=0.3.12" },
     ["kickside.knowledge:dep.kickside.core"] = { "kickside/core", ">=0.3.29" },
     ["kickside.knowledge:dep.kickside.models"] = { "kickside/models", ">=0.1.83" },
-    ["kickside.knowledge:dep.kickside.sync"] = { "kickside/sync", ">=0.1.102" },
-    ["kickside.knowledge:dep.kickside.uploads"] = { "kickside/uploads", ">=0.3.48" },
+    ["kickside.knowledge:dep.kickside.sync"] = { "kickside/sync", ">=0.1.103" },
+    ["kickside.knowledge:dep.kickside.uploads"] = { "kickside/uploads", ">=0.3.49" },
     ["kickside.knowledge:dep.wippy.agent"] = { "wippy/agent", "*" },
     ["kickside.knowledge:dep.wippy.dataflow"] = { "wippy/dataflow", "*" },
     ["kickside.knowledge:dep.wippy.llm"] = { "wippy/llm", "*" },
