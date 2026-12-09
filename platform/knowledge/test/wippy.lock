@@ -3,9 +3,9 @@ directories:
     src: .
 modules:
     - name: kickside/automation
-      version: 0.0.0
+      version: 0.2.51
     - name: kickside/component
-      version: 0.3.12
+      version: 0.3.39
     - name: kickside/contract
       version: 0.3.9
     - name: kickside/core
@@ -32,11 +32,11 @@ modules:
     - name: kickside/settings
       version: 0.0.0
     - name: kickside/sync
-      version: 0.0.0
+      version: 0.1.102
     - name: kickside/transform
       version: 0.0.0
     - name: kickside/uploads
-      version: 0.0.0
+      version: 0.3.48
     - name: kickside/users
       version: 0.0.0
     - name: wippy/agent
