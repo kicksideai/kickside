@@ -187,6 +187,16 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     local supported, support_err = engine_api.require_methods(cli)
     if support_err or not supported then return nil, support_err end
 
+    local activation = reserved
+    if reserved.admission_hash ~= nil then
+        local checked, activation_err, expired = run_admission_step(function(): (any?, any?)
+            return admission.begin_activation(reserved)
+        end)
+        if expired then return nil, expired end
+        if activation_err or not checked then return nil, activation_err end
+        if checked.fenced then return nil, launch_error("run_fenced", "workflow delivery has been fenced") end
+        activation = checked
+    end
     local current, engine_err, execution: any
     local timeout_err: any = nil
     local budgeted_client: any = {}
@@ -200,7 +210,7 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
             return value, call_err
         end
     end
-    current, engine_err, execution = engine_api.run(budgeted_client, reserved, {
+    current, engine_err, execution = engine_api.run(budgeted_client, activation, {
         commands = fresh, options = create_options, start_options = start_options,
     }, opts.mode == "sync")
     if timeout_err then return nil, timeout_err end

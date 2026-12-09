@@ -136,6 +136,21 @@ local function define_tests()
             test.eq(sink.settle(request).status, "fenced")
             test.eq(sink.write(request).error.code, "run_fenced")
 
+            request.idempotency_key = "before-create"
+            test.is_true(sink.write(request).error.retriable)
+            local before_create = assert(admission.find(id, trigger, request.idempotency_key)).row
+            local direct_fence
+            local direct = runs.new({ client_new = function()
+                direct_fence = sink.settle(request).status
+                return cli
+            end })
+            local launched, launch_err = direct.launch(id, { version = 1, input = {}, trigger_kind = "binding",
+                trigger_id = trigger, dedup_key = request.idempotency_key, automation_ref = request.automation_ref })
+            test.is_nil(launched)
+            test.not_nil(launch_err)
+            test.eq(direct_fence, "fenced")
+            test.is_nil((select(1, cli:get_status(before_create.dataflow_id))))
+
             request.idempotency_key = "reserved"
             test.is_true(sink.write(request).error.retriable)
             local reservation = assert(admission.find(id, trigger, request.idempotency_key))
