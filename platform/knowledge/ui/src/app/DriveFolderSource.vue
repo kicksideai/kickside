@@ -11,6 +11,7 @@ import { DATA_SYNC_TYPE, DRIVE_FOLDER_SOURCE, KNOWLEDGE_UPLOAD_SINK } from './dr
 const props = defineProps<{ kbId: string }>()
 
 interface Folder { id: string; name: string }
+interface DriveItem { id: string; name: string; kind: 'folder' | 'file'; source_url: string }
 interface Location {
   action: 'list_folders' | 'list_shared_drives'
   label: string
@@ -37,14 +38,21 @@ const loading = ref(false)
 const linking = ref(false)
 const browseError = ref('')
 const linkError = ref('')
-const linkedFolder = ref('')
+const linkedSource = ref('')
+const driveLink = ref('')
+const resolving = ref(false)
+const resolved = ref<DriveItem>()
+const linkAvailable = ref(false)
 let generation = 0
 let install: { component_id: string; request_id: string } | undefined
 
 onMounted(async () => {
   try {
-    const { data } = await api.get<{ available: boolean; actor_id?: string }>(endpoint.value)
-    if (data.available && data.actor_id) actorId.value = data.actor_id
+    const { data } = await api.get<{ available: boolean; link_available?: boolean; actor_id?: string }>(endpoint.value)
+    if (data.available && data.actor_id) {
+      actorId.value = data.actor_id
+      linkAvailable.value = data.link_available === true
+    }
   } catch { /* The source controls are optional and require write access. */ }
 })
 onBeforeUnmount(() => { generation += 1 })
@@ -67,6 +75,8 @@ function chooseConnection(value: unknown) {
   connectionId.value = next
   locations.value = []
   resetPage()
+  driveLink.value = ''
+  resolved.value = undefined
 }
 
 async function loadPage(append = false) {
@@ -146,11 +156,81 @@ async function linkFolder() {
     if (!data.success || data.id !== install.component_id) {
       throw new Error(errMsg({ response: { data } }, 'Could not confirm the Drive folder link'))
     }
-    linkedFolder.value = folder.name
+    linkedSource.value = folder.name
+    install = undefined
   } catch (cause) {
     if (request === generation) linkError.value = errMsg(cause, 'Could not link the Drive folder')
   } finally {
     if (request === generation) linking.value = false
+  }
+}
+
+async function resolveDriveItem() {
+  const value = driveLink.value.trim()
+  if (resolving.value || linking.value || !connectionId.value || !value) return
+  resolving.value = true
+  linkError.value = ''
+  resolved.value = undefined
+  install = undefined
+  try {
+    const { data } = await api.post<{ success: boolean; item?: DriveItem; error?: string }>(
+      `/api/v1/knowledge/${encodeURIComponent(props.kbId)}/drive-items`,
+      { connection_id: connectionId.value, value },
+    )
+    const item = data.item
+    if (!data.success || !item || (item.kind !== 'folder' && item.kind !== 'file') || !item.id || !item.name || !item.source_url) {
+      throw new Error(data.error || 'Could not find that Drive item')
+    }
+    resolved.value = item
+  } catch (cause) {
+    linkError.value = errMsg(cause, 'Could not find that Drive item. Check the link and this connection’s access.')
+  } finally {
+    resolving.value = false
+  }
+}
+
+async function linkResolved() {
+  const item = resolved.value
+  if (linking.value || resolving.value || !item || !connectionId.value) return
+  install ||= { component_id: crypto.randomUUID(), request_id: crypto.randomUUID() }
+  linking.value = true
+  linkError.value = ''
+  try {
+    const config = item.kind === 'file'
+      ? { connection_id: connectionId.value, file_id: item.id, source_url: item.source_url }
+      : { connection_id: connectionId.value, folder_id: item.id }
+    const { data } = await api.post<{ success: boolean; id?: string; error?: string }>('/api/v1/automations/selected', {
+      ...install,
+      principal: { kind: 'user', id: actorId.value },
+      type: DATA_SYNC_TYPE,
+      parent_id: props.kbId,
+      input: {
+        title: `Google Drive · ${item.name}`,
+        enabled: true,
+        reconcile: true,
+        trigger: {
+          v: 2,
+          source: DRIVE_FOLDER_SOURCE,
+          backfill: 'all',
+          schedule: { type: 'interval', expression: '15m' },
+          config,
+        },
+        sink_port: KNOWLEDGE_UPLOAD_SINK,
+        sink_config: { kb_id: props.kbId },
+        transform: { kind: 'none' },
+      },
+    })
+    if (!data.success || data.id !== install.component_id) {
+      throw new Error(errMsg({ response: { data } }, 'Could not confirm the Drive link'))
+    }
+    linkedSource.value = item.name
+    resolved.value = undefined
+    driveLink.value = ''
+    install = undefined
+  } catch (cause) {
+    linkError.value = errMsg(cause, `Could not link the Drive ${item.kind}`)
+  } finally {
+    linking.value = false
   }
 }
 </script>
@@ -158,21 +238,33 @@ async function linkFolder() {
 <template>
   <section v-if="actorId" class="kx-form kx-drive-source" aria-label="Google Drive source">
     <h3 class="kx-field-lbl">Google Drive source</h3>
-    <DriveFolderSyncs :kb-id="kbId" :linked-folder="linkedFolder" />
-    <p v-if="linkedFolder" role="status">
-      {{ linkedFolder }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
+    <DriveFolderSyncs :kb-id="kbId" :linked-source="linkedSource" />
+    <p v-if="linkedSource" role="status">
+      {{ linkedSource }} is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations.
     </p>
-    <template v-else>
-      <div :inert="linking">
-        <WcMount
-          tag="wc-connection-picker"
-          provider="google"
-          label="Google Drive connection"
-          :config="{ connection_id: connectionId }"
-          :attrs="{ 'reply-only': 'false' }"
-          @change="chooseConnection"
-        />
+    <div :inert="linking || resolving">
+      <WcMount
+        tag="wc-connection-picker"
+        provider="google"
+        label="Google Drive connection"
+        :config="{ connection_id: connectionId }"
+        :attrs="{ 'reply-only': 'false' }"
+        @change="chooseConnection"
+      />
+    </div>
+    <div v-if="connectionId && linkAvailable" class="kx-drive-link">
+      <label class="kx-field-lbl" for="drive-link">Paste a Google Drive folder or file link</label>
+      <div class="kx-drive-actions">
+        <input id="drive-link" v-model="driveLink" type="url" inputmode="url" placeholder="Google Drive link or ID" :disabled="linking || resolving" @keyup.enter="resolveDriveItem" />
+        <Button type="button" label="Check link" size="small" outlined :loading="resolving" :disabled="!driveLink.trim() || linking" @click="resolveDriveItem" />
       </div>
+      <p v-if="resolved" class="kx-2p-r-note" role="status">
+        {{ resolved.kind === 'file' ? 'File' : 'Folder' }} found: <strong>{{ resolved.name }}</strong>
+        <Button type="button" :label="`Link this ${resolved.kind}`" size="small" :loading="linking" :disabled="resolving" @click="linkResolved" />
+      </p>
+    </div>
+    <p v-if="linkError" role="alert" class="kx-err inline">{{ linkError }}</p>
+    <template>
       <div v-if="connectionId && !location" class="kx-drive-actions">
         <Button type="button" label="My Drive" size="small" outlined @click="navigate({ action: 'list_folders', label: 'My Drive' })" />
         <Button type="button" label="Shared drives" size="small" outlined @click="navigate({ action: 'list_shared_drives', label: 'Shared drives' })" />
@@ -197,7 +289,6 @@ async function linkFolder() {
           <Button v-if="parent" type="button" :label="linkError ? 'Retry linking folder' : 'Link this folder'" size="small" :loading="linking" :disabled="loading" @click="linkFolder" />
         </div>
         <p v-if="parent" class="kx-2p-r-note">File changes directly in this folder sync every 15 minutes. A separate reconciliation also checks for missing files.</p>
-        <p v-if="linkError" role="alert" class="kx-err inline">{{ linkError }}</p>
       </template>
     </template>
   </section>

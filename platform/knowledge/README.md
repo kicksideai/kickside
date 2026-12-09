@@ -95,6 +95,8 @@ updating the Drive modules. On a custom host, upgrade Automation to 0.2.37 or
 later before installing Sync 0.1.101 or later. The Drive UI also requires Google
 0.1.34 or later and Knowledge 0.1.100 or later. The Drive import, search, and
 original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.32.
+Pasting a Drive file or folder link or ID requires Google 0.1.37 or later,
+which provides `kickside.google.source:resolve_drive_item`.
 
 1. Configure the Google OAuth application and connect an account with the
    `https://www.googleapis.com/auth/drive.readonly` scope. Choose an account that
