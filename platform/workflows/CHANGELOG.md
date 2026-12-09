@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34](https://github.com/kicksideai/kickside/compare/workflows-v0.2.33...workflows-v0.2.34) (2026-12-09)
+
+
+### Bug Fixes
+
+* **license:** drop the trademark-policy references; point About at LICENSE.md ([#1104](https://github.com/kicksideai/kickside/issues/1104)) ([9900cb1](https://github.com/kicksideai/kickside/commit/9900cb1fad61b3c34e599184633a2b24081f7d5f))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/workflows-v0.2.32...workflows-v0.2.33) (2026-12-09)
 
 

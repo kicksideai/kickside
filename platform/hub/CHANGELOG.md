@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.82](https://github.com/kicksideai/kickside/compare/hub-v0.1.81...hub-v0.1.82) (2026-12-09)
+
+
+### Bug Fixes
+
+* **license:** drop the trademark-policy references; point About at LICENSE.md ([#1104](https://github.com/kicksideai/kickside/issues/1104)) ([9900cb1](https://github.com/kicksideai/kickside/commit/9900cb1fad61b3c34e599184633a2b24081f7d5f))
+
 ## [0.1.81](https://github.com/kicksideai/kickside/compare/hub-v0.1.80...hub-v0.1.81) (2026-12-04)
 
 
