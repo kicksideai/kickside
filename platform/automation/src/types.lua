@@ -184,6 +184,8 @@ type ComponentRegistrationResult = {
 
 type ComponentAccessContext = {
     impl_id: string?,
+    context: AutomationPrivateContext?,
+    context_revision: integer?,
 }
 
 type ComponentDeleteResult = {
@@ -206,7 +208,8 @@ type ComponentService = {
 type ComponentModule = {
     query: (Map) -> ({ ComponentRow }?, ErrorValue?),
     list_system: (Map) -> ({ ComponentRow }?, ErrorValue?),
-    get_context: (string, integer) -> (AutomationPrivateContext?, ErrorValue?),
+    get_context: (string, integer) -> (AutomationPrivateContext?, error?),
+    get_context_snapshot: ((string, integer, boolean) -> (ComponentAccessContext?, error?))?,
     get_private_context: (string) -> (AutomationPrivateContext?, ErrorValue?),
     get_identity_receipt: ((string) -> (Map?, ErrorValue?))?,
     component_owner: (string) -> (string?, ErrorValue?),

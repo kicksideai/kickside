@@ -166,6 +166,12 @@ entries:
     parameters:
     - {name: kickside.knowledge:api_router, value: app:endpoint_policy_router}
     - {name: kickside.knowledge:ui_server, value: app:endpoint_policy_gateway}
+    - {name: kickside.automation:api_router, value: app:endpoint_policy_router}
+    - {name: kickside.automation:target_db, value: app:db}
+    - {name: kickside.automation:ui_server, value: app:endpoint_policy_gateway}
+    - {name: kickside.sync:ui_server, value: app:endpoint_policy_gateway}
+    - {name: kickside.transform:api_router, value: app:endpoint_policy_router}
+    - {name: kickside.transform:ui_server, value: app:endpoint_policy_gateway}
     - {name: kickside.models:target_db, value: app:db}
     - {name: kickside.models:api_router, value: app:endpoint_policy_router}
     - {name: kickside.models:ui_server, value: app:endpoint_policy_gateway}

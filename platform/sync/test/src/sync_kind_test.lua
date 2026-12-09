@@ -486,12 +486,67 @@ local function define_tests()
     end)
 
     test.describe("kickside.sync reconfigure", function()
+        local function drive_settings(include: boolean): Map
+            return declaration({reconcile = true, sink_port = "kickside.knowledge.sink:kb_upload",
+                trigger = {v = 2, source = "kickside.google.source:drive_folder", backfill = "all",
+                    schedule = {type = "interval", expression = "1h"}, config = {include_subfolders = include}}})
+        end
+
+        test.it("requires explicit confirmation before excluding Drive sub-folders", function()
+            local installed = install_ok(drive_settings(true))
+            local refused, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = drive_settings(false)})
+            test.is_nil(refused); test.not_nil(err); test.contains(tostring(err), "Confirm removal")
+            test.is_true(automations_lib.read_state(installed.id).source.config.include_subfolders)
+            local confirmed = drive_settings(false)
+            confirmed.confirm_remove_subfolders = true
+            local applied, apply_err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = confirmed})
+            test.is_nil(apply_err, tostring(apply_err)); test.not_nil(applied)
+            test.is_false(automations_lib.read_state(installed.id).source.config.include_subfolders)
+        end)
+
+        test.it("fences an ordinary unconfirmed edit if another edit enables Drive recursion", function()
+            local installed = install_ok(drive_settings(false))
+            -- Source schema resolution runs after reading the stored configuration.
+            -- Its fixture commits the competing edit through the ordinary action.
+            local attempted = drive_settings(false)
+            attempted.trigger.config.fixture_competing_edit = installed.id
+            attempted.title = "Unconfirmed stale edit"
+            local refused, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = attempted})
+            test.is_nil(refused)
+            test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+            local saved = assert(automations_lib.read_state(installed.id))
+            test.eq(saved.title, "Concurrent recursive edit")
+            test.is_true(saved.source.config.include_subfolders)
+            local main = assert(read_drive(installed.id, "main"))
+            test.is_true(main.action.config.include_subfolders)
+            test.eq(main.applied.declaration.title, "Concurrent recursive edit")
+        end)
+
+        test.it("cannot use a future caller revision to bypass the inspected config revision", function()
+            local installed = install_ok(drive_settings(false))
+            local observed = assert(component_lib.get_context_snapshot(installed.id, component_lib.ACCESS.READ, true))
+            local revision = assert(observed.context_revision)
+            local attempted = drive_settings(false)
+            attempted.trigger.config.fixture_competing_edit = installed.id
+            local refused, err = exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure", args = {
+                declaration = attempted, expected_revision = revision + 1}})
+            test.is_nil(refused)
+            test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+            test.eq(err:details().reason, "version_mismatch")
+            local saved = assert(component_lib.get_context_snapshot(installed.id, component_lib.ACCESS.READ, true))
+            test.eq(saved.context_revision, revision + 1)
+            test.eq(saved.context.title, "Concurrent recursive edit")
+            test.is_true(saved.context.source.config.include_subfolders)
+        end)
+
         test.it("keeps the Data Sync declaration and source unchanged on a stale revision", function()
             local installed = install_ok(declaration())
             local db = assert(sql.get(DB))
             local rows = assert(db:query("SELECT context_revision FROM kickside_components WHERE component_id=$1", {installed.id}))
             local revision = assert(tonumber(rows[1].context_revision))
             db:release()
+            local observed = assert(automations_lib.read_config(installed.id))
+            test.eq(observed._context_revision, revision)
             local function edit(title, expression)
                 return exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure", args = {
                     declaration = declaration({title = title, trigger = {v = 2, source = "app.fixture:records",

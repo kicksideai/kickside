@@ -3,43 +3,29 @@ local http = require("http")
 local security = require("security")
 local registry = require("registry")
 local funcs = require("funcs")
-local json = require("json")
 local component = require("component")
 local http_errors = require("http_errors")
+local engines = require("engines")
+local kb_access = require("kb_access")
 
 local BROWSE = "kickside.google.source:browse_drive_folders"
 local RESOLVE = "kickside.google.source:resolve_drive_item"
-local SINK = "kickside.knowledge.sink:kb_upload"
-
-local function sync_requires_reconcile_delays(): boolean
-    local dependency = registry.get("kickside.sync:dep.kickside.automation")
-    local data = dependency and dependency.data
-    if type(data) ~= "table" or data.component ~= "kickside/automation" or type(data.version) ~= "string" then
-        return false
-    end
-    -- Sync declares a minimum version. Automation 0.2.37 first honored the
-    -- provider's retry delay when enumerating keys for reconciliation.
-    local major, minor, patch = data.version:match("^>=%s*(%d+)%.(%d+)%.(%d+)$")
-    local major_version, minor_version, patch_version = tonumber(major), tonumber(minor), tonumber(patch)
-    if not major_version or not minor_version or not patch_version then return false end
-    return major_version > 0 or minor_version > 2 or (minor_version == 2 and patch_version >= 37)
-end
 
 local function available(): boolean
-    if not registry.get(BROWSE) or not registry.get("kickside.sync:sync_prepare_install")
-        or not sync_requires_reconcile_delays() then
-        return false
-    end
-    local sink = registry.get(SINK)
-    local schema = sink and sink.data and sink.data.input_schema
-    if type(schema) == "string" then schema = json.decode(schema) end
-    -- The upload-only revision of this sink cannot admit provider attachments.
-    return type(schema) == "table" and type(schema.properties) == "table"
-        and schema.properties.attachment ~= nil
+    return registry.get(BROWSE) ~= nil
 end
 
-local function link_available(): boolean
-    return available() and registry.get(RESOLVE) ~= nil
+local function displays_relative_paths(kb_id: string): boolean
+    local kb = kb_access.get(kb_id, component.ACCESS.WRITE)
+    if not kb then return false end
+    local engine
+    local kb_type = kb.meta.kb_type
+    if type(kb_type) == "string" and kb_type ~= "" then
+        engine = engines.resolve(kb_type)
+    else
+        engine = engines.by_impl(kb.impl_id)
+    end
+    return engine ~= nil and engine.impl_id == kb.impl_id and engine.displays_relative_paths == true
 end
 
 local function reject(res: any, status: number, message: string)
@@ -65,15 +51,17 @@ local function handle(action: string)
     if access_err then
         return reject(res, http_errors.classify(access_err), tostring(access_err))
     end
+    local enabled = available()
     if action == "availability" then
-        local enabled = available()
-        res:write_json({success = true, available = enabled, link_available = link_available(), actor_id = enabled and actor:id() or nil})
+        res:write_json({success = true, available = enabled, link_available = enabled and registry.get(RESOLVE) ~= nil,
+            recursive_supported = enabled and displays_relative_paths(kb_id),
+            actor_id = enabled and actor:id() or nil})
         return
     end
-    if not available() then
+    if not enabled then
         return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Google Drive folder sync is unavailable")
     end
-    if action == "resolve" and not link_available() then
+    if action == "resolve" and not registry.get(RESOLVE) then
         return reject(res, http.STATUS.SERVICE_UNAVAILABLE, "Google Drive link lookup is unavailable")
     end
 

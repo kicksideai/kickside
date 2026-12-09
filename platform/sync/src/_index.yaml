@@ -146,6 +146,8 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
       automations_lib: kickside.automation:automation
+      component: kickside.component:component
+      component_types: kickside.component:types
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -159,6 +161,8 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
       automations_lib: kickside.automation:automation
+      component: kickside.component:component
+      component_types: kickside.component:types
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -172,6 +176,8 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
       automations_lib: kickside.automation:automation
+      component: kickside.component:component
+      component_types: kickside.component:types
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -185,6 +191,8 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
       automations_lib: kickside.automation:automation
+      component: kickside.component:component
+      component_types: kickside.component:types
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator

@@ -107,9 +107,6 @@ entries:
       resources:
         - kickside.google.source:browse_drive_folders
         - kickside.google.source:resolve_drive_item
-        - kickside.knowledge.sink:kb_upload
-        - kickside.sync:dep.kickside.automation
-        - kickside.sync:sync_prepare_install
       actions: [registry.get]
       effect: allow
 
@@ -126,10 +123,12 @@ entries:
     security:
       policies: [kickside.knowledge.api:drive_folder_access]
     source: file://drive_folders.lua
-    modules: [http, security, registry, funcs, json]
+    modules: [http, security, registry, funcs]
     imports: &drive_folder_imports
       component: kickside.component:component
       http_errors: kickside.contract:http_errors
+      engines: kickside.knowledge:engines
+      kb_access: kickside.knowledge:kb_access
     method: availability
 
   - name: drive_folder_availability.endpoint
@@ -144,7 +143,7 @@ entries:
     security:
       policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
     source: file://drive_folders.lua
-    modules: [http, security, registry, funcs, json]
+    modules: [http, security, registry, funcs]
     imports: *drive_folder_imports
     method: browse
 
@@ -160,7 +159,7 @@ entries:
     security:
       policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
     source: file://drive_folders.lua
-    modules: [http, security, registry, funcs, json]
+    modules: [http, security, registry, funcs]
     imports: *drive_folder_imports
     method: resolve
 

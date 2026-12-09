@@ -12,6 +12,7 @@ override:
   "kickside.users.security:tokens:data.token_key": "0123456789abcdef0123456789abcdef"
 workspace:
   replacements:
+    kickside/automation: ../../automation
     kickside/knowledge-engine-fixture: ./fixtures/engine
     kickside/realtime: ../../realtime
     kickside/realtime-dispatch: ../../../core/realtime-dispatch
@@ -20,6 +21,8 @@ workspace:
     kickside/core: ../../../core/core
     kickside/jobs: ../../../core/jobs
     kickside/knowledge: ..
+    kickside/sync: ../../sync
+    kickside/transform: ../../transform
     kickside/uploads: ../../uploads
     kickside/users: ../../users
     kickside/security: ../../security

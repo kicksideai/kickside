@@ -325,6 +325,8 @@ entries:
       value: app:api
     - name: kickside.knowledge.security:user_security_scope
       value: app:user
+    - name: kickside.sync:ui_server
+      value: app:gateway
 
   - name: dep.kickside.models_fixture
     version: '*'

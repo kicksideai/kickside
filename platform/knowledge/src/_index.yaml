@@ -21,7 +21,7 @@ entries:
   # both make an optional engine mandatory and create a dependency cycle.
 
   - name: dep.kickside.component
-    version: '>=0.3.12'
+    version: '>=0.3.39'
     kind: ns.dependency
     meta:
       comment: Knowledge bases are component shells and enforce per-component access.
@@ -49,11 +49,21 @@ entries:
     component: kickside/core
 
   - name: dep.kickside.uploads
-    version: '>=0.3.42'
+    version: '>=0.3.48'
     kind: ns.dependency
     meta:
       comment: Supplies upload tokens, artifact lookup, upload ingestion, linked publication reservations, and URL safety policy.
     component: kickside/uploads
+
+  - name: dep.kickside.automation
+    version: '>=0.2.51'
+    kind: ns.dependency
+    component: kickside/automation
+
+  - name: dep.kickside.sync
+    version: '>=0.1.102'
+    kind: ns.dependency
+    component: kickside/sync
 
   - name: dep.wippy.agent
     version: '*'
