@@ -35,7 +35,6 @@ local LIST_EDGES = "list_edges"
 local LIST_CLASSES = "list_classes"
 local REGISTER_PROJECTION = "register_projection"
 local LIST_PROJECTIONS = "list_projections"
-local CATCH_UP_PROJECTION = "catch_up_projection"
 local PAUSE_PROJECTION = "pause_projection"
 local RESUME_PROJECTION = "resume_projection"
 local REMOVE_PROJECTION = "remove_projection"
@@ -153,11 +152,12 @@ local function define_tests()
             test.eq(first.inserted, 1)
 
             -- Fold the history: the worker accumulates a read-model in the body.
+            local observation = assert(as_owner("observe_projection",
+                {thread_id = thread_id, kind = "test.count", through = "head"}))
             start_jobs_pool()
-            local caught, cerr = as_owner(CATCH_UP_PROJECTION, { thread_id = thread_id, kind = "test.count", max_ticks = 5 })
-            test.is_nil(cerr)
-            -- The resident projection worker may have caught up first; the
-            -- contract must still report the durable cursor at sequence 1.
+            test.is_true(assert(as_owner("await_projection", {
+                thread_id = thread_id, token = observation.token, deadline = time.now():add("8s"):format_rfc3339(),
+            })).covered)
             local folded = projection_body_of(thread_id, "test.count") :: table
             test.eq(tonumber((folded.stats :: table).count), 1)
             -- The fold is durable now, so park the worker: the re-registration
@@ -231,10 +231,12 @@ local function define_tests()
 
             -- The re-registered projection still folds: restart the worker and
             -- catch up the second event exactly once.
+            observation = assert(as_owner("observe_projection",
+                {thread_id = thread_id, kind = "test.count", through = "head"}))
             start_jobs_pool()
-            local reconverged, reconverge_err = as_owner(CATCH_UP_PROJECTION,
-                { thread_id = thread_id, kind = "test.count", max_ticks = 5 })
-            test.is_nil(reconverge_err)
+            test.is_true(assert(as_owner("await_projection", {
+                thread_id = thread_id, token = observation.token, deadline = time.now():add("8s"):format_rfc3339(),
+            })).covered)
             local refolded = projection_body_of(thread_id, "test.count") :: table
             test.eq(tonumber((refolded.stats :: table).count), 2)
         end)

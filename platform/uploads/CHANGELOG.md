@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.49](https://github.com/kicksideai/kickside/compare/uploads-v0.3.48...uploads-v0.3.49) (2026-12-09)
+
+
+### Features
+
+* manage recursive Drive sync safely ([#1029](https://github.com/kicksideai/kickside/issues/1029)) ([98c65ac](https://github.com/kicksideai/kickside/commit/98c65acb0e5a07c7ac45b9a8b78a58a94c08748c))
+
+## [0.3.48](https://github.com/kicksideai/kickside/compare/uploads-v0.3.47...uploads-v0.3.48) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** hash stored uploads in chunks ([#1120](https://github.com/kicksideai/kickside/issues/1120)) ([f08dcfb](https://github.com/kicksideai/kickside/commit/f08dcfb17b556354602f186c3ad02c74ca2db2c6))
+
+## [0.3.47](https://github.com/kicksideai/kickside/compare/uploads-v0.3.46...uploads-v0.3.47) (2026-12-08)
+
+
+### Bug Fixes
+
+* **uploads:** write large multipart uploads to disk when the host has a temporary directory ([#1117](https://github.com/kicksideai/kickside/issues/1117)) ([c2fe037](https://github.com/kicksideai/kickside/commit/c2fe037c2b00c60f0900699cb67c7d2e911aac9e))
+
 ## [0.3.46](https://github.com/kicksideai/kickside/compare/uploads-v0.3.45...uploads-v0.3.46) (2026-12-07)
 
 

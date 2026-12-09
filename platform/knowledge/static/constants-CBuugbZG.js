@@ -1,8 +1,9 @@
 import { on as d } from "@wippy-fe/proxy";
-function f(t) {
+import { b as p, a as m } from "./wc-runtime-CPT3aEO7.js";
+function s(t) {
   return !!t && typeof t == "object" && !Array.isArray(t);
 }
-function p(t, e) {
+function l(t, e) {
   if (e == null) return e;
   switch (t) {
     case "boolean":
@@ -30,56 +31,59 @@ function p(t, e) {
       return e;
   }
 }
-function l(t, e) {
+function b(t, e) {
   if (!e) return t;
   const n = {};
   for (const [r, i] of Object.entries(t))
-    n[r] = p(e[r], i);
+    n[r] = l(e[r], i);
   return n;
 }
 function u(t, e, n) {
   if (e !== void 0 && !e) return null;
-  const r = f(t) ? t : {}, i = [
+  const r = s(t) ? t : {}, i = [
     r,
-    f(r.data) ? r.data : null,
-    f(r.payload) ? r.payload : null,
-    f(r.detail) ? r.detail : null
+    s(r.data) ? r.data : null,
+    s(r.payload) ? r.payload : null,
+    s(r.detail) ? r.detail : null
   ].filter(Boolean);
   for (const o of i) {
     if (o.event !== "component.meta.changed" && o.event !== "component.deleting" && o.event !== "component.deleted") continue;
-    const c = String(o.component_id || ""), s = String(r.topic || o.topic || "");
+    const c = String(o.component_id || ""), f = String(r.topic || o.topic || "");
     if (e === void 0) {
-      if (!c && (!s.startsWith("component.") || s === "component.")) continue;
-    } else if (c && c !== e || !c && s !== `component.${e}`) continue;
-    const a = c || e || s.slice(10);
+      if (!c && (!f.startsWith("component.") || f === "component.")) continue;
+    } else if (c && c !== e || !c && f !== `component.${e}`) continue;
+    const a = c || e || f.slice(10);
     return o.event === "component.deleting" && typeof o.deletion_job_id == "string" && o.deletion_job_id ? { event: o.event, component_id: a, deletion_job_id: o.deletion_job_id } : o.event !== "component.meta.changed" ? { event: o.event, component_id: a } : {
       event: "component.meta.changed",
       component_id: a,
-      meta: l(f(o.meta) ? o.meta : {}, n),
+      meta: b(s(o.meta) ? o.meta : {}, n),
       deleted: Array.isArray(o.deleted) ? o.deleted.map(String) : []
     };
   }
   return null;
 }
-function m(t, e, n) {
+function y(t, e, n) {
   const r = u(t, e, n);
   return r?.event === "component.meta.changed" ? r : null;
 }
-function y(t, e) {
+function _(t, e) {
   const n = u(t, e);
   return n && n.event !== "component.meta.changed" ? n : null;
 }
-function g(t, e, n) {
+function j(t, e, n) {
   if (!t) return null;
   const r = d(`component.${t}`, (i) => {
-    const o = m(i, t, n);
+    const o = y(i, t, n);
     o && e(o);
   });
   return typeof r == "function" ? r : null;
 }
+const v = () => m(), E = () => p();
 export {
   y as a,
-  m as c,
-  g as s
+  E as b,
+  _ as c,
+  j as s,
+  v as u
 };
-//# sourceMappingURL=componentRealtime-m98w4dre.js.map
+//# sourceMappingURL=constants-CBuugbZG.js.map

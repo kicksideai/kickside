@@ -176,3 +176,33 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 17_implicit_baseline_memberships
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Remove redundant human sign-in scope memberships.
+      depends_on: [kickside.users.migrations:13_bot_accounts]
+      timestamp: "2026-12-08T00:00:17Z"
+    source: file://17_implicit_baseline_memberships.lua
+    imports:
+      migration: wippy.migration:migration
+      user_group_sources_repo: kickside.users.persist:user_group_sources_repo
+    method: migrate
+  - name: 18_generated_password
+    kind: function.lua
+    meta:
+      type: migration
+      tags: [kickside_user, auth, security]
+      comment: Mark the platform-generated default admin password, so the first change needs no current password.
+      depends_on: [kickside.users.migrations:02_init_admin_user, kickside.users.migrations:15_retained_auth_generation]
+      timestamp: "2026-12-08T00:00:18Z"
+    source: file://18_generated_password.lua
+    imports:
+      migration: wippy.migration:migration
+      consts: kickside.users:consts
+      user_repo_support: kickside.users.persist:user_repo_support
+    method: migrate
+    modules:
+      - env
+      - sql

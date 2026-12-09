@@ -31,7 +31,7 @@ local function group_set(rows)
     return groups, seen
 end
 
-local function replacement_groups(group_ids)
+local function replacement_groups(group_ids, baseline)
     local desired, seen = {}, {}
     for _, group_id in ipairs(group_ids) do
         if group_id and group_id ~= "" then
@@ -39,7 +39,7 @@ local function replacement_groups(group_ids)
                 return nil, consts.ERROR.INVALID_FIELD_VALUE .. "duplicate group_id"
             end
             seen[group_id] = true
-            desired[#desired + 1] = group_id
+            if group_id ~= baseline then desired[#desired + 1] = group_id end
         end
     end
     table.sort(desired)
@@ -99,14 +99,15 @@ end
 function M.preflight_membership_change(db, user_id, prepare)
     local before_groups, before_err, before_sources = read_groups_in(db, user_id)
     if before_err then return nil, before_err end
-    local after_groups, context, prepare_err = prepare(db, before_groups, before_sources)
-    if prepare_err then return nil, prepare_err end
-    after_groups = group_set(after_groups)
     local account, account_err = bot_accounts.find_in(db, user_id)
     if account_err then return nil, account_err end
+    local config = (not account or not bot_accounts.is_bot(account)) and consts.get_config() or nil
+    local baseline = config and consts.implicit_baseline_group(config)
+    local after_groups, context, prepare_err = prepare(db, before_groups, before_sources, baseline)
+    if prepare_err then return nil, prepare_err end
+    after_groups = group_set(after_groups)
     local before_authority, after_authority = before_groups, after_groups
-    if not account or not bot_accounts.is_bot(account) then
-        local config = consts.get_config()
+    if config then
         before_authority = consts.with_baseline_group(config, before_groups)
         after_authority = consts.with_baseline_group(config, after_groups)
     end
@@ -176,6 +177,7 @@ end
 function M.initialize_default_group(group_id, enrollment_id)
     if type(group_id) ~= "string" or group_id == "" then return nil, "group_id is required" end
     if type(enrollment_id) ~= "string" or enrollment_id == "" then return nil, "enrollment_id is required" end
+    if group_id == consts.implicit_baseline_group() then return { initialized = false, groups_added = 0 }, nil end
     local db, db_err = get_db()
     if db_err then return nil, db_err end
     local tx, tx_err = db:begin()
@@ -224,10 +226,22 @@ function M.initialize_default_group(group_id, enrollment_id)
     return { initialized = true, groups_added = added }, nil
 end
 
+-- Remove historical copies of the inherited human sign-in scope. Existing
+-- sessions and durable actors already receive this scope when Users resolves
+-- their effective groups.
+function M.remove_implicit_baseline_in(db)
+    local baseline = consts.implicit_baseline_group()
+    if not baseline then return 0, nil end
+    local removed, err = db:execute([[DELETE FROM app_user_groups
+        WHERE group_id = $1 AND NOT EXISTS (
+            SELECT 1 FROM app_user_bot_accounts WHERE user_id = app_user_groups.user_id
+        )]], { baseline })
+    if err then return nil, err end
+    return removed.rows_affected, nil
+end
+
 -- Retire an application's former default role without enrolling restricted
--- accounts into its replacement. Signed-in access is supplied by derive_scope,
--- so ordinary accounts no longer need to store it as a separate membership.
--- Bots retain their explicitly selected authority and are not enrolled here.
+-- accounts into its replacement. Bots retain their explicitly selected roles.
 function M.upgrade_memberships(from_group, to_group)
     if type(from_group) ~= "string" or from_group == ""
         or type(to_group) ~= "string" or to_group == "" or from_group == to_group then
@@ -242,7 +256,7 @@ function M.upgrade_memberships(from_group, to_group)
     local accounts, list_err = db:query("SELECT DISTINCT app_users.user_id FROM app_users"
         .. " INNER JOIN app_user_groups g ON g.user_id=app_users.user_id"
         .. " WHERE NOT " .. user_repo_support.BOT_ACCOUNT_PREDICATE
-        .. " AND (g.group_id=$1 OR g.group_id=$2) ORDER BY app_users.user_id", {from_group, baseline or ""})
+        .. " AND g.group_id=$1 ORDER BY app_users.user_id", {from_group})
     db:release()
     if list_err then return nil, list_err end
     local upgraded = 0
@@ -255,9 +269,7 @@ function M.upgrade_memberships(from_group, to_group)
                 local after, seen = {}, {}
                 for _, group in ipairs(before) do
                     local target = group == from_group and to_group or group
-                    if group == baseline then
-                        changed = true
-                    elseif not seen[target] then
+                    if not seen[target] then
                         after[#after + 1], seen[target] = target, true
                     end
                     if group == from_group then changed = true end
@@ -281,8 +293,8 @@ function M.upgrade_memberships(from_group, to_group)
                     ON CONFLICT (user_id, group_id) DO NOTHING
                 ]], {to_group, account.user_id, from_group})
                 if insert_err then return nil, insert_err end
-                local _, delete_err = tx:execute("DELETE FROM app_user_groups WHERE user_id=$1 AND (group_id=$2 OR group_id=$3)",
-                    {account.user_id, from_group, baseline or ""})
+                local _, delete_err = tx:execute("DELETE FROM app_user_groups WHERE user_id=$1 AND group_id=$2",
+                    {account.user_id, from_group})
                 if delete_err then return nil, delete_err end
                 return true, nil
             end)
@@ -302,10 +314,9 @@ function M.preflight_replace(db, user_id, group_ids)
     if type(group_ids) ~= "table" then
         return nil, consts.ERROR.INVALID_FIELD_VALUE .. "group_ids must be an array"
     end
-    local desired, desired_err = replacement_groups(group_ids)
-    if desired_err then return nil, desired_err end
-    return M.preflight_membership_change(db, user_id, function()
-        return desired, nil, nil
+    return M.preflight_membership_change(db, user_id, function(_, _, _, baseline)
+        local desired, desired_err = replacement_groups(group_ids, baseline)
+        return desired, nil, desired_err
     end)
 end
 
@@ -355,11 +366,11 @@ end
 -- New accounts have no bearer sessions to preserve or revoke. Keep their initial
 -- group insertion in the creating transaction without invoking the Security
 -- classifier under that transaction.
-function M.replace_new_in(executor, user_id, group_ids)
+function M.replace_new_in(executor, user_id, group_ids, baseline)
     if type(group_ids) ~= "table" then
         return nil, consts.ERROR.INVALID_FIELD_VALUE .. "group_ids must be an array"
     end
-    local desired, desired_err = replacement_groups(group_ids)
+    local desired, desired_err = replacement_groups(group_ids, baseline)
     if desired_err then return nil, desired_err end
     local deleted, delete_err = sql.builder.delete("app_user_groups")
         :where("user_id = ?", user_id):run_with(executor):exec()
@@ -463,9 +474,10 @@ function M.read_sourced_state(identifier, source)
     return { user_id = user_id, sourced = sourced, present = present }
 end
 
-local function sourced_plan(source, before_groups, sources, to_add, to_remove, defaults)
+local function sourced_plan(source, before_groups, sources, to_add, to_remove, defaults, baseline)
         local _, present = group_set(before_groups)
         local _, default_set = group_set(defaults)
+        if baseline then default_set[baseline] = nil end
         local remove_set, add_set = {}, {}
         for group_id in pairs(default_set) do
             if not present[group_id] then add_set[group_id] = "manual" end
@@ -474,7 +486,7 @@ local function sourced_plan(source, before_groups, sources, to_add, to_remove, d
             if sources[group_id] == source and not default_set[group_id] then remove_set[group_id] = true end
         end
         for _, group_id in ipairs(to_add or {}) do
-            if not present[group_id] and not add_set[group_id] then add_set[group_id] = source end
+            if group_id ~= baseline and not present[group_id] and not add_set[group_id] then add_set[group_id] = source end
         end
         local after = {}
         for _, group_id in ipairs(before_groups) do
@@ -517,8 +529,8 @@ function M.write_sourced_plan(user_id, source, to_add, to_remove)
             return nil, err
         end
 
-        local preflight, preflight_err = M.preflight_membership_change(db, user_id, function(_, before_groups, sources)
-            return sourced_plan(source, before_groups, sources, to_add, to_remove)
+        local preflight, preflight_err = M.preflight_membership_change(db, user_id, function(_, before_groups, sources, baseline)
+            return sourced_plan(source, before_groups, sources, to_add, to_remove, nil, baseline)
         end)
         if preflight_err then db:release(); return nil, preflight_err end
 
@@ -586,12 +598,12 @@ function M.complete_passwordless_provisioning(identifier, default_group, source,
         local normalized = type(identifier) == "string" and identifier:lower() or identifier
         local user, user_err = find_user(db, identifier, normalized, {"user_id", "password_hash", "status"})
         if user_err or not user then db:release(); return nil, user_err or consts.ERROR.USER_NOT_FOUND end
-        local preflight, preflight_err = M.preflight_membership_change(db, user.user_id, function(_, before_groups, sources)
+        local preflight, preflight_err = M.preflight_membership_change(db, user.user_id, function(_, before_groups, sources, baseline)
             local removals = {}
             for group, owner in pairs(sources) do
                 if owner == source and not wanted[group] then removals[#removals + 1] = group end
             end
-            return sourced_plan(source, before_groups, sources, desired, removals, defaults)
+            return sourced_plan(source, before_groups, sources, desired, removals, defaults, baseline)
         end)
         if preflight_err then db:release(); return nil, preflight_err end
         local tx, tx_err = db:begin()

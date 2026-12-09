@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.83](https://github.com/kicksideai/kickside/compare/kickside-v0.2.82...kickside-v0.2.83) (2026-12-08)
+
+
+### Bug Fixes
+
+* **app:** point the connected apps profile to the env store ([#1101](https://github.com/kicksideai/kickside/issues/1101)) ([d13023d](https://github.com/kicksideai/kickside/commit/d13023d83c7b115bd6fd82573e2f9fbe60c13d92))
+
+## [0.2.82](https://github.com/kicksideai/kickside/compare/kickside-v0.2.81...kickside-v0.2.82) (2026-12-08)
+
+
+### Bug Fixes
+
+* remove deprecated catch_up_projection ([#1116](https://github.com/kicksideai/kickside/issues/1116)) ([e62a5c0](https://github.com/kicksideai/kickside/commit/e62a5c086d1d64eed09b2947686e59699e6f9c8f))
+
 ## [0.2.81](https://github.com/kicksideai/kickside/compare/kickside-v0.2.80...kickside-v0.2.81) (2026-12-08)
 
 

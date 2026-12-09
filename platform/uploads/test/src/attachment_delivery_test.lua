@@ -2,6 +2,7 @@
 local channel = require("channel")
 local funcs = require("funcs")
 local fs = require("fs")
+local json = require("json")
 local process = require("process")
 local security = require("security")
 local sql = require("sql")
@@ -56,7 +57,8 @@ function M.fetch(request)
     elseif ref.retry and call_count(ref.id) == 1 then
         return nil, errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "Retry this attachment"})
     end
-    return {bytes = "the same attachment bytes", filename = "fixture." .. ref.id, content_type = "application/octet-stream"}, nil
+    return {bytes = "the same attachment bytes", filename = "fixture." .. ref.id,
+        content_type = "application/octet-stream", relative_path = ref.invalid_path and 42 or ref.relative_path}, nil
 end
 
 function M.verify(request)
@@ -143,6 +145,26 @@ M.run = test.run_cases(function()
     test.describe("versioned upload delivery", function()
         test.before_each(function()
             execute("CREATE TABLE IF NOT EXISTS attachment_delivery_calls (fixture_id TEXT NOT NULL)")
+        end)
+
+        test.it("retains the provider's verified relative path on the upload", function()
+            local id, actor, scope = owner()
+            local request = new_request(id)
+            request.attachment.ref.relative_path = "Design/Spec.txt"
+            local caller = funcs.new():with_actor(actor):with_scope(scope)
+            local upload_id = assert(caller:call("app:attachment_delivery_admit", request))
+            local rows = query("SELECT metadata FROM kickside_uploads WHERE uuid=$1", {upload_id})
+            local metadata = assert(json.decode(rows[1].metadata))
+            test.eq(metadata.relative_path, "Design/Spec.txt")
+        end)
+
+        test.it("rejects an invalid provider path without creating an upload", function()
+            local id, actor, scope = owner()
+            local request = new_request(id)
+            request.attachment.ref.invalid_path = true
+            local caller = funcs.new():with_actor(actor):with_scope(scope)
+            local upload, err = caller:call("app:attachment_delivery_admit", request)
+            test.is_nil(upload); test.not_nil(err); test.eq(upload_count(id), 0)
         end)
 
         test.it("commits one upload, one Jobs row and one stored file after both requests fetched", function()

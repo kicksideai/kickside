@@ -25,4 +25,6 @@ export interface DriveSync {
   deleting_at?: string
   availability?: unknown
   drive_status?: DriveSyncStatus
+  include_subfolders?: boolean
+  supports_subfolders?: boolean
 }

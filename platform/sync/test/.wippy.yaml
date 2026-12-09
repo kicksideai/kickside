@@ -1,5 +1,6 @@
 version: '1.0'
 override:
+  kickside.sync:sync_reconfigure:imports.automations_lib: app.fixture:drive_concurrent_automation
   app:db:file: ${sqlite_path}
   kickside.users:scope_resolver_binding:data:
     contracts:

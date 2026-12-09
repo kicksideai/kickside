@@ -106,9 +106,7 @@ entries:
     policy:
       resources:
         - kickside.google.source:browse_drive_folders
-        - kickside.knowledge.sink:kb_upload
-        - kickside.sync:dep.kickside.automation
-        - kickside.sync:sync_prepare_install
+        - kickside.google.source:resolve_drive_item
       actions: [registry.get]
       effect: allow
 
@@ -116,7 +114,7 @@ entries:
     kind: security.policy
     meta: {private: true}
     policy:
-      resources: [kickside.google.source:browse_drive_folders]
+      resources: [kickside.google.source:browse_drive_folders, kickside.google.source:resolve_drive_item]
       actions: [funcs.call, funcs.security]
       effect: allow
 
@@ -125,10 +123,12 @@ entries:
     security:
       policies: [kickside.knowledge.api:drive_folder_access]
     source: file://drive_folders.lua
-    modules: [http, security, registry, funcs, json]
+    modules: [http, security, registry, funcs]
     imports: &drive_folder_imports
       component: kickside.component:component
       http_errors: kickside.contract:http_errors
+      engines: kickside.knowledge:engines
+      kb_access: kickside.knowledge:kb_access
     method: availability
 
   - name: drive_folder_availability.endpoint
@@ -143,7 +143,7 @@ entries:
     security:
       policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
     source: file://drive_folders.lua
-    modules: [http, security, registry, funcs, json]
+    modules: [http, security, registry, funcs]
     imports: *drive_folder_imports
     method: browse
 
@@ -153,6 +153,22 @@ entries:
     method: POST
     func: browse_drive_folders
     path: /knowledge/{id}/drive-folders
+
+  - name: resolve_drive_item
+    kind: function.lua
+    security:
+      policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
+    source: file://drive_folders.lua
+    modules: [http, security, registry, funcs]
+    imports: *drive_folder_imports
+    method: resolve
+
+  - name: resolve_drive_item.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: resolve_drive_item
+    path: /knowledge/{id}/drive-items
 
   # Delete KB
 
@@ -304,10 +320,12 @@ entries:
       text_trim: kickside.contract:text_trim
       engines: kickside.knowledge:engines
       thread_ingest: kickside.knowledge.injection:thread_ingest
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
       component: kickside.component:component
       kb_access: kickside.knowledge:kb_access
       artifact_parts_repo: kickside.uploads.persist:artifact_parts_repo
       upload_query_repo: kickside.uploads.persist:upload_query_repo
+      upload_link_repo: kickside.uploads.persist:upload_link_repo
 
   # Ingest already-uploaded file(s) into a KB by upload id ("My uploads").
 

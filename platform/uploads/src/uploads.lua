@@ -230,6 +230,30 @@ end
 
 local token_flow = require("uploads_tokens")
 
+local HASH_CHUNK_BYTES = 1024 * 1024
+
+local function stored_sha256(storage: any, storage_path: string): string?
+    local hasher = hash.new("sha256")
+    if not hasher then return nil end
+    local file = storage:open(storage_path, "r")
+    if not file then return nil end
+    local complete = false
+    while true do
+        local chunk, read_err = file:read(HASH_CHUNK_BYTES)
+        if read_err then
+            complete = errors.is(read_err, errors.NOT_FOUND)
+            break
+        end
+        if not chunk or #chunk == 0 then complete = true; break end
+        local updated = hasher:update(chunk)
+        if not updated then break end
+    end
+    local _, close_err = file:close()
+    if not complete or close_err then return nil end
+    local digest = hasher:sum()
+    return type(digest) == "string" and digest or nil
+end
+
 local function persist_file(actor_id: string, file_data: string | stream.Stream, filename: string, size: number, mime_type: string?, storage_id: string?, metadata: any, parent_upload_id: string?, processing: boolean, multipart_token: string?, admission_id: string?)
     metadata = type(metadata) == "table" and metadata or {}
     local bound_id, multipart_payload
@@ -332,10 +356,7 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     if processing and type(file_data) == "string" then
         content_sha256 = hash.sha256(file_data :: string)
     elseif processing then
-        local stored = storage:readfile(storage_path)
-        if type(stored) == "string" then
-            content_sha256 = hash.sha256(stored)
-        end
+        content_sha256 = stored_sha256(storage, storage_path)
     end
     -- A callback token names this upload exactly; content dedup cannot redirect it
     -- to a prior upload with a different UUID.

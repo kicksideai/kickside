@@ -3,14 +3,47 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DriveSyncActivity from './DriveSyncActivity.vue'
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
-vi.mock('@wippy-fe/proxy', () => ({ api: { get }, on: vi.fn(), host: {} }))
+const { get, put, confirm } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), confirm: vi.fn() }))
+vi.mock('@wippy-fe/proxy', () => ({ api: { get, put }, on: vi.fn(), host: { confirm } }))
 
 function entry(id: string, state: string, reason?: string, indexing?: { status: 'pending' | 'indexed' | 'failed' | 'superseded'; reason?: string }) {
   return { item_key: `google:drive:${id}`, round_at: '2026-11-19T22:00:00Z', state, error: reason && { message: reason }, indexing }
 }
 
 describe('Drive sync activity', () => {
+  it('does not offer sub-folder controls on a single-file source', () => {
+    const wrapper = mount(DriveSyncActivity, { props: { sync: { id: 'file-sync', type: 'kickside.sync:sync',
+      access_level: 2, supports_subfolders: false } } })
+    expect(wrapper.text()).not.toContain('Include sub-folders')
+    expect(wrapper.text()).not.toContain('Only files directly in this folder')
+    wrapper.unmount()
+  })
+
+  it('hides sub-folder controls until the installed components support them', () => {
+    const wrapper = mount(DriveSyncActivity, { props: { recursiveAvailable: false,
+      sync: { id: 'sync', type: 'kickside.sync:sync', access_level: 2, supports_subfolders: true } } })
+    expect(wrapper.text()).not.toContain('Include sub-folders')
+    wrapper.unmount()
+  })
+
+  it('requires confirmation before excluding sub-folders', async () => {
+    get.mockResolvedValue({ data: { success: true, config: { enabled: true, _context_revision: 12,
+      _portable_input: { trigger: { config: { folder_id: 'folder', include_subfolders: true } } } } } })
+    confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    put.mockResolvedValue({ data: { success: true } })
+    put.mockClear()
+    const wrapper = mount(DriveSyncActivity, { props: { recursiveAvailable: true, sync: { id: 'sync', type: 'kickside.sync:sync',
+      access_level: 2, include_subfolders: true, drive_status: { drives: [{ drive_key: 'main', source_kind: 'collection', enabled: true }] } } } })
+    const button = () => wrapper.findAll('button').find(row => row.text() === 'Stop syncing sub-folders')
+    await button()?.trigger('click'); await flushPromises()
+    expect(put).not.toHaveBeenCalled()
+    await button()?.trigger('click'); await flushPromises()
+    expect(put).toHaveBeenCalledWith('/api/v1/automations/sync', expect.objectContaining({ expected_revision: 12, input: expect.objectContaining({
+      confirm_remove_subfolders: true, trigger: { config: { folder_id: 'folder', include_subfolders: false } },
+    }) }))
+    wrapper.unmount()
+  })
+
   it('shows retained terminal delivery reasons and omits a failure superseded by success', async () => {
     get.mockResolvedValue({ data: { success: true, entries: [
       entry('recovered', 'resolved'),

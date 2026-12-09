@@ -18,12 +18,21 @@
 -- Pause, resume, resync, replay and status are the engine's generic controls.
 
 local production_automations = require("automations_lib")
+local component_types = require("component_types")
 local destination_map = require("destination_map")
 local round_plan = require("round_plan")
 local transform_gate = require("transform_gate")
 local ctx = require("ctx")
 local errors = require("errors")
 local time = require("time")
+
+type ComponentReader = {
+    ACCESS: { READ: integer },
+    get_context_snapshot: ((string, integer?, boolean?) -> (component_types.AccessContextResult?, error?))?,
+}
+type ReconfigureOptions = { expected_revision: integer? }
+
+local component: ComponentReader = require("component")
 
 local function construct(dependencies: any): any
 local automations_lib = dependencies.automations_lib
@@ -32,6 +41,9 @@ local M = {}
 type Map = { [string]: any }
 
 local trim = require("text_trim").trim
+
+local DRIVE_FOLDER_SOURCE = "kickside.google.source:drive_folder"
+local KNOWLEDGE_SINK = "kickside.knowledge.sink:kb_upload"
 
 local function copy(value: any): Map
     local out: Map = {}
@@ -247,28 +259,73 @@ end
 -- declaration command. The destination and reconcile choice are fixed at install:
 -- the engine holds the installed reconcile mode as the reconcile drive and
 -- refuses a declaration that adds or drops it.
-function M.reconfigure(args: any, options: Map?): (Map?, any)
+function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local input = type(args) == "table" and (args :: Map) or {}
     local id = trim(ctx.get("component_id"))
     if id == "" then return nil, invalid("component_id not in scope") end
     if trim(input.component_id) ~= "" and trim(input.component_id) ~= id then
         return nil, invalid("component_id does not match scope")
     end
-    local current, read_err = automations_lib.read_state(id)
-    if read_err or type(current) ~= "table" then return nil, read_err or invalid("automation state not found") end
+    -- The destination cannot change. Only Knowledge declarations need the
+    -- revision read with the source state used by the confirmation guard.
+    local knowledge = trim(input.sink_port) == KNOWLEDGE_SINK
+    local read_snapshot = knowledge and component.get_context_snapshot or nil
+    local current: unknown
+    local revision: integer? = nil
+    if read_snapshot then
+        local snapshot, read_err = read_snapshot(id, component.ACCESS.READ, true)
+        if read_err then return nil, read_err end
+        if snapshot then
+            current = snapshot.context
+            revision = snapshot.context_revision
+        end
+    else
+        local state, read_err = automations_lib.read_state(id)
+        if read_err then return nil, read_err end
+        current = state
+    end
+    if type(current) ~= "table" then return nil, invalid("automation state not found") end
     local p, plan_err = plan(input)
     if plan_err or not p then return nil, plan_err end
     local s = p.state :: Map
     local cur = current :: Map
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}
     if cur_sink.port ~= (s.sink :: Map).port then return nil, invalid("destination changes require reinstalling the data sync") end
+    local cur_source = type(cur.source) == "table" and (cur.source :: Map) or {}
+    local cur_config = type(cur_source.config) == "table" and (cur_source.config :: Map) or {}
+    local next_source = s.source :: Map
+    local next_config = next_source.config :: Map
+    local recursive = next_source.port == DRIVE_FOLDER_SOURCE and next_config.include_subfolders == true
+    local confirmed = input.confirm_remove_subfolders == true
+    if knowledge and cur_source.port == DRIVE_FOLDER_SOURCE and cur_config.include_subfolders == true
+        and not recursive and not confirmed then
+        return nil, invalid("Confirm removal of files from sub-folders before turning off sub-folder sync", "confirm_remove_subfolders")
+    end
+    local expected: integer? = options and options.expected_revision
+    if knowledge then
+        if revision == nil and recursive then
+            -- Without the snapshot, keep normal legacy edits and confirmed
+            -- removal available, but do not admit a new recursive write that
+            -- could race with an unconfirmed nonrecursive edit.
+            return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = false,
+                message = "Recursive Drive sync editing requires a component config revision"}) :: error)
+        end
+        if revision ~= nil and not recursive and not confirmed then
+            if expected ~= nil and expected ~= revision then
+                return nil, (errors.new({kind = errors.CONFLICT, retryable = false, message = "context subject version mismatch",
+                    details = {reason = "version_mismatch", subject = "context", version = revision, expected = expected}}) :: error)
+            end
+            expected = revision
+        end
+    end
     local declaration = copy(input)
+    declaration.confirm_remove_subfolders = nil
     declaration.component_id = nil
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title
     local applied, apply_err = automations_lib.update_portable_input(id, declaration, {
         source = p.source,
-        expected_revision = options and options.expected_revision,
+        expected_revision = expected,
         enabled = s.enabled,
         state = { title = s.title, source = s.source, sink = s.sink,
             transform = s.transform, output_schema = s.output_schema, enabled = s.enabled,

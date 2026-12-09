@@ -10,7 +10,7 @@ class r extends o {
     };
   }
   static get vueConfig() {
-    return p(() => import("./storage-settings-7VoLAmgh.js").then((a) => ({ rootComponent: a.default, plugins: [e] })), { surface: "compact", loading: "Loading Files & Uploads settings…", failed: "Could not load the Files & Uploads settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return p(() => import("./storage-settings-DnKQeP_i.js").then((a) => ({ rootComponent: a.default, plugins: [e] })), { surface: "compact", loading: "Loading Files & Uploads settings…", failed: "Could not load the Files & Uploads settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function g() {

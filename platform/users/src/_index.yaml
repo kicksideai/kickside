@@ -182,6 +182,10 @@ entries:
       comment: SQL database resource backing kickside_profile.
       description: SQL database resource backing kickside_profile.
     targets:
+      - entry: kickside.users.migrations:17_implicit_baseline_memberships
+        path: .meta.target_db
+      - entry: kickside.users.migrations:18_generated_password
+        path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
         path: .meta.target_db
       - entry: kickside.users.migrations:15_retained_auth_generation

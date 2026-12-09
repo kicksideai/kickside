@@ -346,11 +346,25 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if meta.type ~= AUTOMATION_TYPE then return nil, errors.new({ kind = errors.INTERNAL, message = "binding is not an automation type" }) end
         if meta.reconfigurable ~= true then return nil, errors.new({ message = "automation type does not support reconfigure", kind = errors.INVALID }) end
 
-        local raw_state, state_err = component.get_context(component_id, component.ACCESS.READ)
-        if state_err then return nil, state_err end
-        if type(raw_state) ~= "table" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation not found" }) end
-        local context = raw_state :: Map
-        local out: Map = copy_private_state(context, true) :: Map
+        local context: automation_types.AutomationPrivateContext? = nil
+        local revision: integer? = nil
+        local read_snapshot = component.get_context_snapshot
+        if read_snapshot then
+            local snapshot, snapshot_err = read_snapshot(component_id, component.ACCESS.READ, true)
+            if snapshot_err then return nil, snapshot_err end
+            if snapshot then
+                context = snapshot.context
+                revision = snapshot.context_revision
+            end
+        else
+            local legacy_context, legacy_err = component.get_context(component_id, component.ACCESS.READ)
+            if legacy_err then return nil, legacy_err end
+            context = legacy_context
+        end
+        if type(context) ~= "table" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation not found" }) end
+        local out = copy_private_state(context, true)
+        -- Only the component snapshot can supply an authoritative revision.
+        out._context_revision = revision
         local live_title = row.meta and (row.meta :: Map).title
         if type(live_title) == "string" and live_title ~= "" then out.title = live_title end
 

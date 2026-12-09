@@ -152,9 +152,12 @@ function M.admit(att: any, delivery_key: string, resume_effect: boolean): (any?,
         or #fetched.bytes > M.MAX_BYTES or type(fetched.filename) ~= "string" or fetched.filename == "" then
         return nil, invalid("Attachment provider returned invalid file data")
     end
+    if fetched.relative_path ~= nil and (type(fetched.relative_path) ~= "string" or #fetched.relative_path > 4096) then
+        return nil, invalid("Attachment provider returned an invalid relative path")
+    end
     return M.deps.uploads.upload_delivery_file(actor_id, delivery_key, signature,
         fetched.bytes, fetched.filename, fetched.content_type,
-        {source = att.source, source_url = fetched.source_url})
+        {source = att.source, source_url = fetched.source_url, relative_path = fetched.relative_path})
 end
 
 function M.verify(att: any): error?

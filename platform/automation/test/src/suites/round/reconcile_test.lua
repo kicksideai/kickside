@@ -69,6 +69,30 @@ local function define_tests()
             set_drive(automation_id, key, "reconcile_next_at = $1", { PAST })
         end
 
+        test.it("removes a moved subtree only from the owning sync's receipts", function()
+            local retained = "google:drive:root-file"
+            local moved = "google:drive:child-file"
+            deliver_main("folder_main", {retained, moved})
+            local other = h.setup("other_folder_owner")
+            new_drive({ automation_id = other.automation_id, drive_key = "other_main", source_kind = "collection",
+                applied = {sink_port = STORE}, action = {source_ref = RECORDS, config = {items = items({moved})},
+                    schedule = {type = "interval", expression = "30m"}} })
+            set_drive(other.automation_id, "other_main", "next_run_at=$1", {PAST})
+            local _, other_err = other.run(other.automation_id, "other_main")
+            test.is_nil(other_err, tostring(other_err))
+            reconcile_drive({retained})
+            for _ = 1, 3 do
+                local _, err = run(automation_id, "reconcile")
+                test.is_nil(err, tostring(err))
+            end
+            local mine = h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1 AND source_port=$2 ORDER BY item_key",
+                {automation_id, RECORDS})
+            test.eq(#mine, 1); test.eq(mine[1].item_key, retained)
+            local theirs = h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1 AND source_port=$2",
+                {other.automation_id, RECORDS})
+            test.eq(#theirs, 1); test.eq(theirs[1].item_key, moved)
+        end)
+
         test.it("persists the enumeration delay before the next page or sweep", function()
             deliver_main("paced_main", { "paced-first", "paced-last", "paced-stale" })
             reconcile_drive({ "paced-first", "paced-last" }, 1, 60000)

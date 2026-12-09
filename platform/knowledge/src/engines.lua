@@ -113,6 +113,7 @@ local function shape(entry: any): (any, string?)
         is_default = m.default == true,
         is_graph = m.is_graph == true,
         accepts_files = m.accepts_files == true,
+        displays_relative_paths = m.displays_relative_paths == true,
         create_ui_id = create_tag,
         manage_ui_id = manage_tag,
         -- Optional view modes the manage UI renders for this type. The host owns

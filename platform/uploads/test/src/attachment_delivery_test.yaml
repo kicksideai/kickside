@@ -6,7 +6,7 @@ entries:
     meta: {type: test, suite: upload_attachment_delivery, timeout: 55s}
     source: file://attachment_delivery_test.lua
     method: run
-    modules: &modules [channel, funcs, fs, process, security, sql, time, uuid]
+    modules: &modules [channel, funcs, fs, json, process, security, sql, time, uuid]
     imports: &imports
       attachment_ingest: kickside.uploads:attachment_ingest
       provision: kickside.core.threads:provision

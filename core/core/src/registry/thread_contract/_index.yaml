@@ -454,23 +454,6 @@ entries:
                   }, "required": ["count", "truncated"]
                 }
               }, "required": ["thread_id", "projection", "cursor"] }
-      - name: catch_up_projection
-        description: Deprecated and scheduled for removal. Pass an append write token to await_projection for read-your-write coverage, or use observe_projection with through set to head and await_projection for a sampled head. This method uses component READ, or ADMIN when the kind declares events.read as admin. The target defaults to the sampled thread head. Expiry returns a retryable failure.
-        input_schemas:
-          - format: application/schema+json
-            definition: |
-              { "type": "object", "deprecated": true, "properties": {
-                "thread_id": { "type": "string" },
-                "kind": { "type": "string" },
-                "projection_key": { "type": "string" },
-                "cursor_key": { "type": "string" },
-                "target_seq": { "type": "integer", "minimum": 0, "description": "Committed thread sequence to cover. A target above the sampled thread head is invalid." },
-                "max_ticks": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 20 },
-                "deadline": { "type": "string", "format": "date-time", "description": "The caller's deadline; the wait ends there with a retriable failure." }
-              }, "required": ["thread_id", "kind"] }
-        output_schemas:
-          - format: application/schema+json
-            definition: "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"thread_id\": { \"type\": \"string\" },\n    \"event_count\": { \"type\": \"integer\" },\n    \"projection_id\": { \"type\": \"string\" },\n    \"cursor_id\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\" },\n    \"last_seq\": { \"type\": \"integer\" },\n    \"target_seq\": { \"type\": \"integer\" },\n    \"processed\": { \"type\": \"integer\" },\n    \"ticks\": { \"type\": \"integer\" },\n    \"max_ticks\": { \"type\": \"integer\" },\n    \"done\": { \"type\": \"boolean\" },\n    \"reason\": { \"type\": \"string\" },\n    \"error\": { \"type\": \"string\" }\n  },\n  \"required\": [\"thread_id\", \"projection_id\", \"cursor_id\", \"ticks\", \"max_ticks\"]\n}\n"
       - name: observe_projection
         description: Seal the addressed cursor's current committed position and generation, or set through to head to seal the committed thread head. Requires live component READ. Missing and inaccessible threads return PERMISSION_DENIED.
         input_schemas:

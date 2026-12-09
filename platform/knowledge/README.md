@@ -95,6 +95,12 @@ updating the Drive modules. On a custom host, upgrade Automation to 0.2.37 or
 later before installing Sync 0.1.101 or later. The Drive UI also requires Google
 0.1.34 or later and Knowledge 0.1.100 or later. The Drive import, search, and
 original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.32.
+Pasting a Drive file or folder link or ID requires Google 0.1.37 or later,
+which provides `kickside.google.source:resolve_drive_item`.
+Including sub-folders requires Google 0.1.38 or later, which adds the
+`include_subfolders` option and relative paths to the Drive source catalog.
+Knowledge offers this option on bases whose engine can display those paths.
+On older Google versions, linked folders sync their direct children.
 
 1. Configure the Google OAuth application and connect an account with the
    `https://www.googleapis.com/auth/drive.readonly` scope. Choose an account that
@@ -104,7 +110,18 @@ original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.3
    and open the folder you want to import. Select **Link this folder**. This
    requires write access to the knowledge base and read access to the connection.
 3. The link creates a Data Sync that imports and reconciles the folder. It polls
-   every 15 minutes. Select **Sync now** to request an immediate collection, or
+   every 15 minutes. Newly linked folders propagate observed removals during polling;
+   older links use a separate reconciliation pass to remove missing files. That pass
+   also provides a fallback for new links and runs every 24 hours by default; host
+   configuration may change that cadence.
+   Select **Include sub-folders** when linking a folder to include descendants;
+   otherwise only direct children are read. Recursive sync is limited to 5,000
+   folders, 64 levels, and a bounded traversal cursor. An oversized or
+   unverifiable tree reports an error and is not used to remove documents.
+   Turning recursion off requires confirmation and starts reconciliation of
+   files no longer in scope. If a sub-folder moves out of the selected tree,
+   its documents can remain searchable until the next reconciliation pass.
+   Select **Sync now** to request an immediate collection, or
    **Show failed files** to see failed deliveries and their reasons when you have
    access to the sync history. Open **Automations** to manage the link.
 4. Open the KB10 knowledge base and search for text from an imported file. Open
