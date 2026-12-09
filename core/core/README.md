@@ -27,6 +27,11 @@ for the contracts declared by the module.
 The standalone harness uses SQLite and declares a PostgreSQL test profile.
 Development uses Make and the Wippy CLI.
 
+Settings is optional. When `kickside/settings` is installed, Core 0.3.50 or later
+requires Settings 0.3.5 or later: migration `22_legacy_projection_slots` reads the
+Jobs retry policy through Settings, and earlier Settings releases fail that read
+on a cold cache.
+
 ## Development
 
 From this module directory:

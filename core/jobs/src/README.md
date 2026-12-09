@@ -313,6 +313,10 @@ The editable policy paths are Settings definitions in namespace
 `retry.max_attempts` (1–1000000), `retry.retry_after_ms` (1–86400000),
 `retry.max_delay_ms` (1000–86400000), and `proc.max_execution` (default **10m**).
 
+Settings is optional. When it is installed, use Settings 0.3.5 or later: earlier
+releases fail a policy read on a cold cache, which stops Core 0.3.50+ migration
+`22_legacy_projection_slots`.
+
 Precedence is administrator override, then the host assignment, then the
 shipped default. The complete host policy stays in `kickside.core.jobs:policy`
 meta so active workers can read it while a new module version is applied.
