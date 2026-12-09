@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.53](https://github.com/kicksideai/kickside/compare/automation-v0.2.52...automation-v0.2.53) (2026-12-09)
+
+
+### Bug Fixes
+
+* bound and order stage run admission ([#1129](https://github.com/kicksideai/kickside/issues/1129)) ([b1cb17f](https://github.com/kicksideai/kickside/commit/b1cb17fa4d950481d890e367fb9261e7e09c6d9c))
+
 ## [0.2.52](https://github.com/kicksideai/kickside/compare/automation-v0.2.51...automation-v0.2.52) (2026-12-09)
 
 
