@@ -121,6 +121,73 @@ end
 
 local function define_tests()
     test.describe("live workflow and Dataflow reconciliation", function()
+        test.it("settles before reserve and fences a maintenance start already in flight", function()
+            local id = published()
+            local selected = assert(identity.capture({}))
+            local cli = assert(client.new())
+            local proxy = setmetatable({}, { __index = cli })
+            local sink = run_writable.new({ load_identity = function() return selected end,
+                repo = { ACCESS = { READ = 1 }, require_access = function() return nil end },
+                client_new = function() return nil, "crash after reservation" end })
+            local trigger = uuid.v4()
+            local request = { config = { flow_ref = { kind = "flow", id = id, version = 1 }, max_active_runs = 1 },
+                input = {}, sink_op = "create", identity_key = "item", idempotency_key = "absent",
+                origin = trigger, automation_ref = { kind = "automation", id = trigger, revision = 1 } }
+            test.eq(sink.settle(request).status, "fenced")
+            test.eq(sink.write(request).error.code, "run_fenced")
+
+            request.idempotency_key = "reserved"
+            test.is_true(sink.write(request).error.retriable)
+            local reservation = assert(admission.find(id, trigger, request.idempotency_key))
+            local row = reservation.row
+            proxy.start = function(_, dataflow_id, options)
+                test.eq(sink.settle(request).status, "fenced")
+                local started, err = cli:start(dataflow_id, options)
+                test.is_nil(started)
+                test.not_nil(err)
+                return started, err
+            end
+            force_due(row.run_id)
+            local worker = maintenance.new({ client_new = function() return proxy end })
+            local tick, tick_err = worker.tick(1, row.run_id)
+            test.is_nil(tick_err, tostring(tick_err))
+            test.eq(tick.checked, 1)
+            test.eq(read_row(row.run_id).admission_state, "unadmitted")
+            test.eq(select(1, cli:get_status(row.dataflow_id)), "cancelled")
+            test.eq(sink.settle(request).status, "fenced")
+            test.eq(sink.write(request).error.code, "run_fenced")
+            force_due(row.run_id)
+            tick = assert(worker.tick(1, row.run_id))
+            test.eq(tick.checked, 0)
+        end)
+
+        test.it("settles a durable activation before the reservation records admission", function()
+            local id = published()
+            local selected = assert(identity.capture({}))
+            local cli = assert(client.new())
+            local proxy = setmetatable({}, { __index = cli })
+            local sink = run_writable.new({ load_identity = function() return selected end,
+                repo = { ACCESS = { READ = 1 }, require_access = function() return nil end },
+                client_new = function() return proxy end })
+            local trigger = uuid.v4()
+            local request = { config = { flow_ref = { kind = "flow", id = id, version = 1 }, max_active_runs = 1 },
+                input = {}, sink_op = "create", identity_key = "item", idempotency_key = "activated",
+                origin = trigger, automation_ref = { kind = "automation", id = trigger, revision = 1 } }
+            local settled
+            proxy.start = function(_, dataflow_id, options)
+                local started, err = cli:start(dataflow_id, options)
+                test.is_nil(err, tostring(err))
+                settled = sink.settle(request)
+                return started, err
+            end
+            local receipt = sink.write(request)
+            test.is_true(receipt.success, tostring(receipt.error and receipt.error.message))
+            test.eq(settled.status, "activated")
+            test.eq(settled.dest_ref.run_id, receipt.dest_ref.run_id)
+            test.eq(settled.dest_ref.started_at, receipt.dest_ref.started_at)
+            test.eq(sink.settle(request).status, "activated")
+        end)
+
         test.it("failed creation retains its cause when the flow remains absent", function()
             for _, cause in ipairs({ "execution context capture denied", {
                 kind = "permission_denied", message = "creation denied", retryable = false,

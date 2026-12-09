@@ -51,13 +51,19 @@ local function define_tests()
             test.eq(p.round.timeout_ms, 600000)
             test.eq(p.round.page_size, 100)
             test.eq(p.delivery.retry_after_ms, 10000)
-            local declared = runtime_policy.drive_policy({ round = { page_size = 7, max_items = 20 }, delivery = { retry_after_ms = 20000 } })
+            local declared = runtime_policy.drive_policy({ round = { page_size = 7, max_items = 20, max_unresolved = 12 },
+                delivery = { retry_after_ms = 20000 } })
             test.eq(declared.round.page_size, 7)
             test.eq(declared.round.max_items, 20)
+            test.eq(declared.round.max_unresolved, 12)
             test.eq(declared.delivery.retry_after_ms, 20000)
             local _, over_err = runtime_policy.drive_policy({ round = { page_size = 5000 } })
             test.not_nil(over_err)
             test.contains(tostring(over_err), "limits")
+            for _, value in ipairs({ 0, 1.5, 1001, "1" }) do
+                local _, unresolved_err = runtime_policy.drive_policy({ round = { max_unresolved = value } })
+                test.contains(tostring(unresolved_err), "round.max_unresolved")
+            end
             local _, unknown_err = runtime_policy.drive_policy({ round = { timeout_ms = 1 } })
             test.not_nil(unknown_err)
             local bad = runtime_policy.resolve({
@@ -85,6 +91,36 @@ local function define_tests()
             local _, reserve_err = runtime_policy.resolve(meta)
             test.not_nil(reserve_err)
             test.contains(tostring(reserve_err), "round.commit_reserve must be shorter than round.timeout")
+        end)
+
+        test.it("holds a one-item drive behind a retry that is not due", function()
+            local ordered = h.setup("round_ordered")
+            local id = ordered.automation_id
+            local key = "ordered"
+            new_drive({ automation_id = id, drive_key = key, source_kind = "event",
+                source_thread_id = ordered.thread_id, action = { source_ref = "fixture:ordered", event_type = EVENT_TYPE },
+                policy = { round = { page_size = 1, max_unresolved = 1 } } })
+            ordered.append("fail_retry")
+            ordered.append("second")
+            ordered.append("third")
+            ordered.run(id, key)
+            local head = log_rows(id, key)[1]
+            local cursor = read_drive(id, key).event_seq
+            test.eq(read_drive(id, key).unresolved_count, 1)
+            test.is_true((ledger_row(id, head.item_key) :: Map).next_attempt_at > drive.utc_now())
+            ordered.run(id, key)
+            test.eq(read_drive(id, key).event_seq, cursor)
+            test.eq(#log_rows(id, key), 1)
+
+            h.exec("UPDATE kickside_trigger_item_ledger SET next_attempt_at=$1 WHERE owner_id=$2 AND item_key=$3",
+                { PAST, id, head.item_key })
+            for _ = 1, 3 do ordered.run(id, key) end
+            local delivered = log_rows(id, key)
+            test.eq(#delivered, 4)
+            test.eq(delivered[2].item_key, head.item_key)
+            test.eq(json.decode(delivered[3].detail_json).directive, "second")
+            test.eq(json.decode(delivered[4].detail_json).directive, "third")
+            test.eq(read_drive(id, key).unresolved_count, 0)
         end)
 
         test.it("holds pulling in backpressure while unresolved items reach round.max_unresolved and resumes once drained", function()

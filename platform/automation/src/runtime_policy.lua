@@ -188,12 +188,13 @@ function M.resolve(meta: any): (Resolved?, error?)
     }, nil
 end
 
-local ROUND_OVERRIDES: { [string]: string } = { page_size = "limits_page_size", max_pages = "limits_max_pages", max_items = "limits_max_items" }
+local ROUND_OVERRIDES: { [string]: string } = { page_size = "limits_page_size", max_pages = "limits_max_pages",
+    max_items = "limits_max_items", max_unresolved = "round_max_unresolved" }
 local DELIVERY_OVERRIDES: { [string]: boolean } = { retry_after_ms = true, max_delay_ms = true }
 
 -- drive_policy(declared) -> the drive policy a declaration applies (design v5
 -- §8): the registered round and delivery policy with the declaration's
--- overrides { round = { page_size?, max_pages?, max_items? }, delivery = {
+-- overrides { round = { page_size?, max_pages?, max_items?, max_unresolved? }, delivery = {
 -- retry_after_ms?, max_delay_ms? } } laid over it, validated against limits.
 -- Resolved once at declaration and stored in drive.applied.policy.
 function M.drive_policy(declared: any): (Map?, error?)

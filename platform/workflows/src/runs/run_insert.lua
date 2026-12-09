@@ -25,6 +25,7 @@ function M.insert_tx(tx: any, run: Map): error?
     put("admission_hash", run.admission_hash)
     put("origin", run.origin)
     put("status", run.status)
+    put("error", run.error)
     put("started_at", run.started_at)
     put("invocation_id", run.invocation_id)
     put("binding_id", run.binding_id)

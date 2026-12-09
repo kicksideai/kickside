@@ -11,6 +11,10 @@ type Map = { [string]: any }
 
 -- ── read model ────────────────────────────────────────────────────────────────
 
+local function activating(row: Map): boolean
+    return row.status == "running" and row.admission_state == "unadmitted" and row.admission_hash ~= nil
+end
+
 local function row_to_run(r: any): Map
     local flow_id = tostring(r.workflow_id or "")
     local version = tonumber(r.version) or 0
@@ -21,7 +25,7 @@ local function row_to_run(r: any): Map
         trigger_id = r.trigger_id,
         dedup_key = r.dedup_key,
         origin = tostring(r.origin or "published"),
-        status = tostring(r.status or "pending"),
+        status = activating(r) and "pending" or tostring(r.status or "pending"),
         error = r.error,
         started_at = r.started_at,
         finished_at = r.finished_at,
@@ -40,7 +44,7 @@ local function row_to_run(r: any): Map
 end
 
 local function has_engine(run: Map): boolean
-    return not (run.status == types.RUN_STATUS.PENDING and run.admission_state == "unadmitted")
+    return not (run.status == types.RUN_STATUS.PENDING and run.admission_state == "unadmitted" or activating(run))
         and type(run.dataflow_id) == "string" and run.dataflow_id ~= ""
 end
 
@@ -89,7 +93,9 @@ function M.list_runs(workflow_id: any, opts: any): (any?, error?, integer?)
     local params: { any } = { tostring(workflow_id) }
     if type((opts :: Map).status) == "string" and (opts :: Map).status ~= "" then
         params[#params + 1] = (opts :: Map).status
-        wheres[#wheres + 1] = "status = $" .. tostring(#params)
+        wheres[#wheres + 1] = "(CASE WHEN status='running' AND admission_state='unadmitted' AND admission_hash IS NOT NULL"
+            .. " THEN 'pending' ELSE status END) = $"
+            .. tostring(#params)
     end
     params[#params + 1] = limit + 1
     local limit_mark = "$" .. tostring(#params)

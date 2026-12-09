@@ -295,13 +295,13 @@ entries:
                 additionalProperties: false
                 properties:
                   retry_after_ms: { type: integer, minimum: 1 }
-              # Collection acquisition bounds (round.page_size, round.max_pages,
-              # round.max_items).
+              # Drive acquisition and backpressure bounds.
               poll:
                 type: object
                 additionalProperties: false
                 properties:
                   page_size: { type: integer, minimum: 1 }
+                  max_unresolved: { type: integer, minimum: 1 }
                   max_pages_per_run: { type: integer, minimum: 1 }
                   max_items_per_run: { type: integer, minimum: 0 }
               backfill:

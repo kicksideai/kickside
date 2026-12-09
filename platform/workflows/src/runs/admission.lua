@@ -17,8 +17,11 @@ local RUNS = "workflow_runs"
 local GATE = "workflow_admission_gate"
 
 M.RETENTION_TIMESTAMP = "COALESCE(finished_at,started_at)"
+local FENCE_MESSAGE = "workflow delivery has been fenced"
+local FENCED = "status='cancelled' AND admission_state='unadmitted' AND COALESCE(error,'')='" .. FENCE_MESSAGE .. "'"
 M.RETENTION_FILTER = [[status IN ('completed','failed','cancelled','terminated')
     AND ((NOT terminal_event_pending AND finished_at IS NOT NULL) OR dataflow_id IS NULL)]]
+    .. " AND NOT (" .. FENCED .. ")"
 
 local function validate_creation_payload(args: any): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
@@ -55,9 +58,9 @@ local function transaction(fn: any): (any?, any?)
     return result, nil
 end
 
-local function lookup(executor: any, workflow_id: string, trigger_id: string, dedup_key: string): (any?, any?)
+local function lookup(executor: any, workflow_id: string, trigger_id: string, dedup_key: string, lock: string?): (any?, any?)
     local rows, err = executor:query("SELECT * FROM " .. RUNS ..
-        " WHERE workflow_id=$1 AND trigger_id=$2 AND dedup_key=$3 AND superseded_by IS NULL LIMIT 1",
+        " WHERE workflow_id=$1 AND trigger_id=$2 AND dedup_key=$3 AND superseded_by IS NULL LIMIT 1" .. (lock or ""),
         { workflow_id, trigger_id, dedup_key })
     if err then return nil, err end
     return rows and rows[1] or nil, nil
@@ -72,6 +75,15 @@ end
 local function check_admission_hash(row: any, admission_hash: string): error?
     if tostring(row.admission_hash or "") ~= admission_hash then return idempotency_conflict() end
     return nil
+end
+
+function M.is_fenced(row: any): boolean
+    return row.status == "cancelled" and row.admission_state == "unadmitted" and row.error == FENCE_MESSAGE
+end
+
+local function fenced_error(): error
+    return (errors.new({ kind = errors.INVALID, retryable = false,
+        message = FENCE_MESSAGE, details = { reason = "run_fenced" } }) :: error)
 end
 
 local function active_count(tx: any, trigger_id: string, limit: number): (number?, any?)
@@ -172,6 +184,7 @@ function M.find(workflow_id: string, trigger_id: string, dedup_key: string,
     db:release()
     if read_err then return nil, read_err end
     if not row then return nil, nil end
+    if M.is_fenced(row) then return nil, fenced_error() end
     if admission_hash ~= nil and (type(admission_hash) ~= "string" or admission_hash == "") then
         return nil, errors.new({ kind = errors.INVALID, message = "canonical admission hash is required" })
     end
@@ -213,6 +226,7 @@ function M.reserve(args: any): (any?, any?)
             local existing, dedup_err = lookup(tx, args.workflow_id, trigger_id, dedup_key)
             if dedup_err then return nil, dedup_err end
             if existing then
+                if M.is_fenced(existing) then return nil, fenced_error() end
                 if admission_hash ~= nil then
                     local mismatch = check_admission_hash(existing, admission_hash)
                     if mismatch then return nil, mismatch end
@@ -222,6 +236,7 @@ function M.reserve(args: any): (any?, any?)
         end
         if trigger_id and (args.trigger_kind or "binding") == "binding" then
             local max_inflight = (runtime_policy :: any).max_inflight_runs :: number
+            if args.max_active_runs ~= nil then max_inflight = math.min(max_inflight, args.max_active_runs) end
             local count, count_err = active_count(tx, trigger_id, max_inflight)
             if count_err then return nil, count_err end
             if count >= max_inflight then return { capacity = true }, nil end
@@ -239,6 +254,81 @@ local TERMINAL = { completed = "completed", failed = "failed", cancelled = "canc
 
 function M.terminal_status(status: any): string?
     return type(status) == "string" and TERMINAL[status] or nil
+end
+
+-- Publish the start attempt before any engine call. A settler that sees this
+-- state and no engine row must wait for creation to resolve.
+function M.begin_activation(row: any): (any?, any?)
+    if row.admission_hash == nil or row.admission_state ~= "unadmitted" then return row, nil end
+    return transaction(function(tx: any): (any?, any?)
+        local _, write_err = tx:execute([[UPDATE workflow_runs SET status='running'
+            WHERE run_id=$1 AND status='pending' AND admission_state='unadmitted']], { row.run_id })
+        if write_err then return nil, write_err end
+        local rows, read_err = tx:query("SELECT status,admission_state,error FROM workflow_runs WHERE run_id=$1", { row.run_id })
+        if read_err then return nil, read_err end
+        local current = rows and rows[1]
+        if not current or M.is_fenced(current) then return { fenced = true }, nil end
+        return { dataflow_id = row.dataflow_id, admission_state = current.admission_state }, nil
+    end)
+end
+
+function M.settle(args: any, authorize: (any) -> any?): (any?, any?)
+    return transaction(function(tx: any, dbtype: string): (any?, any?)
+        local gate_err = lock_gate(tx, dbtype, args.trigger_id)
+        if gate_err then return nil, gate_err end
+        local lock = dbtype == sql.type.POSTGRES and " FOR UPDATE" or ""
+        local row, read_err = lookup(tx, args.workflow_id, args.trigger_id, args.dedup_key, lock)
+        if read_err then return nil, read_err end
+        if not row then
+            local inserted, insert_err = insert_record(tx, {
+                run_id = uuid.v4(), workflow_id = args.workflow_id, version = args.version,
+                trigger_kind = "binding", trigger_id = args.trigger_id, dedup_key = args.dedup_key,
+                origin = "automation", binding_id = args.trigger_id, binding_revision = args.automation_revision,
+                status = "cancelled", error = FENCE_MESSAGE, started_at = now(), admission_state = "unadmitted",
+                execution_identity_json = args.execution_identity_json,
+            })
+            if insert_err or not inserted then return nil, insert_err end
+            return { status = "fenced" }, nil
+        end
+        local access_err = authorize(row)
+        if access_err then return nil, access_err end
+        if M.is_fenced(row) then return { status = "fenced" }, nil end
+        local function activated(): any
+            return { status = "activated", dest_ref = { run_id = row.run_id, started_at = row.started_at } }
+        end
+        if row.admission_state == "admitted" then return activated(), nil end
+        -- Dataflow takes this same row lock before committing an activation.
+        -- SQLite's gate write already serializes writers across both tables.
+        if row.dataflow_id then
+            local flows, flow_err = tx:query("SELECT status FROM dataflows WHERE dataflow_id=$1" .. lock, { row.dataflow_id })
+            if flow_err then return nil, flow_err end
+            local flow = flows and flows[1]
+            if flow then
+                local activations, activation_err = tx:query(
+                    "SELECT generation FROM dataflow_activations WHERE dataflow_id=$1", { row.dataflow_id })
+                if activation_err then return nil, activation_err end
+                if activations[1] or flow.status ~= "pending" and flow.status ~= "cancelled" then
+                    local _, mark_err = tx:execute([[UPDATE workflow_runs SET admission_state='admitted',status='running'
+                        WHERE run_id=$1]], { row.run_id })
+                    if mark_err then return nil, mark_err end
+                    return activated(), nil
+                end
+                if flow.status == "pending" then
+                    local _, cancel_err = tx:execute([[UPDATE dataflows SET status='cancelled',updated_at=$1
+                        WHERE dataflow_id=$2]], { now(), row.dataflow_id })
+                    if cancel_err then return nil, cancel_err end
+                end
+            elseif row.status == "running" then
+                return nil, errors.new({ kind = errors.UNAVAILABLE, retryable = true,
+                    message = "workflow creation is still pending" })
+            end
+        end
+        local _, fence_err = tx:execute([[UPDATE workflow_runs SET status='cancelled',error=$1,
+            completion_check_at=NULL, completion_check_token=NULL, creation_payload_json=NULL
+            WHERE run_id=$2]], { FENCE_MESSAGE, row.run_id })
+        if fence_err then return nil, fence_err end
+        return { status = "fenced" }, nil
+    end)
 end
 
 function M.merge(row: any, observation: any, token: string?): (any?, any?)
@@ -294,7 +384,8 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
                 -- A concurrent callback can commit first. Record admission while preserving terminal status.
                 local mark_suffix = token and " AND completion_check_token=$2" or ""
                 local _, mark_err = tx:execute("UPDATE " .. RUNS ..
-                    " SET admission_state='admitted' WHERE run_id=$1 AND admission_state='unadmitted'" .. mark_suffix,
+                    " SET admission_state='admitted' WHERE run_id=$1 AND admission_state='unadmitted'"
+                    .. " AND NOT (" .. FENCED .. ")" .. mark_suffix,
                     token and { row.run_id, token } or { row.run_id })
                 if mark_err then return nil, mark_err end
             end
