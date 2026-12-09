@@ -2,9 +2,10 @@ version: "1.0"
 namespace: app.deps
 
 # RC2 demo: chat flow "connect Google, import data, show it on a dashboard".
-# wippy/dashboards, kickside/dashboards-plugin and kickside/google run from local
-# checkouts through app/.local/rc2-modules.yaml. The Data Explorer modules come from
-# the Hub. Every requirement of these modules has a Kickside value by default
+# wippy/dashboards, kickside/dashboards-plugin, kickside/google and the Data Explorer
+# modules come from the Hub; wippy.lock pins their versions. A developer can run any of
+# them from a local checkout with a workspace replacement in an untracked config file.
+# Every requirement of these modules has a Kickside value by default
 # (app:db, app:api, app:gateway, app:processes, app.security:user, app.security:admin).
 entries:
   - name: rc2_wippy_dashboards

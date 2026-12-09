@@ -36,7 +36,8 @@ modules:
       version: 0.1.25
       hash: dd473eda043ed80b0c25e408641b8f49ca5df79893b92ff70a0ac100f9b7d3d5
     - name: kickside/dashboards-plugin
-      version: 0.0.0
+      version: 0.0.1
+      hash: 0f3a88b76b7a08d0c93560c71bfc8ca52fd333b8ae8b272d644ddd60555abd4f
     - name: kickside/doc2md
       version: 0.8.28
       hash: 075f61918db65641b3d7a0a625e2715a1b4c64462c6a6f1edf7d3d8d3c3e8b0a
@@ -44,7 +45,8 @@ modules:
       version: 0.2.10
       hash: 7d326f660768fc2a41401c7dee258c32fa7c0dbf4d4c468fb24b86057db62c02
     - name: kickside/google
-      version: 0.0.0
+      version: 0.1.38
+      hash: 257d56e97c2926764fe1072ccdd1880f79658147030378fae8f64b62e5bfcb54
     - name: kickside/hub
       version: 0.1.79
       hash: a0cd17b4373aba5e49adcc66212f42c217175087068f0c87bb3dc5d3826f215f
