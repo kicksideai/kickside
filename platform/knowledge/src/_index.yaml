@@ -55,15 +55,7 @@ entries:
       comment: Supplies upload tokens, artifact lookup, upload ingestion, linked publication reservations, and URL safety policy.
     component: kickside/uploads
 
-  - name: dep.kickside.automation
-    version: '>=0.2.52'
-    kind: ns.dependency
-    component: kickside/automation
 
-  - name: dep.kickside.sync
-    version: '>=0.1.103'
-    kind: ns.dependency
-    component: kickside/sync
 
   - name: dep.wippy.agent
     version: '*'
