@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.83](https://github.com/kicksideai/kickside/compare/kickside-v0.2.82...kickside-v0.2.83) (2026-12-08)
+
+
+### Bug Fixes
+
+* **app:** point the connected apps profile to the env store ([#1101](https://github.com/kicksideai/kickside/issues/1101)) ([d13023d](https://github.com/kicksideai/kickside/commit/d13023d83c7b115bd6fd82573e2f9fbe60c13d92))
+
 ## [0.2.82](https://github.com/kicksideai/kickside/compare/kickside-v0.2.81...kickside-v0.2.82) (2026-12-08)
 
 

@@ -159,6 +159,15 @@ entries:
       consts: kickside.users:consts
       user_repo_support: kickside.users.persist:user_repo_support
 
+  - name: generated_password_migration
+    kind: library.lua
+    source: file://generated_password_migration.lua
+    modules: [env, sql]
+    imports:
+      migration: wippy.migration:migration
+      consts: kickside.users:consts
+      user_repo_support: kickside.users.persist:user_repo_support
+
   - name: migration_ledger_test
     kind: function.lua
     meta:

@@ -105,6 +105,7 @@ entries:
       thread_ingest_status: kickside.knowledge.injection:thread_ingest_status
       thread_ingest_reingest: kickside.knowledge.injection:thread_ingest_reingest
       component: kickside.component:component
+      upload_link_repo: kickside.uploads.persist:upload_link_repo
 
   - name: thread_ingest_control
     kind: function.lua
@@ -135,6 +136,36 @@ entries:
     method: handler
     pool:
       size: 4
+
+  - name: upload_delete_stage
+    kind: function.lua
+    meta:
+      private: true
+      comment: Remove only exact fenced Knowledge publications when an Upload is deleted.
+    source: file://upload_delete_stage.lua
+    method: run
+    security:
+      actor: { id: system:kickside.knowledge.upload_link_cleanup }
+      policies:
+        - kickside.knowledge.security:content_deleted_publish
+        - kickside.knowledge.security:upload_link_cleanup_db
+        - kickside.knowledge.security:upload_link_cleanup_threads
+        - kickside.knowledge.security:upload_link_cleanup_open
+        - kickside.knowledge.security:upload_link_cleanup_calls
+    imports:
+      upload_link_repo: kickside.uploads.persist:upload_link_repo
+      thread_ingest: kickside.knowledge.injection:thread_ingest
+
+  - name: upload_delete_stage_registration
+    kind: registry.entry
+    meta:
+      type: upload.delete_stage
+      scope: universal
+      title: Remove linked Knowledge content
+      comment: Uploads-owned relation proof is required before deleting a Knowledge publication.
+    priority: 100
+    func: kickside.knowledge.injection:upload_delete_stage
+    maintenance_func: kickside.knowledge.injection:upload_delete_stage
 
   # The completion answer runs under the knowledge identity: the upload's
   # principal needs no process messaging authority.
