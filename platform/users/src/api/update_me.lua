@@ -58,18 +58,33 @@ local function handler()
     end
 
     -- Changing the password is a re-authentication event, not an ordinary profile edit.
+    -- A password the platform generated and never showed is the only exception:
+    -- the first change replaces it without the current one.
     if update_data.password then
         local current = data.current_password
+        local result, update_err
         if type(current) ~= "string" or current == "" then
-            res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({
-                success = false,
-                error = "current_password is required to change your password",
-            })
-            return
+            local required = user_credentials_repo.current_password_required(user_id)
+            if required then
+                res:set_status(http.STATUS.BAD_REQUEST)
+                res:write_json({
+                    success = false,
+                    error = "current_password is required to change your password",
+                })
+                return
+            end
+            result, update_err = user_credentials_repo.replace_generated_password(user_id, update_data)
+            if update_err == consts.ERROR.INVALID_PASSWORD then
+                res:set_status(http.STATUS.BAD_REQUEST)
+                res:write_json({
+                    success = false,
+                    error = "current_password is required to change your password",
+                })
+                return
+            end
+        else
+            result, update_err = user_credentials_repo.update_self_password(user_id, current, update_data)
         end
-
-        local result, update_err = user_credentials_repo.update_self_password(user_id, current, update_data)
         if update_err then
             -- A concurrent credential/security change deliberately converges on
             -- the same response as a wrong current password.

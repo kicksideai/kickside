@@ -71,7 +71,6 @@ local function handle(action: string)
         local recursive = enabled and drive_capabilities.recursive(registry, component, kb_id)
         res:write_json({success = true, available = enabled, link_available = link_available(), recursive_supported = recursive,
             actor_id = enabled and actor:id() or nil})
-
         return
     end
     if not available() then
