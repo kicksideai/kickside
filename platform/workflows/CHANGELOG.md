@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.33](https://github.com/kicksideai/kickside/compare/workflows-v0.2.32...workflows-v0.2.33) (2026-12-09)
+
+
+### Bug Fixes
+
+* bound and order stage run admission ([#1129](https://github.com/kicksideai/kickside/issues/1129)) ([b1cb17f](https://github.com/kicksideai/kickside/commit/b1cb17fa4d950481d890e367fb9261e7e09c6d9c))
+
 ## [0.2.32](https://github.com/kicksideai/kickside/compare/workflows-v0.2.31...workflows-v0.2.32) (2026-12-08)
 
 
