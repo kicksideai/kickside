@@ -2,6 +2,8 @@ directories:
     modules: .wippy
     src: .
 modules:
+    - name: kickside/automation
+      version: 0.0.0
     - name: kickside/component
       version: 0.3.12
     - name: kickside/contract
@@ -28,6 +30,10 @@ modules:
     - name: kickside/security
       version: 0.2.16
     - name: kickside/settings
+      version: 0.0.0
+    - name: kickside/sync
+      version: 0.0.0
+    - name: kickside/transform
       version: 0.0.0
     - name: kickside/uploads
       version: 0.0.0

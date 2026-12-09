@@ -10,11 +10,6 @@ namespace: kickside.automation
 # separate Flow runtime.
 
 entries:
-  - name: config_revision_capability
-    kind: registry.entry
-    meta:
-      comment: Config reads include an atomic context revision for fenced reconfiguration.
-
   - name: connection_capacity
     kind: library.lua
     source: file://connection_capacity.lua

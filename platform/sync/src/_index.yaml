@@ -8,11 +8,6 @@ namespace: kickside.sync
 # (none|expr|llm|code|func) and writes each item to the declared destination.
 
 entries:
-  - name: confirm_subfolder_removal_capability
-    kind: registry.entry
-    meta:
-      comment: Drive-to-Knowledge reconfiguration requires confirmation before excluding sub-folders.
-
   - name: definition
     kind: ns.definition
     meta:

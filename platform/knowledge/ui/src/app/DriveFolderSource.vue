@@ -26,25 +26,17 @@ interface FolderPage {
   error?: string
 }
 
-interface SourceSchema {
-  type?: string
-  properties?: Record<string, SourceSchema>
-}
-
 interface SourcePort {
   id: string
   surface: string
-  config_schema?: { include_subfolders?: { type?: string; default?: boolean } }
-  output_schema?: SourceSchema
+  config_schema?: { include_subfolders?: unknown }
 }
 
 async function sourceSupportsRecursion() {
   const { data } = await api.get<{ success: boolean; sources?: SourcePort[] }>('/api/v1/automations/sources')
   if (!data.success || !Array.isArray(data.sources)) return false
   const port = data.sources.find((source: SourcePort) => source?.id === DRIVE_FOLDER_SOURCE && source.surface === 'collection')
-  const field = port?.config_schema?.include_subfolders
-  const relativePath = port?.output_schema?.properties?.attachment?.properties?.ref?.properties?.relative_path
-  return field?.type === 'boolean' && field.default === false && relativePath?.type === 'string'
+  return port?.config_schema?.include_subfolders !== undefined
 }
 
 const endpoint = computed(() => `/api/v1/knowledge/${encodeURIComponent(props.kbId)}/drive-folders`)

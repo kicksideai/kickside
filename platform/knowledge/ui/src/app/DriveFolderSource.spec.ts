@@ -25,9 +25,6 @@ describe('DriveFolderSource', () => {
         id: DRIVE_FOLDER_SOURCE,
         surface: 'collection',
         config_schema: { include_subfolders: { type: 'boolean', default: false } },
-        output_schema: { properties: { attachment: { properties: { ref: { properties: {
-          relative_path: { type: 'string' },
-        } } } } } },
       }] } }
       : { data: { available: true, link_available: true, recursive_supported: true, actor_id: 'actor' } })
     post.mockImplementation(async (url: string) => url.endsWith('/drive-items')
@@ -49,15 +46,20 @@ describe('DriveFolderSource', () => {
     wrapper.unmount()
   })
 
-  it('offers a plain folder link when the installed source catalog lacks relative paths', async () => {
+  it.each([
+    { catalogOption: false, pathsDisplayed: true },
+    { catalogOption: true, pathsDisplayed: false },
+  ])('offers a plain folder link with catalog option $catalogOption and engine path display $pathsDisplayed', async ({
+    catalogOption, pathsDisplayed,
+  }) => {
     vi.stubGlobal('crypto', { randomUUID: vi.fn(() => 'sync-id') })
     get.mockImplementation(async (url: string) => url === '/api/v1/automations/sources'
       ? { data: { success: true, sources: [{
         id: DRIVE_FOLDER_SOURCE,
         surface: 'collection',
-        config_schema: { include_subfolders: { type: 'boolean', default: false } },
+        config_schema: catalogOption ? { include_subfolders: { type: 'boolean', default: false } } : {},
       }] } }
-      : { data: { available: true, link_available: true, recursive_supported: true, actor_id: 'actor' } })
+      : { data: { available: true, link_available: true, recursive_supported: pathsDisplayed, actor_id: 'actor' } })
     post.mockImplementation(async (url: string) => url.endsWith('/drive-items')
       ? { data: { success: true, item: { id: 'folder-id', name: 'Design', kind: 'folder', source_url: 'https://drive.google.com/drive/folders/folder-id' } } }
       : { data: { success: true, id: 'sync-id' } })

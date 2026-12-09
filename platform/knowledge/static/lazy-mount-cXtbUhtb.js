@@ -1,5 +1,5 @@
 import { B as Je, s as Ze, f as rt, u as ut, P as ct } from "./wc-runtime-CPT3aEO7.js";
-import { openBlock as t, createElementBlock as c, mergeProps as ke, createElementVNode as x, defineComponent as me, computed as se, withModifiers as Ce, Fragment as ue, createTextVNode as re, toDisplayString as R, createCommentVNode as f, createVNode as K, unref as u, watch as ge, onBeforeUnmount as ye, createBlock as G, resolveDynamicComponent as dt, renderSlot as Qe, renderList as he, ref as k, onMounted as Ne, nextTick as Ie, withDirectives as De, withKeys as vt, vModelText as Xe, vModelCheckbox as Ve, normalizeStyle as ft, isRef as pt, withCtx as ve, normalizeClass as fe } from "vue";
+import { openBlock as t, createElementBlock as c, mergeProps as ke, createElementVNode as x, defineComponent as me, computed as se, withModifiers as Ce, Fragment as ue, createTextVNode as re, toDisplayString as P, createCommentVNode as f, createVNode as K, unref as u, watch as ge, onBeforeUnmount as ye, createBlock as G, resolveDynamicComponent as dt, renderSlot as Qe, renderList as he, ref as k, onMounted as Ne, nextTick as Ie, withDirectives as De, withKeys as vt, vModelText as Xe, vModelCheckbox as Ve, normalizeStyle as ft, isRef as pt, withCtx as ve, normalizeClass as fe } from "vue";
 import { s as F, e as Z, _ as gt } from "./KbDialog.vue_vue_type_script_setup_true_lang-BMXlWlNy.js";
 import { on as et, loadByTagName as Te, api as Y, host as tt } from "@wippy-fe/proxy";
 import { c as yt, s as nt, a as mt, u as bt, b as kt } from "./constants-CBuugbZG.js";
@@ -160,7 +160,7 @@ const Et = { key: 0 }, St = /* @__PURE__ */ me({
       a.value ? (t(), c(ue, { key: 0 }, [
         x("span", null, [
           m[3] || (m[3] = re("Deletion failed", -1)),
-          e.state.deletion_job?.last_error ? (t(), c("span", Et, ": " + R(e.state.deletion_job.last_error), 1)) : f("", !0)
+          e.state.deletion_job?.last_error ? (t(), c("span", Et, ": " + P(e.state.deletion_job.last_error), 1)) : f("", !0)
         ]),
         K(u(F), {
           label: "Retry deletion",
@@ -182,42 +182,42 @@ const Et = { key: 0 }, St = /* @__PURE__ */ me({
 function ot(e, r, a, E) {
   const m = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Map();
   function S(I, b) {
-    const p = e.value.find((O) => r(O) === I), n = l.get(I), w = b?.job_id || n?.state.deletion_job_id || p?.deletion_job_id, D = n ? n.state.deletion_job_id : p?.deleting_at ? p.deletion_job_id : void 0;
-    if ((n || p?.deleting_at) && w === D || w && n?.superseded.has(w)) return;
+    const p = e.value.find((O) => r(O) === I), n = l.get(I), _ = b?.job_id || n?.state.deletion_job_id || p?.deletion_job_id, D = n ? n.state.deletion_job_id : p?.deleting_at ? p.deletion_job_id : void 0;
+    if ((n || p?.deleting_at) && _ === D || _ && n?.superseded.has(_)) return;
     const $ = {
       deleting_at: n?.state.deleting_at || p?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
-      deletion_job_id: w
+      deletion_job_id: _
     }, z = new Set(n?.superseded);
     for (const O of [n?.state.deletion_job_id, p?.deletion_job_id])
-      O && O !== w && z.add(O);
+      O && O !== _ && z.add(O);
     l.set(I, { state: $, superseded: z }), p && (Object.assign(p, $), p.deletion_job = void 0);
   }
-  const P = ge(() => e.value, (I, b = []) => {
+  const j = ge(() => e.value, (I, b = []) => {
     const p = I.filter((n) => !m.has(r(n)));
     for (const n of b)
-      m.has(r(n)) || p.some((w) => r(w) === r(n)) || (a?.(r(n)), n.deleting_at && E?.(r(n)));
+      m.has(r(n)) || p.some((_) => r(_) === r(n)) || (a?.(r(n)), n.deleting_at && E?.(r(n)));
     if (p.length !== I.length) {
       e.value = p;
       return;
     }
     for (const n of I) {
       n.deleting_at && n.deletion_job === void 0 && !b.includes(n) && (n.deletion_job = null);
-      const w = l.get(r(n));
-      if (w) {
+      const _ = l.get(r(n));
+      if (_) {
         const $ = n.deletion_job_id;
-        n.deleting_at && $ && $ !== w.state.deletion_job_id && !w.superseded.has($) && (w.state.deletion_job_id && w.superseded.add(w.state.deletion_job_id), w.state.deletion_job_id = $), $ !== w.state.deletion_job_id && (n.deletion_job = void 0), Object.assign(n, w.state);
+        n.deleting_at && $ && $ !== _.state.deletion_job_id && !_.superseded.has($) && (_.state.deletion_job_id && _.superseded.add(_.state.deletion_job_id), _.state.deletion_job_id = $), $ !== _.state.deletion_job_id && (n.deletion_job = void 0), Object.assign(n, _.state);
       }
       const D = b.find(($) => r($) === r(n));
       n.deletion_job === void 0 && D?.deletion_job_id === n.deletion_job_id && (n.deletion_job = D?.deletion_job);
     }
-  }, { immediate: !0 }), T = et("@message", (I) => {
+  }, { immediate: !0 }), N = et("@message", (I) => {
     const b = yt(I);
     if (!b) return;
     const p = e.value.find((n) => r(n) === b.component_id);
     b.event === "component.deleted" ? (p && !m.has(b.component_id) && (a?.(b.component_id), E?.(b.component_id)), m.add(b.component_id), l.delete(b.component_id), e.value = e.value.filter((n) => r(n) !== b.component_id)) : p && S(b.component_id, { job_id: b.deletion_job_id });
   });
   return ye(() => {
-    P(), typeof T == "function" && T();
+    j(), typeof N == "function" && N();
   }), { acceptDeletion: S };
 }
 var Dt = `
@@ -321,10 +321,10 @@ function Mt(e, r, a) {
   return (r = jt(r)) in e ? Object.defineProperty(e, r, { value: a, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = a, e;
 }
 function jt(e) {
-  var r = Pt(e, "string");
+  var r = Rt(e, "string");
   return Ee(r) == "symbol" ? r : r + "";
 }
-function Pt(e, r) {
+function Rt(e, r) {
   if (Ee(e) != "object" || !e) return e;
   var a = e[Symbol.toPrimitive];
   if (a !== void 0) {
@@ -345,7 +345,7 @@ var je = {
       }, this.severity, this.severity));
     }
   }
-}, Rt = ["data-p"];
+}, Pt = ["data-p"];
 function zt(e, r, a, E, m, l) {
   return t(), c("span", ke({
     class: e.cx("root"),
@@ -361,8 +361,8 @@ function zt(e, r, a, E, m, l) {
   }, function() {
     return [x("span", ke({
       class: e.cx("label")
-    }, e.ptm("label")), R(e.value), 17)];
-  }) : f("", !0)], 16, Rt);
+    }, e.ptm("label")), P(e.value), 17)];
+  }) : f("", !0)], 16, Pt);
 }
 je.render = zt;
 const Ot = {
@@ -387,7 +387,7 @@ const Ot = {
             icon: E.icon,
             "aria-hidden": "true"
           }, null, 8, ["icon"])) : f("", !0),
-          x("span", Ht, R(E.value.toLocaleString()) + " " + R(E.label), 1)
+          x("span", Ht, P(E.value.toLocaleString()) + " " + P(E.label), 1)
         ])
       ], 64))), 128))
     ])) : f("", !0);
@@ -410,8 +410,8 @@ const Ot = {
   emits: ["change", "select", "created", "close", "error"],
   setup(e, { emit: r }) {
     const a = e, E = r, m = k(null), l = k(!1);
-    let S = null, P = 0;
-    const T = /* @__PURE__ */ new Set();
+    let S = null, j = 0;
+    const N = /* @__PURE__ */ new Set();
     function I(y) {
       y.composedPath()[0] === S && (y.stopPropagation(), E("change", y.detail));
     }
@@ -424,7 +424,7 @@ const Ot = {
     function n(y) {
       b(y) && E("created", y.detail);
     }
-    function w(y) {
+    function _(y) {
       b(y) && E("close", y.detail);
     }
     function D(y) {
@@ -442,27 +442,27 @@ const Ot = {
       if (!S) return;
       const y = $(a.config);
       if (y !== null && S.setAttribute("config", y), a.schema !== void 0 && a.schema !== null) {
-        const q = $(a.schema);
-        q !== null && S.setAttribute("schema", q);
+        const H = $(a.schema);
+        H !== null && S.setAttribute("schema", H);
       }
       if (a.meta !== void 0 && a.meta !== null) {
-        const q = $(a.meta);
-        q !== null && S.setAttribute("meta", q);
+        const H = $(a.meta);
+        H !== null && S.setAttribute("meta", H);
       }
       a.provider && S.setAttribute("provider", a.provider), a.label && S.setAttribute("label", a.label);
       const B = a.attrs || {};
-      for (const q of [...T])
-        (!(q in B) || B[q] == null) && (S.removeAttribute(q), T.delete(q));
-      for (const [q, V] of Object.entries(B)) {
+      for (const H of [...N])
+        (!(H in B) || B[H] == null) && (S.removeAttribute(H), N.delete(H));
+      for (const [H, V] of Object.entries(B)) {
         if (V == null) continue;
         const Q = typeof V == "object" ? $(V) : String(V);
-        Q !== null && (S.setAttribute(q, Q), T.add(q));
+        Q !== null && (S.setAttribute(H, Q), N.add(H));
       }
     }
     function O(y = S) {
-      y && (y.removeEventListener("config-changed", I), y.removeEventListener("change", I), y.removeEventListener("select", p), y.removeEventListener("created", n), y.removeEventListener("close", w), y.removeEventListener("error", D), y === S && (S = null), T.clear());
+      y && (y.removeEventListener("config-changed", I), y.removeEventListener("change", I), y.removeEventListener("select", p), y.removeEventListener("created", n), y.removeEventListener("close", _), y.removeEventListener("error", D), y === S && (S = null), N.clear());
     }
-    async function H(y) {
+    async function T(y) {
       if (!customElements.get(y))
         try {
           await Te(y, { timeoutMs: 8e3 });
@@ -470,21 +470,21 @@ const Ot = {
         }
     }
     async function U() {
-      const y = ++P, B = m.value, q = a.tag;
-      if (l.value = !1, !!B && (O(), B.innerHTML = "", !!q))
+      const y = ++j, B = m.value, H = a.tag;
+      if (l.value = !1, !!B && (O(), B.innerHTML = "", !!H))
         try {
-          if (await H(q), y !== P || m.value !== B || a.tag !== q) return;
-          const V = document.createElement(q);
-          V.classList.add("kx-wcmount-surface"), S = V, z(), V.addEventListener("config-changed", I), V.addEventListener("change", I), V.addEventListener("select", p), V.addEventListener("created", n), V.addEventListener("close", w), V.addEventListener("error", D), V.style.display = "block", B.appendChild(V), l.value = !customElements.get(q);
+          if (await T(H), y !== j || m.value !== B || a.tag !== H) return;
+          const V = document.createElement(H);
+          V.classList.add("kx-wcmount-surface"), S = V, z(), V.addEventListener("config-changed", I), V.addEventListener("change", I), V.addEventListener("select", p), V.addEventListener("created", n), V.addEventListener("close", _), V.addEventListener("error", D), V.style.display = "block", B.appendChild(V), l.value = !customElements.get(H);
         } catch {
-          y === P && (l.value = !0);
+          y === j && (l.value = !0);
         }
     }
     async function W() {
       l.value = !1, await Ie(), await U();
     }
     return Ne(U), ge(() => a.tag, U), ge(() => [a.config, a.schema, a.meta, a.provider, a.label, a.attrs], z, { deep: !0 }), ye(() => {
-      P += 1, O();
+      j += 1, O();
     }), (y, B) => (t(), c("div", Ut, [
       l.value ? (t(), c("div", Kt, [
         B[0] || (B[0] = x("span", null, "This setup panel couldn’t load.", -1)),
@@ -500,7 +500,7 @@ const Ot = {
     ]));
   }
 });
-function Pe() {
+function Re() {
   let e = 0;
   return () => {
     const r = ++e;
@@ -552,16 +552,16 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
     recursiveAvailable: { type: Boolean }
   },
   setup(e) {
-    const r = e, a = se(() => `/api/v1/automations/${encodeURIComponent(r.sync.id)}`), E = k(r.sync.drive_status), m = se(() => E.value?.drives?.find((d) => d.source_kind === "collection")), l = se(() => m.value?.last_round_at), S = se(() => E.value?.delivery_failures?.count || 0), P = se(() => E.value?.delivery_failures?.last_error), T = se(() => !r.sync.deleting_at && ((r.sync.access_level || 0) & 2) !== 0), I = se(() => T.value && !!m.value?.drive_key && m.value.enabled !== !1), b = se(() => ((r.sync.access_level || 0) & 8) !== 0), p = k(r.sync.include_subfolders === !0), n = k(!1), w = k(!1), D = k(""), $ = k(""), z = k(!1), O = k(!1), H = k(!1), U = Pe();
+    const r = e, a = se(() => `/api/v1/automations/${encodeURIComponent(r.sync.id)}`), E = k(r.sync.drive_status), m = se(() => E.value?.drives?.find((d) => d.source_kind === "collection")), l = se(() => m.value?.last_round_at), S = se(() => E.value?.delivery_failures?.count || 0), j = se(() => E.value?.delivery_failures?.last_error), N = se(() => !r.sync.deleting_at && ((r.sync.access_level || 0) & 2) !== 0), I = se(() => N.value && !!m.value?.drive_key && m.value.enabled !== !1), b = se(() => ((r.sync.access_level || 0) & 8) !== 0), p = k(r.sync.include_subfolders === !0), n = k(!1), _ = k(!1), D = k(""), $ = k(""), z = k(!1), O = k(!1), T = k(!1), U = Re();
     let W = "", y = !1;
     async function B() {
-      if (!(n.value || !T.value)) {
+      if (!(n.value || !N.value)) {
         n.value = !0, $.value = "";
         try {
-          const { data: d } = await Y.get(`${a.value}/config`), v = d.config, j = v?._portable_input;
-          if (!d.success || !j || !j.trigger || !j.trigger.config || typeof v?.enabled != "boolean" || !Number.isInteger(v?._context_revision))
+          const { data: d } = await Y.get(`${a.value}/config`), v = d.config, M = v?._portable_input;
+          if (!d.success || !M || !M.trigger || !M.trigger.config || typeof v?.enabled != "boolean" || !Number.isInteger(v?._context_revision))
             throw new Error("Could not read the current sync settings");
-          const A = j.trigger.config.include_subfolders === !0;
+          const A = M.trigger.config.include_subfolders === !0;
           if (A && !await tt.confirm({
             header: "Stop syncing sub-folders",
             message: "Files from sub-folders will be removed from this knowledge base when the sync reconciles. Continue?",
@@ -571,9 +571,9 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           }))
             return;
           const ce = {
-            ...j,
+            ...M,
             enabled: v.enabled,
-            trigger: { ...j.trigger, config: { ...j.trigger.config, include_subfolders: !A } },
+            trigger: { ...M.trigger, config: { ...M.trigger.config, include_subfolders: !A } },
             ...A ? { confirm_remove_subfolders: !0 } : {}
           }, ne = await Y.put(a.value, { input: ce, expected_revision: v._context_revision });
           if (!ne.data.success) throw new Error(Z({ response: { data: ne.data } }, "Could not change sub-folder sync"));
@@ -585,9 +585,9 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
         }
       }
     }
-    async function q() {
+    async function H() {
       const d = U();
-      w.value = !0, D.value = "";
+      _.value = !0, D.value = "";
       try {
         const { data: v } = await Y.get(`${a.value}/status`);
         if (!v.success) throw new Error(Z({ response: { data: v } }, "Could not refresh sync status"));
@@ -595,13 +595,13 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
       } catch (v) {
         d() && (D.value = Z(v, "Could not refresh sync status"));
       } finally {
-        d() && (w.value = !1);
+        d() && (_.value = !1);
       }
     }
     async function V() {
       const d = m.value;
-      if (!(!d || !I.value || H.value)) {
-        W ||= crypto.randomUUID(), H.value = !0, O.value = !1, $.value = "";
+      if (!(!d || !I.value || T.value)) {
+        W ||= crypto.randomUUID(), T.value = !0, O.value = !1, $.value = "";
         try {
           const { data: v } = await Y.post(`${a.value}/control`, {
             control: "run_now",
@@ -611,15 +611,15 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           if (y) return;
           if (!v.success) throw new Error(Z({ response: { data: v } }, "Could not start the sync"));
           if (v.state !== "succeeded" && v.state !== "pending") throw new Error("Sync request was not accepted");
-          z.value = v.state === "pending", O.value = !z.value, O.value && (W = ""), await q();
+          z.value = v.state === "pending", O.value = !z.value, O.value && (W = ""), await H();
         } catch (v) {
           y || ($.value = Z(v, "Could not start the sync"));
         } finally {
-          y || (H.value = !1);
+          y || (T.value = !1);
         }
       }
     }
-    const Q = k(!1), le = k([]), oe = k(""), te = k(!1), ee = k(""), X = Pe(), pe = se(() => le.value.filter((d) => d.state === "dead" || d.state === "failed" || d.state === "uncertain"));
+    const Q = k(!1), le = k([]), oe = k(""), te = k(!1), ee = k(""), X = Re(), pe = se(() => le.value.filter((d) => d.state === "dead" || d.state === "failed" || d.state === "uncertain"));
     function ie(d) {
       return /^google:drive:([\w-]+)$/.exec(d)?.[1];
     }
@@ -629,24 +629,24 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
     function L(d) {
       return typeof d == "string" ? d : d?.message || "No reason recorded";
     }
-    function _(d) {
+    function w(d) {
       return d === "resolved" ? "Delivered" : d === "dead" || d === "failed" || d === "uncertain" ? "Failed" : "Pending";
     }
     function i(d) {
       return { pending: "Pending", indexed: "Indexed", failed: "Failed", superseded: "Superseded" }[d];
     }
-    function M(d) {
+    function R(d) {
       return new Date(d).toLocaleString();
     }
-    async function N(d = !1) {
-      const v = X(), j = d ? oe.value : "";
+    async function q(d = !1) {
+      const v = X(), M = d ? oe.value : "";
       d || (le.value = [], oe.value = ""), te.value = !0, ee.value = "";
       try {
         const { data: A } = await Y.get(`${a.value}/history`, {
-          params: { kind: "deliveries", page_size: 25, ...j ? { page_token: j } : {} }
+          params: { kind: "deliveries", page_size: 25, ...M ? { page_token: M } : {} }
         });
         if (!A.success) throw new Error(Z({ response: { data: A } }, "Could not read file activity"));
-        if (j && A.next_page_token === j) throw new Error("Delivery history repeated its page");
+        if (M && A.next_page_token === M) throw new Error("Delivery history repeated its page");
         if (!v()) return;
         const ce = new Map(le.value.map((ne) => [ne.item_key, ne]));
         for (const ne of Array.isArray(A.entries) ? A.entries : [])
@@ -659,15 +659,15 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
       }
     }
     function o() {
-      Q.value = !Q.value, Q.value && N();
+      Q.value = !Q.value, Q.value && q();
     }
     ge(() => r.sync.drive_status, (d) => {
       E.value = d;
     }), ge(() => l.value, (d, v) => {
-      d !== v && (O.value = !1, Q.value && N());
+      d !== v && (O.value = !1, Q.value && q());
     });
     const s = nt(r.sync.id, () => {
-      q();
+      H();
     });
     return ye(() => {
       y = !0, U(), X(), s?.();
@@ -675,17 +675,17 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
       class: "kx-drive-sync",
       "aria-label": e.sync.title || "Linked Drive folder"
     }, [
-      x("h4", Wt, R(e.sync.title || "Linked Drive folder"), 1),
+      x("h4", Wt, P(e.sync.title || "Linked Drive folder"), 1),
       x("p", Ft, [
         v[2] || (v[2] = re("Last sync ", -1)),
         l.value ? (t(), c("time", {
           key: 0,
           datetime: l.value
-        }, R(M(l.value)), 9, Gt)) : (t(), c("span", Yt, "Never"))
+        }, P(R(l.value)), 9, Gt)) : (t(), c("span", Yt, "Never"))
       ]),
-      e.sync.supports_subfolders !== !1 ? (t(), c("p", Jt, R(p.value ? "Sub-folders are included." : "Only files directly in this folder are synced."), 1)) : f("", !0),
+      e.sync.supports_subfolders !== !1 ? (t(), c("p", Jt, P(p.value ? "Sub-folders are included." : "Only files directly in this folder are synced."), 1)) : f("", !0),
       x("div", Zt, [
-        T.value && e.recursiveAvailable !== !1 && e.sync.supports_subfolders !== !1 ? (t(), G(u(F), {
+        N.value && e.recursiveAvailable !== !1 && e.sync.supports_subfolders !== !1 ? (t(), G(u(F), {
           key: 0,
           type: "button",
           size: "small",
@@ -700,7 +700,7 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           type: "button",
           size: "small",
           label: z.value ? "Check sync request" : "Sync now",
-          loading: H.value,
+          loading: T.value,
           onClick: V
         }, null, 8, ["label", "loading"])) : f("", !0),
         K(u(F), {
@@ -709,22 +709,22 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           severity: "secondary",
           text: "",
           label: "Refresh status",
-          disabled: w.value,
-          onClick: q
+          disabled: _.value,
+          onClick: H
         }, null, 8, ["disabled"])
       ]),
       z.value ? (t(), c("p", Qt, "Sync request pending.")) : O.value ? (t(), c("p", Xt, "Sync requested.")) : f("", !0),
-      $.value || D.value ? (t(), c("p", en, R($.value || D.value), 1)) : f("", !0),
-      m.value?.last_error?.message ? (t(), c("p", tn, R(m.value.last_error.message), 1)) : f("", !0),
-      S.value ? (t(), c("p", nn, R(S.value) + " failed file " + R(S.value === 1 ? "delivery" : "deliveries"), 1)) : f("", !0),
-      P.value?.message && !pe.value.some((j) => Q.value && j.item_key === P.value?.item_key) ? (t(), c("p", an, [
-        P.value.item_key && ie(P.value.item_key) ? (t(), c("a", {
+      $.value || D.value ? (t(), c("p", en, P($.value || D.value), 1)) : f("", !0),
+      m.value?.last_error?.message ? (t(), c("p", tn, P(m.value.last_error.message), 1)) : f("", !0),
+      S.value ? (t(), c("p", nn, P(S.value) + " failed file " + P(S.value === 1 ? "delivery" : "deliveries"), 1)) : f("", !0),
+      j.value?.message && !pe.value.some((M) => Q.value && M.item_key === j.value?.item_key) ? (t(), c("p", an, [
+        j.value.item_key && ie(j.value.item_key) ? (t(), c("a", {
           key: 0,
-          href: de(ie(P.value.item_key)),
+          href: de(ie(j.value.item_key)),
           target: "_blank",
           rel: "noopener noreferrer"
-        }, "Drive file " + R(ie(P.value.item_key)), 9, on)) : f("", !0),
-        re(" " + R(P.value.message), 1)
+        }, "Drive file " + P(ie(j.value.item_key)), 9, on)) : f("", !0),
+        re(" " + P(j.value.message), 1)
       ])) : f("", !0),
       b.value ? (t(), G(u(F), {
         key: 7,
@@ -738,19 +738,19 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
       }, null, 8, ["label", "aria-expanded"])) : f("", !0),
       b.value && Q.value ? (t(), c(ue, { key: 8 }, [
         te.value ? (t(), c("p", sn, "Loading file activity…")) : f("", !0),
-        ee.value ? (t(), c("p", ln, R(ee.value), 1)) : f("", !0),
+        ee.value ? (t(), c("p", ln, P(ee.value), 1)) : f("", !0),
         le.value.length ? (t(), c("ul", rn, [
-          (t(!0), c(ue, null, he(le.value, (j) => (t(), c("li", {
-            key: j.item_key
+          (t(!0), c(ue, null, he(le.value, (M) => (t(), c("li", {
+            key: M.item_key
           }, [
             x("a", {
-              href: de(ie(j.item_key)),
+              href: de(ie(M.item_key)),
               target: "_blank",
               rel: "noopener noreferrer"
-            }, "Drive file " + R(ie(j.item_key)), 9, un),
-            x("p", null, "Delivery: " + R(_(j.state)), 1),
-            j.indexing ? (t(), c("p", cn, "Indexing: " + R(i(j.indexing.status)), 1)) : f("", !0),
-            j.indexing?.reason ? (t(), c("p", dn, R(j.indexing.reason), 1)) : j.state !== "resolved" ? (t(), c("p", vn, R(L(j.error)), 1)) : f("", !0)
+            }, "Drive file " + P(ie(M.item_key)), 9, un),
+            x("p", null, "Delivery: " + P(w(M.state)), 1),
+            M.indexing ? (t(), c("p", cn, "Indexing: " + P(i(M.indexing.status)), 1)) : f("", !0),
+            M.indexing?.reason ? (t(), c("p", dn, P(M.indexing.reason), 1)) : M.state !== "resolved" ? (t(), c("p", vn, P(L(M.error)), 1)) : f("", !0)
           ]))), 128))
         ])) : !te.value && !ee.value ? (t(), c("p", fn, "No files on this delivery history page.")) : f("", !0),
         ee.value ? (t(), G(u(F), {
@@ -760,7 +760,7 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           severity: "secondary",
           outlined: "",
           label: "Retry file activity",
-          onClick: v[0] || (v[0] = (j) => N())
+          onClick: v[0] || (v[0] = (M) => q())
         })) : oe.value ? (t(), G(u(F), {
           key: 5,
           type: "button",
@@ -769,12 +769,12 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           outlined: "",
           label: "More delivery history",
           disabled: te.value,
-          onClick: v[1] || (v[1] = (j) => N(!0))
+          onClick: v[1] || (v[1] = (M) => q(!0))
         }, null, 8, ["disabled"])) : f("", !0)
       ], 64)) : f("", !0)
     ], 8, Vt));
   }
-}), Le = "kickside.google.source:drive_folder", Re = "kickside.knowledge.sink:kb_upload", ze = "kickside.sync:sync", gn = {
+}), Le = "kickside.google.source:drive_folder", Pe = "kickside.knowledge.sink:kb_upload", ze = "kickside.sync:sync", gn = {
   key: 0,
   class: "kx-form"
 }, yn = {
@@ -797,40 +797,40 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
   },
   setup(e) {
     const r = e, a = k([]), E = k(!1), m = k(""), l = k(!1);
-    let S = 0, P = 0;
-    async function T(b, p) {
+    let S = 0, j = 0;
+    async function N(b, p) {
       try {
         const { data: n } = await Y.get(
           `/api/v1/automations/${encodeURIComponent(b.id)}/config`
         );
         if (!n.success) throw new Error(Z({ response: { data: n } }, "Could not read sync settings"));
-        return n.config?.source?.port !== Le || n.config.sink?.port !== Re || n.config.sink.config?.kb_id !== p ? !1 : (b.include_subfolders = n.config.source.config?.include_subfolders === !0, b.supports_subfolders = !!n.config.source.config?.folder_id && !n.config.source.config?.file_id, !0);
+        return n.config?.source?.port !== Le || n.config.sink?.port !== Pe || n.config.sink.config?.kb_id !== p ? !1 : (b.include_subfolders = n.config.source.config?.include_subfolders === !0, b.supports_subfolders = !!n.config.source.config?.folder_id && !n.config.source.config?.file_id, !0);
       } catch (n) {
-        const w = n?.response?.status;
-        if (w === 403 || w === 404) return !1;
+        const _ = n?.response?.status;
+        if (_ === 403 || _ === 404) return !1;
         throw n;
       }
     }
     async function I(b = !1) {
       if (b && E.value) return;
-      const p = ++P, n = r.kbId, w = b ? S : 0;
+      const p = ++j, n = r.kbId, _ = b ? S : 0;
       b || (a.value = [], l.value = !1), E.value = !0, m.value = "";
       try {
         const { data: D } = await Y.get("/api/v1/automations", {
-          params: { parent_id: n, limit: We, offset: w }
+          params: { parent_id: n, limit: We, offset: _ }
         });
-        if (p !== P) return;
+        if (p !== j) return;
         if (!D.success) throw new Error(Z({ response: { data: D } }, "Could not list Drive syncs"));
-        const $ = Array.isArray(D.automations) ? D.automations : [], z = $.filter((U) => U.type === ze && !U.deleting_at && !U.availability), O = await Promise.all(z.map((U) => T(U, n)));
-        if (p !== P) return;
-        const H = new Map(a.value.map((U) => [U.id, U]));
+        const $ = Array.isArray(D.automations) ? D.automations : [], z = $.filter((U) => U.type === ze && !U.deleting_at && !U.availability), O = await Promise.all(z.map((U) => N(U, n)));
+        if (p !== j) return;
+        const T = new Map(a.value.map((U) => [U.id, U]));
         for (const [U, W] of z.entries())
-          O[U] && H.set(W.id, W);
-        a.value = [...H.values()], S = w + $.length, l.value = $.length === We;
+          O[U] && T.set(W.id, W);
+        a.value = [...T.values()], S = _ + $.length, l.value = $.length === We;
       } catch (D) {
-        p === P && (m.value = Z(D, "Could not list Drive syncs"));
+        p === j && (m.value = Z(D, "Could not list Drive syncs"));
       } finally {
-        p === P && (E.value = !1);
+        p === j && (E.value = !1);
       }
     }
     return ot(a, (b) => b.id, void 0, () => {
@@ -838,7 +838,7 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
     }), ge(() => [r.kbId, r.linkedSource], () => {
       I();
     }, { immediate: !0 }), ye(() => {
-      P += 1;
+      j += 1;
     }), (b, p) => a.value.length || E.value || m.value || l.value ? (t(), c("div", gn, [
       (t(!0), c(ue, null, he(a.value, (n) => (t(), G(pn, {
         key: n.id,
@@ -846,7 +846,7 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
         "recursive-available": e.recursiveAvailable
       }, null, 8, ["sync", "recursive-available"]))), 128)),
       E.value ? (t(), c("p", yn, "Loading linked Google Drive sources…")) : f("", !0),
-      m.value ? (t(), c("p", mn, R(m.value), 1)) : f("", !0),
+      m.value ? (t(), c("p", mn, P(m.value), 1)) : f("", !0),
       l.value || m.value ? (t(), c("div", bn, [
         m.value ? (t(), G(u(F), {
           key: 0,
@@ -897,10 +897,10 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
   key: 1,
   role: "alert",
   class: "kx-err inline"
-}, Pn = {
+}, Rn = {
   key: 2,
   class: "kx-2p-r-note"
-}, Rn = {
+}, Pn = {
   key: 3,
   class: "kx-drive-folders"
 }, zn = { class: "kx-drive-actions" }, On = { key: 1 }, Nn = ["disabled"], Tn = {
@@ -915,52 +915,50 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
     const r = e;
     async function a() {
       const { data: L } = await Y.get("/api/v1/automations/sources");
-      if (!L.success || !Array.isArray(L.sources)) return !1;
-      const _ = L.sources.find((N) => N?.id === Le && N.surface === "collection"), i = _?.config_schema?.include_subfolders, M = _?.output_schema?.properties?.attachment?.properties?.ref?.properties?.relative_path;
-      return i?.type === "boolean" && i.default === !1 && M?.type === "string";
+      return !L.success || !Array.isArray(L.sources) ? !1 : L.sources.find((i) => i?.id === Le && i.surface === "collection")?.config_schema?.include_subfolders !== void 0;
     }
-    const E = se(() => `/api/v1/knowledge/${encodeURIComponent(r.kbId)}/drive-folders`), m = k(""), l = k(""), S = k([]), P = se(() => S.value.at(-1)), T = k(), I = k([]), b = k(), p = k(!1), n = k(!1), w = k(""), D = k(""), $ = k(""), z = k(""), O = k(!1), H = k(), U = k(!1), W = k(!1), y = k(!1);
-    let B = 0, q = !0, V;
+    const E = se(() => `/api/v1/knowledge/${encodeURIComponent(r.kbId)}/drive-folders`), m = k(""), l = k(""), S = k([]), j = se(() => S.value.at(-1)), N = k(), I = k([]), b = k(), p = k(!1), n = k(!1), _ = k(""), D = k(""), $ = k(""), z = k(""), O = k(!1), T = k(), U = k(!1), W = k(!1), y = k(!1);
+    let B = 0, H = !0, V;
     Ne(async () => {
       try {
         const { data: L } = await Y.get(E.value);
-        if (q && L.available && L.actor_id && (m.value = L.actor_id, U.value = L.link_available === !0, L.recursive_supported)) {
-          const _ = await a();
-          q && (y.value = _);
+        if (H && L.available && L.actor_id && (m.value = L.actor_id, U.value = L.link_available === !0, L.recursive_supported)) {
+          const w = await a();
+          H && (y.value = w);
         }
       } catch {
       }
     }), ye(() => {
-      q = !1, B += 1;
+      H = !1, B += 1;
     });
     function Q() {
-      B += 1, T.value = void 0, I.value = [], b.value = void 0, p.value = !1, w.value = "", D.value = "", V = void 0;
+      B += 1, N.value = void 0, I.value = [], b.value = void 0, p.value = !1, _.value = "", D.value = "", V = void 0;
     }
     function le(L) {
-      const _ = L?.connection_id, i = typeof _ == "string" ? _ : "";
-      n.value || i === l.value || (l.value = i, S.value = [], Q(), z.value = "", H.value = void 0);
+      const w = L?.connection_id, i = typeof w == "string" ? w : "";
+      n.value || i === l.value || (l.value = i, S.value = [], Q(), z.value = "", T.value = void 0);
     }
     async function oe(L = !1) {
-      const _ = P.value;
-      if (!_ || !l.value || p.value) return;
+      const w = j.value;
+      if (!w || !l.value || p.value) return;
       const i = ++B;
-      p.value = !0, w.value = "";
+      p.value = !0, _.value = "";
       try {
-        const { data: M } = await Y.post(E.value, {
+        const { data: R } = await Y.post(E.value, {
           connection_id: l.value,
-          action: _.action,
-          drive_id: _.drive_id,
-          parent_id: _.parent_id,
+          action: w.action,
+          drive_id: w.drive_id,
+          parent_id: w.parent_id,
           cursor: L ? b.value : void 0
         });
         if (i !== B) return;
-        if (!M.success) throw new Error(M.error || "Could not load Drive folders");
-        T.value = M.parent;
-        const N = new Map((L ? I.value : []).map((o) => [o.id, o]));
-        for (const o of Array.isArray(M.items) ? M.items : []) N.set(o.id, o);
-        I.value = [...N.values()], b.value = M.next_cursor;
-      } catch (M) {
-        i === B && (w.value = Z(M, "Could not load Drive folders"));
+        if (!R.success) throw new Error(R.error || "Could not load Drive folders");
+        N.value = R.parent;
+        const q = new Map((L ? I.value : []).map((o) => [o.id, o]));
+        for (const o of Array.isArray(R.items) ? R.items : []) q.set(o.id, o);
+        I.value = [...q.values()], b.value = R.next_cursor;
+      } catch (R) {
+        i === B && (_.value = Z(R, "Could not load Drive folders"));
       } finally {
         i === B && (p.value = !1);
       }
@@ -969,16 +967,16 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
       n.value || (Q(), L ? S.value.push(L) : S.value.pop(), oe());
     }
     function ee(L) {
-      P.value?.action === "list_shared_drives" ? te({ action: "list_folders", label: L.name, drive_id: L.id }) : te({ action: "list_folders", label: L.name, drive_id: P.value?.drive_id, parent_id: L.id });
+      j.value?.action === "list_shared_drives" ? te({ action: "list_folders", label: L.name, drive_id: L.id }) : te({ action: "list_folders", label: L.name, drive_id: j.value?.drive_id, parent_id: L.id });
     }
     function X() {
       return y.value ? { include_subfolders: W.value } : {};
     }
     async function pe() {
-      const L = T.value;
+      const L = N.value;
       if (n.value || p.value || !L || !l.value) return;
       V ||= { component_id: crypto.randomUUID(), request_id: crypto.randomUUID() };
-      const _ = B;
+      const w = B;
       n.value = !0, D.value = "";
       try {
         const { data: i } = await Y.post("/api/v1/automations/selected", {
@@ -997,46 +995,46 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
               schedule: { type: "interval", expression: "15m" },
               config: { connection_id: l.value, folder_id: L.id, propagate_removals: !0, ...X() }
             },
-            sink_port: Re,
+            sink_port: Pe,
             sink_config: { kb_id: r.kbId },
             transform: { kind: "none" }
           }
         });
-        if (_ !== B) return;
+        if (w !== B) return;
         if (!i.success || i.id !== V.component_id)
           throw new Error(Z({ response: { data: i } }, "Could not confirm the Drive folder link"));
         $.value = L.name, V = void 0;
       } catch (i) {
-        _ === B && (D.value = Z(i, "Could not link the Drive folder"));
+        w === B && (D.value = Z(i, "Could not link the Drive folder"));
       } finally {
-        _ === B && (n.value = !1);
+        w === B && (n.value = !1);
       }
     }
     async function ie() {
       const L = z.value.trim();
       if (!(O.value || n.value || !l.value || !L)) {
-        O.value = !0, D.value = "", H.value = void 0, V = void 0;
+        O.value = !0, D.value = "", T.value = void 0, V = void 0;
         try {
-          const { data: _ } = await Y.post(
+          const { data: w } = await Y.post(
             `/api/v1/knowledge/${encodeURIComponent(r.kbId)}/drive-items`,
             { connection_id: l.value, value: L }
-          ), i = _.item;
-          if (!_.success || !i || i.kind !== "folder" && i.kind !== "file" || !i.id || !i.name || !i.source_url)
-            throw new Error(_.error || "Could not find that Drive item");
-          H.value = i;
-        } catch (_) {
-          D.value = Z(_, "Could not find that Drive item. Check the link and this connection’s access.");
+          ), i = w.item;
+          if (!w.success || !i || i.kind !== "folder" && i.kind !== "file" || !i.id || !i.name || !i.source_url)
+            throw new Error(w.error || "Could not find that Drive item");
+          T.value = i;
+        } catch (w) {
+          D.value = Z(w, "Could not find that Drive item. Check the link and this connection’s access.");
         } finally {
           O.value = !1;
         }
       }
     }
     async function de() {
-      const L = H.value;
+      const L = T.value;
       if (!(n.value || O.value || !L || !l.value)) {
         V ||= { component_id: crypto.randomUUID(), request_id: crypto.randomUUID() }, n.value = !0, D.value = "";
         try {
-          const _ = L.kind === "file" ? { connection_id: l.value, file_id: L.id, source_url: L.source_url } : { connection_id: l.value, folder_id: L.id, propagate_removals: !0, ...X() }, { data: i } = await Y.post("/api/v1/automations/selected", {
+          const w = L.kind === "file" ? { connection_id: l.value, file_id: L.id, source_url: L.source_url } : { connection_id: l.value, folder_id: L.id, propagate_removals: !0, ...X() }, { data: i } = await Y.post("/api/v1/automations/selected", {
             ...V,
             principal: { kind: "user", id: m.value },
             type: ze,
@@ -1050,31 +1048,31 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
                 source: Le,
                 backfill: "all",
                 schedule: { type: "interval", expression: "15m" },
-                config: _
+                config: w
               },
-              sink_port: Re,
+              sink_port: Pe,
               sink_config: { kb_id: r.kbId },
               transform: { kind: "none" }
             }
           });
           if (!i.success || i.id !== V.component_id)
             throw new Error(Z({ response: { data: i } }, "Could not confirm the Drive link"));
-          $.value = L.name, H.value = void 0, z.value = "", V = void 0;
-        } catch (_) {
-          D.value = Z(_, `Could not link the Drive ${L.kind}`);
+          $.value = L.name, T.value = void 0, z.value = "", V = void 0;
+        } catch (w) {
+          D.value = Z(w, `Could not link the Drive ${L.kind}`);
         } finally {
           n.value = !1;
         }
       }
     }
-    return (L, _) => m.value ? (t(), c("section", hn, [
-      _[10] || (_[10] = x("h3", { class: "kx-field-lbl" }, "Google Drive source", -1)),
+    return (L, w) => m.value ? (t(), c("section", hn, [
+      w[10] || (w[10] = x("h3", { class: "kx-field-lbl" }, "Google Drive source", -1)),
       K(kn, {
         "kb-id": e.kbId,
         "linked-source": $.value,
         "recursive-available": y.value
       }, null, 8, ["kb-id", "linked-source", "recursive-available"]),
-      $.value ? (t(), c("p", _n, R($.value) + " is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations. ", 1)) : f("", !0),
+      $.value ? (t(), c("p", _n, P($.value) + " is linked. File changes sync every 15 minutes. A separate reconciliation checks for missing files. Manage the sync in Automations. ", 1)) : f("", !0),
       x("div", {
         inert: n.value || O.value
       }, [
@@ -1088,14 +1086,14 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
         }, null, 8, ["config"])
       ], 8, wn),
       l.value && U.value ? (t(), c("div", xn, [
-        _[8] || (_[8] = x("label", {
+        w[8] || (w[8] = x("label", {
           class: "kx-field-lbl",
           for: "drive-link"
         }, "Paste a Google Drive folder or file link", -1)),
         x("div", $n, [
           De(x("input", {
             id: "drive-link",
-            "onUpdate:modelValue": _[0] || (_[0] = (i) => z.value = i),
+            "onUpdate:modelValue": w[0] || (w[0] = (i) => z.value = i),
             type: "url",
             inputmode: "url",
             placeholder: "Google Drive link or ID",
@@ -1114,22 +1112,22 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
             onClick: ie
           }, null, 8, ["loading", "disabled"])
         ]),
-        H.value ? (t(), c("p", En, [
-          re(R(H.value.kind === "file" ? "File" : "Folder") + " found: ", 1),
-          x("strong", null, R(H.value.name), 1),
-          H.value.kind === "folder" && y.value ? (t(), c("label", Sn, [
+        T.value ? (t(), c("p", En, [
+          re(P(T.value.kind === "file" ? "File" : "Folder") + " found: ", 1),
+          x("strong", null, P(T.value.name), 1),
+          T.value.kind === "folder" && y.value ? (t(), c("label", Sn, [
             De(x("input", {
-              "onUpdate:modelValue": _[1] || (_[1] = (i) => W.value = i),
+              "onUpdate:modelValue": w[1] || (w[1] = (i) => W.value = i),
               type: "checkbox",
               disabled: n.value
             }, null, 8, Dn), [
               [Ve, W.value]
             ]),
-            _[7] || (_[7] = re(" Include sub-folders", -1))
+            w[7] || (w[7] = re(" Include sub-folders", -1))
           ])) : f("", !0),
           K(u(F), {
             type: "button",
-            label: `Link this ${H.value.kind}`,
+            label: `Link this ${T.value.kind}`,
             size: "small",
             loading: n.value,
             disabled: O.value,
@@ -1137,25 +1135,25 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
           }, null, 8, ["label", "loading", "disabled"])
         ])) : f("", !0)
       ])) : f("", !0),
-      D.value ? (t(), c("p", Ln, R(D.value), 1)) : f("", !0),
+      D.value ? (t(), c("p", Ln, P(D.value), 1)) : f("", !0),
       x("template", null, [
-        l.value && !P.value ? (t(), c("div", In, [
+        l.value && !j.value ? (t(), c("div", In, [
           K(u(F), {
             type: "button",
             label: "My Drive",
             size: "small",
             outlined: "",
-            onClick: _[2] || (_[2] = (i) => te({ action: "list_folders", label: "My Drive" }))
+            onClick: w[2] || (w[2] = (i) => te({ action: "list_folders", label: "My Drive" }))
           }),
           K(u(F), {
             type: "button",
             label: "Shared drives",
             size: "small",
             outlined: "",
-            onClick: _[3] || (_[3] = (i) => te({ action: "list_shared_drives", label: "Shared drives" }))
+            onClick: w[3] || (w[3] = (i) => te({ action: "list_shared_drives", label: "Shared drives" }))
           })
         ])) : f("", !0),
-        P.value ? (t(), c(ue, { key: 1 }, [
+        j.value ? (t(), c(ue, { key: 1 }, [
           x("div", An, [
             K(u(F), {
               type: "button",
@@ -1164,13 +1162,13 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
               size: "small",
               text: "",
               disabled: n.value,
-              onClick: _[4] || (_[4] = (i) => te())
+              onClick: w[4] || (w[4] = (i) => te())
             }, null, 8, ["disabled"]),
-            x("span", null, R(P.value.label), 1)
+            x("span", null, P(j.value.label), 1)
           ]),
           p.value ? (t(), c("p", Mn, "Loading Drive folders…")) : f("", !0),
-          w.value ? (t(), c("p", jn, R(w.value), 1)) : !p.value && !I.value.length && !b.value ? (t(), c("p", Pn, R(P.value.action === "list_shared_drives" ? "No shared drives found." : "No subfolders found."), 1)) : f("", !0),
-          I.value.length ? (t(), c("ul", Rn, [
+          _.value ? (t(), c("p", jn, P(_.value), 1)) : !p.value && !I.value.length && !b.value ? (t(), c("p", Rn, P(j.value.action === "list_shared_drives" ? "No shared drives found." : "No subfolders found."), 1)) : f("", !0),
+          I.value.length ? (t(), c("ul", Pn, [
             (t(!0), c(ue, null, he(I.value, (i) => (t(), c("li", {
               key: i.id
             }, [
@@ -1180,31 +1178,31 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
                 size: "small",
                 text: "",
                 disabled: n.value,
-                onClick: (M) => ee(i)
+                onClick: (R) => ee(i)
               }, null, 8, ["label", "disabled", "onClick"])
             ]))), 128))
           ])) : f("", !0),
           x("div", zn, [
-            w.value || b.value ? (t(), G(u(F), {
+            _.value || b.value ? (t(), G(u(F), {
               key: 0,
               type: "button",
-              label: w.value ? "Try again" : "Load more",
+              label: _.value ? "Try again" : "Load more",
               size: "small",
               outlined: "",
               disabled: p.value || n.value,
-              onClick: _[5] || (_[5] = (i) => oe(!!b.value))
+              onClick: w[5] || (w[5] = (i) => oe(!!b.value))
             }, null, 8, ["label", "disabled"])) : f("", !0),
-            T.value && y.value ? (t(), c("label", On, [
+            N.value && y.value ? (t(), c("label", On, [
               De(x("input", {
-                "onUpdate:modelValue": _[6] || (_[6] = (i) => W.value = i),
+                "onUpdate:modelValue": w[6] || (w[6] = (i) => W.value = i),
                 type: "checkbox",
                 disabled: n.value
               }, null, 8, Nn), [
                 [Ve, W.value]
               ]),
-              _[9] || (_[9] = re(" Include sub-folders", -1))
+              w[9] || (w[9] = re(" Include sub-folders", -1))
             ])) : f("", !0),
-            T.value ? (t(), G(u(F), {
+            N.value ? (t(), G(u(F), {
               key: 2,
               type: "button",
               label: D.value ? "Retry linking folder" : "Link this folder",
@@ -1214,18 +1212,18 @@ const Vt = ["aria-label"], Wt = { class: "kx-field-lbl" }, Ft = { class: "kx-2p-
               onClick: pe
             }, null, 8, ["label", "loading", "disabled"])) : f("", !0)
           ]),
-          T.value ? (t(), c("p", Tn, R(W.value ? "Files in this folder and its sub-folders" : "Only files directly in this folder") + " sync every 15 minutes. A separate reconciliation also checks for missing files.", 1)) : f("", !0)
+          N.value ? (t(), c("p", Tn, P(W.value ? "Files in this folder and its sub-folders" : "Only files directly in this folder") + " sync every 15 minutes. A separate reconciliation also checks for missing files.", 1)) : f("", !0)
         ], 64)) : f("", !0)
       ])
     ])) : f("", !0);
   }
 }), qn = 2e3;
 function Fe(e) {
-  const r = e.margin ?? 8, a = e.gap ?? 4, E = Math.max(0, e.viewportWidth), m = Math.max(0, e.viewportHeight), l = Math.max(0, E - r * 2), S = Math.min(Math.max(0, e.requestedWidth), l), P = e.align === "right" ? e.anchor.right - S : e.anchor.left, T = Math.max(r, Math.min(P, E - r - S)), I = Math.max(0, m - e.anchor.bottom - a - r), b = Math.max(0, e.anchor.top - a - r), p = I < e.requestedMaxHeight && b > I ? "above" : "below", n = p === "above" ? b : I, w = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), n)), D = Math.min(Math.max(0, e.panelHeight ?? w), w), $ = p === "above" ? e.anchor.top - a - D : e.anchor.bottom + a, z = e.containingBlockOrigin ?? { left: 0, top: 0 };
+  const r = e.margin ?? 8, a = e.gap ?? 4, E = Math.max(0, e.viewportWidth), m = Math.max(0, e.viewportHeight), l = Math.max(0, E - r * 2), S = Math.min(Math.max(0, e.requestedWidth), l), j = e.align === "right" ? e.anchor.right - S : e.anchor.left, N = Math.max(r, Math.min(j, E - r - S)), I = Math.max(0, m - e.anchor.bottom - a - r), b = Math.max(0, e.anchor.top - a - r), p = I < e.requestedMaxHeight && b > I ? "above" : "below", n = p === "above" ? b : I, _ = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), n)), D = Math.min(Math.max(0, e.panelHeight ?? _), _), $ = p === "above" ? e.anchor.top - a - D : e.anchor.bottom + a, z = e.containingBlockOrigin ?? { left: 0, top: 0 };
   return {
-    left: Math.round(T - z.left),
+    left: Math.round(N - z.left),
     width: Math.round(S),
-    maxHeight: w,
+    maxHeight: _,
     side: p,
     top: Math.round($ - z.top)
   };
@@ -1248,11 +1246,11 @@ const Un = /* @__PURE__ */ me({
     function S() {
       const $ = a.anchor, z = m.value;
       if (!$ || !z) return;
-      const O = $.getBoundingClientRect(), H = a.width === "anchor" ? Math.max(a.minWidth, O.width) : Math.max(a.minWidth, a.width), U = {
+      const O = $.getBoundingClientRect(), T = a.width === "anchor" ? Math.max(a.minWidth, O.width) : Math.max(a.minWidth, a.width), U = {
         anchor: O,
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
-        requestedWidth: H,
+        requestedWidth: T,
         requestedMaxHeight: a.maxHeight,
         align: a.align,
         gap: a.gap
@@ -1271,7 +1269,7 @@ const Un = /* @__PURE__ */ me({
         ...U,
         containingBlockOrigin: { left: y.left, top: y.top },
         panelHeight: y.height
-      }), q = {
+      }), H = {
         position: "fixed",
         left: `${B.left}px`,
         top: `${B.top}px`,
@@ -1282,19 +1280,19 @@ const Un = /* @__PURE__ */ me({
         zIndex: String(a.zIndex),
         visibility: "visible"
       };
-      l.value = q;
+      l.value = H;
     }
-    let P = null, T = !1;
+    let j = null, N = !1;
     function I() {
-      T || !a.open || (T = !0, requestAnimationFrame(() => {
-        T = !1, a.open && S();
+      N || !a.open || (N = !0, requestAnimationFrame(() => {
+        N = !1, a.open && S();
       }));
     }
     function b() {
-      typeof ResizeObserver > "u" || (P = new ResizeObserver(I), m.value && P.observe(m.value), a.anchor && P.observe(a.anchor));
+      typeof ResizeObserver > "u" || (j = new ResizeObserver(I), m.value && j.observe(m.value), a.anchor && j.observe(a.anchor));
     }
     function p() {
-      P?.disconnect(), P = null, T = !1;
+      j?.disconnect(), j = null, N = !1;
     }
     ge(() => a.open, async ($) => {
       p(), $ && (l.value = { position: "fixed", visibility: "hidden" }, await Ie(), S(), b());
@@ -1304,14 +1302,14 @@ const Un = /* @__PURE__ */ me({
       const z = $.composedPath();
       m.value && z.includes(m.value) || a.anchor && z.includes(a.anchor) || E("update:open", !1);
     }
-    function w($) {
+    function _($) {
       !a.open || $.key !== "Escape" || ($.preventDefault(), $.stopImmediatePropagation(), E("update:open", !1));
     }
     function D() {
       a.open && S();
     }
-    return document.addEventListener("click", n), document.addEventListener("keydown", w, !0), window.addEventListener("resize", D), window.addEventListener("scroll", D, !0), ye(() => {
-      p(), document.removeEventListener("click", n), document.removeEventListener("keydown", w, !0), window.removeEventListener("resize", D), window.removeEventListener("scroll", D, !0);
+    return document.addEventListener("click", n), document.addEventListener("keydown", _, !0), window.addEventListener("resize", D), window.addEventListener("scroll", D, !0), ye(() => {
+      p(), document.removeEventListener("click", n), document.removeEventListener("keydown", _, !0), window.removeEventListener("resize", D), window.removeEventListener("scroll", D, !0);
     }), ($, z) => e.open ? (t(), c("div", {
       key: 0,
       ref_key: "panel",
@@ -1347,12 +1345,12 @@ function Ae(e, r) {
 }
 const Ye = "No knowledge engine installed. Install a KB engine to create and browse knowledge bases.";
 function Kn({ detail: e }) {
-  const r = k(!1), a = k(""), E = k(""), m = k(!1), l = k(""), S = k([]), P = k(""), T = k([]), I = k([]), b = k("");
+  const r = k(!1), a = k(""), E = k(""), m = k(!1), l = k(""), S = k([]), j = k(""), N = k([]), I = k([]), b = k("");
   let p = !0;
-  const n = Pe();
-  let w = !1, D = !1, $ = 0, z = !1;
-  const O = /* @__PURE__ */ new Set(), H = se(() => {
-    const o = P.value.trim().toLowerCase();
+  const n = Re();
+  let _ = !1, D = !1, $ = 0, z = !1;
+  const O = /* @__PURE__ */ new Set(), T = se(() => {
+    const o = j.value.trim().toLowerCase();
     return o ? S.value.filter(
       (s) => (s.name || "").toLowerCase().includes(o) || (s.description || "").toLowerCase().includes(o)
     ) : S.value;
@@ -1378,15 +1376,15 @@ function Kn({ detail: e }) {
       const d = Z(s, "could not load knowledge bases");
       return o() && p && (U(d) ? l.value = Ye : E.value = d), !1;
     } finally {
-      o() && (r.value = !1, p && D && !w && M(), O.size && _());
+      o() && (r.value = !1, p && D && !_ && R(), O.size && w());
     }
   }
   async function y() {
     try {
       const { data: o } = await Y.get("/api/v1/knowledge/models");
-      T.value = o?.success ? o.models || [] : [];
+      N.value = o?.success ? o.models || [] : [];
     } catch {
-      T.value = [];
+      N.value = [];
     }
   }
   async function B() {
@@ -1397,7 +1395,7 @@ function Kn({ detail: e }) {
       I.value = [];
     }
   }
-  function q(o) {
+  function H(o) {
     return I.value.find((s) => s.kb_type === o);
   }
   async function V() {
@@ -1409,9 +1407,9 @@ function Kn({ detail: e }) {
       ]);
       if (!o.data?.success) throw new Error(o.data?.error || "Could not load knowledge engines.");
       if (!s.data?.success) throw new Error(s.data?.error || "Could not load embedding models.");
-      I.value = o.data.engines || [], T.value = s.data.models || [];
+      I.value = o.data.engines || [], N.value = s.data.models || [];
     } catch (o) {
-      I.value = [], T.value = [], b.value = Z(o, "Could not load knowledge engines.");
+      I.value = [], N.value = [], b.value = Z(o, "Could not load knowledge engines.");
     }
   }
   function Q(o) {
@@ -1440,7 +1438,7 @@ function Kn({ detail: e }) {
     if (!Array.isArray(s)) return [];
     const d = [];
     for (const v of s) {
-      const j = oe(o, v.path), A = typeof j == "number" ? j : Number(j || 0);
+      const M = oe(o, v.path), A = typeof M == "number" ? M : Number(M || 0);
       A < (v.min ?? 0) || d.push({ icon: v.icon, value: A, label: String(A === 1 ? v.singular : v.plural) });
     }
     return d;
@@ -1455,32 +1453,32 @@ function Kn({ detail: e }) {
     }) : !1;
   }
   function pe(o, s, d) {
-    const v = String(s.kb_type || d || ""), j = q(v), A = {
+    const v = String(s.kb_type || d || ""), M = H(v), A = {
       kb_type: v || d,
-      badge: j?.badge
+      badge: M?.badge
     };
     for (const ce of Ge) {
       const ne = s[ce];
       ee(s, ce) && typeof ne == "number" && (A[ce] = ne);
     }
-    return (X(s, j?.stats_spec) || ee(s, "kb_type")) && (A.stat_items = te({ ...o, ...s }, j?.stats_spec)), A;
+    return (X(s, M?.stats_spec) || ee(s, "kb_type")) && (A.stat_items = te({ ...o, ...s }, M?.stats_spec)), A;
   }
   function ie(o, s, d = []) {
     const v = {};
     typeof s.title == "string" && (v.name = s.title), typeof s.comment == "string" && (v.description = s.comment), typeof s.icon == "string" && (v.icon = s.icon), typeof s.status == "string" && (v.status = s.status), typeof s.auto_summary == "string" && (v.auto_summary = s.auto_summary), typeof s.auto_description == "string" && (v.auto_description = s.auto_description), typeof s.kb_type == "string" && (v.kb_type = s.kb_type), o.stats_from_store || Object.assign(v, pe(o, s, v.kb_type || o.kb_type));
-    const j = { ...o, ...v };
+    const M = { ...o, ...v };
     for (const A of d) {
       const ce = A === "title" ? "name" : A;
-      o.stats_from_store && Oe.some((ne) => ne === ce) || delete j[ce];
+      o.stats_from_store && Oe.some((ne) => ne === ce) || delete M[ce];
     }
-    return j;
+    return M;
   }
   const de = k(null);
   function L(o, s) {
-    const d = le(s.meta) || {}, v = s.deleted || [], j = S.value.find((A) => A.id === o && A.stats_from_store) || (e.value?.id === o ? e.value : void 0);
-    j?.stats_from_store && (Oe.some((A) => ee(d, A) || v.includes(A)) || X(d, q(j.kb_type || "")?.stats_spec)) && (O.add(o), _()), S.value = S.value.map((A) => A.id === o ? ie(A, d, v) : A), e.value?.id === o && (e.value = ie(e.value, d, v));
+    const d = le(s.meta) || {}, v = s.deleted || [], M = S.value.find((A) => A.id === o && A.stats_from_store) || (e.value?.id === o ? e.value : void 0);
+    M?.stats_from_store && (Oe.some((A) => ee(d, A) || v.includes(A)) || X(d, H(M.kb_type || "")?.stats_spec)) && (O.add(o), w()), S.value = S.value.map((A) => A.id === o ? ie(A, d, v) : A), e.value?.id === o && (e.value = ie(e.value, d, v));
   }
-  async function _() {
+  async function w() {
     if (!(z || r.value || !p || !O.size)) {
       z = !0;
       try {
@@ -1496,39 +1494,39 @@ function Kn({ detail: e }) {
           if (!d?.success) continue;
           const v = new Map(
             (d.items || []).map((A) => [A.id, A])
-          ), j = new Set(o);
-          S.value = S.value.map((A) => A.stats_from_store && j.has(A.id) ? Ae(A, v.get(A.id)) : A), e.value?.stats_from_store && j.has(e.value.id) && (e.value = Ae(e.value, v.get(e.value.id)));
+          ), M = new Set(o);
+          S.value = S.value.map((A) => A.stats_from_store && M.has(A.id) ? Ae(A, v.get(A.id)) : A), e.value?.stats_from_store && M.has(e.value.id) && (e.value = Ae(e.value, v.get(e.value.id)));
         }
       } catch {
       } finally {
-        z = !1, O.size && _();
+        z = !1, O.size && w();
       }
     }
   }
   function i() {
-    p = !1, D = !1, O.clear(), N?.(), de.value?.(), de.value = null;
+    p = !1, D = !1, O.clear(), q?.(), de.value?.(), de.value = null;
   }
-  async function M() {
+  async function R() {
     if (p) {
-      if (w || r.value) {
+      if (_ || r.value) {
         D = !0;
         return;
       }
-      w = !0;
+      _ = !0;
       try {
         do
           D = !1, await W();
         while (p && D);
       } finally {
-        w = !1;
+        _ = !1;
       }
     }
   }
-  const N = et("@message", (o) => {
+  const q = et("@message", (o) => {
     const s = mt(o, void 0, He);
     if (!s) return;
     const d = S.value.some((v) => v.id === s.component_id);
-    (d || e.value?.id === s.component_id) && L(s.component_id, s), !d && typeof s.meta.kb_type == "string" && s.meta.kb_type && M();
+    (d || e.value?.id === s.component_id) && L(s.component_id, s), !d && typeof s.meta.kb_type == "string" && s.meta.kb_type && R();
   });
   return ye(i), {
     loading: r,
@@ -1537,25 +1535,25 @@ function Kn({ detail: e }) {
     catalogLoaded: m,
     notice: l,
     kbs: S,
-    query: P,
-    filtered: H,
-    models: T,
+    query: j,
+    filtered: T,
+    models: N,
     engines: I,
     dialogLoadError: b,
     load: W,
     loadModels: y,
     loadEngines: B,
-    engineFor: q,
+    engineFor: H,
     loadDialogCatalog: V,
     detailUnsub: de,
     applyComponentMetaEvent: L,
     clearComponentSubscriptions: i
   };
 }
-function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, applyComponentMetaEvent: l, route: S, navigate: P, loadEngines: T }) {
+function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, applyComponentMetaEvent: l, route: S, navigate: j, loadEngines: N }) {
   const I = k(!1), b = k(""), p = k(null);
-  let n = null, w = 0, D = 0;
-  const $ = se(() => e.value ? m(e.value.kb_type || "")?.manage_ui_id : void 0), z = se(() => (e.value ? m(e.value.kb_type || "")?.manage_views : void 0) || []), O = se(() => z.value.length > 1), H = k(""), U = k("");
+  let n = null, _ = 0, D = 0;
+  const $ = se(() => e.value ? m(e.value.kb_type || "")?.manage_ui_id : void 0), z = se(() => (e.value ? m(e.value.kb_type || "")?.manage_views : void 0) || []), O = se(() => z.value.length > 1), T = k(""), U = k("");
   let W = !1, y = 0;
   function B() {
     const i = e.value?.kb_type;
@@ -1563,43 +1561,43 @@ function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, apply
   }
   ge(z, (i) => {
     if (!i.length) {
-      H.value = "";
+      T.value = "";
       return;
     }
-    const M = i.map((s) => s.id);
-    let N = "";
+    const R = i.map((s) => s.id);
+    let q = "";
     try {
       const s = B();
-      N = s && localStorage.getItem(s) || "";
+      q = s && localStorage.getItem(s) || "";
     } catch {
     }
-    const o = M.includes(N) ? N : M[0];
-    o !== H.value && (H.value = o);
+    const o = R.includes(q) ? q : R[0];
+    o !== T.value && (T.value = o);
   }, { immediate: !0 });
-  function q() {
+  function H() {
     const i = { kb_id: e.value?.id, route: U.value };
-    return H.value && (i.view = H.value), JSON.stringify(i);
+    return T.value && (i.view = T.value), JSON.stringify(i);
   }
   function V(i) {
-    if (i !== H.value) {
-      H.value = i;
+    if (i !== T.value) {
+      T.value = i;
       try {
-        const M = B();
-        M && localStorage.setItem(M, i);
+        const R = B();
+        R && localStorage.setItem(R, i);
       } catch {
       }
       try {
-        n?.setAttribute("config", q());
+        n?.setAttribute("config", H());
       } catch {
       }
     }
   }
   function Q(i) {
     i.stopPropagation();
-    const M = e.value?.id;
-    if (!M || W) return;
-    const N = typeof i.detail == "string" ? i.detail : i.detail?.path ?? i.detail?.route ?? "", o = String(N || "").replace(/^\/+/, "");
-    U.value = o, ee(o ? `${M}/${o}` : M);
+    const R = e.value?.id;
+    if (!R || W) return;
+    const q = typeof i.detail == "string" ? i.detail : i.detail?.path ?? i.detail?.route ?? "", o = String(q || "").replace(/^\/+/, "");
+    U.value = o, ee(o ? `${R}/${o}` : R);
   }
   function le(i) {
     i.stopPropagation();
@@ -1610,64 +1608,64 @@ function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, apply
   async function te() {
     const i = ++D;
     oe(!1);
-    const M = $.value, N = p.value, o = e.value?.id;
-    if (!M || !N || !o) return;
+    const R = $.value, q = p.value, o = e.value?.id;
+    if (!R || !q || !o) return;
     try {
-      await Te(M, { timeoutMs: 8e3 });
+      await Te(R, { timeoutMs: 8e3 });
     } catch {
     }
-    if (i !== D || e.value?.id !== o || $.value !== M || p.value !== N) return;
-    N.replaceChildren();
-    const s = document.createElement(M);
+    if (i !== D || e.value?.id !== o || $.value !== R || p.value !== q) return;
+    q.replaceChildren();
+    const s = document.createElement(R);
     try {
-      s.setAttribute("config", q());
+      s.setAttribute("config", H());
     } catch {
     }
-    s.addEventListener("kb-changed", le), s.addEventListener("navigate", Q), N.appendChild(s), n = s;
+    s.addEventListener("kb-changed", le), s.addEventListener("navigate", Q), q.appendChild(s), n = s;
   }
   function ee(i) {
-    W || P(i);
+    W || j(i);
   }
-  function X(i, M) {
-    return w === i && e.value?.id === M;
+  function X(i, R) {
+    return _ === i && e.value?.id === R;
   }
-  async function pe(i, M = !0) {
-    const N = ++w, o = i.id;
-    e.value = { ...i }, r.value?.(), r.value = o ? nt(o, (s) => l(o, s), He) : null, b.value = "", I.value = !0, oe(), M && ee(o);
+  async function pe(i, R = !0) {
+    const q = ++_, o = i.id;
+    e.value = { ...i }, r.value?.(), r.value = o ? nt(o, (s) => l(o, s), He) : null, b.value = "", I.value = !0, oe(), R && ee(o);
     try {
       const { data: s } = await Y.get(`/api/v1/knowledge/${o}`);
-      if (!X(N, o)) return;
+      if (!X(q, o)) return;
       if (s?.success) {
         const d = { ...e.value, ...s };
         e.value = s.stats_from_store ? Ae(d, s) : d;
       } else b.value = s?.error || "could not load knowledge base";
     } catch (s) {
-      if (!X(N, o)) return;
+      if (!X(q, o)) return;
       b.value = Z(s, "could not load knowledge base");
     } finally {
-      X(N, o) && (I.value = !1);
+      X(q, o) && (I.value = !1);
     }
-    X(N, o) && (E.value.length || await T(), X(N, o) && (await Ie(), X(N, o) && await te()));
+    X(q, o) && (E.value.length || await N(), X(q, o) && (await Ie(), X(q, o) && await te()));
   }
   async function ie() {
     const i = e.value?.id;
     if (!i) return;
-    const M = ++w;
+    const R = ++_;
     b.value = "";
     try {
-      const { data: N } = await Y.get(`/api/v1/knowledge/${i}`);
-      if (!X(M, i)) return;
-      if (N?.success) {
-        const o = { ...e.value, ...N };
-        e.value = N.stats_from_store ? Ae(o, N) : o;
-      } else b.value = N?.error || "could not load knowledge base";
-    } catch (N) {
-      if (!X(M, i)) return;
-      b.value = Z(N, "could not load knowledge base");
+      const { data: q } = await Y.get(`/api/v1/knowledge/${i}`);
+      if (!X(R, i)) return;
+      if (q?.success) {
+        const o = { ...e.value, ...q };
+        e.value = q.stats_from_store ? Ae(o, q) : o;
+      } else b.value = q?.error || "could not load knowledge base";
+    } catch (q) {
+      if (!X(R, i)) return;
+      b.value = Z(q, "could not load knowledge base");
     }
-    if (X(M, i) && (await Ie(), !!X(M, i)))
+    if (X(R, i) && (await Ie(), !!X(R, i)))
       try {
-        n?.setAttribute("config", q());
+        n?.setAttribute("config", H());
       } catch {
       }
   }
@@ -1677,35 +1675,35 @@ function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, apply
       L();
       return;
     }
-    P({ path: i, back: { within: i } });
+    j({ path: i, back: { within: i } });
   }
   function L(i = !0) {
-    w++, oe(), r.value?.(), r.value = null, e.value = null, U.value = "", i && ee("");
+    _++, oe(), r.value?.(), r.value = null, e.value = null, U.value = "", i && ee("");
   }
-  async function _(i) {
-    const M = ++y, N = String(i || "").split("/").filter(Boolean), o = N[0] || "", s = N.slice(1).join("/");
+  async function w(i) {
+    const R = ++y, q = String(i || "").split("/").filter(Boolean), o = q[0] || "", s = q.slice(1).join("/");
     W = !0;
     try {
-      if (M !== y) return;
+      if (R !== y) return;
       if (!o)
         e.value && L(!1);
       else if (e.value?.id !== o) {
         U.value = s;
         const d = a.value.find((v) => v.id === o);
-        if (await pe(d || { id: o }, !1), M !== y) return;
+        if (await pe(d || { id: o }, !1), R !== y) return;
       } else if (s !== U.value) {
         U.value = s;
         try {
-          n?.setAttribute("config", q());
+          n?.setAttribute("config", H());
         } catch {
         }
       }
     } finally {
-      M === y && (W = !1);
+      R === y && (W = !1);
     }
   }
   return ge(S, (i) => {
-    _(i);
+    w(i);
   }), ye(() => {
     oe(), r.value?.(), r.value = null;
   }), {
@@ -1715,14 +1713,14 @@ function Bn({ detail: e, detailUnsub: r, kbs: a, engines: E, engineFor: m, apply
     detailManageTag: $,
     detailViews: z,
     detailHasViews: O,
-    detailView: H,
+    detailView: T,
     innerRoute: U,
     setDetailView: V,
     openDetail: pe,
     refreshOpenDetail: ie,
     closeDetail: L,
     backDetail: de,
-    applyRoute: _,
+    applyRoute: w,
     pushRoute: ee,
     unmountDetailWc: oe
   };
@@ -1810,30 +1808,30 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
       if (C === "info" || C === "success" || C === "danger") return C;
     }
     const l = k(null), S = Kn({ detail: l }), {
-      loading: P,
-      error: T,
+      loading: j,
+      error: N,
       catalogError: I,
       catalogLoaded: b,
       notice: p,
       kbs: n,
-      query: w,
+      query: _,
       filtered: D,
       models: $,
       engines: z,
       dialogLoadError: O,
-      load: H,
+      load: T,
       loadEngines: U,
       engineFor: W,
       loadDialogCatalog: y,
       detailUnsub: B,
-      applyComponentMetaEvent: q
+      applyComponentMetaEvent: H
     } = S, V = bt(), Q = kt(), le = Bn({
       detail: l,
       detailUnsub: B,
       kbs: n,
       engines: z,
       engineFor: W,
-      applyComponentMetaEvent: q,
+      applyComponentMetaEvent: H,
       route: se(() => V.value.route),
       navigate: (C) => Q("navigate", C),
       loadEngines: U
@@ -1846,27 +1844,27 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
       detailHasViews: ie,
       detailView: de,
       setDetailView: L,
-      openDetail: _,
+      openDetail: w,
       refreshOpenDetail: i,
-      closeDetail: M,
-      backDetail: N,
+      closeDetail: R,
+      backDetail: q,
       applyRoute: o
     } = le;
     function s(C) {
-      l.value ? te.value = C : T.value = C;
+      l.value ? te.value = C : N.value = C;
     }
     const d = k(!1), v = k(null);
-    async function j() {
+    async function M() {
       v.value = null, await y(), d.value = !0;
     }
     async function A(C) {
       if (a(C, xe)) {
-        T.value = "", te.value = "", O.value = "", z.value.length || await U();
+        N.value = "", te.value = "", O.value = "", z.value.length || await U();
         try {
           const { data: h } = await Y.get(`/api/v1/knowledge/${C.id}`);
           if (!h?.success) throw new Error(h?.error || "could not load knowledge base settings");
           if (!a(h, xe)) {
-            await H(), l.value?.id === C.id && (l.value = { ...l.value, access_level: h.access_level }), s("You no longer have permission to edit this knowledge base.");
+            await T(), l.value?.id === C.id && (l.value = { ...l.value, access_level: h.access_level }), s("You no longer have permission to edit this knowledge base.");
             return;
           }
           v.value = {
@@ -1886,7 +1884,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
     async function ce() {
       d.value = !1;
       const C = l.value?.id;
-      if (await H(), C && v.value && v.value.id === C)
+      if (await T(), C && v.value && v.value.id === C)
         try {
           const { data: h } = await Y.get(`/api/v1/knowledge/${C}`);
           h?.success && l.value && l.value.id === C && (l.value = { ...l.value, ...h });
@@ -1903,11 +1901,11 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
         rejectLabel: "Cancel",
         acceptClass: "p-button-danger"
       }))) {
-        s(""), T.value = "";
+        s(""), N.value = "";
         try {
           const { data: g } = await Y.delete(`/api/v1/knowledge/${C.id}`);
           if (!g?.success) throw new Error(g?.error || "delete failed");
-          it(C.id, g), l.value?.id === C.id && M(), await H();
+          it(C.id, g), l.value?.id === C.id && R(), await T();
         } catch (g) {
           s(Z(g, "delete failed"));
         }
@@ -1949,21 +1947,21 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
       be.value && _e.value && await st();
     }), ut(async () => {
       try {
-        await Promise.all([H(), U(), i()]), !l.value && V.value.route && await o(V.value.route);
+        await Promise.all([T(), U(), i()]), !l.value && V.value.route && await o(V.value.route);
       } catch (C) {
-        T.value = Z(C, "host API unavailable");
+        N.value = Z(C, "host API unavailable");
       }
     });
     const { acceptDeletion: it } = ot(n, (C) => C.id, (C) => {
-      l.value?.id === C && M();
-    }, H);
+      l.value?.id === C && R();
+    }, T);
     return (C, h) => (t(), c("div", Vn, [
       l.value ? (t(), c(ue, { key: 1 }, [
         x("div", ma, [
           x("div", ba, [
             x("button", {
               class: "kx-back",
-              onClick: h[1] || (h[1] = (g) => u(N)())
+              onClick: h[1] || (h[1] = (g) => u(q)())
             }, [
               K(u(J), {
                 icon: "tabler:arrow-left",
@@ -1974,7 +1972,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
             x("h1", {
               class: "kx-title",
               title: l.value.name || "(untitled)"
-            }, R(l.value.name || "(untitled)"), 9, ka),
+            }, P(l.value.name || "(untitled)"), 9, ka),
             E(l.value) ? (t(), c("span", ha, "Read only")) : f("", !0),
             l.value.badge ? (t(), G(u(je), {
               key: 1,
@@ -1986,7 +1984,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                   icon: l.value.badge.icon,
                   "aria-hidden": "true"
                 }, null, 8, ["icon"]),
-                re(R(l.value.badge.label), 1)
+                re(P(l.value.badge.label), 1)
               ]),
               _: 1
             }, 8, ["severity"])) : f("", !0),
@@ -2037,8 +2035,8 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                       }),
                       h[16] || (h[16] = x("span", null, "About this knowledge base", -1))
                     ]),
-                    l.value.auto_summary ? (t(), c("p", wa, R(l.value.auto_summary), 1)) : f("", !0),
-                    l.value.auto_description ? (t(), c("p", xa, R(l.value.auto_description), 1)) : f("", !0)
+                    l.value.auto_summary ? (t(), c("p", wa, P(l.value.auto_summary), 1)) : f("", !0),
+                    l.value.auto_description ? (t(), c("p", xa, P(l.value.auto_description), 1)) : f("", !0)
                   ])
                 ]),
                 _: 1
@@ -2059,7 +2057,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                   icon: g.icon,
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])) : f("", !0),
-                re(" " + R(g.label), 1)
+                re(" " + P(g.label), 1)
               ], 10, Ea))), 128))
             ])) : f("", !0),
             a(l.value, xe) ? (t(), G(u(F), {
@@ -2115,7 +2113,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
             })) : f("", !0)
           ])
         ]),
-        u(te) ? (t(), c("div", Sa, R(u(te)), 1)) : f("", !0),
+        u(te) ? (t(), c("div", Sa, P(u(te)), 1)) : f("", !0),
         x("div", {
           class: fe(["kx-body", { "kx-body-bleed": u(X) }])
         }, [
@@ -2132,14 +2130,14 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
               "kb-id": l.value.id
             }, null, 8, ["kb-id"])) : f("", !0),
             u(X) ? f("", !0) : (t(), c("div", La, [
-              l.value.description ? (t(), c("div", Ia, R(l.value.description), 1)) : f("", !0),
+              l.value.description ? (t(), c("div", Ia, P(l.value.description), 1)) : f("", !0),
               x("div", Aa, [
                 l.value.embedding_model ? (t(), c("span", Ma, [
                   K(u(J), {
                     icon: "tabler:vector",
                     "aria-hidden": "true"
                   }),
-                  re(R(l.value.embedding_model), 1)
+                  re(P(l.value.embedding_model), 1)
                 ])) : f("", !0)
               ])
             ])),
@@ -2163,7 +2161,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
             x("p", { class: "kx-head-sub" }, "Knowledge bases your agents search and reason over.")
           ], -1)),
           x("div", Gn, [
-            u(b) ? (t(), c("span", Yn, R(u(n).length) + " knowledge base" + R(u(n).length !== 1 ? "s" : ""), 1)) : f("", !0),
+            u(b) ? (t(), c("span", Yn, P(u(n).length) + " knowledge base" + P(u(n).length !== 1 ? "s" : ""), 1)) : f("", !0),
             x("div", Jn, [
               K(u(J), {
                 icon: "tabler:search",
@@ -2171,12 +2169,12 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                 "aria-hidden": "true"
               }),
               De(x("input", {
-                "onUpdate:modelValue": h[0] || (h[0] = (g) => pt(w) ? w.value = g : null),
+                "onUpdate:modelValue": h[0] || (h[0] = (g) => pt(_) ? _.value = g : null),
                 class: "kx-search-input",
                 type: "text",
                 placeholder: "Search knowledge bases…"
               }, null, 512), [
-                [Xe, u(w)]
+                [Xe, u(_)]
               ])
             ]),
             u(n).length ? (t(), G(u(F), {
@@ -2184,7 +2182,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
               type: "button",
               "data-testid": "knowledge-create",
               label: "New knowledge base",
-              onClick: j
+              onClick: M
             }, {
               icon: ve(({ class: g }) => [
                 K(u(J), {
@@ -2197,8 +2195,8 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
             })) : f("", !0)
           ])
         ]),
-        u(T) ? (t(), c("div", Zn, R(u(T)), 1)) : f("", !0),
-        u(I) ? (t(), c("div", Qn, R(u(I)), 1)) : f("", !0),
+        u(N) ? (t(), c("div", Zn, P(u(N)), 1)) : f("", !0),
+        u(I) ? (t(), c("div", Qn, P(u(I)), 1)) : f("", !0),
         u(p) ? (t(), c("div", Xn, [
           K(u(J), {
             icon: "tabler:info-circle",
@@ -2210,7 +2208,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
           ], -1))
         ])) : f("", !0),
         x("div", ea, [
-          u(P) && !u(n).length ? (t(), c("div", ta, [
+          u(j) && !u(n).length ? (t(), c("div", ta, [
             K(u(J), {
               icon: "tabler:loader-2",
               class: "spin",
@@ -2224,7 +2222,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
             severity: "secondary",
             outlined: "",
             class: "kx-cat-retry",
-            onClick: u(H)
+            onClick: u(T)
           }, null, 8, ["onClick"])) : u(b) && !u(p) && !u(n).length ? (t(), c("div", na, [
             x("div", aa, [
               K(u(J), {
@@ -2238,7 +2236,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
               type: "button",
               "data-testid": "knowledge-create",
               label: "New knowledge base",
-              onClick: j
+              onClick: M
             }, {
               icon: ve(({ class: g }) => [
                 K(u(J), {
@@ -2277,8 +2275,8 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                     title: g.name || "(untitled)",
                     "aria-label": `Open ${g.name || "knowledge base"}`,
                     disabled: !!g.deleting_at,
-                    onClick: (ae) => u(_)(g)
-                  }, R(g.name || "(untitled)"), 9, ca),
+                    onClick: (ae) => u(w)(g)
+                  }, P(g.name || "(untitled)"), 9, ca),
                   E(g) ? (t(), c("span", da, "Read only")) : f("", !0),
                   g.badge ? (t(), c("div", va, [
                     K(u(je), {
@@ -2290,7 +2288,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                           icon: g.badge.icon,
                           "aria-hidden": "true"
                         }, null, 8, ["icon"]),
-                        re(R(g.badge.label), 1)
+                        re(P(g.badge.label), 1)
                       ]),
                       _: 2
                     }, 1032, ["severity"])
@@ -2359,7 +2357,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                   }, 8, ["aria-label", "onClick", "disabled"])) : f("", !0)
                 ])
               ]),
-              x("div", pa, R(g.description || "No description"), 1),
+              x("div", pa, P(g.description || "No description"), 1),
               g.stat_items && g.stat_items.length ? (t(), c("div", ga, [
                 (t(!0), c(ue, null, he(g.stat_items, (ae, lt) => (t(), c("span", {
                   key: lt,
@@ -2372,7 +2370,7 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
                     icon: ae.icon,
                     "aria-hidden": "true"
                   }, null, 8, ["icon"])) : f("", !0),
-                  re(R(r(ae.value)), 1)
+                  re(P(r(ae.value)), 1)
                 ], 8, ya))), 128))
               ])) : f("", !0)
             ]))), 128))
@@ -2404,4 +2402,4 @@ const Vn = { class: "kx" }, Wn = { class: "kx-head" }, Fn = { class: "kx-head-ic
 export {
   Ha as mountConfig
 };
-//# sourceMappingURL=lazy-mount-OjWDdFDA.js.map
+//# sourceMappingURL=lazy-mount-cXtbUhtb.js.map

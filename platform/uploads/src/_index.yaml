@@ -7,11 +7,6 @@ namespace: kickside.uploads
 
 entries:
 
-  - name: attachment_relative_path_capability
-    kind: registry.entry
-    meta:
-      comment: Versioned attachment delivery retains a provider-verified relative path.
-
   - name: retention
     kind: function.lua
     meta:
