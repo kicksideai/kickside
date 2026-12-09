@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.115](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.114...knowledge-v0.1.115) (2026-12-09)
+
+
+### Bug Fixes
+
+* **knowledge:** require the releases that ship recursive Drive sync support ([#1127](https://github.com/kicksideai/kickside/issues/1127)) ([45766e7](https://github.com/kicksideai/kickside/commit/45766e7948d974098f87dd3727e62da4d87a3e06))
+
 ## [0.1.114](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.113...knowledge-v0.1.114) (2026-12-09)
 
 
