@@ -1,6 +1,6 @@
 -- Splash scope suite. A per-user splash is seen once per user (profile field
--- kickside.ui:seen_splashes); an instance splash (the welcome setup wizard) is
--- completed once for the whole instance (setting kickside.ui:completed_splashes).
+-- kickside.ui:seen_splashes); an instance splash is completed once for the
+-- whole instance (setting kickside.ui:completed_splashes).
 -- Every call runs through the splash library under an explicit actor and scope.
 
 local test = require("test")
@@ -9,7 +9,7 @@ local contract = require("contract")
 local security = require("security")
 local ui_types = require("ui_types")
 
-local WELCOME = "welcome"
+local SETUP = "ui_test_setup"
 local TOUR = "ui_test_tour"
 local PROBE = "kickside.ui:splash_probe"
 
@@ -123,14 +123,14 @@ local function define_tests()
 
         test.it("hides the instance wizard for every admin once one admin completes it", function()
             fresh_instance()
-            test.eq(resolved_id("app:ui_test_admin_b1", admin_scope()), WELCOME)
+            test.eq(resolved_id("app:ui_test_admin_b1", admin_scope()), SETUP)
 
-            local r = call("app:ui_test_admin_a1", admin_scope(), "mark_seen", WELCOME)
+            local r = call("app:ui_test_admin_a1", admin_scope(), "mark_seen", SETUP)
             test.eq(r.ok, true, tostring(r.err))
 
-            test.neq(resolved_id("app:ui_test_admin_b1", admin_scope()), WELCOME)
-            test.neq(resolved_id("app:ui_test_admin_c1", admin_scope()), WELCOME)
-            test.is_true(contains(instance_completed(), WELCOME))
+            test.neq(resolved_id("app:ui_test_admin_b1", admin_scope()), SETUP)
+            test.neq(resolved_id("app:ui_test_admin_c1", admin_scope()), SETUP)
+            test.is_true(contains(instance_completed(), SETUP))
         end)
 
         test.it("instance completion is readable only by admins through both settings read methods", function()
@@ -169,57 +169,57 @@ local function define_tests()
 
         test.it("reset by an admin clears the instance completion", function()
             fresh_instance()
-            test.eq(call("app:ui_test_admin_a3", admin_scope(), "mark_seen", WELCOME).ok, true)
-            test.neq(resolved_id("app:ui_test_admin_b3", admin_scope()), WELCOME)
+            test.eq(call("app:ui_test_admin_a3", admin_scope(), "mark_seen", SETUP).ok, true)
+            test.neq(resolved_id("app:ui_test_admin_b3", admin_scope()), SETUP)
 
             local r = call("app:ui_test_admin_a3", admin_scope(), "reset")
             test.eq(r.ok, true, tostring(r.err))
 
-            test.eq(resolved_id("app:ui_test_admin_b3", admin_scope()), WELCOME)
-            test.is_false(contains(instance_completed(), WELCOME))
+            test.eq(resolved_id("app:ui_test_admin_b3", admin_scope()), SETUP)
+            test.is_false(contains(instance_completed(), SETUP))
         end)
 
         test.it("non-admins never resolve the instance wizard, including after reset", function()
             fresh_instance()
-            test.neq(resolved_id("app:ui_test_member_never", member_scope()), WELCOME)
-            test.eq(call("app:ui_test_admin_once", admin_scope(), "mark_seen", WELCOME).ok, true)
+            test.neq(resolved_id("app:ui_test_member_never", member_scope()), SETUP)
+            test.eq(call("app:ui_test_admin_once", admin_scope(), "mark_seen", SETUP).ok, true)
             test.eq(call("app:ui_test_member_never", member_scope(), "reset").ok, false)
-            test.neq(resolved_id("app:ui_test_admin_two", admin_scope()), WELCOME)
+            test.neq(resolved_id("app:ui_test_admin_two", admin_scope()), SETUP)
         end)
 
         test.it("reset re-triggers setup once and preserves personal splash completion", function()
             local a = "app:ui_test_admin_personal"
             fresh_instance()
             test.eq(call(a, admin_scope(), "mark_seen", TOUR).ok, true)
-            test.eq(call(a, admin_scope(), "mark_seen", WELCOME).ok, true)
+            test.eq(call(a, admin_scope(), "mark_seen", SETUP).ok, true)
             test.eq(call(a, admin_scope(), "reset").ok, true)
-            test.eq(resolved_id(a, admin_scope()), WELCOME)
-            test.eq(call(a, admin_scope(), "mark_seen", WELCOME).ok, true)
+            test.eq(resolved_id(a, admin_scope()), SETUP)
+            test.eq(call(a, admin_scope(), "mark_seen", SETUP).ok, true)
             test.is_nil(resolved_id(a, admin_scope()))
-            test.neq(resolved_id("app:ui_test_admin_second", admin_scope()), WELCOME)
+            test.neq(resolved_id("app:ui_test_admin_second", admin_scope()), SETUP)
         end)
 
         test.it("mark_unseen by an admin clears the instance completion", function()
             fresh_instance()
-            test.eq(call("app:ui_test_admin_a4", admin_scope(), "mark_seen", WELCOME).ok, true)
+            test.eq(call("app:ui_test_admin_a4", admin_scope(), "mark_seen", SETUP).ok, true)
 
-            local r = call("app:ui_test_admin_a4", admin_scope(), "mark_unseen", WELCOME)
+            local r = call("app:ui_test_admin_a4", admin_scope(), "mark_unseen", SETUP)
             test.eq(r.ok, true, tostring(r.err))
 
-            test.eq(resolved_id("app:ui_test_admin_b4", admin_scope()), WELCOME)
+            test.eq(resolved_id("app:ui_test_admin_b4", admin_scope()), SETUP)
         end)
 
         test.it("refuses a non-admin writing instance completion", function()
             fresh_instance()
 
-            local r = call("app:ui_test_member_c5", member_scope(), "mark_seen", WELCOME)
+            local r = call("app:ui_test_member_c5", member_scope(), "mark_seen", SETUP)
             test.eq(r.ok, false)
-            test.eq(resolved_id("app:ui_test_admin_b5", admin_scope()), WELCOME)
+            test.eq(resolved_id("app:ui_test_admin_b5", admin_scope()), SETUP)
 
-            test.eq(call("app:ui_test_admin_a5", admin_scope(), "mark_seen", WELCOME).ok, true)
-            test.eq(call("app:ui_test_member_c5", member_scope(), "mark_unseen", WELCOME).ok, false)
+            test.eq(call("app:ui_test_admin_a5", admin_scope(), "mark_seen", SETUP).ok, true)
+            test.eq(call("app:ui_test_member_c5", member_scope(), "mark_unseen", SETUP).ok, false)
             test.eq(call("app:ui_test_member_c5", member_scope(), "reset").ok, false)
-            test.neq(resolved_id("app:ui_test_admin_b5", admin_scope()), WELCOME)
+            test.neq(resolved_id("app:ui_test_admin_b5", admin_scope()), SETUP)
         end)
     end)
 end

@@ -10,9 +10,8 @@
 --   user (default) -- seen once per user. The record lives in the caller's
 --     kickside.profile field kickside.ui:seen_splashes (a json list), so it
 --     follows the user across devices and survives a browser wipe.
---   instance -- completed once for the whole instance (e.g. the setup wizard,
---     whose steps configure instance branding, modules and providers). The
---     record lives in the admin-editable setting kickside.ui:completed_splashes,
+--   instance -- completed once for the whole instance, for splashes whose
+--     steps configure the instance itself. The record lives in the admin-editable setting kickside.ui:completed_splashes,
 --     so once any targeted caller completes it, it resolves for nobody. Writing
 --     it requires the splash's audience plus the settings write capability.
 --
@@ -163,8 +162,6 @@ local function steps_for(splash_id: string): { any }
                 icon = meta.icon,
                 component_tag = meta.component_tag,
                 optional = meta.optional == true,
-                field = meta.field,
-                placeholder = meta.placeholder,
             }
         end
     end
