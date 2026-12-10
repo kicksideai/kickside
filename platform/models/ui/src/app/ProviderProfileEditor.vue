@@ -2,7 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { PROVIDER_SPECS } from '../providerSpecs.ts'
-import type { ProviderEditorProps, ProviderEditorSpec, ProviderField } from '../types.ts'
+import { fieldSection, profileFormValues, profilePayload, type ProfileForm } from '../profileForm.ts'
+import type { ProviderEditorProps, ProviderEditorSpec } from '../types.ts'
 import { Avatar, Button, FormField, TextInput, Toggle } from './shared'
 import ProfileIconField from './ProfileIconField.vue'
 
@@ -26,79 +27,26 @@ const isEdit = computed(() => props.mode === 'edit')
 const canTest = computed(() => isEdit.value)
 const testing = computed(() => props.testState?.status === 'testing')
 const visibleFields = computed(() => spec.value.fields)
-const sectionOf = (f: ProviderField) => f.section ?? 'endpoint'
-const endpointFields = computed(() => visibleFields.value.filter(f => sectionOf(f) === 'endpoint'))
-const authFields = computed(() => visibleFields.value.filter(f => sectionOf(f) === 'auth'))
-const advancedFields = computed(() => visibleFields.value.filter(f => sectionOf(f) === 'advanced'))
+const endpointFields = computed(() => visibleFields.value.filter(f => fieldSection(f) === 'endpoint'))
+const authFields = computed(() => visibleFields.value.filter(f => fieldSection(f) === 'auth'))
+const advancedFields = computed(() => visibleFields.value.filter(f => fieldSection(f) === 'advanced'))
 
 // Advanced is collapsed by default: onboarding only needs the credential (and a
 // base URL for compatible endpoints). Everything else lives behind the toggle.
 const showAdvanced = ref(false)
 
-const form = reactive<Record<string, any>>({
-  id: '',
-  name: '',
-  provider_id: '',
-  icon: '',
-  retry_attempts: '',
-  retry_backoff_ms: '',
-  enabled: true,
-})
-
-function fieldValue(field: ProviderField, config: Record<string, any>) {
-  if (field.secret) return ''
-  const value = config[field.key]
-  if (field.type === 'number') return value ?? ''
-  return value || ''
-}
+const form = reactive<ProfileForm>({})
 
 function reset() {
-  const cfg = props.profile?.config || props.preset?.config || {}
-  form.id = props.profile?.id || ''
-  form.name = props.profile?.name || props.preset?.title || spec.value.title
-  form.provider_id = props.profile?.provider_id || props.preset?.provider_id || props.adapter?.id || spec.value.defaultProviderId
-  form.icon = isEdit.value ? props.profile?.icon || '' : props.preset?.icon || ''
-  form.retry_attempts = (cfg.retry as any)?.attempts ?? ''
-  form.retry_backoff_ms = (cfg.retry as any)?.backoff_ms ?? ''
-  form.enabled = props.profile?.enabled !== false
-  for (const field of visibleFields.value) form[field.key] = fieldValue(field, cfg)
+  Object.assign(form, profileFormValues({
+    spec: spec.value, mode: props.mode, preset: props.preset, adapter: props.adapter, profile: props.profile,
+  }))
 }
 
 watch(() => [props.profile, props.preset, props.adapter, props.mode, props.specKey], reset, { immediate: true })
 
-function appendField(payload: Record<string, unknown>, field: ProviderField) {
-  const value = form[field.key]
-  if (field.secret) {
-    if (typeof value === 'string' && value.trim()) payload[field.key] = value
-    return
-  }
-  if (field.type === 'number') {
-    if (value !== '') payload[field.key] = Number(value)
-    else if (props.profile?.config?.[field.key] != null) payload[field.key] = ''
-    return
-  }
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
-    if (trimmed) payload[field.key] = trimmed
-    return
-  }
-  if (value !== undefined && value !== null && value !== '') payload[field.key] = value
-}
-
 function submit() {
-  const payload: Record<string, unknown> = {
-    id: form.id || undefined,
-    name: form.name,
-    provider_id: form.provider_id,
-    icon: form.icon,
-    enabled: form.enabled,
-  }
-  for (const field of visibleFields.value) appendField(payload, field)
-  const retry: Record<string, number> = {}
-  if (form.retry_attempts !== '') retry.attempts = Number(form.retry_attempts)
-  if (form.retry_backoff_ms !== '') retry.backoff_ms = Number(form.retry_backoff_ms)
-  payload.retry = retry
-  emit('save', payload)
+  emit('save', profilePayload(form, spec.value, props.profile))
 }
 </script>
 
