@@ -32,6 +32,9 @@ entries:
       title: Fixture Records
       comment: A pullable fixture collection.
     binding: app.fixture:records_source
+    config_schema:
+      folder: { type: string, picker: wc-fixture-folder, role: editor }
+      category: { type: string, picker: wc-fixture-category, role: editor }
 
   - name: record_keys
     kind: function.lua
@@ -214,6 +217,9 @@ entries:
     operations:
       upsert: {}
       delete: {}
+    config_schema:
+      location: { type: string, picker: wc-fixture-location, role: editor }
+      category: { type: string, picker: wc-fixture-category, role: editor }
 
   - name: round_content_sink
     kind: contract.binding

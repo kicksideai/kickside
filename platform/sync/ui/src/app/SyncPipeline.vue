@@ -62,6 +62,7 @@ const f = props.form
       :source-schema="f.assistSourceSchema.value"
       :has-options="f.sinkHasOptions.value"
       :options-schema="f.sinkOptionsSchema.value"
+      :editors-schema="f.managed && !props.destinationLocked ? f.sinkEditorsSchema.value : null"
       :locked-hint="props.destinationLocked ? 'Selected by the owning component.' : LOCKED_HINT"
       @update:sink-id="(v: string) => { f.sinkId.value = v; f.onSinkChange() }"
       @update:config="(cfg: Record<string, unknown>) => { f.sinkConfig.value = { ...f.sinkConfig.value, ...cfg } }"

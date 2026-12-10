@@ -725,6 +725,25 @@ local function define_tests()
             test.eq(public.status, "paused")
         end)
 
+        test.it("persists source and sink editor values through install and reconfigure", function()
+            local input = declaration({ sink_config = { location = "first", category = "initial" } })
+            input.trigger.config = { folder = "first", category = "initial" }
+            local installed = install_ok(input)
+            local state = automations_lib.read_state(installed.id) :: Map
+            test.eq(state.source.config.folder, "first")
+            test.eq(state.sink.config.location, "first")
+
+            input.trigger.config.folder = "second"
+            input.sink_config.location = "second"
+            local result = manage({ action = "reconfigure", id = installed.id, input = input })
+            test.is_true(result.success, tostring(result.error))
+            state = automations_lib.read_state(installed.id) :: Map
+            test.eq(state.source.config.folder, "second")
+            test.eq(state.source.config.category, "initial")
+            test.eq(state.sink.config.location, "second")
+            test.eq(state.sink.config.category, "initial")
+        end)
+
         test.it("refuses a destination or reconcile change", function()
             local installed = install_ok(declaration()) :: Map
             local moved, move_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id,

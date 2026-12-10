@@ -53,6 +53,28 @@ local function define_tests()
                 end)
             end
         end
+        test.it("resolves the actor's event source instance when its port declares only field editors", function()
+            local engine = harness.new({
+                security = { actor = function() return { id = function() return "editor_actor" end } end },
+            })
+            local class = "app.fixture:events"
+            local endpoint: { [string]: any } = {
+                id = "app.fixture:edited_events", class = class,
+                config_schema = {
+                    resource_id = { picker = "wc-fixture-resource", role = "editor" },
+                    category = { picker = "wc-fixture-category", role = "editor" },
+                },
+            }
+            local id, err = engine.source_thread(endpoint, nil)
+            test.is_nil(err)
+            test.eq(id, autoinit.component_id("editor_actor", class))
+
+            endpoint.config_schema.thread_id = { picker = "wc-component-picker" }
+            local selected, selection_err = engine.source_thread(endpoint, nil)
+            test.is_nil(selected)
+            test.eq(selection_err:details().code, "source_instance_required")
+        end)
+
         for _, boundary in ipairs({"library", "funcs"}) do
             test.it("retains the deterministic actor/class identity at " .. boundary, function()
                 local input = {authenticated = true, actor_id = "native_actor", class = "app.fixture:events"}

@@ -2,7 +2,7 @@
 // role:primary picker) and what the rest of its options are. Every rule here reads
 // that declaration; the editor never knows a source by name.
 
-import { primaryPicker, schemaFormFields, schemaHasProps } from '@widgets/app/ports'
+import { primaryPicker, schemaFormFields } from '@widgets/app/ports'
 import type { GroupedSource } from './spec'
 
 export const SCHEMA_FORM_TAG = 'wc-schema-form'
@@ -23,10 +23,6 @@ export function instanceValue(primary: PrimaryField, config: Record<string, unkn
 
 export function optionsSchemaOf(source: GroupedSource | null) {
   return source ? schemaFormFields({ config_schema: source.fields }, SURFACE) : null
-}
-
-export function hasOptions(source: GroupedSource | null, primary: PrimaryField): boolean {
-  return !!primary && schemaHasProps(optionsSchemaOf(source))
 }
 
 // The component picker reads its stored thread class from the picker field. A

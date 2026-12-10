@@ -372,6 +372,12 @@ entries:
           type: boolean
           default: false
           description: Disable every control.
+        lock-standard-fields:
+          type: boolean
+          description: "Allow edits only on fields declaring role: editor."
+        provider:
+          type: string
+          description: Default provider for field editors.
     events:
       config-changed:
         type: object

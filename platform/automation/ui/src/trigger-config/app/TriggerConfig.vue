@@ -49,9 +49,8 @@ function csvProp(camel: string): string[] {
 }
 
 const isDisabled = computed(() => boolProp('disabled'))
-// Structural reconfiguration is rejected, so an editor mounted over an installed
-// trigger keeps the structural choices visible but locked; only cadence-class
-// fields stay editable.
+// Installed triggers keep structural choices locked. Cadence and declared field
+// editors can be edited in place.
 const isReconfigure = computed(() => boolProp('reconfigure'))
 const structuralLocked = computed(() => isDisabled.value || isReconfigure.value)
 const allowedFamilies = computed(() => {
@@ -377,6 +376,7 @@ onMounted(async () => {
           :source="selectedSource"
           :config="sourceConfig"
           :locked="structuralLocked"
+          :disabled="isDisabled"
           @change="onInstanceChange"
         />
 
