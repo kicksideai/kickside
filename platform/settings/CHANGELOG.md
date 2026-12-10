@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.23](https://github.com/kicksideai/kickside/compare/settings-v0.3.22...settings-v0.3.23) (2026-12-10)
+
+
+### Bug Fixes
+
+* **hub:** recover first-boot installs from confirmed Keeper state ([#1066](https://github.com/kicksideai/kickside/issues/1066)) ([b410cfc](https://github.com/kicksideai/kickside/commit/b410cfcf876b7c84bf40d0bceb3570203509a372))
+
 ## [0.3.22](https://github.com/kicksideai/kickside/compare/settings-v0.3.21...settings-v0.3.22) (2026-12-09)
 
 
