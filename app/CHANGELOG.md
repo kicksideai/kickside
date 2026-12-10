@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.85](https://github.com/kicksideai/kickside/compare/kickside-v0.2.84...kickside-v0.2.85) (2026-12-10)
+
+
+### Features
+
+* **users:** ask for a new password after a handoff sign-in ([4881d3f](https://github.com/kicksideai/kickside/commit/4881d3f644262493cdaa93278d6641329f31f940))
+* **users:** ask for a new password after a handoff sign-in ([3e9c782](https://github.com/kicksideai/kickside/commit/3e9c7829f5f37a1c2e14885083781cca8d5bf758))
+
+
+### Bug Fixes
+
+* **app:** adopt Session 0.9.0 with full tool details ([#1136](https://github.com/kicksideai/kickside/issues/1136)) ([62e2b7b](https://github.com/kicksideai/kickside/commit/62e2b7bda71c5ecd69bdcb87110ead568efcd6c7))
+
 ## [0.2.84](https://github.com/kicksideai/kickside/compare/kickside-v0.2.83...kickside-v0.2.84) (2026-12-09)
 
 

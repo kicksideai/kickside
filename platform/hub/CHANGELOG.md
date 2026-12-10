@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.84](https://github.com/kicksideai/kickside/compare/hub-v0.1.83...hub-v0.1.84) (2026-12-10)
+
+
+### Bug Fixes
+
+* **hub:** recover interrupted first-boot installs and log each module ([#1139](https://github.com/kicksideai/kickside/issues/1139)) ([0283060](https://github.com/kicksideai/kickside/commit/0283060afea9e55523097ecd35aebbaa24dd35cf))
+* **hub:** send dialog-supplied transitive bindings on install ([#1137](https://github.com/kicksideai/kickside/issues/1137)) ([9289f51](https://github.com/kicksideai/kickside/commit/9289f51a946ce9478a28de4a3b1ee7bd93b52c4d))
+
 ## [0.1.83](https://github.com/kicksideai/kickside/compare/hub-v0.1.82...hub-v0.1.83) (2026-12-10)
 
 

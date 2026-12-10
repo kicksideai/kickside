@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.41](https://github.com/kicksideai/kickside/compare/users-v0.2.40...users-v0.2.41) (2026-12-10)
+
+
+### Features
+
+* **users:** ask for a new password after a handoff sign-in ([4881d3f](https://github.com/kicksideai/kickside/commit/4881d3f644262493cdaa93278d6641329f31f940))
+* **users:** ask for a new password after a handoff sign-in ([3e9c782](https://github.com/kicksideai/kickside/commit/3e9c7829f5f37a1c2e14885083781cca8d5bf758))
+
 ## [0.2.40](https://github.com/kicksideai/kickside/compare/users-v0.2.39...users-v0.2.40) (2026-12-09)
 
 
