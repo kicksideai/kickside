@@ -33,7 +33,7 @@ a browser on the host, create the administrator, and restore the original
 network settings.
 
 After the account is created, the page signs in as the new administrator,
-uninstalls `kickside/first-run` through Keeper and opens the application, where
+asks Keeper to uninstall `kickside/first-run` and opens the application, where
 the welcome wizard continues. Once an administrator exists the bootstrap is
 sealed: `/setup` shows "This KickSide is already set up" and the setup endpoints
 answer `410`. The module ships no migrations; the bootstrap state belongs to

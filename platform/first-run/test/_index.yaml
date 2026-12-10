@@ -48,6 +48,7 @@ entries:
     kind: http.service
     addr: "127.0.0.1:0"
     lifecycle:
+      depends_on: [wippy.bootloader:bootloader.service]
       auto_start: true
 
   - name: web

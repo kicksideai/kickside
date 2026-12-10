@@ -256,24 +256,22 @@
           el.hidden = !message;
         }
 
-        async function post(path, body, headers) {
+        function post(path, body, headers, keepalive = false) {
           return fetch(path, {
             method: "POST",
             credentials: "same-origin",
+            keepalive: keepalive,
             headers: Object.assign({ "Content-Type": "application/json" }, headers || {}),
             body: JSON.stringify(body),
           });
         }
 
-        async function finish(token) {
+        function finish(token) {
           show("done");
-          try {
-            await post("/api/v1/keeper/hub/dependencies/uninstall", { component: COMPONENT }, {
-              Authorization: "Bearer " + token,
-            });
-          } catch (e) {
-            // Setup is complete either way; a remaining package serves only the already-set-up page.
-          }
+          // Keep the removal request alive across navigation. Users has already sealed setup.
+          post("/api/v1/keeper/hub/dependencies/uninstall", { component: COMPONENT }, {
+            Authorization: "Bearer " + token,
+          }, true).catch(function () {});
           window.location.replace("/");
         }
 
