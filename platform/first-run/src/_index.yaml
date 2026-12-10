@@ -53,6 +53,7 @@ entries:
     meta:
       value_kind: env.storage
       description: Environment storage that holds PUBLIC_API_URL.
+    default: kickside.first-run:envs
     targets:
       - entry: kickside.first-run:public_api_url
         path: .storage
@@ -64,6 +65,12 @@ entries:
     meta:
       private: true
       public_router: ""
+
+  - name: envs
+    kind: env.storage.os
+    meta:
+      type: envstorage
+      comment: OS storage for the first-run environment variables
 
   - name: public_api_url
     kind: env.variable
