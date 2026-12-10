@@ -12,19 +12,6 @@ entries:
       - name: ui_server
         value: app:gateway
 
-  # app.deps:kickside_first_run
-  - version: ">=0.1.0"
-    name: kickside_first_run
-    kind: ns.dependency
-    meta:
-      comment: Browser setup of the first administrator; uninstalls itself once the administrator exists.
-    component: kickside/first-run
-    parameters:
-      - name: kickside.first-run:web_router
-        value: app:web
-      - name: kickside.first-run:public_router
-        value: app:api.public
-
   # app.deps:kickside_hub
   - version: ">=0.1.77"
     name: kickside_hub
