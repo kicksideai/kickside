@@ -39,10 +39,8 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: http.router
-      description: Public, unauthenticated router for the claim and account endpoints.
+      description: Public, unauthenticated router for the account endpoint.
     targets:
-      - entry: kickside.first-run.setup:claim.endpoint
-        path: .meta.router
       - entry: kickside.first-run.setup:account.endpoint
         path: .meta.router
       - entry: kickside.first-run:config
@@ -119,6 +117,8 @@ entries:
     meta:
       comment: Console lines for each bootstrap state.
     source: file://console.lua
+    imports:
+      local_request: kickside.first-run:local_request
 
   # ─── Boot and status ─────────────────────────────────────────────────
 
@@ -128,7 +128,7 @@ entries:
       type: bootloader
       order: 90
       requires: [wippy.migration:migration_bootloader]
-      comment: Prints the setup address on a pending loopback-bound instance.
+      comment: Prints the setup address on a pending loopback instance, or how to set up an exposed one.
     source: file://ready_line.lua
     method: run
     imports:

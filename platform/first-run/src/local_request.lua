@@ -23,31 +23,20 @@ local function authority(value)
     return host:lower(), port
 end
 
--- origin returns the lowercase scheme://authority of an absolute http(s) URL.
-function M.origin(url)
+-- url_host returns the lowercase host of an absolute http(s) URL.
+local function url_host(url)
     if type(url) ~= "string" then return nil end
     local scheme, rest = url:match("^(%a[%w+.-]*)://([^/?#]+)")
     if not scheme then return nil end
-    local lower_scheme, lower_rest = tostring(scheme):lower(), tostring(rest):lower()
+    local lower_scheme = tostring(scheme):lower()
     if lower_scheme ~= "http" and lower_scheme ~= "https" then return nil end
-    return lower_scheme .. "://" .. lower_rest, lower_scheme, lower_rest
-end
-
-local function url_host(url)
-    local _, scheme, rest = M.origin(url)
-    if not scheme then return nil end
-    local host = rest:match("^(%[[^%]]+%])") or rest:match("^([^:]+)")
-    return host, scheme
+    local authority_part = tostring(rest):lower()
+    return authority_part:match("^(%[[^%]]+%])") or authority_part:match("^([^:]+)")
 end
 
 function M.is_loopback_url(url)
     local host = url_host(url)
     return host ~= nil and LOOPBACK_NAMES[host] == true
-end
-
-function M.is_https_url(url)
-    local _, scheme = url_host(url)
-    return scheme == "https"
 end
 
 local function loopback_peer(remote_addr)

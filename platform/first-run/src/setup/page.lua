@@ -12,7 +12,7 @@ local TEMPLATE_SET = "kickside.first-run.setup:templates"
 local function mode(req, state, public_url)
     if state.state == "sealed" then return "sealed" end
     if state.loopback_setup and local_request.direct(req, public_url) then return "local" end
-    return "claim"
+    return "exposed"
 end
 
 local function nonce()
@@ -55,7 +55,6 @@ local function handler()
     local page_mode = mode(req, state, public_url)
     local html, render_err = render({
         mode = page_mode,
-        claimed = state.state == "claimed",
         apiBase = api_base,
         nonce = script_nonce,
         component = bootstrap.COMPONENT,
@@ -63,8 +62,8 @@ local function handler()
     if render_err then return failed(render_err) end
 
     setup_http.private(res)
-    res:set_header("Content-Security-Policy", "default-src 'none'; script-src 'nonce-" .. script_nonce
-        .. "'; style-src 'nonce-" .. script_nonce .. "'; connect-src 'self'; img-src 'self' data:; "
+    res:set_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'nonce-" .. script_nonce
+        .. "'; style-src 'self' 'nonce-" .. script_nonce .. "'; connect-src 'self'; img-src 'self' data: https:; font-src 'self' data:; "
         .. "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     res:set_header("X-Content-Type-Options", "nosniff")
     res:set_content_type("text/html")

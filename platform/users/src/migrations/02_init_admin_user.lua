@@ -6,8 +6,7 @@ local bootstrap_schema = require("bootstrap_schema")
 
 local function seal(db)
     local result, err = db:execute([[
-        UPDATE app_bootstrap SET state = 'sealed', claim_digest = NULL, claim_expires_at = NULL,
-            setup_digest = NULL, setup_expires_at = NULL WHERE id = 1
+        UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1
     ]])
     if err then error(tostring(err)) end
     if result.rows_affected ~= 1 then error("Bootstrap row is missing") end

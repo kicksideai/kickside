@@ -49,12 +49,8 @@ entries:
         - kickside.users:first_admin
         - kickside.users:first_admin_binding
         - kickside.users:first_admin.state
-        - kickside.users:first_admin.issue_claim
-        - kickside.users:first_admin.claim
         - kickside.users:first_admin.create
         - state
-        - issue_claim
-        - claim
         - create
       effect: allow
 
@@ -70,25 +66,7 @@ entries:
           - format: application/schema+json
             definition: |
               {"type":"object","required":["state","loopback_setup"],
-               "properties":{"state":{"enum":["pending","claimed","sealed"]},"loopback_setup":{"type":"boolean"}}}
-      - name: issue_claim
-        description: Rotate the pending remote claim and return its token and Unix expiry.
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["token","expires_at"],
-               "properties":{"token":{"type":"string"},"expires_at":{"type":"integer"}}}
-      - name: claim
-        description: Spend the claim token and return the setup secret and its Unix expiry.
-        input_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["token"],"properties":{"token":{"type":"string","maxLength":52}}}
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["secret","expires_at"],
-               "properties":{"secret":{"type":"string"},"expires_at":{"type":"integer"}}}
+               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"}}}
       - name: create
         description: Create the administrator, seal bootstrap and return the user with groups and password hash for session minting.
         input_schemas:
@@ -96,11 +74,7 @@ entries:
             definition: |
               {"type":"object","required":["email","full_name","password","proof"],
                "properties":{"email":{"type":"string","maxLength":255},"full_name":{"type":"string","maxLength":200},
-                 "password":{"type":"string","maxLength":128},"proof":{"oneOf":[
-                   {"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}},
-                   {"type":"object","required":["kind","secret"],
-                    "properties":{"kind":{"const":"setup"},"secret":{"type":"string","maxLength":43}}}
-                 ]}}}
+                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}}}}
         output_schemas:
           - format: application/schema+json
             definition: |
@@ -117,8 +91,6 @@ entries:
         default: true
         methods:
           state: kickside.users:first_admin.state
-          issue_claim: kickside.users:first_admin.issue_claim
-          claim: kickside.users:first_admin.claim
           create: kickside.users:first_admin.create
 
   - name: first_admin.state
@@ -126,7 +98,7 @@ entries:
     meta: {private: true}
     source: file://service.lua
     method: state
-    modules: &modules [base64, crypto, env, hash, registry, security, sql, time]
+    modules: &modules [env, registry, security, sql]
     imports: &imports
       admin_repo: kickside.users.persist:admin_repo
       consts: kickside.users:consts
@@ -137,24 +109,6 @@ entries:
         - kickside.users.security:login_env_read
         - kickside.users:first_admin_config_read
         - kickside.users:first_admin_server_read
-
-  - name: first_admin.issue_claim
-    kind: function.lua
-    meta: {private: true}
-    source: file://service.lua
-    method: issue_claim
-    modules: *modules
-    imports: *imports
-    security: *runtime
-
-  - name: first_admin.claim
-    kind: function.lua
-    meta: {private: true}
-    source: file://service.lua
-    method: claim
-    modules: *modules
-    imports: *imports
-    security: *runtime
 
   - name: first_admin.create
     kind: function.lua

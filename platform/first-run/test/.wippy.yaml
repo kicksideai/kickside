@@ -1,5 +1,7 @@
 version: "1.0"
 override:
+  # Suites call the gateway over HTTP, so the test host starts after it listens.
+  "wippy.terminal:host:lifecycle.depends_on": [app:gateway]
   "app:db:file": "${sqlite_path}"
   "kickside.users.security:tokens:data.token_key_env": ""
   "kickside.users.security:tokens:data.token_key": "0123456789abcdef0123456789abcdef"

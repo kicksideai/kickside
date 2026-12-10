@@ -3,10 +3,8 @@ local test = require("test")
 local contract = require("contract")
 local funcs = require("funcs")
 local sql = require("sql")
-local hash = require("hash")
 local registry = require("registry")
 local security = require("security")
-local time = require("time")
 local session = require("session")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
@@ -38,8 +36,7 @@ local function row()
 end
 
 local function set_state(state)
-    execute([[UPDATE app_bootstrap SET state = $1, claim_digest = NULL, claim_expires_at = NULL,
-        setup_digest = NULL, setup_expires_at = NULL WHERE id = 1]], {state})
+    execute("UPDATE app_bootstrap SET state = $1 WHERE id = 1", {state})
 end
 
 local function bind(addr)
@@ -66,23 +63,14 @@ local function refused(reason, method, input)
     test.eq(err:message(), reason)
 end
 
+local LOCAL = {kind = "local"}
+
 local function details(proof, email)
     return {proof = proof, email = email or OWNER, full_name = "First administrator", password = "strong-test-password"}
 end
 
-local function claim(token)
-    return success("claim", {token = token or success("issue_claim").token})
-end
-
-local function setup_proof(secret)
-    return {kind = "setup", secret = secret}
-end
-
-local function unchanged(expected)
-    local current = row()
-    for _, key in ipairs({"state", "claim_digest", "claim_expires_at", "setup_digest", "setup_expires_at"}) do
-        test.eq(current[key], expected[key], key)
-    end
+local function owners()
+    return #query("SELECT user_id FROM app_users WHERE email IN ($1, $2)", {OWNER, SECOND})
 end
 
 local function race(method, first, second)
@@ -106,12 +94,7 @@ local function race(method, first, second)
 end
 
 local function check_sealed()
-    local state = row()
-    test.eq(state.state, "sealed")
-    test.is_nil(state.claim_digest)
-    test.is_nil(state.claim_expires_at)
-    test.is_nil(state.setup_digest)
-    test.is_nil(state.setup_expires_at)
+    test.eq(row().state, "sealed")
 end
 
 return {run = test.run_cases(function()
@@ -120,6 +103,7 @@ return {run = test.run_cases(function()
         test.before_each(function()
             original = assert(registry.current_version())
             set_state("pending")
+            bind("127.0.0.1:19115")
         end)
 
         test.after_each(function()
@@ -134,14 +118,15 @@ return {run = test.run_cases(function()
             local scope = security.new_scope({assert(security.policy("app:user"))})
             local def = assert(contract.get(CONTRACT))
             local api = assert(def:with_actor(member):with_scope(scope):open())
-            local result, err = api:issue_claim()
+            local result, err = api:state()
             test.is_nil(result)
             test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
             local direct, direct_err = funcs.new():with_actor(member):with_scope(scope)
-                :call(CONTRACT .. ".create", details({kind = "local"}))
+                :call(CONTRACT .. ".create", details(LOCAL))
             test.is_nil(direct)
             test.is_true(errors.is(direct_err, errors.PERMISSION_DENIED), tostring(direct_err))
-            test.is_nil(row().claim_digest)
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
         end)
 
         test.it("reads the configured bind address and allows only loopback local setup", function()
@@ -149,117 +134,64 @@ return {run = test.run_cases(function()
             for _, addr in ipairs({"0.0.0.0:19115", ":19115", "127.0.0.2:19115", "[::]:19115"}) do
                 bind(addr)
                 test.is_false(success("state").loopback_setup, addr)
-                refused("invalid_proof", "create", details({kind = "local"}))
+                refused("invalid_proof", "create", details(LOCAL))
             end
             for _, addr in ipairs({"127.0.0.1:19115", "[::1]:19115", "localhost:19115"}) do
                 bind(addr)
                 test.is_true(success("state").loopback_setup, addr)
-                refused("loopback_setup", "issue_claim")
             end
-            local owner = success("create", details({kind = "local"}))
+            test.eq(owners(), 0)
+            local owner = success("create", details(LOCAL))
             test.eq(owner.email, OWNER)
             check_sealed()
         end)
 
-        test.it("rotates remote claims, stores only digests, and spends a claim once", function()
-            local first = success("issue_claim")
-            local next_claim = success("issue_claim")
-            test.neq(first.token, next_claim.token)
-            test.is_true(next_claim.token:match("^ks_setup_[A-Za-z0-9_-]+$") ~= nil)
-            test.eq(#next_claim.token, 52)
-            test.eq(row().claim_digest, assert(hash.sha256(next_claim.token)))
-            test.eq(row().claim_expires_at, next_claim.expires_at)
-            test.is_true(next_claim.expires_at - time.now():unix() <= 1800)
-            refused("invalid_proof", "claim", {token = first.token})
-            local setup = claim(next_claim.token)
-            local claimed = row()
-            test.eq(claimed.state, "claimed")
-            test.is_nil(claimed.claim_digest)
-            test.is_nil(claimed.claim_expires_at)
-            test.eq(#setup.secret, 43)
-            test.eq(claimed.setup_digest, assert(hash.sha256(setup.secret)))
-            test.eq(claimed.setup_expires_at, setup.expires_at)
-            local ttl = setup.expires_at - time.now():unix()
-            test.is_true(ttl >= 899 and ttl <= 900)
-            refused("invalid_proof", "claim", {token = next_claim.token})
-            refused("invalid_proof", "issue_claim")
-            unchanged(claimed)
-        end)
-
-        test.it("rejects wrong, missing, oversized, and expired proofs without updating the singleton", function()
-            local token = success("issue_claim").token
-            local pending = row()
-            refused("invalid_proof", "claim", {token = "ks_setup_" .. string.rep("a", 43)})
-            refused("invalid_proof", "claim", {token = string.rep("a", 4096)})
-            refused("invalid_proof", "create", details(setup_proof(token)))
-            unchanged(pending)
-            execute("UPDATE app_bootstrap SET claim_expires_at = 1")
-            pending = row()
-            refused("invalid_proof", "claim", {token = token})
-            unchanged(pending)
-            local setup = claim()
-            local claimed = row()
-            for _, proof in ipairs({{}, {kind = "unknown"}, setup_proof(string.rep("a", 43)),
-                setup_proof(string.rep("a", 4096))}) do
-                refused("invalid_proof", "create", details(proof))
+        test.it("refuses any proof other than local without updating the singleton", function()
+            for _, proof in ipairs({{}, {kind = "setup", secret = string.rep("a", 43)}, {kind = "unknown"}}) do
+                local result, err = call("create", details(proof))
+                test.is_nil(result)
+                test.not_nil(err)
             end
-            refused("invalid_proof", "create", details())
-            unchanged(claimed)
-            execute("UPDATE app_bootstrap SET setup_expires_at = 1")
-            claimed = row()
-            refused("invalid_proof", "create", details(setup_proof(setup.secret)))
-            refused("invalid_proof", "issue_claim")
-            unchanged(claimed)
+            local result, err = call("create", details())
+            test.is_nil(result)
+            test.not_nil(err)
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
         end)
 
         test.it("bounds account fields before creation", function()
-            local proof = setup_proof(claim().secret)
-            local before = row()
             for _, field in ipairs({"email", "full_name", "password"}) do
-                local data = details(proof)
+                local data = details(LOCAL)
                 data[field] = string.rep("a", 4096)
                 local result, err = call("create", data)
                 test.is_nil(result)
                 test.is_true(errors.is(err, errors.INVALID), tostring(err))
             end
-            unchanged(before)
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
         end)
 
         test.it("refuses creation when an administrator already exists", function()
-            local setup = claim()
             assert(admin_repo.create(details(nil, SECOND), {ADMIN}))
-            local claimed = row()
-            refused("admin_exists", "create", details(setup_proof(setup.secret)))
-            unchanged(claimed)
-        end)
-
-        test.it("lets exactly one concurrent claim spend the token", function()
-            local request = {token = success("issue_claim").token}
-            local winner, reason = race("claim", request, request)
-            test.eq(reason, "invalid_proof")
-            test.eq(row().setup_digest, assert(hash.sha256(winner.secret)))
+            refused("admin_exists", "create", details(LOCAL))
+            test.eq(row().state, "pending")
         end)
 
         test.it("lets exactly one concurrent create seal and returns a user ready to mint a session", function()
-            local proof = setup_proof(claim().secret)
-            local owner, reason = race("create", details(proof), details(proof, SECOND))
+            local owner, reason = race("create", details(LOCAL), details(LOCAL, SECOND))
             test.eq(reason, "already_set_up")
-            test.eq(#query("SELECT user_id FROM app_users WHERE email IN ($1, $2)", {OWNER, SECOND}), 1)
+            test.eq(owners(), 1)
             test.is_true(owner.password_hash:match("^pbk2%$") ~= nil)
             local minted, err = session.mint(owner)
             assert(minted, tostring(err))
             test.is_true(minted.is_admin)
             check_sealed()
-            refused("already_set_up", "create", details(proof))
+            refused("already_set_up", "create", details(LOCAL))
             assert(user_lifecycle_repo.delete_if_exists(owner.user_id))
-            refused("already_set_up", "create", details(proof))
-            refused("already_set_up", "claim", {token = ""})
-            refused("already_set_up", "issue_claim")
+            refused("already_set_up", "create", details(LOCAL))
         end)
 
         test.it("rolls back user and membership when sealing fails and permits retry", function()
-            local proof = setup_proof(claim().secret)
-            local before = row()
             local db = assert(sql.get("app:db"))
             local postgres = db:type() == sql.type.POSTGRES
             db:release()
@@ -271,15 +203,15 @@ return {run = test.run_cases(function()
                 remove = "ALTER TABLE app_bootstrap DROP CONSTRAINT bootstrap_seal_fault"
             end
             execute(inject)
-            local ok, user, err = pcall(call, "create", details(proof))
+            local ok, user, err = pcall(call, "create", details(LOCAL))
             execute(remove)
             test.is_true(ok)
             test.is_nil(user)
             test.is_true(tostring(err):find("seal", 1, true) ~= nil, tostring(err))
-            unchanged(before)
+            test.eq(row().state, "pending")
             test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {OWNER}), 0)
             test.eq(#query("SELECT user_id FROM app_user_groups WHERE group_id = $1", {ADMIN}), 0)
-            success("create", details(proof))
+            success("create", details(LOCAL))
             check_sealed()
         end)
 
@@ -291,7 +223,7 @@ return {run = test.run_cases(function()
             test.eq(result.failed, 0)
             check_sealed()
             test.eq(query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1].user_id, owner.user_id)
-            refused("already_set_up", "issue_claim")
+            refused("already_set_up", "create", details(LOCAL))
         end)
     end)
 end)}

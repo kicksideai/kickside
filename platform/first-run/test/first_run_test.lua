@@ -34,8 +34,7 @@ local function row()
 end
 
 local function set_state(state)
-    execute([[UPDATE app_bootstrap SET state = $1, claim_digest = NULL, claim_expires_at = NULL,
-        setup_digest = NULL, setup_expires_at = NULL WHERE id = 1]], {state})
+    execute("UPDATE app_bootstrap SET state = $1 WHERE id = 1", {state})
 end
 
 local function base()
@@ -49,10 +48,6 @@ local function bind(addr)
     entry.data.addr = addr
     changes:update({id = LISTENER, kind = entry.kind, meta = entry.meta, data = entry.data})
     assert(changes:apply())
-end
-
-local function first_admin(method)
-    return assert(funcs.call("app:first_admin_call", {method = method}))
 end
 
 local function header(response, name)
@@ -70,11 +65,10 @@ local function json_headers(extra)
     return headers
 end
 
-local function post(path, body, headers, cookies)
+local function post(path, body, headers)
     local response, err = http_client.post(base() .. path, {
         headers = headers or json_headers(),
         body = json.encode(body),
-        cookies = cookies,
         timeout = "10s",
     })
     assert(response, tostring(err))
@@ -82,9 +76,9 @@ local function post(path, body, headers, cookies)
     return response, decoded
 end
 
-local function account(headers, cookies)
+local function account(headers)
     return post("/api/public/setup/account",
-        {email = OWNER, full_name = "Instance Owner", password = PASSWORD}, headers, cookies)
+        {email = OWNER, full_name = "Instance Owner", password = PASSWORD}, headers)
 end
 
 local function owners()
@@ -95,11 +89,6 @@ local function sign_in()
     local response = post("/api/public/user/token", {email = OWNER, password = PASSWORD},
         {["Content-Type"] = "application/json"})
     return response.status_code
-end
-
-local function setup_cookie(response): (string, string)
-    local value = tostring(assert(header(response, "Set-Cookie")))
-    return value, tostring(assert(value:match("ks_first_run_setup=([^;]*)")))
 end
 
 return {run = test.run_cases(function()
@@ -128,10 +117,23 @@ return {run = test.run_cases(function()
             test.is_true(response.body:find('var MODE = "local"', 1, true) ~= nil, response.body)
             test.eq(header(response, "Cache-Control"), "no-store")
             test.eq(header(response, "Referrer-Policy"), "no-referrer")
-            test.is_true(header(response, "Content-Security-Policy"):find("script-src 'nonce-", 1, true) ~= nil)
-            bind("0.0.0.0:19131")
-            response = assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
-            test.is_true(response.body:find('var MODE = "claim"', 1, true) ~= nil, response.body)
+            test.is_true(header(response, "Content-Security-Policy"):find("script-src 'self' 'nonce-", 1, true) ~= nil)
+        end)
+
+        test.it("tells an exposed pending instance to restart with an administrator pair", function()
+            for _, case in ipairs({{addr = "0.0.0.0:19131", url = base()}, {addr = "127.0.0.1:19131", url = "http://kickside.example.com"}}) do
+                bind(case.addr)
+                assert(env.set(PUBLIC_API_URL, case.url))
+                local response = assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
+                test.eq(response.status_code, 200)
+                test.is_true(response.body:find('var MODE = "exposed"', 1, true) ~= nil, response.body)
+                test.is_true(response.body:find("This KickSide is reachable from other machines. Restart it with an administrator email "
+                    .. "and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.", 1, true) ~= nil)
+                test.is_true(response.body:find('id="account-view" hidden', 1, true) ~= nil)
+                test.eq(header(response, "Cache-Control"), "no-store")
+                test.eq(header(response, "Referrer-Policy"), "no-referrer")
+            end
+            test.eq(owners(), 0)
         end)
 
         test.it("creates the administrator from a local request and returns an ordinary session", function()
@@ -195,59 +197,6 @@ return {run = test.run_cases(function()
             test.eq(owners(), 0)
         end)
 
-        test.it("exchanges a claim link for a scoped setup cookie, then creates the administrator", function()
-            bind("0.0.0.0:19131")
-            local token = first_admin("issue_claim").token
-            local response, body = post("/api/public/setup/claim", {token = token})
-            test.eq(response.status_code, 200)
-            test.is_true(body.success)
-            local cookie, secret = setup_cookie(response)
-            test.is_true(cookie:find("Path=/api/public/setup/account", 1, true) ~= nil)
-            test.is_true(cookie:find("HttpOnly", 1, true) ~= nil)
-            test.is_true(cookie:find("SameSite=Strict", 1, true) ~= nil)
-            test.is_true(cookie:find("Secure", 1, true) == nil)
-            test.is_true(cookie:find("Domain", 1, true) == nil)
-            test.eq(row().state, "claimed")
-
-            local refused = account(json_headers(), {})
-            test.eq(refused.status_code, 403)
-            local foreign = account(json_headers({["Origin"] = "http://attacker.example"}), {ks_first_run_setup = secret})
-            test.eq(foreign.status_code, 403)
-
-            local created, created_body = account(json_headers(), {ks_first_run_setup = secret})
-            test.eq(created.status_code, 200)
-            test.is_true(created_body.security.is_admin)
-            local cleared = setup_cookie(created)
-            test.is_true(cleared:find("Max-Age=0", 1, true) ~= nil)
-            test.eq(row().state, "sealed")
-            test.eq(sign_in(), 200)
-        end)
-
-        test.it("refuses a claim without the public Origin and keeps the link valid", function()
-            bind("0.0.0.0:19131")
-            local token = first_admin("issue_claim").token
-            local digest = row().claim_digest
-            local response = post("/api/public/setup/claim", {token = token}, {["Content-Type"] = "application/json"})
-            test.eq(response.status_code, 403)
-            test.eq(row().claim_digest, digest)
-            test.eq(post("/api/public/setup/claim", {token = token}).status_code, 200)
-        end)
-
-        test.it("refuses a replayed claim link and a replayed setup cookie", function()
-            bind("0.0.0.0:19131")
-            local token = first_admin("issue_claim").token
-            local first = post("/api/public/setup/claim", {token = token})
-            test.eq(first.status_code, 200)
-            local _, secret = setup_cookie(first)
-            local replay, replay_body = post("/api/public/setup/claim", {token = token})
-            test.eq(replay.status_code, 403)
-            test.eq(replay_body.error, "invalid_proof")
-            test.eq(account(json_headers(), {ks_first_run_setup = secret}).status_code, 200)
-            local again = account(json_headers(), {ks_first_run_setup = secret})
-            test.eq(again.status_code, 410)
-            test.eq(owners(), 1)
-        end)
-
         test.it("answers 410 and the already-set-up page on a sealed instance", function()
             set_state("sealed")
             for _, addr in ipairs({"127.0.0.1:19131", "0.0.0.0:19131"}) do
@@ -256,34 +205,31 @@ return {run = test.run_cases(function()
                 test.eq(page.status_code, 410)
                 test.is_true(page.body:find("This KickSide is already set up", 1, true) ~= nil)
                 test.is_true(page.body:find('href="/login"', 1, true) ~= nil)
-                local claim, claim_body = post("/api/public/setup/claim", {token = "ks_setup_" .. string.rep("a", 43)})
-                test.eq(claim.status_code, 410)
-                test.eq(claim_body.error, "already_set_up")
-                test.eq(account().status_code, 410)
+                local response, body = account()
+                test.eq(response.status_code, 410)
+                test.eq(body.error, "already_set_up")
             end
             test.eq(owners(), 0)
         end)
 
-        test.it("runs the boot step per state without issuing a claim token", function()
+        test.it("runs the boot step for every state without changing the bootstrap row", function()
             bind("127.0.0.1:19131")
             local result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.status, "success")
-            test.is_nil(row().claim_digest)
+            test.eq(row().state, "pending")
 
             bind("0.0.0.0:19131")
             result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.status, "success")
-            test.is_nil(row().claim_digest)
+            test.eq(row().state, "pending")
 
             set_state("sealed")
             result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.message, "first administrator exists")
-            test.is_nil(row().claim_digest)
+            test.eq(row().state, "sealed")
         end)
 
         test.it("reports pending until the instance is sealed", function()
-            test.is_true(assert(funcs.call("kickside.first-run:status")).pending)
-            set_state("claimed")
             test.is_true(assert(funcs.call("kickside.first-run:status")).pending)
             set_state("sealed")
             test.is_false(assert(funcs.call("kickside.first-run:status")).pending)

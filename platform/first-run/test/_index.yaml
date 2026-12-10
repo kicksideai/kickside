@@ -157,25 +157,6 @@ entries:
       test: wippy.test:test
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 
-  - name: first_admin_call
-    kind: function.lua
-    meta: {comment: Issues a claim as the setup actor so suites can read the token the console would print.}
-    method: run
-    modules: [contract]
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies: [kickside.users:first_admin_caller]
-    source: |
-      local contract = require("contract")
-      local function run(request)
-          local definition, get_err = contract.get("kickside.users:first_admin")
-          if get_err then return nil, get_err end
-          local service, open_err = definition:open()
-          if open_err then return nil, open_err end
-          return service[request.method](service, request.input)
-      end
-      return {run = run}
-
   - name: local_request_test
     kind: function.lua
     meta: {type: test, suite: kickside_first_run}

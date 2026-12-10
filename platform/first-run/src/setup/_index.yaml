@@ -12,7 +12,7 @@ entries:
     kind: template.jet
     meta:
       content_type: text/html
-      comment: Administrator account page; reads the claim fragment and removes it before any other script runs.
+      comment: Administrator account page in the sign-in page style.
     source: file://page.jet
     set: kickside.first-run.setup:templates
 
@@ -59,33 +59,6 @@ entries:
     func: page_handler
     path: /setup
 
-  - name: claim
-    kind: function.lua
-    meta:
-      comment: Exchanges the console claim token for a setup secret cookie scoped to the account endpoint.
-    source: file://claim.lua
-    method: handler
-    modules: [http, time]
-    imports:
-      bootstrap: kickside.first-run:bootstrap
-      local_request: kickside.first-run:local_request
-      setup_http: kickside.first-run.setup:http
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies:
-        - kickside.users:first_admin_caller
-        - kickside.first-run:config_read
-        - kickside.first-run:public_url_read
-        - kickside.first-run:router_read
-
-  - name: claim.endpoint
-    kind: http.endpoint
-    meta:
-      router: ""
-    method: POST
-    func: claim
-    path: /setup/claim
-
   - name: account
     kind: function.lua
     meta:
@@ -103,7 +76,6 @@ entries:
         - kickside.users:first_admin_caller
         - kickside.first-run:config_read
         - kickside.first-run:public_url_read
-        - kickside.first-run:router_read
         - kickside.first-run:session_mint
         - kickside.users.security:login_db_access
         - kickside.users.security:login_env_read

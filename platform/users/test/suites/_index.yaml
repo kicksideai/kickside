@@ -833,7 +833,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [contract, funcs, registry, security, hash, sql, time]
+    modules: [contract, funcs, registry, security, sql]
     imports:
       test: wippy.test:test
       session: kickside.users:session

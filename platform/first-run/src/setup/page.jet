@@ -1,36 +1,236 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script nonce="{{ nonce }}">
-      // The claim token lives only in the fragment. Read it, then drop it from
-      // the address bar and history before anything else on the page runs.
-      (function () {
-        var hash = window.location.hash;
-        var match = /^#claim=(ks_setup_[A-Za-z0-9_-]{43})$/.exec(hash);
-        if (hash) {
-          history.replaceState(null, "", window.location.pathname + window.location.search);
-        }
-        var claimToken = match ? match[1] : null;
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <title>KickSide - Set up</title>
+    <script src="/api/public/facade/theme-persist.js"></script>
+    <link rel="stylesheet" href="/api/public/facade/variables.css" />
+    <link rel="stylesheet" href="/app/custom-css.facade.generated.css" />
+    <style nonce="{{ nonce }}">
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
 
+      body {
+        margin: 0;
+        font-family: "Inter", system-ui, sans-serif;
+        background: color-mix(in srgb, var(--p-content-background) 92%, var(--p-text-color) 8%);
+        color: var(--p-text-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 16px;
+      }
+
+      .setup-card {
+        width: 100%;
+        max-width: 380px;
+        padding: 32px;
+        background: var(--p-content-background);
+        border: 1px solid var(--p-content-border-color);
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+      }
+
+      .brand {
+        text-align: center;
+        margin-bottom: 28px;
+      }
+
+      .brand-icon img {
+        display: inline-block;
+        height: 48px;
+        width: 48px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .brand p,
+      .note {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--p-text-muted-color);
+        margin: 4px 0 0;
+      }
+
+      .form-group {
+        margin-bottom: 16px;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--p-text-muted-color);
+        margin-bottom: 6px;
+      }
+
+      .form-group input {
+        width: 100%;
+        font: inherit;
+        font-size: 14px;
+        padding: var(--p-inputtext-padding-y) var(--p-inputtext-padding-x);
+        color: var(--p-inputtext-color);
+        background: var(--p-inputtext-background);
+        border: 1px solid var(--p-inputtext-border-color);
+        border-radius: var(--p-inputtext-border-radius);
+        box-shadow: var(--p-inputtext-shadow);
+        transition: border-color var(--p-inputtext-transition-duration);
+      }
+
+      .form-group input:hover {
+        border-color: var(--p-inputtext-hover-border-color);
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: var(--p-inputtext-focus-border-color);
+      }
+
+      .form-group input::placeholder {
+        color: var(--p-inputtext-placeholder-color);
+      }
+
+      .error-msg {
+        margin-bottom: 16px;
+        padding: 10px 12px;
+        background: color-mix(in srgb, var(--p-danger-500) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--p-danger-500) 30%, transparent);
+        border-radius: 8px;
+        color: var(--p-danger-500);
+        font-size: 13px;
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: var(--p-button-label-font-weight);
+        border-radius: var(--p-button-border-radius);
+        border: 1px solid var(--p-button-primary-border-color);
+        background: var(--p-button-primary-background);
+        color: var(--p-button-primary-color);
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+        display: block;
+      }
+
+      .submit-btn:hover:not(:disabled) {
+        background: var(--p-button-primary-hover-background);
+        border-color: var(--p-button-primary-hover-border-color);
+        color: var(--p-button-primary-hover-color);
+      }
+
+      .submit-btn:active:not(:disabled) {
+        background: var(--p-button-primary-active-background);
+        border-color: var(--p-button-primary-active-border-color);
+        color: var(--p-button-primary-active-color);
+      }
+
+      .submit-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="setup-card">
+      <div class="brand">
+        <div class="brand-icon">
+          <img id="brand-logo" src="/app/kickside-icon.svg" alt="KickSide" />
+        </div>
+        <h1 id="brand-title">{{ if mode == "sealed" }}This KickSide is already set up{{ else if mode == "exposed" }}Set up KickSide{{ else }}Create your administrator account{{ end }}</h1>
+        <p id="brand-text"{{ if mode != "local" }} hidden{{ end }}>This account owns this KickSide. The welcome wizard then sets up the workspace and its modules.</p>
+      </div>
+
+      <section id="account-view"{{ if mode != "local" }} hidden{{ end }}>
+        <div id="account-error" class="error-msg" role="alert" aria-live="assertive" hidden></div>
+        <form id="account-form" aria-label="Create administrator account">
+          <div class="form-group">
+            <label for="full-name">Full name</label>
+            <input id="full-name" type="text" required maxlength="200" autocomplete="name" autofocus placeholder="Your name" />
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" type="email" required maxlength="255" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" />
+          </div>
+          <div class="form-group">
+            <label for="confirm-password">Confirm password</label>
+            <input id="confirm-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Repeat the password" />
+          </div>
+          <button id="account-btn" class="submit-btn" type="submit">Create administrator</button>
+        </form>
+      </section>
+
+      <section id="exposed-view"{{ if mode != "exposed" }} hidden{{ end }}>
+        <p class="note">This KickSide is reachable from other machines. Restart it with an administrator email and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.</p>
+      </section>
+
+      <section id="done-view" hidden>
+        <p class="note">Administrator created. Opening KickSide...</p>
+      </section>
+
+      <section id="sealed-view"{{ if mode != "sealed" }} hidden{{ end }}>
+        <p class="note">Sign in with the administrator account.</p>
+        <p class="note"><a class="submit-btn" href="/login">Sign in</a></p>
+      </section>
+    </main>
+    <script nonce="{{ nonce }}">
+      (function () {
         var MODE = "{{ mode }}";
-        var CLAIMED = {{ if claimed }}true{{ else }}false{{ end }};
         var API = "{{ apiBase }}";
         var COMPONENT = "{{ component }}";
+        var TITLES = {
+          exposed: "Set up KickSide",
+          sealed: "This KickSide is already set up",
+          done: "Administrator created",
+        };
 
         function $(id) {
           return document.getElementById(id);
         }
 
-        function show(id) {
-          ["confirm-view", "account-view", "waiting-view", "sealed-view", "done-view"].forEach(function (view) {
-            $(view).hidden = view !== id;
+        function show(view) {
+          ["account", "exposed", "done", "sealed"].forEach(function (name) {
+            $(name + "-view").hidden = name !== view;
           });
-          var focus = $(id).querySelector("input, button");
-          if (focus) focus.focus();
+          if (TITLES[view]) $("brand-title").textContent = TITLES[view];
+          $("brand-text").hidden = view !== "account";
         }
 
-        function error(id, message) {
-          var el = $(id);
+        function error(message) {
+          var el = $("account-error");
           el.textContent = message;
           el.hidden = !message;
         }
@@ -44,27 +244,8 @@
           });
         }
 
-        async function confirmClaim() {
-          var button = $("confirm-btn");
-          button.disabled = true;
-          error("confirm-error", "");
-          try {
-            var res = await post(API + "/claim", { token: claimToken });
-            claimToken = null;
-            if (res.status === 410) return show("sealed-view");
-            if (!res.ok) {
-              error("confirm-error", "This link is invalid, expired or already used.");
-              return;
-            }
-            show("account-view");
-          } catch (e) {
-            button.disabled = false;
-            error("confirm-error", "Unable to reach KickSide. Check the connection and try again.");
-          }
-        }
-
         async function finish(token) {
-          show("done-view");
+          show("done");
           try {
             await post("/api/v1/keeper/hub/dependencies/uninstall", { component: COMPONENT }, {
               Authorization: "Bearer " + token,
@@ -77,10 +258,10 @@
 
         async function createAccount(event) {
           event.preventDefault();
-          error("account-error", "");
+          error("");
           var password = $("password").value;
           if (password !== $("confirm-password").value) {
-            error("account-error", "The passwords do not match.");
+            error("The passwords do not match.");
             return;
           }
           var button = $("account-btn");
@@ -99,198 +280,36 @@
               localStorage.setItem("@wippy_token_info", JSON.stringify({ token: data.token }));
               return finish(data.token);
             }
-            if (res.status === 410) return show("sealed-view");
-            if (res.status === 403) {
-              error("account-error", "This browser cannot create the administrator. Open KickSide on the machine that runs it.");
-            } else if (res.status === 400) {
-              error("account-error", "Enter a valid email, your name and a password of 8 to 128 characters.");
-            } else if (data.error === "session_failed") {
-              show("sealed-view");
-              return;
-            } else {
-              error("account-error", "The account could not be created. Try again.");
-            }
+            if (res.status === 410 || data.error === "session_failed") return show("sealed");
+            if (res.status === 403) return show("exposed");
+            error(res.status === 400
+              ? "Enter a valid email, your name and a password of 8 to 128 characters."
+              : "The account could not be created. Try again.");
           } catch (e) {
-            error("account-error", "Unable to reach KickSide. Check the connection and try again.");
+            error("Unable to connect. Check your connection and try again.");
           }
           button.disabled = false;
           button.textContent = "Create administrator";
         }
 
         document.addEventListener("DOMContentLoaded", function () {
-          $("confirm-btn").addEventListener("click", confirmClaim);
           $("account-form").addEventListener("submit", createAccount);
-          if (MODE === "sealed") return show("sealed-view");
-          if (MODE === "local") return show("account-view");
-          if (claimToken) return show("confirm-view");
-          show(CLAIMED ? "account-view" : "waiting-view");
+          show(MODE === "local" ? "account" : MODE);
+          fetch("/api/public/branding", { headers: { Accept: "application/json" } })
+            .then(function (r) {
+              return r.ok ? r.json() : null;
+            })
+            .then(function (d) {
+              if (!d || !d.success) return;
+              if (d.title) document.title = d.title + " - Set up";
+              if (d.logo_url) {
+                $("brand-logo").src = d.logo_url;
+                $("brand-logo").alt = d.title || "Logo";
+              }
+            })
+            .catch(function () {});
         });
       })();
     </script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="referrer" content="no-referrer" />
-    <meta name="robots" content="noindex" />
-    <meta name="color-scheme" content="light dark" />
-    <title>KickSide - Set up</title>
-    <style nonce="{{ nonce }}">
-      :root {
-        --bg: #f4f5f7;
-        --card: #ffffff;
-        --text: #1d2330;
-        --muted: #5d6575;
-        --border: #d9dde5;
-        --accent: #3554d1;
-        --accent-hover: #2a45b3;
-        --accent-text: #ffffff;
-        --danger: #b42318;
-        --danger-bg: #fdecea;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #12151c;
-          --card: #1b1f29;
-          --text: #e8ebf2;
-          --muted: #a0a7b6;
-          --border: #313847;
-          --accent: #6b86f0;
-          --accent-hover: #8299f3;
-          --accent-text: #0e1220;
-          --danger: #ff8a80;
-          --danger-bg: #3a1d1d;
-        }
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-        background: var(--bg);
-        color: var(--text);
-      }
-      main {
-        width: 100%;
-        max-width: 400px;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 32px;
-      }
-      h1 {
-        margin: 0 0 6px;
-        font-size: 20px;
-        font-weight: 600;
-      }
-      p {
-        margin: 0 0 20px;
-        font-size: 14px;
-        line-height: 1.5;
-        color: var(--muted);
-      }
-      label {
-        display: block;
-        margin-bottom: 6px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--muted);
-      }
-      input {
-        width: 100%;
-        margin-bottom: 16px;
-        padding: 10px 12px;
-        font: inherit;
-        font-size: 14px;
-        color: var(--text);
-        background: transparent;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      input:focus {
-        outline: 2px solid var(--accent);
-        outline-offset: -1px;
-      }
-      button {
-        width: 100%;
-        padding: 10px 12px;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        color: var(--accent-text);
-        background: var(--accent);
-        border: 0;
-        border-radius: 8px;
-        cursor: pointer;
-      }
-      button:hover:not(:disabled) {
-        background: var(--accent-hover);
-      }
-      button:disabled {
-        opacity: 0.6;
-        cursor: default;
-      }
-      a {
-        color: var(--accent);
-      }
-      .error {
-        margin-bottom: 16px;
-        padding: 10px 12px;
-        font-size: 13px;
-        color: var(--danger);
-        background: var(--danger-bg);
-        border-radius: 8px;
-      }
-      [hidden] {
-        display: none !important;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <section id="account-view" hidden>
-        <h1>Create your administrator account</h1>
-        <p>This account owns this KickSide. The welcome wizard then sets up the workspace and its modules.</p>
-        <div id="account-error" class="error" role="alert" hidden></div>
-        <form id="account-form" aria-label="Create administrator account">
-          <label for="full-name">Full name</label>
-          <input id="full-name" type="text" required maxlength="200" autocomplete="name" />
-          <label for="email">Email</label>
-          <input id="email" type="email" required maxlength="255" autocomplete="email" />
-          <label for="password">Password</label>
-          <input id="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" />
-          <label for="confirm-password">Confirm password</label>
-          <input id="confirm-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
-          <button id="account-btn" type="submit">Create administrator</button>
-        </form>
-      </section>
-
-      <section id="confirm-view" hidden>
-        <h1>Claim this KickSide</h1>
-        <p>Confirm to create the administrator account for this instance. The link works once.</p>
-        <div id="confirm-error" class="error" role="alert" hidden></div>
-        <button id="confirm-btn" type="button">Confirm</button>
-      </section>
-
-      <section id="waiting-view" hidden>
-        <h1>Set up KickSide</h1>
-        <p>The administrator account can be created here only from the machine that runs KickSide while it listens on 127.0.0.1. Otherwise start KickSide with an administrator email and password.</p>
-      </section>
-
-      <section id="done-view" hidden>
-        <h1>Administrator created</h1>
-        <p>Opening KickSide...</p>
-      </section>
-
-      <section id="sealed-view"{{ if mode != "sealed" }} hidden{{ end }}>
-        <h1>This KickSide is already set up</h1>
-        <p>Sign in with the administrator account.</p>
-        <p><a href="/login">Sign in</a></p>
-      </section>
-    </main>
   </body>
 </html>

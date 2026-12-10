@@ -101,9 +101,17 @@ return {run = test.run_cases(function()
             test.eq(lines[1], "KickSide is ready: open http://localhost:8085/setup to create the administrator account")
         end)
 
-        test.it("prints nothing on an exposed instance, where a line could carry only a secret", function()
-            test.eq(#console.lines({state = "pending", loopback_setup = false}, "http://10.0.0.5:8085"), 0)
-            test.eq(#console.lines({state = "claimed", loopback_setup = false}, "https://ks.example.com"), 0)
+        test.it("tells an exposed pending instance to restart with an administrator pair", function()
+            for _, case in ipairs({
+                {state = {state = "pending", loopback_setup = false}, url = "http://10.0.0.5:8085"},
+                {state = {state = "pending", loopback_setup = false}, url = PUBLIC_URL},
+                {state = {state = "pending", loopback_setup = true}, url = "https://ks.example.com"},
+            }) do
+                local lines = console.lines(case.state, case.url)
+                test.eq(#lines, 1)
+                test.eq(lines[1], "This KickSide is reachable from other machines. Restart it with an administrator "
+                    .. "email and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.")
+            end
         end)
 
         test.it("prints nothing on a sealed instance", function()
