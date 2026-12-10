@@ -24,13 +24,37 @@ entries:
       group: KickSide Core / Lifecycle
     source: file://boot_test.lua
     method: run
-    modules: [process, time, channel, registry, events, sql, security, uuid, logger, funcs]
+    modules: [process, time, channel, registry, events, sql, security, uuid, logger, funcs, contract]
     imports:
       test: wippy.test:test
       provision: kickside.core.threads:provision
       lifecycle_consts: kickside.core.lifecycle:consts
       migration_runner: wippy.migration:runner
       core_db: kickside.core:db
+
+  - name: boot_debounce_binding
+    kind: contract.binding
+    meta:
+      class: [lifecycle.boot.debounce]
+      thread:
+        class: lifecycle.boot.debounce
+      projections:
+        - kind: test.boot.digest
+          projection_key: digest
+          cursor_key: digest
+          worker_ref: "func://app:test_count_worker"
+          input_mode: prefetch_events
+          window_max_events: 0
+          window_idle_timeout_ms: 15000
+          window_max_duration_ms: 60000
+          events:
+            input:
+              - type: app:threads_cv_trigger
+              - type: app:threads_ws_trigger
+    contracts:
+      - contract: kickside.contract:component
+        methods:
+          get_status: kickside.core.threads:thread_status
 
   - name: boot_startup_test
     kind: function.lua
@@ -40,7 +64,7 @@ entries:
       group: KickSide Core / Lifecycle
     source: file://boot_test.lua
     method: run_startup
-    modules: [process, time, channel, registry, events, sql, security, uuid, logger, funcs]
+    modules: [process, time, channel, registry, events, sql, security, uuid, logger, funcs, contract]
     imports:
       test: wippy.test:test
       provision: kickside.core.threads:provision

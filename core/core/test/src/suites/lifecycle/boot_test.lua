@@ -11,12 +11,13 @@ local provision = require("provision")
 local consts = require("lifecycle_consts")
 local logger = require("logger"):named("kickside.lifecycle")
 local funcs = require("funcs")
+local contract = require("contract")
 local migration_runner = require("migration_runner")
 local core_db = require("core_db")
 
-local function log_pid(data: any): string?
+local function log_field(data: any, key: string): string?
     for _, field in ipairs(data.fields) do
-        if field.key == "pid" then return field.string end
+        if field.key == key then return field.string end
     end
     return nil
 end
@@ -99,7 +100,7 @@ end
 local function define_tests()
     test.describe("lifecycle boot convergence", function()
         local original, subscription, logs, boot_pid, trigger_name, postgres
-        local await_boot: (any, string, string) -> boolean
+        local await_boot: (any, string, string, ((any) -> ())?) -> boolean
         local function drop_refusal()
             if not trigger_name then return end
             local db = assert(sql.get("app:db"))
@@ -177,7 +178,7 @@ local function define_tests()
 
         -- Waits for the boot's log line `until_message` and reports whether its
         -- convergence failed before it.
-        await_boot = function(logs: any, pid: string, until_message: string): boolean
+        await_boot = function(logs: any, pid: string, until_message: string, on_refusal: ((any) -> ())?): boolean
             local deadline = time.after("10s")
             local failed = false
             while true do
@@ -185,8 +186,9 @@ local function define_tests()
                 test.eq(selected.channel, logs, "boot does not log " .. until_message)
                 if selected.channel ~= logs then return failed end
                 local data = selected.value.data
-                if log_pid(data) == pid then
+                if log_field(data, "pid") == pid then
                     if data.entry.message == "system lifecycle convergence failed" then failed = true end
+                    if on_refusal and data.entry.message == "declared thread not convergeable" then on_refusal(data) end
                     if data.entry.message == until_message then return failed end
                 end
             end
@@ -233,6 +235,95 @@ local function define_tests()
             migrations_applied()
             test.is_false(await_boot(logs, boot_pid, "system lifecycle converged after migrations"),
                 "initial lifecycle convergence fails before the fixture starts")
+        end)
+
+        local debounce_binding = "kickside.core.lifecycle:boot_debounce_binding"
+
+        local function create_debounce_thread(): (string, any)
+            local actor = assert(security.new_actor("debounce-owner-" .. uuid.v7(), {}))
+            local scope = assert(security.named_scope("wippy.security:process"))
+            local threads = assert((contract.get("kickside.core:threads") :: any):with_actor(actor):with_scope(scope):open())
+            return assert(threads:create({impl_id = debounce_binding})).thread_id, threads
+        end
+
+        local function digest_cursor(thread_id: string): table
+            local db = assert(sql.get("app:db"))
+            local rows = assert(db:query([[SELECT p.id AS projection_id,p.body,c.id,c.generation,c.last_seq,c.job_id,
+                c.debounce_idle_ms,c.debounce_max_ms FROM kickside_projection p
+                JOIN kickside_projection_cursor c ON c.projection_id=p.id
+                WHERE p.thread_id=$1 AND p.kind='test.boot.digest' AND p.projection_key='digest' AND c.cursor_key='digest']],
+                {thread_id}))
+            assert(db:release())
+            test.eq(#rows, 1)
+            return rows[1]
+        end
+
+        test.it("registers the declared window as debounce for a new thread", function()
+            local id, threads = create_debounce_thread()
+            local cursor = digest_cursor(id)
+            test.eq(tonumber(cursor.debounce_idle_ms), 15000)
+            test.eq(tonumber(cursor.debounce_max_ms), 60000)
+            assert(threads:ensure_thread({component_id = id, impl_id = debounce_binding}))
+            test.eq(digest_cursor(id).id, cursor.id)
+        end)
+
+        test.it("converges a stored declared window on boot with three declarations sharing one cursor", function()
+            local id, threads = create_debounce_thread()
+            local cursor = digest_cursor(id)
+            -- Seed the schedule preserved by the historical projection schema bridge.
+            local db = assert(sql.get("app:db"))
+            assert(db:execute("UPDATE kickside_projection_cursor SET debounce_idle_ms=15000,debounce_max_ms=60000 WHERE id=$1",
+                {cursor.id}))
+            assert(db:release())
+            local function refusals_until(message: string): table
+                local refusals = {}
+                test.is_false(await_boot(logs, boot_pid :: string, message, function(data)
+                    if log_field(data, "component_id") == id then
+                        test.eq(log_field(data, "code"), "projection_declaration_requires_registration")
+                        refusals[#refusals + 1] = log_field(data, "impl_id")
+                    end
+                end))
+                table.sort(refusals)
+                return refusals
+            end
+            local function upgrade_boot(changes: any): table
+                local boot = assert(registry.get("kickside.core.lifecycle:boot_process"))
+                boot.meta.comment = tostring(boot.meta.comment or "") .. " projection declaration upgrade " .. uuid.v7()
+                changes:update(boot)
+                test.is_nil(select(2, changes:apply()))
+                return refusals_until("system lifecycle resident")
+            end
+
+            local before = digest_cursor(id)
+            migrations_applied()
+            local single = refusals_until("system lifecycle converged after migrations")
+
+            original = assert(registry.current_version())
+            local binding = assert(registry.get(debounce_binding))
+            local changes = assert(registry.snapshot()):changes()
+            local first = "kickside.core.lifecycle:boot_debounce_first"
+            local second = "kickside.core.lifecycle:boot_debounce_second"
+            local meta = {impl_id = debounce_binding, thread = binding.meta.thread, projections = binding.meta.projections}
+            changes:create({id = first, kind = "registry.entry", meta = meta})
+            changes:create({id = second, kind = "registry.entry", meta = meta})
+            local shared = upgrade_boot(changes)
+            test.eq(#single + #shared, 0, string.format("refusals with one declaration: %d, with three: %d", #single, #shared))
+            assert(threads:ensure_thread({component_id = id, impl_id = debounce_binding}))
+            local after = digest_cursor(id)
+            for key, value in pairs(before) do test.eq(after[key], value, key) end
+
+            changes = assert(registry.snapshot()):changes()
+            for _, impl_id in ipairs({debounce_binding, first, second}) do
+                local entry = assert(registry.get(impl_id))
+                entry.meta.projections[1].debounce_idle_ms = 0
+                changes:update(entry)
+            end
+            local changed = upgrade_boot(changes)
+            test.eq(#changed, 3)
+            test.eq(changed[1], debounce_binding)
+            test.eq(changed[2], first)
+            test.eq(changed[3], second)
+            test.eq(tonumber(digest_cursor(id).debounce_idle_ms), 15000)
         end)
 
         test.it("converges an upgraded boot only once the install's migrations are applied", function()
