@@ -254,7 +254,7 @@
     <main>
       <section id="account-view" hidden>
         <h1>Create your administrator account</h1>
-        <p>This account owns this KickSide. Next you choose the modules to install.</p>
+        <p>This account owns this KickSide. The welcome wizard then sets up the workspace and its modules.</p>
         <div id="account-error" class="error" role="alert" hidden></div>
         <form id="account-form" aria-label="Create administrator account">
           <label for="full-name">Full name</label>
