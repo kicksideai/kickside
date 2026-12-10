@@ -31,10 +31,12 @@ fresh instance. The base configuration uses SQLite for application data and
 durable SQLite registry history; `quickstart` additionally selects the local
 address. No fixed administrator credentials exist.
 
-When the server is reachable over the network (another bind address, a
-container port mapping, or a non-loopback `PUBLIC_API_URL`), the browser form
-is not offered. Start such an instance with an administrator email and
-password:
+When the server is reachable from other machines (another bind address, a
+container port mapping, a proxy, or a non-loopback `PUBLIC_API_URL`), the
+browser form is not offered; the console and `/setup` say so. Start such an
+instance with an administrator email and password
+(`KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` / `KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD`,
+or the quickstart variables):
 
 ```sh
 wippy run kickside/kickside -c --profile quickstart \
