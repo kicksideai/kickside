@@ -101,6 +101,15 @@ local function define_tests()
             test.eq(route.start.agent_id, "kickside.dm.agents:greeter")
         end)
 
+        test.it("starts a linked conversation on its recorded agent", function()
+            test_state.reset()
+            local request = inbound("hello")
+            request.external_user_id = "ext-pinned"
+            local result = dm.receive(request)
+            test.eq(result.status, "routed")
+            test.eq(test_state.last_route().start.agent_id, "user_agent:recorded-agent")
+        end)
+
         test.it("clears the linked session and its live bridge", function()
             test_state.reset()
             local result = dm.receive(inbound("/clear"))

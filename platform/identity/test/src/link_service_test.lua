@@ -32,7 +32,7 @@ local function link_agent(provider, external_id)
     local db = sql.get(consts.db_id()) :: sql.DB
     local rows = db:query("SELECT default_agent_id FROM kickside_external_links WHERE provider = $1 AND external_id = $2", { provider, external_id })
     db:release()
-    return rows and rows[1] and tostring(rows[1].default_agent_id) or ""
+    return rows and rows[1] and tostring(rows[1].default_agent_id) or nil
 end
 
 local function row_count(table_name: string, user_id: string): integer
@@ -378,14 +378,28 @@ local function define_tests()
             link_service = link_service_module
         end)
 
-        test.it("pins the greeter agent on the link and exposes it via resolve_link", function()
+        test.it("redeems the explicit legacy alias with no pinned agent", function()
             reset_db()
             local code = link_service.generate_code("user-g", consts.GREETER_AGENT_ID) :: string
             local linked = link_service.verify_and_link(code, "discord", "ext-g")
             test.eq(linked, "user-g")
-            test.eq(link_agent("discord", "ext-g"), consts.GREETER_AGENT_ID)
+            test.eq(link_agent("discord", "ext-g"), "")
             local link = link_service.resolve_link("discord", "ext-g")
             test.eq((link or {}).user_id, "user-g")
+            test.eq((link or {}).default_agent_id, "")
+        end)
+
+        test.it("preserves the starting agent on a link recorded before normalization", function()
+            reset_db()
+            local db = sql.get(consts.db_id()) :: sql.DB
+            local _, err = db:execute(
+                "INSERT INTO kickside_external_links (link_id, provider, external_id, user_id, default_agent_id, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
+                { uuid.v7(), "discord", "ext-old", "user-old", consts.GREETER_AGENT_ID, "2026-01-01T00:00:00Z" })
+            db:release()
+            test.is_nil(err)
+
+            local link, resolve_err = link_service.resolve_link("discord", "ext-old")
+            test.is_nil(resolve_err)
             test.eq((link or {}).default_agent_id, consts.GREETER_AGENT_ID)
         end)
 
@@ -400,8 +414,13 @@ local function define_tests()
 
         test.it("rejects pinning an agent the user can not access", function()
             reset_db()
-            local _, err = link_service.generate_code("user-x", "user_agent:not-mine")
+            component._reset()
+            local other_agent = seed_user_agent("other-user")
+            local code, err = link_service.generate_code("user-x", agent_ref.user(other_agent) :: string)
+            test.is_nil(code)
             test.is_true(tostring(err):find("not accessible", 1, true) ~= nil, tostring(err))
+            test.eq(row_count("kickside_link_codes", "user-x"), 0)
+            component._reset()
         end)
 
         -- Same rejection given the bare component id form (no "user_agent:"
@@ -423,13 +442,18 @@ local function define_tests()
             local subject_id = "user-owns-" .. uuid.v4():sub(1, 8)
             local component_id: string = seed_user_agent(subject_id)
 
-            local code_prefixed, perr = link_service.generate_code(subject_id, agent_ref.user(component_id) :: string)
+            local prefixed = agent_ref.user(component_id) :: string
+            local code_prefixed, perr = link_service.generate_code(subject_id, prefixed)
             test.is_nil(perr)
             test.not_nil(code_prefixed)
+            test.eq(link_service.verify_and_link(code_prefixed :: string, "discord", "ext-prefixed"), subject_id)
+            test.eq(link_agent("discord", "ext-prefixed"), prefixed)
 
             local code_bare, berr = link_service.generate_code(subject_id, component_id)
             test.is_nil(berr)
             test.not_nil(code_bare)
+            test.eq(link_service.verify_and_link(code_bare :: string, "discord", "ext-bare"), subject_id)
+            test.eq(link_agent("discord", "ext-bare"), component_id)
 
             component._reset()
         end)

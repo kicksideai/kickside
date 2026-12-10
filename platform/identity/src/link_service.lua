@@ -72,11 +72,8 @@ local function bare_agent_id(agent_id: string): string
     return agent_id
 end
 
--- A starting agent is allowed when it is the redirect-only greeter or one of the
--- user's accessible user_agents -- the same access seam the DM redirect enforces,
--- so a link can never pin a toolset the user is not entitled to.
+-- A pinned starting agent must be accessible to the link's subject.
 local function user_can_access_agent(user_id: string, agent_id: string): boolean
-    if agent_id == consts.GREETER_AGENT_ID then return true end
     local target = bare_agent_id(agent_id)
     local comps = component.list_for_subject(user_id, { impl_ids = { consts.USER_AGENT_IMPL }, meta = false })
     if not comps then return false end
@@ -88,10 +85,9 @@ end
 
 -- generate_code(user_id, agent_id?) -> (code, nil) | (nil, err). Issues a fresh
 -- code for the user, after pruning expired/used codes and enforcing the
--- active-code cap. An optional agent_id pins the DM's starting agent; it is
--- validated against the user's accessible agents (or the greeter) and stored on
--- the code so verify_and_link carries it onto the link. Omitted -> the DM falls
--- back to the greeter.
+-- active-code cap. When provided, a starting agent is checked against the user's
+-- accessible agents and carried onto the link at redemption. Omission and the
+-- configured legacy alias both leave the starting agent to DM's default.
 function M.generate_code(user_id: string, agent_id: string?): (string?, LinkError?)
     if type(user_id) ~= "string" or user_id == "" then return nil, "user_id is required" end
 
@@ -99,8 +95,12 @@ function M.generate_code(user_id: string, agent_id: string?): (string?, LinkErro
     if not eligible then return nil, eligibility_err end
 
     local chosen_agent = trim(agent_id)
-    if chosen_agent ~= "" and not user_can_access_agent(user_id, chosen_agent) then
-        return nil, "agent is not accessible to this user"
+    if chosen_agent ~= "" then
+        if chosen_agent == consts.legacy_starting_agent_alias() then
+            chosen_agent = ""
+        elseif not user_can_access_agent(user_id, chosen_agent) then
+            return nil, "agent is not accessible to this user"
+        end
     end
 
     local db, db_err = open_db()

@@ -79,6 +79,15 @@ entries:
       - entry: kickside.identity:db_config
         path: .meta.db_id
 
+  - name: legacy_starting_agent_alias
+    kind: ns.requirement
+    meta:
+      description: Legacy starting-agent ID accepted as an omitted agent when generating a link code.
+    default: 'kickside.dm.agents:greeter'
+    targets:
+      - entry: kickside.identity:db_config
+        path: .meta.legacy_starting_agent_alias
+
   - name: api_router
     kind: ns.requirement
     meta:

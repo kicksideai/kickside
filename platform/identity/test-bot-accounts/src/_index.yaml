@@ -221,6 +221,8 @@ entries:
   parameters:
   - name: kickside.identity:credential_eligibility
     value: kickside.users.binding:credential_eligibility
+  - name: kickside.identity:legacy_starting_agent_alias
+    value: legacy-default-agent
   - name: kickside.identity:target_db
     value: app:db
   - name: kickside.identity:api_router
