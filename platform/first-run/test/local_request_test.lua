@@ -114,6 +114,12 @@ return {run = test.run_cases(function()
             end
         end)
 
+        test.it("explains a missing PUBLIC_API_URL on a loopback-bound instance", function()
+            local lines = console.lines({state = "pending", loopback_setup = true}, nil)
+            test.eq(#lines, 1)
+            test.eq(lines[1], console.NO_URL)
+        end)
+
         test.it("prints nothing on a sealed instance", function()
             test.eq(#console.lines({state = "sealed", loopback_setup = true}, PUBLIC_URL), 0)
             test.eq(#console.lines({state = "sealed", loopback_setup = false}, PUBLIC_URL), 0)

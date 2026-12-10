@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 # kickside/first-run
 
 Browser setup of the first administrator on a fresh instance.

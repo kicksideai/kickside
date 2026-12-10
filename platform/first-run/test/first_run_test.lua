@@ -10,8 +10,7 @@ local system = require("system")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
 local LISTENER = "app:setup_listener"
--- Wippy Views declares the PUBLIC_API_URL variable in the host env store.
-local PUBLIC_API_URL = "wippy.views:public_api_url"
+local PUBLIC_API_URL = "kickside.first-run:public_api_url"
 local OWNER = "owner@example.test"
 local PASSWORD = "strong-owner-password"
 
@@ -227,6 +226,22 @@ return {run = test.run_cases(function()
             result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.message, "first administrator exists")
             test.eq(row().state, "sealed")
+        end)
+
+        test.it("boots and serves setup without PUBLIC_API_URL, keeping the form closed", function()
+            assert(env.set(PUBLIC_API_URL, ""))
+            for _, addr in ipairs({"127.0.0.1:19131", "0.0.0.0:19131"}) do
+                bind(addr)
+                local result = assert(funcs.call("kickside.first-run:ready_line"))
+                test.eq(result.status, "success")
+                test.eq(result.message, "first administrator setup is open")
+                local page = assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
+                test.eq(page.status_code, 200)
+                test.is_true(page.body:find('var MODE = "exposed"', 1, true) ~= nil)
+                test.eq(account().status_code, 403)
+            end
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
         end)
 
         test.it("reports pending until the instance is sealed", function()

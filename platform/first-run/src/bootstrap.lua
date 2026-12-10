@@ -15,14 +15,17 @@ function M.open()
     return definition:open()
 end
 
--- public_url returns the configured public base URL without a trailing slash.
-function M.public_url()
-    local value, err = env.get("PUBLIC_API_URL")
-    if err then return nil, err end
-    if type(value) ~= "string" or value == "" then
-        return nil, errors.new({kind = errors.INVALID, message = "PUBLIC_API_URL is not configured"})
+-- public_url returns the configured public base URL without a trailing slash,
+-- or nil when the host leaves PUBLIC_API_URL unset: the runtime answers an unset
+-- variable with NOT_FOUND.
+function M.public_url(): (string?, any?)
+    local value, err = env.get("kickside.first-run:public_api_url")
+    if err then
+        if errors.is(err, errors.NOT_FOUND) then return nil, nil end
+        return nil, err
     end
-    return (value:gsub("/+$", ""))
+    if type(value) ~= "string" or value == "" then return nil, nil end
+    return (value:gsub("/+$", "")), nil
 end
 
 -- api_base returns the path where the setup endpoints are served.

@@ -22,6 +22,11 @@ entries:
     file_path: ./.wippy/test.env
     auto_create: true
 
+  - name: first_run_env
+    kind: env.storage.memory
+    meta:
+      comment: Starts empty, so boot runs without PUBLIC_API_URL; suites set it per case.
+
   - name: processes
     kind: process.host
     lifecycle:
@@ -97,6 +102,7 @@ entries:
     parameters:
       - {name: kickside.first-run:web_router, value: app:web}
       - {name: kickside.first-run:public_router, value: app:api.public}
+      - {name: kickside.first-run:env_storage, value: app:first_run_env}
       - {name: kickside.users:env_storage, value: app.env:store}
       - {name: kickside.users:public_router, value: app:api.public}
       - {name: kickside.users:api_router, value: app:api}

@@ -48,6 +48,15 @@ entries:
       - entry: kickside.first-run:router_read
         path: .policy.resources
 
+  - name: env_storage
+    kind: ns.requirement
+    meta:
+      value_kind: env.storage
+      description: Environment storage that holds PUBLIC_API_URL.
+    targets:
+      - entry: kickside.first-run:public_api_url
+        path: .storage
+
   # ─── Configuration ───────────────────────────────────────────────────
 
   - name: config
@@ -55,6 +64,13 @@ entries:
     meta:
       private: true
       public_router: ""
+
+  - name: public_api_url
+    kind: env.variable
+    meta:
+      private: true
+      comment: Public base URL; while the host leaves PUBLIC_API_URL unset, local setup stays closed.
+    variable: PUBLIC_API_URL
 
   # ─── Security ────────────────────────────────────────────────────────
 
@@ -71,7 +87,7 @@ entries:
     meta: {private: true, service_only: true}
     policy:
       actions: env.get
-      resources: PUBLIC_API_URL
+      resources: kickside.first-run:public_api_url
       effect: allow
 
   - name: router_read
