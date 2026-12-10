@@ -1,15 +1,21 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local installer = require("installer")
+local env = require("env")
 local funcs = require("funcs")
+local http_client = require("http_client")
 local json = require("json")
 local security = require("security")
 local state = require("state")
+local sql = require("sql")
 local channel = require("channel")
 local process = require("process")
 local retry_fixture = require("retry_fixture")
 local hub_service = require("hub_service")
+local system = require("system")
 local time = require("time")
+
+local SELECTION = "kickside.hub.first_boot:install_modules"
 
 local function fake(options)
     local calls = { plan = {}, install = {}, setup = {}, writes = {} }
@@ -297,6 +303,18 @@ local function define_readiness_tests()
             test.eq(stored.status, "completed")
         end)
     end)
+end
+
+local function admin_status()
+    local store = assert(security.token_store("app:tokens"))
+    local scope = assert(security.new_scope({ assert(security.policy("app:admin")) }))
+    local token = assert(store:create(security.new_actor("first-boot-admin", {}), scope, { expiration = "1m" }))
+    local gateway = assert(system.supervisor.state("app:gateway"))
+    local port = assert(tostring(gateway.details):match(":(%d+)$"))
+    local response = assert(http_client.get("http://127.0.0.1:" .. port .. "/api/hub/first-boot",
+        { headers = { Authorization = "Bearer " .. token } }))
+    test.eq(response.status_code, 200, response.body)
+    return assert(json.decode(assert(response.body)))
 end
 
 local function define_recovery_tests()
@@ -601,7 +619,8 @@ local function define_recovery_tests()
             test.eq(#calls.setup, 3)
             local resume, replayed = fake(options)
             test.eq(assert(installer.run(resume)).status, "failed")
-            test.eq(#replayed.setup, 0)
+            test.eq(#replayed.setup, 1)
+            test.eq(replayed.setup[1], descriptor .. ":status")
             test.eq(#replayed.install, 0)
         end)
 
@@ -642,10 +661,7 @@ local function define_recovery_tests()
             local settled = assert(installer.run(ready_deps))
             test.eq(settled.status, "completed")
             test.eq(#ready_calls.setup, 1)
-            for _, item in ipairs(settled.retained) do
-                test.eq(item.status, "installed")
-                test.is_nil(item.setup_attempt)
-            end
+            test.is_nil(settled.retained)
 
             options.env = module
             options.installed = { [module] = true }
@@ -767,6 +783,101 @@ local function define_recovery_tests()
             test.eq(#retried.install, 0)
             test.eq(#retried.setup, 1)
             test.eq(retried.setup[1], descriptor .. ":status")
+        end)
+
+        test.it("reports a stale building checkpoint and observes external setup completion", function()
+            local options = { env = module, plans = { [module] = plan }, now = 1000 }
+            local external_status = "building"
+            options.setup_reply = function(_, action)
+                if action == "apply" then
+                    return { success = true, ready = false, status = "building" }
+                end
+                return { success = true, ready = external_status == "ready", status = external_status }
+            end
+            local deps, calls = fake(options)
+            deps.read_state = state.read
+            deps.write_state = function(value) return state.write(value :: table) end
+            assert(env.set(SELECTION, module))
+            assert(state.write({}))
+
+            local function reporters()
+                local probe = assert(funcs.call("kickside.hub.first_boot:readiness"))
+                return probe, admin_status()
+            end
+
+            local ok, err = pcall(function()
+                assert(installer.run(deps))
+                local building, active = reporters()
+                test.eq(building.reason, "installing_modules")
+                test.eq(active.status, "running")
+
+                options.now = 1599
+                local still_building = assert(installer.run(deps))
+                test.eq(still_building.status, "running")
+                options.now = 1600
+                local stale = assert(installer.run(deps))
+                test.eq(stale.modules[1].code, "SETUP_BUILD_STALLED")
+                local failed, review = reporters()
+                test.eq(failed.reason, "setup_failed")
+                test.eq(review.status, "failed")
+                test.eq(review.modules[1].descriptors[1], descriptor)
+                test.is_nil(review.modules[1].building_until)
+                test.is_false(stale.retryable)
+                test.is_true(installer.needs_review(stale))
+
+                external_status = "ready"
+                assert(installer.run(deps))
+                local ready, completed = reporters()
+                test.is_true(ready.ready)
+                test.eq(completed.status, "completed")
+                test.eq(#calls.install, 1)
+                for _, call in ipairs(calls.setup) do test.eq(call, descriptor .. ":status") end
+            end)
+            assert(env.set(SELECTION, ""))
+            assert(state.write({}))
+            if not ok then error(err) end
+        end)
+
+        test.it("observes an external install after a failed preflight without retrying Keeper", function()
+            local options = { env = module, plan_errors = { [module] = native(errors.NOT_FOUND, "PACKAGE_MISSING") } }
+            local deps, calls = fake(options)
+            local blocked = assert(installer.run(deps))
+            test.eq(installer.readiness(module, blocked), "setup_failed")
+            test.is_true(installer.needs_review(blocked))
+
+            options.installed = { [module] = true }
+            local recheck, resumed = fake(options)
+            test.is_nil(installer.readiness(module, assert(installer.run(recheck))))
+            test.eq(assert(installer.status(module, recheck.read_state)).status, "completed")
+            test.eq(#calls.plan, 1)
+            test.eq(#resumed.plan, 0)
+            test.eq(#resumed.install, 0)
+        end)
+
+        test.it("prunes deselected preflight failures and verified setup checkpoints", function()
+            local other = "acme/docs"
+            local options = {
+                env = other, installed = { [other] = true },
+                state = { source = other, status = "completed", modules = { { component = other, status = "installed" } },
+                    retained = {
+                        { component = "acme/missing", status = "failed", code = "NOT_FOUND" },
+                        { component = module, status = "installing", operation_id = "keeper:previous",
+                            descriptors = { descriptor }, setup_attempt = descriptor },
+                        { component = "acme/wiki", status = "failed", code = "INSTALL_UNCERTAIN", descriptors = {} },
+                    },
+                },
+                setup_ready = true,
+            }
+            local deps, calls = fake(options)
+            local result = assert(installer.run(deps))
+            test.is_nil(installer.readiness(other, result))
+            test.eq(#result.retained, 1)
+            test.eq(result.retained[1].component, "acme/wiki")
+            test.eq(#assert(deps.read_state()).retained, 1)
+            test.is_false(installer.needs_review(result))
+            test.eq(#calls.install, 0)
+            test.eq(#calls.setup, 1)
+            test.eq(calls.setup[1], descriptor .. ":status")
         end)
 
         test.it("requires a consistent setup status before applying", function()
@@ -965,31 +1076,74 @@ local function define_process_tests()
                 process.registry.unregister(retry_fixture.OBSERVER, process.registry.CONSISTENT)
                 registered = false
             end
+            assert(state.write({}))
         end)
 
-        test.it("exits during retry backoff when the supervisor cancels it", function()
-            local lifecycle = process.events()
+        local function start(scenario)
+            assert(state.write(scenario and { scenario = scenario } or {}))
             assert(process.registry.register(retry_fixture.OBSERVER, nil, process.registry.CONSISTENT))
             registered = true
             notices = assert(process.listen(retry_fixture.BACKOFF))
             pid = assert(process.spawn_monitored("app:first_boot_retry_process", "app:processes"))
-            local ready = channel.select({ notices:case_receive(), time.after("3s"):case_receive() })
-            test.eq(ready.channel, notices, "the first failed attempt has entered backoff")
-            test.eq(ready.value, 1)
-            assert(process.cancel(pid, "service stopping"))
+            local notice = channel.select({ notices:case_receive(), time.after("3s"):case_receive() })
+            test.eq(notice.channel, notices)
+            return notice.value
+        end
 
-            local deadline = time.after("3s")
+        local function await_exit(lifecycle, timeout)
+            local deadline = time.after(timeout)
             while true do
                 local selected = channel.select({ lifecycle:case_receive(), deadline:case_receive() })
-                test.eq(selected.channel, lifecycle, "the installer exits before its retry deadline")
+                test.eq(selected.channel, lifecycle, "the installer exits before the deadline")
                 local event = selected.value
                 if event.kind == process.event.EXIT and event.from == pid then
                     pid = nil
-                    test.is_nil(event.result.error)
-                    test.eq(event.result.value, 0)
-                    break
+                    return event.result
                 end
             end
+        end
+
+        for _, operation in ipairs({ "read", "write" }) do
+            test.it("retries a Settings " .. operation .. " failure returned as a string", function()
+                local lifecycle = process.events()
+                test.eq(start(operation), operation)
+                test.is_nil(await_exit(lifecycle, "15s").error)
+                local stored = assert(state.read())
+                test.is_nil(installer.readiness("acme/crm", stored))
+                test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+            end)
+        end
+
+        test.it("holds a committed install intent after a hard stop before dispatch", function()
+            local lifecycle = process.events()
+            test.eq(start("crash"), "intent committed")
+            assert(process.terminate(pid))
+            await_exit(lifecycle, "3s")
+
+            local db = assert(sql.get("app:db"))
+            local rows, query_err = db:query("SELECT value FROM kickside_settings WHERE namespace = $1 AND key = $2",
+                { state.NAMESPACE, state.KEY })
+            db:release()
+            test.is_nil(query_err, tostring(query_err))
+            local stored = assert(json.decode(tostring(assert(rows)[1].value)))
+            test.eq(stored.modules[1].status, "installing")
+            test.is_nil(stored.modules[1].operation_id)
+            local deps, calls = fake({ env = "acme/crm" })
+            deps.read_state = state.read
+            deps.write_state = function(value) return state.write(value :: table) end
+            test.eq(assert(installer.run(deps)).modules[1].code, "INSTALL_UNCERTAIN")
+            test.eq(#calls.install, 0)
+            test.eq(installer.readiness("acme/crm", assert(state.read())), "setup_failed")
+            test.eq(assert(installer.status("acme/crm", state.read)).status, "failed")
+        end)
+
+        test.it("exits during retry backoff when the supervisor cancels it", function()
+            local lifecycle = process.events()
+            test.eq(start(nil), 1)
+            assert(process.cancel(pid, "service stopping"))
+            local result = await_exit(lifecycle, "3s")
+            test.is_nil(result.error)
+            test.eq(result.value, 0)
         end)
     end)
 end

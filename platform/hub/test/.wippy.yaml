@@ -7,6 +7,7 @@ registry:
     - ns.definition
     - security.scope
 override:
+  "kickside.hub.first_boot:install_modules:storage": app:first_boot_env
   "app:db:file": "${sqlite_path}"
 workspace:
   replacements:

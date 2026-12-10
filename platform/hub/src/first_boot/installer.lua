@@ -6,6 +6,7 @@ local M = {}
 M.MAX_MODULES = 20
 local SETUP_PREFIX = "registry:v1:"
 local SETUP_VISIBILITY_SECONDS = 30
+local SETUP_BUILD_SECONDS = 600
 
 type Requirement = {
     name: string?,
@@ -36,6 +37,7 @@ type Item = {
     setup_index: number?,
     setup_attempt: string?,
     visibility_until: number?,
+    building_until: number?,
     code: string?,
     error_kind: string?,
     cause_code: string?,
@@ -199,22 +201,31 @@ end
 
 local function installed(item: Item)
     item.status, item.message, item.code, item.error_kind, item.cause_code = "installed", nil, nil, nil, nil
-    item.descriptors, item.setup_attempt, item.setup_index, item.visibility_until = nil, nil, nil, nil
+    item.descriptors, item.setup_attempt, item.setup_index = nil, nil, nil
+    item.visibility_until, item.building_until = nil, nil
 end
 
-local function new_run(previous: Run, modules: { string }, source: string): Run
+local function has_install_intent(item: Item): boolean
+    return item.operation_id ~= nil or item.descriptors ~= nil or item.status == "installing"
+        or item.code == "INSTALL_UNCERTAIN"
+end
+
+local function new_run(previous: Run, modules: { string }, source: string): (Run, boolean)
     local prior: { [string]: Item } = {}
     for _, item in ipairs(previous.retained or {}) do prior[item.component] = item end
     for _, item in ipairs(previous.modules or {}) do prior[item.component] = item end
     local items: { Item } = {}
+    local normalized = false
     for _, component in ipairs(modules) do
         local item = prior[component] or { component = component, status = "pending" }
         prior[component] = nil
         if (item.status == "installing" and not item.operation_id)
             or (item.status == "failed" and not item.code and item.descriptors ~= nil) then
             problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the previous Keeper install before retrying.")
+            normalized = true
         elseif item.status == "failed" and not item.code then
             item.status, item.message = "pending", nil
+            normalized = true
         elseif previous.source ~= source and item.status == "installed" then
             item.status = "pending"
         end
@@ -222,10 +233,10 @@ local function new_run(previous: Run, modules: { string }, source: string): Run
     end
     local retained: { Item } = {}
     for _, item in pairs(prior) do
-        if item.status == "failed" or item.status == "installing" then retained[#retained + 1] = item end
+        if item.status ~= "installed" and has_install_intent(item) then retained[#retained + 1] = item end
     end
     table.sort(retained, function(a, b) return a.component < b.component end)
-    return { source = source, modules = items, retained = #retained > 0 and retained or nil }
+    return { source = source, modules = items, retained = #retained > 0 and retained or nil }, normalized
 end
 
 local function setup_attempt_status(state: Run, descriptor: string): string?
@@ -254,7 +265,7 @@ local function reconcile_shared_setup(peers: { Item }?, item: Item, descriptor: 
                 if index == #descriptors then
                     installed(peer)
                 else
-                    peer.setup_index = index + 1
+                    peer.setup_index, peer.building_until = index + 1, nil
                     peer.status, peer.code, peer.message, peer.error_kind, peer.cause_code = "installing", nil, nil, nil, nil
                 end
             end
@@ -277,6 +288,62 @@ local function setup_error(item: Item, err: unknown, cause: unknown, now: number
     item.cause_code = native.code
 end
 
+local function valid_status(status: SetupResult?): boolean
+    return type(status) == "table" and status.success == true and type(status.status) == "string"
+        and status.status ~= "" and status.ready == (status.status == "ready")
+end
+
+local function setup_verified(state: Run, item: Item, descriptor: string, index: number)
+    item.setup_index, item.setup_attempt, item.building_until = index + 1, nil, nil
+    reconcile_shared_setup(state.modules, item, descriptor)
+    reconcile_shared_setup(state.retained, item, descriptor)
+end
+
+local function setup_building(deps: Dependencies, item: Item, descriptor: string)
+    local now = deps.now()
+    item.setup_attempt = descriptor
+    item.building_until = item.building_until or now + SETUP_BUILD_SECONDS
+    if now >= item.building_until then
+        problem(item, "failed", "SETUP_BUILD_STALLED", "Required setup is still building after ten minutes. Check its status.")
+    else
+        problem(item, "installing", "SETUP_BUILDING", "Required setup is still building.")
+    end
+end
+
+-- A stored receipt identifies the applied plan. A fresh status can confirm
+-- setup completed independently of first boot, without dispatching apply again.
+local function observe_setup(deps: Dependencies, state: Run, item: Item): boolean
+    local descriptors = item.descriptors
+    local index = item.setup_index or 1
+    local descriptor = descriptors and descriptors[index]
+    if not item.operation_id or not descriptors or type(descriptor) ~= "string"
+        or not valid_descriptor(descriptor) then return false end
+    local status, err = deps.setup(descriptor, "status")
+    if err or not status or not valid_status(status) or not status.ready then return false end
+    setup_verified(state, item, descriptor, index)
+    if index == #descriptors then
+        installed(item)
+    else
+        problem(item, "installing", "SETUP_PENDING", "Verifying the remaining required setup.")
+    end
+    return true
+end
+
+local function can_observe_setup(item: Item): boolean
+    local descriptor = item.descriptors and item.descriptors[item.setup_index or 1]
+    return item.operation_id ~= nil and type(descriptor) == "string" and valid_descriptor(descriptor)
+end
+
+function M.needs_review(state: Run): boolean
+    for _, item in ipairs(state.modules or {}) do
+        if item.status == "failed" and (not has_install_intent(item) or can_observe_setup(item)) then return true end
+    end
+    for _, item in ipairs(state.retained or {}) do
+        if can_observe_setup(item) then return true end
+    end
+    return false
+end
+
 local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown?
     local descriptors = item.descriptors
     if type(descriptors) ~= "table" then
@@ -296,20 +363,16 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
         if status_err or not status then
             setup_error(item, status_err, status_cause, deps.now())
             return nil
-        elseif type(status) ~= "table" or status.success ~= true or type(status.status) ~= "string"
-            or status.status == "" or status.ready ~= (status.status == "ready") then
+        elseif not valid_status(status) then
             problem(item, "failed", "SETUP_STATUS_INVALID", "Check the module's required setup result.")
             return nil
         elseif status.ready then
+            setup_verified(state, item, descriptor, index)
             index = index + 1
-            item.setup_index, item.setup_attempt = index, nil
-            -- The status applies to the descriptor across the selected and retained modules.
-            reconcile_shared_setup(state.modules, item, descriptor)
-            reconcile_shared_setup(state.retained, item, descriptor)
             local progress_err = save(deps, state)
             if progress_err then return progress_err end
         elseif status.status == "building" then
-            problem(item, "installing", "SETUP_BUILDING", "Required setup is still building.")
+            setup_building(deps, item, descriptor)
             return nil
         elseif item.setup_attempt then
             problem(item, "failed", "SETUP_APPLY_UNCERTAIN", "Check the previous required setup attempt before applying again.")
@@ -334,7 +397,7 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
             local applied, apply_err, apply_cause = deps.setup(descriptor, "apply")
             if not apply_err and type(applied) == "table" and applied.success == true
                 and applied.ready == false and applied.status == "building" then
-                problem(item, "installing", "SETUP_BUILDING", "Required setup is still building.")
+                setup_building(deps, item, descriptor)
                 return nil
             end
             local response = failure.inspect(apply_err)
@@ -487,25 +550,34 @@ function M.run(deps: Dependencies): (Run?, unknown?)
         return nil, read_err or errors.new({ kind = errors.INTERNAL, message = "first-boot state read returned no record" })
     end
     local previous = stored :: Run
-    if previous.source == source and previous.status == "completed" then return previous, nil end
-    local state = new_run(previous, modules, source)
-    local begin_err = save(deps, state)
-    if begin_err then return nil, begin_err end
+    local same_selection = previous.source == source
+    if same_selection and previous.status == "completed" and not previous.retained then return previous, nil end
+    local state, normalized = new_run(previous, modules, source)
+    -- Stable review polls need no Settings write.
+    local begin = not same_selection or normalized or previous.status == "running" or previous.status == "pending"
+    local changed = #(previous.retained or {}) ~= #(state.retained or {})
+    if begin then
+        local begin_err = save(deps, state)
+        if begin_err then return nil, begin_err end
+    end
 
     local inventory: { [string]: boolean }? = nil
     local inventory_err: unknown? = nil
+    local function load_inventory()
+        if not inventory and not inventory_err then
+            inventory, inventory_err = deps.installed()
+            if not inventory and not inventory_err then
+                inventory_err = errors.new({ kind = errors.INTERNAL, message = "Keeper returned no inventory" })
+            end
+        end
+    end
     for _, item in ipairs(state.modules :: { Item }) do
         local stop_err = cancelled(deps)
         if stop_err then return nil, stop_err end
         local err: unknown? = nil
         local advanced = true
         if item.status == "pending" then
-            if not item.code and not inventory and not inventory_err then
-                inventory, inventory_err = deps.installed()
-                if not inventory and not inventory_err then
-                    inventory_err = errors.new({ kind = errors.INTERNAL, message = "Keeper returned no inventory" })
-                end
-            end
+            if not item.code then load_inventory() end
             if not item.code and inventory_err then
                 local cause = failure.inspect(inventory_err)
                 local retry = failure.temporary(cause)
@@ -519,6 +591,14 @@ function M.run(deps: Dependencies): (Run?, unknown?)
             end
         elseif item.status == "installing" and item.operation_id then
             err = finish_setup(deps, state, item :: Item)
+        elseif item.status == "failed" then
+            if not has_install_intent(item) then
+                load_inventory()
+                advanced = inventory ~= nil and inventory[item.component] == true
+                if advanced then installed(item :: Item) end
+            else
+                advanced = can_observe_setup(item) and observe_setup(deps, state, item)
+            end
         else
             advanced = false
         end
@@ -527,6 +607,25 @@ function M.run(deps: Dependencies): (Run?, unknown?)
             local checkpoint_err = save(deps, state)
             if checkpoint_err then return nil, checkpoint_err end
         end
+    end
+    local retained: { Item } = {}
+    for _, item in ipairs(state.retained or {}) do
+        local stop_err = cancelled(deps)
+        if stop_err then return nil, stop_err end
+        if same_selection and item.status ~= "installed" and can_observe_setup(item)
+            and observe_setup(deps, state, item) then changed = true end
+        if item.status == "installed" then
+            changed = true
+        else
+            retained[#retained + 1] = item
+        end
+    end
+    state.retained = #retained > 0 and retained or nil
+    if changed then
+        local checkpoint_err = save(deps, state)
+        if checkpoint_err then return nil, checkpoint_err end
+    else
+        aggregate(state)
     end
     return state, nil
 end

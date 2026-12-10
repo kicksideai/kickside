@@ -50,20 +50,29 @@ it('shows malformed configuration and stops polling it', async () => {
   }
 })
 
-it('explains held install outcomes and stops polling terminal module failures', async () => {
+it('explains a held install and observes resolution outside first boot', async () => {
   vi.useFakeTimers()
-  get.mockResolvedValue({ data: { success: true, configured: true, status: 'failed', retryable: false,
-    modules: [{ component: 'acme/crm', status: 'failed', message: 'Inspect the previous Keeper install before retrying.' }] } })
+  const failure = { success: true, configured: true, status: 'failed', retryable: false,
+    modules: [{ component: 'acme/crm', status: 'failed', message: 'Inspect the previous Keeper install before retrying.' }] }
+  get.mockResolvedValueOnce({ data: failure }).mockResolvedValueOnce({ data: { ...failure, status: 'completed' } })
+  const changed = vi.fn()
+  window.addEventListener('kickside:modules-changed', changed)
   const wrapper = mount(FirstBootStatus)
   try {
-    await vi.advanceTimersByTimeAsync(60000)
+    await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Review the modules chosen at signup')
     expect(wrapper.text()).toContain('Inspect the previous Keeper install before retrying.')
     expect(wrapper.text()).toContain('Restarting uses the same saved state.')
     expect(wrapper.text()).not.toContain('Correct the module list')
-    expect(get).toHaveBeenCalledTimes(1)
+    expect(changed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(wrapper.text()).toBe('')
+    expect(changed).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(get).toHaveBeenCalledTimes(2)
   } finally {
     wrapper.unmount()
+    window.removeEventListener('kickside:modules-changed', changed)
   }
 })
 
@@ -71,16 +80,17 @@ it('keeps polling when independent modules are ready to retry', async () => {
   vi.useFakeTimers()
   const data = { success: true, configured: true, status: 'failed', retryable: true,
     modules: [{ component: 'acme/crm', status: 'failed' }, { component: 'acme/docs', status: 'pending' }] }
-  get.mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { ...data, retryable: false,
-    modules: [{ component: 'acme/crm', status: 'failed' }, { component: 'acme/docs', status: 'installed' }] } })
+  const review = { ...data, retryable: false,
+    modules: [{ component: 'acme/crm', status: 'failed' }, { component: 'acme/docs', status: 'installed' }] }
+  get.mockResolvedValueOnce({ data }).mockResolvedValue({ data: review })
   const wrapper = mount(FirstBootStatus)
   try {
     await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Pending modules retry automatically.')
-    await vi.advanceTimersToNextTimerAsync()
+    await vi.advanceTimersByTimeAsync(6000)
     expect(wrapper.text()).toContain('Restarting uses the same saved state.')
-    await vi.advanceTimersByTimeAsync(60000)
-    expect(get).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(get).toHaveBeenCalledTimes(3)
   } finally {
     wrapper.unmount()
   }

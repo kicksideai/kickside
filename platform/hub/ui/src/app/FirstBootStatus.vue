@@ -31,7 +31,8 @@ async function load() {
     const next = await hub.firstBootStatus()
     if (stopped) return
     state.value = next
-    if (next.configured && next.status !== 'completed' && next.retryable !== false) {
+    const invalidSelection = next.retryable === false && next.modules.length === 0
+    if (next.configured && next.status !== 'completed' && !invalidSelection) {
       watching = true
       retryDelay = next.status === 'failed' ? Math.min(30000, retryDelay * 2) : POLL_MS
       timer = setTimeout(load, retryDelay)

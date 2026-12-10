@@ -7,6 +7,9 @@ entries:
     foreign_keys: true
     file: "${sqlite_path}"
 
+  - name: first_boot_env
+    kind: env.storage.memory
+
   - name: env_storage
     kind: env.storage.file
     file_path: ./.wippy/test.env
@@ -38,6 +41,17 @@ entries:
       comment: Test API router.
       server: gateway
     prefix: /api
+    middleware: [token_auth]
+    options:
+      token_store: app:tokens
+
+  - name: token_storage
+    kind: store.memory
+
+  - name: tokens
+    kind: security.token_store
+    store: app:token_storage
+    token_length: 32
 
   - name: api_public
     kind: http.router
@@ -61,6 +75,11 @@ entries:
       resources: '*'
       actions: '*'
       effect: allow
+
+  - name: dep.keeper
+    kind: ns.dependency
+    component: keeper/keeper
+    version: "0.5.120"
 
   - name: dep.kickside.hub
     kind: ns.dependency
@@ -309,7 +328,7 @@ entries:
     meta: {type: test, suite: kickside_hub}
     source: file://first_boot_test.lua
     method: run
-    modules: [channel, funcs, json, process, security, time]
+    modules: [channel, env, funcs, http_client, json, process, security, sql, system, time]
     security:
       actor: {id: app:first_boot_test}
       policies: [app:admin]
@@ -323,9 +342,18 @@ entries:
   - name: first_boot_retry_fixture
     kind: library.lua
     source: file://first_boot_retry_fixture.lua
-    modules: [process]
+    modules: [channel, process]
     imports:
       installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
+
+  - name: first_boot_retry_state
+    kind: library.lua
+    source: file://first_boot_retry_fixture.lua
+    modules: [channel, process]
+    imports:
+      installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
 
   - name: first_boot_retry_process
     kind: process.lua
@@ -334,7 +362,7 @@ entries:
     modules: [channel, contract, env, logger, process, time]
     imports:
       installer: app:first_boot_retry_fixture
-      state: kickside.hub.first_boot:state
+      state: app:first_boot_retry_state
       hub_service: keeper.hub:service
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
