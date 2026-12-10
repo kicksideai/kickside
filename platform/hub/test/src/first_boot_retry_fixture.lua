@@ -23,15 +23,17 @@ local outage = true
 
 local function during_settings_outage<T>(operation: string, call: () -> (T, unknown?)): (T, unknown?)
     outage = false
-    if operation == "read" then
-        local cache = assert(store.get("kickside.settings:cache"))
-        local _, err = cache:delete("snapshot-v2")
-        cache:release()
-        assert(not err, tostring(err))
-    end
     local db = assert(sql.get("app:db"))
     assert(db:execute("ALTER TABLE kickside_settings RENAME TO unavailable_settings", {}))
-    local ok, result, err = pcall(call)
+    local ok, result, err = pcall(function()
+        if operation == "read" then
+            local cache = assert(store.get("kickside.settings:cache"))
+            local _, cache_err = cache:delete("snapshot-v2")
+            cache:release()
+            assert(not cache_err, tostring(cache_err))
+        end
+        return call()
+    end)
     local _, restore_err = db:execute("ALTER TABLE unavailable_settings RENAME TO kickside_settings", {})
     db:release()
     assert(not restore_err, tostring(restore_err))
