@@ -74,7 +74,10 @@ function M.run(deps: Dependencies): (Run?, unknown?)
         deps.installed = function(): ({ [string]: boolean }, unknown?)
             return scenario == "crash" and {} or { ["acme/crm"] = true }, nil
         end
-        deps.plan = function(): (Plan?, unknown?) return { requirements = {} }, nil end
+        deps.plan = function(): (Plan?, unknown?)
+            return { requirements = {}, applicable = true,
+                install_payload = { component = "acme/crm", migration_policy = "up" } }, nil
+        end
         deps.install = function(): (InstallResult?, unknown?) error("unexpected install dispatch") end
         return installer.run(deps)
     end

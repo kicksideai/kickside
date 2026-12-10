@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
-import { KeeperHubError, type HubPlanGraphNode } from '../keeper-hub.ts'
+import { KeeperHubError, type HubInstallPlan, type HubPlanGraphNode } from '../keeper-hub.ts'
 import { errorMessage } from '../lib.ts'
 import { emptyScan, parseScanResponse, isSoftFinding, type ScanResult, type ScanFinding } from '../scan.ts'
 import type { InstallDialogProps } from './useInstallDialog.ts'
@@ -7,16 +7,15 @@ import type { InstallDialogProps } from './useInstallDialog.ts'
 interface InstallSecurityScanOptions {
   props: InstallDialogProps
   hub: Pick<ReturnType<typeof import('../keeper-hub.ts').keeperHub>, 'scan'>
-  plan: Ref<{ graph?: HubPlanGraphNode[] } | null>
+  plan: Ref<Pick<HubInstallPlan, 'graph' | 'install_payload'> | null>
   planCurrent: Ref<boolean>
-  versionArg: () => string | undefined
 }
 
 function planArtifactFingerprint(graph: Pick<HubPlanGraphNode, 'module' | 'version'>[]): string {
   return graph.map(node => [node.module, node.version || ''].join('\u0000')).sort().join('\u0001')
 }
 
-export function useInstallSecurityScan({ props, hub, plan, planCurrent, versionArg }: InstallSecurityScanOptions) {
+export function useInstallSecurityScan({ props, hub, plan, planCurrent }: InstallSecurityScanOptions) {
   // ── Security scan ────────────────────────────────────────────────────────
   const scan = ref<ScanResult>(emptyScan())
   const acknowledged = ref<Set<string>>(new Set())
@@ -45,7 +44,8 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent, versionA
   }
 
   async function runScanNow() {
-    if (!hub || !props.component || !planCurrent.value) return
+    const payload = plan.value?.install_payload
+    if (!hub || !props.component || !planCurrent.value || !payload) return
     const graph = plan.value?.graph || []
     const fingerprint = planArtifactFingerprint(graph)
     const gen = ++scanGen
@@ -53,7 +53,7 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent, versionA
     criticalConfirmed.value = false
     scan.value = { status: 'scanning', modules: [], findings: [], scanned: 0, total: graph.length }
     try {
-      const res = await hub.scan({ component: props.component, version: versionArg() })
+      const res = await hub.scan({ component: payload.component, version: payload.version })
       if (gen !== scanGen) return
       const result = parseScanResponse(res)
       if (planArtifactFingerprint(result.modules) !== fingerprint) {

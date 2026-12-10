@@ -17,8 +17,27 @@ local time = require("time")
 
 local SELECTION = "kickside.hub.first_boot:install_modules"
 
+-- Completes a fixture plan the way Keeper's planner does: applicability
+-- follows the blocked rows and the install payload carries the planned target.
+local function keeper_plan(fixture: table, args: table): installer.Plan
+    local plan = {}
+    for key, value in pairs(fixture) do plan[key] = value end
+    if plan.applicable == nil then
+        local applicable = #(plan.missing_requirements or {}) == 0
+        for _, requirement in pairs(plan.requirements or {}) do
+            if type(requirement) == "table" and (requirement.missing or requirement.invalid) then applicable = false end
+        end
+        plan.applicable = applicable
+    end
+    if plan.install_payload == nil then
+        plan.install_payload = { component = args.component,
+            migration_policy = args.run_migrations == false and "none" or "up" }
+    end
+    return plan :: installer.Plan
+end
+
 local function fake(options)
-    local calls = { plan = {}, install = {}, setup = {}, writes = {} }
+    local calls = { plan = {}, install = {}, install_args = {}, setup = {}, writes = {} }
     local setup_ready = options.setup_ready == true
     local function snapshot(value: table): table
         return assert(json.decode(assert(json.encode(value)))) :: table
@@ -44,11 +63,12 @@ local function fake(options)
             calls.plan[#calls.plan + 1] = component
             local err = (options.plan_errors or {})[component]
             if err then return nil, err end
-            return (options.plans or {})[component] or { requirements = {} }
+            return keeper_plan((options.plans or {})[component] or { requirements = {} }, args)
         end,
         install = function(args: table): (installer.InstallResult?, unknown?)
             local component = args.component
             calls.install[#calls.install + 1] = component
+            calls.install_args[#calls.install_args + 1] = args
             if (options.install_errors or {})[component] then
                 return nil, options.install_errors[component]
             end
@@ -174,6 +194,38 @@ local function define_tests()
             test.eq(result.status, "failed")
             test.eq(#calls.install, 0)
             test.contains(result.modules[1].message, "acme.crm:target_db")
+        end)
+
+        test.it("installs exactly the payload Keeper planned", function()
+            local payload = { id = "app.deps:crm", namespace = "app.deps", component = "acme/crm", version = ">=1.2.0",
+                parameters = { { name = "acme.crm:region", value = "eu" } }, requirement_bindings = {},
+                migration_policy = "up" }
+            local deps, calls = fake({ env = "acme/crm", plans = {
+                ["acme/crm"] = { applicable = true, requirements = {}, install_payload = payload },
+            } })
+            local result = installer.run(deps)
+            test.eq(result.status, "completed")
+            test.eq(#calls.install_args, 1)
+            test.eq(calls.install_args[1], payload)
+        end)
+
+        test.it("does not install a plan Keeper reports as not applicable", function()
+            local deps, calls = fake({ env = "acme/crm", plans = {
+                ["acme/crm"] = { applicable = false, requirements = {} },
+            } })
+            local result = installer.run(deps)
+            test.eq(result.status, "failed")
+            test.eq(result.modules[1].code, "INSTALL_PLAN_INVALID")
+            test.eq(#calls.install, 0)
+        end)
+
+        test.it("does not install without a planned payload", function()
+            local deps, calls = fake({ env = "acme/crm", plans = {
+                ["acme/crm"] = { applicable = true, requirements = {}, install_payload = false },
+            } })
+            local result = installer.run(deps)
+            test.eq(result.status, "failed")
+            test.eq(#calls.install, 0)
         end)
 
         test.it("keeps the run running when the installed module list cannot be read", function()

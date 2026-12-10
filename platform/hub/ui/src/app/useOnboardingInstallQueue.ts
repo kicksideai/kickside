@@ -1,8 +1,8 @@
 import { ref, type Ref } from 'vue'
 import { keeperHub, type HubModuleListItem, type HubParameter } from '../keeper-hub.ts'
 import { moduleComponent } from '../lib.ts'
-import { KeeperHubError } from '../keeper-hub.ts'
 import { requiredSetupDescriptors, runRequiredSetups } from './requiredSetup.ts'
+import { installPlanned, planBlocker } from './installPlan.ts'
 
 export type QueueLedgerStatus = 'pending' | 'installing' | 'installed' | 'failed'
 export interface QueueLedgerItem { component: string; label: string; status: QueueLedgerStatus; message?: string }
@@ -110,7 +110,7 @@ async function startQueue() {
         if (!installed.value.has(key) || !descriptors) {
           const parameters = profileParameters(component)
           const planArgs = {
-            component, run_migrations: true,
+            component, migration_policy: 'up' as const,
             ...(parameters?.length ? { parameters } : {}),
           }
           const deadline = Date.now() + 15_000
@@ -121,19 +121,10 @@ async function startQueue() {
           }
           const plan = await hub.planInstall(planArgs)
           descriptors = requiredSetupDescriptors(plan.requirements || [])
-          const blocked = (plan.requirements || [])
-            .filter(requirement => requirement.missing || requirement.invalid)
-            .map(requirement => requirement.full_id || requirement.parameter_name || requirement.name || 'unknown requirement')
-          const blockerNames = Array.from(new Set([...(plan.missing_requirements || []), ...blocked]))
-          if (blockerNames.length) {
-            throw new Error(`Missing or invalid package settings: ${blockerNames.join(', ')}`)
-          }
+          const blocker = planBlocker(plan)
+          if (blocker) throw new Error(blocker)
           if (descriptors.length) pendingSetups.set(key, descriptors)
-          const result = await hub.install({
-            component, migration_policy: 'up',
-            ...(parameters?.length ? { parameters } : {}),
-          })
-          if (result.success !== true) throw new KeeperHubError('INSTALL_INCOMPLETE', 'Keeper does not confirm a successful install.', undefined, result)
+          await installPlanned(hub, plan)
         }
         await runRequiredSetups(hub, descriptors)
         pendingSetups.delete(key)
