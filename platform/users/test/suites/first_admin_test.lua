@@ -5,7 +5,6 @@ local funcs = require("funcs")
 local sql = require("sql")
 local registry = require("registry")
 local security = require("security")
-local session = require("session")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
@@ -142,7 +141,7 @@ return {run = test.run_cases(function()
             end
             test.eq(owners(), 0)
             local owner = success("create", details(LOCAL))
-            test.eq(owner.email, OWNER)
+            test.eq(query("SELECT email FROM app_users WHERE user_id = $1", {owner.user_id})[1].email, OWNER)
             check_sealed()
         end)
 
@@ -177,14 +176,16 @@ return {run = test.run_cases(function()
             test.eq(row().state, "pending")
         end)
 
-        test.it("lets exactly one concurrent create seal and returns a user ready to mint a session", function()
+        test.it("lets exactly one concurrent create seal and returns only the created user ID", function()
             local owner, reason = race("create", details(LOCAL), details(LOCAL, SECOND))
             test.eq(reason, "already_set_up")
             test.eq(owners(), 1)
-            test.is_true(owner.password_hash:match("^pbk2%$") ~= nil)
-            local minted, err = session.mint(owner)
-            assert(minted, tostring(err))
-            test.is_true(minted.is_admin)
+            for field in pairs(owner) do
+                test.eq(field, "user_id")
+            end
+            local stored = query("SELECT email, password_hash FROM app_users WHERE user_id = $1", {owner.user_id})[1]
+            test.is_true(stored.email == OWNER or stored.email == SECOND)
+            test.is_true(stored.password_hash:match("^pbk2%$") ~= nil)
             check_sealed()
             refused("already_set_up", "create", details(LOCAL))
             assert(user_lifecycle_repo.delete_if_exists(owner.user_id))

@@ -68,7 +68,7 @@ entries:
               {"type":"object","required":["state","loopback_setup"],
                "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"}}}
       - name: create
-        description: Create the administrator, seal bootstrap and return the user with groups and password hash for session minting.
+        description: Create the administrator, seal bootstrap and return the new user ID for session minting.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -78,10 +78,8 @@ entries:
         output_schemas:
           - format: application/schema+json
             definition: |
-              {"type":"object","required":["user_id","email","full_name","password_hash","status","security_groups"],
-               "properties":{"user_id":{"type":"string"},"email":{"type":"string"},"full_name":{"type":"string"},
-                 "password_hash":{"type":"string"},"status":{"type":"string"},
-                 "security_groups":{"type":"array","items":{"type":"string"}}}}
+              {"type":"object","required":["user_id"],"additionalProperties":false,
+               "properties":{"user_id":{"type":"string"}}}
 
   - name: first_admin_binding
     kind: contract.binding
@@ -102,7 +100,6 @@ entries:
     imports: &imports
       admin_repo: kickside.users.persist:admin_repo
       consts: kickside.users:consts
-      user_groups_repo: kickside.users.persist:user_groups_repo
     security: &runtime
       policies:
         - kickside.users.security:login_db_access

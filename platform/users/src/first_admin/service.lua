@@ -6,7 +6,6 @@ local sql = require("sql")
 
 local admin_repo = require("admin_repo")
 local consts = require("consts")
-local user_groups_repo = require("user_groups_repo")
 
 local M = {}
 local READ = "SELECT * FROM app_bootstrap WHERE id = 1"
@@ -157,7 +156,7 @@ function M.create(request)
         return user.user_id
     end)
     if create_err then return nil, create_err end
-    return user_groups_repo.get_user_with_groups(user_id)
+    return {user_id = user_id}
 end
 
 return M

@@ -836,7 +836,6 @@ entries:
     modules: [contract, funcs, registry, security, sql]
     imports:
       test: wippy.test:test
-      session: kickside.users:session
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 

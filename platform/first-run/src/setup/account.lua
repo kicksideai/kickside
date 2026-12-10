@@ -7,13 +7,13 @@ local setup_http = require("setup_http")
 
 local PROVISIONING = "kickside.users:user_provisioning"
 
-local function mint(req, user)
+local function mint(req, user_id)
     local definition, get_err = contract.get(PROVISIONING)
     if get_err then return nil, get_err end
     local provisioning, open_err = definition:open()
     if open_err then return nil, open_err end
     local result, call_err = provisioning:mint_session({
-        identifier = user.user_id,
+        identifier = user_id,
         meta = {
             auth_method = "first_run",
             ip_address = req:remote_addr() or "unknown",
@@ -55,7 +55,7 @@ local function handler()
     })
     if create_err then return setup_http.refuse(res, create_err) end
 
-    local session, mint_err = mint(req, user)
+    local session, mint_err = mint(req, user.user_id)
     if mint_err then
         setup_http.reply(res, http.STATUS.INTERNAL_ERROR, {success = false, error = "session_failed"})
         return nil, mint_err
@@ -63,8 +63,7 @@ local function handler()
     setup_http.reply(res, http.STATUS.OK, {
         success = true,
         token = session.token,
-        user = {user_id = user.user_id, email = user.email, full_name = user.full_name, status = user.status},
-        security = {groups = user.security_groups, scope = session.scope, is_admin = session.is_admin},
+        security = {scope = session.scope, is_admin = session.is_admin},
         expiration = session.expiration,
     })
 end
