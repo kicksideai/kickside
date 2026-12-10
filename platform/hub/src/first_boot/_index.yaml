@@ -41,6 +41,7 @@ entries:
   - name: installer
     kind: library.lua
     source: file://installer.lua
+    modules: [logger, time]
     imports:
       failure: kickside.hub.first_boot:failure
 
