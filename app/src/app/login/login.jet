@@ -71,7 +71,9 @@
               if (data.password_setup_required === true && data.user && data.user.email) {
                 window.__passwordSetup = { token: data.token, email: data.user.email };
                 if (document.readyState === "loading") {
-                  document.addEventListener("DOMContentLoaded", showPasswordSetup, { once: true });
+                  document.addEventListener("DOMContentLoaded", function () {
+                    showPasswordSetup();
+                  }, { once: true });
                 } else {
                   showPasswordSetup();
                 }
