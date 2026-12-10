@@ -54,7 +54,7 @@ local function main(): number
         read_state = function(): (table?, unknown?)
             local value, read_err = retry(function()
                 local stored, err = state.read()
-                local pending = failure.settings_temporary(err)
+                local pending = failure.temporary(failure.inspect(err))
                 return stored, err, pending and "Reading first-boot state." or nil
             end)
             return type(value) == "table" and value or nil, read_err
@@ -63,7 +63,7 @@ local function main(): number
             value.updated_at = time.now():utc():format_rfc3339()
             local written, write_err = retry(function()
                 local ok, err = state.write(value :: table)
-                local pending = failure.settings_temporary(err)
+                local pending = failure.temporary(failure.inspect(err))
                 return ok, err, pending and "Recording first-boot progress." or nil
             end)
             return written == true, write_err

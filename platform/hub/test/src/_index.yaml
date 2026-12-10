@@ -342,7 +342,7 @@ entries:
   - name: first_boot_retry_fixture
     kind: library.lua
     source: file://first_boot_retry_fixture.lua
-    modules: [channel, process]
+    modules: [channel, process, sql, store]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
@@ -350,7 +350,7 @@ entries:
   - name: first_boot_retry_state
     kind: library.lua
     source: file://first_boot_retry_fixture.lua
-    modules: [channel, process]
+    modules: [channel, process, sql, store]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state

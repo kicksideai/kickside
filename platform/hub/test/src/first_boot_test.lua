@@ -1104,7 +1104,7 @@ local function define_process_tests()
         end
 
         for _, operation in ipairs({ "read", "write" }) do
-            test.it("retries a Settings " .. operation .. " failure returned as a string", function()
+            test.it("retries a Settings " .. operation .. " after a database outage", function()
                 local lifecycle = process.events()
                 test.eq(start(operation), operation)
                 test.is_nil(await_exit(lifecycle, "15s").error)

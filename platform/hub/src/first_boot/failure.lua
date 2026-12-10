@@ -49,16 +49,6 @@ function M.temporary(problem: Failure): boolean
         or kind == errors.RATE_LIMITED
 end
 
--- Settings flattens database and cache-reload failures at its contract boundary.
--- Only its storage errors are safe to retry as strings.
-function M.settings_temporary(value: unknown): boolean
-    if type(value) == "string" then
-        return value == "settings db unavailable" or value:match("^settings cache reload failed: ") ~= nil
-            or value:match("^settings write failed: ") ~= nil
-    end
-    return M.temporary(M.inspect(value))
-end
-
 function M.restored_stale_selection(problem: Failure): boolean
     local details = problem.details
     if problem.code ~= "MIGRATION_SELECTION_STALE" or not details or type(details.rollback) ~= "table"

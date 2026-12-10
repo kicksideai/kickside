@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local process = require("process")
 local channel = require("channel")
+local sql = require("sql")
+local store = require("store")
 local state = require("state")
 local installer = require("installer")
 
@@ -19,12 +21,31 @@ M.needs_review = installer.needs_review
 local attempts = 0
 local outage = true
 
+local function during_settings_outage<T>(operation: string, call: () -> (T, unknown?)): (T, unknown?)
+    outage = false
+    if operation == "read" then
+        local cache = assert(store.get("kickside.settings:cache"))
+        local _, err = cache:delete("snapshot-v2")
+        cache:release()
+        assert(not err, tostring(err))
+    end
+    local db = assert(sql.get("app:db"))
+    assert(db:execute("ALTER TABLE kickside_settings RENAME TO unavailable_settings", {}))
+    local ok, result, err = pcall(call)
+    local _, restore_err = db:execute("ALTER TABLE unavailable_settings RENAME TO kickside_settings", {})
+    db:release()
+    assert(not restore_err, tostring(restore_err))
+    if not ok then error(result, 0) end
+    assert(not result and errors.is(err, errors.UNAVAILABLE), tostring(err))
+    assert((err :: error):retryable())
+    assert(process.send(M.OBSERVER, M.BACKOFF, operation))
+    return result, err
+end
+
 function M.read(): (table?, unknown?)
     local stored, err = state.read()
     if stored and stored.scenario == "read" and outage then
-        outage = false
-        assert(process.send(M.OBSERVER, M.BACKOFF, "read"))
-        return nil, "settings cache reload failed: database unavailable"
+        return during_settings_outage("read", state.read)
     end
     return stored, err
 end
@@ -32,9 +53,7 @@ end
 function M.write(value: table): (boolean, unknown?)
     local stored = assert(state.read())
     if stored.scenario == "write" and outage then
-        outage = false
-        assert(process.send(M.OBSERVER, M.BACKOFF, "write"))
-        return false, "settings write failed: database unavailable"
+        return during_settings_outage("write", function() return state.write(value) end)
     end
     if stored.scenario == "crash" then value.scenario = "crash" end
     local ok, err = state.write(value)
