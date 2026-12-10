@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import type { HubInstallPlan, HubListDependenciesResponse, HubParameter, keeperHub } from '../keeper-hub.ts'
+import type { HubListDependenciesResponse, keeperHub } from '../keeper-hub.ts'
+import { installPlanned, parameterList, planBlocker } from './installPlan.ts'
 
 export const APP_COMPONENT = 'kickside/kickside'
 export const KEEPER_COMPONENT = 'keeper/keeper'
@@ -8,8 +9,7 @@ const KEEPER_FLOOR = `>=${MINIMUM_KEEPER}`
 const inventoryOptions = { includeEntries: false, includeMigrations: false }
 
 type Hub = ReturnType<typeof keeperHub>
-type KeeperRoot = HubListDependenciesResponse['dependencies'][number]
-type Parameters = KeeperRoot['parameters']
+type Parameters = HubListDependenciesResponse['dependencies'][number]['parameters']
 
 function releaseVersion(version?: string): string | undefined {
   return version?.match(/^v?(\d+\.\d+\.\d+)(?:\+[\w.-]+)?$/)?.[1]
@@ -37,26 +37,6 @@ export async function legacyKeeperForAppUpdate(hub: Hub) {
   return { active: active.version, root, state }
 }
 
-export function updatePlanBlocker(plan: HubInstallPlan): string | null {
-  const missing = plan.missing_requirements || []
-  const invalid = (plan.requirements || []).filter(requirement => requirement.invalid)
-    .map(requirement => `${requirement.id || requirement.parameter_name}: ${requirement.invalid_reason || 'invalid value'}`)
-  if (missing.length || invalid.length) {
-    return [
-      missing.length ? `Missing required settings: ${missing.join(', ')}` : '',
-      invalid.length ? `Invalid settings: ${invalid.join(', ')}` : '',
-    ].filter(Boolean).join('. ')
-  }
-  return plan.applicable === false ? 'Update plan cannot be applied' : null
-}
-
-function parametersAsList(parameters: Parameters): HubParameter[] {
-  if (!parameters) return []
-  return Array.isArray(parameters) ? parameters : Object.entries(parameters).map(([name, value]) => ({
-    name, value: value as HubParameter['value'],
-  }))
-}
-
 function stableValue(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
@@ -65,8 +45,8 @@ function stableValue(value: unknown): string {
 }
 
 function sameBindings(before: Parameters, after: Parameters): boolean {
-  const saved = parametersAsList(before)
-  const planned = parametersAsList(after)
+  const saved = parameterList(before)
+  const planned = parameterList(after)
   if (saved.length !== planned.length) return false
   const matched = new Set<string>()
   for (const binding of saved) {
@@ -89,12 +69,12 @@ export async function activateKeeperForAppUpdate(
   const root = legacy.root
   const version = keeperIsReady(requestedVersion) ? `>=${releaseVersion(requestedVersion)}` : KEEPER_FLOOR
   const plan = await hub.planBatchInstall({
-    dependencies: [{ id: root.id, component: KEEPER_COMPONENT, version, parameters: parametersAsList(root.parameters) }],
+    dependencies: [{ id: root.id, component: KEEPER_COMPONENT, version, parameters: parameterList(root.parameters) }],
     run_migrations: true,
     migration_policy: 'up',
   })
   const keeperPlan = plan.plans?.[0]
-  const blocker = keeperPlan && updatePlanBlocker(keeperPlan)
+  const blocker = keeperPlan && planBlocker(keeperPlan)
   if (blocker) throw new Error(`Keeper: ${blocker}`)
   const dependencies = plan.install_payload?.dependencies
   const prepared = dependencies?.[0]
@@ -107,10 +87,7 @@ export async function activateKeeperForAppUpdate(
     throw new Error(`The Keeper prerequisite needs a separate review. ${keeperFirstMessage}`)
   }
 
-  const applied = await hub.install(plan.install_payload)
-  if (applied.success !== true) {
-    throw new Error('Keeper did not confirm the prerequisite install. Check the installed modules before retrying.')
-  }
+  await installPlanned(hub, plan)
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       const state = await hub.listDependencies(inventoryOptions)

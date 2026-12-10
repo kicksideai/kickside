@@ -3,8 +3,9 @@ import { keeperHub, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
 import {
-  APP_COMPONENT, KEEPER_COMPONENT, activateKeeperForAppUpdate, legacyKeeperForAppUpdate, updatePlanBlocker,
+  APP_COMPONENT, KEEPER_COMPONENT, activateKeeperForAppUpdate, legacyKeeperForAppUpdate,
 } from './app-update-prerequisite.ts'
+import { installPlanned, planBlocker } from './installPlan.ts'
 
 interface ModuleUpdatesOptions {
   hub: ReturnType<typeof keeperHub>
@@ -153,13 +154,12 @@ async function scanInstalledUpdates() {
 // Plan one installed root's update to `version`. Marks the row planning while
 // the planner runs and records why it cannot proceed; the caller decides what
 // a refusal means for the rest of its batch.
-async function planRootUpdate(component: string, version: string): Promise<HubInstallPlan | null> {
+async function planRootUpdate(dep: InstalledRow, version: string): Promise<HubInstallPlan | null> {
+  const component = dep.component
   setUpdateInfo(component, { status: 'planning', message: undefined })
   try {
-    const plan = await hub!.planInstall({ component, version, run_migrations: true })
-    const message = component === APP_COMPONENT
-      ? updatePlanBlocker(plan)
-      : (plan.missing_requirements?.length ? `Missing required settings: ${plan.missing_requirements.join(', ')}` : null)
+    const plan = await hub!.planInstall({ id: dep.dependencyId, component, version, migration_policy: 'up' })
+    const message = planBlocker(plan)
     if (message) {
       setUpdateInfo(component, { status: 'blocked', message })
       return null
@@ -206,12 +206,12 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
 
     const version = trackingConstraint(info.latestVersion)
     const legacy = dep.component === APP_COMPONENT ? await legacyKeeperForAppUpdate(hub) : null
-    let planned = await planRootUpdate(dep.component, version)
+    let planned = await planRootUpdate(dep, version)
     if (!planned) return false
     if (legacy) {
       await stageKeeper(legacy)
       keeperUpdated = true
-      planned = await planRootUpdate(dep.component, version)
+      planned = await planRootUpdate(dep, version)
       if (!planned) {
         const message = updateInfoForDep(dep)?.message || 'KickSide update paused'
         setUpdateInfo(dep.component, { message: `Keeper was updated. ${message}` })
@@ -220,13 +220,7 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     }
 
     setUpdateInfo(dep.component, { status: 'updating' })
-    await hub.install({
-      ...planned.install_payload,
-      component: dep.component,
-      version,
-      run_migrations: true,
-      migration_policy: 'up',
-    })
+    await installPlanned(hub, planned)
     setUpdateInfo(dep.component, {
       status: 'updated',
       currentVersion: info.latestVersion,
@@ -272,7 +266,7 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
   })
   const blockers = new Map<string, string>()
   for (const root of plan.plans) {
-    const blocker = updatePlanBlocker(root)
+    const blocker = planBlocker(root)
     if (blocker) blockers.set(root.dependency?.component || 'Unknown module', blocker)
   }
   if (!plan.applicable || blockers.size) {
@@ -287,7 +281,7 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
     return null
   }
   if (!plan.install_payload?.dependencies?.length) throw new Error('Update plan returned no install payload')
-  return plan.install_payload
+  return plan
 }
 
 async function updateAllAvailable() {
@@ -298,18 +292,18 @@ async function updateAllAvailable() {
   let batchUpdated = false
   try {
     const legacy = pending.some(dep => dep.component === APP_COMPONENT) ? await legacyKeeperForAppUpdate(hub!) : null
-    let payload = await planAvailableUpdates(pending, false)
-    if (!payload) return
+    let plan = await planAvailableUpdates(pending, false)
+    if (!plan) return
     if (legacy) {
       await stageKeeper(legacy)
       keeperUpdated = true
       pending = pending.filter(dep => dep.component !== KEEPER_COMPONENT)
-      payload = await planAvailableUpdates(pending, true)
-      if (!payload) return
+      plan = await planAvailableUpdates(pending, true)
+      if (!plan) return
     }
     const count = pending.length + (keeperUpdated ? 1 : 0)
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updating' })
-    await hub!.install(payload)
+    await installPlanned(hub!, plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
     showToast('ok', `Updated ${count} module${count === 1 ? '' : 's'}`)

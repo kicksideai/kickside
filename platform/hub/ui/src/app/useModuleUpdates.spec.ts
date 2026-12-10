@@ -140,6 +140,32 @@ describe('Update all status refresh', () => {
   })
 })
 
+describe('single module update', () => {
+  it('plans the root by id and installs exactly the planned payload', async () => {
+    const f = fixture()
+    const payload = { id: 'app.deps:independent', component: 'example/independent', version: '>=1.1.0',
+      parameters: [{ name: 'example.independent:storage', value: 'app:storage' }], migration_policy: 'up' as const }
+    f.hub.planInstall.mockResolvedValueOnce({ success: true, applicable: true, requirements: [], install_payload: payload })
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(true)
+    expect(f.hub.planInstall).toHaveBeenCalledWith({ id: 'app.deps:independent', component: 'example/independent',
+      version: '>=1.1.0', migration_policy: 'up' })
+    expect(f.hub.install).toHaveBeenCalledTimes(1)
+    expect(f.hub.install.mock.calls[0][0]).toBe(payload)
+  })
+
+  it.each([
+    ['a non-applicable plan', { applicable: false }],
+    ['an invalid row', { applicable: true, requirements: [{ id: 'example:storage', invalid: true }] }],
+    ['a missing row', { applicable: true, requirements: [{ full_id: 'example:storage', missing: true }] }],
+  ])('blocks %s', async (_case, verdict) => {
+    const f = fixture()
+    f.hub.planInstall.mockResolvedValueOnce({ success: true, install_payload: { component: 'example/independent' }, ...verdict })
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(false)
+    expect(f.hub.install).not.toHaveBeenCalled()
+    expect(f.updates.updateScan.value['example/independent'].status).toBe('blocked')
+  })
+})
+
 function appFixture(version: string, offerKeeper = false) {
   const app = { id: 'app.deps:kickside', namespace: 'app.deps', name: 'kickside',
     component: 'kickside/kickside', version: '0.2.46', dependencyId: 'app.deps:kickside', is_root: true, used_by: [] }
@@ -166,7 +192,7 @@ function appFixture(version: string, offerKeeper = false) {
       events.push('plan-' + body.dependencies.map(row => row.component).join(','))
       if (body.dependencies.length === 1 && body.dependencies[0].component === keeper.component) {
         return { success: true, applicable: true, install_payload: payload,
-          plans: [{ success: true, dependency: keeper, graph: [{ module: keeper.component, version: '0.5.116' }] }] }
+          plans: [{ success: true, applicable: true, dependency: keeper, graph: [{ module: keeper.component, version: '0.5.116' }] }] }
       }
       return { success: true, applicable: true, install_payload: body, plans: [appPlan] }
     }),
@@ -199,7 +225,7 @@ describe('KickSide updates across the Keeper safety floor', () => {
     expect(await f.updates.updateInstalledDependency(f.app)).toBe(true)
     expect(f.events).toEqual(['plan-app', 'plan-keeper/keeper', 'apply-keeper', 'plan-app', 'apply-app'])
     expect(f.hub.install.mock.calls[0][0]).toBe(f.payload)
-    expect(f.hub.install.mock.calls[1][0]).toMatchObject(f.appPayload)
+    expect(f.hub.install.mock.calls[1][0]).toBe(f.appPayload)
     expect(f.hub.listDependencies).toHaveBeenCalledTimes(2)
     expect(f.hub.securityProjectionStatus).toHaveBeenCalledTimes(1)
   })

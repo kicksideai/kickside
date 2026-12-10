@@ -172,12 +172,12 @@ export interface HubPlanInstallArgs {
   parameters?: HubParameter[]
   requirement_bindings?: HubParameter[]
   run_migrations?: boolean
+  migration_policy?: MigrationInstallPolicy
   meta?: Record<string, unknown>
 }
 
 export interface HubInstallArgs extends HubPlanInstallArgs {
   dry_run?: boolean
-  migration_policy?: MigrationInstallPolicy
 }
 
 export interface HubInstallBatchArgs {
@@ -257,7 +257,7 @@ export interface HubInstallPlan {
   recommended_parameters?: HubParameter[]
   migration_policy?: string
   migrations?: HubMigrationsEntry[]
-  install_payload?: Record<string, unknown>
+  install_payload?: HubInstallArgs
 }
 
 export interface HubInstallBatchPlan {

@@ -22,7 +22,12 @@ type Requirement = {
     missing: boolean?,
     invalid: boolean?,
 }
-type Plan = { requirements: { Requirement }?, missing_requirements: { string }? }
+type Plan = {
+    requirements: { Requirement }?,
+    missing_requirements: { string }?,
+    applicable: boolean?,
+    install_payload: table?,
+}
 type AppliedDependency = { component: string?, version: string? }
 type InstallResult = {
     operation_id: string?,
@@ -529,6 +534,11 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
             plan_message or "Check the install plan and required setup declarations.")
         return nil
     end
+    local payload = preview.install_payload
+    if preview.applicable ~= true or type(payload) ~= "table" then
+        problem(item, "failed", "INSTALL_PLAN_INVALID", "Check the install plan Keeper returned for this module.")
+        return nil
+    end
 
     local pending_code = item.code
     item.status, item.descriptors, item.code, item.message = "installing", descriptors, nil, nil
@@ -544,7 +554,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
         return save(deps, state) or stop_err
     end
     local install_started = step_started(item, "install")
-    local result, install_err = deps.install({ component = item.component, migration_policy = "up" })
+    local result, install_err = deps.install(payload)
     step_finished(item, "install", install_started, install_err)
     local dependency = type(result) == "table" and result.dependency or nil
     if install_err or type(result) ~= "table"

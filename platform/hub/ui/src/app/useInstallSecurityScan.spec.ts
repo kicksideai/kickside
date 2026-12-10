@@ -6,13 +6,14 @@ import type { HubScanResponse, keeperHub } from '../keeper-hub.ts'
 import type { InstallDialogProps } from './useInstallDialog.ts'
 
 function fixture(current = true) {
-  const plan = ref({ graph: [{ module: 'example/alpha', version: '1.0.0' }] })
+  const plan = ref({ graph: [{ module: 'example/alpha', version: '1.0.0' }],
+    install_payload: { component: 'example/alpha', version: '1.0.0', migration_policy: 'up' as const } })
   const planCurrent = ref(current)
   const hub = { scan: vi.fn<ReturnType<typeof keeperHub>['scan']>().mockResolvedValue({ success: true, overall_status: 'clean', modules: [
     { module: 'example/alpha', version: '1.0.0', status: 'clean', findings: [] },
   ], scanned: 1, total: 1 }) }
   const props: InstallDialogProps = { open: true, mode: 'install', component: 'example/alpha', version: '1.0.0' }
-  const securityScan = useInstallSecurityScan({ props, hub, plan, planCurrent, versionArg: () => '1.0.0' })
+  const securityScan = useInstallSecurityScan({ props, hub, plan, planCurrent })
   return { ...securityScan, hub, plan, planCurrent }
 }
 
@@ -25,6 +26,13 @@ describe('install security scans', () => {
     f.planCurrent.value = true
     await f.runScanNow()
     expect(f.hub.scan).toHaveBeenCalledWith({ component: 'example/alpha', version: '1.0.0' })
+  })
+
+  it('scans the target of the current plan payload', async () => {
+    const f = fixture()
+    f.plan.value.install_payload = { component: 'example/alpha', version: '>=1.0.0', migration_policy: 'up' }
+    await f.runScanNow()
+    expect(f.hub.scan).toHaveBeenCalledWith({ component: 'example/alpha', version: '>=1.0.0' })
   })
 
   it('retains a completed scan when the resolved plan artifacts are unchanged', async () => {

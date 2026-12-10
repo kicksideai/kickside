@@ -1,26 +1,33 @@
 import { computed, ref, type Ref } from 'vue'
-import { type HubInstallPlan, type HubParameter, type HubParameterValue, type HubPlanRequirement } from '../keeper-hub.ts'
+import { type HubInstallPlan, type HubParameter, type HubParameterValue, type HubPlanInstallArgs, type HubPlanRequirement } from '../keeper-hub.ts'
 import { isTransitiveRequirement, requirementKey } from '../lib.ts'
-import { logError } from './modules-page-utils.ts'
 import type { InstallDialogProps, SectionKey } from './useInstallDialog.ts'
+
+// Keeper's suggestion source for a value another installed module binds to a
+// parameter with the same short name.
+export const SHORT_NAME_SOURCE = 'existing_short'
 
 interface InstallRequirementsOptions {
   props: InstallDialogProps
-  hub: ReturnType<typeof import('../keeper-hub.ts').keeperHub>
   plan: Ref<HubInstallPlan | null>
+  plannedRequest: Ref<HubPlanInstallArgs | null>
   activeSection: Ref<SectionKey>
-  versionArg: () => string | undefined
-  requirementPayload: () => { parameters?: HubParameter[]; requirement_bindings?: HubParameter[] }
   invalidatePlan: () => void
   refreshPlan: () => Promise<void>
   planCurrent: Ref<boolean>
 }
 
-export function useInstallRequirements({ props, hub, plan, activeSection, versionArg, requirementPayload, invalidatePlan, refreshPlan, planCurrent }: InstallRequirementsOptions) {
+interface Edit { value: HubParameterValue; transitive: boolean }
+
+export function useInstallRequirements({ props, plan, plannedRequest, activeSection, invalidatePlan, refreshPlan, planCurrent }: InstallRequirementsOptions) {
   // ── Requirements ───────────────────────────────────────────────────────────
   const requirements = ref<HubPlanRequirement[]>([])
-  const parameterValues = ref<Record<string, HubParameterValue>>({})
-  const installedParameterHints = ref<Record<string, HubParameterValue>>({})
+  // The operator's deliberate edits and accepted suggestions: the only values a
+  // plan request carries besides the target.
+  const edits = ref<Record<string, Edit>>({})
+  // Text typed since the last plan. A draft that fails local validation stays
+  // here, out of the request, and keeps the plan stale.
+  const drafts = ref<Record<string, string>>({})
   // Group by module: the direct module first, then transitive, alpha within.
   const requirementGroups = computed(() => {
     const map = new Map<string, HubPlanRequirement[]>()
@@ -36,17 +43,9 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   const rootRequirements = computed(() => requirements.value.filter(r => !isTransitiveRequirement(r, props.component)))
   const editableRequirements = computed(() => requirements.value.filter(r => !requirementReadOnly(r)))
   const transitiveRequirementCount = computed(() => requirements.value.length - rootRequirements.value.length)
-  const missingRequirements = computed<string[]>(() => {
-    const out: string[] = []
-    for (const req of requirements.value) {
-      const key = requirementKey(req)
-      if (!key || (!req.required && !req.missing)) continue
-      if (valueIsEmpty(parameterValues.value[key])) out.push(key)
-    }
-    return out
-  })
-  const boundRequirementCount = computed(() =>
-    requirements.value.filter(r => !valueIsEmpty(parameterValues.value[requirementKey(r)])).length)
+  const missingRequirements = computed<string[]>(() =>
+    requirements.value.filter(req => req.missing === true).map(requirementKey).filter(Boolean))
+  const boundRequirementCount = computed(() => requirements.value.filter(r => !valueIsEmpty(r.value)).length)
   const autoFitCount = computed(() => autoFitEntries().length)
   const aiResolving = ref(false)
   const aiResolutionNotice = ref<{ tone: 'success' | 'warning'; message: string; code?: string; kind?: string; details?: unknown } | null>(null)
@@ -57,12 +56,10 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   const pendingSuggestions = ref<Record<string, HubPlanRequirement>>({})
   const pendingCount = computed(() => Object.keys(pendingSuggestions.value).length)
   let reviewRevision = 0
-  const editedKeys = new Set<string>()
 
+  // Structured values are values even when empty; only absent or blank text is empty.
   function valueIsEmpty(value: unknown): boolean {
-    return value == null || value === '' || (typeof value === 'string' && !value.trim())
-      || (Array.isArray(value) && value.length === 0)
-      || (typeof value === 'object' && Object.keys(value).length === 0)
+    return value == null || (typeof value === 'string' && !value.trim())
   }
   function displayValue(value: unknown): string {
     return value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value)
@@ -95,38 +92,59 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
     if (kind === 'integer') return typeof value === 'number' && Number.isInteger(value)
     return typeof value === kind && (kind !== 'number' || Number.isFinite(value))
   }
+  function draftInvalid(req: HubPlanRequirement): boolean {
+    const draft = drafts.value[requirementKey(req)]
+    return draft !== undefined && !valueIsEmpty(draft) && !typeMatches(req, typedParameter(req, draft))
+  }
+  // Records the operator's edit. A valid edit joins the next plan request; a
+  // cleared or locally invalid one leaves it. Every edit re-plans.
   function setParameter(req: HubPlanRequirement, value: HubParameterValue | undefined) {
     const key = requirementKey(req)
     if (!key || requirementReadOnly(req)) return
+    const text = displayValue(value ?? '')
     const parsed = typedParameter(req, value ?? '')
-    if (JSON.stringify(parameterValues.value[key]) === JSON.stringify(parsed)) return
-    editedKeys.add(key)
-    parameterValues.value = { ...parameterValues.value, [key]: parsed }
+    const edit = valueIsEmpty(parsed) || !typeMatches(req, parsed) ? undefined
+      : { value: typeof parsed === 'string' ? parsed.trim() : parsed, transitive: isTransitiveRequirement(req, props.component) }
+    if (drafts.value[key] === text && JSON.stringify(edits.value[key]) === JSON.stringify(edit)) return
+    drafts.value = { ...drafts.value, [key]: text }
+    const next = { ...edits.value }
+    if (edit) next[key] = edit
+    else delete next[key]
+    edits.value = next
     invalidatePlan()
   }
   function requirementTypeInvalid(req: HubPlanRequirement): boolean {
-    const current = parameterValues.value[requirementKey(req)]
-    return !requirementReadOnly(req) && !valueIsEmpty(current) && !typeMatches(req, current)
+    return draftInvalid(req)
   }
   function requirementTypeHint(req: HubPlanRequirement): string {
     const kind = declaredType(req)
     return kind === 'boolean' ? 'expects true or false' : `expects ${kind === 'integer' || kind === 'object' || kind === 'array' ? 'an' : 'a'} ${kind}`
   }
   const typeInvalidRequirements = computed<string[]>(() =>
-    requirements.value.filter(requirementTypeInvalid).map(requirementKey).filter(Boolean))
+    requirements.value.filter(draftInvalid).map(requirementKey).filter(Boolean))
+  // The draft while the operator types, otherwise the value Keeper plans to install.
   function requirementValue(req: HubPlanRequirement): string {
-    return displayValue(parameterValues.value[requirementKey(req)])
+    const draft = drafts.value[requirementKey(req)]
+    return draft !== undefined ? draft : displayValue(req.value)
   }
   function requirementMissing(req: HubPlanRequirement): boolean {
-    return (req.required || req.missing) === true && valueIsEmpty(parameterValues.value[requirementKey(req)])
+    return req.missing === true
   }
-  // A transitive row is locked only when its package or an installed binding
-  // supplies the value. A value this dialog sent (`provided`) stays editable, so
-  // the install request sends it again.
+  // Presentation only: a transitive row Keeper binds from its package or an
+  // installed binding is shown read-only. Locks never decide what is sent.
   function requirementReadOnly(req: HubPlanRequirement): boolean {
     return isTransitiveRequirement(req, props.component) && req.missing !== true
       && req.value_source !== 'provided' && req.value_source !== 'provided_bare'
-      && !editedKeys.has(requirementKey(req))
+      && !(requirementKey(req) in edits.value) && !(requirementKey(req) in drafts.value)
+  }
+  // The deliberate edits as a plan request carries them, by full id.
+  function intent(): { parameters: HubParameter[]; requirement_bindings: HubParameter[] } {
+    const parameters: HubParameter[] = []
+    const requirement_bindings: HubParameter[] = []
+    for (const [name, edit] of Object.entries(edits.value)) {
+      (edit.transitive ? requirement_bindings : parameters).push({ name, value: edit.value })
+    }
+    return { parameters, requirement_bindings }
   }
   // Suggestions the planner surfaced (existing bindings, package default, registry
   // candidates of the expected kind) → dropdown options for a typed requirement.
@@ -144,54 +162,6 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
     return out
   }
 
-  function installedParameterValues(): Record<string, HubParameterValue> {
-    const out: Record<string, HubParameterValue> = {}
-    const add = (name: string, value: unknown) => {
-      name = String(name || '').trim()
-      if (!name) return
-      out[name] = value as HubParameterValue
-      const short = name.includes(':') ? name.split(':').pop() || '' : ''
-      if (short && out[short] === undefined) out[short] = out[name]
-    }
-    const params = props.installedDep?.parameters
-    if (Array.isArray(params)) {
-      for (const p of params) {
-        add(p.name, p.value)
-      }
-    } else if (params && typeof params === 'object') {
-      for (const [name, value] of Object.entries(params)) add(name, value)
-    }
-    return out
-  }
-
-  async function loadInstalledParameterHints() {
-    installedParameterHints.value = {}
-    if (!hub) return
-    try {
-      const res = await hub.listDependencies({ includeEntries: false, includeMigrations: false })
-      const out: Record<string, HubParameterValue> = {}
-      const add = (name: string, value: unknown) => {
-        name = String(name || '').trim()
-        const str = String(value ?? '').trim()
-        if (!name || !str || out[name] !== undefined) return
-        out[name] = value as HubParameterValue
-        const short = name.includes(':') ? name.split(':').pop() || '' : ''
-        if (short && out[short] === undefined) out[short] = out[name]
-      }
-      for (const dep of res.dependencies || []) {
-        const params = dep.parameters
-        if (Array.isArray(params)) {
-          for (const p of params) add(p.name, p.value)
-        } else if (params && typeof params === 'object') {
-          for (const [name, value] of Object.entries(params)) add(name, value)
-        }
-      }
-      installedParameterHints.value = out
-    } catch (e) {
-      logError('install:dependency-parameters', e)
-    }
-  }
-
   function recommendedValueFor(key: string): string {
     for (const p of plan.value?.recommended_parameters || []) {
       if (p.name === key && displayValue(p.value).trim() !== '') return displayValue(p.value)
@@ -199,35 +169,19 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
     return ''
   }
 
-  function hintedValueFor(req: HubPlanRequirement): string {
-    const keys = [
-      requirementKey(req),
-      String(req.parameter_name || ''),
-      String(req.full_id || ''),
-      String(req.name || ''),
-      String(req.short_name || ''),
-    ].map(k => k.trim()).filter(Boolean)
-    for (const k of keys) {
-      const v = displayValue(installedParameterHints.value[k]).trim()
-      if (v) return v
-      const short = k.includes(':') ? k.split(':').pop() || '' : ''
-      if (short) {
-        const sv = displayValue(installedParameterHints.value[short]).trim()
-        if (sv) return sv
-      }
-    }
-    return ''
+  function shortNameValue(req: HubPlanRequirement): string {
+    const values = new Set((req.suggestions || []).filter(s => s.source === SHORT_NAME_SOURCE)
+      .map(s => displayValue(s.value).trim()).filter(Boolean))
+    return values.size === 1 ? [...values][0] : ''
   }
 
   function autoFitValue(req: HubPlanRequirement): string {
     const key = requirementKey(req)
-    if (!key || requirementReadOnly(req)) return ''
-    const current = String(parameterValues.value[key] ?? '').trim()
-    if (current) return ''
+    if (!key || requirementReadOnly(req) || !valueIsEmpty(requirementValue(req))) return ''
+    const shortName = shortNameValue(req)
+    if (shortName) return shortName
     const recommended = recommendedValueFor(key).trim()
     if (recommended) return recommended
-    const hinted = hintedValueFor(req)
-    if (hinted) return hinted
     const def = displayValue(req.default).trim()
     if (def) return def
     const suggestions = requirementOptions(req).map(o => o.value).filter(Boolean)
@@ -289,7 +243,7 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   }
 
   function aiRequirements() {
-    return editableRequirements.value.filter(req => valueIsEmpty(parameterValues.value[requirementKey(req)])
+    return editableRequirements.value.filter(req => valueIsEmpty(requirementValue(req))
       && (req.missing || req.value_source === 'conflict' || req.expected_type || requirementOptions(req).length))
       .map(req => ({ name: req.full_id || requirementKey(req) }))
   }
@@ -301,16 +255,12 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   }
   function stageSuggestions(keys: string[]) {
     const remaining = { ...pendingSuggestions.value }
-    const values = { ...parameterValues.value }
     for (const key of keys) {
       const proposal = remaining[key]
       if (proposal?.value === undefined) continue
-      values[key] = proposal.value
-      editedKeys.add(key)
       delete remaining[key]
+      setParameter(proposal, proposal.value)
     }
-    parameterValues.value = values
-    invalidatePlan()
     return remaining
   }
   async function acceptSuggestions(keys: string[]) {
@@ -323,7 +273,7 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
     for (const req of editableRequirements.value) {
       const key = requirementKey(req)
       const proposal = remaining[key]
-      if (proposal && valueIsEmpty(parameterValues.value[key]) && req.expected_type === proposal.expected_type
+      if (proposal && valueIsEmpty(requirementValue(req)) && req.expected_type === proposal.expected_type
           && req.expected_kind === proposal.expected_kind && proposalValid(req, proposal.value)) valid[key] = proposal
     }
     pendingSuggestions.value = valid
@@ -393,11 +343,14 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
       controller.signal.addEventListener('abort', () => {
         if (!settled) { settled = true; clearTimeout(timer); resolve() }
       }, { once: true })
+      const request = plannedRequest.value
       const detail = {
-        component: props.component,
-        ...(versionArg() ? { version: versionArg() } : {}),
-        ...(props.mode === 'update' && props.currentId ? { current_id: props.currentId } : {}),
-        ...requirementPayload(), requirements: unresolved, signal: controller.signal,
+        component: request?.component || props.component,
+        ...(request?.version ? { version: request.version } : {}),
+        ...(request?.id ? { current_id: request.id } : {}),
+        parameters: request?.parameters || [],
+        requirement_bindings: request?.requirement_bindings || [],
+        requirements: unresolved, signal: controller.signal,
         accept: () => { if (!settled) accepted = true }, respond: finish,
       }
       target?.dispatchEvent(new CustomEvent('instrumentRequirementResolution', { detail, bubbles: true, composed: true }))
@@ -405,21 +358,18 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
     })
   }
 
-  function applyPlan(p: HubInstallPlan, previous: Record<string, HubParameterValue>) {
+  // Shows the plan as Keeper returned it. Edits for rows the plan no longer
+  // has leave the request; drafts that fail local validation stay visible.
+  function applyPlan(p: HubInstallPlan) {
     plan.value = p
     requirements.value = (p.requirements || []).filter(req => req.name !== 'required_setup' && req.short_name !== 'required_setup')
-    const installedValues = installedParameterValues()
-    const values: Record<string, HubParameterValue> = {}
-    for (const req of requirements.value) {
-      const key = requirementKey(req)
-      if (!key) continue
-      const short = String(req.name || req.short_name || key.split(':').pop() || '')
-      values[key] = (editedKeys.has(key) ? previous[key] : valueIsEmpty(previous[key]) ? undefined : previous[key]) ?? installedValues[key] ?? installedValues[short] ?? installedParameterHints.value[key] ?? installedParameterHints.value[short] ?? req.value ?? req.default ?? ''
-    }
-    parameterValues.value = values
-    for (const key of editedKeys) { if (!(key in values)) editedKeys.delete(key) }
+    const keys = new Set(requirements.value.map(requirementKey))
+    edits.value = Object.fromEntries(Object.entries(edits.value).filter(([key]) => keys.has(key)))
+    drafts.value = Object.fromEntries(Object.entries(drafts.value).filter(([key]) => {
+      const req = requirements.value.find(row => requirementKey(row) === key)
+      return req !== undefined && draftInvalid(req)
+    }))
   }
-
 
   function abortAI() {
     aiController?.abort()
@@ -433,9 +383,8 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   function resetRequirements() {
     abortAI()
     requirements.value = []
-    parameterValues.value = {}
-    editedKeys.clear()
-    installedParameterHints.value = {}
+    edits.value = {}
+    drafts.value = {}
     aiResolving.value = false
     aiResolutionNotice.value = null
   }
@@ -443,13 +392,13 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
 
   return {
     pendingSuggestions, pendingCount, acceptSuggestions, rejectSuggestions, editSuggestions, displayValue,
-    requirements, parameterValues, installedParameterHints,
+    requirements,
     requirementGroups, rootRequirements, editableRequirements, transitiveRequirementCount,
     missingRequirements, boundRequirementCount, autoFitCount, aiResolving, aiResolutionNotice,
     typeInvalidRequirements, highlightTick, aiResolvableCount,
     setParameter, requirementTypeInvalid, requirementTypeHint, requirementValue, requirementMissing,
-    requirementReadOnly, requirementOptions, loadInstalledParameterHints, applyPlan,
-    recommendedValueFor, hintedValueFor, autoFitValue, canAutoFitRequirement, autoFitRequirement,
+    requirementReadOnly, requirementOptions, intent, applyPlan,
+    recommendedValueFor, autoFitValue, canAutoFitRequirement, autoFitRequirement,
     autoFitRequirements, resolveRequirementsWithAI, abortAI, resetRequirements,
   }
 }
