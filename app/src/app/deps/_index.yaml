@@ -45,7 +45,7 @@ entries:
         value: "1000"
 
   # app.deps:facade
-  - version: ">=0.6.54"
+  - version: ">=0.6.57"
     name: facade
     kind: ns.dependency
     meta: {}

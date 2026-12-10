@@ -50,7 +50,8 @@ export interface ProviderBadge {
 export interface SessionMessage {
   message_id: string
   type: string
-  data: string
+  // `null` when Session withholds the stored data from this reader (0.8.0+).
+  data: string | null
   date?: string
 }
 
