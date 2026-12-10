@@ -31,6 +31,11 @@ entries:
     kind: ns.dependency
     component: kickside/core
 
+  - name: dep.kickside.execution
+    version: '*'
+    kind: ns.dependency
+    component: kickside/execution
+
   - name: dep.kickside.identity
     version: '*'
     kind: ns.dependency

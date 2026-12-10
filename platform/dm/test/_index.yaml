@@ -18,10 +18,15 @@ entries:
       comment: DM link, admission, routing, and clear behavior over test collaborators.
     source: file://dm_test.lua
     method: run
+    modules: [registry, uuid]
     imports:
       test: wippy.test:test
       dm_runtime: app:dm_runtime
       test_state: app:test_state
+      installed_dm: kickside.dm:receive_func
+      links: kickside.identity:link_service
+      users: kickside.users.persist:user_repo
+      channel_persist: kickside.channel.persist:repo
 
   - name: db
     kind: db.sql.sqlite
@@ -92,8 +97,7 @@ entries:
     imports:
       test_state: app:test_state
 
-  # kickside/channel is DM's real dependency; the DM surface reads the
-  # channel's typed write refusals from it. The entries below host it.
+  # Host resources for the installed DM package and its dependencies.
   - name: env_storage
     kind: env.storage.file
     file_path: ./.wippy/dm-test.env
@@ -133,11 +137,17 @@ entries:
       - name: wippy.migration:app_db
         value: app:db
 
-  - name: dep.kickside.channel
+  - name: dep.kickside.dm
     kind: ns.dependency
-    component: kickside/channel
+    component: kickside/dm
     version: "*"
     parameters:
+      - name: kickside.identity:target_db
+        value: app:db
+      - name: kickside.identity:api_router
+        value: app:api
+      - name: kickside.identity:ui_server
+        value: app:gateway
       - name: kickside.channel:target_db
         value: app:db
       - name: kickside.channel:ui_server
