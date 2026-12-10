@@ -16,6 +16,16 @@ end
 
 local function define_tests()
     test.describe("workflow run writable contract", function()
+        test.it("requires a positive integer for the optional active run limit", function()
+            for _, limit in ipairs({ 0, -2, 1.5, "1", false, math.huge }) do
+                local result = writable.write({
+                    config = { flow_ref = { kind = "flow", id = "flow-1", version = 1 }, max_active_runs = limit },
+                })
+                test.eq(result.error.code, "invalid_config")
+                test.is_false(result.error.retriable)
+            end
+        end)
+
         test.it("shares the library source and dependencies across callable run entries", function()
             local library = entry_data(registry.get("kickside.workflows.runs:run_writable"))
             test.not_nil(library.source)

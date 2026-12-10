@@ -96,13 +96,14 @@ end
 
 -- trigger_overrides(trigger) -> round?, delivery?: a Trigger Spec v2's round
 -- and delivery overrides of the drive policy (design v5 §8, A36): the poll
--- page size and pass bounds (round.page_size, round.max_pages,
--- round.max_items) and the per-item retry delay (delivery.retry_after_ms).
+-- page size, unresolved item bound and pass bounds, and the per-item retry
+-- delay (delivery.retry_after_ms).
 local function trigger_overrides(trigger: any): (Map?, Map?)
     local spec = type(trigger) == "table" and (trigger :: Map) or {}
     local poll = type(spec.poll) == "table" and (spec.poll :: Map) or {}
     local round: Map = {}
     if poll.page_size ~= nil then round.page_size = poll.page_size end
+    if poll.max_unresolved ~= nil then round.max_unresolved = poll.max_unresolved end
     if poll.max_pages_per_run ~= nil then round.max_pages = poll.max_pages_per_run end
     if poll.max_items_per_run ~= nil then round.max_items = poll.max_items_per_run end
     local declared = type(spec.delivery) == "table" and (spec.delivery :: Map) or {}

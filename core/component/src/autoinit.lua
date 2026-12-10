@@ -190,8 +190,10 @@ local function parse_projections(raw: any): { ProjectionBinding }
                 cursor_key = opt_str(entry.cursor_key),
                 projection_key = opt_str(entry.projection_key),
                 input_mode = opt_str(entry.input_mode),
-                debounce_idle_ms = opt_int(entry.debounce_idle_ms),
-                debounce_max_ms = opt_int(entry.debounce_max_ms),
+                -- Historical thread windows use the same time bounds as debounce.
+                -- Normalize the declaration as the cursor schema bridge does.
+                debounce_idle_ms = opt_int(entry.debounce_idle_ms) or opt_int(entry.window_idle_timeout_ms),
+                debounce_max_ms = opt_int(entry.debounce_max_ms) or opt_int(entry.window_max_duration_ms),
                 worker_config = type(entry.worker_config) == "table" and (entry.worker_config :: { [string]: any }) or nil,
                 events = type(entry.events) == "table" and parse_events(entry.events) or nil,
             }

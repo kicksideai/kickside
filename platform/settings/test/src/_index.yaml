@@ -151,9 +151,11 @@ entries:
     method: run
     modules:
       - registry
+      - sql
     imports:
       test: wippy.test:test
       settings_types: kickside.settings:settings_types
+      writer: kickside.settings.persist:settings_writer
 
   - name: settings_test
     kind: function.lua

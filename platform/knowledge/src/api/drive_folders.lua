@@ -10,9 +10,19 @@ local kb_access = require("kb_access")
 
 local BROWSE = "kickside.google.source:browse_drive_folders"
 local RESOLVE = "kickside.google.source:resolve_drive_item"
+local DRIVE_PORT = "kickside.google.source:drive_folder"
 
 local function available(): boolean
     return registry.get(BROWSE) ~= nil
+end
+
+-- Google declares include_subfolders on its Drive source from 0.1.38.
+local function subfolders_declared(): boolean
+    local entry = registry.get(DRIVE_PORT)
+    if not entry then return false end
+    local data = (entry :: any).data or entry
+    local schema = (data :: any).config_schema
+    return type(schema) == "table" and schema.include_subfolders ~= nil
 end
 
 local function displays_relative_paths(kb_id: string): boolean
@@ -54,7 +64,7 @@ local function handle(action: string)
     local enabled = available()
     if action == "availability" then
         res:write_json({success = true, available = enabled, link_available = enabled and registry.get(RESOLVE) ~= nil,
-            recursive_supported = enabled and displays_relative_paths(kb_id),
+            recursive_supported = enabled and subfolders_declared() and displays_relative_paths(kb_id),
             actor_id = enabled and actor:id() or nil})
         return
     end

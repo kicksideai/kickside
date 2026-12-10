@@ -12,21 +12,34 @@ local function settings()
     return def:open()
 end
 
-function M.read(): (any?, any?)
+function M.read(): (table?, unknown?)
     local inst, err = settings()
     if not inst then return nil, err end
     local result, read_err = inst:get({ namespace = M.NAMESPACE, key = M.KEY })
     if read_err then return nil, read_err end
-    if not result.success then return nil, result.error end
-    return type(result.value) == "table" and result.value or {}, nil
+    if type(result) ~= "table" then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "no first-boot settings read result" })
+    end
+    if result.success ~= true then
+        return nil, result.error or errors.new({ kind = errors.INTERNAL, message = "first-boot settings read was not acknowledged" })
+    end
+    if type(result.value) ~= "table" then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "invalid first-boot settings value" })
+    end
+    return result.value, nil
 end
 
-function M.write(value: any): (boolean, any?)
+function M.write(value: table): (boolean, unknown?)
     local inst, err = settings()
     if not inst then return false, err end
     local result, write_err = inst:set({ namespace = M.NAMESPACE, key = M.KEY, value = value })
     if write_err then return false, write_err end
-    if not result.success then return false, result.error end
+    if type(result) ~= "table" then
+        return false, errors.new({ kind = errors.INTERNAL, message = "no first-boot settings write result" })
+    end
+    if result.success ~= true then
+        return false, result.error or errors.new({ kind = errors.INTERNAL, message = "first-boot settings write was not acknowledged" })
+    end
     return true, nil
 end
 

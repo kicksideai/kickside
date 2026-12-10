@@ -7,6 +7,9 @@ registry:
     - ns.definition
     - security.scope
 override:
+  "kickside.hub.first_boot:install_modules:storage": app:first_boot_env
+  # The outage fixture controls when Settings can warm its cache.
+  "kickside.settings.service:keeper.service:lifecycle.auto_start": false
   "app:db:file": "${sqlite_path}"
 workspace:
   replacements:

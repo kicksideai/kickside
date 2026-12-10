@@ -107,6 +107,7 @@ entries:
       resources:
         - kickside.google.source:browse_drive_folders
         - kickside.google.source:resolve_drive_item
+        - kickside.google.source:drive_folder
       actions: [registry.get]
       effect: allow
 

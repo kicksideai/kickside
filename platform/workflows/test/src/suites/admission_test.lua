@@ -148,6 +148,8 @@ local function define_tests()
             for _, result in ipairs(results) do test.eq(result.success, true) end
             test.eq(duplicate.success, true)
             test.eq(duplicate.dest_ref.run_id, results[1].dest_ref.run_id)
+            test.is_nil(duplicate.dest_ref.started_at)
+            test.is_nil(results[1].dest_ref.started_at)
             test.eq(full.success, false)
             test.eq(full.error.scope, "capacity")
             test.is_nil(tick_err)
@@ -170,6 +172,39 @@ local function define_tests()
             local completed = 0
             for _, row in ipairs(counts or {}) do if row.status == "completed" then completed = tonumber(row.n) or 0 end end
             test.eq(completed, 25)
+        end)
+
+        test.it("caps an individual trigger and replays the original reservation time", function()
+            local _, _, _, cli = new_engine()
+            local _, append = sc.new_appender()
+            sc.install(cli, append)
+            local trigger, flow = uuid.v4(), uuid.v4()
+            local first = sc.build_request(trigger, flow, "first")
+            first.config.max_active_runs = 1
+            local accepted = sc.writable.write(first)
+            test.is_true(accepted.success)
+            local row = sc.query_row("SELECT started_at FROM workflow_runs WHERE run_id=$1", { accepted.dest_ref.run_id })
+            test.not_nil(accepted.dest_ref.started_at)
+            test.eq(accepted.dest_ref.started_at, row.started_at)
+            local next_request = sc.build_request(trigger, flow, "second")
+            next_request.config.max_active_runs = 1
+            local full = sc.writable.write(next_request)
+            test.eq(full.error.scope, "capacity")
+            test.is_nil(sc.query_row("SELECT run_id FROM workflow_runs WHERE trigger_id=$1 AND dedup_key=$2",
+                { trigger, next_request.idempotency_key }))
+            first.config.max_active_runs = 2
+            local replay = sc.writable.write(first)
+            test.eq(replay.result, "noop")
+            test.eq(replay.dest_ref.run_id, accepted.dest_ref.run_id)
+            test.eq(replay.dest_ref.started_at, accepted.dest_ref.started_at)
+            for i = 2, 26 do
+                local request = sc.build_request(trigger, flow, tostring(i))
+                request.config.max_active_runs = 100
+                local result = sc.writable.write(request)
+                if i < 26 then test.is_true(result.success)
+                else test.eq(result.error.scope, "capacity") end
+            end
+            sc.exec("DELETE FROM workflow_runs WHERE trigger_id=$1", { trigger })
         end)
 
         -- Thread-event stand-in with unique-index semantics: a repeat append

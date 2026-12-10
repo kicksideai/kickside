@@ -51,7 +51,7 @@ const S = { class: "ks-about" }, x = {
             e("dt", null, "Licence"),
             e("dd", null, [
               e("a", {
-                href: "https://wippy.ai/license",
+                href: "https://github.com/kicksideai/kickside/blob/main/LICENSE.md",
                 target: "_blank",
                 rel: "noopener noreferrer"
               }, "KickSide Community License")

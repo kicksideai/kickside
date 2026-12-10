@@ -222,6 +222,7 @@ function M.reserve(args: any): (any?, any?)
         end
         if trigger_id and (args.trigger_kind or "binding") == "binding" then
             local max_inflight = (runtime_policy :: any).max_inflight_runs :: number
+            if args.max_active_runs ~= nil then max_inflight = math.min(max_inflight, args.max_active_runs) end
             local count, count_err = active_count(tx, trigger_id, max_inflight)
             if count_err then return nil, count_err end
             if count >= max_inflight then return { capacity = true }, nil end

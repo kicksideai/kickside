@@ -14,16 +14,22 @@ local ADMIN_WRITE_RESOURCE = "kickside.settings.api:put_settings.endpoint"
 -- A cold cache is normal during a module update: a new version can read a
 -- snapshot its predecessor never wrote, before any boot warmer runs.
 -- Return only a complete snapshot, or a typed response error from the caller.
-local function overrides(): (settings_types.OverrideMap?, string?)
+local function overrides(): (settings_types.OverrideMap?, error?)
     local map = cache.read()
     if map then return map, nil end
     local loaded, err = writer.warm()
-    if not loaded then return nil, "settings cache reload failed: " .. tostring(err) end
+    if not loaded then
+        return nil, errors.new({
+            kind = err and err:kind() or errors.UNAVAILABLE,
+            message = "settings cache reload failed: " .. tostring(err),
+            retryable = not err or err:retryable() == true,
+        })
+    end
     return loaded, nil
 end
 
 -- Effective value for one declared key: a coerced override, else the default.
-local function effective_value(def: settings_types.Definition, map: settings_types.OverrideMap): (settings_types.SettingValue?, string?)
+local function effective_value(def: settings_types.Definition, map: settings_types.OverrideMap): (settings_types.SettingValue, string?)
     local rec = map[tostring(def.namespace) .. "\0" .. tostring(def.key)]
     if rec ~= nil then
         if rec.error then return nil, rec.error end
@@ -74,7 +80,7 @@ function M.get(args: any): settings_types.GetResponse
     local value, err = effective_value(def, map)
     if err then return { success = false, error = err } end
     local rec = map[tostring(def.namespace) .. "\0" .. tostring(def.key)]
-    return { success = true, value = value, revision = rec and rec.revision or 0 }
+    return { success = true, value = value :: settings_types.SettingValue?, revision = rec and rec.revision or 0 }
 end
 
 -- get_namespace({ namespace }) -> { success, values = { key = value } }.
@@ -102,7 +108,7 @@ function M.get_namespace(args: any): settings_types.NamespaceResponse
 end
 
 -- write_response maps a writer outcome to the contract envelope.
-local function write_response(ok: boolean, err: any, outcome: any): settings_types.WriteResponse
+local function write_response(ok: boolean, err: settings_types.SettingsError?, outcome: writer.Outcome?): settings_types.WriteResponse
     if outcome and outcome.conflict then
         return { success = false, error = err, conflict = true, revision = outcome.revision }
     end
@@ -120,7 +126,8 @@ function M.set(args: any): settings_types.WriteResponse
     end
     local auth_err = require_admin_write()
     if auth_err then return { success = false, error = auth_err } end
-    return write_response(writer.set(args.namespace, args.key, args.value, actor_id, args.expected_revision))
+    local ok, err, outcome = writer.set(args.namespace, args.key, args.value, actor_id, args.expected_revision)
+    return write_response(ok, err :: settings_types.SettingsError?, outcome)
 end
 
 -- unset({ namespace, key, expected_revision? }) -> { success, revision, conflict?, error? }.
@@ -133,7 +140,8 @@ function M.unset(args: any): settings_types.WriteResponse
     end
     local auth_err = require_admin_write()
     if auth_err then return { success = false, error = auth_err } end
-    return write_response(writer.clear(args.namespace, args.key, actor_id, args.expected_revision))
+    local ok, err, outcome = writer.clear(args.namespace, args.key, actor_id, args.expected_revision)
+    return write_response(ok, err :: settings_types.SettingsError?, outcome)
 end
 
 -- list({ namespace? }) -> { success, settings = [...] } merging declarations with
@@ -200,7 +208,7 @@ function M.definitions(args: any): settings_types.DefinitionsResponse
     end
     local out: { settings_types.DefinitionRow } = {}
     for _, def in pairs(defs.all()[args.namespace] or {}) do
-        local default: settings_types.SettingValue? = nil
+        local default: settings_types.SettingValue = nil
         if settings_types.SECRET_TYPES[def.value_type] ~= true then default = def.default end
         out[#out + 1] = {
             namespace = def.namespace, key = def.key,

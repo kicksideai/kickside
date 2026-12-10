@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.48](https://github.com/kicksideai/kickside/compare/identity-v0.1.47...identity-v0.1.48) (2026-12-09)
+
+
+### Bug Fixes
+
+* **license:** drop the trademark-policy references; point About at LICENSE.md ([#1104](https://github.com/kicksideai/kickside/issues/1104)) ([9900cb1](https://github.com/kicksideai/kickside/commit/9900cb1fad61b3c34e599184633a2b24081f7d5f))
+
 ## [0.1.47](https://github.com/kicksideai/kickside/compare/identity-v0.1.46...identity-v0.1.47) (2026-11-25)
 
 

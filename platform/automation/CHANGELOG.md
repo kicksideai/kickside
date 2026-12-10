@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.54](https://github.com/kicksideai/kickside/compare/automation-v0.2.53...automation-v0.2.54) (2026-12-09)
+
+
+### Bug Fixes
+
+* **license:** drop the trademark-policy references; point About at LICENSE.md ([#1104](https://github.com/kicksideai/kickside/issues/1104)) ([9900cb1](https://github.com/kicksideai/kickside/commit/9900cb1fad61b3c34e599184633a2b24081f7d5f))
+
+## [0.2.53](https://github.com/kicksideai/kickside/compare/automation-v0.2.52...automation-v0.2.53) (2026-12-09)
+
+
+### Bug Fixes
+
+* bound and order stage run admission ([#1129](https://github.com/kicksideai/kickside/issues/1129)) ([b1cb17f](https://github.com/kicksideai/kickside/commit/b1cb17fa4d950481d890e367fb9261e7e09c6d9c))
+
 ## [0.2.52](https://github.com/kicksideai/kickside/compare/automation-v0.2.51...automation-v0.2.52) (2026-12-09)
 
 
