@@ -27,7 +27,8 @@ local function to_hex(raw: string): string
     return (raw:gsub(".", function(c) return string.format("%02x", string.byte(c)) end))
 end
 
--- Returns the verified claims {email, exp, nonce}, or nil and a reason code.
+-- Returns the verified claims {email, exp, nonce, set_password}, or nil and a reason code.
+-- set_password is true only when the payload carries exactly true.
 function M.verify(token: any, secret: any, now: number)
     if type(secret) ~= "string" or secret == "" then return nil, "not_configured" end
     if type(token) ~= "string" or token == "" or #token > M.MAX_TOKEN_LENGTH then return nil, "malformed" end
@@ -53,7 +54,7 @@ function M.verify(token: any, secret: any, now: number)
 
     if exp <= now then return nil, "expired" end
     if exp > now + M.MAX_AHEAD_SECONDS then return nil, "too_far_ahead" end
-    return { email = email, exp = exp, nonce = nonce }
+    return { email = email, exp = exp, nonce = nonce, set_password = payload.set_password == true }
 end
 
 return M
