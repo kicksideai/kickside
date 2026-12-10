@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.85](https://github.com/kicksideai/kickside/compare/hub-v0.1.84...hub-v0.1.85) (2026-12-10)
+
+
+### Bug Fixes
+
+* **hub:** install the request Keeper plans ([#1141](https://github.com/kicksideai/kickside/issues/1141)) ([0b25d6c](https://github.com/kicksideai/kickside/commit/0b25d6c63e9c15f798720f2212261c0a97cd429c))
+
 ## [0.1.84](https://github.com/kicksideai/kickside/compare/hub-v0.1.83...hub-v0.1.84) (2026-12-10)
 
 
