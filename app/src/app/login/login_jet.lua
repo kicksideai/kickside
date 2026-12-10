@@ -5,6 +5,26 @@ local registry = require("registry")
 local templates = require("templates")
 
 local TEMPLATE_SET = "app.login:templates"
+local FIRST_RUN_PAGE = "kickside.first-run.setup:page.endpoint"
+local FIRST_RUN_STATUS = "kickside.first-run:status"
+
+-- first_run_setup returns the installed first-run page path while the instance
+-- has no administrator yet.
+local function first_run_setup(): (string?, any?)
+    local page, page_err = registry.get(FIRST_RUN_PAGE)
+    if page_err then
+        if errors.is(page_err, errors.NOT_FOUND) then return nil, nil end
+        return nil, page_err
+    end
+    local status, status_err = funcs.call(FIRST_RUN_STATUS)
+    if status_err then return nil, status_err end
+    if type(status) ~= "table" or status.pending ~= true then return nil, nil end
+    local path = page and page.data and page.data.path
+    if type(path) ~= "string" or path == "" then
+        return nil, errors.new({kind = errors.INVALID, message = "first-run page has no path"})
+    end
+    return path, nil
+end
 
 local function facade_requirement(name: string): (string?, any?)
     local entry, err = registry.get("wippy.facade:" .. name)
@@ -33,6 +53,17 @@ end
 local function handler()
     local req = http.request()
     local res = http.response()
+
+    if req and req:path() == "/login" then
+        local setup_path, setup_err = first_run_setup()
+        if setup_err then return nil, setup_err end
+        if setup_path then
+            res:set_header("Location", setup_path)
+            res:set_header("Cache-Control", "no-store")
+            res:set_status(http.STATUS.FOUND)
+            return
+        end
+    end
 
     local persistence, persistence_err = facade_requirement("theme_persist")
     if persistence_err then return nil, persistence_err end
