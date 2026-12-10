@@ -106,7 +106,10 @@ A deploying platform can also set these optional variables:
   Modules page; a finished run is not repeated.
 - `KICKSIDE_HANDOFF_SECRET`: shared secret for one-time sign-in links
   (`/login/handoff#token=...`, verified by `POST /api/public/user/handoff`).
-  Empty disables handoff sign-in.
+  Empty disables handoff sign-in. A token with `"set_password": true` marks
+  the account so that its next password change needs no current password.
+  While the platform-generated password is in use, a handoff sign-in shows
+  a "Set your password" form before the app opens.
 
 ## Postgres
 

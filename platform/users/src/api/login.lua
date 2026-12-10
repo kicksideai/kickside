@@ -2,6 +2,7 @@ local http = require("http")
 local json = require("json")
 local env = require("env")
 local time = require("time")
+local logger = require("logger")
 
 local user_credentials_repo = require("user_credentials_repo")
 local user_repo_support = require("user_repo_support")
@@ -12,6 +13,7 @@ local handoff_token = require("handoff_token")
 local handoff_nonce_repo = require("handoff_nonce_repo")
 
 local function respond_with_session(req, res, verified, handoff)
+    -- Only a successful handoff, whose nonce is now used, marks the password.
     local actor_meta = {
         ip_address = req:remote_addr() or "unknown",
         user_agent = req:header("User-Agent") or "unknown",
@@ -45,8 +47,21 @@ local function respond_with_session(req, res, verified, handoff)
         return
     end
 
+    local password_setup_required = nil
+    if handoff then
+        if handoff.set_password then
+            local _, mark_err = user_credentials_repo.mark_password_reset(verified.user_id)
+            if mark_err then
+                logger:error("handoff password reset mark failed", {user_id = verified.user_id, error = tostring(mark_err)})
+            end
+        end
+        local required = user_credentials_repo.current_password_required(verified.user_id)
+        password_setup_required = not required
+    end
+
     local response = {
         success = true,
+        password_setup_required = password_setup_required,
         message = "Authentication successful",
         token = minted.token,
         user = {
