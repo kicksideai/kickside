@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.83](https://github.com/kicksideai/kickside/compare/hub-v0.1.82...hub-v0.1.83) (2026-12-10)
+
+
+### Bug Fixes
+
+* **hub:** recover first-boot installs from confirmed Keeper state ([#1066](https://github.com/kicksideai/kickside/issues/1066)) ([b410cfc](https://github.com/kicksideai/kickside/commit/b410cfcf876b7c84bf40d0bceb3570203509a372))
+
 ## [0.1.82](https://github.com/kicksideai/kickside/compare/hub-v0.1.81...hub-v0.1.82) (2026-12-09)
 
 
