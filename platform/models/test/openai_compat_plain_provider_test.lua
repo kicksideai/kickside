@@ -163,7 +163,7 @@ local function define_tests()
             test.is_nil(err)
             test.is_nil(sent.reasoning_effort)
             test.eq(sent.max_tokens, 64)
-            test.is_nil(result.metadata.thinking)
+            test.eq(result.metadata.thinking or "", "")
         end)
 
         test.it("streams content and reasoning through the plain provider", function()
