@@ -298,6 +298,29 @@ entries:
 - name: unavailable_subject_directory
   kind: library.lua
   source: file://unavailable_subject_directory.lua
+- name: role_permission_probe
+  kind: function.lua
+  source: file://role_permission_probe.lua
+  method: run
+  modules: [http]
+- name: role_permission_first.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  path: /test/role-permission-first
+  method: GET
+  func: role_permission_probe
+- name: role_permission_second.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  path: /test/role-permission-second
+  method: GET
+  func: role_permission_probe
+- name: role_permission_first
+  kind: security.policy
+  policy: {actions: access, resources: 'app:role_permission_first.endpoint', effect: allow}
+- name: role_permission_second
+  kind: security.policy
+  policy: {actions: access, resources: 'app:role_permission_second.endpoint', effect: allow}
 - name: delegation_http_test
   kind: function.lua
   source: file://delegation_http_test.lua
