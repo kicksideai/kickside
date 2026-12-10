@@ -1,4 +1,4 @@
-import { defineComponent as q, reactive as te, watch as O, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as I, unref as k, createTextVNode as re, withDirectives as _, vModelText as A, Fragment as S, renderList as M, toDisplayString as $, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as T, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
+import { defineComponent as q, reactive as te, watch as I, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as O, unref as k, createTextVNode as re, withDirectives as _, vModelText as A, Fragment as S, renderList as M, toDisplayString as $, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as T, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
 import { Icon as N } from "@iconify/vue";
 import { _ as le } from "./AnchoredPanel.vue_vue_type_script_setup_true_lang-CU5LLZRq.js";
 const L = 2, ae = ["once", "interval", "ticker", "cron"], ce = /* @__PURE__ */ new Set(["v", "source", "config", "schedule", "backfill", "filter", "poll", "delivery"]), ue = /* @__PURE__ */ new Set(["expr"]);
@@ -18,7 +18,7 @@ function K(e, t) {
     String(s.id || "") === e && (r = !0, s.surface === "events" && typeof s.event == "string" && s.event ? n.push(s.event) : s.surface === "collection" && (o = !0));
   return r ? { source: e, triggerTypes: n, hasTrigger: n.length > 0, hasPull: o } : null;
 }
-function kt(e, t = []) {
+function bt(e, t = []) {
   const n = /* @__PURE__ */ new Map();
   for (const r of e) {
     const s = String(r.id || "");
@@ -47,6 +47,7 @@ function kt(e, t = []) {
       provider: l.provider || "",
       class: String(l.class || ""),
       component: l.component,
+      scopeNarrowing: l.scope_narrowing,
       outputSchema: l.output_schema,
       fields: i
     });
@@ -156,7 +157,7 @@ function ke(e) {
 function ve(e) {
   return e.backfill == null ? g("History is required for this source — choose all, only new, a number of days, or a start date.") : e.schedule ? { resolution: { mode: "poll", spec: e } } : g("How often is required for this source — pick a cadence.");
 }
-function vt(e, t) {
+function ht(e, t) {
   const n = be(e);
   if (n.error || !n.spec) return { error: { code: "invalid_spec", message: n.error || "Invalid trigger settings." } };
   const o = n.spec;
@@ -164,10 +165,10 @@ function vt(e, t) {
   const r = K(o.source, t);
   return r ? r.hasTrigger ? ke(o) : r.hasPull ? ve(o) : g("This source announces no events and cannot be checked for items.") : { error: { code: "source_not_found", message: "This source is not available." } };
 }
-function w(e) {
-  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(w).join(",")}]` : `{${Object.keys(e).sort().filter((o) => e[o] !== void 0).map((o) => `${JSON.stringify(o)}:${w(e[o])}`).join(",")}}`;
+function C(e) {
+  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(C).join(",")}]` : `{${Object.keys(e).sort().filter((o) => e[o] !== void 0).map((o) => `${JSON.stringify(o)}:${C(e[o])}`).join(",")}}`;
 }
-const J = "ticker", gt = {
+const J = "ticker", kt = {
   type: "object",
   properties: {
     fired_at: { type: "string", format: "date-time", title: "Fired at" },
@@ -259,7 +260,7 @@ function B(e, t = "custom") {
     customCron: s?.custom || (s?.preset === "custom" ? o : "")
   };
 }
-function Ce(e) {
+function we(e) {
   if (!e.specificTimes) {
     const s = W(e.periodicEvery);
     return s == null ? null : {
@@ -283,22 +284,22 @@ function Ce(e) {
   }
   return { type: "cron", expression: `${r} ${o} * * *` };
 }
-function xt(e) {
+function vt(e) {
   return e ? { type: e.type === "interval" ? J : "cron", expression: e.expression } : null;
 }
-function _t(e) {
+function gt(e) {
   return !e || e.type === "once" ? null : { type: e.type === "cron" ? "cron" : "interval", expression: e.expression };
 }
-const we = {
+const Ce = {
   class: "kx-tc-field",
   "data-test": "tc-schedule"
-}, Pe = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Oe = ["disabled"], Ie = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
+}, Pe = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Ie = ["disabled"], Oe = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
   key: 0,
   class: "kx-tc-specific"
 }, Ne = ["disabled"], Ue = ["value"], De = ["disabled"], He = ["value"], Fe = ["disabled"], Re = ["disabled"], Le = {
   key: 1,
   class: "kx-tc-sub"
-}, We = ["disabled"], $t = /* @__PURE__ */ q({
+}, We = ["disabled"], xt = /* @__PURE__ */ q({
   __name: "ScheduleForm",
   props: {
     modelValue: {},
@@ -308,17 +309,17 @@ const we = {
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
     const n = e, o = t, r = te(B(n.modelValue, n.defaultPreset));
-    let s = w(n.modelValue);
-    O(() => n.modelValue, (l) => {
-      w(l) !== s && (s = w(l), Object.assign(r, B(l, n.defaultPreset)));
+    let s = C(n.modelValue);
+    I(() => n.modelValue, (l) => {
+      C(l) !== s && (s = C(l), Object.assign(r, B(l, n.defaultPreset)));
     });
     function c() {
-      const l = Ce(r);
-      s = w(l), o("update:modelValue", l);
+      const l = we(r);
+      s = C(l), o("update:modelValue", l);
     }
-    return (l, i) => (d(), p("div", we, [
+    return (l, i) => (d(), p("div", Ce, [
       m("span", Pe, [
-        I(k(N), {
+        O(k(N), {
           icon: "tabler:repeat",
           "aria-hidden": "true"
         }),
@@ -336,7 +337,7 @@ const we = {
           type: "number",
           disabled: e.disabled || r.specificTimes,
           onInput: c
-        }, null, 40, Oe), [
+        }, null, 40, Ie), [
           [
             A,
             r.periodicEvery,
@@ -356,7 +357,7 @@ const we = {
             key: a.value,
             value: a.value
           }, $(a.label), 9, Ae))), 128))
-        ], 40, Ie), [
+        ], 40, Oe), [
           [U, r.periodicUnit]
         ])
       ]),
@@ -473,7 +474,7 @@ const we = {
   key: 0,
   class: "p-select-empty-message",
   role: "alert"
-}, at = ["disabled"], St = /* @__PURE__ */ q({
+}, at = ["disabled"], _t = /* @__PURE__ */ q({
   __name: "PickerSelect",
   props: {
     items: {},
@@ -492,19 +493,19 @@ const we = {
       const u = l.value.trim().toLowerCase(), y = /* @__PURE__ */ new Map();
       for (const f of n.items) {
         if (!n.remote && u && ![f.title, f.subtitle, f.id, f.group].some((ee) => ee?.toLowerCase().includes(u))) continue;
-        const v = f.group || "Other", C = y.get(v);
-        C ? C.push(f) : y.set(v, [f]);
+        const v = f.group || "Other", w = y.get(v);
+        w ? w.push(f) : y.set(v, [f]);
       }
       let b = 0;
-      return [...y.entries()].sort((f, v) => f[0].localeCompare(v[0])).map(([f, v]) => ({ group: f, items: v.map((C) => ({ item: C, index: b++ })) }));
+      return [...y.entries()].sort((f, v) => f[0].localeCompare(v[0])).map(([f, v]) => ({ group: f, items: v.map((w) => ({ item: w, index: b++ })) }));
     }), h = V(() => x.value.flatMap((u) => u.items)), P = V(() => n.items.find((u) => u.id === n.modelValue)), D = V(() => h.value[i.value] ? `${a}-${i.value}` : void 0);
-    O(l, () => {
+    I(l, () => {
       i.value = 0;
-    }), O([c, l], ([u, y]) => {
+    }), I([c, l], ([u, y]) => {
       u && n.remote && o("search", y);
-    }), O(() => n.disabled, (u) => {
+    }), I(() => n.disabled, (u) => {
       u && (c.value = !1);
-    }), O(c, async (u) => {
+    }), I(c, async (u) => {
       if (!u) {
         r.value?.focus();
         return;
@@ -549,7 +550,7 @@ const we = {
       }, [
         m("span", Be, [
           P.value ? (d(), p("span", qe, [
-            I(k(N), {
+            O(k(N), {
               icon: P.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
               "aria-hidden": "true"
@@ -558,13 +559,13 @@ const we = {
           ])) : (d(), p("span", Ye, $(e.placeholder || "Select…"), 1))
         ]),
         m("span", Je, [
-          I(k(N), {
+          O(k(N), {
             icon: "tabler:chevron-down",
             "aria-hidden": "true"
           })
         ])
       ], 40, ze),
-      I(le, {
+      O(le, {
         open: c.value,
         "onUpdate:open": y[3] || (y[3] = (b) => c.value = b),
         anchor: r.value
@@ -602,10 +603,10 @@ const we = {
                   class: ie(["p-select-option kx-ps-option", { "p-select-option-selected": f.id === e.modelValue, "p-focus": v === i.value }]),
                   role: "option",
                   "aria-selected": f.id === e.modelValue,
-                  onClick: (C) => H(f),
-                  onMousemove: (C) => i.value = v
+                  onClick: (w) => H(f),
+                  onMousemove: (w) => i.value = v
                 }, [
-                  I(k(N), {
+                  O(k(N), {
                     icon: f.icon || "tabler:point",
                     class: "kx-ps-opt-ico",
                     "aria-hidden": "true"
@@ -669,26 +670,23 @@ function dt(e) {
     }
   return e;
 }
-function pt(e) {
+function $t(e) {
   const t = dt(e);
   return !!(t && t.properties && Object.keys(t.properties).length);
 }
-const Tt = "wc-schema-form", ft = "wc-component-picker", Z = "trigger-config";
-function Ct(e) {
+const St = "wc-schema-form", pt = "wc-component-picker", Z = "trigger-config";
+function Tt(e) {
   return e ? X({ config_schema: e.fields }, Z) : null;
 }
 function wt(e, t) {
   const n = e?.key || "";
   return n ? String(t[n] || "") : "";
 }
-function mt(e) {
+function Ct(e) {
   return e ? ut({ config_schema: e.fields }, Z) : null;
 }
 function Pt(e, t) {
-  return !!t && pt(mt(e));
-}
-function Et(e, t) {
-  if (t?.tag !== ft) return;
+  if (t?.tag !== pt) return;
   const n = t.threadClass;
   if (n)
     return {
@@ -701,23 +699,22 @@ function Et(e, t) {
 }
 export {
   J as C,
-  Tt as S,
-  gt as T,
-  St as _,
-  Et as a,
-  pt as b,
+  St as S,
+  kt as T,
+  _t as _,
+  Pt as a,
+  $t as b,
   dt as c,
-  $t as d,
-  Ct as e,
-  xt as f,
-  kt as g,
-  Pt as h,
+  xt as d,
+  Tt as e,
+  vt as f,
+  bt as g,
+  C as h,
   wt as i,
-  w as j,
-  mt as o,
+  Ct as o,
   X as p,
-  vt as r,
+  ht as r,
   ut as s,
-  _t as t
+  gt as t
 };
-//# sourceMappingURL=source-instance-D0VlTgSx.js.map
+//# sourceMappingURL=source-instance-DaC5MV_D.js.map
