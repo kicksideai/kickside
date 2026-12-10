@@ -112,7 +112,7 @@ function M.state()
     local row, read_err = read(db)
     db:release()
     if read_err then return nil, read_err end
-    return {state = row.state, loopback_setup = loopback}
+    return {state = row.state, loopback_setup = loopback, owner_id = row.owner_id}
 end
 
 local function valid_details(request)
@@ -150,7 +150,8 @@ function M.create(request)
         }, {group_id})
         if user_err then return nil, user_err end
 
-        local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
+        local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed', owner_id = $1 WHERE id = 1",
+            {user.user_id})
         if seal_err then return nil, seal_err end
         if result.rows_affected ~= 1 then return nil, internal("Seal update failed") end
         return user.user_id

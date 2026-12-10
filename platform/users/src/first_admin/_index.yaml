@@ -61,12 +61,13 @@ entries:
       comment: The first-run service controls the single administrator bootstrap.
     methods:
       - name: state
-        description: Return the bootstrap state and whether the setup server binds to loopback.
+        description: Return the bootstrap state, whether the setup server binds to loopback, and the owner the seal recorded.
         output_schemas:
           - format: application/schema+json
             definition: |
               {"type":"object","required":["state","loopback_setup"],
-               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"}}}
+               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"},
+                 "owner_id":{"type":"string"}}}
       - name: create
         description: Create the administrator, seal bootstrap and return the new user ID for session minting.
         input_schemas:

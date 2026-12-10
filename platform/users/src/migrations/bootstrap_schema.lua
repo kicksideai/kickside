@@ -5,7 +5,8 @@ function M.ensure(db, initial_state)
     local _, err = db:execute([[
         CREATE TABLE IF NOT EXISTS app_bootstrap (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            state TEXT NOT NULL CHECK (state IN ('pending', 'sealed'))
+            state TEXT NOT NULL CHECK (state IN ('pending', 'sealed')),
+            owner_id TEXT
         )
     ]])
     if err then error(tostring(err)) end

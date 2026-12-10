@@ -30,7 +30,9 @@ local function check_bootstrap(expect_admin)
     test.eq(state[1].state, "sealed")
     test.eq(#users, expect_admin and 1 or 0)
     test.eq(#admins, #users)
+    if not expect_admin then test.is_nil(state[1].owner_id) end
     if expect_admin then
+        test.eq(state[1].owner_id, "explicit-admin@example.test")
         test.eq(admins[1].email, "explicit-admin@example.test")
         test.is_true(admins[1].password_hash:match("^pbk2%$210000%$%x+%$%x+$") ~= nil)
     end
