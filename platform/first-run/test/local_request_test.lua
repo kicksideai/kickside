@@ -101,7 +101,7 @@ return {run = test.run_cases(function()
             test.eq(lines[1], "KickSide is ready: open http://localhost:8085/setup to create the administrator account")
         end)
 
-        test.it("tells an exposed pending instance to restart with an administrator pair", function()
+        test.it("guides an exposed pending instance to local browser setup", function()
             for _, case in ipairs({
                 {state = {state = "pending", loopback_setup = false}, url = "http://10.0.0.5:8085"},
                 {state = {state = "pending", loopback_setup = false}, url = PUBLIC_URL},
@@ -109,8 +109,8 @@ return {run = test.run_cases(function()
             }) do
                 local lines = console.lines(case.state, case.url)
                 test.eq(#lines, 1)
-                test.eq(lines[1], "This KickSide is reachable from other machines. Restart it with an administrator "
-                    .. "email and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.")
+                test.eq(lines[1], "Browser setup requires a direct connection from this machine. Restart with the same data, "
+                    .. "a loopback-only bind and a loopback PUBLIC_API_URL. Open /setup on the host, then restore the original settings.")
             end
         end)
 

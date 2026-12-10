@@ -22,11 +22,15 @@ literally `http://localhost:<port>`, `http://127.0.0.1:<port>` or
 `http://[::1]:<port>`. An operator who tunnels a fresh loopback instance to the
 internet exposes the form.
 
-An instance reachable from other machines (non-loopback bind, non-loopback
-`PUBLIC_API_URL`, or behind a proxy) offers no form. Boot and `/setup` say:
-"This KickSide is reachable from other machines. Restart it with an
-administrator email and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL /
-_PASSWORD) to set it up."
+An instance reachable from other machines offers no browser form. For a fresh
+instance that will be exposed, set `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
+`KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD` before the first start.
+
+If the instance already started without an administrator and setup is still
+pending, stop it and keep its database and runtime data. Restart it with a
+loopback-only bind and a loopback `PUBLIC_API_URL`. Open `/setup` directly from
+a browser on the host, create the administrator, and restore the original
+network settings.
 
 After the account is created, the page signs in as the new administrator,
 uninstalls `kickside/first-run` through Keeper and opens the application, where

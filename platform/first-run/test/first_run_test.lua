@@ -119,15 +119,15 @@ return {run = test.run_cases(function()
             test.is_true(header(response, "Content-Security-Policy"):find("script-src 'self' 'nonce-", 1, true) ~= nil)
         end)
 
-        test.it("tells an exposed pending instance to restart with an administrator pair", function()
+        test.it("guides an exposed pending instance to local browser setup", function()
             for _, case in ipairs({{addr = "0.0.0.0:19131", url = base()}, {addr = "127.0.0.1:19131", url = "http://kickside.example.com"}}) do
                 bind(case.addr)
                 assert(env.set(PUBLIC_API_URL, case.url))
                 local response = assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
                 test.eq(response.status_code, 200)
                 test.is_true(response.body:find('var MODE = "exposed"', 1, true) ~= nil, response.body)
-                test.is_true(response.body:find("This KickSide is reachable from other machines. Restart it with an administrator email "
-                    .. "and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.", 1, true) ~= nil)
+                test.is_true(response.body:find("Restart with the same data, a loopback-only bind "
+                    .. "and a loopback PUBLIC_API_URL.", 1, true) ~= nil)
                 test.is_true(response.body:find('id="account-view" hidden', 1, true) ~= nil)
                 test.eq(header(response, "Cache-Control"), "no-store")
                 test.eq(header(response, "Referrer-Policy"), "no-referrer")

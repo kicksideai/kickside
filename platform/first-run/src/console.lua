@@ -3,8 +3,8 @@ local local_request = require("local_request")
 
 local M = {}
 
-M.EXPOSED = "This KickSide is reachable from other machines. Restart it with an administrator email "
-    .. "and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up."
+M.EXPOSED = "Browser setup requires a direct connection from this machine. Restart with the same data, "
+    .. "a loopback-only bind and a loopback PUBLIC_API_URL. Open /setup on the host, then restore the original settings."
 
 M.NO_URL = "KickSide has no administrator yet. Set PUBLIC_API_URL to this machine's loopback address "
     .. "(for example http://localhost:8085) and open /setup there to create the administrator account."

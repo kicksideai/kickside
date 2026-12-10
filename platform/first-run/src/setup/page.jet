@@ -215,7 +215,7 @@
       </section>
 
       <section id="exposed-view"{{ if mode != "exposed" }} hidden{{ end }}>
-        <p class="note">This KickSide is reachable from other machines. Restart it with an administrator email and password (KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL / _PASSWORD) to set it up.</p>
+        <p class="note">Browser setup requires a direct connection from this machine. Restart with the same data, a loopback-only bind and a loopback PUBLIC_API_URL. Open /setup on the host, then restore the original settings.</p>
       </section>
 
       <section id="done-view" hidden>
