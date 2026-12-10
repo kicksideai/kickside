@@ -1,0 +1,7 @@
+organization: kickside
+module: first-run-test
+type: application
+description: Standalone application harness that boots kickside/first-run with kickside/users and runs its suites.
+directories:
+  modules: .wippy
+  src: .

@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run
+
+entries:
+  - name: definition
+    kind: ns.definition
+    readme: file://README.md
+    meta:
+      title: KickSide First Run
+      comment: Creates the first administrator from the browser on a fresh instance, then removes itself.
+
+  - name: dep.kickside.users
+    kind: ns.dependency
+    component: kickside/users
+    version: '*'
+    meta:
+      comment: Owns the first-administrator bootstrap row and session minting.
+
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    component: wippy/migration
+    version: '*'
+    meta:
+      comment: The ready-line bootloader runs after migrations create the bootstrap row.
+
+  # ─── Host requirements ───────────────────────────────────────────────
+
+  - name: web_router
+    kind: ns.requirement
+    meta:
+      value_kind: http.router
+      description: Router that serves the /setup page.
+    targets:
+      - entry: kickside.first-run.setup:page.endpoint
+        path: .meta.router
+
+  - name: public_router
+    kind: ns.requirement
+    meta:
+      value_kind: http.router
+      description: Public, unauthenticated router for the claim and account endpoints.
+    targets:
+      - entry: kickside.first-run.setup:claim.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.setup:account.endpoint
+        path: .meta.router
+      - entry: kickside.first-run:config
+        path: .meta.public_router
+      - entry: kickside.first-run:router_read
+        path: .policy.resources
+
+  # ─── Configuration ───────────────────────────────────────────────────
+
+  - name: config
+    kind: registry.entry
+    meta:
+      private: true
+      public_router: ""
+
+  # ─── Security ────────────────────────────────────────────────────────
+
+  - name: config_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: kickside.first-run:config
+      effect: allow
+
+  - name: public_url_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: router_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: ""
+      effect: allow
+
+  - name: session_mint
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Mints the administrator session through the Users provisioning contract.
+    policy:
+      actions: [contract.get, contract.open, contract.call, contract.implementations, funcs.call]
+      resources:
+        - kickside.users:user_provisioning
+        - kickside.users:provisioning_binding
+        - kickside.users.provisioning:provisioning_mint_session
+        - mint_session
+      effect: allow
+
+  # ─── Libraries ───────────────────────────────────────────────────────
+
+  - name: bootstrap
+    kind: library.lua
+    meta:
+      comment: First-admin contract access and setup configuration.
+    source: file://bootstrap.lua
+    modules: [contract, env, registry]
+
+  - name: local_request
+    kind: library.lua
+    meta:
+      comment: Decides whether a request proves it comes from the machine that runs a loopback-bound instance.
+    source: file://local_request.lua
+
+  - name: console
+    kind: library.lua
+    meta:
+      comment: Console lines for each bootstrap state.
+    source: file://console.lua
+
+  # ─── Boot and status ─────────────────────────────────────────────────
+
+  - name: ready_line
+    kind: function.lua
+    meta:
+      type: bootloader
+      order: 90
+      requires: [wippy.migration:migration_bootloader]
+      comment: Prints the setup address on a pending loopback-bound instance.
+    source: file://ready_line.lua
+    method: run
+    imports:
+      bootstrap: kickside.first-run:bootstrap
+      console: kickside.first-run:console
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies:
+        - kickside.users:first_admin_caller
+        - kickside.first-run:config_read
+        - kickside.first-run:public_url_read
+
+  - name: status
+    kind: function.lua
+    meta:
+      comment: Reports whether the instance still waits for its first administrator.
+    source: file://status.lua
+    method: run
+    imports:
+      bootstrap: kickside.first-run:bootstrap
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies:
+        - kickside.users:first_admin_caller
