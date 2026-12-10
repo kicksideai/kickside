@@ -24,17 +24,6 @@ entries:
       resources: kickside.first-run.setup:templates
       effect: allow
 
-  - name: host_url_read
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Reads the facade Host URL for the sign-in theme stylesheets when the host has the facade.
-    policy:
-      actions: [registry.get, funcs.call]
-      resources: wippy.facade:host_url
-      effect: allow
-
   - name: http
     kind: library.lua
     meta:
@@ -48,7 +37,7 @@ entries:
       comment: Serves /setup in the mode the bootstrap state allows.
     source: file://page.lua
     method: handler
-    modules: [base64, crypto, funcs, http, registry, templates]
+    modules: [base64, crypto, http, templates]
     imports:
       bootstrap: kickside.first-run:bootstrap
       local_request: kickside.first-run:local_request
@@ -61,7 +50,6 @@ entries:
         - kickside.first-run:public_url_read
         - kickside.first-run:router_read
         - kickside.first-run.setup:template_read
-        - kickside.first-run.setup:host_url_read
 
   - name: page.endpoint
     kind: http.endpoint
