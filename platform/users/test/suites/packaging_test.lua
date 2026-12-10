@@ -93,6 +93,7 @@ local function define_tests()
                 "kickside.users.migrations:16_handoff_nonces",
                 "kickside.users.migrations:17_implicit_baseline_memberships",
                 "kickside.users.migrations:18_generated_password",
+                "kickside.users.migrations:19_app_bootstrap",
             }) do
                 test.eq(targets[id][".meta.target_db"], true)
             end
@@ -142,7 +143,7 @@ local function define_tests()
 
             local migrations = module_migrations()
             -- Every declared migration binds to the injected database.
-            test.eq(#migrations, 14)
+            test.eq(#migrations, 15)
             for _, migration in ipairs(migrations) do
                 test.eq(trim((migration.meta or {}).target_db), db_id)
             end

@@ -824,3 +824,36 @@ entries:
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
+
+  - name: first_admin_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://first_admin_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [contract, funcs, registry, security, hash, sql, time]
+    imports:
+      test: wippy.test:test
+      session: kickside.users:session
+      admin_repo: kickside.users.persist:admin_repo
+      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
+
+  - name: first_admin_call
+    kind: function.lua
+    method: run
+    modules: [contract]
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies: [kickside.users:first_admin_caller]
+    source: |
+      local contract = require("contract")
+      local function run(request)
+          local definition, get_err = contract.get("kickside.users:first_admin")
+          if get_err then return nil, get_err end
+          local service, open_err = definition:open()
+          if open_err then return nil, open_err end
+          return service[request.method](service, request.input)
+      end
+      return {run = run}

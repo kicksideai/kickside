@@ -1,4 +1,4 @@
 
 /suites/session_subject.lua
-/admin_migration.lua
 /generated_password_migration.lua
+/production_bootstrap_guard.lua

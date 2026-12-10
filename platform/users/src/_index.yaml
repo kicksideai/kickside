@@ -186,6 +186,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.users.migrations:18_generated_password
         path: .meta.target_db
+      - entry: kickside.users.migrations:19_app_bootstrap
+        path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
         path: .meta.target_db
       - entry: kickside.users.migrations:15_retained_auth_generation

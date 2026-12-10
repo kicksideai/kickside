@@ -146,18 +146,36 @@ entries:
     meta: {type: test, suite: kickside_users}
     source: file://bootstrap_password_log_test.lua
     method: run
+    modules: [sql, env, funcs]
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
     imports:
       test: wippy.test:test
-      admin_migration: app:admin_migration
 
-  - name: admin_migration
+  - name: production_bootstrap_env
     kind: library.lua
-    source: file://admin_migration.lua
-    modules: [logger, env, crypto, sql]
+    source: |
+      local env = {values = {}}
+      function env.get(name) return env.values[name] end
+      return env
+
+  - name: production_bootstrap_guard
+    kind: library.lua
+    source: file://production_bootstrap_guard.lua
+    modules: [logger]
     imports:
-      migration: wippy.migration:migration
-      consts: kickside.users:consts
-      user_repo_support: kickside.users.persist:user_repo_support
+      env: app:production_bootstrap_env
+
+  - name: production_bootstrap_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://production_bootstrap_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      fixture_env: app:production_bootstrap_env
+      guard: app:production_bootstrap_guard
 
   - name: generated_password_migration
     kind: library.lua
@@ -204,6 +222,10 @@ entries:
     lifecycle:
       auto_start: true
 
+  - name: setup_listener
+    kind: http.service
+    addr: "0.0.0.0:19115"
+
   - name: gateway
     kind: http.service
     meta:
@@ -211,6 +233,7 @@ entries:
     addr: :19115
     lifecycle:
       auto_start: true
+      depends_on: [wippy.bootloader:bootloader.service]
 
   - name: api
     kind: http.router
@@ -334,6 +357,8 @@ entries:
       value: app:api.public
     - name: kickside.users:api_router
       value: app:api
+    - name: kickside.users:setup_server
+      value: app:setup_listener
     - name: kickside.users:ui_server
       value: app:gateway
     - name: kickside.users:target_db
