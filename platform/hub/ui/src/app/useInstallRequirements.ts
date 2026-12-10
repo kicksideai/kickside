@@ -120,8 +120,12 @@ export function useInstallRequirements({ props, hub, plan, activeSection, versio
   function requirementMissing(req: HubPlanRequirement): boolean {
     return (req.required || req.missing) === true && valueIsEmpty(parameterValues.value[requirementKey(req)])
   }
+  // A transitive row is locked only when its package or an installed binding
+  // supplies the value. A value this dialog sent (`provided`) stays editable, so
+  // the install request sends it again.
   function requirementReadOnly(req: HubPlanRequirement): boolean {
     return isTransitiveRequirement(req, props.component) && req.missing !== true
+      && req.value_source !== 'provided' && req.value_source !== 'provided_bare'
       && !editedKeys.has(requirementKey(req))
   }
   // Suggestions the planner surfaced (existing bindings, package default, registry
