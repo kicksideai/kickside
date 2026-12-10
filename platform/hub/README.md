@@ -48,6 +48,22 @@ commit regenerated tracked assets with the source.
 
 Use **System → Modules** to inspect packages, dependencies, and host requirements. Choose **Scan updates**, then **Update all** to plan the available updates together. If any module lacks required settings, the batch is not applied and the affected rows show which settings need attention. Open that module’s update dialog to configure its requirements. When the combined plan is applicable, Update all submits its returned bindings and dependencies in one install request. Planning does not reserve the registry: Keeper validates again when applying, and migration or bootloader errors can still occur after registry changes commit. Refresh module and migration status after an interrupted request before retrying. The owning modules ship data migrations; installation-specific data conversion is not part of the update procedure.
 
+### First-boot recovery
+
+First boot checks failed preflight checkpoints against Keeper inventory and
+checks acknowledged installs against their required setup status. A descriptor
+that reports `building` for ten minutes moves to administrator review. If its
+status later reports `ready`, first boot records that result. Deselected
+checkpoints are removed after verification or when they stopped before dispatch.
+
+An install intent without a Keeper receipt requires administrator review.
+After checking the package, migrations, and required setup in Hub, use the
+administrator Settings API to edit `kickside.hub/first_boot_install`. Stop
+the first-boot service if it is running. Remove just the affected component from `modules` and
+`retained` after confirming that it is fully installed and configured, or
+that it is safe to install from scratch. Keep the other checkpoints and start
+the workspace again.
+
 ## Reference
 
 - [Module reference](src/README.md)

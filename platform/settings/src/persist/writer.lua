@@ -20,6 +20,22 @@ local log = logger:named("kickside.settings.writer")
 
 local M = {}
 
+local function storage_error(message: string, cause: unknown?): error
+    if type(cause) == "userdata" then
+        local native = cause :: error
+        local kind = native:kind()
+        if kind == errors.PERMISSION_DENIED or kind == errors.INVALID then
+            if tostring(native) == message then return native end
+            return errors.new({ kind = kind, message = message, retryable = native:retryable() })
+        end
+    end
+    return errors.new({ kind = errors.UNAVAILABLE, message = message, retryable = true })
+end
+
+local function write_error(cause: any?): error
+    return storage_error("settings write failed: " .. tostring(cause), cause)
+end
+
 local function combine(ns: any, key: any): string
     return tostring(ns) .. "\0" .. tostring(key)
 end
@@ -86,8 +102,7 @@ end
 -- stored_revision returns the committed override revision.
 function M.stored_revision(): (number?, any?)
     local db, err = sql.get(settings_types.db_id())
-    if err then return nil, err end
-    if not db then return nil, "settings db unavailable" end
+    if err or not db then return nil, storage_error(err and tostring(err) or "settings db unavailable", err) end
     local dbh = db :: sql.DB
     local revision, rerr = read_revision(dbh)
     dbh:release()
@@ -99,20 +114,19 @@ end
 -- and the change keeper calls it when another node commits a newer revision.
 -- The revision is read before the rows, so the cache never claims a revision
 -- newer than the rows it holds.
-local function load_overrides(): (settings_types.OverrideMap?, number?, any?)
+local function load_overrides(): (settings_types.OverrideMap?, number?, error?)
     local db, err = sql.get(settings_types.db_id())
-    if err then return nil, nil, err end
-    if not db then return nil, nil, "settings db unavailable" end
+    if err or not db then return nil, nil, storage_error(err and tostring(err) or "settings db unavailable", err) end
     local dbh = db :: sql.DB
     local revision, rerr = read_revision(dbh)
     if rerr then
         dbh:release()
-        return nil, nil, rerr
+        return nil, nil, storage_error(tostring(rerr), rerr)
     end
     local rows, qerr = dbh:query(
         "SELECT namespace, key, value, value_type, updated_by, updated_at, revision FROM kickside_settings", {})
     dbh:release()
-    if qerr then return nil, nil, qerr end
+    if qerr then return nil, nil, storage_error(tostring(qerr), qerr) end
 
     local map: settings_types.OverrideMap = {}
     for _, row in ipairs(rows or {}) do
@@ -145,32 +159,33 @@ local function load_overrides(): (settings_types.OverrideMap?, number?, any?)
     return map, revision, nil
 end
 
-function M.reload(): (settings_types.OverrideMap?, any?)
+function M.reload(): (settings_types.OverrideMap?, error?)
     local map, revision, err = load_overrides()
     if not map then return nil, err end
     local replaced, cerr = cache.replace(map, revision :: number)
-    if not replaced then return nil, cerr end
+    if not replaced then return nil, storage_error(tostring(cerr), cerr) end
     return map
 end
 
 -- warm serves a cold read. It fills only an empty cache, so a slow read never
 -- replaces a newer snapshot, and returns the snapshot the cache then holds.
-function M.warm(): (settings_types.OverrideMap?, any?)
+function M.warm(): (settings_types.OverrideMap?, error?)
     local map, revision, err = load_overrides()
     if not map then return nil, err end
     local filled, cerr = cache.fill(map, revision :: number)
-    if not filled then return nil, cerr end
+    if not filled then return nil, storage_error(tostring(cerr), cerr) end
     return cache.read() or map
 end
 
 -- A write that names the revision it expects of its key. The key's revision is the
 -- committed settings revision of its last write; a key without an override is at
 -- revision 0.
-type Expectation = { namespace: string, key: string, revision: number }
+type Expectation = { namespace: any, key: any, revision: number }
 
 -- Outcome of a write: the revision of the key afterwards, or, when the expectation
 -- failed, the revision it stands at.
 type Outcome = { revision: number, conflict: boolean? }
+M.Outcome = Outcome
 
 local function key_revision(dbh: any, ns: any, key: any): (number?, any?)
     local rows, qerr = dbh:query("SELECT revision FROM kickside_settings WHERE namespace = $1 AND key = $2", { ns, key })
@@ -188,12 +203,12 @@ end
 -- parameters from the new revision.
 local function commit(mutation: (number) -> (string, { any }), expect: Expectation?): (number?, any?, number?)
     local db, err = sql.get(settings_types.db_id())
-    if err or not db then return nil, "settings db unavailable" end
+    if err or not db then return nil, storage_error("settings db unavailable", err) end
     local dbh = db :: sql.DB
     local tx, terr = dbh:begin()
     if terr or not tx then
         dbh:release()
-        return nil, "settings write failed: " .. tostring(terr)
+        return nil, write_error(terr)
     end
     local _, xerr = tx:execute("UPDATE kickside_settings_revision SET revision = revision + 1 WHERE id = 1", {})
     local revision: number? = nil
@@ -215,11 +230,11 @@ local function commit(mutation: (number) -> (string, { any }), expect: Expectati
     if xerr then
         tx:rollback()
         dbh:release()
-        return nil, "settings write failed: " .. tostring(xerr)
+        return nil, write_error(xerr)
     end
     local _, cerr = tx:commit()
     dbh:release()
-    if cerr then return nil, "settings write failed: " .. tostring(cerr) end
+    if cerr then return nil, write_error(cerr) end
     return revision, nil
 end
 

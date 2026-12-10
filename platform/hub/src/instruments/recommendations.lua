@@ -103,7 +103,13 @@ local function normalize_configured_components(value: any): { any }
     return out
 end
 
-function M.normalize_request(value: any): (any?, string?)
+type RecommendationRequest = {
+    need: string,
+    candidates: { any },
+    workspace_context: { configured_components: { any } },
+}
+
+function M.normalize_request(value: any): (RecommendationRequest?, string?)
     if type(value) ~= "table" then return nil, "JSON object body is required" end
     local body = value :: { [string]: any }
     local need = bounded(body.need, MAX_NEED)

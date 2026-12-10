@@ -58,9 +58,10 @@ type UnsetArgs = { namespace: string?, key: string?, expected_revision: number? 
 type ListArgs = { namespace: string? }
 
 type BasicResponse = { success: boolean, error: string? }
-type WriteResponse = { success: boolean, revision: number?, conflict: boolean?, error: string? }
-type GetResponse = { success: boolean, value: SettingValue?, revision: number?, error: string? }
-type NamespaceResponse = { success: boolean, values: { [string]: SettingValue }?, overridden: { string }?, error: string? }
+type SettingsError = string | error
+type WriteResponse = { success: boolean, revision: number?, conflict: boolean?, error: SettingsError? }
+type GetResponse = { success: boolean, value: SettingValue?, revision: number?, error: SettingsError? }
+type NamespaceResponse = { success: boolean, values: { [string]: SettingValue }?, overridden: { string }?, error: SettingsError? }
 
 type SettingListRow = {
     namespace: string,
@@ -88,7 +89,7 @@ type SettingListRow = {
     confirm_decrease: DecreaseConfirmation?,
 }
 
-type ListResponse = { success: boolean, settings: { SettingListRow }?, error: string? }
+type ListResponse = { success: boolean, settings: { SettingListRow }?, error: SettingsError? }
 
 -- Declaration metadata only: no override value, and no default for a secret.
 type DefinitionRow = {
@@ -128,6 +129,7 @@ M.SetArgs = SetArgs
 M.UnsetArgs = UnsetArgs
 M.ListArgs = ListArgs
 M.BasicResponse = BasicResponse
+M.SettingsError = SettingsError
 M.WriteResponse = WriteResponse
 M.GetResponse = GetResponse
 M.NamespaceResponse = NamespaceResponse
