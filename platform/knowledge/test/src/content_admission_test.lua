@@ -111,7 +111,8 @@ end
 local function target(user: string, engine: string, without_thread: boolean?): string
     local id = uuid.v7()
     targets[#targets + 1] = id
-    local impl_id = engine == "receipt" and "app:admission_accepting_engine" or "test.kb:embeddable"
+    local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files"})[engine]
+        or "test.kb:embeddable"
     execute("INSERT INTO kickside_components (component_id, impl_id, private_context, created_at, updated_at) VALUES ($1, $2, '{}', 0, 0)", { id, impl_id })
     execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 15, 0, 0)", { uuid.v7(), user, id, id })
     for k, v in pairs({ class = "knowledge_base", kb_type = "wiki", status = "ready", title = "Admission test" }) do
@@ -120,7 +121,9 @@ local function target(user: string, engine: string, without_thread: boolean?): s
     if without_thread then return id end
     local def = assert(contract.get("kickside.core:threads"))
     local threads = assert(def:with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process")):open())
-    local _, err = threads:ensure_thread({ component_id = id, impl_id = "knowledge.fixture:test_engine_wiki", thread_class = "kickside.knowledge.injection" })
+    local _, err = threads:ensure_thread({ component_id = id,
+        impl_id = engine == "files" and impl_id or "knowledge.fixture:test_engine_wiki",
+        thread_class = "kickside.knowledge.injection" })
     test.is_nil(err, tostring(err))
     return id
 end
@@ -297,6 +300,57 @@ local function define_tests()
             test.is_nil(result.result)
             test.contains(result.error, "thread head mismatch")
             test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
+        end)
+        test.it("publishes both files from a delivery batch after a head conflict", function()
+            local user = owner()
+            local id = target(user, "files")
+            local sink = assert(assert(contract.get("kickside.data:writable"))
+                :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
+                :open("kickside.knowledge.sink:kb_upload_sink"))
+            local requests: {any} = {}
+            for i, name in ipairs({"first", "second"}) do
+                local upload_id = upload(user, false, {filename = name .. ".txt", content = name .. " document"})
+                execute("UPDATE kickside_uploads SET storage_state='processing' WHERE uuid=$1", {upload_id})
+                requests[i] = {origin = "drive-round", config = {kb_id = id}, sink_op = "upsert",
+                    identity_key = "google:drive:" .. name, idempotency_key = "drive-delivery:" .. name,
+                    resume_effect = false, input = {upload_id = upload_id, source_version = "1"}}
+                local pending = assert(sink:write(requests[i]))
+                test.eq(pending.error.code, "effect_pending")
+                requests[i].resume_effect = true
+                execute("UPDATE kickside_uploads SET storage_state='completed' WHERE uuid=$1", {upload_id})
+            end
+
+            -- Both completions start at this head. Let the first file publish,
+            -- then finish the second file's already-started publication at the old head.
+            local head = tonumber(rows("SELECT event_count FROM kickside_thread WHERE id=$1", {id})[1].event_count)
+            local first, second = requests[1], requests[2]
+            local winner = assert(sink:write(first))
+            test.is_true(winner.success, tostring(winner.error and winner.error.message))
+            local conflict = assert(executor(user):call("app:ingest_upload_probe", {
+                kb_id = id, upload_id = second.input.upload_id,
+                delivery = {key = second.idempotency_key, external_id = second.identity_key,
+                    external_version = "delivery:" .. second.idempotency_key,
+                    source_version = second.input.source_version, expected_head = head},
+            }))
+            test.contains(conflict.error, "thread head mismatch")
+            local pending = rows("SELECT link_id, state FROM kickside_upload_links WHERE upload_id=$1",
+                {second.input.upload_id})[1]
+            test.eq(pending.state, "pending")
+
+            local resumed = assert(sink:write(second))
+            test.is_true(resumed.success, tostring(resumed.error and resumed.error.message))
+            test.eq(resumed.dest_ref.publication_id, pending.link_id)
+            local replay = assert(sink:write(second))
+            test.eq(replay.result, "noop")
+            test.eq(replay.dest_ref.publication_id, pending.link_id)
+            local events = rows([[SELECT id, external_id, body FROM kickside_event
+                WHERE thread_id=$1 AND type='kickside.knowledge.events:content.upserted' ORDER BY seq]], {id})
+            test.eq(#events, 2)
+            for i, result in ipairs({winner, resumed}) do
+                test.eq(events[i].id, result.dest_ref.publication_id)
+                test.eq(events[i].external_id, requests[i].identity_key)
+                test.eq(assert(json.decode(events[i].body)).source_ref.upload_id, requests[i].input.upload_id)
+            end
         end)
         test.it("admits a direct linked upload after unrelated KB progress", function()
             local user = owner()
