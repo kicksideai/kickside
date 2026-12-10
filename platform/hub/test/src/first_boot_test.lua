@@ -329,6 +329,79 @@ local function define_recovery_tests()
             return errors.new({ kind = kind, details = details, message = "provider detail should stay out of state" })
         end
 
+        local function interrupted_states()
+            return {
+                { source = module, status = "running", modules = {
+                    { component = module, status = "installing", descriptors = { descriptor }, attempts = 1 },
+                } },
+                { source = module, status = "failed", modules = {
+                    { component = module, status = "failed", code = "INSTALL_UNCERTAIN", descriptors = { descriptor },
+                        message = "Inspect the previous Keeper install before retrying." },
+                } },
+            }
+        end
+
+        test.it("finishes an interrupted install that Keeper already has", function()
+            for _, stored in ipairs(interrupted_states()) do
+                local options = { env = module, state = stored, plans = { [module] = plan },
+                    installed = { [module] = true } }
+                local deps, calls = fake(options)
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "completed")
+                test.is_nil(installer.readiness(module, result))
+                test.eq(result.modules[1].status, "installed")
+                test.eq(#calls.plan, 0)
+                test.eq(#calls.install, 0)
+                test.eq(calls.setup[1], descriptor .. ":status")
+                test.eq(calls.setup[2], descriptor .. ":apply")
+                test.eq(calls.writes[1].modules[1].code, "INSTALL_INTERRUPTED")
+            end
+        end)
+
+        test.it("installs again an interrupted install that Keeper does not have", function()
+            for _, stored in ipairs(interrupted_states()) do
+                local options = { env = module, state = stored, plans = { [module] = plan } }
+                local deps, calls = fake(options)
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "completed")
+                test.eq(result.modules[1].status, "installed")
+                test.eq(#calls.plan, 1)
+                test.eq(#calls.install, 1)
+                test.eq(calls.install[1], module)
+                test.eq(options.state.modules[1].attempts, (stored.modules[1].attempts or 0) + 1)
+            end
+        end)
+
+        test.it("waits for Keeper inventory before resuming an interrupted install", function()
+            local options = { env = module, state = interrupted_states()[1], plans = { [module] = plan } }
+            local deps, calls = fake(options)
+            deps.installed = function() return nil, unavailable end
+            local waiting = assert(installer.run(deps))
+            test.eq(waiting.status, "running")
+            test.is_true(waiting.retryable)
+            test.eq(waiting.modules[1].code, "INSTALL_INTERRUPTED")
+            test.eq(#calls.install, 0)
+            local retry, resumed = fake(options)
+            test.eq(assert(installer.run(retry)).status, "completed")
+            test.eq(#resumed.install, 1)
+        end)
+
+        test.it("keeps an interrupted install failed when its package settings are missing", function()
+            for _, stored in ipairs(interrupted_states()) do
+                local options = { env = module, state = stored, plans = {
+                    [module] = { missing_requirements = { "acme.crm:target_db" }, requirements = {} },
+                } }
+                local deps, calls = fake(options)
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "failed")
+                test.is_false(result.retryable)
+                test.eq(installer.readiness(module, result), "setup_failed")
+                test.eq(result.modules[1].code, "REQUIREMENTS_MISSING")
+                test.contains(result.modules[1].message, "acme.crm:target_db")
+                test.eq(#calls.install, 0)
+            end
+        end)
+
         test.it("keeps terminal modules failed while retrying independent work", function()
             local env = "acme/missing,acme/denied,acme/retry,acme/ok"
             local options = { env = env, plan_errors = { ["acme/missing"] = native(errors.NOT_FOUND, "NOT_FOUND") },
@@ -945,7 +1018,7 @@ local function define_recovery_tests()
             end)
         end
 
-        test.it("refuses an unacknowledged install intent and holds a lost Keeper acknowledgement", function()
+        test.it("resumes an unacknowledged install intent and a lost Keeper acknowledgement", function()
             for _, checkpoint in ipairs({ "intent", "acknowledgement" }) do
                 local options = { env = module, plans = { [module] = plan }, write_error = function(state)
                     local item = state.modules[1]
@@ -964,9 +1037,9 @@ local function define_recovery_tests()
                 options.installed = checkpoint == "acknowledgement" and { [module] = true } or {}
                 local restart, replayed = fake(options)
                 local recovered = assert(installer.run(restart))
-                test.eq(recovered.status, checkpoint == "intent" and "completed" or "failed")
+                test.eq(recovered.status, "completed")
                 test.eq(#replayed.install, checkpoint == "intent" and 1 or 0)
-                if checkpoint == "acknowledgement" then test.eq(recovered.modules[1].code, "INSTALL_UNCERTAIN") end
+                test.eq(replayed.setup[1], descriptor .. ":status")
             end
         end)
 
@@ -992,7 +1065,7 @@ local function define_recovery_tests()
             end
         end)
 
-        test.it("retains ambiguity across selection changes and safely resumes legacy preflight", function()
+        test.it("retains an interrupted install across selection changes and resumes legacy preflight", function()
             local options = { env = "acme/docs", state = { source = module, status = "running", modules = {
                 { component = module, status = "failed", descriptors = {} },
             } } }
@@ -1002,8 +1075,9 @@ local function define_recovery_tests()
             options.installed = { ["acme/docs"] = true }
             local reselected, calls = fake(options)
             local retained = assert(installer.run(reselected))
-            test.eq(retained.modules[2].code, "INSTALL_UNCERTAIN")
-            test.eq(#calls.install, 0)
+            test.eq(retained.modules[2].status, "installed")
+            test.eq(#calls.install, 1)
+            test.eq(calls.install[1], module)
 
             options.env, options.state = module, { source = module, status = "failed", modules = {
                 { component = module, status = "failed" },
@@ -1114,7 +1188,7 @@ local function define_process_tests()
             end)
         end
 
-        test.it("holds a committed install intent after a hard stop before dispatch", function()
+        test.it("resumes a committed install intent after a hard stop before dispatch", function()
             local lifecycle = process.events()
             test.eq(start("crash"), "intent committed")
             assert(process.terminate(pid))
@@ -1131,10 +1205,10 @@ local function define_process_tests()
             local deps, calls = fake({ env = "acme/crm" })
             deps.read_state = state.read
             deps.write_state = function(value) return state.write(value :: table) end
-            test.eq(assert(installer.run(deps)).modules[1].code, "INSTALL_UNCERTAIN")
-            test.eq(#calls.install, 0)
-            test.eq(installer.readiness("acme/crm", assert(state.read())), "setup_failed")
-            test.eq(assert(installer.status("acme/crm", state.read)).status, "failed")
+            test.eq(assert(installer.run(deps)).modules[1].status, "installed")
+            test.eq(#calls.install, 1)
+            test.is_nil(installer.readiness("acme/crm", assert(state.read())))
+            test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
         end)
 
         test.it("exits during retry backoff when the supervisor cancels it", function()
