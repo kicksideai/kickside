@@ -59,6 +59,8 @@ jobs:
       run: python3 -m pip install PyYAML
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
+    - name: Check provider boundaries
+      run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
     - name: Select module gates
       id: select
       run: python3 scripts/ci_matrix.py
