@@ -338,6 +338,10 @@ local function define_recovery_tests()
                     { component = module, status = "failed", code = "INSTALL_UNCERTAIN", descriptors = { descriptor },
                         message = "Inspect the previous Keeper install before retrying." },
                 } },
+                { source = module, status = "failed", modules = {
+                    { component = module, status = "failed", code = "INSTALL_UNCERTAIN", descriptors = { descriptor },
+                        error_kind = errors.TIMEOUT, message = "Inspect the Keeper install before retrying." },
+                } },
             }
         end
 
@@ -369,6 +373,31 @@ local function define_recovery_tests()
                 test.eq(#calls.install, 1)
                 test.eq(calls.install[1], module)
                 test.eq(options.state.modules[1].attempts, (stored.modules[1].attempts or 0) + 1)
+            end
+        end)
+
+        test.it("stops for review when the reinstall of an interrupted install fails", function()
+            for _, stored in ipairs(interrupted_states()) do
+                local options = { env = module, state = stored, plans = { [module] = plan },
+                    install_errors = { [module] = errors.new({ kind = errors.TIMEOUT, message = "install timed out" }) } }
+                local deps, calls = fake(options)
+                local result = assert(installer.run(deps))
+                test.eq(result.status, "failed")
+                test.is_false(result.retryable)
+                test.eq(installer.readiness(module, result), "setup_failed")
+                test.eq(result.modules[1].code, "REINSTALL_FAILED")
+                test.eq(result.modules[1].error_kind, errors.TIMEOUT)
+                test.eq(#calls.install, 1)
+                options.install_errors = nil
+                for _, inventory in ipairs({ {}, { [module] = true } }) do
+                    options.installed = inventory
+                    local retry, replayed = fake(options)
+                    local held = assert(installer.run(retry))
+                    test.eq(held.status, "failed")
+                    test.eq(held.modules[1].code, "REINSTALL_FAILED")
+                    test.eq(#replayed.install, 0)
+                    test.eq(#replayed.plan, 0)
+                end
             end
         end)
 
@@ -426,8 +455,9 @@ local function define_recovery_tests()
             test.eq(#retried.plan, 1)
         end)
 
-        test.it("holds an install timeout with or without a published inventory entry", function()
-            for _, inventory in ipairs({ {}, { [module] = true } }) do
+        test.it("resolves an install timeout from Keeper inventory on the next run", function()
+            for _, published in ipairs({ false, true }) do
+                local inventory: { [string]: boolean } = published and { [module] = true } or {}
                 local options = { env = module }
                 local deps, calls = fake(options)
                 options.install_reply = function()
@@ -442,13 +472,15 @@ local function define_recovery_tests()
                 test.eq(#calls.install, 1)
                 options.install_reply = nil
                 local retry, replayed = fake(options)
-                test.eq(assert(installer.run(retry)).status, "failed")
-                test.eq(#replayed.install, 0)
-                test.eq(#replayed.plan, 0)
+                local resolved = assert(installer.run(retry))
+                test.eq(resolved.status, "completed")
+                test.eq(resolved.modules[1].status, "installed")
+                test.eq(#replayed.install, published and 0 or 1)
+                test.eq(#replayed.plan, published and 0 or 1)
             end
         end)
 
-        test.it("holds a Keeper receipt with missing or mismatched dependency identity", function()
+        test.it("reinstalls once after a Keeper receipt with missing or mismatched dependency identity", function()
             for _, receipt in ipairs({
                 { operation_id = "keeper:missing", plan = plan },
                 { operation_id = "keeper:other", plan = plan, dependency = { component = "acme/other", version = "9.9.9" } },
@@ -462,8 +494,13 @@ local function define_recovery_tests()
                 test.is_nil(first.modules[1].version)
                 test.eq(#calls.setup, 0)
                 local retry, replayed = fake(options)
-                test.eq(assert(installer.run(retry)).status, "failed")
-                test.eq(#replayed.install, 0)
+                local held = assert(installer.run(retry))
+                test.eq(held.status, "failed")
+                test.eq(held.modules[1].code, "REINSTALL_FAILED")
+                test.eq(#replayed.install, 1)
+                local again, still = fake(options)
+                test.eq(assert(installer.run(again)).status, "failed")
+                test.eq(#still.install, 0)
             end
         end)
 

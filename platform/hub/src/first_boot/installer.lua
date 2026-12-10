@@ -9,8 +9,6 @@ M.MAX_MODULES = 20
 local SETUP_PREFIX = "registry:v1:"
 local SETUP_VISIBILITY_SECONDS = 30
 local SETUP_BUILD_SECONDS = 600
--- Earlier releases stored an interrupted install as INSTALL_UNCERTAIN with this message.
-local LEGACY_INTERRUPTED_MESSAGE = "Inspect the previous Keeper install before retrying."
 
 local log = logger:named("kickside.hub.first_boot")
 
@@ -49,6 +47,7 @@ type Item = {
     cause_code: string?,
     message: string?,
     attempts: number?,
+    reinstall: boolean?,
 }
 type Seen = { status: string, code: string? }
 type StatusItem = {
@@ -292,11 +291,13 @@ local function has_install_intent(item: Item): boolean
         or item.code == "INSTALL_UNCERTAIN" or item.code == "INSTALL_INTERRUPTED"
 end
 
+-- Keeper applies an install atomically, so an install without an operation id is resolved from the inventory,
+-- whichever release wrote it. Only a failed reinstall stops for administrator review.
 local function interrupted(item: Item): boolean
-    if item.operation_id then return false end
+    if item.operation_id or item.code == "REINSTALL_FAILED" then return false end
     return item.status == "installing" or (item.status == "failed"
-        and (item.code == "INSTALL_INTERRUPTED" or (not item.code and item.descriptors ~= nil)
-            or (item.code == "INSTALL_UNCERTAIN" and item.message == LEGACY_INTERRUPTED_MESSAGE)))
+        and (item.code == "INSTALL_INTERRUPTED" or item.code == "INSTALL_UNCERTAIN"
+            or (not item.code and item.descriptors ~= nil)))
 end
 
 local function new_run(previous: Run, modules: { string }, source: string): (Run, boolean)
@@ -557,17 +558,22 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
             problem(item, "pending", "INSTALL_RETRY", "Retrying a Keeper install from preflight.", cause)
             item.descriptors = nil
         else
-            problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the Keeper install before retrying.", cause)
+            if item.reinstall then
+                problem(item, "failed", "REINSTALL_FAILED", "Inspect the Keeper reinstall before retrying.")
+                item.error_kind, item.cause_code = cause.kind, cause.code
+            else
+                problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the Keeper install before retrying.", cause)
+            end
             local details = cause.details
             if details then
                 local step = failure.inspect(details.migration_error or details.bootloader_error)
-                item.cause_code = step.code
+                item.cause_code = step.code or item.cause_code
             end
         end
         return nil
     end
 
-    item.operation_id = result.operation_id
+    item.operation_id, item.reinstall = result.operation_id, nil
     if type(dependency.version) == "string" and #dependency.version <= 128
         and dependency.version:match("^[%w_.+%-]+$") then
         item.version = dependency.version
@@ -717,6 +723,7 @@ function M.run(deps: Dependencies): (Run?, unknown?)
             else
                 item.status, item.code, item.message, item.descriptors = "pending", nil, nil, nil
                 item.setup_index, item.setup_attempt, item.visibility_until, item.building_until = nil, nil, nil, nil
+                item.reinstall = true
                 err = start_install(deps, state, item :: Item)
             end
         elseif item.status == "failed" then

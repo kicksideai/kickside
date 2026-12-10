@@ -56,14 +56,17 @@ that reports `building` for ten minutes moves to administrator review. If its
 status later reports `ready`, first boot records that result. Deselected
 checkpoints are removed after verification or when they stopped before dispatch.
 
-An install intent without a Keeper receipt means that the previous run stopped
-during the install, for example when the container was replaced. On the next
-start, first boot reads Keeper inventory for that component. If Keeper has it,
-first boot verifies its required setup. If Keeper does not have it, first boot
-installs it again. Only missing or invalid package settings stop the install.
+Keeper applies an install atomically. On the next start, first boot resolves
+every install without a Keeper receipt the same way, whichever release wrote
+it: an install that stopped when the container was replaced, a timeout, or an
+invalid receipt. It reads Keeper inventory once for that component. If Keeper
+has it, first boot verifies its required setup. If Keeper does not have it,
+first boot installs it once more. If that install fails, the module stops with
+`REINSTALL_FAILED` and its cause. Missing or invalid package settings also stop
+the install.
 
-A Keeper install that returned an error or an invalid receipt in the same run
-requires administrator review. After checking the package, migrations, and
+A module that stopped with `REINSTALL_FAILED` or a Keeper error code requires
+administrator review. After checking the package, migrations, and
 required setup in Hub, use the administrator Settings API to edit
 `kickside.hub/first_boot_install`. Stop the first-boot service if it is
 running. Remove just the affected component from `modules` and `retained`
