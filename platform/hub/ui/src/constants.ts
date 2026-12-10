@@ -6,34 +6,6 @@ export interface Events {
   unload: undefined
   error: { message: string, error: unknown }
   invalid: { message: string }
-  done: {
-    status: 'completed' | 'skipped'
-    installed_count?: number
-    profile?: string
-    profiles?: string[]
-  }
-  back: undefined
-  instrumentRecommendations: {
-    need: string
-    candidate_ids: string[]
-    candidates: Array<{
-      component: string
-      title: string
-      description: string
-      keywords: string[]
-    }>
-    workspace_context: {
-      configured_components: Array<{
-        component: string
-        title?: string
-        version?: string
-        relationship: 'root' | 'transitive'
-      }>
-    }
-    signal: AbortSignal
-    accept: () => void
-    respond: (ids: unknown) => void
-  }
   instrumentRequirementResolution: {
     component: string
     version?: string
