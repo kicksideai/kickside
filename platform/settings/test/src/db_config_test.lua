@@ -6,6 +6,8 @@
 local test = require("test")
 local registry = require("registry")
 local settings_types = require("settings_types")
+local fault_writer = require("fault_writer")
+local faults = require("writer_sql_fixture")
 
 local function define_tests()
     test.describe("settings DB id resolution", function()
@@ -22,6 +24,34 @@ local function define_tests()
 
             test.eq(settings_types.db_id(), wired, "writer db id must follow the configured db_config value")
         end)
+    end)
+
+    test.describe("settings database failures", function()
+        local function check_error(value: any, message: string)
+            test.is_true(errors.is(value, errors.UNAVAILABLE))
+            test.is_true((value :: error):retryable())
+            test.eq(tostring(value), message)
+        end
+
+        test.it("reports an unavailable database for revision reads, reloads and writes", function()
+            faults.fail_at("get")
+            local _, revision_err = fault_writer.stored_revision()
+            local _, reload_err = fault_writer.reload()
+            local written, write_err = fault_writer.set("kickside.settings.test", "max_items", 22, "admin")
+            test.is_false(written)
+            check_error(revision_err, "settings db unavailable")
+            check_error(reload_err, "settings db unavailable")
+            check_error(write_err, "settings db unavailable")
+        end)
+
+        for _, stage in ipairs({ "begin", "execute", "commit" }) do
+            test.it("returns a retryable database " .. stage .. " failure with the original message", function()
+                faults.fail_at(stage)
+                local written, err = fault_writer.set("kickside.settings.test", "max_items", 22, "admin")
+                test.is_false(written)
+                check_error(err, "settings write failed: " .. stage .. " failure")
+            end)
+        end
     end)
 end
 

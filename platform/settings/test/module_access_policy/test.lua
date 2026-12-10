@@ -10,7 +10,7 @@ local function define_tests()
             test.not_nil(declaration)
             local expected = {
             }
-            local runtime, runtime_err = registry.get(declaration.meta.includes[1])
+            local runtime, runtime_err = registry.get(declaration.meta.includes[1] :: string)
             test.is_nil(runtime_err)
             test.not_nil(runtime)
             test.is_true(#declaration.data.policy.resources > 0)
@@ -21,7 +21,7 @@ local function define_tests()
             test.eq(#declaration.data.policy.actions, #runtime.data.policy.actions)
             for index, action in ipairs(runtime.data.policy.actions) do
                 test.eq(declaration.data.policy.actions[index], action)
-                test.is_true(action ~= "access", action)
+                test.is_true(action ~= "access", action :: string)
             end
             test.eq(declaration.data.policy.effect, runtime.data.policy.effect)
             local runtime_policy, runtime_policy_err = security.policy(tostring(runtime.id))

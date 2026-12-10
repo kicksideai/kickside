@@ -42,6 +42,7 @@ local function handler()
     local result = inst:list(args)
     if not result or result.success ~= true then
         res:set_status(http.STATUS.FORBIDDEN)
+        if result and result.error then result.error = tostring(result.error) end
         res:write_json(result or { success = false, error = "settings list denied" })
         return
     end

@@ -489,7 +489,7 @@ entries:
         output_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "success": { "type": "boolean" }, "value": { "description": "Stored value or declared default" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the stored override; 0 while the setting holds its declared default" }, "error": { "type": "string" } },
+                "properties": { "success": { "type": "boolean" }, "value": { "description": "Stored value or declared default" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the stored override; 0 while the setting holds its declared default" }, "error": { "description": "Failure message or native storage error" } },
                 "required": ["success"] }
             format: application/schema+json
       - name: set
@@ -502,7 +502,7 @@ entries:
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
+              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "description": "Failure message or native storage error" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
             format: application/schema+json
       - name: unset
         description: unset({ namespace, key, expected_revision? }) -> { success, revision }. Reverts to the declared default; expected_revision applies as for set.
@@ -514,7 +514,7 @@ entries:
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "type": "string" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
+              { "type": "object", "properties": { "success": { "type": "boolean" }, "error": { "description": "Failure message or native storage error" }, "conflict": { "type": "boolean", "description": "True when expected_revision did not match" }, "revision": { "type": "integer", "minimum": 0, "description": "Revision of the override after the write, or the current revision on conflict" } }, "required": ["success"] }
             format: application/schema+json
       - name: list
         description: list({ namespace? }) -> { success, settings[] }
@@ -525,7 +525,7 @@ entries:
         output_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "success": { "type": "boolean" }, "settings": { "type": "array", "items": { "type": "object" } }, "error": { "type": "string" } },
+                "properties": { "success": { "type": "boolean" }, "settings": { "type": "array", "items": { "type": "object" } }, "error": { "description": "Failure message or native storage error" } },
                 "required": ["success"] }
             format: application/schema+json
       - name: get_namespace
@@ -537,7 +537,7 @@ entries:
         output_schemas:
           - definition: |
               { "type": "object",
-                "properties": { "success": { "type": "boolean" }, "values": { "type": "object", "description": "key -> value map" }, "overridden": { "type": "array", "items": { "type": "string" }, "description": "keys whose value comes from a stored override" }, "error": { "type": "string" } },
+                "properties": { "success": { "type": "boolean" }, "values": { "type": "object", "description": "key -> value map" }, "overridden": { "type": "array", "items": { "type": "string" }, "description": "keys whose value comes from a stored override" }, "error": { "description": "Failure message or native storage error" } },
                 "required": ["success"] }
             format: application/schema+json
 
