@@ -163,7 +163,9 @@ local function define_tests()
             test.is_nil(err)
             test.is_nil(sent.reasoning_effort)
             test.eq(sent.max_tokens, 64)
-            test.is_nil(result.metadata.thinking)
+            -- wippy/llm 0.5.31 and later report no captured thinking as "" and "none".
+            test.eq(result.metadata.thinking, "")
+            test.eq(result.metadata.thinking_kind, "none")
         end)
 
         test.it("streams content and reasoning through the plain provider", function()
