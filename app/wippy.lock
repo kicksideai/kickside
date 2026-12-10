@@ -36,8 +36,8 @@ modules:
       version: 0.1.25
       hash: dd473eda043ed80b0c25e408641b8f49ca5df79893b92ff70a0ac100f9b7d3d5
     - name: kickside/dashboards-plugin
-      version: 0.0.1
-      hash: 0f3a88b76b7a08d0c93560c71bfc8ca52fd333b8ae8b272d644ddd60555abd4f
+      version: 0.0.2
+      hash: 069f64fbed311621dc700d07ed8a2705e9824608586ac85a84fa7f0681ac9977
     - name: kickside/doc2md
       version: 0.8.28
       hash: 075f61918db65641b3d7a0a625e2715a1b4c64462c6a6f1edf7d3d8d3c3e8b0a
@@ -147,8 +147,8 @@ modules:
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
     - name: wippy/dashboards
-      version: 0.0.9
-      hash: e94354474261e46ebbc3555948b6282d19aa5289ad07521c7df35383e627bda7
+      version: 0.0.10
+      hash: 9ddf87fa1666eafab1ddde1dceef33c17574fdb718aa2b56aea2b04e01b524ca
     - name: wippy/dataflow
       version: 0.7.41
       hash: 821ca6d965fee258028fe89779affb8d70c4a6cbc5a04781f7d48334bbb1b823
