@@ -35,6 +35,19 @@ entries:
       actions: funcs.call
       effect: allow
 
+  - name: first_run_read
+    kind: security.policy
+    meta:
+      comment: Allow the login renderer to hand /login over to the first-run page while no administrator exists
+    policy:
+      resources:
+        - kickside.first-run.setup:page.endpoint
+        - kickside.first-run:status
+      actions:
+        - registry.get
+        - funcs.call
+      effect: allow
+
   - name: handler
     kind: function.lua
     source: file://login_jet.lua
@@ -52,6 +65,7 @@ entries:
       policies:
         - app.login:theme_read
         - app.login:host_url_read
+        - app.login:first_run_read
 
   - name: endpoint
     kind: http.endpoint
