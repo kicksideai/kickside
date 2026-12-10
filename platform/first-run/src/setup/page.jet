@@ -8,6 +8,33 @@
     <meta name="color-scheme" content="light dark" />
     <title>KickSide - Set up</title>
     <script src="/api/public/facade/theme-persist.js"></script>
+    {{ if hostBase != "" }}
+    <!-- Keep the integrity hashes in sync if a Host release changes these CSS assets. -->
+    <link
+      rel="stylesheet"
+      href="{{ hostBase }}/@wippy-fe/assets/theme-config.css"
+      integrity="sha384-EowOVlkTIU0/9+tbEad+lsIiO8JRj9G8XI8VGJKMalpxoSWNV6P0EERXv1Ehsgj1"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ hostBase }}/@wippy-fe/assets/preflight.css"
+      integrity="sha384-HYhcqJkOFc9nDMBAcrFgm+g/0huoj89BN9Wm1bahNmV6PaClx/fod2Uyv5ZO5pGS"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ hostBase }}/@wippy-fe/assets/iframe.css"
+      integrity="sha384-ze0ui4Dn6prFSwZQp/zIfXddlRhhNkqrT86hWqxRrUNlfC11jb32Ng2l8FzP/Y/Z"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ hostBase }}/@wippy-fe/assets/tailwind.css"
+      integrity="sha384-fz89ldHB4I+aXvbsWrdcmFwR/hSZ1NZSrig4NTQAVkJkTY+yPacdRw7E/1wNCKQ1 sha384-a8snrcrDYblO6G7E/xFifwcOPCTFhZaBp7h9H4AFUdsquBhlhuQscc5nfkG9vc4X"
+      crossorigin="anonymous"
+    />
+    {{ end }}
     <link rel="stylesheet" href="/api/public/facade/variables.css" />
     <link rel="stylesheet" href="/app/custom-css.facade.generated.css" />
     <style nonce="{{ nonce }}">
