@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.86](https://github.com/kicksideai/kickside/compare/kickside-v0.2.85...kickside-v0.2.86) (2026-12-10)
+
+
+### Bug Fixes
+
+* **login:** show the password form when the handoff answers before the page loads ([0290806](https://github.com/kicksideai/kickside/commit/0290806683bc862eb2222703cd3df9c24c2eb5da))
+* **login:** show the password form when the handoff answers before the page loads ([b8f9bf9](https://github.com/kicksideai/kickside/commit/b8f9bf931eda3cde8c4dc1a8dc36eddfe52b54a6))
+
 ## [0.2.85](https://github.com/kicksideai/kickside/compare/kickside-v0.2.84...kickside-v0.2.85) (2026-12-10)
 
 
