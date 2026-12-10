@@ -10,7 +10,8 @@ local system = require("system")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
 local LISTENER = "app:setup_listener"
-local PUBLIC_API_URL = "kickside.first-run:public_api_url"
+-- Wippy Views declares PUBLIC_API_URL in the host env store, as in the application.
+local PUBLIC_API_URL = "wippy.views:public_api_url"
 local OWNER = "owner@example.test"
 local PASSWORD = "strong-owner-password"
 
@@ -242,6 +243,14 @@ return {run = test.run_cases(function()
             end
             test.eq(row().state, "pending")
             test.eq(owners(), 0)
+        end)
+
+        test.it("leaves the application PUBLIC_API_URL lookup intact", function()
+            assert(env.set(PUBLIC_API_URL, "http://localhost:18080"))
+            test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
+            local result = assert(funcs.call("kickside.first-run:ready_line"))
+            test.eq(result.status, "success")
+            test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
         end)
 
         test.it("reports pending until the instance is sealed", function()

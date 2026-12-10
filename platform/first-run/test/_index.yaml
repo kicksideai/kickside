@@ -22,11 +22,6 @@ entries:
     file_path: ./.wippy/test.env
     auto_create: true
 
-  - name: first_run_env
-    kind: env.storage.memory
-    meta:
-      comment: Starts empty, so boot runs without PUBLIC_API_URL; suites set it per case.
-
   - name: processes
     kind: process.host
     lifecycle:
@@ -103,7 +98,6 @@ entries:
     parameters:
       - {name: kickside.first-run:web_router, value: app:web}
       - {name: kickside.first-run:public_router, value: app:api.public}
-      - {name: kickside.first-run:env_storage, value: app:first_run_env}
       - {name: kickside.users:env_storage, value: app.env:store}
       - {name: kickside.users:public_router, value: app:api.public}
       - {name: kickside.users:api_router, value: app:api}
@@ -150,6 +144,37 @@ entries:
     parameters:
       - {name: wippy.bootloader:application_host, value: app:processes}
       - {name: wippy.bootloader:env_storage, value: app:env_storage}
+
+  - name: app_env_read
+    kind: security.policy
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: app_public_url
+    kind: function.lua
+    meta: {comment: Reads PUBLIC_API_URL the way application code does.}
+    method: run
+    modules: [env]
+    security:
+      actor: {id: app:public_env}
+      policies: [app:app_env_read]
+    source: |
+      local env = require("env")
+      return {run = function() return env.get("PUBLIC_API_URL") end}
+
+  - name: static_url_test
+    kind: function.lua
+    meta: {type: test, suite: 00_first_run_static}
+    source: file://static_url_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [funcs, http_client, registry, system]
+    imports:
+      test: wippy.test:test
 
   - name: first_run_test
     kind: function.lua

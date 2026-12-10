@@ -11,8 +11,8 @@ lint:
 	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.first-run' --ns 'kickside.first-run.*'
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/first-run-test.XXXXXXXX.sqlite")" || exit $$?; \
-	trap 'rm -f "$$database" "$$database-wal" "$$database-shm"' EXIT; \
-	output="$$( cd test && wippy test --set "vars.sqlite_path=$$database" $(WIPPY_TEST_ARGS) 2>&1 )"; status=$$?; \
+	trap 'rm -f "$$database" "$$database-wal" "$$database-shm" "$$database.env"' EXIT; \
+	output="$$( cd test && wippy test --set "vars.sqlite_path=$$database" --set "vars.env_file=$$database.env" $(WIPPY_TEST_ARGS) 2>&1 )"; status=$$?; \
 	printf '%s\n' "$$output"; \
 	if [ $$status -ne 0 ] || printf '%s\n' "$$output" | grep -qE 'FAILED|No tests found' || \
 		! printf '%s\n' "$$output" | grep -q 'PASSED' || \

@@ -19,7 +19,7 @@ end
 -- or nil when the host leaves PUBLIC_API_URL unset: the runtime answers an unset
 -- variable with NOT_FOUND.
 function M.public_url(): (string?, any?)
-    local value, err = env.get("kickside.first-run:public_api_url")
+    local value, err = env.get("PUBLIC_API_URL")
     if err then
         if errors.is(err, errors.NOT_FOUND) then return nil, nil end
         return nil, err

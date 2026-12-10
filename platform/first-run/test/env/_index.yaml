@@ -2,10 +2,30 @@
 version: "1.0"
 namespace: app.env
 
+# Mirrors the application's env layout: a router over a writable store and a
+# static defaults storage that carries PUBLIC_API_URL, as quickstart does. Each
+# run passes a fresh env_file, so boot reads fall through to the defaults.
 entries:
-  - name: store
+  - name: file
     kind: env.storage.file
+    file_path: ./.wippy/app.env
+    auto_create: true
+    lifecycle:
+      auto_start: true
+
+  - name: defaults
+    kind: env.storage.static
+    lifecycle:
+      auto_start: true
+    values:
+      PUBLIC_API_URL: "http://localhost:8085"
+
+  - name: store
+    kind: env.storage.router
     meta:
       type: envstorage
-    file_path: ./.wippy/test.env
-    auto_create: true
+    lifecycle:
+      auto_start: true
+    storages:
+      - app.env:file
+      - app.env:defaults

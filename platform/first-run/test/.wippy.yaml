@@ -4,6 +4,7 @@ override:
   # Suites call the gateway over HTTP, so the test host starts after it listens.
   "wippy.terminal:host:lifecycle.depends_on": [app:gateway]
   "app:db:file": "${sqlite_path}"
+  "app.env:file:file_path": "${env_file}"
   "kickside.users.security:tokens:data.token_key_env": ""
   "kickside.users.security:tokens:data.token_key": "0123456789abcdef0123456789abcdef"
 registry:
@@ -34,6 +35,7 @@ workspace:
     kickside/security: ../../security
 vars:
   sqlite_path: ":memory:"
+  env_file: ./.wippy/app.env
   pg_host: localhost
   pg_port: 5433
   pg_database: kickside_test_first_run

@@ -45,11 +45,12 @@ answer `410`. The module ships no migrations; the bootstrap state belongs to
 | --- | --- | --- |
 | `kickside.first-run:web_router` | `http.router` | Serves `GET /setup`. |
 | `kickside.first-run:public_router` | `http.router` | Serves `POST <prefix>/setup/account`. |
-| `kickside.first-run:env_storage` | `env.storage` | Holds `PUBLIC_API_URL`; unset keeps the form closed. |
 
 The setup server whose bind address decides local setup is
-`kickside.users:setup_server`. Boot never fails on first-run: without
-`PUBLIC_API_URL` it prints how to configure it and the form stays closed.
+`kickside.users:setup_server`. `PUBLIC_API_URL` is read from the application
+environment by name, as the application reads it. Boot never fails on
+first-run: without `PUBLIC_API_URL` it prints how to configure it and the form
+stays closed.
 
 ## Development
 
