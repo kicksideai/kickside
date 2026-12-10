@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.fixture.scope
+entries:
+  - name: records
+    kind: registry.entry
+    meta:
+      type: kickside.automation.port
+      title: Scoped fixture records
+      scope_narrowing:
+        fields:
+          include_nested:
+            narrows_when: false
+    binding: app.fixture:records_source
+    reconcile:
+      pull_keys: app.fixture:record_keys
+    config_schema:
+      include_nested:
+        type: boolean
+        default: false

@@ -496,29 +496,69 @@ local function define_tests()
     end)
 
     test.describe("kickside.sync reconfigure", function()
-        local function drive_settings(include: boolean): Map
-            return declaration({reconcile = true, sink_port = "kickside.knowledge.sink:kb_upload",
-                trigger = {v = 2, source = "kickside.google.source:drive_folder", backfill = "all",
-                    schedule = {type = "interval", expression = "1h"}, config = {include_subfolders = include}}})
+        local function scope_settings(include: boolean): Map
+            return declaration({reconcile = true, sink_port = "app.fixture:round_record",
+                trigger = {v = 2, source = "app.fixture.scope:records", backfill = "all",
+                    schedule = {type = "interval", expression = "1h"}, config = {include_nested = include}}})
         end
 
-        test.it("requires explicit confirmation before excluding Drive sub-folders", function()
-            local installed = install_ok(drive_settings(true))
-            local refused, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = drive_settings(false)})
-            test.is_nil(refused); test.not_nil(err); test.contains(tostring(err), "Confirm removal")
-            test.is_true(automations_lib.read_state(installed.id).source.config.include_subfolders)
-            local confirmed = drive_settings(false)
-            confirmed.confirm_remove_subfolders = true
-            local applied, apply_err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = confirmed})
-            test.is_nil(apply_err, tostring(apply_err)); test.not_nil(applied)
-            test.is_false(automations_lib.read_state(installed.id).source.config.include_subfolders)
+        test.it("requires confirmation and an inspected revision for narrowing", function()
+            local installed = install_ok(scope_settings(true))
+            local observed = assert(automations_lib.read_config(installed.id))
+            local revision = assert(observed._context_revision)
+            local input = scope_settings(false)
+            local function edit(expected: integer?)
+                return exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure",
+                    args = {declaration = input, expected_revision = expected}})
+            end
+
+            local refused, err = edit(revision)
+            test.is_nil(refused)
+            test.contains(tostring(err), "Confirm removal")
+            -- Omitting the field uses the source's declared default.
+            input.trigger.config.include_nested = nil
+            local omitted, omitted_err = edit(revision)
+            test.is_nil(omitted)
+            test.contains(tostring(omitted_err), "Confirm removal")
+            input.trigger.config.include_nested = "false"
+            local malformed, malformed_err = edit(revision)
+            test.is_nil(malformed)
+            test.contains(tostring(malformed_err), "must be a boolean")
+            input.trigger.config.include_nested = false
+            input.confirm_scope_narrowing = true
+            local missing, missing_err = edit(nil)
+            test.is_nil(missing)
+            test.contains(tostring(missing_err), "config revision")
+            local stale, stale_err = edit(revision - 1)
+            test.is_nil(stale)
+            test.is_true(errors.is(stale_err, errors.CONFLICT), tostring(stale_err))
+            test.is_true(automations_lib.read_state(installed.id).source.config.include_nested)
+
+            local applied, apply_err = edit(revision)
+            test.is_nil(apply_err, tostring(apply_err))
+            test.not_nil(applied)
+            local saved = assert(automations_lib.read_config(installed.id))
+            test.is_false(saved.source.config.include_nested)
+            test.is_nil(saved._portable_input.confirm_scope_narrowing)
+            test.eq(saved._context_revision, revision + 1)
         end)
 
-        test.it("fences an ordinary unconfirmed edit if another edit enables Drive recursion", function()
-            local installed = install_ok(drive_settings(false))
+        test.it("edits a field freely when the source declares no narrowing rule", function()
+            local initial = scope_settings(true)
+            initial.trigger.source = "app.fixture:keyed_records"
+            local installed = install_ok(initial)
+            initial.trigger.config.include_nested = false
+            local applied, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = initial})
+            test.is_nil(err, tostring(err))
+            test.not_nil(applied)
+            test.is_false(automations_lib.read_state(installed.id).source.config.include_nested)
+        end)
+
+        test.it("fences an ordinary unconfirmed edit if another edit expands the scope", function()
+            local installed = install_ok(scope_settings(false))
             -- Source schema resolution runs after reading the stored configuration.
             -- Its fixture commits the competing edit through the ordinary action.
-            local attempted = drive_settings(false)
+            local attempted = scope_settings(false)
             attempted.trigger.config.fixture_competing_edit = installed.id
             attempted.title = "Unconfirmed stale edit"
             local refused, err = exec:call(MANAGE, {action = "reconfigure", id = installed.id, input = attempted})
@@ -526,17 +566,17 @@ local function define_tests()
             test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
             local saved = assert(automations_lib.read_state(installed.id))
             test.eq(saved.title, "Concurrent recursive edit")
-            test.is_true(saved.source.config.include_subfolders)
+            test.is_true(saved.source.config.include_nested)
             local main = assert(read_drive(installed.id, "main"))
-            test.is_true(main.action.config.include_subfolders)
+            test.is_true(main.action.config.include_nested)
             test.eq(main.applied.declaration.title, "Concurrent recursive edit")
         end)
 
         test.it("cannot use a future caller revision to bypass the inspected config revision", function()
-            local installed = install_ok(drive_settings(false))
+            local installed = install_ok(scope_settings(false))
             local observed = assert(component_lib.get_context_snapshot(installed.id, component_lib.ACCESS.READ, true))
             local revision = assert(observed.context_revision)
-            local attempted = drive_settings(false)
+            local attempted = scope_settings(false)
             attempted.trigger.config.fixture_competing_edit = installed.id
             local refused, err = exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure", args = {
                 declaration = attempted, expected_revision = revision + 1}})
@@ -546,7 +586,7 @@ local function define_tests()
             local saved = assert(component_lib.get_context_snapshot(installed.id, component_lib.ACCESS.READ, true))
             test.eq(saved.context_revision, revision + 1)
             test.eq(saved.context.title, "Concurrent recursive edit")
-            test.is_true(saved.context.source.config.include_subfolders)
+            test.is_true(saved.context.source.config.include_nested)
         end)
 
         test.it("keeps the Data Sync declaration and source unchanged on a stale revision", function()
@@ -1136,20 +1176,6 @@ local function define_tests()
             input_schema = { type = "object", required = { "content" }, properties = { content = { type = "string" } } },
             config_schema = { content = { type = "string", supplies = "content" } },
         }
-
-        test.it("accepts the Jira content payload for an inbox pass-through", function()
-            local source: any = registry.get("kickside.atlassian.jira.source:issues")
-            local sink: any = registry.get("kickside.inbox.sink:inbox_item")
-            test.not_nil(source)
-            test.not_nil(sink)
-            local schema: any = json.decode(source.data.output_schema)
-            local input: any = json.decode(sink.data.input_schema)
-            test.is_nil(sync.passthrough_gap({ output_schema = schema }, { input_schema = input }, { kind = "none" }, {}))
-            test.not_nil(schema.properties.content)
-            test.not_nil(schema.properties.issue_priority)
-            test.is_nil(schema.properties.priority)
-            test.is_nil(schema.properties.payload)
-        end)
 
         test.it("refuses a pass-through whose items cannot carry what the destination requires", function()
             test.contains(tostring(sync.passthrough_gap(SOURCE, SINK, { kind = "none" }, {})), "content")

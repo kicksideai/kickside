@@ -1,3 +1,4 @@
+import { jsonEqual } from '@widgets/app/json-equal'
 import type { IoSchema } from '@widgets/app/ports'
 
 // The create-shaped install input of a Data Sync. Install POSTs it, reconfigure PUTs the
@@ -9,6 +10,27 @@ export interface ViewComponentRef {
   base_path?: string
   entry_point?: string
   title?: string
+}
+
+// A source is a collection or events port descriptor. The trigger WC owns picking
+// and configuring it; this form only reads the catalog rows back by the spec's
+// port id for the UI hints that live OUTSIDE the trigger: output_schema (the
+// transform assist's input shape) and the reconcile capability block.
+export interface SourceRow {
+  id: string
+  binding?: string
+  surface?: string
+  class?: string
+  title?: string
+  name?: string
+  icon?: string
+  description?: string
+  provider?: string
+  group?: string
+  output_schema?: unknown
+  config_schema?: IoSchema
+  scope_narrowing?: { fields: Record<string, { narrows_when: unknown }> }
+  reconcile?: { pull_keys?: string }
 }
 
 // A sink is a store port descriptor: the port id (sent as sink_port, whose
@@ -57,6 +79,7 @@ export interface SyncInput {
   transform: SyncTransform
   output_schema?: unknown
   reconcile?: true
+  confirm_scope_narrowing?: true
   // Whether the sync runs; the sync schema requires the explicit choice.
   enabled: boolean
 }
@@ -80,6 +103,25 @@ function asObject(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : null
+}
+
+export function narrowsScope(source: SourceRow | null, current: SyncInput, proposed: SyncInput): boolean {
+  const before = asObject(current.trigger.config)
+  const after = asObject(proposed.trigger.config)
+  function fieldValue(config: Record<string, unknown> | null, field: string) {
+    return config && Object.hasOwn(config, field) ? config[field] : source?.config_schema?.[field]?.default
+  }
+
+  return Object.entries(source?.scope_narrowing?.fields ?? {}).some(([field, rule]) =>
+    rule?.narrows_when !== undefined
+    && !jsonEqual(fieldValue(before, field), rule.narrows_when)
+    && (current.trigger.source !== proposed.trigger.source || jsonEqual(fieldValue(after, field), rule.narrows_when)),
+  )
+}
+
+export function syncConfigRevision(config: unknown): number | undefined {
+  const revision = asObject(config)?._context_revision
+  return isSafeInteger(revision) && revision >= 0 ? revision : undefined
 }
 
 function asTransform(value: unknown): SyncTransform | null {

@@ -32,7 +32,7 @@ function onChange(detail: unknown) { emit('change', detail) }
     <div class="kx-stage-cfg" data-test="pl-trigger">
       <WcMount
         :tag="TRIGGER_CONFIG_TAG"
-        :attrs="{ allowed: 'source', reconfigure: props.editing ? 'true' : null, value: props.seed }"
+        :attrs="{ allowed: 'source', reconfigure: props.editing ? 'true' : null, 'edit-scope': props.editing ? 'true' : null, value: props.seed }"
         @change="onChange"
       />
     </div>
