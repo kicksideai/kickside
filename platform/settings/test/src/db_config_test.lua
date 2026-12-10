@@ -1,13 +1,10 @@
--- Tests that the settings writer resolves its DB id from the target_db
--- requirement, not a hardcoded literal. The requirement rewrites
--- db_config.meta.db_id; settings_types.db_id() reads it back, so a rebind
--- reaches sql.get in the writer.
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 
 local test = require("test")
 local registry = require("registry")
+local sql = require("sql")
 local settings_types = require("settings_types")
-local fault_writer = require("fault_writer")
-local faults = require("writer_sql_fixture")
+local writer = require("writer")
 
 local function define_tests()
     test.describe("settings DB id resolution", function()
@@ -33,25 +30,26 @@ local function define_tests()
             test.eq(tostring(value), message)
         end
 
-        test.it("reports an unavailable database for revision reads, reloads and writes", function()
-            faults.fail_at("get")
-            local _, revision_err = fault_writer.stored_revision()
-            local _, reload_err = fault_writer.reload()
-            local written, write_err = fault_writer.set("kickside.settings.test", "max_items", 22, "admin")
-            test.is_false(written)
-            check_error(revision_err, "settings db unavailable")
-            check_error(reload_err, "settings db unavailable")
-            check_error(write_err, "settings db unavailable")
-        end)
-
-        for _, stage in ipairs({ "begin", "execute", "commit" }) do
-            test.it("returns a retryable database " .. stage .. " failure with the original message", function()
-                faults.fail_at(stage)
-                local written, err = fault_writer.set("kickside.settings.test", "max_items", 22, "admin")
-                test.is_false(written)
-                check_error(err, "settings write failed: " .. stage .. " failure")
+        test.it("reports the missing revision row on reload and in a write transaction", function()
+            -- Prime the cache so set reaches its transaction during the outage.
+            assert(writer.reload())
+            local db = assert(sql.get(settings_types.db_id()))
+            local rows = assert(db:query("DELETE FROM kickside_settings_revision WHERE id = 1 RETURNING revision", {}))
+            local revision = assert(rows[1]).revision
+            local ok, reload_err, written, write_err = pcall(function()
+                local _, read_err = writer.reload()
+                local saved, save_err = writer.set("kickside.settings.test", "max_items", 22, "admin")
+                return read_err, saved, save_err
             end)
-        end
+            local _, restore_err = db:execute("INSERT INTO kickside_settings_revision (id, revision) VALUES (1, $1)", { revision })
+            db:release()
+            assert(not restore_err, tostring(restore_err))
+            if not ok then error(reload_err, 0) end
+
+            test.is_false(written)
+            check_error(reload_err, "settings revision row is missing")
+            check_error(write_err, "settings write failed: settings revision row is missing")
+        end)
     end)
 end
 

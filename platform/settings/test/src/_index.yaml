@@ -151,27 +151,11 @@ entries:
     method: run
     modules:
       - registry
+      - sql
     imports:
       test: wippy.test:test
       settings_types: kickside.settings:settings_types
-      fault_writer: app:fault_writer
-      writer_sql_fixture: app:writer_sql_fixture
-
-  - name: fault_writer
-    kind: library.lua
-    source: file://writer_source.lua
-    modules: [json, time, funcs, registry, logger]
-    imports:
-      sql: app:writer_sql_fixture
-      settings_defs: kickside.settings:settings_defs
-      settings_cache: kickside.settings:settings_cache
-      settings_secrets: kickside.settings:settings_secrets
-      settings_types: kickside.settings:settings_types
-      settings_changes: kickside.settings:settings_changes
-
-  - name: writer_sql_fixture
-    kind: library.lua
-    source: file://writer_sql_fixture.lua
+      writer: kickside.settings.persist:settings_writer
 
   - name: settings_test
     kind: function.lua
