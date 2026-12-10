@@ -1,7 +1,7 @@
 -- Harness embeddable binding for test.kb KBs. It gives the test_engine_wiki descriptor
 -- (impl_id: test.kb:embeddable) a real kickside.contract:embeddable method so the
 -- kb_embed_sink writable can open it and drive the canonical producer. It mirrors the
--- kb10 embed_func seam: forward the request into kickside.knowledge.injection:thread_ingest,
+-- engine embed_func seam: forward the request into kickside.knowledge.injection:thread_ingest,
 -- carrying external_id through so the source-provided identity reaches the content event.
 
 local trim = require("text_trim").trim

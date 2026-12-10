@@ -23,18 +23,6 @@ wippy-loading, wippy-error { height: 100%; }
 /* The loaded height, reserved while the implementation loads or fails. Width is never reserved. */
 :host(kickside-onboard-knowledge) > div:empty, :host(kickside-onboard-knowledge) > div:has(> [data-lazy-state]) { min-height: 278px; }
 *, *::before, *::after { box-sizing: border-box; }
-/* Drive source settings live inside the existing knowledge dialog. */
-.kx-drive-source { border-bottom: 1px solid var(--p-content-border-color); margin-bottom: 16px; padding-bottom: 16px; }
-.kx-drive-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.kx-drive-folders { list-style: none; margin: 0; padding: 0; min-width: 0; }
-.kx-drive-folders button { text-align: left; overflow-wrap: anywhere; max-width: 100%; }
-.kx-drive-link { display: grid; gap: 6px; margin: 10px 0; }
-.kx-drive-link input { min-width: min(100%, 260px); flex: 1; font: inherit; color: var(--p-text-color); background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: 6px; padding: 6px 8px; }
-.kx-drive-link p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.kx-drive-sync { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--p-content-border-color); border-radius: 8px; }
-.kx-drive-failures { display: grid; gap: 8px; margin: 0; padding-left: 16px; }
-.kx-drive-sync a { color: var(--p-primary-color); text-decoration: underline; overflow-wrap: anywhere; }
-
 /* Knowledge control surface. Styled only with the universal --p-* theme
    vocabulary so it renders correctly inside the shadow DOM of any Wippy host
    (no SPA tokens), which is also what makes the implementation swappable per
@@ -381,7 +369,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Icon-picker wrapper the shared IconField emits around <wc-icon-picker>. */
 .wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
 
-/* Wiki | Graph view switch in the detail bar (kb10 wiki engine). A segmented
+/* Wiki | Graph view switch in the detail bar. A segmented
    control sitting with Edit / Share / Delete; the host owns the choice and passes
    it to the mounted engine UI. */
 .kx-viewseg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }

@@ -13,7 +13,7 @@ local M = {}
 
 -- The KB's primary thread IS the injection thread: thread_id == component_id ==
 -- kb_id. Content events are emitted here and the source/digest/graph_meta
--- projections -- declared on the kb10 engine binding's meta.projections and
+-- projections -- declared on the engine binding's meta.projections and
 -- provisioned on this thread when the KB is created -- materialize them. This
 -- module is only the canonical event PRODUCER plus a lookup-based control plane;
 -- it never registers a projection (that is the declared path).
@@ -33,7 +33,7 @@ local PRIVATE_UPLOAD_LOCATOR_KEYS = {
 
 -- The source projection's identity on the primary thread. Used only to LOOK UP the
 -- ingestion cursor for status/pause/resume -- never to register it (the engine
--- binding declares it). Kept in sync with the kb10 engine binding's meta.projections.
+-- binding declares it). Kept in sync with the engine binding's meta.projections.
 local SOURCE_PROJECTION_KIND = "knowledge.injection.source"
 local SOURCE_PROJECTION_KEY = "source"
 local SOURCE_CURSOR_KEY = "source"

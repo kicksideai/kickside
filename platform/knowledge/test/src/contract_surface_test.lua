@@ -5,7 +5,7 @@ local json = require("json")
 -- Locks the model-agnostic contract split: the knowledge control plane exposes ONLY
 -- the store lifecycle to a KB engine. Node/edge/embedding/summary/graph operations
 -- must not appear on the kb_store_lifecycle contract surface — they are the engine's
--- own internal concern (kb10's node_store), never a knowledge contract.
+-- own internal concern (the engine's node store), never a knowledge contract.
 
 local LIFECYCLE_CONTRACT = "kickside.knowledge:kb_store_lifecycle"
 local MAINTAINABLE_CONTRACT = "kickside.knowledge:maintainable"
