@@ -68,6 +68,15 @@
               var data = await res.json();
               if (!data.success || !data.token) throw new Error();
               localStorage.setItem("@wippy_token_info", JSON.stringify({ token: data.token }));
+              if (data.password_setup_required === true && data.user && data.user.email) {
+                window.__passwordSetup = { token: data.token, email: data.user.email };
+                if (document.readyState === "loading") {
+                  document.addEventListener("DOMContentLoaded", showPasswordSetup, { once: true });
+                } else {
+                  showPasswordSetup();
+                }
+                return;
+              }
               window.location.replace("/");
             } catch {
               showHandoffError("Sign-in could not be completed. Try again or request a new link.", true);
@@ -215,19 +224,22 @@
            contrast tokens. This standalone page has no PrimeVue component
            layer, so bind its filled action to the same semantic contract used
            by buttons inside the application. */
-      #submit-btn {
+      #submit-btn,
+      #password-btn {
         background: var(--p-button-primary-background);
         border-color: var(--p-button-primary-border-color);
         color: var(--p-button-primary-color);
       }
 
-      #submit-btn:hover:not(:disabled) {
+      #submit-btn:hover:not(:disabled),
+      #password-btn:hover:not(:disabled) {
         background: var(--p-button-primary-hover-background);
         border-color: var(--p-button-primary-hover-border-color);
         color: var(--p-button-primary-hover-color);
       }
 
-      #submit-btn:active:not(:disabled) {
+      #submit-btn:active:not(:disabled),
+      #password-btn:active:not(:disabled) {
         background: var(--p-button-primary-active-background);
         border-color: var(--p-button-primary-active-border-color);
         color: var(--p-button-primary-active-color);
@@ -256,7 +268,7 @@
                 alt="KickSide"
               />
             </div>
-            <p>Sign in to continue</p>
+            <p id="brand-text">Sign in to continue</p>
           </div>
           <div
             id="error"
@@ -264,6 +276,41 @@
             role="alert"
             aria-live="assertive"
           ></div>
+          <form id="password-form" aria-label="Set your password" hidden>
+            <div class="form-group">
+              <label for="new-password">New password</label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+                class="p-inputtext p-component"
+              />
+            </div>
+            <div class="form-group">
+              <label for="confirm-password">Confirm password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                required
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                placeholder="Repeat the password"
+                class="p-inputtext p-component"
+              />
+            </div>
+            <button
+              type="submit"
+              class="p-button p-component submit-btn"
+              id="password-btn"
+            >
+              Set password
+            </button>
+          </form>
           <form id="login-form" aria-label="Sign in">
             <div class="form-group">
               <label for="email">Email</label>
@@ -357,6 +404,72 @@
           submitBtn.textContent = "Sign In";
         }
       });
+    </script>
+    <script>
+      // After a handoff sign-in with the platform-generated password, the owner
+      // sets a password here without the current one. The change revokes the
+      // handoff session, so the page signs in again with the new password.
+      function showPasswordSetup() {
+        var setup = window.__passwordSetup;
+        var passwordForm = document.querySelector("#password-form");
+        var passwordBtn = document.querySelector("#password-btn");
+        var passwordError = document.querySelector("#error");
+        document.querySelector("#login-form").hidden = true;
+        document.querySelector("#sso-section").style.display = "none";
+        document.querySelector("#brand-text").textContent =
+          "Set your password to sign in later with " + setup.email;
+        passwordForm.hidden = false;
+        document.querySelector("#new-password").focus();
+
+        function fail(message) {
+          passwordError.textContent = message;
+          passwordError.style.display = "block";
+          passwordBtn.disabled = false;
+          passwordBtn.textContent = "Set password";
+        }
+
+        passwordForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          passwordError.style.display = "none";
+          var password = document.querySelector("#new-password").value;
+          if (password !== document.querySelector("#confirm-password").value) {
+            fail("The passwords do not match.");
+            return;
+          }
+          passwordBtn.disabled = true;
+          passwordBtn.textContent = "Saving...";
+          try {
+            var res = await fetch("/api/v1/user/me", {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + setup.token,
+              },
+              body: JSON.stringify({ password: password }),
+            });
+            var data = await res.json().catch(function () { return {}; });
+            if (!res.ok || !data.success) {
+              fail(data.error || "The password could not be saved. Try again.");
+              return;
+            }
+            var login = await fetch("/api/public/user/token", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: setup.email, password: password }),
+            });
+            var session = await login.json().catch(function () { return {}; });
+            if (!login.ok || !session.success || !session.token) {
+              localStorage.removeItem("@wippy_token_info");
+              window.location.replace("/login");
+              return;
+            }
+            localStorage.setItem("@wippy_token_info", JSON.stringify({ token: session.token }));
+            window.location.replace("/");
+          } catch {
+            fail("Unable to connect. Check your connection and try again.");
+          }
+        });
+      }
     </script>
     <script>
       // Admin-set branding (title + logo) from the public endpoint, applied

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Drawer from 'primevue/drawer'
 import { Icon } from '@iconify/vue'
 import type { SessionMessage } from '../types.ts'
+import { messageBody } from './messageBody.ts'
 
 // Right-docked slide-in drawer previewing a session's messages. Thin wrapper over
 // PrimeVue's Drawer: a scrim click or Escape closes it (native to PrimeVue), and
@@ -25,30 +26,17 @@ function onVisible(v: boolean) {
   if (!v) emit('close')
 }
 
-// The message `data` is a JSON string for most kinds; extract human text where
-// possible, otherwise fall back to the raw payload.
-function bodyOf(m: SessionMessage): string {
-  if (!m.data) return ''
-  try {
-    const parsed = JSON.parse(m.data)
-    if (typeof parsed === 'string') return parsed
-    if (parsed && typeof parsed === 'object') {
-      const o = parsed as Record<string, unknown>
-      const text = o.text ?? o.content ?? o.message
-      if (typeof text === 'string') return text
-      return JSON.stringify(parsed, null, 2)
-    }
-  } catch { /* not JSON */ }
-  return m.data
-}
-
 const items = computed(() =>
-  props.messages.map(m => ({
-    id: m.message_id,
-    role: (m.type || 'message').replace(/_/g, ' '),
-    body: bodyOf(m),
-    user: /user/i.test(m.type || ''),
-  })),
+  props.messages.map((m) => {
+    const body = messageBody(m)
+    return {
+      id: m.message_id,
+      role: (m.type || 'message').replace(/_/g, ' '),
+      body: body.text,
+      hidden: body.hidden,
+      user: /user/i.test(m.type || ''),
+    }
+  }),
 )
 </script>
 
@@ -78,7 +66,7 @@ const items = computed(() =>
       <ol v-else class="kx-msgs">
         <li v-for="m in items" :key="m.id" class="kx-msg" :class="{ 'kx-msg-user': m.user }">
           <span class="kx-msg-role">{{ m.role }}</span>
-          <pre class="kx-msg-body">{{ m.body }}</pre>
+          <pre class="kx-msg-body" :class="{ 'kx-msg-hidden': m.hidden }">{{ m.body }}</pre>
         </li>
       </ol>
     </div>

@@ -54,6 +54,21 @@ local function post(token: string)
     return response.status_code, json.decode(response.body or "")
 end
 
+local function generated_mark(): number
+    local db = assert(sql.get("app:db"))
+    local rows = assert(sql.builder.select("password_generated"):from("app_users")
+        :where("user_id = ?", USER_ID):run_with(db):query())
+    db:release()
+    return tonumber(rows[1].password_generated) or -1
+end
+
+local function set_generated_mark(value: number)
+    local db = assert(sql.get("app:db"))
+    assert(sql.builder.update("app_users"):set("password_generated", value)
+        :where("user_id = ?", USER_ID):run_with(db):exec())
+    db:release()
+end
+
 local function define_tests()
     test.describe("handoff token verification", function()
         local now = 1800000000
@@ -65,6 +80,20 @@ local function define_tests()
             test.eq(claims.email, EMAIL)
             test.eq(claims.exp, now + 60)
             test.eq(claims.nonce, n)
+        end)
+
+        test.it("reads set_password only when it is exactly true", function()
+            local claims = handoff.verify(sign({email = EMAIL, exp = now + 60, nonce = nonce()}), SECRET, now)
+            test.is_false(claims.set_password)
+            claims = handoff.verify(sign({email = EMAIL, exp = now + 60, nonce = nonce(), set_password = true}),
+                SECRET, now)
+            test.is_true(claims.set_password)
+            for _, value in ipairs({"true", 1, {}}) do
+                claims = handoff.verify(sign({email = EMAIL, exp = now + 60, nonce = nonce(), set_password = value}),
+                    SECRET, now)
+                test.not_nil(claims)
+                test.is_false(claims.set_password)
+            end
         end)
 
         test.it("rejects a bad signature", function()
@@ -149,6 +178,48 @@ local function define_tests()
             status, body = post(token)
             test.eq(status, 401)
             test.is_false(body.success)
+        end)
+
+        test.it("keeps the password mark off without the set_password claim", function()
+            set_generated_mark(0)
+            local status, body = post(sign({email = EMAIL, exp = time.now():unix() + 120, nonce = nonce()}))
+            test.eq(status, 200)
+            test.is_false(body.password_setup_required)
+            test.eq(generated_mark(), 0)
+        end)
+
+        test.it("marks the password for a new one with the set_password claim", function()
+            set_generated_mark(0)
+            local status, body = post(sign({email = EMAIL, exp = time.now():unix() + 120, nonce = nonce(),
+                set_password = true}))
+            test.eq(status, 200)
+            test.is_true(body.password_setup_required)
+            test.eq(generated_mark(), 1)
+
+            status, body = post(sign({email = EMAIL, exp = time.now():unix() + 120, nonce = nonce()}))
+            test.eq(status, 200)
+            test.is_true(body.password_setup_required)
+            set_generated_mark(0)
+        end)
+
+        test.it("ignores a set_password claim that is not true", function()
+            set_generated_mark(0)
+            local status, body = post(sign({email = EMAIL, exp = time.now():unix() + 120, nonce = nonce(),
+                set_password = "true"}))
+            test.eq(status, 200)
+            test.is_false(body.password_setup_required)
+            test.eq(generated_mark(), 0)
+        end)
+
+        test.it("does not mark an inactive user or a used link", function()
+            set_generated_mark(0)
+            assert(user_lifecycle_repo.update(USER_ID, {status = "suspended"}))
+            local token = sign({email = EMAIL, exp = time.now():unix() + 120, nonce = nonce(), set_password = true})
+            test.eq(post(token), 401)
+            assert(user_lifecycle_repo.update(USER_ID, {status = "active"}))
+            test.eq(generated_mark(), 0)
+            test.eq(post(token), 401)
+            test.eq(generated_mark(), 0)
         end)
 
         test.it("retries the same link after a session index write fails", function()

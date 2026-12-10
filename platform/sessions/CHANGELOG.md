@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.49](https://github.com/kicksideai/kickside/compare/sessions-v0.1.48...sessions-v0.1.49) (2026-12-10)
+
+
+### Bug Fixes
+
+* **app:** adopt Session 0.9.0 with full tool details ([#1136](https://github.com/kicksideai/kickside/issues/1136)) ([62e2b7b](https://github.com/kicksideai/kickside/commit/62e2b7bda71c5ecd69bdcb87110ead568efcd6c7))
+
 ## [0.1.48](https://github.com/kicksideai/kickside/compare/sessions-v0.1.47...sessions-v0.1.48) (2026-12-09)
 
 

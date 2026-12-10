@@ -63,6 +63,7 @@ entries:
       - json
       - env
       - time
+      - logger
     imports:
       consts: kickside.users:consts
       user_groups_repo: kickside.users.persist:user_groups_repo
@@ -107,6 +108,7 @@ entries:
       - json
       - env
       - time
+      - logger
     imports:
       consts: kickside.users:consts
       user_groups_repo: kickside.users.persist:user_groups_repo

@@ -141,8 +141,8 @@ modules:
       version: 0.3.0
       hash: c1627da428b28c7110d029235224806a632130151c80a4c36968ec9b1feaca62
     - name: wippy/agent
-      version: 0.5.16
-      hash: 4b06e6b450a287433d1390bb53a090f0db3977e32eb7d6aac71b06f77027b5d0
+      version: 0.5.18
+      hash: 972089b9b33a83a2d2fc4e991114f73cd6c150896afd8465c9fd7e9701e176f7
     - name: wippy/bootloader
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
@@ -150,14 +150,14 @@ modules:
       version: 0.0.9
       hash: e94354474261e46ebbc3555948b6282d19aa5289ad07521c7df35383e627bda7
     - name: wippy/dataflow
-      version: 0.7.40
-      hash: dee3dc83fa307ce2e19460fb6ed305fae0d4a4bce0a505e8780b32f86ef50074
+      version: 0.7.41
+      hash: 821ca6d965fee258028fe89779affb8d70c4a6cbc5a04781f7d48334bbb1b823
     - name: wippy/facade
-      version: 0.6.55
-      hash: e2b82924c8af9d466c4dcfe4aaf2fa723e3ee9025c9b2009fab39f1e7fc9e72d
+      version: 0.6.57
+      hash: 2d1a23267eb8df8f974aafef42e68f2aba1e392aab9f7a68770b73360cd9589c
     - name: wippy/llm
-      version: 0.5.30
-      hash: 47ac0bc2848f98ccc0342be5fd4410c65f532f40e18c746f92455509bd195b49
+      version: 0.5.31
+      hash: ba35ac8157c34c31ec6157098d356bb31de0739a6a6f49f8ca3ddc9af29b9085
     - name: wippy/migration
       version: 0.3.26
       hash: cf4848ad3f8ba8d31d944b2f3a7274bc2b7cf2888dd80f0db63b2c71a85f89c1
@@ -168,8 +168,8 @@ modules:
       version: 0.4.3
       hash: f636859979e88b23647a78fb9aa8a553799de18750b0fb5fb085cbe21542c86c
     - name: wippy/session
-      version: 0.7.3
-      hash: a67e90fbc281424a099b28210d7a90071adc4a0c0bb21e59d76f89e626e3187e
+      version: 0.9.0
+      hash: 8b7321a4d30845dcde84d1094ead0ed94271a1f5a521a4cabab6c76bbd163bad
     - name: wippy/terminal
       version: 0.4.6
       hash: aa0c92b85c0dc2c96f00119a7eaa1ced569a2ac8899514d432aef0c910e73e63

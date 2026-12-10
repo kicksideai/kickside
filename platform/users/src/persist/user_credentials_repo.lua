@@ -161,6 +161,25 @@ function M.current_password_required(user_id)
     return (tonumber(rows[1].password_generated) or 0) == 0, nil
 end
 
+-- Marks the password as one the user must replace, so the next change needs no
+-- current password. The hash does not change. A handoff from the deploying
+-- platform asks for this; that platform can already sign in as the user.
+function M.mark_password_reset(user_id)
+    if not user_id or user_id == "" then
+        return false, consts.ERROR.MISSING_REQUIRED_FIELD .. "user_id"
+    end
+    local db, db_err = get_db()
+    if db_err or not db then return false, db_err end
+    local changed, err = sql.builder.update("app_users")
+        :set("password_generated", 1)
+        :set("updated_at", time.now():utc():format_rfc3339())
+        :where("user_id = ? AND NOT " .. support.BOT_ACCOUNT_PREDICATE, user_id)
+        :run_with(db):exec()
+    db:release()
+    if err then return false, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(err) end
+    return changed ~= nil and changed.rows_affected == 1, nil
+end
+
 -- Replaces a platform-generated password the user never saw. Only allowed while
 -- the account still carries the mark; the same write clears it.
 function M.replace_generated_password(user_id, update_data)

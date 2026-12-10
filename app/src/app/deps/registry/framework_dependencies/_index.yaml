@@ -62,7 +62,7 @@ entries:
     component: wippy/security
 
   # app.deps:session
-  - version: ">=0.7.1"
+  - version: ">=0.8.0"
     name: session
     kind: ns.dependency
     meta: {}
@@ -84,6 +84,11 @@ entries:
         value: "500"
       - name: wippy.session:gc_interval
         value: 300s
+      # The Sessions drawer prints the stored tool arguments and results from
+      # REST history. Session 0.8.0 hides them from clients unless the app
+      # allows full details. Private tools and sensitive fields stay hidden.
+      - name: wippy.session:session_show_tool_details
+        value: full
 
   # app.deps:terminal
   - version: ">=0.4.6"
