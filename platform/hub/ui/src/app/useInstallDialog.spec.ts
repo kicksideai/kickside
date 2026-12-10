@@ -3,8 +3,11 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { KeeperHubError, type HubInstallPlan, type HubParameter, type HubPlanRequirement } from '../keeper-hub.ts'
-import { useInstallDialog } from './useInstallDialog.ts'
+import {
+  KeeperHubError, type HubDependency, type HubInstallArgs, type HubInstallPlan, type HubParameter,
+  type HubParameterValue, type HubPlanInstallArgs, type HubPlanRequirement,
+} from '../keeper-hub.ts'
+import { useInstallDialog, type InstallDialogProps } from './useInstallDialog.ts'
 
 const hub = vi.hoisted(() => ({
   listVersions: vi.fn(), getReadme: vi.fn(), listDependencies: vi.fn(), planInstall: vi.fn(), install: vi.fn(),
@@ -16,50 +19,88 @@ vi.mock('../keeper-hub.ts', async importOriginal => ({
 
 const ROOT = 'example/dashboards'
 const TITLE = 'example.dashboards:title'
+const LIMITS = 'example.dashboards:limits'
 const SERVER = 'example.charts:server'
 
-type Supplied = { parameters?: HubParameter[]; requirement_bindings?: HubParameter[] }
+interface Declared {
+  id: string
+  module: string
+  transitive: boolean
+  required: boolean
+  default?: HubParameterValue
+  expected_type?: HubPlanRequirement['expected_type']
+  expected_kind?: string
+  suggestions?: HubPlanRequirement['suggestions']
+  configured?: { value: string; source: 'default' | 'existing' }
+}
 
-// Mirrors the Keeper planner: the transitive `server` requirement is bound only
-// when the request supplies it by full id, or when the package configures it.
-function planner(configured?: { value: string; source: 'default' | 'existing' }) {
-  return (args: Supplied): HubInstallPlan => {
-    const supplied = [...args.parameters || [], ...args.requirement_bindings || []]
-    const title = supplied.find(p => p.name === TITLE)
-    const server = supplied.find(p => p.name === SERVER)
-    const serverValue = server?.value ?? configured?.value ?? ''
-    const requirements: HubPlanRequirement[] = [
-      { name: 'title', short_name: 'title', parameter_name: TITLE, full_id: TITLE, module: ROOT, depth: 0,
-        transitive: false, required: false, missing: false,
-        value: title?.value ?? '', value_source: title ? 'provided' : 'empty' },
-      { name: 'server', short_name: 'server', parameter_name: SERVER, full_id: SERVER, module: 'example/charts', depth: 1,
-        transitive: true, required: true, missing: serverValue === '',
-        value: serverValue, value_source: server ? 'provided' : configured?.source ?? 'empty' },
-    ]
-    return { success: true, applicable: serverValue !== '', requirements, graph: [
-      { module: ROOT, version: '0.0.1', depth: 0, direct: true },
-      { module: 'example/charts', version: '0.3.0', depth: 1 },
-    ] }
+const DECLARED: Declared[] = [
+  { id: TITLE, module: ROOT, transitive: false, required: false, default: 'Dashboards' },
+  { id: LIMITS, module: ROOT, transitive: false, required: false, expected_type: 'object' },
+  { id: SERVER, module: 'example/charts', transitive: true, required: true, expected_kind: 'http.router', suggestions: [
+    { value: 'app:other', source: 'registry', kind: 'http.router' },
+    { value: 'app:gateway', source: 'existing_short', kind: 'http.router' },
+  ] },
+]
+
+// Mirrors the Keeper planner: an explicit value wins, then the package
+// configuration; defaults stay implicit in the install payload, which carries
+// only supplied values and the target.
+function keeperPlanner(declared: Declared[] = DECLARED) {
+  return (request: HubPlanInstallArgs): HubInstallPlan => {
+    const supplied = (row: Declared) => [...request.parameters || [], ...request.requirement_bindings || []]
+      .find(p => p.name === row.id || (!row.transitive && p.name === row.id.split(':')[1]))
+    const requirements: HubPlanRequirement[] = declared.map(row => {
+      const given = supplied(row)
+      const value = given?.value ?? row.configured?.value ?? row.default ?? ''
+      const missing = row.required && value === ''
+      return {
+        name: row.id.split(':')[1], short_name: row.id.split(':')[1], parameter_name: row.id, full_id: row.id,
+        module: row.module, depth: row.transitive ? 1 : 0, transitive: row.transitive, required: row.required,
+        expected_type: row.expected_type, expected_kind: row.expected_kind, default: row.default, suggestions: row.suggestions,
+        missing, value,
+        value_source: given ? 'provided' : row.configured?.source ?? (row.default !== undefined ? 'default' : 'empty'),
+      }
+    })
+    const missing = requirements.filter(row => row.missing).map(row => row.full_id!)
+    return {
+      success: true, applicable: missing.length === 0, requirements, missing_requirements: missing,
+      graph: [{ module: ROOT, version: '0.0.1', depth: 0, direct: true }, { module: 'example/charts', version: '0.3.0', depth: 1 }],
+      install_payload: {
+        id: request.id || 'app.deps:dashboards', namespace: 'app.deps', component: request.component,
+        version: request.version || '>=0.0.1', parameters: request.parameters || [],
+        requirement_bindings: request.requirement_bindings || [], migration_policy: request.migration_policy || 'up',
+      },
+    }
   }
 }
 
-function openDialog(plan: (args: Supplied) => HubInstallPlan, installedParameters: HubParameter[] = []) {
+function openDialog(plan = keeperPlanner(), props: Partial<InstallDialogProps> = {}) {
   hub.listVersions.mockResolvedValue({ items: [] })
   hub.getReadme.mockResolvedValue({ content: '' })
-  hub.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:views', parameters: installedParameters }] })
-  hub.planInstall.mockImplementation(async (args: Supplied) => plan(args))
-  hub.install.mockImplementation(async (args: Supplied) => {
-    if (!plan(args).applicable) throw new KeeperHubError('REQUIREMENTS_MISSING', `Configure required bindings: ${SERVER} (literal)`)
+  hub.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:views', parameters: [{ name: 'example.views:server', value: 'app:gateway' }] }] })
+  hub.planInstall.mockImplementation(async (request: HubPlanInstallArgs) => plan(request))
+  hub.install.mockImplementation(async (payload: HubInstallArgs) => {
+    if (!plan(payload).applicable) throw new KeeperHubError('REQUIREMENTS_MISSING', `Configure required bindings: ${SERVER} (literal)`)
     return { success: true }
   })
   let dialog!: ReturnType<typeof useInstallDialog>
   const wrapper = mount(defineComponent({
     setup() {
-      dialog = useInstallDialog({ open: true, mode: 'install', component: ROOT, version: '' }, () => {})
+      dialog = useInstallDialog({ open: true, mode: 'install', component: ROOT, version: '', ...props }, () => {})
       return () => null
     },
   }))
   return { dialog, wrapper, row: (key: string) => dialog.requirements.value.find(r => r.full_id === key)! }
+}
+
+function lastRequest(): HubPlanInstallArgs {
+  return hub.planInstall.mock.calls.at(-1)![0]
+}
+
+async function replanned(dialog: ReturnType<typeof useInstallDialog>, calls: number) {
+  await vi.waitFor(() => expect(hub.planInstall).toHaveBeenCalledTimes(calls), { timeout: 2000 })
+  await vi.waitFor(() => expect(dialog.planLoading.value).toBe(false))
 }
 
 async function install(dialog: ReturnType<typeof useInstallDialog>) {
@@ -67,42 +108,177 @@ async function install(dialog: ReturnType<typeof useInstallDialog>) {
   dialog.primaryAction()
   await vi.waitFor(() => expect(dialog.running.value).toBe(false))
   expect(hub.install).toHaveBeenCalledTimes(1)
-  return hub.install.mock.calls[0][0] as Supplied
+  return hub.install.mock.calls[0][0] as HubInstallArgs
 }
 
 afterEach(() => { vi.clearAllMocks() })
 
-describe('install dialog requirement bindings', () => {
-  it('keeps a prefilled transitive binding in the install payload after a re-plan', async () => {
-    const { dialog, wrapper, row } = openDialog(planner(), [{ name: 'example.views:server', value: 'app:gateway' }])
-
-    // First plan: the transitive requirement has no value, so the dialog prefills it from an installed hint.
+describe('install dialog submits the plan Keeper made', () => {
+  it('shows an unedited missing transitive row as missing and blocks Install until it is bound', async () => {
+    const { dialog, wrapper, row } = openDialog()
     await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
-    expect(row(SERVER).missing).toBe(true)
-    expect(dialog.parameterValues.value[SERVER]).toBe('app:gateway')
+    expect(dialog.requirementMissing(row(SERVER))).toBe(true)
+    expect(dialog.requirementValue(row(SERVER))).toBe('')
+    expect(lastRequest().requirement_bindings).toBeUndefined()
 
-    // Any edit re-plans. The planner now reports the prefilled value as provided by the dialog.
-    dialog.setParameter(row(TITLE), 'Sales')
-    await vi.waitFor(() => expect(hub.planInstall).toHaveBeenCalledTimes(2), { timeout: 2000 })
-    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
-    expect(hub.planInstall.mock.calls[1][0].requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
+    dialog.skipScan()
+    dialog.primaryAction()
+    expect(dialog.blockingSection.value).toBe('requirements')
+    expect(hub.install).not.toHaveBeenCalled()
+
+    dialog.setParameter(row(SERVER), 'app:gateway')
+    await replanned(dialog, 2)
+    expect(lastRequest().requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
     expect(row(SERVER)).toMatchObject({ missing: false, value_source: 'provided' })
-
     const payload = await install(dialog)
-    expect(payload.requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
-    expect(dialog.resultError.value).toBeNull()
+    expect(payload).toBe(dialog.plan.value!.install_payload)
     expect(dialog.result.value).toEqual({ success: true })
     wrapper.unmount()
   })
 
-  it.each(['default', 'existing'] as const)('keeps a transitive binding from the %s source locked and unsent', async source => {
-    const { dialog, wrapper, row } = openDialog(planner({ value: 'app:gateway', source }))
+  it('never sends a package default and sends an override as an edit', async () => {
+    const { dialog, wrapper, row } = openDialog(keeperPlanner(DECLARED.map(d => d.id === SERVER
+      ? { ...d, configured: { value: 'app:gateway', source: 'default' as const } } : d)))
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    expect(dialog.requirementValue(row(TITLE))).toBe('Dashboards')
+    expect(dialog.requirementReadOnly(row(TITLE))).toBe(false)
+    expect(dialog.requirementReadOnly(row(SERVER))).toBe(true)
+    expect(lastRequest().parameters).toBeUndefined()
+    expect(dialog.plan.value!.install_payload).toMatchObject({ parameters: [], requirement_bindings: [] })
 
+    dialog.setParameter(row(TITLE), 'Sales')
+    await replanned(dialog, 2)
+    expect(lastRequest().parameters).toEqual([{ name: TITLE, value: 'Sales' }])
+    const payload = await install(dialog)
+    expect(payload).toEqual({ id: 'app.deps:dashboards', namespace: 'app.deps', component: ROOT, version: '>=0.0.1',
+      parameters: [{ name: TITLE, value: 'Sales' }], requirement_bindings: [], migration_policy: 'up' })
+    wrapper.unmount()
+  })
+
+  it('previews the planned payload with dry_run only', async () => {
+    const { dialog, wrapper, row } = openDialog()
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    dialog.setParameter(row(SERVER), 'app:gateway')
+    await replanned(dialog, 2)
+    dialog.preview()
+    await vi.waitFor(() => expect(dialog.dryRunning.value).toBe(false))
+    expect(hub.install.mock.calls[0][0]).toEqual({ ...dialog.plan.value!.install_payload, dry_run: true })
+    wrapper.unmount()
+  })
+
+  it('auto-fits the unique short-name suggestion over other candidates and re-plans', async () => {
+    const { dialog, wrapper, row } = openDialog()
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    expect(dialog.canAutoFitRequirement(row(SERVER))).toBe(true)
+    dialog.autoFitRequirements()
+    await replanned(dialog, 2)
+    expect(lastRequest().requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
+    expect(dialog.planCurrent.value).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('re-plans an accepted AI suggestion and asks with the current plan request', async () => {
+    const { dialog, wrapper, row } = openDialog()
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    dialog.setParameter(row(TITLE), 'Sales')
+    await replanned(dialog, 2)
+    const target = new EventTarget()
+    let detail!: Record<string, unknown> & { accept: () => void; respond: (result: unknown) => void }
+    target.addEventListener('instrumentRequirementResolution', event => {
+      detail = (event as CustomEvent).detail
+      detail.accept()
+      detail.respond({ success: true, parameters: [{ name: SERVER, value: 'app:gateway', reason: 'the gateway router' }] })
+    })
+    await dialog.resolveRequirementsWithAI(target)
+    expect(detail).toMatchObject({ component: ROOT, parameters: [{ name: TITLE, value: 'Sales' }], requirement_bindings: [] })
+    expect(Object.keys(dialog.pendingSuggestions.value)).toEqual([SERVER])
+
+    await dialog.acceptSuggestions([SERVER])
+    expect(hub.planInstall).toHaveBeenCalledTimes(3)
+    expect(lastRequest().requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
+    expect(row(SERVER).missing).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the plan stale while a structured draft is malformed and sends {} as a value', async () => {
+    const { dialog, wrapper, row } = openDialog()
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    dialog.setParameter(row(LIMITS), '{"rate":')
+    await replanned(dialog, 2)
+    expect(dialog.planCurrent.value).toBe(false)
+    expect(dialog.requirementTypeInvalid(row(LIMITS))).toBe(true)
+    expect(dialog.requirementValue(row(LIMITS))).toBe('{"rate":')
+    expect(dialog.previewDisabled.value).toBe(true)
+
+    dialog.setParameter(row(LIMITS), '{}')
+    await replanned(dialog, 3)
+    expect(lastRequest().parameters).toEqual([{ name: LIMITS, value: {} }])
+    expect(dialog.planCurrent.value).toBe(true)
+    expect(dialog.requirementValue(row(LIMITS))).toBe('{}')
+    wrapper.unmount()
+  })
+
+  it('omits an invalid direct edit from later requests and keeps Install blocked', async () => {
+    const { dialog, wrapper, row } = openDialog()
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    dialog.setParameter(row(LIMITS), '[1, 2]')
+    await replanned(dialog, 2)
+    dialog.setParameter(row(SERVER), 'app:gateway')
+    await replanned(dialog, 3)
+    expect(lastRequest().parameters).toBeUndefined()
+    expect(lastRequest().requirement_bindings).toEqual([{ name: SERVER, value: 'app:gateway' }])
+    expect(dialog.plan.value!.install_payload!.parameters).toEqual([])
+    expect(dialog.planCurrent.value).toBe(false)
+    dialog.skipScan()
+    dialog.primaryAction()
+    expect(hub.install).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('re-plans a migration policy flip made while the first plan loads', async () => {
+    const plan = keeperPlanner(DECLARED.filter(d => d.id !== SERVER))
+    const { dialog, wrapper } = openDialog(plan)
+    let release!: () => void
+    hub.planInstall.mockImplementationOnce((request: HubPlanInstallArgs) =>
+      new Promise(resolve => { release = () => resolve(plan(request)) }))
+    await vi.waitFor(() => expect(hub.planInstall).toHaveBeenCalledTimes(1))
+    expect(lastRequest().migration_policy).toBe('up')
+    dialog.migrationPolicy.value = 'none'
+    release()
+    await replanned(dialog, 2)
+    expect(lastRequest().migration_policy).toBe('none')
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    const payload = await install(dialog)
+    expect(payload.migration_policy).toBe('none')
+    wrapper.unmount()
+  })
+
+  it('plans an update from the root and its recorded parameters, replacing an edited one', async () => {
+    const installedDep = { id: 'app.deps:dash', component: ROOT, parameters: [
+      { name: 'title', value: 'Recorded' }, { name: 'example.dashboards:theme', value: 'dark' },
+    ] } as HubDependency
+    const { dialog, wrapper, row } = openDialog(keeperPlanner(), { mode: 'update', currentId: 'app.deps:dash', installedDep })
+    await replanned(dialog, 1)
+    expect(lastRequest()).toMatchObject({ id: 'app.deps:dash', parameters: installedDep.parameters as HubParameter[] })
+    expect(dialog.requirementValue(row(TITLE))).toBe('Recorded')
+
+    dialog.setParameter(row(TITLE), 'Sales')
+    await replanned(dialog, 2)
+    expect(lastRequest().parameters).toEqual([
+      { name: 'example.dashboards:theme', value: 'dark' }, { name: TITLE, value: 'Sales' },
+    ])
+    wrapper.unmount()
+  })
+
+  it.each(['default', 'existing'] as const)('shows a transitive binding from the %s source read-only and leaves it implicit', async source => {
+    const { dialog, wrapper, row } = openDialog(keeperPlanner(DECLARED.map(d => d.id === SERVER
+      ? { ...d, configured: { value: 'app:gateway', source } } : d)))
     await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
     expect(dialog.requirementReadOnly(row(SERVER))).toBe(true)
+    expect(dialog.requirementValue(row(SERVER))).toBe('app:gateway')
 
     const payload = await install(dialog)
-    expect(payload.requirement_bindings).toBeUndefined()
+    expect(payload.requirement_bindings).toEqual([])
     expect(dialog.result.value).toEqual({ success: true })
     wrapper.unmount()
   })

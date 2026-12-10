@@ -7,8 +7,8 @@ import {
   type HubModuleListItem,
   type HubInstallPlan,
   type HubPlanGraphNode,
-  type HubParameter,
   type HubParameterValue,
+  type HubPlanInstallArgs,
   type HubMutationResponse,
   type MigrationInstallPolicy,
 } from '../keeper-hub.ts'
@@ -19,8 +19,6 @@ import {
   executionStepLabel,
   planNodeBadges,
   requirementConfiguredBy,
-  requirementKey,
-  isTransitiveRequirement,
   resolvedDependencyVersion,
 } from '../lib.ts'
 import { emptyScan } from '../scan.ts'
@@ -29,6 +27,7 @@ import { useInstallRequirements } from './useInstallRequirements.ts'
 import { useInstallSecurityScan } from './useInstallSecurityScan.ts'
 import { requiredSetupDescriptors, runRequiredSetups } from './requiredSetup.ts'
 import { APP_COMPONENT, keeperFirstMessage, legacyKeeperForAppUpdate } from './app-update-prerequisite.ts'
+import { installPlanned, parameterList, planBlocker } from './installPlan.ts'
 
 export type SectionKey = 'overview' | 'modules' | 'requirements' | 'scan' | 'review'
 export type VersionMode = 'pin' | 'track'
@@ -109,6 +108,8 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
 
   // ── Plan ─────────────────────────────────────────────────────────────────
   const plan = ref<HubInstallPlan | null>(null)
+  // The request that produced `plan`.
+  const plannedRequest = ref<HubPlanInstallArgs | null>(null)
   const planLoading = ref(false)
   const planCurrent = ref(false)
   const planError = ref<string | null>(null)
@@ -136,16 +137,16 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     return planNodeBadges(n, { currentVersion: currentVersion.value, targetModule: props.component })
   }
 
-  const requirementState = useInstallRequirements({ props, hub, plan, activeSection, versionArg, requirementPayload, invalidatePlan, refreshPlan, planCurrent })
+  const requirementState = useInstallRequirements({ props, plan, plannedRequest, activeSection, invalidatePlan, refreshPlan, planCurrent })
   const {
     pendingSuggestions, pendingCount, acceptSuggestions, rejectSuggestions, editSuggestions, displayValue,
-    requirements, requirementGroups, rootRequirements, transitiveRequirementCount, parameterValues, installedParameterHints, editableRequirements,
+    requirements, requirementGroups, rootRequirements, transitiveRequirementCount, editableRequirements,
     missingRequirements, boundRequirementCount, autoFitCount, aiResolvableCount,
     aiResolving, aiResolutionNotice, resolveRequirementsWithAI, highlightTick,
     setParameter, requirementValue, requirementMissing, requirementReadOnly,
     requirementOptions, typeInvalidRequirements, requirementTypeInvalid, requirementTypeHint,
     canAutoFitRequirement, autoFitRequirement, autoFitRequirements,
-    loadInstalledParameterHints, applyPlan, resetRequirements, abortAI,
+    intent, applyPlan, resetRequirements, abortAI,
   } = requirementState
   // ── Options (Review) ───────────────────────────────────────────────────────
   const requestedMigrationPolicy = ref<MigrationInstallPolicy>('up')
@@ -158,9 +159,9 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   const migrationOptions = computed(() => requiredSetup.value ? [INSTALL_MIGRATION_OPTIONS[0]] : INSTALL_MIGRATION_OPTIONS)
   const migrations = computed(() => plan.value?.migrations || [])
   const destinationId = computed(() =>
-    plan.value?.dependency?.id || plan.value?.install_payload?.id as string | undefined || '')
+    plan.value?.dependency?.id || plan.value?.install_payload?.id || '')
 
-  const securityScan = useInstallSecurityScan({ props, hub, plan, planCurrent, versionArg })
+  const securityScan = useInstallSecurityScan({ props, hub, plan, planCurrent })
   const {
     scan, acknowledged, criticalConfirmed, softFindings, unacknowledgedSoft,
     acknowledge, acknowledgeAllSoft, resetScanForPlan, runScanNow, skipScan, cancelScan,
@@ -220,20 +221,21 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     if (unsubProgress) { try { unsubProgress() } catch { /* ignore */ } unsubProgress = null }
   }
 
-  function requirementPayload(): { parameters?: HubParameter[]; requirement_bindings?: HubParameter[] } {
-    const parameters: HubParameter[] = []
-    const requirement_bindings: HubParameter[] = []
-    for (const req of editableRequirements.value) {
-      const name = requirementKey(req)
-      if (!name) continue
-      const raw = parameterValues.value[name]
-      const value = typeof raw === 'string' ? raw.trim() : raw
-      if (value == null || value === '') continue
-      const target = isTransitiveRequirement(req, props.component) ? requirement_bindings : parameters
-      target.push({ name, value })
+  // A plan request carries intent only: the target, for an update the root's
+  // recorded parameters, and the operator's edits by full id.
+  function planRequest(): HubPlanInstallArgs {
+    const { parameters: edited, requirement_bindings } = intent()
+    const recorded = props.mode === 'update' ? parameterList(props.installedDep?.parameters) : []
+    const parameters = [...recorded.filter(saved => !edited.some(edit => edit.name === saved.name
+      || (!saved.name.includes(':') && edit.name.split(':').pop() === saved.name))), ...edited]
+    return {
+      component: props.component,
+      version: versionArg(),
+      id: props.mode === 'update' && props.currentId ? props.currentId : undefined,
+      migration_policy: migrationPolicy.value,
+      parameters: parameters.length ? parameters : undefined,
+      requirement_bindings: requirement_bindings.length ? requirement_bindings : undefined,
     }
-    return { parameters: parameters.length ? parameters : undefined,
-      requirement_bindings: requirement_bindings.length ? requirement_bindings : undefined }
   }
 
   function showToast(kind: 'ok' | 'error', message: string) {
@@ -242,7 +244,8 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   }
 
   async function doInstall(dryRun: boolean) {
-    if (!hub || !props.component || !planCurrent.value || plan.value?.applicable === false || pendingCount.value || aiResolving.value) return
+    const planned = plan.value
+    if (!hub || !props.component || !planned || !planCurrent.value || planBlocker(planned) || pendingCount.value || aiResolving.value) return
     const gen = ++installGen
     const isCurrent = () => gen === installGen && props.open
     if (dryRun) dryRunning.value = true; else running.value = true
@@ -257,16 +260,8 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
         if (await legacyKeeperForAppUpdate(hub)) throw new Error(keeperFirstMessage)
         if (!isCurrent()) return
       }
-      const res = await hub.install({
-        component: props.component,
-        version: versionArg(),
-        id: props.mode === 'update' && props.currentId ? props.currentId : undefined,
-        dry_run: dryRun || undefined,
-        migration_policy: migrationPolicy.value,
-        ...requirementPayload(),
-      })
+      const res = await installPlanned(hub, planned, dryRun)
       if (!isCurrent()) return
-      if (res.success !== true) throw new KeeperHubError('INSTALL_INCOMPLETE', 'Keeper does not confirm a successful install.', undefined, res)
       if (!dryRun) await runRequiredSetups(hub, setupDescriptors.value, {
         isCurrent, onPhase: phase => { progressPhase.value = phase },
       })
@@ -299,7 +294,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     if (!plan.value || planError.value) return 'modules'
     if (pendingCount.value || aiResolving.value) return 'requirements'
     if (missingRequirements.value.length || typeInvalidRequirements.value.length) return 'requirements'
-    if (!planCurrent.value || plan.value.applicable === false || requirements.value.some(req => req.invalid)) return 'requirements'
+    if (!planCurrent.value || planBlocker(plan.value)) return 'requirements'
     if (scan.value.status === 'idle') return 'scan'
     if (scan.value.status === 'scanning') return 'scan'
     if (scan.value.status === 'critical' && !criticalConfirmed.value) return 'scan'
@@ -358,7 +353,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   }
 
   function preview() {
-    if (!planCurrent.value || plan.value?.applicable === false || pendingCount.value || aiResolving.value || requirements.value.some(req => req.invalid) || missingRequirements.value.length || typeInvalidRequirements.value.length) { activeSection.value = 'requirements'; highlightTick.value++; return }
+    if (!plan.value || !planCurrent.value || planBlocker(plan.value) || pendingCount.value || aiResolving.value || typeInvalidRequirements.value.length) { activeSection.value = 'requirements'; highlightTick.value++; return }
     activeSection.value = 'review'
     void doInstall(true)
   }
@@ -373,25 +368,23 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     planError.value = null
     planCode.value = null
     planErrorDetails.value = null
-    const previous = { ...parameterValues.value }
+    const request = planRequest()
     try {
-      const p = await hub.planInstall({
-        component: props.component,
-        version: versionArg(),
-        id: props.mode === 'update' && props.currentId ? props.currentId : undefined,
-        run_migrations: migrationPolicy.value === 'up',
-        ...requirementPayload(),
-      })
+      const p = await hub.planInstall(request)
       if (gen !== planGen || !props.open) return
       const descriptors = requiredSetupDescriptors(p.requirements || [])
       setupDescriptors.value = descriptors
-      applyPlan(p, previous)
-      planCurrent.value = true
+      // Required setup forces migrations up; that policy change re-plans.
+      if (gen !== planGen) return
+      plannedRequest.value = request
+      applyPlan(p)
+      planCurrent.value = typeInvalidRequirements.value.length === 0
       resetScanForPlan(p.graph || [])
     } catch (e) {
       if (gen !== planGen || !props.open) return
       logError('install:plan', e)
       plan.value = null
+      plannedRequest.value = null
       scan.value = emptyScan()
       planError.value = errorMessage(e, 'failed to plan install')
       if (e instanceof KeeperHubError) { planCode.value = e.code; planErrorDetails.value = e.details }
@@ -437,7 +430,9 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     planGen++
     activeSection.value = 'overview'
     plan.value = null
+    plannedRequest.value = null
     planCurrent.value = false
+    planLoading.value = false
     setupDescriptors.value = []
     running.value = false
     dryRunning.value = false
@@ -464,7 +459,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     // resolved version.
     version.value = props.mode === 'update' ? '' : (props.version || '')
     versionMode.value = 'track'
-    await Promise.all([loadVersions(), loadReadme(), loadInstalledParameterHints()])
+    await Promise.all([loadVersions(), loadReadme()])
     if (!props.open || gen !== openGen) return
     if (props.mode === 'update' && !version.value && versions.value.length) {
       version.value = String(versions.value[0].version || '')
@@ -491,8 +486,9 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   }, { immediate: true })
   // Re-plan (and re-scan) when the pinned version or pin/track mode changes.
   watch([version, versionMode], () => { if (props.open && hub) invalidatePlan() }, { flush: 'sync' })
-  // Re-plan when migration policy flips (affects the run_migrations plan hint).
-  watch(migrationPolicy, () => { if (props.open && hub && plan.value) invalidatePlan() }, { flush: 'sync' })
+  // Migration policy is part of the plan request; a flip re-plans, including
+  // while the first plan is in flight.
+  watch(migrationPolicy, () => { if (props.open && hub && (plan.value || planLoading.value)) invalidatePlan() }, { flush: 'sync' })
 
   onUnmounted(() => {
     installGen++
@@ -517,7 +513,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     plan, planCurrent, planLoading, planError, planCode, planErrorDetails,
     directModules, transitiveModules, planTree, planRows, moduleCount, totalSize, badgesForNode,
     // requirements
-    requirements, requirementGroups, rootRequirements, editableRequirements, transitiveRequirementCount, parameterValues, missingRequirements, boundRequirementCount, autoFitCount,
+    requirements, requirementGroups, rootRequirements, editableRequirements, transitiveRequirementCount, missingRequirements, boundRequirementCount, autoFitCount,
     aiResolvableCount, aiResolving, aiResolutionNotice, resolveRequirementsWithAI,
     pendingSuggestions, pendingCount, acceptSuggestions, rejectSuggestions, editSuggestions, displayValue,
     highlightTick, setParameter, requirementValue, requirementMissing, requirementReadOnly, requirementOptions, requirementConfiguredBy,
