@@ -109,7 +109,7 @@ make build-ui
 The page is a Vue application under `ui/`, built into `static/`. The signed-in
 wizard is a workspace page rendered in its own document, so it registers the
 Tabler icon collection itself; the shell's registration does not reach that
-realm. It reuses
-Hub's Keeper client and install helpers, Models' API store, provider specs and
-readiness rule, and Appearance's logo upload from their sources, and supplies
-the authenticated API those modules import.
+realm. Each step mounts its owner's published element by tag (Appearance's
+`kickside-appearance-branding`, Models' `kickside-model-setup`, Hub's
+`kickside-onboard-modules`) and reads facts through the owners' HTTP APIs,
+such as Models' `GET /models/readiness` and Hub's `GET /hub/required-setups`.

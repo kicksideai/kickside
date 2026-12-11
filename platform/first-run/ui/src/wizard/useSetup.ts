@@ -5,8 +5,7 @@
 import { computed, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
-import { readAgentTokens, readIncludedComponents, readInstalled, readPendingSetups } from './facts.ts'
-import { fastModelReady } from './modelReadiness.ts'
+import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
 import { skippedStore, type SkippedStore } from './skipped.ts'
 import {
@@ -96,7 +95,7 @@ export function useSetup() {
   }
 
   async function refreshModels() {
-    facts.modelReady = await fastModelReady(api)
+    facts.modelReady = await readModelReady(api)
   }
 
   async function refreshTokens() {

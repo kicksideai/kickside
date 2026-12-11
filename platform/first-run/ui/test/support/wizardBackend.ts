@@ -111,6 +111,7 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     s.tokens.push({})
     return reply({ success: true, token: { token: `token-${s.tokens.length}` } })
   }
+  if (url === '/api/v1/models/readiness') return reply({ success: true, ready: s.modelReady })
   if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens.length, tokens: s.tokens })
   if (url === '/api/v1/keeper/mcp/scopes') return reply({ success: true, config: { url: 'https://example.test/mcp' } })
   if (url === '/api/v1/keeper/registry/entries') {
@@ -151,16 +152,6 @@ export function proxyModule() {
     loadByTagName: async (tag: string) => {
       backend.loaded.push(tag)
       if (backend.state.failingTags.includes(tag)) throw new Error(`${tag} did not load`)
-    },
-  }
-}
-
-// Models' readiness module, answered from `backend.state.modelReady`.
-export function modelReadinessModule() {
-  return {
-    fastModelReady: async () => {
-      backend.calls.push({ method: 'GET', url: '/kickside-models/model_readiness.js' })
-      return backend.state.modelReady
     },
   }
 }

@@ -4,7 +4,6 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { backend } from '../support/wizardBackend.ts'
 
 vi.mock('@wippy-fe/proxy', async () => (await import('../support/wizardBackend.ts')).proxyModule())
-vi.mock('../../src/wizard/modelReadiness.ts', async () => (await import('../support/wizardBackend.ts')).modelReadinessModule())
 vi.mock('../../src/wizard/setupPage.ts', async () => (await import('../support/wizardBackend.ts')).setupPageModule())
 vi.mock('@iconify/vue', () => ({ Icon: { name: 'Icon', props: ['icon'], render: () => null }, addCollection: () => true }))
 

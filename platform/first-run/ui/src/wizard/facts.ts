@@ -106,3 +106,12 @@ export async function readAgentTokens(api: FactApi): Promise<number> {
   if (typeof answer.count !== 'number') throw new Error('The agent tokens returned no count.')
   return answer.count
 }
+
+// readModelReady asks Models whether `class:fast` resolves to a model that can
+// run.
+export async function readModelReady(api: FactApi): Promise<boolean> {
+  const { data } = await api.get<Refusal & { ready?: boolean }>('/api/v1/models/readiness')
+  const answer = answered(data, 'The model setup')
+  if (typeof answer.ready !== 'boolean') throw new Error('The model setup returned no readiness.')
+  return answer.ready
+}

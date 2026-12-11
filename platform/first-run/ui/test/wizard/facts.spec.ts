@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { readAgentTokens, readPendingSetups } from '../../src/wizard/facts.ts'
+import { readAgentTokens, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
   return { get: async <T>(url: string) => ({ data: answers[url] as T }) }
@@ -21,6 +21,16 @@ describe('setup facts', () => {
 
   it('rejects a refused required setup read', async () => {
     await expect(readPendingSetups(api({ '/api/v1/hub/required-setups': { success: false, error: 'Hub is unavailable.' } }))).rejects.toThrow('Hub is unavailable.')
+  })
+
+  it("reads Models' fast-model readiness", async () => {
+    expect(await readModelReady(api({ '/api/v1/models/readiness': { success: true, ready: true, fast: { model: 'm1' } } }))).toBe(true)
+    expect(await readModelReady(api({ '/api/v1/models/readiness': { success: true, ready: false } }))).toBe(false)
+  })
+
+  it('rejects a readiness answer that is refused or carries no readiness', async () => {
+    await expect(readModelReady(api({ '/api/v1/models/readiness': { success: false, error: 'Models is unavailable.' } }))).rejects.toThrow('Models is unavailable.')
+    await expect(readModelReady(api({ '/api/v1/models/readiness': { success: true } }))).rejects.toThrow('no readiness')
   })
 
   it("reads the issued token count Keeper reports", async () => {
