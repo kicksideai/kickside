@@ -20,7 +20,8 @@
 local registry = require("registry")
 local contract = require("contract")
 local security = require("security")
-local funcs = require("funcs")
+local eligibility = require("eligibility")
+local contributions = require("contributions")
 local ui_types = require("ui_types")
 local errors = require("errors")
 
@@ -180,23 +181,14 @@ end
 
 -- held reports whether a contributed prompt holds splashes for the caller: a
 -- ui.prompt with meta.hold_splashes asks the caller to finish something first
--- (such as workspace setup), so no splash opens over it while the caller can
--- reach that prompt.
+-- (such as workspace setup), so no splash opens over it while that prompt is
+-- shown to the caller. Prompt discovery applies the prompt's access and
+-- eligibility, so the hold follows exactly what the shell shows.
 local function held(): (boolean, error?)
-    local prompts, err = registry.find({ [".kind"] = "registry.entry", ["meta.type"] = ui_types.PROMPT_TYPE })
-    if err then
-        return false, errors.new({ message = "prompt discovery failed: " .. tostring(err), kind = errors.UNAVAILABLE })
-    end
-    for _, entry in ipairs(prompts or {}) do
-        local e = entry :: { meta: any, data: any }
-        local meta = e.meta or {}
-        local data = type(e.data) == "table" and e.data or {}
-        if meta.hold_splashes == true and not meta.private then
-            local access = data.access
-            if access == nil or (type(access) == "string" and access ~= "" and security.can("access", access) == true) then
-                return true, nil
-            end
-        end
+    local prompts, err = contributions.list(ui_types.PROMPT_TYPE)
+    if err then return false, err end
+    for _, prompt in ipairs(prompts or {}) do
+        if (prompt :: { hold_splashes: unknown }).hold_splashes == true then return true, nil end
     end
     return false, nil
 end
@@ -234,16 +226,7 @@ function M.resolve(): (any, error?)
         end)
         if access_err then return false, access_err end
         if not admitted then return false, nil end
-        if meta.eligibility == nil then return true, nil end
-        if type(meta.eligibility) ~= "string" or meta.eligibility == "" then
-            return false, errors.new({ message = "splash eligibility must be a function reference", kind = errors.INVALID })
-        end
-        local value, err = funcs.call(meta.eligibility)
-        if err then return false, errors.wrap(err, "splash eligibility " .. meta.eligibility) end
-        if type(value) ~= "boolean" then
-            return false, errors.new({ message = "splash eligibility must return a boolean", kind = errors.INVALID })
-        end
-        return value, nil
+        return eligibility.evaluate(meta.eligibility)
     end
 
     local best: any = nil

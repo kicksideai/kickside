@@ -141,6 +141,45 @@ local function define_tests()
             test.eq(resolved_id("app:ui_test_admin_held", admin_scope()), SETUP)
         end)
 
+        test.it("shows a prompt and holds splashes only where its eligibility holds", function()
+            fresh_instance()
+            local original = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({
+                id = "app:ui_test_ineligible_prompt",
+                kind = "registry.entry",
+                meta = {
+                    type = "ui.prompt", title = "Finish setup", href = "/setup/continue",
+                    hold_splashes = true, eligibility = "kickside.ui:eligibility_false",
+                },
+                data = { access = "kickside.ui:system_onboarding" },
+            })
+            assert(changes:apply())
+            local prompts = call("app:ui_test_admin_ineligible", admin_scope(), "prompts")
+            local admin_resolved = resolved_id("app:ui_test_admin_ineligible", admin_scope())
+            assert(registry.apply_version(original))
+            test.eq(#prompts.ids, 0)
+            test.eq(admin_resolved, SETUP)
+        end)
+
+        test.it("lists a held prompt to the caller it applies to", function()
+            fresh_instance()
+            local original = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({
+                id = "app:ui_test_listed_prompt",
+                kind = "registry.entry",
+                meta = { type = "ui.prompt", title = "Finish setup", href = "/setup/continue", hold_splashes = true },
+                data = { access = "kickside.ui:system_onboarding" },
+            })
+            assert(changes:apply())
+            local admin_prompts = call("app:ui_test_admin_listed", admin_scope(), "prompts")
+            local member_prompts = call("app:ui_test_member_listed", member_scope(), "prompts")
+            assert(registry.apply_version(original))
+            test.eq(admin_prompts.ids[1], "app:ui_test_listed_prompt")
+            test.eq(#member_prompts.ids, 0)
+        end)
+
         test.it("hides the instance wizard for every admin once one admin completes it", function()
             fresh_instance()
             test.eq(resolved_id("app:ui_test_admin_b1", admin_scope()), SETUP)

@@ -14,6 +14,14 @@ entries:
     source: file://../../contributions.lua
     imports:
       shell: kickside.ui:shell_discovery
+      eligibility: kickside.ui:eligibility
+
+  - name: eligibility
+    kind: library.lua
+    meta:
+      comment: Evaluates a declared meta.eligibility function reference as the caller.
+    source: file://../../eligibility.lua
+    modules: [funcs]
 
   - name: shell_discovery
     kind: library.lua

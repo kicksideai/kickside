@@ -80,10 +80,12 @@ A `ui.splash` registry entry declares optional `meta.presentation`:
 | `fullscreen` (default) | Full-screen wizard with a step rail. |
 | `dialog` | Compact centered modal over the running app, without a rail. |
 
-A `ui.prompt` contribution with `meta.hold_splashes: true` holds every splash
-while the caller can reach it (its top-level `access`, when set, is granted):
-the workspace asks the caller to finish that prompt first, for example setup.
-Splashes resolve again once the prompt is gone.
+Every `ui.*` contribution, such as a `ui.prompt`, may declare the same
+`meta.eligibility` function reference; it is listed only to callers for whom it
+answers true. A `ui.prompt` with `meta.hold_splashes: true` holds every splash
+while it is listed to the caller (its `access` granted and its eligibility
+true): the workspace asks the caller to finish that prompt first, for example
+setup. Splashes resolve again once the prompt is gone or no longer applies.
 
 Unknown values are declaration errors: splash resolution returns a typed `Invalid` error and `/nav/list` answers 503 `nav_unavailable` with the cause logged. Presentation changes only rendering;
 `meta.scope` continues to determine whose completion record is written.
