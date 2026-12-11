@@ -3,12 +3,15 @@ local json = require("json")
 local envelope = require("envelope")
 local component = require("component")
 local http_errors = require("http_errors")
+local registry = require("registry")
+local create_policy = require("create_policy")
 local update_policy = require("update_policy")
 
 local function new(dependencies: any?): any
     local deps = dependencies or {}
     local http = deps.http or http
     local component = deps.component or component
+    local registry = deps.registry or registry
 
 -- Authn + endpoint authz are enforced by the router firewall. The WRITE check
 -- below is domain access on the specific connection component, not a
@@ -65,6 +68,26 @@ local function handler()
         if service_err or not service then
             res:set_status(http.STATUS.INTERNAL_ERROR)
             res:write_json({success = false, error = tostring(service_err or "component service unavailable")})
+            return
+        end
+        local context, context_err = service:get_access_context({component_id = component_id,
+            access_mask = component.ACCESS.WRITE})
+        local read_err = context_err or envelope.error_of(context, "get_access_context")
+        if read_err then
+            res:set_status((http_errors.classify(read_err)))
+            res:write_json({success = false, error = tostring(read_err)})
+            return
+        end
+        local binding, binding_err = registry.get(context.impl_id)
+        if binding_err or not binding then
+            res:set_status(http.STATUS.INTERNAL_ERROR)
+            res:write_json({success = false, error = "connection binding is unavailable"})
+            return
+        end
+        local url_err = create_policy.validate_url_credentials(binding, update_policy.secret_replacements(body.secrets))
+        if url_err then
+            res:set_status(http.STATUS.BAD_REQUEST)
+            res:write_json({success = false, error = url_err})
             return
         end
         local commands = {{type = "PATCH_CONTEXT", payload = {patch = {}, secret_changes = body.secrets}}}

@@ -58,4 +58,52 @@ return test.run_cases(function()
             end
         end)
     end)
+
+    test.describe("connection credential replacement", function()
+        test.it("rejects URL credentials before writing any replacement", function()
+            local status, response, updated
+            local endpoint = "https://example.test/?api_key=fake"
+            local service = {
+                get_access_context = function() return {success = true, impl_id = "provider:test"} end,
+                update = function() updated = true; return {success = true} end,
+            }
+            local instance = adapter.new({
+                http = {
+                    CONTENT = http.CONTENT,
+                    STATUS = http.STATUS,
+                    request = function() return {
+                        param = function() return "connection-id" end,
+                        body = function() return encode({expected_revision = 1, secrets = {
+                            {path = {"endpoint_url"}, value = endpoint},
+                            {path = {"api_key"}, value = "separate-credential"},
+                        }}) end,
+                    } end,
+                    response = function() return {
+                        set_content_type = function() end,
+                        set_status = function(_, value) status = value end,
+                        write_json = function(_, value) response = value end,
+                    } end,
+                },
+                component = {
+                    ACCESS = dependency.ACCESS,
+                    validate_access = function() return true end,
+                    get_service = function() return service end,
+                },
+                registry = { get = function(id)
+                    test.eq(id, "provider:test")
+                    return {meta = {credential_schema = {fields = {{key = "endpoint_url", type = "url"}}}}}
+                end },
+            })
+            instance.handler()
+            test.eq(status, http.STATUS.BAD_REQUEST)
+            test.eq(response.error, "endpoint_url must use separate credential fields")
+            test.is_nil(updated)
+
+            endpoint = "https://example.test/?view=compact"
+            instance.handler()
+            test.eq(status, http.STATUS.OK)
+            test.is_true(response.success)
+            test.is_true(updated)
+        end)
+    end)
 end)

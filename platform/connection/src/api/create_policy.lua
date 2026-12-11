@@ -12,22 +12,24 @@ local credential_parameters = {
     xgoogcredential = true, xgoogsignature = true,
 }
 
+local function has_credential_parameter(parameters: string): boolean
+    for param in parameters:gmatch("[^&;]+") do
+        local name = (param:match("^[^=]*") or ""):gsub("%%(%x%x)", function(hex: string): string
+            return string.char(tonumber(hex, 16) :: integer)
+        end)
+        local normalized = name:lower():gsub("[_%-]", "")
+        if credential_parameters[normalized] then return true end
+    end
+    return false
+end
+
 local function has_url_credentials(value: string): boolean
     local url = value:gsub("^%s+", ""):gsub("^[%a][%w+%.%-]*://", ""):gsub("^//", "")
     local authority = url:match("^[^/?#]*")
     if authority and authority:find("@", 1, true) then return true end
 
-    local query = url:match("^[^#?]*%?([^#]*)")
-    if query then
-        for param in query:gmatch("[^&;]+") do
-            local name = (param:match("^[^=]*") or ""):gsub("%%(%x%x)", function(hex: string): string
-                return string.char(tonumber(hex, 16) :: integer)
-            end)
-            local normalized = name:lower():gsub("[_%-]", "")
-            if credential_parameters[normalized] then return true end
-        end
-    end
-    return false
+    return has_credential_parameter(url:match("^[^#?]*%?([^#]*)") or "")
+        or has_credential_parameter(url:match("#%??(.*)") or "")
 end
 
 local function non_empty_string(value: any, field: string): (string?, string?)
@@ -103,15 +105,6 @@ local function field_key(field: any): string?
     return key
 end
 
-local function is_secret_field(meta: any, key: string): boolean
-    if type(meta.secret_fields) ~= "table" then return false end
-    for _, field in ipairs(meta.secret_fields) do
-        if type(field) == "table" and field.type == "string" and type(field.path) == "table"
-            and #field.path == 1 and field.path[1] == key then return true end
-    end
-    return false
-end
-
 function M.validate_url_credentials(entry: any, private_context: any): string?
     local meta = entry and entry.meta
     local fields = schema_fields(meta and meta.credential_schema)
@@ -119,7 +112,7 @@ function M.validate_url_credentials(entry: any, private_context: any): string?
         local key = field_key(field)
         if key and field.type == "url" then
             local value = private_context[key]
-            if type(value) == "string" and not is_secret_field(meta, key) and has_url_credentials(value) then
+            if type(value) == "string" and has_url_credentials(value) then
                 return key .. " must use separate credential fields"
             end
         end

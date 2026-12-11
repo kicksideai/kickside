@@ -30,6 +30,18 @@ function M.fields(body: any): ({ [string]: any }?, string?)
     return fields, nil
 end
 
+function M.secret_replacements(changes: any): { [string]: string }
+    local replacements: { [string]: string } = {}
+    if type(changes) ~= "table" then return replacements end
+    for _, change in ipairs(changes) do
+        if type(change) == "table" and type(change.path) == "table" and #change.path == 1
+            and type(change.path[1]) == "string" and type(change.value) == "string" then
+            replacements[change.path[1]] = change.value
+        end
+    end
+    return replacements
+end
+
 M.CREDENTIAL_PATCH_ERROR = CREDENTIAL_PATCH_ERROR
 
 return M

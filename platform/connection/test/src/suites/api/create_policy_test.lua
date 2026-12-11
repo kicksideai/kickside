@@ -88,6 +88,7 @@ local function define_tests()
                 { "endpoint_url", "https://example.test/mcp?view=compact&%41ccess_Token=secret" },
                 { "site_url", "https://example.test/jira?X-API-Key=secret" },
                 { "endpoint_url", "https://example.test/mcp?X-Amz-Signature=secret" },
+                { "endpoint_url", "https://example.test/mcp#access_token=secret" },
             }) do
                 local fields = create_policy.fields({
                     impl_id = "provider:test", name = "Primary", validate = false,
@@ -104,14 +105,14 @@ local function define_tests()
             }))
         end)
 
-        test.it("allows authenticated URLs declared as component secrets", function()
+        test.it("rejects authenticated URLs declared as component secrets", function()
             local entry = { meta = {
                 credential_schema = { fields = { { key = "access_url", type = "url" } } },
                 secret_fields = { { path = { "access_url" }, type = "string" } },
             } }
-            test.is_nil(create_policy.validate_private_context(entry, {
+            test.eq(create_policy.validate_private_context(entry, {
                 access_url = "https://user:secret@example.test/?token=secret",
-            }))
+            }), "access_url must use separate credential fields")
         end)
 
         test.it("recognizes only connection contract bindings", function()

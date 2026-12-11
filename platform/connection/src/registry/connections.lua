@@ -29,7 +29,7 @@ local function open_component_service(): (any, error?)
 end
 
 -- Find the unique contract.binding implementing kickside.connection:connection
--- with meta.provider == provider. Returns its registry id (impl_id).
+-- with meta.provider == provider. Returns its registry entry.
 local function resolve_provider(provider: string): (any?, error?)
     if not is_str(provider) then
         return nil, errors.new({ kind = errors.INVALID, message = "provider is required" })

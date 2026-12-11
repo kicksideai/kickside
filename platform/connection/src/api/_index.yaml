@@ -128,11 +128,12 @@ entries:
   - name: update_connection
     kind: function.lua
     source: file://update_connection.lua
-    modules: [http, json]
+    modules: [http, json, registry]
     imports:
       envelope: kickside.component:envelope
       http_errors: kickside.contract:http_errors
       component: kickside.component:component
+      create_policy: kickside.connection.api:create_policy
       update_policy: kickside.connection.api:update_policy
     method: handler
 
