@@ -268,8 +268,13 @@ export function useSurfaces() {
           placement: data.new_chat?.placement === 'last' ? 'last' : 'first',
         }
         home.value = typeof data.home === 'string' ? data.home : ''
-        if (requestSplashRevision === splashRevision && !splash.value) {
-          splash.value = (data.splash && typeof data.splash.id === 'string') ? data.splash : null
+        // The server's answer decides the splash: a splash it no longer
+        // resolves (seen elsewhere, or its module removed) closes, and the one
+        // on screen stays as is while the server still resolves it.
+        if (requestSplashRevision === splashRevision) {
+          const next = (data.splash && typeof data.splash.id === 'string') ? data.splash as SplashInfo : null
+          if (!next) splash.value = null
+          else if (splash.value?.id !== next.id) splash.value = next
         }
         error.value = null
         for (const off of badgeUnsubs) off()
