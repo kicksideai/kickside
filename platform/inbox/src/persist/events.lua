@@ -377,11 +377,19 @@ function M.delete(id: string, idempotency_key: string?): (boolean, any?)
         local claimed, claim_err = M.claim_delivery(key, "delete", id, {})
         if not claimed then return false, claim_err end
     end
+    -- The creation event names the item while the history window holds it;
+    -- the read model names it for as long as the item exists.
     local genesis, lookup_err = external_event(EV.CREATED, "item:" .. id)
     if lookup_err then return false, lookup_err end
-    if not genesis then return false, errors.new({ message = inbox_types.ERROR.NOT_FOUND, kind = errors.NOT_FOUND }) end
+    local origin = genesis
+    if not origin then
+        local item, get_err = M.get(id)
+        if get_err then return false, get_err end
+        if not item then return false, errors.new({ message = inbox_types.ERROR.NOT_FOUND, kind = errors.NOT_FOUND }) end
+        origin = item
+    end
     local external_id = key ~= "" and ("delivery:" .. key) or ("delete:" .. id)
-    local _, err = append(EV.DELETED, { id = id }, external_id, copy_trace_context(genesis.trace_context))
+    local _, err = append(EV.DELETED, { id = id }, external_id, copy_trace_context(origin.trace_context))
     if err then return false, err end
     return true, nil
 end

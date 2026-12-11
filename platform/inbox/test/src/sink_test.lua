@@ -10,6 +10,7 @@ local PORT_ID = "kickside.inbox.sink:inbox_item"
 local READ_PROBE_ID = "app:inbox_read_probe"
 local CATCHUP_PROBE_ID = "app:inbox_catchup_probe"
 local ERROR_PROBE_ID = "app:inbox_error_probe"
+local RETENTION_PROBE_ID = "app:inbox_retention_probe"
 -- The writing automation every direct sink write names as its origin.
 local ORIGIN = "inbox-sink-test-automation"
 
@@ -451,6 +452,33 @@ local function run()
             test.eq(res.result, "deleted")
             test.eq(res.dest_ref.item_id, "inbox-sink-retract-1")
             test.is_nil(wait_item(actor, "inbox-sink-retract-1", false), "item must be removed after delete")
+        end)
+
+        test.it("retracts an item whose creation event has left the history window", function()
+            local actor = "inbox-sink-retained-user"
+            local created, cerr = executor(actor):call(WRITE_ID, {
+                origin = ORIGIN,
+                config = {}, input = { content = "Retained item" },
+                identity_key = "inbox-sink-retained-1", idempotency_key = "inbox-sink-retained-1",
+            })
+            test.is_nil(cerr)
+            test.is_true(created.success, "sink write failed")
+            test.not_nil(wait_item(actor, "inbox-sink-retained-1", true), "item not found after upsert")
+
+            local swept, sweep_err = executor(actor):call(RETENTION_PROBE_ID, {})
+            test.is_nil(sweep_err)
+            test.is_true(swept.deleted > 0, "the prune must remove the item events")
+            test.not_nil(wait_item(actor, "inbox-sink-retained-1", true), "the item outlives its events")
+
+            local res, err = executor(actor):call(WRITE_ID, {
+                origin = ORIGIN,
+                config = {}, sink_op = "delete", input = {},
+                identity_key = "inbox-sink-retained-1", idempotency_key = "inbox-sink-retained-delete-1",
+            })
+            test.is_nil(err)
+            test.is_true(res.success, "sink delete failed: " .. tostring(res and res.error and res.error.message))
+            test.eq(res.result, "deleted")
+            test.is_nil(wait_item(actor, "inbox-sink-retained-1", false), "item must be removed after delete")
         end)
 
         test.it("delete of an absent identity is an idempotent no-op", function()
