@@ -25,7 +25,7 @@ KickSide is ready: open http://localhost:8085/setup to create the administrator 
 Open <http://localhost:8085> on the same machine and create the administrator
 account. Setup then continues on the same page: name the workspace, add a logo,
 connect an AI model, install modules and connect an external agent. Any step
-can wait: Finish later opens the workspace, which shows a Finish setup link
+can wait: Finish later opens the workspace, which offers Finish setup
 until you return. Enter workspace removes the setup page; later visits show the
 normal sign-in page.
 

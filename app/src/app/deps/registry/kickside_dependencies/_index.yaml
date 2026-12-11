@@ -17,17 +17,13 @@ entries:
     name: kickside_first_run
     kind: ns.dependency
     meta:
-      comment: Browser setup from the administrator account to the workspace; uninstalls itself when the owner enters the workspace.
+      comment: Browser setup from the administrator account to the workspace; uninstalls itself when the administrator enters the workspace.
     component: kickside/first-run
     parameters:
       - name: kickside.first-run:web_router
         value: app:web
-      - name: kickside.first-run:public_router
-        value: app:api.public
       - name: kickside.first-run:api_router
         value: app:api
-      - name: kickside.first-run:admin_security_scope
-        value: app.security:admin
       - name: kickside.first-run:ui_server
         value: app:gateway
 

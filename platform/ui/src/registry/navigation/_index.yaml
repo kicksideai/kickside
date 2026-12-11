@@ -12,17 +12,8 @@ entries:
     kind: library.lua
     meta: { comment: "Generic UI-contribution discovery — normalize registry entries of any ui.* meta.type (commands, future kinds)." }
     source: file://../../contributions.lua
-    modules: [logger]
     imports:
       shell: kickside.ui:shell_discovery
-      eligibility: kickside.ui:eligibility
-
-  - name: eligibility
-    kind: library.lua
-    meta:
-      comment: Evaluates a declared meta.eligibility function reference as the caller.
-    source: file://../../eligibility.lua
-    modules: [funcs]
 
   - name: shell_discovery
     kind: library.lua

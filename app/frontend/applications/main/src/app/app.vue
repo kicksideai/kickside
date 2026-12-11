@@ -21,7 +21,6 @@ import { HOST_CHAT_PANEL, isChatDrawerOpen } from './chatDrawer'
 import { provideHostReturn } from './hostReturn'
 import { useShellBranding } from './useShellBranding'
 import { useShellAccount } from './useShellAccount'
-import { useShellPrompts } from './useShellPrompts'
 import { useSessionWorkspace } from './useSessionWorkspace'
 import { completeSplashNavigation as navigateAfterSplash } from './splashNavigation'
 import { useToneOverlay } from './useToneOverlay'
@@ -70,10 +69,6 @@ const {
   loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
 } = useSurfaces()
 
-// A prompt opens a route the host owns (a module page), not an in-app surface.
-const shellPrompts = useShellPrompts()
-const { prompts } = shellPrompts
-
 const sessionWorkspace = useSessionWorkspace({
   route,
   router,
@@ -93,7 +88,6 @@ let lastNavResumeRefresh = 0
 const { schedule: scheduleRegistryRefresh, clear: clearRegistryRefreshTimers } = createRefreshLadder(() => {
   reloadNav().then(applyHome)
   loadAccountItems()
-  shellPrompts.load(true)
 })
 
 function refreshNavOnResume() {
@@ -102,7 +96,6 @@ function refreshNavOnResume() {
   if (now - lastNavResumeRefresh < 5000) return
   lastNavResumeRefresh = now
   reloadNav().then(applyHome)
-  shellPrompts.load(true)
 }
 
 function refreshShellRegistryState() {
@@ -336,7 +329,6 @@ onMounted(() => {
   loadNav().then(applyHome)
   fetchMe()
   loadAccountItems()
-  shellPrompts.load()
   applyBranding()
   window.addEventListener('focus', refreshNavOnResume)
   document.addEventListener('visibilitychange', refreshNavOnResume)
@@ -398,7 +390,6 @@ onUnmounted(() => {
       :collapsed-cats="collapsedCats"
       :current-user="currentUser"
       :account-items="accountItems"
-      :prompts="prompts"
       @new-chat="newSessionChat"
       @navigate="navigate"
       @toggle-collapsed="toggleCollapsed"
@@ -407,7 +398,6 @@ onUnmounted(() => {
       @open-profile="openProfile"
       @account-open="openComponentModal"
       @logout="logout"
-      @open-prompt="path => host.navigate(path)"
     />
     </Teleport>
 

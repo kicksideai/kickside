@@ -7,7 +7,6 @@ local test = require("test")
 local funcs = require("funcs")
 local contract = require("contract")
 local security = require("security")
-local registry = require("registry")
 local ui_types = require("ui_types")
 
 local SETUP = "ui_test_setup"
@@ -120,91 +119,6 @@ local function define_tests()
                 :with_scope(member_scope())
             test.eq(admin:call(PROBE, "can_admin").ok, true)
             test.eq(member:call(PROBE, "can_admin").ok, false)
-        end)
-
-        test.it("holds every splash while the caller can reach a prompt that holds splashes", function()
-            fresh_instance()
-            local original = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({
-                id = "app:ui_test_hold_prompt",
-                kind = "registry.entry",
-                meta = { type = "ui.prompt", title = "Finish setup", href = "/setup/continue", hold_splashes = true },
-                data = { access = "kickside.ui:system_onboarding" },
-            })
-            assert(changes:apply())
-            local admin_held = resolved_id("app:ui_test_admin_held", admin_scope())
-            local member_open = resolved_id("app:ui_test_member_held", member_scope())
-            assert(registry.apply_version(original))
-            test.is_nil(admin_held)
-            test.eq(member_open, TOUR)
-            test.eq(resolved_id("app:ui_test_admin_held", admin_scope()), SETUP)
-        end)
-
-        test.it("shows a prompt and holds splashes only where its eligibility holds", function()
-            fresh_instance()
-            local original = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({
-                id = "app:ui_test_ineligible_prompt",
-                kind = "registry.entry",
-                meta = {
-                    type = "ui.prompt", title = "Finish setup", href = "/setup/continue",
-                    hold_splashes = true, eligibility = "kickside.ui:eligibility_false",
-                },
-                data = { access = "kickside.ui:system_onboarding" },
-            })
-            assert(changes:apply())
-            local prompts = call("app:ui_test_admin_ineligible", admin_scope(), "prompts")
-            local admin_resolved = resolved_id("app:ui_test_admin_ineligible", admin_scope())
-            assert(registry.apply_version(original))
-            test.eq(#prompts.ids, 0)
-            test.eq(admin_resolved, SETUP)
-        end)
-
-        test.it("hides a prompt whose eligibility fails and still answers the rest", function()
-            fresh_instance()
-            local original = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({
-                id = "app:ui_test_failing_prompt",
-                kind = "registry.entry",
-                meta = {
-                    type = "ui.prompt", title = "Finish setup", href = "/setup/continue",
-                    hold_splashes = true, eligibility = "kickside.ui:eligibility_missing",
-                },
-                data = { access = "kickside.ui:system_onboarding" },
-            })
-            changes:create({
-                id = "app:ui_test_plain_prompt",
-                kind = "registry.entry",
-                meta = { type = "ui.prompt", title = "Review", href = "/review" },
-            })
-            assert(changes:apply())
-            local prompts = call("app:ui_test_admin_failing", admin_scope(), "prompts")
-            local resolved = resolved_id("app:ui_test_admin_failing", admin_scope())
-            assert(registry.apply_version(original))
-            test.eq(#prompts.ids, 1)
-            test.eq(prompts.ids[1], "app:ui_test_plain_prompt")
-            test.eq(resolved, SETUP)
-        end)
-
-        test.it("lists a held prompt to the caller it applies to", function()
-            fresh_instance()
-            local original = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({
-                id = "app:ui_test_listed_prompt",
-                kind = "registry.entry",
-                meta = { type = "ui.prompt", title = "Finish setup", href = "/setup/continue", hold_splashes = true },
-                data = { access = "kickside.ui:system_onboarding" },
-            })
-            assert(changes:apply())
-            local admin_prompts = call("app:ui_test_admin_listed", admin_scope(), "prompts")
-            local member_prompts = call("app:ui_test_member_listed", member_scope(), "prompts")
-            assert(registry.apply_version(original))
-            test.eq(admin_prompts.ids[1], "app:ui_test_listed_prompt")
-            test.eq(#member_prompts.ids, 0)
         end)
 
         test.it("hides the instance wizard for every admin once one admin completes it", function()

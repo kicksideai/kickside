@@ -35,28 +35,3 @@ describe('New chat navigation', () => {
     wrapper.unmount()
   })
 })
-
-describe('Contributed prompts', () => {
-  it.each(['vertical', 'horizontal'] as const)('asks the host to open the prompt route in the %s layout', async (layout) => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
-    await router.push('/')
-    const wrapper = mount(AppNavigation, {
-      global: { plugins: [router] },
-      props: {
-        layout, appTitle: 'Kickside', markUrl: '/logo.svg', isNewChatRoute: false,
-        renderableCategories: [{ key: '', label: '', order: 0, collapsed: false, items: [system] }],
-        navItems: [system], loaded: true, navError: null, railCollapsed: false,
-        collapsedCats: new Set<string>(), currentUser: null, accountItems: [],
-        prompts: [{ id: 'setup', label: 'Finish setup', description: 'Continue setting up this workspace.', icon: 'tabler:sparkles', path: '/setup/continue' }],
-      },
-    })
-    const prompt = wrapper.get('button.shell-prompt')
-    expect(prompt.text()).toContain('Finish setup')
-    expect(prompt.attributes('target')).toBeUndefined()
-    await prompt.trigger('click')
-    expect(wrapper.emitted('open-prompt')).toEqual([['/setup/continue']])
-    await wrapper.setProps({ prompts: [] })
-    expect(wrapper.find('.shell-prompt').exists()).toBe(false)
-    wrapper.unmount()
-  })
-})

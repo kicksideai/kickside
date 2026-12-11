@@ -152,7 +152,7 @@ entries:
       comment: Instance splash completes once for every admin (admin-gated, reset clears it); per-user splash stays per user.
     source: file://splash_test.lua
     method: run
-    modules: [funcs, contract, security, registry]
+    modules: [funcs, contract, security]
     imports:
       test: wippy.test:test
       ui_types: kickside.ui:types
@@ -166,7 +166,6 @@ entries:
     modules: [security]
     imports:
       splash: kickside.ui:splash
-      contributions: kickside.ui:contributions
 
   # Harness-only per-user splash, so the suite never depends on which splashes
   # other modules ship.
@@ -342,10 +341,8 @@ entries:
   - name: contributions_subject
     kind: library.lua
     source: file://contributions_subject.lua
-    modules: [logger]
     imports:
       shell: kickside.ui:nav_settings_failure
-      eligibility: kickside.ui:eligibility
   - name: discovery_subject
     kind: library.lua
     source: file://discovery_subject.lua

@@ -5,11 +5,9 @@ entries:
     kind: library.lua
     meta: { comment: "Resolve the once-only full-screen splash for the caller. A user-scoped splash is seen once per user (profile field kickside.ui:seen_splashes); an instance-scoped splash is completed once per instance (admin-gated setting kickside.ui:completed_splashes)." }
     source: file://../../splash.lua
-    modules: [registry, contract, security]
+    modules: [registry, contract, security, funcs]
     imports:
       ui_types: kickside.ui:types
-      eligibility: kickside.ui:eligibility
-      contributions: kickside.ui:contributions
 
   # ─── Facade base-tone resolver ───────────────────────────────────────
   # Binds the optional wippy.facade:resolver so the facade view-config +

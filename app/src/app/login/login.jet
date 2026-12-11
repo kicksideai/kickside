@@ -14,9 +14,6 @@
       // password flow uses. /login/handoff#token= carries a one-time
       // sign-in token from the deploying platform instead.
       (function () {
-        // Set while first-run is installed: a hosted sign-in continues in setup.
-        var SETUP_PATH = "{{ setupPath }}";
-        var SETUP_STATE_PATH = "{{ setupStatePath }}";
         var h = window.location.hash;
         if (!h || h.length < 2) return;
         var params = new URLSearchParams(h.slice(1));
@@ -71,13 +68,6 @@
               var data = await res.json();
               if (!data.success || !data.token) throw new Error();
               localStorage.setItem("@wippy_token_info", JSON.stringify({ token: data.token }));
-              if (SETUP_PATH && SETUP_STATE_PATH) {
-                var owner = await fetch(SETUP_STATE_PATH, { headers: { Authorization: "Bearer " + data.token } }).catch(function () { return null; });
-                if (owner && owner.ok) {
-                  window.location.replace(SETUP_PATH);
-                  return;
-                }
-              }
               if (data.password_setup_required === true && data.user && data.user.email) {
                 window.__passwordSetup = { token: data.token, email: data.user.email };
                 if (document.readyState === "loading") {

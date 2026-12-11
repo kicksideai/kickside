@@ -410,7 +410,7 @@ the files and reload the consuming page. A restart is required when the
 
 First-boot note: a fresh instance opens `/setup`, where the first administrator
 creates the account and continues through `kickside/first-run`'s setup page.
-Finish later leaves a Finish setup prompt for that administrator; Enter
+Finish later leaves a Finish setup splash for that administrator; Enter
 workspace removes `kickside/first-run`.
 
 ## Standalone Resolution

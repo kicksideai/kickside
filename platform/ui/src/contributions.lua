@@ -5,13 +5,10 @@
 -- endpoint, or security grant, only a meta.type and a consumer that requests it.
 --
 -- Discovers by meta.type and skips
--- meta.private/meta.internal and entries whose meta.eligibility answers false
--- for the caller, normalize the common fields (label/icon/order) and pass the
--- type-specific declarative fields (e.g. component_tag, hotkey) through.
+-- meta.private/meta.internal, normalize the common fields (label/icon/order) and
+-- pass the type-specific declarative fields (e.g. component_tag, hotkey) through.
 
 local shell = require("shell")
-local eligibility = require("eligibility")
-local logger = require("logger")
 
 local M = {}
 
@@ -40,7 +37,6 @@ RESERVED["private"] = true
 RESERVED["internal"] = true
 RESERVED["id"] = true
 RESERVED["order"] = true
-RESERVED["eligibility"] = true
 
 local function normalize(entry: any): any
     local e = entry :: { id: string, meta: any }
@@ -62,8 +58,7 @@ local function normalize(entry: any): any
 end
 
 -- list returns the normalized contributions of one ui.* type, ordered by
--- meta.order then label. Invalid types, private/internal entries and entries
--- not eligible for the caller yield nothing.
+-- meta.order then label. Invalid types and private/internal entries yield nothing.
 function M.list(contribution_type: string): (any?, any?)
     local out: { any } = {}
     if not valid_type(contribution_type) then return out end
@@ -73,14 +68,7 @@ function M.list(contribution_type: string): (any?, any?)
         local e = entry :: { meta: any }
         local meta = e.meta or {}
         if not meta.private and not meta.internal then
-            -- A contribution whose eligibility cannot be decided is not shown;
-            -- the failure is logged and the rest of the list still answers.
-            local eligible, eligibility_err = eligibility.evaluate(meta.eligibility)
-            if eligibility_err then
-                logger:warn("contribution eligibility failed", { id = tostring((entry :: { id: unknown }).id), error = tostring(eligibility_err) })
-            elseif eligible then
-                out[#out + 1] = normalize(entry)
-            end
+            out[#out + 1] = normalize(entry)
         end
     end
     table.sort(out, function(a: any, b: any): boolean
