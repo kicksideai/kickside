@@ -299,6 +299,7 @@ entries:
   modules:
   - sql
   - crypto
+  - env
   - security
   - json
   - registry
@@ -311,6 +312,7 @@ entries:
     lifecycle: kickside.users.persist:user_lifecycle_repo
     session_index: kickside.users.persist:session_index
     links: kickside.identity:link_service
+    secret_cipher: kickside.contract:secret_cipher
     dm: kickside.dm:receive_func
     trigger_reconcile: kickside.security:trigger_reconcile
 - name: unlink_counts_test
