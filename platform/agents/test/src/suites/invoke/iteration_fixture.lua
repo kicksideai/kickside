@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 local function generate(request)
     local completed = 0
     for _, message in ipairs(request.messages or {}) do
