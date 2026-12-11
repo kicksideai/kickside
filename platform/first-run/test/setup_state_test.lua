@@ -3,20 +3,21 @@ local test = require("test")
 local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
-local security = require("security")
-local funcs = require("funcs")
 local sql = require("sql")
 local system = require("system")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
-local owner = require("owner")
-local contract = require("contract")
 
 local LISTENER = "app:setup_listener"
-local OWNER = "state-owner@example.test"
-local OTHER = "state-other@example.test"
-local MEMBER = "state-member@example.test"
+local ADMIN = "setup-admin@example.test"
+local MEMBER = "setup-member@example.test"
 local PASSWORD = "strong-owner-password"
+-- A signed-in member outside the administrator group: the harness binds no
+-- policy to this group.
+local MEMBER_GROUP = "app.security:setup_member"
+local RECOMMENDATIONS = "/api/v1/first-run/recommendations"
+local KEEPER_INSTALL = "/api/v1/keeper/hub/dependencies/install"
+local KEEPER_UNINSTALL = "/api/v1/keeper/hub/dependencies/uninstall"
 
 local function query(statement, params)
     local db = assert(sql.get("app:db"))
@@ -61,135 +62,86 @@ local function sign_in(email)
     return body.token
 end
 
-local function create_owner()
+-- create_admin creates the first administrator through local setup.
+local function create_admin()
     bind("127.0.0.1:19131")
-    local status, body = request("POST", "/api/public/setup/account", nil,
-        {email = OWNER, full_name = "State Owner", password = PASSWORD})
+    local status, body = request("POST", "/setup/account", nil,
+        {email = ADMIN, full_name = "Setup Admin", password = PASSWORD})
     test.eq(status, 200, json.encode(body))
     return body.token
 end
 
-local function user_id(email)
-    local rows = query("SELECT user_id FROM app_users WHERE email = $1", {email})
-    return assert(rows[1], email).user_id
+local function create_member()
+    assert(admin_repo.create({email = MEMBER, full_name = "Member", password = PASSWORD}, {MEMBER_GROUP}))
+    return sign_in(MEMBER)
 end
 
--- as_admin returns a call context for actor_id with the policies the harness
--- binds to the administrator group, as a signed-in administrator has.
-local function as_admin(actor_id)
-    local policies = {}
-    for _, id in ipairs({"kickside.first-run.security:owner_access", "kickside.first-run.security:owner_state_call"}) do
-        policies[#policies + 1] = assert(security.policy(id))
-    end
-    return funcs.new():with_actor(security.new_actor(actor_id, {})):with_scope(security.new_scope(policies))
-end
-
-local function resumable(actor_id)
-    local value, err = as_admin(actor_id):call("kickside.first-run:resumable")
-    test.is_nil(err, tostring(err))
-    return value
+local function denied(status)
+    return status == 401 or status == 403
 end
 
 return {run = test.run_cases(function()
-    test.describe("owner gate", function()
-        test.it("admits only the recorded owner while that account is an administrator", function()
-            test.is_nil(owner.decide({pending = false, owner_id = "owner-1", owner_admin = true}, "owner-1"))
-            test.eq(owner.decide({pending = false, owner_id = "owner-1", owner_admin = true}, "other-admin").code, "NOT_OWNER")
-            test.eq(owner.decide({pending = false, owner_id = "owner-1", owner_admin = false}, "owner-1").code, "NOT_OWNER")
-            test.eq(owner.decide({pending = false, owner_admin = false}, "owner-1").code, "NOT_OWNER")
-            local pending = owner.decide({pending = true, owner_admin = false}, "owner-1")
-            test.eq(pending.status, 409)
-            test.eq(pending.code, "PENDING")
-        end)
-    end)
-
-    test.describe("owner setup endpoints", function()
+    test.describe("setup authority", function()
         local original
 
         test.before_each(function()
             original = assert(registry.current_version())
-            execute("UPDATE app_bootstrap SET state = 'pending', owner_id = NULL WHERE id = 1")
+            execute("UPDATE app_bootstrap SET state = 'pending' WHERE id = 1")
         end)
 
         test.after_each(function()
             if registry.current_version() ~= original then assert(registry.apply_version(original)) end
-            for _, email in ipairs({OWNER, OTHER, MEMBER}) do
+            for _, email in ipairs({ADMIN, MEMBER}) do
                 for _, user in ipairs(query("SELECT user_id FROM app_users WHERE email = $1", {email})) do
                     assert(user_lifecycle_repo.delete_if_exists(user.user_id))
                 end
             end
-            execute("UPDATE app_bootstrap SET state = 'pending', owner_id = NULL WHERE id = 1")
+            execute("UPDATE app_bootstrap SET state = 'pending' WHERE id = 1")
         end)
 
-        test.it("answers the owner's saved workspace settings and stores no progress", function()
-            local token = create_owner()
-            local status, body = request("GET", "/api/v1/first-run/state", token)
-            test.eq(status, 200, json.encode(body))
-            test.is_false(body.appearance.title)
-            test.is_nil(body.checkpoint)
-            status = request("PUT", "/api/v1/first-run/checkpoint", token, {skipped = {"models"}})
-            test.is_true(status == 404 or status == 405, tostring(status))
-            test.eq(#query("SELECT 1 FROM kickside_profile WHERE namespace = 'kickside.first-run'"), 0)
-            test.eq(#query("SELECT 1 FROM kickside_settings WHERE namespace = 'kickside.first-run'"), 0)
-        end)
-
-        test.it("offers setup only to the owner on a fresh install with two administrators", function()
-            create_owner()
-            assert(admin_repo.create({email = OTHER, full_name = "Other Admin", password = PASSWORD}, {"app.security:admin"}))
-            test.is_true(resumable(user_id(OWNER)))
-            test.is_false(resumable(user_id(OTHER)))
-        end)
-
-        test.it("offers setup to nobody on an instance sealed without a recorded owner", function()
-            create_owner()
-            execute("UPDATE app_bootstrap SET owner_id = NULL WHERE id = 1")
-            test.is_false(resumable(user_id(OWNER)))
-            local status, body = request("GET", "/api/v1/first-run/state", sign_in(OWNER))
-            test.eq(status, 403)
-            test.eq(body.code, "NOT_OWNER")
-        end)
-
-        test.it("stops offering setup to an owner who is no longer an administrator", function()
-            create_owner()
-            local owner_id = user_id(OWNER)
-            execute("DELETE FROM app_user_groups WHERE user_id = $1", {owner_id})
-            test.is_false(resumable(owner_id))
-        end)
-
-        test.it("refuses other administrators, members and anonymous callers", function()
-            create_owner()
-            assert(admin_repo.create({email = OTHER, full_name = "Other Admin", password = PASSWORD}, {"app.security:admin"}))
-            assert(admin_repo.create({email = MEMBER, full_name = "Member", password = PASSWORD}, {"app.security:user"}))
-            for _, email in ipairs({OTHER, MEMBER}) do
-                local token = sign_in(email)
-                local status, body = request("GET", "/api/v1/first-run/state", token)
-                test.eq(status, 403, email)
-                test.is_false(body.success)
-                status = request("POST", "/api/v1/first-run/recommendations", token, {need = "crm"})
-                test.eq(status, 403, email)
+        test.it("refuses module recommendations to anonymous callers and members without administrator authority", function()
+            create_admin()
+            local member = create_member()
+            for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                local status, body = request("POST", RECOMMENDATIONS, caller.token, {need = "crm", candidates = {}})
+                test.is_true(denied(status), caller.label .. " " .. tostring(status) .. " " .. json.encode(body))
             end
-            local status = request("GET", "/api/v1/first-run/state", nil)
-            test.is_true(status == 401 or status == 403)
         end)
 
-        test.it("answers the owner's malformed recommendation request with its stable code", function()
-            local token = create_owner()
-            local status, body = request("POST", "/api/v1/first-run/recommendations", token, {need = "crm", candidates = {}})
+        test.it("refuses the Keeper install and uninstall calls of the wizard to the same callers", function()
+            create_admin()
+            local member = create_member()
+            local admitted = {}
+            for _, path in ipairs({KEEPER_INSTALL, KEEPER_UNINSTALL}) do
+                for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                    local status, body = request("POST", path, caller.token, {component = "kickside/first-run"})
+                    if not denied(status) then
+                        admitted[#admitted + 1] = path .. " " .. caller.label .. " " .. tostring(status) .. " " .. json.encode(body)
+                    end
+                end
+            end
+            test.eq(table.concat(admitted, "\n"), "")
+            test.not_nil(registry.get("kickside.first-run.api:account.endpoint"))
+        end)
+
+        test.it("admits any administrator to module recommendations and answers a malformed request with its code", function()
+            local token = create_admin()
+            local status, body = request("POST", RECOMMENDATIONS, token, {need = "crm", candidates = {}})
             test.eq(status, 400, json.encode(body))
-            test.eq(body.code, "BAD_REQUEST")
-            status = request("POST", "/api/v1/first-run/recommendations", nil, {need = "crm"})
-            test.is_true(status == 401 or status == 403)
+            test.is_false(body.success)
+            test.eq(body.details.code, "BAD_REQUEST")
+            assert(admin_repo.create({email = MEMBER, full_name = "Second Admin", password = PASSWORD}, {"app.security:admin"}))
+            status, body = request("POST", RECOMMENDATIONS, sign_in(MEMBER), {need = "crm", candidates = {}})
+            test.eq(status, 400, json.encode(body))
+            test.eq(body.details.code, "BAD_REQUEST")
         end)
 
-        test.it("reports saved workspace settings from Appearance", function()
-            local token = create_owner()
-            local settings = assert(assert(contract.get("kickside.settings:settings")):open())
-            local result = settings:set({namespace = "kickside.ui", key = "title", value = "Acme Operations"})
-            test.is_true(result.success, tostring(result.error))
-            local _, body = request("GET", "/api/v1/first-run/state", token)
-            settings:unset({namespace = "kickside.ui", key = "title"})
-            test.is_true(body.appearance.title)
-            test.is_false(body.appearance.logo)
+        test.it("grants module recommendations through the setup policy alone", function()
+            local policy = assert(registry.get("kickside.first-run.security:setup_access"))
+            test.eq(policy.kind, "security.policy")
+            test.eq(#policy.data.groups, 0)
+            test.eq(policy.data.policy.resources, "kickside.first-run.api:recommendations.endpoint")
+            test.eq(policy.data.policy.actions, "access")
         end)
     end)
 end)}

@@ -24,12 +24,24 @@ local function port(digits: string): integer?
     return number
 end
 
+-- name drops the one trailing dot of a fully qualified host name; an IPv4
+-- literal or an empty label with a trailing dot is no host.
+local function name(host: string): string?
+    if host:sub(-1) ~= "." then return host end
+    local bare = host:sub(1, -2)
+    if bare == "" or bare:sub(-1) == "." or bare:match("^[%d%.]+$") then return nil end
+    return bare
+end
+
 -- authority parses "host[:port]" with a bracketed IPv6 host; an absent port is
 -- the scheme's default.
 local function authority(text: string, scheme: string): (string?, integer?)
     local lower = text:lower()
     local host, suffix = lower:match("^(%[[%x:%.]+%])(.*)$")
-    if not host then host, suffix = lower:match("^([%w%-%.]+)(.*)$") end
+    if not host then
+        host, suffix = lower:match("^([%w%-%.]+)(.*)$")
+        host = host and name(host)
+    end
     if not host then return nil, nil end
     if suffix == "" then return host, DEFAULT_PORT[scheme] end
     local digits = tostring(suffix):match("^:(%d+)$")

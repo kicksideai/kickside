@@ -4,25 +4,34 @@ local bootstrap = require("bootstrap")
 local local_request = require("local_request")
 local setup_http = require("setup_http")
 
-local function handler()
-    local req, res, context_err = setup_http.context({max_body = setup_http.MAX_BODY})
-    if context_err then return nil, context_err end
+local function refused(code: string, kind: string, message: string): error
+    return errors.new({kind = kind, message = message, details = {code = code}})
+end
+
+local function handler(): (nil, error?)
+    local req, req_err = http.request({max_body = setup_http.MAX_BODY})
+    if req_err then return nil, req_err end
+    local res, res_err = http.response()
+    if res_err then return nil, res_err end
 
     local service, open_err = bootstrap.open()
-    if open_err then return setup_http.refuse(res, open_err) end
+    if open_err then return setup_http.fail(res, open_err) end
     local state, state_err = service:state()
-    if state_err then return setup_http.refuse(res, state_err) end
-    if state.state == "sealed" then return setup_http.sealed(res) end
+    if state_err then return setup_http.fail(res, state_err) end
 
     local public_url, url_err = bootstrap.public_url()
-    if url_err then return setup_http.refuse(res, url_err) end
+    if url_err then return setup_http.fail(res, url_err) end
     -- Only a direct same-origin request from this machine to a loopback-bound
-    -- instance may create the administrator; Users rechecks the bind address.
+    -- instance may create the administrator; Users rechecks the bind address
+    -- and refuses a sealed bootstrap.
     if not state.loopback_setup or not local_request.allows(req, public_url) then
-        return setup_http.fail(res, http.STATUS.FORBIDDEN, "invalid_proof")
+        return setup_http.fail(res, refused("invalid_proof", errors.PERMISSION_DENIED,
+            "Local setup requires a direct request from this machine"))
     end
     local body = setup_http.body(req)
-    if not body then return setup_http.fail(res, http.STATUS.BAD_REQUEST, "invalid_request") end
+    if not body then
+        return setup_http.fail(res, refused("invalid_request", errors.INVALID, "A JSON object body is required"))
+    end
 
     local user, create_err = service:create({
         email = body.email,
@@ -31,15 +40,16 @@ local function handler()
         proof = {kind = "local"},
         client = {ip_address = req:remote_addr() or "unknown", user_agent = req:header("User-Agent") or "unknown"},
     })
-    if create_err then return setup_http.refuse(res, create_err) end
+    if create_err then return setup_http.fail(res, create_err) end
 
     local session = user.session
-    setup_http.reply(res, http.STATUS.OK, {
+    setup_http.json(res, http.STATUS.OK, {
         success = true,
         token = session.token,
         security = {scope = session.scope, is_admin = session.is_admin},
         expiration = session.expiration,
     })
+    return nil, nil
 end
 
 return {handler = handler}

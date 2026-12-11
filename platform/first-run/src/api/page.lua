@@ -29,8 +29,12 @@ local function render(data)
 end
 
 local function handler()
-    local req, res, context_err = setup_http.context()
-    if context_err then return nil, context_err end
+    local req, req_err = http.request()
+    if req_err then return nil, req_err end
+    local res, res_err = http.response()
+    if res_err then return nil, res_err end
+    -- Links on the page follow the route it is served at.
+    local page_path = req:path()
 
     local function failed(err)
         setup_http.private(res)
@@ -46,10 +50,6 @@ local function handler()
     if state_err then return failed(state_err) end
     local public_url, url_err = bootstrap.public_url()
     if url_err then return failed(url_err) end
-    local api_base, base_err = bootstrap.api_base()
-    if base_err then return failed(base_err) end
-    local wizard_path, wizard_err = bootstrap.wizard_path()
-    if wizard_err then return failed(wizard_err) end
     local script_nonce, nonce_err = nonce()
     if nonce_err then return failed(nonce_err) end
 
@@ -58,7 +58,7 @@ local function handler()
     local origin = state.state ~= "sealed" and state.loopback_setup and local_request.elsewhere(req, public_url) or nil
     if origin then
         setup_http.private(res)
-        res:set_header("Location", origin .. "/setup")
+        res:set_header("Location", origin .. page_path)
         res:set_status(http.STATUS.FOUND)
         return
     end
@@ -66,8 +66,8 @@ local function handler()
     local page_mode = mode(req, state, public_url)
     local html, render_err = render({
         mode = page_mode,
-        apiBase = api_base,
-        wizardPath = wizard_path,
+        apiBase = page_path,
+        wizardPath = page_path .. "/continue",
         nonce = script_nonce,
         component = bootstrap.COMPONENT,
     })

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Ranks a grounded allowlist of catalog components for the owner's need through
+-- Ranks a grounded allowlist of catalog components for an administrator's need through
 -- the one-shot recommender agent.
 local json = require("json")
 local types = require("first_run_types")

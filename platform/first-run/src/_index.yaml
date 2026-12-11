@@ -15,7 +15,7 @@ entries:
     component: kickside/users
     version: '*'
     meta:
-      comment: Owns the first-administrator bootstrap, the owner's administrator standing, profiles and session minting.
+      comment: Owns the first-administrator bootstrap and its session.
 
   - name: dep.kickside.hub
     kind: ns.dependency
@@ -29,7 +29,7 @@ entries:
     component: kickside/ui
     version: '*'
     meta:
-      comment: Shows the Finish setup prompt only where its eligibility holds, and holds splashes for that caller.
+      comment: Shows Finish setup through the workspace splash, ordered before other splashes.
 
   - name: dep.wippy.migration
     kind: ns.dependency
@@ -50,7 +50,7 @@ entries:
     component: kickside/settings
     version: '*'
     meta:
-      comment: Reports which workspace settings the owner has saved.
+      comment: The wizard reads the workspace settings through Settings' API.
 
   - name: dep.kickside.agents
     kind: ns.dependency
@@ -65,45 +65,21 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: http.router
-      description: Router that serves the /setup page.
+      description: Router that serves the /setup page and its account endpoint.
     targets:
       - entry: kickside.first-run.api:page.endpoint
         path: .meta.router
-
-  - name: public_router
-    kind: ns.requirement
-    meta:
-      value_kind: http.router
-      description: Public, unauthenticated router for the account endpoint.
-    targets:
       - entry: kickside.first-run.api:account.endpoint
         path: .meta.router
-      - entry: kickside.first-run:config
-        path: .meta.public_router
-      - entry: kickside.first-run.security:router_read
-        path: .policy.resources
 
   - name: api_router
     kind: ns.requirement
     meta:
       value_kind: http.router
-      description: Authenticated router for the owner's setup state and module recommendations.
+      description: Authenticated router for module recommendations.
     targets:
-      - entry: kickside.first-run.api:state.endpoint
-        path: .meta.router
       - entry: kickside.first-run.api:recommendations.endpoint
         path: .meta.router
-
-  - name: admin_security_scope
-    kind: ns.requirement
-    meta:
-      value_kind: security.scope
-      description: Administrator group; setup continues only for the owner within it.
-    targets:
-      - entry: kickside.first-run.security:owner_access
-        path: ".groups +="
-      - entry: kickside.first-run.security:owner_state_call
-        path: ".groups +="
 
   - name: ui_server
     kind: ns.requirement
@@ -113,14 +89,6 @@ entries:
     targets:
       - entry: kickside.first-run:ui_static
         path: .meta.server
-
-  # ─── Configuration ───────────────────────────────────────────────────
-
-  - name: config
-    kind: registry.entry
-    meta:
-      private: true
-      public_router: ""
 
   # ─── Libraries ───────────────────────────────────────────────────────
 
@@ -133,24 +101,15 @@ entries:
   - name: bootstrap
     kind: library.lua
     meta:
-      comment: First-admin contract access and setup configuration.
+      comment: First-admin contract access and the configured public URL.
     source: file://bootstrap.lua
-    modules: [contract, env, registry]
+    modules: [contract, env]
 
   - name: local_request
     kind: library.lua
     meta:
       comment: Decides whether a request proves it comes from the machine that runs a loopback-bound instance.
     source: file://local_request.lua
-
-  - name: owner
-    kind: library.lua
-    meta:
-      comment: Admits only the owner Users recorded at seal, while that account keeps administrator access.
-    source: file://owner.lua
-    modules: [funcs, security]
-    imports:
-      first_run_types: kickside.first-run:types
 
   - name: console
     kind: library.lua
@@ -160,7 +119,7 @@ entries:
     imports:
       local_request: kickside.first-run:local_request
 
-  # ─── Boot and status ─────────────────────────────────────────────────
+  # ─── Boot ─────────────────────────────────────────────────
 
   - name: ready_line
     kind: function.lua
@@ -178,53 +137,45 @@ entries:
       actor: {id: kickside.first-run:setup}
       policies:
         - kickside.users.security:first_admin_state
-        - kickside.first-run.security:config_read
         - kickside.first-run.security:public_url_read
 
-  - name: status
-    kind: function.lua
-    meta:
-      comment: Reports whether the instance still waits for its first administrator, its owner once sealed, and whether the owner is an administrator now.
-    source: file://status.lua
-    method: run
-    imports:
-      bootstrap: kickside.first-run:bootstrap
-      first_run_types: kickside.first-run:types
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies:
-        - kickside.users.security:first_admin_state
-
-  # The one eligibility of continuing setup, evaluated as the caller: the Finish
-  # setup prompt declares it, which also holds splashes for that caller.
-  - name: resumable
-    kind: function.lua
-    meta:
-      comment: True only for the caller who may continue setup.
-    source: file://owner.lua
-    method: resumable
-    modules: [funcs, security]
-    imports:
-      first_run_types: kickside.first-run:types
-
-  # ─── Setup progress and the page bundle ──────────────────────────────
-
-  - name: resume_prompt
+  # Finish setup: a splash ordered before other splashes (higher priority), so
+  # the workspace offers to continue setup first. Its element sends the
+  # administrator to the wizard; the splash leaves with first-run.
+  - name: splash.setup
     kind: registry.entry
     meta:
-      type: ui.prompt
+      type: ui.splash
+      id: first_run_setup
+      presentation: dialog
       title: Finish setup
-      description: Continue setting up this workspace.
       icon: tabler:sparkles
-      href: /setup/continue
-      order: 10
-      eligibility: kickside.first-run:resumable
-      # Splashes such as the first-agent dialog wait until setup is finished.
-      hold_splashes: true
-    access: kickside.first-run.api:state.endpoint
+      scope: user
+      audience: all
+      priority: 100
+      required_access:
+        - kickside.first-run.api:recommendations.endpoint
 
-  # The setup wizard after the account: a workspace page the host renders at
-  # its own route, with the host's API, component loading and navigation.
+  - name: splash.setup.step.resume
+    kind: registry.entry
+    meta:
+      type: ui.splash.step
+      splash: first_run_setup
+      id: resume
+      order: 10
+      component_tag: kickside-first-run-resume
+
+  - name: resume_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: resume_view
+      title: Finish setup
+      announced: true
+      tag_name: kickside-first-run-resume
+      base_path: kickside-first-run
+      entry_point: resume.js
+
   - name: wizard_page
     kind: registry.entry
     meta:

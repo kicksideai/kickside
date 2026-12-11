@@ -6,11 +6,11 @@ entries:
   - name: http
     kind: library.lua
     meta:
-      comment: Shared response headers and error mapping for the first-run endpoints.
+      comment: Response headers for the setup endpoints and their error answers.
     source: file://http.lua
     modules: [http]
     imports:
-      first_run_types: kickside.first-run:types
+      http_errors: kickside.contract:http_errors
 
   # ─── Account page and account creation ──────────────────────────────
 
@@ -29,9 +29,7 @@ entries:
       actor: {id: kickside.first-run:setup}
       policies:
         - kickside.users.security:first_admin_state
-        - kickside.first-run.security:config_read
         - kickside.first-run.security:public_url_read
-        - kickside.first-run.security:router_read
         - kickside.first-run.security:template_read
 
   - name: page.endpoint
@@ -58,7 +56,6 @@ entries:
       policies:
         - kickside.users.security:first_admin_state
         - kickside.users.security:first_admin_create
-        - kickside.first-run.security:config_read
         - kickside.first-run.security:public_url_read
 
   - name: account.endpoint
@@ -69,40 +66,17 @@ entries:
     func: account
     path: /setup/account
 
-  # ─── The owner's setup state ────────────────────────────────────────
-
-  - name: state
-    kind: function.lua
-    meta:
-      comment: Returns which workspace settings the owner has saved.
-    source: file://state.lua
-    method: get
-    modules: [contract, http]
-    imports:
-      owner: kickside.first-run:owner
-      setup_http: kickside.first-run.api:http
-      first_run_types: kickside.first-run:types
-
-  - name: state.endpoint
-    kind: http.endpoint
-    meta:
-      router: ""
-    method: GET
-    func: state
-    path: /first-run/state
-
   # ─── Module recommendations ─────────────────────────────────────────
 
   - name: recommendations
     kind: function.lua
     meta:
-      comment: Owner-only one-shot module recommendations for the modules step.
+      comment: One-shot module recommendations for the modules step.
     source: file://recommendations.lua
     method: handler
     modules: [http]
     imports:
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
-      owner: kickside.first-run:owner
       recommendations: kickside.first-run.instruments:recommendations
       setup_http: kickside.first-run.api:http
 

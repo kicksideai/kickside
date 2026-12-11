@@ -3,40 +3,19 @@ version: "1.0"
 namespace: kickside.first-run.security
 
 entries:
-  # Administrator capability: reach the setup progress and recommendation
-  # endpoints. The handlers and the Finish setup prompt admit only the owner.
-  - name: owner_access
+  # Administrator capability for setup: module recommendations. The host's
+  # administrator authority covers it; Security can also assign it.
+  - name: setup_access
     kind: security.policy
     meta:
       title: First-run setup
       surface: kickside.first-run
       intent: module_management
-      comment: Administrators reach the setup progress and recommendation endpoints; the handlers admit only the owner.
+      comment: Reach the module recommendation endpoint of workspace setup.
     groups: []
     policy:
       actions: access
-      resources:
-        - kickside.first-run.api:state.endpoint
-        - kickside.first-run.api:recommendations.endpoint
-      effect: allow
-
-  # Lets the setup endpoints and the prompt's eligibility read the owner Users
-  # recorded.
-  - name: owner_state_call
-    kind: security.policy
-    meta: {private: true}
-    groups: []
-    policy:
-      actions: funcs.call
-      resources: [kickside.first-run:status, kickside.first-run:resumable]
-      effect: allow
-
-  - name: config_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: [kickside.first-run:config, kickside.first-run:wizard_page]
+      resources: kickside.first-run.api:recommendations.endpoint
       effect: allow
 
   - name: public_url_read
@@ -48,14 +27,6 @@ entries:
     policy:
       actions: env.get
       resources: PUBLIC_API_URL
-      effect: allow
-
-  - name: router_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: ""
       effect: allow
 
   - name: template_read

@@ -57,23 +57,55 @@ return {run = test.run_cases(function()
             end
         end)
 
-        test.it("refuses a non-loopback peer address", function()
-            for _, remote in ipairs({"10.0.0.5:50123", "192.168.1.20:50123", "127.0.0.2:50123", "[fe80::1]:50123", ""}) do
-                refused("remote_addr", request({remote = remote}))
+        test.it("admits only a loopback peer address", function()
+            for _, case in ipairs({
+                {remote = "127.0.0.1:50123", allowed = true},
+                {remote = "[::1]:50123", allowed = true},
+                {remote = "10.0.0.5:50123"},
+                {remote = "192.168.1.20:50123"},
+                {remote = "127.0.0.2:50123"},
+                {remote = "0.0.0.0:50123"},
+                {remote = "[fe80::1]:50123"},
+                {remote = "[::ffff:127.0.0.1]:50123"},
+                {remote = "::1:50123"},
+                {remote = "127.0.0.1"},
+                {remote = "localhost:50123"},
+                {remote = ""},
+            }) do
+                local allowed, why = local_request.allows(request({remote = case.remote}), PUBLIC_URL)
+                test.eq(allowed, case.allowed == true, case.remote)
+                if not case.allowed then test.eq(why, "remote_addr", case.remote) end
             end
         end)
 
-        test.it("refuses every forwarding header", function()
-            for _, name in ipairs({"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto",
-                "x-forwarded-port", "X-Real-IP", "CF-Connecting-IP", "Via"}) do
-                refused("forwarded", request({headers = headers({[name] = "127.0.0.1"})}))
+        test.it("refuses every proxy header in any letter case, even with an empty value", function()
+            for _, name in ipairs({"Forwarded", "forwarded", "FORWARDED", "Via", "VIA", "vIa",
+                "X-Forwarded-For", "x-forwarded-for", "X-FORWARDED-HOST", "X-Forwarded-Proto",
+                "x-forwarded-port", "X-Forwarded-Prefix", "X-Real-IP", "x-real-ip", "X-REAL-IP",
+                "CF-Connecting-IP", "cf-connecting-ip", "Cf-Connecting-Ip"}) do
+                for _, value in ipairs({"127.0.0.1", ""}) do
+                    refused("forwarded", request({headers = headers({[name] = value})}))
+                end
             end
         end)
 
-        test.it("refuses any content type other than application/json", function()
-            for _, value in ipairs({"text/plain", "application/x-www-form-urlencoded", "multipart/form-data",
-                "application/json; charset=utf-8", ""}) do
-                refused("content_type", request({headers = headers({["Content-Type"] = value})}))
+        test.it("admits only an application/json content type", function()
+            for _, case in ipairs({
+                {value = "application/json", allowed = true},
+                {value = "APPLICATION/JSON", allowed = true},
+                {value = "Application/Json", allowed = true},
+                {value = "text/plain"},
+                {value = "application/x-www-form-urlencoded"},
+                {value = "multipart/form-data"},
+                {value = "application/json; charset=utf-8"},
+                {value = "application/jsonp"},
+                {value = "text/json"},
+                {value = " application/json"},
+                {value = ""},
+            }) do
+                local allowed, why = local_request.allows(request({headers = headers({["Content-Type"] = case.value})}), PUBLIC_URL)
+                test.eq(allowed, case.allowed == true, case.value)
+                if not case.allowed then test.eq(why, "content_type", case.value) end
             end
             refused("content_type", request({headers = {["Origin"] = "http://localhost:8085"}}))
         end)
@@ -115,6 +147,34 @@ return {run = test.run_cases(function()
                 allowed = false, reason = "host", continues = "https://[::1]"},
             {url = "http://localhost:08085", host = "localhost:8085", origin = "http://localhost:8085",
                 allowed = false, reason = "public_url"},
+            {url = "http://[::1]:8085", host = "[::1]:8085", origin = "http://[::1]:8085", allowed = true},
+            {url = "http://[::1]:8085", host = "::1:8085", origin = "http://[::1]:8085", allowed = false, reason = "host"},
+            {url = "http://127.0.0.1:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1:8085", allowed = true},
+            {url = "http://127.0.0.1:8085", host = "localhost:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "host", continues = "http://127.0.0.1:8085"},
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://127.0.0.1:8085",
+                allowed = false, reason = "origin"},
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost",
+                allowed = false, reason = "origin"},
+            -- A host name with one trailing dot names the same host.
+            {url = "http://localhost:8085", host = "localhost.:8085", origin = "http://localhost.:8085", allowed = true},
+            {url = "http://localhost:8085", host = "LocalHost.:8085", origin = "http://LOCALHOST.:8085", allowed = true},
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost.:8085", allowed = true},
+            {url = "http://localhost.:8085/", host = "localhost:8085", origin = "http://localhost:8085", allowed = true},
+            {url = "http://localhost", host = "localhost.", origin = "http://localhost.", allowed = true},
+            {url = "http://localhost:8085", host = "localhost..:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "host"},
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost..:8085",
+                allowed = false, reason = "origin"},
+            {url = "http://localhost:8085", host = ".:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "host"},
+            -- An IP literal takes no trailing dot.
+            {url = "http://127.0.0.1:8085", host = "127.0.0.1.:8085", origin = "http://127.0.0.1:8085",
+                allowed = false, reason = "host"},
+            {url = "http://127.0.0.1:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1.:8085",
+                allowed = false, reason = "origin"},
+            {url = "http://127.0.0.1.:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1:8085",
+                allowed = false, reason = "public_url"},
         }
 
         test.it("allows creation and picks the redirect from one canonical comparison", function()
@@ -133,6 +193,8 @@ return {run = test.run_cases(function()
             test.eq(local_request.loopback_origin("http://localhost:80/"), "http://localhost")
             test.eq(local_request.loopback_origin("https://[::1]:443"), "https://[::1]")
             test.is_nil(local_request.loopback_origin("http://localhost:08085"))
+            test.eq(local_request.loopback_origin("http://LocalHost.:8085/"), "http://localhost:8085")
+            test.is_nil(local_request.loopback_origin("http://127.0.0.1.:8085"))
         end)
     end)
 

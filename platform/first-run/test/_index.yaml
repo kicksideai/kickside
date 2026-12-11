@@ -127,9 +127,7 @@ entries:
     component: kickside/first-run
     parameters:
       - {name: kickside.first-run:web_router, value: app:web}
-      - {name: kickside.first-run:public_router, value: app:api.public}
       - {name: kickside.first-run:api_router, value: app:api.authenticated}
-      - {name: kickside.first-run:admin_security_scope, value: app.security:admin}
       - {name: kickside.first-run:ui_server, value: app:gateway}
       - {name: kickside.ui:api_router, value: app:api}
       - {name: kickside.ui:public_api_router, value: app:api.public}
@@ -138,7 +136,7 @@ entries:
       - {name: kickside.ui.security:user_security_scope, value: app.security:user}
       - {name: kickside.hub:api_router, value: app:api}
       - {name: kickside.hub:ui_server, value: app:gateway}
-      - {name: keeper:api_router, value: app:api}
+      - {name: keeper:api_router, value: app:api.authenticated}
       - {name: keeper:app_db, value: app:db}
       - {name: keeper:admin_scope, value: app.security:admin}
       - {name: keeper:env_storage, value: app:env_storage}
@@ -285,12 +283,11 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [contract, funcs, http_client, json, registry, security, sql, system]
+    modules: [http_client, json, registry, sql, system]
     imports:
       test: wippy.test:test
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
-      owner: kickside.first-run:owner
 
   - name: recommendations_test
     kind: function.lua

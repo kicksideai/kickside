@@ -19,15 +19,12 @@ account to the workspace, then removes itself.
 6. **External agent**: an administrator MCP token for an external AI client.
 7. **Ready**: a summary and **Enter workspace**.
 
-Every step after the account uses the owner's session and the API that owns
-the data: Appearance settings, Models, Keeper and Hub. Optional steps offer
-**Skip for now**, and **Finish later** opens the workspace at any point. While
-first-run is installed the workspace shows the owner a **Finish setup** prompt
-(a `ui.prompt` contribution) that opens the wizard in the same tab. The prompt
-declares the eligibility function `kickside.first-run:resumable`, the same
-owner decision the setup endpoints use, so it appears and holds splashes such
-as the first-agent dialog only for the owner, and for nobody on an instance
-sealed without a recorded owner.
+Every step after the account uses the administrator's session and the API that
+owns the data: Settings, Models, Keeper and Hub; each owner's policies decide
+access. Optional steps offer **Skip for now**, and **Finish later** opens the
+workspace at any point. While first-run is installed, the workspace offers
+**Finish setup** as a splash ordered before other splashes, shown to callers
+who reach the recommendation endpoint; it opens the wizard in the same tab.
 
 Progress derives from those owners' data and nothing else: the saved workspace
 name, logo and layout (Appearance), a usable model (Models), the installed
@@ -43,7 +40,7 @@ step. wippyai/keeper#191 adds that state; first-run reads it once released.
 with Keeper's inventory that it is gone, so a lost response still ends in the
 right state. If the package remains, the page offers Retry. After removal no
 first-run registry entry or server-side record remains; the skipped-step note
-stays in the owner's browser storage, where nothing reads it any more.
+stays in that browser's storage, where nothing reads it any more.
 
 ## Who may continue
 
@@ -58,15 +55,13 @@ lives there. The response signs the new administrator in: Users issues the
 session in the same call that creates the account. When the account is created
 but no session can be issued, the page says the account exists and offers
 sign-in.
-Users creates the account, its membership and the seal in one transaction and
-records the account as the owner. Hosted provisioning records its
-administrator as the owner the same way.
+Users creates the account, its membership and the seal in one transaction.
 
-The owner endpoints (`<api>/first-run/state` and `recommendations`) answer
-only the recorded owner while Users reports that account in the administrator
-group. Errors carry a stable `code`. On a sealed instance `/setup` sends an
-anonymous visitor to sign in, resumes for the owner, and tells any other
-account that setup belongs to the owner.
+After the account exists, setup continues for any caller the endpoint policies
+admit: the recommendation endpoint's `setup_access` capability, which the
+host's administrator authority covers. Errors use the contract module's HTTP
+error envelope, with a stable `details.code`. On a sealed instance `/setup`
+sends an anonymous visitor to sign in and resumes for a signed-in caller.
 
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
@@ -78,16 +73,13 @@ create the administrator, and restore the original network settings.
 
 | Requirement | Kind | Purpose |
 | --- | --- | --- |
-| `kickside.first-run:web_router` | `http.router` | Serves `GET /setup`. |
-| `kickside.first-run:public_router` | `http.router` | Serves `POST <prefix>/setup/account`. |
-| `kickside.first-run:api_router` | `http.router` | Authenticated owner endpoints under `<prefix>/first-run`. |
-| `kickside.first-run:admin_security_scope` | `security.scope` | Administrator group that reaches the owner endpoints. |
+| `kickside.first-run:web_router` | `http.router` | Serves `GET /setup` and `POST /setup/account`. |
+| `kickside.first-run:api_router` | `http.router` | Authenticated recommendation endpoint `<prefix>/first-run/recommendations`. |
 | `kickside.first-run:ui_server` | `http.service` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. First-run needs the `kickside/users` release
-that reports the owner's administrator standing and the `kickside/ui` release
-that applies contribution eligibility. The Models step loads
+with the first-administrator contract. The Models step loads
 the `kickside-model-setup` element when Models is installed and offers Skip when
 it is not; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
