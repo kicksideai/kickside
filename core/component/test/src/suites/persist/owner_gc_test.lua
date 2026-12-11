@@ -198,7 +198,7 @@ local run_cases = test.run_cases(function()
                 VALUES ($1,$2,1)]], { other, id })
             insert(db, [[INSERT INTO kickside_component_declaration_fence
                 (component_id,automation_id,applied_command_generation,command_id,declaration_hash,updated_at)
-                VALUES ($1,$3,1,'install','hash',$2)]], { id, stamp, id })
+                VALUES ($1,$2,1,'install','hash',$3)]], { id, id, stamp })
             insert(db, [[INSERT INTO kickside_execution_identity_audit
                 (component_id,identity_generation,request_id,record_json,created_at)
                 VALUES ($1,1,'set','{}',$2)]], { id, stamp })
