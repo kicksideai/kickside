@@ -141,7 +141,7 @@ function M.ledger_outcomes(items: { Map }, outcomes: Map, delivery: Map): ({ Map
         local failure = type(o.error) == "table" and failure_classification.classify(o.error) or M.classify(o.error)
         partial_effect(o,item,failure)
         local _, parks = M.failure_phase(failure)
-        local terminal_item = failure.terminal == true and failure.scope == "item"
+        local terminal_item = (failure :: Map).terminal == true and failure.scope == "item"
         if failure_classification.capacity_floor(failure) ~= nil then
             recorded[#recorded + 1] = { item = item, state = ledger.STATE.WAITING,
                 next_attempt_at = M.retry_at(failure, item.attempts + 1, delivery), error = failure }
