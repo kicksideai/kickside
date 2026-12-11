@@ -5,6 +5,7 @@ local time = require("time")
 local json = require("json")
 local contract = require("contract")
 local security = require("security")
+local registry = require("registry")
 local oauth_repo = require("oauth_repo")
 local oauth_read_repo = require("oauth_read_repo")
 local refresh_schedule = require("refresh_schedule")
@@ -26,6 +27,38 @@ local function query(statement: string, params: { any }): any
     return rows
 end
 local function define_tests()
+    test.describe("public OAuth egress", function()
+        for _, target in ipairs({ "handle_callback_func", "refresh_token_func" }) do
+            test.it(target .. " denies private egress and plaintext under a wildcard grant", function()
+                local actor = assert(security.new_actor("egress-member", {}))
+                local scope = assert(security.new_scope({assert(security.policy("app:user"))}))
+                test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "allow")
+                test.eq(scope:evaluate(actor, "http_client.request", "http://example.com/oauth"), "allow")
+                local entry = assert(registry.get("kickside.oauth.binding:" .. target))
+                for _, policy_id in ipairs(entry.data.security.policies) do
+                    scope = scope:with(assert(security.policy(tostring(policy_id))))
+                end
+                test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "deny")
+                test.eq(scope:evaluate(actor, "http_client.request", "http://example.com/oauth"), "deny")
+                test.eq(scope:evaluate(actor, "http_client.request", "HTTP://example.com/oauth"), "deny")
+                test.eq(scope:evaluate(actor, "http_client.request", "https://example.com/oauth"), "allow")
+            end)
+        end
+        test.it("returns a clear refusal for an OAuth connector with a private token endpoint", function()
+            local actor = assert(security.new_actor("egress-member", {}))
+            local scope = assert(security.new_scope({assert(security.policy("app:user"))}))
+            local def = assert(contract.get("kickside.oauth:connector"))
+            local connector = assert(def:with_actor(actor):with_scope(scope):with_context({
+                oauth_client_id_env = "app:refresh_test_client",
+                oauth_token_endpoint = "https://127.0.0.1/token",
+            }):open("kickside.oauth:base_connector"))
+            local result, err = connector:refresh_token({refresh_token = "fixture-token"})
+            test.is_nil(err, tostring(err))
+            test.is_false(result.success)
+            test.is_false(result.response_received)
+            test.contains(result.error, "public HTTPS endpoint")
+        end)
+    end)
     test.describe("OAuth refresh against a local token endpoint", function()
         local ids: { string } = {}
         local owner = "oauth-http-" .. uuid.v7()

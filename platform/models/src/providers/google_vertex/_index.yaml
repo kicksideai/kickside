@@ -8,12 +8,43 @@ entries:
     meta:
       comment: Refreshes Vertex credentials and derives each exact token refresh deadline.
     source: file://token_engine.lua
-    modules: [base64, crypto, env, hash, http_client, json, logger, store, time]
+    modules: [base64, crypto, env, funcs, hash, json, logger, store, time]
     imports:
       text_trim: kickside.contract:text_trim
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
       models_types: kickside.models:models_types
+
+  - name: exchange_token
+    kind: function.lua
+    meta: {private: true}
+    source: file://exchange_token.lua
+    method: exchange
+    modules: [http_client]
+    security:
+      policies:
+        - kickside.models.providers.google_vertex:deny_private_token_endpoint
+        - kickside.models.providers.google_vertex:deny_plaintext_token_endpoint
+
+  - name: deny_private_token_endpoint
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.private_ip
+      effect: deny
+
+  - name: deny_plaintext_token_endpoint
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.request
+      effect: deny
+      conditions:
+        - field: resource
+          operator: matches
+          value: '(?i)^http://'
 
   - name: vertex_token_supervisor
     kind: process.lua

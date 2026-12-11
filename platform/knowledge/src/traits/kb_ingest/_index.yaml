@@ -3,6 +3,15 @@ namespace: kickside.knowledge.traits.kb_ingest
 
 entries:
 
+  - name: fetch_public_url
+    kind: function.lua
+    meta: {private: true}
+    source: file://fetch_public_url.lua
+    method: fetch
+    modules: [http_client]
+    security:
+      policies: [kickside.uploads.security:deny_private_url_fetch]
+
   - name: fetch_url
     kind: function.lua
     security:
@@ -67,7 +76,7 @@ entries:
         }
     source: file://fetch_url.lua
     method: handle
-    modules: [ctx, json, html, http_client, security, process, channel, time, uuid]
+    modules: [ctx, json, html, funcs, security, process, channel, time, uuid]
     imports:
       kb_access: kickside.knowledge:kb_access
       text_trim: kickside.contract:text_trim

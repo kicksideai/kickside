@@ -630,7 +630,7 @@ entries:
     meta: { oauth_provider: http-refresh-test }
     data:
       connector_contract:
-        implementation_id: kickside.oauth:base_connector
+        implementation_id: app:local_refresh_connector
         context_values:
           oauth_token_endpoint: http://127.0.0.1:19145/public/test-token
           oauth_client_id_env: app:refresh_test_client
@@ -640,17 +640,26 @@ entries:
     meta: { oauth_provider: http-refresh-network-test }
     data:
       connector_contract:
-        implementation_id: kickside.oauth:base_connector
+        implementation_id: app:local_refresh_connector
         context_values:
           oauth_token_endpoint: https://127.0.0.1:19145/public/test-token
           oauth_client_id_env: app:refresh_test_client
+
+  - name: local_refresh_connector
+    kind: contract.binding
+    contracts:
+      - contract: kickside.oauth:connector
+        methods:
+          handle_callback: app:protocol_callback
+          init_oauth: app:protocol_init
+          refresh_token: app:protocol_refresh
 
   - name: refresh_endpoint_test
     kind: function.lua
     meta: { type: test, suite: kickside_oauth }
     source: file://refresh_endpoint_test.lua
     method: run
-    modules: [sql, uuid, time, json, contract, security]
+    modules: [sql, uuid, time, json, contract, security, registry]
     imports:
       test: wippy.test:test
       oauth_repo: kickside.oauth.persist:oauth_repo

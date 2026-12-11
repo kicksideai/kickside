@@ -2,7 +2,7 @@ local trim = require("text_trim").trim
 local util = require("util")
 local ctx = require("ctx")
 local html = require("html")
-local http_client = require("http_client")
+local funcs = require("funcs")
 local security = require("security")
 local component = require("component")
 local kb_access = require("kb_access")
@@ -20,9 +20,6 @@ local net_safety = require("net_safety")
 
 local TEXT_TYPES = { "text/html", "text/plain", "text/markdown", "text/csv" }
 local UPLOAD_WAIT_TIMEOUT = "120s"
-
--- Deadline for the server-side URL fetch before the tool reports a fetch failure.
-local FETCH_TIMEOUT = "30s"
 
 -- Token budget for the extraction LLM pass that turns raw page text into markdown.
 local EXTRACT_MAX_TOKENS = 8192
@@ -168,9 +165,9 @@ local function handle(args)
         return nil, errors.new({ message = tostring(url_reason or "url not allowed"), kind = errors.PERMISSION_DENIED })
     end
 
-    local resp, fetch_err = http_client.get(args.url, { timeout = FETCH_TIMEOUT })
+    local resp, fetch_err = funcs.call("kickside.knowledge.traits.kb_ingest:fetch_public_url", args.url)
     if fetch_err then
-        return nil, errors.new({ message = tostring("fetch failed: " .. tostring(fetch_err)), kind = errors.INTERNAL })
+        return nil, net_safety.fetch_error(fetch_err)
     end
     if not resp or resp.status_code < 200 or resp.status_code >= 400 then
         return nil, errors.new({ message = tostring("HTTP " .. tostring(resp and resp.status_code or "unknown")), kind = errors.INTERNAL })

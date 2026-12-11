@@ -121,7 +121,7 @@ local function handle(request_dto)
 
     if err then
         logger:debug("Token exchange HTTP request failed", { error = err })
-        return { success = false, error = VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED .. ": request failed" }
+        return { success = false, error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, err) }
     end
 
     if token_response.status_code >= 400 then
@@ -270,7 +270,7 @@ local function handle(request_dto)
                 endpoint = userinfo_endpoint,
                 error = err
             })
-            oauth_connection.userinfo_error = err
+            oauth_connection.userinfo_error = provider_errors.request_failure("UserInfo failed", err)
         elseif userinfo_response.status_code >= 400 then
             logger:debug("User info request failed", {
                 endpoint = userinfo_endpoint,

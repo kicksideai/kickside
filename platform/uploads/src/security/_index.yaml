@@ -2,6 +2,14 @@ version: "1.0"
 namespace: kickside.uploads.security
 
 entries:
+  - name: deny_private_url_fetch
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.private_ip
+      effect: deny
+
   - name: legacy_callback_bindings
     kind: security.policy
     meta: {private: true, service_only: true}

@@ -6,6 +6,28 @@ local json = require("json")
 
 local function define_tests()
     test.describe("canonical tool failures", function()
+        for _, target in ipairs({ "kickside.uploads.traits:fetch_url", "kickside.uploads:download_attachment" }) do
+            test.it(target .. " denies private egress even under a wildcard grant", function()
+                local actor = assert(security.new_actor("egress-member", {}))
+                local scope = assert(security.named_scope("kickside.uploads.tool_errors:tool_errors_scope"))
+                test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "allow")
+                local entry = assert(registry.get(target))
+                for _, policy_id in ipairs(entry.data.security.policies) do
+                    scope = scope:with(assert(security.policy(tostring(policy_id))))
+                end
+                test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "deny")
+                test.eq(scope:evaluate(actor, "http_client.request", "https://example.com/file"), "allow")
+                test.eq(scope:evaluate(actor, "http_client.request", "http://example.com/file"), "allow")
+            end)
+        end
+        test.it("refuses a member's private upload source before creating an upload", function()
+            local exec = funcs.new():with_actor(security.new_actor("egress-member", {}))
+                :with_scope(security.named_scope("kickside.uploads.tool_errors:tool_errors_scope"))
+            local result, err = exec:call("kickside.uploads.traits:fetch_url", {url = "http://127.0.0.1/file.txt"})
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+            test.contains(tostring(err), "url host not allowed")
+        end)
         test.it("ViewFiles declares only implemented inputs", function()
             local entry = assert(registry.get("kickside.uploads.traits:view_files"))
             local schema = assert(json.decode(entry.meta.input_schema))

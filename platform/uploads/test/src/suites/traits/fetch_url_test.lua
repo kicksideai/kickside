@@ -68,6 +68,16 @@ end
 
 local function define_tests()
     test.describe("uploads fetch_url tool", function()
+        test.it("returns a clear refusal when the HTTP client denies egress", function()
+            local calls = base_deps(function(deps)
+                deps.http.get = function() return nil, "not allowed: private IP" end
+            end)
+            local result, err = handler.handle({ url = "https://example.com/doc.pdf" })
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+            test.contains(tostring(err), "redirects must use public addresses")
+            test.eq(calls.upload_file, 0)
+        end)
         test.it("check_only returns the detected format without creating an upload", function()
             local calls = base_deps(function(deps)
                 deps.http.head = function(_url, _opts)

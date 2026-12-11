@@ -46,6 +46,13 @@ function net_safety.is_safe_public_url(url: any): (boolean, string?)
     return true, nil
 end
 
+function net_safety.fetch_error(cause: any): error
+    if errors.is(cause, errors.PERMISSION_DENIED) or tostring(cause):find("not allowed: private IP", 1, true) then
+        return errors.new({message = "URL and redirects must use public addresses", kind = errors.PERMISSION_DENIED})
+    end
+    return errors.new({message = "fetch failed: " .. tostring(cause), kind = errors.INTERNAL})
+end
+
 -- Truncate content to at most max_chars (defaults to MAX_PROMPT_CONTENT_CHARS).
 -- Returns the (possibly shortened) string and whether truncation happened.
 function net_safety.cap_content(content: any, max_chars: number?): (string, boolean)

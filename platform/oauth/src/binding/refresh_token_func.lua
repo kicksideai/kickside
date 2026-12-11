@@ -98,7 +98,7 @@ local function handle(request_dto)
         logger:debug("Token refresh HTTP request failed", { error = err })
         return {
             success = false,
-            error = VALIDATION_ERRORS.TOKEN_REFRESH_FAILED .. ": request failed",
+            error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err),
             response_received = false  -- Network error - no response received
         }
     end

@@ -14,6 +14,11 @@ function M.get(): (any?, string?)
     return nil, "fetch stub was not configured"
 end
 
+function M.call(target: string, url: string): (any?, string?)
+    assert(target == "kickside.knowledge.traits.kb_ingest:fetch_public_url")
+    return M.get(url)
+end
+
 function M.open(): (any?, string?)
     return {}, nil
 end
