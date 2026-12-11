@@ -70,9 +70,8 @@ local function define_tests()
             local connected_apps = get("app.composition:onboarding_profile.connected_apps")
             local channels = get("app.composition:onboarding_profile.channels")
             local developer = get("app.composition:onboarding_profile.developer")
-            local pages = get("app.composition:onboarding_profile.pages")
 
-            local profiles = { mcp, knowledge, workspace, automation, sales, research, gtm, google_workspace, connected_apps, channels, developer, pages }
+            local profiles = { mcp, knowledge, workspace, automation, sales, research, gtm, google_workspace, connected_apps, channels, developer }
             local folded = get("app.composition:onboarding_profile.workflows")
             test.is_nil(folded.meta.type)
             for _, entry in ipairs(profiles) do
@@ -172,14 +171,6 @@ local function define_tests()
                 { "kickside.crm:api_router", "app:api" },
                 { "kickside.crm:target_db", "app:db" },
                 { "kickside.crm:ui_server", "app:gateway" },
-            })
-
-            test.eq(value(pages, "profile"), "pages")
-            assert_packages(value(pages, "packages"), { "kickside/landingwizard" })
-            assert_parameters(value(pages, "packages")[1], {
-                { "kickside.landingwizard:api_router", "app:api" },
-                { "kickside.landingwizard:target_db", "app:db" },
-                { "kickside.landingwizard:ui_server", "app:gateway" },
             })
 
             test.eq(value(research, "profile"), "research")
@@ -304,7 +295,6 @@ local function define_tests()
                     { "google", "google_workspace" }, "Sign in to Google after setup" },
                 { "connected_apps", "Connect Notion, Linear and Airtable", 70, nil,
                     { "apps", "connected_apps", "integrations" }, "Connect accounts after setup" },
-                { "pages", "Build landing pages", 80, nil, { "pages", "landing" }, nil },
             }
             for _, row in ipairs(expected) do
                 local journey = value(get("app.composition:onboarding_profile." .. row[1]), "journey")

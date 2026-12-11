@@ -374,30 +374,6 @@ entries:
           - name: kickside.transfer:scratch_storage
             value: app:tmp
 
-  - name: onboarding_profile.pages
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: pages
-    title: Landing Pages
-    description: Build landing pages in the editor or from a chat, version every save, and publish them as static sites.
-    icon: tabler:layout
-    order: 85
-    journey:
-      title: Build landing pages
-      description: Draft, edit, and publish pages from a chat.
-      order: 80
-      suggested_for: [pages, landing]
-    packages:
-      - component: kickside/landingwizard
-        parameters:
-          - name: kickside.landingwizard:api_router
-            value: app:api
-          - name: kickside.landingwizard:target_db
-            value: app:db
-          - name: kickside.landingwizard:ui_server
-            value: app:gateway
-
   - name: onboarding_profiles_test
     kind: function.lua
     meta:
