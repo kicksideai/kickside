@@ -68,6 +68,12 @@ entries:
     kind: function.lua
     meta:
       comment: Adds the actor-scoped Workflow catalog prompt and one generic exact-reference run_flow tool.
+    security:
+      policies:
+        - kickside.workflows.security:flow_catalog_contract
+        - kickside.workflows.security:flow_catalog_identity
+        - kickside.workflows.security:flow_catalog_binding
+        - kickside.workflows.security:flow_catalog_methods
     source: file://agent_tool.lua
     method: build
     modules: [ctx]
