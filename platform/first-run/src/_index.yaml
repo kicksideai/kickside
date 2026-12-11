@@ -279,6 +279,8 @@ entries:
       icon: tabler:sparkles
       href: /setup/continue
       order: 10
+      # Splashes such as the first-agent dialog wait until setup is finished.
+      hold_splashes: true
     access: kickside.first-run.api:state.endpoint
 
   # The setup wizard after the account: a workspace page the host renders at

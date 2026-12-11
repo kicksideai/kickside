@@ -22,8 +22,10 @@ account to the workspace, then removes itself.
 Every step after the account uses the owner's session and the API that owns
 the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
 steps offer **Skip for now**, and **Finish later** opens the workspace at any
-point. While first-run is installed the workspace shows a **Finish setup** link
-(a `ui.prompt` contribution) for administrators.
+point. While first-run is installed the workspace shows a **Finish setup** prompt
+(a `ui.prompt` contribution) for administrators that opens the wizard in the
+same tab, and holds splashes such as the first-agent dialog until setup is
+finished.
 
 Progress derives from those owners' data. A small checkpoint setting
 (`kickside.first-run:checkpoint`) keeps what they cannot report: skipped steps,
