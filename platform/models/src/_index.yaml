@@ -67,6 +67,8 @@ entries:
         path: .meta.router
       - entry: kickside.models.api.admin:admin.endpoint
         path: .meta.router
+      - entry: kickside.models.api.admin:readiness.endpoint
+        path: .meta.router
       - entry: kickside.models.api.admin:create_profile.endpoint
         path: .meta.router
       - entry: kickside.models.api.admin:update_profile.endpoint

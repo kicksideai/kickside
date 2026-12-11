@@ -42,6 +42,15 @@ entries:
       models_repo: kickside.models.persist:repo
       catalog_card_policy: kickside.models.catalog:card_policy
 
+  - name: readiness
+    kind: library.lua
+    meta:
+      comment: Whether the declared fast class resolves to a runnable model on an enabled provider profile.
+    source: file://readiness.lua
+    imports:
+      model_catalog: kickside.models.catalog:model_catalog
+      models_repo: kickside.models.persist:repo
+
   - name: model_resolver_func
     kind: function.lua
     source: file://resolver.lua
