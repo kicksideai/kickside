@@ -72,6 +72,11 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = null; vi.restoreAllMocks() })
 
 describe('setup wizard', () => {
+  it('shows the Finish setup splash again after the owner leaves setup unfinished', async () => {
+    await open()
+    expect(backend.calls).toContainEqual({ method: 'DELETE', url: '/api/v1/ui/splash/first_run_setup/seen', body: undefined })
+  })
+
   it('walks workspace, logo and layout, model, modules, agent and done in order', async () => {
     await open()
     expect(heading()).toBe('Name your workspace')
@@ -260,6 +265,7 @@ describe('setup wizard', () => {
     backend.state.installed = ['kickside/first-run']
     await open()
     expect(heading()).toBe('Your workspace is ready')
+    backend.calls.length = 0
     await clickText('Enter workspace')
     expect(backend.calls.filter(c => c.method !== 'GET')).toEqual([
       { method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } },

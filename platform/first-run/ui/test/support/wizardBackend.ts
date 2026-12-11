@@ -85,6 +85,7 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   const s = backend.state
   if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
+  if (url === '/api/v1/ui/splash/first_run_setup/seen' && method === 'DELETE') return reply({ success: true })
   if (url === '/api/v1/nav/list') {
     const overridden = [
       ...(s.appearance.title ? ['title'] : []),

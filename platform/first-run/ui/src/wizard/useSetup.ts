@@ -17,6 +17,8 @@ export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished'
 
 // The setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
+// The splash first-run declares for Finish setup (kickside.first-run:splash.setup).
+export const SETUP_SPLASH = 'first_run_setup'
 // The package Enter workspace uninstalls.
 export const COMPONENT = 'kickside/first-run'
 
@@ -130,6 +132,9 @@ export function useSetup() {
       }
       skips = skippedStore(owner.value.id)
       skipped.value = skips.read()
+      // The Finish setup splash is seen once the owner opens setup; leaving
+      // setup unfinished shows it again on the next workspace load.
+      await api.delete(`/api/v1/ui/splash/${SETUP_SPLASH}/seen`)
       await loadFacts()
       current.value = resume.value
       view.value = 'wizard'
