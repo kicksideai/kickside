@@ -28,6 +28,10 @@ const shellSteps = computed<ShellStep[]>(() => setup.steps.value.map(id => ({
   id, label: setup.label(id), state: setup.stepState(id), reachable: setup.reachable(id),
 })))
 
+// The steps edit the identity Appearance holds, so they open once it is read;
+// otherwise a late read would overwrite what the owner already typed.
+const identityRead = ref(false)
+
 async function start() {
   await setup.boot()
   if (setup.view.value !== 'wizard') return
@@ -35,6 +39,8 @@ async function start() {
     await loadIdentity()
   } catch (cause) {
     identityError.value = apiMessage(cause, 'The workspace settings could not be read. Reload the page to try again.')
+  } finally {
+    identityRead.value = true
   }
 }
 
@@ -149,7 +155,8 @@ onMounted(start)
     <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
     <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
     <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
-    <Transition name="fr-step" mode="out-in">
+    <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
+    <Transition v-else name="fr-step" mode="out-in">
       <KeepAlive>
         <WorkspaceStep
           v-if="setup.current.value === 'workspace'"

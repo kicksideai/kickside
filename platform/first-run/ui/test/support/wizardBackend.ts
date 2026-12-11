@@ -57,7 +57,11 @@ export const backend = {
   calls: [] as Call[],
   navigations: [] as string[],
   loaded: [] as string[],
+  navHeld: false,
+  releaseNav: null as null | (() => void),
   reset() {
+    this.navHeld = false
+    this.releaseNav = null
     this.state = initialState()
     this.calls.length = 0
     this.navigations.length = 0
@@ -90,7 +94,11 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
   if (url === '/api/v1/first-run/state' && s.notOwner) return refuse('only the workspace owner continues setup', 403, { code: 'NOT_OWNER' })
   if (url === '/api/v1/first-run/state') return reply({ success: true, appearance: s.appearance })
-  if (url === '/api/v1/nav/list') return reply({ success: true, config: s.nav, logo_upload: s.logoUpload })
+  if (url === '/api/v1/nav/list') {
+    const answer = { success: true, config: { ...s.nav }, logo_upload: s.logoUpload }
+    if (backend.navHeld) return new Promise(resolve => { backend.releaseNav = () => resolve({ data: answer, status: 200 }) })
+    return reply(answer)
+  }
   if (url === '/api/v1/nav/config') {
     const fields = body as { title?: string; logo_url?: string; layout?: string }
     Object.assign(s.nav, fields)

@@ -86,6 +86,17 @@ describe('setup wizard', () => {
     expect(backend.calls.filter(c => c.url.startsWith('/api/v1/first-run/') && c.method !== 'GET')).toEqual([])
   })
 
+  it('opens the steps only after the workspace identity is read', async () => {
+    backend.state.nav.title = 'Acme'
+    backend.navHeld = true
+    await open()
+    expect(wrapper!.find('#fr-workspace').exists()).toBe(false)
+    expect(wrapper!.text()).toContain('Loading your workspace')
+    backend.releaseNav!()
+    await settle()
+    expect((wrapper!.get('#fr-workspace').element as HTMLInputElement).value).toBe('Acme')
+  })
+
   it('puts focus on the step field so the owner types straight away', async () => {
     await open()
     expect(heading()).toBe('Name your workspace')
