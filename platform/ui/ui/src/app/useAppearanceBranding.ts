@@ -1,21 +1,24 @@
 import { ref, type Ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
+import { logoUploadProblem, type LogoUploadLimits } from './logoUpload.ts'
 
 interface AppearanceBrandingOptions {
   logoUrl: Ref<string>
+  // The limits the settings read reports; the server checks every upload.
+  limits: Ref<LogoUploadLimits | null | undefined>
   error: Ref<string>
   apiError: (error: unknown, fallback: string) => string
 }
 
-export function useAppearanceBranding({ logoUrl, error, apiError }: AppearanceBrandingOptions) {
+export function useAppearanceBranding({ logoUrl, limits, error, apiError }: AppearanceBrandingOptions) {
   const uploadingLogo = ref(false)
 
   async function uploadLogo(event: Event) {
     const input = event.target as HTMLInputElement
     const file = input.files && input.files[0]
     if (!file) return
-    if (!file.type.startsWith('image/')) { error.value = 'Logo must be an image'; input.value = ''; return }
-    if (file.size > 2 * 1024 * 1024) { error.value = 'Logo too large (max 2 MB)'; input.value = ''; return }
+    const problem = limits.value ? logoUploadProblem(file, limits.value) : ''
+    if (problem) { error.value = problem; input.value = ''; return }
     uploadingLogo.value = true
     error.value = ''
     try {

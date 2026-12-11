@@ -13,7 +13,7 @@ class r extends o {
   }
   static get vueConfig() {
     return {
-      ...e(() => import("./lazy-mount-B1yixa4o.js").then((a) => a.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
+      ...e(() => import("./lazy-mount-BdoSdw1f.js").then((a) => a.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
