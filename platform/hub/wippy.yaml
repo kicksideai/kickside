@@ -1,7 +1,7 @@
 organization: kickside
 module: hub
 type: plugin
-description: "KickSide Hub — module discovery and lifecycle management. Ships the kickside-hub System surface for catalog, install, update and uninstall through Keeper."
+description: "KickSide Hub — module discovery and lifecycle management. Ships the kickside-hub System surface plus a standalone onboarding component that recommends real catalog modules and reviews selected installs sequentially through Keeper."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

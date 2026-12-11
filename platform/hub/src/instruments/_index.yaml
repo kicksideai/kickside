@@ -2,19 +2,20 @@ version: "1.0"
 namespace: kickside.hub.instruments
 
 entries:
-  # Baseline endpoint reach for install requirement resolution. The host
+  # Baseline endpoint reach for the onboarding instrument endpoints. The host
   # application composes its administrator group in through admin_security_scope;
-  # the handler additionally gates on the kickside.ui:system_onboarding surface.
+  # the handlers additionally gate on the kickside.ui:system_onboarding surface.
   - name: instruments_endpoint_access
     kind: security.policy
     meta:
-      title: Hub install requirement resolution
+      title: Hub onboarding instruments
       surface: Hub
-      intent: Invoke install requirement resolution.
-      comment: Administrators may invoke the hub-owned install requirement resolution endpoint.
+      intent: Invoke grounded module recommendations and install requirement resolution.
+      comment: Administrators may invoke the hub-owned onboarding instrument endpoints.
     groups: []
     policy:
       resources:
+        - kickside.hub.instruments:recommendations.endpoint
         - kickside.hub.instruments:requirement_resolution.endpoint
       actions: access
       effect: allow
@@ -39,8 +40,8 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: security.scope
-      comment: Application security group that may invoke the Hub administrator endpoints.
-      description: Application security group that may invoke the Hub administrator endpoints.
+      comment: Application security group that may invoke the onboarding instrument endpoints.
+      description: Application security group that may invoke the onboarding instrument endpoints.
     targets:
       - entry: kickside.hub.instruments:instruments_endpoint_access
         path: ".groups +="
@@ -50,6 +51,37 @@ entries:
         path: ".groups +="
       - entry: kickside.hub.first_boot:service
         path: ".lifecycle.security.groups +="
+  # App-composition agent for the admin-only onboarding instruments step. The
+  # app invokes it through its narrow one-shot endpoint; it is not discoverable
+  # through ordinary agent lists or available as a user-started session.
+  - name: recommender
+    kind: registry.entry
+    meta:
+      type: agent.gen1
+      title: Workspace instrument recommender
+      public: true
+      comment: Ranks an allowlist of real Hub component IDs for workspace onboarding.
+      class: system_onboarding
+      palette_hidden: true
+    prompt: |
+      You rank software component IDs for a workspace administrator.
+
+      The user message contains an administrator need and a candidates array.
+      Each candidate has component, title, description, and keywords fields.
+      workspace_context lists the already configured root/transitive components
+      already configured in the workspace. Use that context only to understand
+      the existing workspace and avoid redundant choices.
+      Complete by calling the finish tool exactly once with component_ids: an
+      array containing zero to five component strings copied exactly from
+      candidates, best match first. Never invent, alter, explain, install,
+      invoke or inspect a component. Do not infer or claim version, dependency,
+      or compatibility results; Keeper's install planner is authoritative for
+      those. Do not return markdown, prose, scores, or any values outside the
+      finish tool schema.
+    model: class:fast
+    temperature: 0
+    max_tokens: 300
+
   - name: requirement_resolver
     kind: registry.entry
     meta:
@@ -181,3 +213,32 @@ entries:
     method: POST
     func: requirement_resolution
     path: /onboarding/requirement-resolution
+
+  - name: recommendations_runtime
+    kind: library.lua
+    meta:
+      comment: App-owned, admin-gated one-shot module recommendation service.
+    source: file://recommendations.lua
+    modules: [http, json, security]
+    imports:
+      text_trim: kickside.contract:text_trim
+      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
+
+  - name: recommendations
+    kind: function.lua
+    meta:
+      comment: Validates a grounded module allowlist and invokes the app-owned recommender once.
+    source: file://recommendations.lua
+    method: handler
+    modules: [http, json, security]
+    imports:
+      text_trim: kickside.contract:text_trim
+      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
+
+  - name: recommendations.endpoint
+    kind: http.endpoint
+    meta:
+      comment: Admin-only one-shot module recommendations for system onboarding.
+    method: POST
+    func: recommendations
+    path: /onboarding/module-recommendations

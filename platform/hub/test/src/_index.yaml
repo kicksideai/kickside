@@ -275,6 +275,18 @@ entries:
     - name: kickside.hub.instruments:admin_security_scope
       value: app:admin
 
+  - name: onboarding_profile.fixture
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    profile: fixture
+    title: Consumer fixture
+    description: Test-only application composition profile.
+    icon: tabler:package
+    order: 10
+    packages:
+      - component: example/workspace
+
   - name: hub_smoke_test
     kind: function.lua
     meta:
