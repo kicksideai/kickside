@@ -4,6 +4,8 @@ local registry = require("registry")
 
 local bootstrap_repo = require("bootstrap_repo")
 local consts = require("consts")
+local session = require("session")
+local user_groups_repo = require("user_groups_repo")
 
 local M = {}
 local CONFIG = "kickside.users.first_admin:config"
@@ -58,6 +60,27 @@ local function valid_details(request)
         and request.full_name:find("%S") ~= nil
 end
 
+local function client_text(client, field)
+    local value = type(client) == "table" and client[field] or nil
+    if type(value) == "string" and value ~= "" then return value:sub(1, 300) end
+    return "unknown"
+end
+
+-- sign_in issues the created administrator's session through the session
+-- minting password login uses.
+local function sign_in(user_id, client)
+    local account, read_err = user_groups_repo.get_user_with_groups(user_id)
+    if read_err then return nil, read_err end
+    local ip, agent = client_text(client, "ip_address"), client_text(client, "user_agent")
+    local minted, mint_err = session.mint(account, {ip_address = ip, user_agent = agent},
+        {auth_method = "first_run", ip = ip, user_agent = agent})
+    if not minted then
+        if type(mint_err) == "userdata" then return nil, mint_err end
+        return nil, errors.new({kind = errors.INTERNAL, message = "administrator session could not be issued: " .. tostring(mint_err)})
+    end
+    return {token = minted.token, expiration = minted.expiration, scope = minted.scope_id, is_admin = minted.is_admin}, nil
+end
+
 -- create accepts only the local proof: the caller has verified that the request
 -- came straight from this machine, and the setup server must bind to loopback.
 function M.create(request)
@@ -83,7 +106,11 @@ function M.create(request)
         if not loopback then return consts.new_error(consts.ERROR_CODE.INVALID_PROOF) end
     end)
     if err then return nil, err end
-    return {user_id = user_id}
+    -- The account and the seal are committed; a failed session leaves the
+    -- administrator to sign in, and the error is returned.
+    local issued, session_err = sign_in(user_id, request.client)
+    if session_err then return nil, session_err end
+    return {user_id = user_id, session = issued}
 end
 
 return M

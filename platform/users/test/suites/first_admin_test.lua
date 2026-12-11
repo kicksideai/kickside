@@ -78,7 +78,10 @@ end
 local LOCAL = {kind = "local"}
 
 local function details(proof, email)
-    return {proof = proof, email = email or OWNER, full_name = "First administrator", password = "strong-test-password"}
+    return {
+        proof = proof, email = email or OWNER, full_name = "First administrator", password = "strong-test-password",
+        client = {ip_address = "127.0.0.1", user_agent = "setup-test"},
+    }
 end
 
 local function denied(result, err)
@@ -220,6 +223,22 @@ return {run = test.run_cases(function()
             test.eq(owners(), 0)
         end)
 
+        test.it("issues a session only for the administrator the same call creates", function()
+            local created = success("create", details(LOCAL))
+            local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1]
+            test.eq(created.user_id, stored.user_id)
+            test.eq(type(created.session.token), "string")
+            test.is_true(created.session.is_admin)
+            test.not_nil(created.session.expiration)
+            local store = assert(security.token_store("kickside.users.security:tokens"))
+            local actor, _, validate_err = store:validate(created.session.token)
+            test.is_nil(validate_err)
+            test.eq(actor:id(), stored.user_id)
+            local result, err = call("create", details(LOCAL, SECOND))
+            test.is_nil(result)
+            test.eq(code(err), "already_set_up")
+        end)
+
         test.it("refuses creation when an administrator already exists", function()
             assert(admin_repo.create(details(nil, SECOND), {ADMIN}))
             refused("admin_exists", "create", details(LOCAL))
@@ -231,8 +250,10 @@ return {run = test.run_cases(function()
             test.eq(reason, "already_set_up")
             test.eq(owners(), 1)
             for field in pairs(owner) do
-                test.eq(field, "user_id")
+                test.is_true(field == "user_id" or field == "session", field)
             end
+            local store = assert(security.token_store("kickside.users.security:tokens"))
+            test.eq(assert(store:validate(owner.session.token)):id(), owner.user_id)
             local stored = query("SELECT email, password_hash FROM app_users WHERE user_id = $1", {owner.user_id})[1]
             test.is_true(stored.email == OWNER or stored.email == SECOND)
             test.is_true(stored.password_hash:match("^pbk2%$") ~= nil)

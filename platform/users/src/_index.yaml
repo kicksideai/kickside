@@ -436,18 +436,21 @@ entries:
                "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"},
                  "owner_id":{"type":"string"},"owner_admin":{"type":"boolean"}}}
       - name: create
-        description: Create the administrator, seal bootstrap and return the new user ID for session minting.
+        description: Create the administrator, seal bootstrap and return the new user ID with a session for that administrator.
         input_schemas:
           - format: application/schema+json
             definition: |
               {"type":"object","required":["email","full_name","password","proof"],
                "properties":{"email":{"type":"string","maxLength":255},"full_name":{"type":"string","maxLength":200},
-                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}}}}
+                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}},
+                 "client":{"type":"object","properties":{"ip_address":{"type":"string","maxLength":300},"user_agent":{"type":"string","maxLength":300}}}}}
         output_schemas:
           - format: application/schema+json
             definition: |
               {"type":"object","required":["user_id"],"additionalProperties":false,
-               "properties":{"user_id":{"type":"string"}}}
+               "properties":{"user_id":{"type":"string"},
+                 "session":{"type":"object","required":["token","expiration","scope","is_admin"],
+                   "properties":{"token":{"type":"string"},"expiration":{},"scope":{"type":"string"},"is_admin":{"type":"boolean"}}}}}
 
   - name: ui_fs
     kind: fs.directory
