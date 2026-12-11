@@ -107,4 +107,15 @@ function M.authorization(header: string?, ...: any): any
     return M.new(credential, ...)
 end
 
+function M.url(url: string, ...: any): any
+    local userinfo = url:match("^https?://([^/?#]+)@")
+    if not userinfo then return M.new(...) end
+    local decoded = userinfo:gsub("%%(%x%x)", function(hex)
+        return string.char(tonumber(hex, 16) :: integer)
+    end)
+    local raw_password = userinfo:match("^[^:]*:(.*)$")
+    local password = decoded:match("^[^:]*:(.*)$")
+    return M.new(userinfo, decoded, raw_password, password, base64.encode(decoded), ...)
+end
+
 return M
