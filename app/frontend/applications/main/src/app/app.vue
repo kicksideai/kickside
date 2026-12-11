@@ -307,8 +307,15 @@ const unsubHubChanged = instance.on('keeper.hub', (msg: unknown) => {
   if (HUB_REFRESH_EVENTS.has(eventName(msg))) refreshFromHubLifecycle()
 })
 
+// A path the host owns, such as a module page, opens through the host; the
+// rest are this app's routes.
 function navigate(path: string) {
   mobileNavOpen.value = false
+  const link = host.classifyLink(path)
+  if (link.kind === 'host-nav') {
+    host.navigate(link.normalizedPath ?? path)
+    return Promise.resolve()
+  }
   return router.push(path)
 }
 
