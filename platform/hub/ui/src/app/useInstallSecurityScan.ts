@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { computed, ref, type Ref } from 'vue'
 import { KeeperHubError, type HubInstallPlan, type HubPlanGraphNode } from '../keeper-hub.ts'
 import { errorMessage } from '../lib.ts'
@@ -62,10 +63,13 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent }: Instal
       scan.value = result
     } catch (e) {
       if (gen === scanGen) {
-        const unavailable = e instanceof KeeperHubError && (e.status === 404 || e.code === 'UNKNOWN' || e.code === 'NETWORK')
-        scan.value = unavailable
-          ? { status: 'unavailable', modules: [], findings: [], scanned: 0, total: graph.length, error: 'Security scan unavailable' }
-          : { status: 'error', modules: [], findings: [], scanned: 0, total: graph.length, error: errorMessage(e, 'scan failed') }
+        let status: ScanResult['status'] = 'error'
+        if (e instanceof KeeperHubError) {
+          if (e.code === 'TIMEOUT' || e.status === 504) status = 'timed_out'
+          else if (e.code === 'UNAVAILABLE' || e.code === 'UNKNOWN' || e.code === 'NETWORK'
+            || e.status === 404 || e.status === 503) status = 'unavailable'
+        }
+        scan.value = { ...emptyScan(), status, total: graph.length, error: errorMessage(e, 'The reviewer did not return a result.') }
       }
     }
   }
