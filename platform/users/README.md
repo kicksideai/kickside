@@ -89,6 +89,12 @@ binds to loopback (`invalid_proof` otherwise) and no existing administrator
 Refusals are `PERMISSION_DENIED` errors whose `details.code` is
 `already_set_up`, `invalid_proof` or `admin_exists`.
 
+A successful `create` returns the new user ID and that administrator's session,
+issued by the same session minting password login uses. When the account and
+seal are committed but no session can be issued, `create` answers an
+`UNAVAILABLE` error with `details.code` `account_created`: the account exists
+and the administrator signs in with the password just set.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration

@@ -325,6 +325,22 @@ return {run = test.run_cases(function()
             test.eq(code(err), "already_set_up")
         end)
 
+        test.it("answers account_created when the committed account cannot get a session", function()
+            -- The session index table is unavailable, so minting fails after the
+            -- account and the seal commit.
+            execute("ALTER TABLE kickside_user_sessions RENAME TO kickside_user_sessions_held")
+            teardown[#teardown + 1] = "ALTER TABLE kickside_user_sessions_held RENAME TO kickside_user_sessions"
+            local result, err = call("create", details(LOCAL))
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
+            test.eq(code(err), "account_created")
+            local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})
+            test.eq(#stored, 1)
+            test.eq(err:details().user_id, stored[1].user_id)
+            test.eq(row().state, "sealed")
+            test.eq(row().owner_id, stored[1].user_id)
+        end)
+
         test.it("refuses creation when an administrator already exists", function()
             assert(admin_repo.create(details(nil, SECOND), {ADMIN}))
             refused("admin_exists", "create", details(LOCAL))

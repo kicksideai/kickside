@@ -447,10 +447,11 @@ entries:
         output_schemas:
           - format: application/schema+json
             definition: |
-              {"type":"object","required":["user_id"],"additionalProperties":false,
+              {"type":"object","required":["user_id","session"],"additionalProperties":false,
                "properties":{"user_id":{"type":"string"},
-                 "session":{"type":"object","required":["token","expiration","scope","is_admin"],
-                   "properties":{"token":{"type":"string"},"expiration":{},"scope":{"type":"string"},"is_admin":{"type":"boolean"}}}}}
+                 "session":{"type":"object","required":["token","expiration","scope","is_admin"],"additionalProperties":false,
+                   "properties":{"token":{"type":"string"},"expiration":{"type":"string","description":"Session lifetime as a duration, such as 24h."},
+                     "scope":{"type":"string"},"is_admin":{"type":"boolean"}}}}}
 
   - name: ui_fs
     kind: fs.directory

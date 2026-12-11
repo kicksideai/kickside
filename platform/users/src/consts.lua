@@ -94,7 +94,8 @@ local consts = {
         -- First-administrator bootstrap refusals
         ALREADY_SET_UP = "The first administrator is already set up",
         INVALID_PROOF = "Local setup requires a loopback setup server",
-        ADMIN_EXISTS = "An administrator already exists"
+        ADMIN_EXISTS = "An administrator already exists",
+        ACCOUNT_CREATED = "The administrator account exists; sign in to continue"
     },
 
     ERROR_CODE = {
@@ -108,6 +109,7 @@ local consts = {
         ALREADY_SET_UP = "already_set_up",
         INVALID_PROOF = "invalid_proof",
         ADMIN_EXISTS = "admin_exists",
+        ACCOUNT_CREATED = "account_created",
     }
 }
 
@@ -122,6 +124,8 @@ local ERROR_SPEC = {
     already_set_up = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ALREADY_SET_UP },
     invalid_proof = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.INVALID_PROOF },
     admin_exists = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ADMIN_EXISTS },
+    -- The account and the seal are committed but no session was issued.
+    account_created = { kind = errors.UNAVAILABLE, retryable = false, message = consts.ERROR.ACCOUNT_CREATED },
 }
 
 function consts.new_error(code: string, options: any?): error

@@ -17,18 +17,21 @@ end
 
 -- loopback_setup reports whether the setup server binds to loopback; an
 -- unbound setup_server leaves local setup closed.
-local function loopback_setup()
-    local config = registry.get(CONFIG)
-    local id = config and config.meta and config.meta.server
-    if id == "" then return false end
-    local server = type(id) == "string" and registry.get(id)
-    local addr = server and server.kind == "http.service" and server.data.addr
+local function loopback_setup(): (boolean?, error?)
+    local config, config_err = registry.get(CONFIG)
+    if config_err then return nil, config_err end
+    local id = config.meta and config.meta.server
+    if id == "" then return false, nil end
+    if type(id) ~= "string" then return nil, internal("Setup server configuration is unavailable") end
+    local server, server_err = registry.get(id)
+    if server_err then return nil, server_err end
+    local addr = server.kind == "http.service" and server.data and server.data.addr
     if type(addr) ~= "string" then
-        return nil, internal("Setup server configuration is unavailable")
+        return nil, internal("Setup server " .. id .. " is not an HTTP service")
     end
 
     local host = addr:match("^%[([^%]]+)%]:%d+$") or addr:match("^([^:]+):%d+$") or addr
-    return LOOPBACK[host:lower()] == true
+    return LOOPBACK[host:lower()] == true, nil
 end
 
 local function admin_group()
@@ -76,7 +79,7 @@ local function sign_in(user_id, client)
     if read_err then return nil, read_err end
     local ip, agent = client_text(client, "ip_address"), client_text(client, "user_agent")
     local minted, mint_err = session.mint(account, {ip_address = ip, user_agent = agent},
-        {auth_method = "first_run", ip = ip, user_agent = agent})
+        {auth_method = "bootstrap", ip = ip, user_agent = agent})
     if not minted then
         if type(mint_err) == "userdata" then return nil, mint_err end
         return nil, errors.new({kind = errors.INTERNAL, message = "administrator session could not be issued: " .. tostring(mint_err)})
@@ -109,10 +112,15 @@ function M.create(request)
         if not loopback then return consts.new_error(consts.ERROR_CODE.INVALID_PROOF) end
     end)
     if err then return nil, err end
-    -- The account and the seal are committed; a failed session leaves the
-    -- administrator to sign in, and the error is returned.
+    -- The account and the seal are committed: a failed session is the
+    -- distinct account_created outcome, carrying its cause, and the
+    -- administrator signs in with the password just set.
     local issued, session_err = sign_in(user_id, request.client)
-    if session_err then return nil, session_err end
+    if session_err then
+        return nil, consts.new_error(consts.ERROR_CODE.ACCOUNT_CREATED, {
+            details = {user_id = user_id, cause = tostring(session_err)},
+        })
+    end
     return {user_id = user_id, session = issued}
 end
 
