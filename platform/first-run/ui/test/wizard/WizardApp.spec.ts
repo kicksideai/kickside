@@ -232,16 +232,15 @@ describe('setup wizard', () => {
     expect(wrapper!.text()).toContain('token-1')
   })
 
-  it('counts only agent tokens that are neither revoked nor expired', async () => {
+  it('completes the agent step from the issued token count', async () => {
     backend.state.appearance = { title: true, logo: true, layout: true }
     backend.state.modelReady = true
-    backend.state.tokens = [{ revoked: true }, { expires_at: 1 }]
     await open()
     expect(heading()).toBe('Connect an external agent')
     backend.state.tokens.push({})
     await reload()
     expect(heading()).toBe('Your workspace is ready')
-    expect(wrapper!.text()).toContain('1 active agent token')
+    expect(wrapper!.text()).toContain('1 agent token issued')
   })
 
   it('keeps Back and the rail to steps already reached', async () => {

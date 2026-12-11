@@ -124,7 +124,7 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Wizard
       const included = setup.facts.included.filter(component => setup.facts.installed.has(component)).length
       return { ...row, detail: included ? `${included} included module${included === 1 ? '' : 's'} installed` : 'Install modules later in Settings, Modules' }
     }
-    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} active agent token${setup.facts.agentTokens === 1 ? '' : 's'}` : 'Issue a token later in Keeper, MCP' }
+    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in Keeper, MCP' }
   }
 }))
 

@@ -6,7 +6,7 @@ export const PROFILE_TYPE = 'kickside.hub:onboarding_profile'
 
 export interface Profile { id: string; title: string; required: boolean; packages: string[] }
 export interface Setup { title: string; ready: boolean }
-export interface Token { revoked?: boolean; expires_at?: number }
+export interface Token { label?: string }
 
 export interface BackendState {
   me: { id: string; email: string; full_name: string; current_password_required: boolean }
@@ -111,7 +111,7 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     s.tokens.push({})
     return reply({ success: true, token: { token: `token-${s.tokens.length}` } })
   }
-  if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens.length, tokens: s.tokens.map(token => ({ revoked: false, expires_at: 0, ...token })) })
+  if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens.length, tokens: s.tokens })
   if (url === '/api/v1/keeper/mcp/scopes') return reply({ success: true, config: { url: 'https://example.test/mcp' } })
   if (url === '/api/v1/keeper/registry/entries') {
     const all = params['meta.type'] === PROFILE_TYPE ? s.profiles.map(p => ({ id: p.id, kind: 'registry.entry', meta_type: PROFILE_TYPE })) : []

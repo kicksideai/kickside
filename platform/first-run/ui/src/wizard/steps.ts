@@ -50,7 +50,7 @@ export interface Facts {
   included: readonly string[]
   // Hub: required setups of installed modules that are not ready.
   pendingSetups: readonly PendingSetup[]
-  // Keeper MCP: tokens for external agents that are neither revoked nor expired.
+  // Keeper MCP: tokens issued for external agents.
   agentTokens: number
 }
 

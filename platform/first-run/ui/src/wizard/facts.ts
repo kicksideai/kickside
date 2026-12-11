@@ -97,14 +97,12 @@ export async function readPendingSetups(api: FactApi): Promise<PendingSetup[]> {
     .map(setup => ({ requirement: String(setup.requirement), title: String(setup.title || setup.requirement) }))
 }
 
-interface AgentToken { revoked?: boolean; expires_at?: number | null }
-
-// readActiveAgentTokens counts the Keeper MCP tokens that still sign in: not
-// revoked and not past their expiry (unix seconds, 0 for none).
-export async function readActiveAgentTokens(api: FactApi, now: number = Date.now()): Promise<number> {
-  const { data } = await api.get<Refusal & { tokens?: AgentToken[] }>('/api/v1/keeper/mcp/tokens')
+// readAgentTokens reads how many MCP tokens Keeper has issued. Keeper's
+// listing does not yet say which are still active (wippyai/keeper#191 adds
+// that), so a revoked or expired token still counts here.
+export async function readAgentTokens(api: FactApi): Promise<number> {
+  const { data } = await api.get<Refusal & { count?: number }>('/api/v1/keeper/mcp/tokens')
   const answer = answered(data, 'The agent tokens')
-  if (!Array.isArray(answer.tokens)) throw new Error('The agent tokens returned no list.')
-  const seconds = Math.floor(now / 1000)
-  return answer.tokens.filter(token => token.revoked !== true && !(typeof token.expires_at === 'number' && token.expires_at > 0 && token.expires_at < seconds)).length
+  if (typeof answer.count !== 'number') throw new Error('The agent tokens returned no count.')
+  return answer.count
 }

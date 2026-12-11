@@ -31,9 +31,13 @@ sealed without a recorded owner.
 
 Progress derives from those owners' data and nothing else: the saved workspace
 name, logo and layout (Appearance), a usable model (Models), the installed
-modules (Keeper) and their pending required setup (Hub), and active agent
-credentials (Keeper). A reload or restart resumes on the first step those facts
-do not cover. Skipping an optional step is remembered only in that browser.
+modules (Keeper) and their pending required setup (Hub), and issued agent
+tokens (Keeper). A reload or restart resumes on the first step those facts do
+not cover. Skipping an optional step is remembered only in that browser.
+
+Known limitation: Keeper's token listing does not yet say which tokens are
+still active, so a revoked or expired token still completes the External agent
+step. wippyai/keeper#191 adds that state; first-run reads it once released.
 
 **Enter workspace** asks Keeper to uninstall `kickside/first-run` and confirms
 with Keeper's inventory that it is gone, so a lost response still ends in the

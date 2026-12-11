@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { readActiveAgentTokens, readPendingSetups } from '../../src/wizard/facts.ts'
+import { readAgentTokens, readPendingSetups } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
   return { get: async <T>(url: string) => ({ data: answers[url] as T }) }
@@ -23,14 +23,11 @@ describe('setup facts', () => {
     await expect(readPendingSetups(api({ '/api/v1/hub/required-setups': { success: false, error: 'Hub is unavailable.' } }))).rejects.toThrow('Hub is unavailable.')
   })
 
-  it('counts only tokens that are neither revoked nor expired', async () => {
-    const now = 2_000_000_000_000
-    const count = await readActiveAgentTokens(api({ '/api/v1/keeper/mcp/tokens': { success: true, count: 4, tokens: [
-      { revoked: false, expires_at: 0 },
-      { revoked: true, expires_at: 0 },
-      { revoked: false, expires_at: 1_000 },
-      { revoked: false, expires_at: now / 1000 + 60 },
-    ] } }), now)
-    expect(count).toBe(2)
+  it("reads the issued token count Keeper reports", async () => {
+    expect(await readAgentTokens(api({ '/api/v1/keeper/mcp/tokens': { success: true, count: 3, tokens: [] } }))).toBe(3)
+  })
+
+  it('rejects a token answer without a count', async () => {
+    await expect(readAgentTokens(api({ '/api/v1/keeper/mcp/tokens': { success: true, tokens: [] } }))).rejects.toThrow('no count')
   })
 })

@@ -5,7 +5,7 @@
 import { computed, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
-import { readActiveAgentTokens, readIncludedComponents, readInstalled, readPendingSetups } from './facts.ts'
+import { readAgentTokens, readIncludedComponents, readInstalled, readPendingSetups } from './facts.ts'
 import { fastModelReady } from './modelReadiness.ts'
 import { openSetupPage } from './setupPage.ts'
 import { skippedStore, type SkippedStore } from './skipped.ts'
@@ -100,7 +100,7 @@ export function useSetup() {
   }
 
   async function refreshTokens() {
-    facts.agentTokens = await readActiveAgentTokens(api)
+    facts.agentTokens = await readAgentTokens(api)
   }
 
   // The rest of the facts, read once the owner gate admitted the caller.
