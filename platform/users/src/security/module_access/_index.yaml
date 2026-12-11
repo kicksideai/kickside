@@ -57,6 +57,11 @@ entries:
     - registry.get
     - registry.find
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.users:first_admin
 - name: module_runtime
   kind: security.policy
   meta:
@@ -91,3 +96,4 @@ entries:
       value:
       - kickside.users.persist:session_revoker
       - kickside.users.persist:delegation_fencer
+      - kickside.users:first_admin

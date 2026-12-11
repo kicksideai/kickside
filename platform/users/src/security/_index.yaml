@@ -21,6 +21,55 @@ entries:
       actions: registry.get
       effect: allow
 
+  - name: first_admin_config_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: kickside.users.first_admin:config
+      effect: allow
+
+  # setup_server appends the configured setup server.
+  - name: first_admin_server_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: []
+      effect: allow
+
+  # Contract calls authorize bare method names; get/open/call reach only the
+  # first_admin contract, its binding and the state function.
+  - name: first_admin_state
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the first-administrator bootstrap state.
+    policy:
+      actions: [contract.get, contract.open, contract.call, funcs.call]
+      resources:
+        - kickside.users:first_admin
+        - kickside.users.first_admin:binding
+        - kickside.users.first_admin:state
+        - state
+      effect: allow
+
+  - name: first_admin_create
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Creates the first administrator and seals bootstrap.
+    policy:
+      actions: [contract.get, contract.open, contract.call, funcs.call]
+      resources:
+        - kickside.users:first_admin
+        - kickside.users.first_admin:binding
+        - kickside.users.first_admin:create
+        - create
+      effect: allow
+
   - name: run_as_candidate_endpoint_access
     kind: security.policy
     meta: {private: true}

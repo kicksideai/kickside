@@ -28,6 +28,11 @@ local function create_admin_user(db)
     local email = env.get(consts.ENV_IDS.DEFAULT_ADMIN_EMAIL)
     local password = env.get(consts.ENV_IDS.DEFAULT_ADMIN_PASSWORD)
     if not email or email == "" or not password or password == "" then return end
+    -- Refusals name the failed rule only; the credentials stay out of errors and logs.
+    local email_ok, email_reason = consts.validate_email(email)
+    if not email_ok then error("Invalid explicit administrator email: " .. email_reason) end
+    local password_ok, password_reason = consts.validate_password(password)
+    if not password_ok then error("Invalid explicit administrator password: " .. password_reason) end
 
     local group_id = env.get(consts.ENV_IDS.ADMIN_GROUP_ID)
     local admins, lookup_err = db:query("SELECT 1 FROM app_user_groups WHERE group_id = $1 LIMIT 1", {group_id})

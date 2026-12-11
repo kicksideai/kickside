@@ -131,6 +131,17 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       session_index: kickside.users.persist:session_index
 
+  - name: bootstrap_repo
+    kind: library.lua
+    meta:
+      comment: First-administrator bootstrap state and the transaction that creates the owner and seals it.
+    source: file://bootstrap_repo.lua
+    modules: [sql]
+    imports:
+      admin_repo: kickside.users.persist:admin_repo
+      user_consts: kickside.users:consts
+      user_groups_support: kickside.users.persist:user_groups_support
+
   - name: session_index
     kind: library.lua
     meta:

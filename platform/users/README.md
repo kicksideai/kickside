@@ -65,6 +65,19 @@ npm --prefix ui run test:browser
 | --- | --- |
 | [`kickside.users:user_provisioning`](src/_index.yaml) | `get_user`, `create_passwordless_user`, `assign_group`, `complete_passwordless_user`, `apply_sourced_groups`, `mint_session` |
 | [`kickside.users.profile:profile`](src/profile/_index.yaml) | `get`, `set`, `unset`, `list`, `get_namespace` |
+| [`kickside.users:first_admin`](src/_index.yaml) (private) | `state`, `create` |
+
+`kickside.users:first_admin` creates the single bootstrap administrator. It
+is private: the Users member and management grants never reach it. A caller
+holds one of two exact policies:
+
+| Policy | Grants |
+| --- | --- |
+| [`kickside.users.security:first_admin_state`](src/security/_index.yaml) | `state`: bootstrap state, loopback setup, recorded owner and whether that owner currently holds the administrator group |
+| [`kickside.users.security:first_admin_create`](src/security/_index.yaml) | `create`: creates the administrator from local proof and seals bootstrap |
+
+Refusals are `PERMISSION_DENIED` errors whose `details.code` is
+`already_set_up`, `invalid_proof` or `admin_exists`.
 
 ### Host requirements
 
@@ -83,6 +96,11 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 | [`kickside.users:admin_security_scope`](src/_index.yaml) | Host supplies the value |
 | [`kickside.users:login_role_resource`](src/_index.yaml) | Host supplies the value |
 | [`kickside.users:ui_server`](src/_index.yaml) | Host supplies the value |
+| [`kickside.users:setup_server`](src/_index.yaml) | `app:gateway` |
+
+`setup_server` names the HTTP service whose bind address decides whether local
+first-administrator setup is allowed: `create` accepts local proof only while
+that service binds to a loopback address.
 
 ## Links
 

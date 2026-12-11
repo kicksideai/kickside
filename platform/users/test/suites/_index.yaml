@@ -833,26 +833,48 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [contract, funcs, registry, security, sql]
+    modules: [funcs, registry, security, sql]
     imports:
       test: wippy.test:test
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 
+  # Each caller runs under exactly the listed policies.
   - name: first_admin_call
     kind: function.lua
+    source: file://first_admin_caller.lua
     method: run
-    modules: [contract]
+    modules: [contract, funcs]
     security:
-      actor: {id: kickside.first-run:setup}
-      policies: [kickside.users:first_admin_caller]
-    source: |
-      local contract = require("contract")
-      local function run(request)
-          local definition, get_err = contract.get("kickside.users:first_admin")
-          if get_err then return nil, get_err end
-          local service, open_err = definition:open()
-          if open_err then return nil, open_err end
-          return service[request.method](service, request.input)
-      end
-      return {run = run}
+      actor: {id: app:first_admin_service}
+      policies: [kickside.users.security:first_admin_state, kickside.users.security:first_admin_create]
+
+  - name: first_admin_state_call
+    kind: function.lua
+    source: file://first_admin_caller.lua
+    method: run
+    modules: [contract, funcs]
+    security:
+      actor: {id: app:first_admin_service}
+      policies: [kickside.users.security:first_admin_state]
+
+  - name: first_admin_create_call
+    kind: function.lua
+    source: file://first_admin_caller.lua
+    method: run
+    modules: [contract, funcs]
+    security:
+      actor: {id: app:first_admin_service}
+      policies: [kickside.users.security:first_admin_create]
+
+  - name: first_admin_member_call
+    kind: function.lua
+    source: file://first_admin_caller.lua
+    method: run
+    modules: [contract, funcs]
+    security:
+      actor: {id: app:first_admin_service}
+      policies:
+        - kickside.users.security:module_runtime
+        - kickside.users.security:directory_access
+        - kickside.users.security:users_runtime_read

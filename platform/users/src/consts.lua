@@ -89,7 +89,12 @@ local consts = {
 
         -- Group errors
         GROUP_NOT_FOUND = "Security group not found",
-        GROUP_ASSIGNMENT_FAILED = "Failed to assign user to group"
+        GROUP_ASSIGNMENT_FAILED = "Failed to assign user to group",
+
+        -- First-administrator bootstrap refusals
+        ALREADY_SET_UP = "The first administrator is already set up",
+        INVALID_PROOF = "Local setup requires a loopback setup server",
+        ADMIN_EXISTS = "An administrator already exists"
     },
 
     ERROR_CODE = {
@@ -100,6 +105,9 @@ local consts = {
         DB_CONNECTION_FAILED = "DB_CONNECTION_FAILED",
         DB_OPERATION_FAILED = "DB_OPERATION_FAILED",
         PASSWORD_HASH_FAILED = "PASSWORD_HASH_FAILED",
+        ALREADY_SET_UP = "already_set_up",
+        INVALID_PROOF = "invalid_proof",
+        ADMIN_EXISTS = "admin_exists",
     }
 }
 
@@ -111,6 +119,9 @@ local ERROR_SPEC = {
     DB_CONNECTION_FAILED = { kind = errors.UNAVAILABLE, retryable = true, message = consts.ERROR.DB_CONNECTION_FAILED },
     DB_OPERATION_FAILED = { kind = errors.INTERNAL, retryable = false, message = consts.ERROR.DB_OPERATION_FAILED },
     PASSWORD_HASH_FAILED = { kind = errors.INTERNAL, retryable = false, message = "Password hash operation failed" },
+    already_set_up = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ALREADY_SET_UP },
+    invalid_proof = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.INVALID_PROOF },
+    admin_exists = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ADMIN_EXISTS },
 }
 
 function consts.new_error(code: string, options: any?): error

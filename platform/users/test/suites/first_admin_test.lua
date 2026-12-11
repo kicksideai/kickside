@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local contract = require("contract")
 local funcs = require("funcs")
 local sql = require("sql")
 local registry = require("registry")
@@ -10,6 +9,9 @@ local user_lifecycle_repo = require("user_lifecycle_repo")
 
 local CONTRACT = "kickside.users:first_admin"
 local CALL = "kickside.users:first_admin_call"
+local STATE_ONLY = "kickside.users:first_admin_state_call"
+local CREATE_ONLY = "kickside.users:first_admin_create_call"
+local MEMBER = "kickside.users:first_admin_member_call"
 local LISTENER = "app:setup_listener"
 local ADMIN = "app.security:admin"
 local OWNER = "first-admin@example.test"
@@ -55,17 +57,33 @@ local function success(method, input)
     return assert(result, tostring(err))
 end
 
+local function code(err)
+    local details = err and err:details()
+    return type(details) == "table" and details.code or nil
+end
+
 local function refused(reason, method, input)
     local result, err = call(method, input)
     test.is_nil(result)
     test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
-    test.eq(err:message(), reason)
+    test.eq(code(err), reason)
+end
+
+-- via starts the caller from an empty scope, so it holds only its declared policies.
+local function via(caller, method, input, direct)
+    return funcs.new():with_scope(security.new_scope({}))
+        :call(caller, {method = method, input = input, direct = direct})
 end
 
 local LOCAL = {kind = "local"}
 
 local function details(proof, email)
     return {proof = proof, email = email or OWNER, full_name = "First administrator", password = "strong-test-password"}
+end
+
+local function denied(result, err)
+    test.is_nil(result)
+    test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
 end
 
 local function owners()
@@ -89,7 +107,7 @@ local function race(method, first, second)
     test.not_nil(y)
     test.is_nil(yerr)
     test.is_true(errors.is(xerr, errors.PERMISSION_DENIED), tostring(xerr))
-    return y, xerr:message()
+    return y, code(xerr)
 end
 
 local function check_sealed()
@@ -99,6 +117,7 @@ end
 return {run = test.run_cases(function()
     test.describe("first administrator contract", function()
         local original
+        local teardown = {}
         test.before_each(function()
             original = assert(registry.current_version())
             set_state("pending")
@@ -106,26 +125,55 @@ return {run = test.run_cases(function()
         end)
 
         test.after_each(function()
+            for i = #teardown, 1, -1 do execute(teardown[i]) end
+            teardown = {}
             if registry.current_version() ~= original then assert(registry.apply_version(original)) end
             local users = query("SELECT user_id FROM app_users WHERE email IN ($1, $2)", {OWNER, SECOND})
             for _, user in ipairs(users) do assert(user_lifecycle_repo.delete_if_exists(user.user_id)) end
             set_state("pending")
         end)
 
-        test.it("denies members even with transport permissions", function()
-            local member = security.new_actor("ordinary_member")
-            local scope = security.new_scope({assert(security.policy("app:user"))})
-            local def = assert(contract.get(CONTRACT))
-            local api = assert(def:with_actor(member):with_scope(scope):open())
-            local result, err = api:state()
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
-            local direct, direct_err = funcs.new():with_actor(member):with_scope(scope)
-                :call(CONTRACT .. ".create", details(LOCAL))
-            test.is_nil(direct)
-            test.is_true(errors.is(direct_err, errors.PERMISSION_DENIED), tostring(direct_err))
+        test.it("refuses callers that hold only the ordinary Users grants", function()
+            for _, method in ipairs({"state", "create"}) do
+                for _, direct in ipairs({false, true}) do
+                    denied(via(MEMBER, method, details(LOCAL), direct))
+                end
+            end
             test.eq(row().state, "pending")
             test.eq(owners(), 0)
+        end)
+
+        test.it("lets a state policy holder read state but never create", function()
+            local state, state_err = via(STATE_ONLY, "state")
+            test.is_nil(state_err)
+            test.eq(state.state, "pending")
+            denied(via(STATE_ONLY, "create", details(LOCAL)))
+            denied(via(STATE_ONLY, "create", details(LOCAL), true))
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
+        end)
+
+        test.it("lets a create policy holder create but never read state", function()
+            denied(via(CREATE_ONLY, "state"))
+            denied(via(CREATE_ONLY, "state", nil, true))
+            local created, create_err = via(CREATE_ONLY, "create", details(LOCAL))
+            test.is_nil(create_err)
+            test.not_nil(created.user_id)
+            check_sealed()
+        end)
+
+        test.it("reports whether the recorded owner currently holds the administrator group", function()
+            local pending = success("state")
+            test.is_nil(pending.owner_id)
+            test.is_false(pending.owner_admin)
+            local owner = success("create", details(LOCAL))
+            local sealed = success("state")
+            test.eq(sealed.owner_id, owner.user_id)
+            test.is_true(sealed.owner_admin)
+            assert(admin_repo.update(owner.user_id, {}, {}))
+            local demoted = success("state")
+            test.eq(demoted.owner_id, owner.user_id)
+            test.is_false(demoted.owner_admin)
         end)
 
         test.it("reads the configured bind address and allows only loopback local setup", function()
@@ -215,15 +263,16 @@ return {run = test.run_cases(function()
                 remove = "ALTER TABLE app_bootstrap DROP CONSTRAINT bootstrap_seal_fault"
             end
             execute(inject)
-            local ok, user, err = pcall(call, "create", details(LOCAL))
-            execute(remove)
-            test.is_true(ok)
+            teardown[#teardown + 1] = remove
+            local user, err = call("create", details(LOCAL))
             test.is_nil(user)
             test.is_true(tostring(err):find("seal", 1, true) ~= nil, tostring(err))
             test.eq(row().state, "pending")
             test.is_nil(row().owner_id)
             test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {OWNER}), 0)
             test.eq(#query("SELECT user_id FROM app_user_groups WHERE group_id = $1", {ADMIN}), 0)
+            execute(remove)
+            teardown[#teardown] = nil
             success("create", details(LOCAL))
             check_sealed()
         end)
@@ -235,7 +284,9 @@ return {run = test.run_cases(function()
             local result = assert(funcs.call(MIGRATION, {database_id = "app:db", id = MIGRATION, direction = "up"}))
             test.eq(result.failed, 0)
             check_sealed()
-            test.is_nil(success("state").owner_id)
+            local state = success("state")
+            test.is_nil(state.owner_id)
+            test.is_false(state.owner_admin)
             test.eq(query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1].user_id, owner.user_id)
             refused("already_set_up", "create", details(LOCAL))
         end)

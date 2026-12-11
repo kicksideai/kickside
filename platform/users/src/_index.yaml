@@ -403,6 +403,52 @@ entries:
       - entry: kickside.users:ui_static
         path: .meta.server
 
+  # The default keeps app updates that predate this requirement bootable.
+  - name: setup_server
+    kind: ns.requirement
+    default: app:gateway
+    meta:
+      value_kind: http.service
+      description: HTTP server whose configured bind address controls local first-administrator setup.
+    targets:
+      - entry: kickside.users.first_admin:config
+        path: .meta.server
+      - entry: kickside.users.security:first_admin_server_read
+        path: ".policy.resources +="
+
+  # ─── First administrator (kickside.users:first_admin) ───────────────
+  # Private bootstrap seam; the implementation lives in the
+  # kickside.users.first_admin child namespace. Callers hold
+  # kickside.users.security:first_admin_state or :first_admin_create.
+
+  - name: first_admin
+    kind: contract.definition
+    meta:
+      private: true
+      comment: Creates the single bootstrap administrator and reports the bootstrap state.
+    methods:
+      - name: state
+        description: Return the bootstrap state, whether the setup server binds to loopback, the owner the seal recorded, and whether that owner currently holds the administrator group.
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              {"type":"object","required":["state","loopback_setup","owner_admin"],
+               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"},
+                 "owner_id":{"type":"string"},"owner_admin":{"type":"boolean"}}}
+      - name: create
+        description: Create the administrator, seal bootstrap and return the new user ID for session minting.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              {"type":"object","required":["email","full_name","password","proof"],
+               "properties":{"email":{"type":"string","maxLength":255},"full_name":{"type":"string","maxLength":200},
+                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}}}}
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              {"type":"object","required":["user_id"],"additionalProperties":false,
+               "properties":{"user_id":{"type":"string"}}}
+
   - name: ui_fs
     kind: fs.directory
     meta:

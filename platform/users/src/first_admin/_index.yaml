@@ -1,114 +1,42 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 version: "1.0"
-namespace: kickside.users
+namespace: kickside.users.first_admin
 
 entries:
-  - name: setup_server
-    kind: ns.requirement
-    default: app:gateway
-    meta:
-      value_kind: http.service
-      description: HTTP server whose configured bind address controls local setup.
-    targets:
-      - entry: kickside.users:first_admin_config
-        path: .meta.server
-      - entry: kickside.users:first_admin_server_read
-        path: .policy.resources
-
-  - name: first_admin_config
+  - name: config
     kind: registry.entry
     meta:
       private: true
-      server: app:gateway
+      server: ""
 
-  - name: first_admin_server_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: app:gateway
-      effect: allow
-
-  - name: first_admin_config_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: kickside.users:first_admin_config
-      effect: allow
-
-  - name: first_admin_caller
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Attach to first-run functions running as the kickside.first-run:setup service actor.
-    policy:
-      actions: [contract.get, contract.open, contract.call, contract.implementations, funcs.call]
-      resources:
-        - kickside.users:first_admin
-        - kickside.users:first_admin_binding
-        - kickside.users:first_admin.state
-        - kickside.users:first_admin.create
-        - state
-        - create
-      effect: allow
-
-  - name: first_admin
-    kind: contract.definition
-    meta:
-      private: true
-      comment: The first-run service controls the single administrator bootstrap.
-    methods:
-      - name: state
-        description: Return the bootstrap state, whether the setup server binds to loopback, and the owner the seal recorded.
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["state","loopback_setup"],
-               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"},
-                 "owner_id":{"type":"string"}}}
-      - name: create
-        description: Create the administrator, seal bootstrap and return the new user ID for session minting.
-        input_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["email","full_name","password","proof"],
-               "properties":{"email":{"type":"string","maxLength":255},"full_name":{"type":"string","maxLength":200},
-                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}}}}
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["user_id"],"additionalProperties":false,
-               "properties":{"user_id":{"type":"string"}}}
-
-  - name: first_admin_binding
+  - name: binding
     kind: contract.binding
     meta: {private: true}
     contracts:
       - contract: kickside.users:first_admin
         default: true
         methods:
-          state: kickside.users:first_admin.state
-          create: kickside.users:first_admin.create
+          state: kickside.users.first_admin:state
+          create: kickside.users.first_admin:create
 
-  - name: first_admin.state
+  - name: state
     kind: function.lua
     meta: {private: true}
     source: file://service.lua
     method: state
-    modules: &modules [env, registry, security, sql]
+    modules: &modules [env, registry]
     imports: &imports
-      admin_repo: kickside.users.persist:admin_repo
+      bootstrap_repo: kickside.users.persist:bootstrap_repo
       consts: kickside.users:consts
     security: &runtime
       policies:
         - kickside.users.security:login_db_access
         - kickside.users.security:login_env_read
-        - kickside.users:first_admin_config_read
-        - kickside.users:first_admin_server_read
+        - kickside.users.security:membership_config_read
+        - kickside.users.security:first_admin_config_read
+        - kickside.users.security:first_admin_server_read
 
-  - name: first_admin.create
+  - name: create
     kind: function.lua
     meta: {private: true}
     source: file://service.lua

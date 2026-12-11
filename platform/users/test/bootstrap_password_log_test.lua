@@ -83,6 +83,29 @@ local function define_tests()
             test.eq(#users, 0)
         end)
 
+        for _, case in ipairs({
+            {name = "email", key = EMAIL, value = "not-an-address"},
+            {name = "password", key = PASSWORD, value = "short7!"},
+        }) do
+            test.it("refuses an invalid explicit " .. case.name .. " without revealing the credentials", function()
+                assert(env.set(ENABLED, "true"))
+                assert(env.set(case.key, case.value))
+                local result = assert(funcs.call(ADMIN, {database_id = DB, id = ADMIN, direction = "up"}))
+                test.eq(result.failed, 1)
+                local message = tostring(result.error)
+                test.is_true(message:find("Invalid explicit administrator " .. case.name, 1, true) ~= nil, message)
+                for _, secret in ipairs({case.value, "explicit-admin@example.test", "explicit-admin-password"}) do
+                    test.is_nil(message:find(secret, 1, true), message)
+                end
+                local db = assert(sql.get(DB))
+                local state = assert(db:query("SELECT * FROM app_bootstrap"))[1]
+                local users = assert(db:query("SELECT user_id FROM app_users"))
+                db:release()
+                test.eq(state.state, "pending")
+                test.eq(#users, 0)
+            end)
+        end
+
         test.it("seals an established database even if it has no administrator", function()
             local db = assert(sql.get(DB))
             assert(db:execute("DROP TABLE app_bootstrap"))
