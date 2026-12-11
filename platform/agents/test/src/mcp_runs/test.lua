@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local channel = require("channel")
+local detached_run_repo = require("detached_run_repo")
 local dispatcher = require("dispatcher")
 local funcs = require("funcs")
 local json = require("json")
@@ -47,6 +48,20 @@ end
 
 local function define_tests()
     test.describe("Detached agent delegation through MCP", function()
+        test.it("returns a retryable UNAVAILABLE when the run lookup fails", function()
+            local released = false
+            local run, err = detached_run_repo.get(uuid.v4(), "owner", function()
+                return {
+                    query = function() return nil, "storage failure" end,
+                    release = function() released = true end,
+                }, nil
+            end)
+            test.is_nil(run)
+            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
+            test.is_true(err:retryable())
+            test.is_true(released)
+        end)
+
         test.it("returns a run id before the call deadline and later reads the retained result", function()
             local owner = uuid.v4()
             local db = assert(sql.get("app:db"))
@@ -73,6 +88,10 @@ local function define_tests()
             test.contains(descriptor.description, "detached=true")
             test.contains(descriptor.description, "run_result")
 
+            local missing = result(dispatch(tool_call(token, { action = "run_result", run_id = uuid.v4() })))
+            test.is_true(missing.isError)
+            test.eq(missing.structuredContent.error.kind, errors.NOT_FOUND)
+
             local future = assert(funcs.new():async("app.mcp_runs:dispatch", tool_call(token, {
                 action = "delegate", detached = true, agent_id = "app.mcp_runs:agent", task = "Run the slow fixture.",
             })))
@@ -83,6 +102,15 @@ local function define_tests()
             test.is_nil(err, tostring(err))
             local started = value(payload:data())
             test.eq(type(started.run_id), "string")
+
+            local run_db = assert(sql.get("app:db"))
+            local nodes, node_err = run_db:query("SELECT config FROM dataflow_nodes WHERE dataflow_id = $1",
+                { started.run_id })
+            run_db:release()
+            test.is_nil(node_err, tostring(node_err))
+            test.eq(#nodes, 1)
+            local config = assert(json.decode(nodes[1].config))
+            test.eq(config.arena.max_iterations, 60)
 
             local read = { action = "run_result", run_id = started.run_id }
             local pending = value(dispatch(tool_call(token, read, "poll")))

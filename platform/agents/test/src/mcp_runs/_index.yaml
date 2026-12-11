@@ -24,6 +24,7 @@ entries:
     method: run
     modules: [channel, funcs, json, security, sql, time, uuid]
     imports:
+      detached_run_repo: kickside.agents.traits:detached_run_repo
       dispatcher: kickside.mcp:mcp_dispatcher
       test: wippy.test:test
 
@@ -33,6 +34,7 @@ entries:
     method: dispatch
     modules: [channel, funcs, json, security, sql, time, uuid]
     imports:
+      detached_run_repo: kickside.agents.traits:detached_run_repo
       dispatcher: kickside.mcp:mcp_dispatcher
       test: wippy.test:test
 
@@ -74,3 +76,5 @@ entries:
     model: slow-delegation-test
     prompt: Reply with the result of the task.
     tools: []
+    agent_options:
+      loop: { max_iterations: 60 }

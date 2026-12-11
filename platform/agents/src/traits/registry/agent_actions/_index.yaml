@@ -1,6 +1,11 @@
 version: "1.0"
 namespace: kickside.agents.traits
 entries:
+  - name: detached_run_repo
+    kind: library.lua
+    source: file://../../detached_run_repo.lua
+    modules: [json, sql, uuid]
+
   - name: agents_action
     kind: function.lua
     meta:
@@ -78,6 +83,6 @@ entries:
       keyset: kickside.contract:keyset
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
       dataflow_client: userspace.dataflow:client
-      dataflow_repo: userspace.dataflow.persist:dataflow_repo
+      detached_run_repo: kickside.agents.traits:detached_run_repo
       dataflow_consts: userspace.dataflow:consts
     method: handler
