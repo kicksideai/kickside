@@ -18,12 +18,13 @@ local funcs = require("funcs")
 local ctx = require("ctx")
 local env = require("env")
 local security = require("security")
+local uuid = require("uuid")
 local roster_list = require("roster_list")
 local keyset = require("keyset")
 local master_ns = require("master_ns")
 local agent_invoke = require("agent_invoke")
 local dataflow_client = require("dataflow_client")
-local detached_run_repo = require("detached_run_repo")
+local dataflow_repo = require("dataflow_repo")
 local STATUS = require("dataflow_consts").STATUS
 
 local DELEGATION_ENV = "wippy.session.env:delegation_func_id"
@@ -115,8 +116,13 @@ local function read_run(run_id: any, namespaces: any, self_id: string): (any, er
     if not actor then
         return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "An authenticated actor is required." })
     end
-    local run, read_err = detached_run_repo.get(run_id, actor:id())
-    if read_err then return nil, read_err end
+    local run, read_err
+    if uuid.validate(run_id) then
+        run, read_err = dataflow_repo.get_by_user(run_id, actor:id())
+    end
+    if read_err and read_err ~= "Workflow not found or access denied" then
+        return nil, errors.new({ kind = errors.UNAVAILABLE, message = "Agent run storage is unavailable.", retryable = true })
+    end
     local delegation = run and type(run.metadata) == "table" and run.metadata.detached_agent
     local meta = actor:meta() or {}
     if type(delegation) ~= "table" or delegation.credential_id ~= meta.credential_id

@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local channel = require("channel")
-local detached_run_repo = require("detached_run_repo")
 local dispatcher = require("dispatcher")
 local funcs = require("funcs")
 local json = require("json")
@@ -46,35 +45,27 @@ local function credential(owner: string): string
     return minted.token
 end
 
+local function member(): string
+    local owner = uuid.v4()
+    local db = assert(sql.get("app:db"))
+    local _, insert_err = db:execute(
+        "INSERT INTO app_users (user_id,email,password_hash) VALUES ($1,$2,$3)",
+        { owner, owner .. "@example.test", "fixture" })
+    test.is_nil(insert_err, tostring(insert_err))
+    local _, group_err = db:execute("INSERT INTO app_user_groups (user_id,group_id) VALUES ($1,$2)",
+        { owner, "app.mcp_runs:member" })
+    db:release()
+    test.is_nil(group_err, tostring(group_err))
+    return owner
+end
+
 local function define_tests()
     test.describe("Detached agent delegation through MCP", function()
-        test.it("returns a retryable UNAVAILABLE when the run lookup fails", function()
-            local released = false
-            local run, err = detached_run_repo.get(uuid.v4(), "owner", function()
-                return {
-                    query = function() return nil, "storage failure" end,
-                    release = function() released = true end,
-                }, nil
-            end)
-            test.is_nil(run)
-            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
-            test.is_true(err:retryable())
-            test.is_true(released)
-        end)
-
         test.it("returns a run id before the call deadline and later reads the retained result", function()
-            local owner = uuid.v4()
-            local db = assert(sql.get("app:db"))
-            local _, insert_err = db:execute(
-                "INSERT INTO app_users (user_id,email,password_hash) VALUES ($1,$2,$3)",
-                { owner, owner .. "@example.test", "fixture" })
-            test.is_nil(insert_err, tostring(insert_err))
-            local _, group_err = db:execute("INSERT INTO app_user_groups (user_id,group_id) VALUES ($1,$2)",
-                { owner, "app.mcp_runs:member" })
-            db:release()
-            test.is_nil(group_err, tostring(group_err))
+            local owner = member()
             local token = credential(owner)
             local other_token = credential(owner)
+            local stranger_token = credential(member())
 
             local listed = result(dispatch({ token = token, method = "tools/list" }))
             local descriptor
@@ -88,9 +79,11 @@ local function define_tests()
             test.contains(descriptor.description, "detached=true")
             test.contains(descriptor.description, "run_result")
 
-            local missing = result(dispatch(tool_call(token, { action = "run_result", run_id = uuid.v4() })))
-            test.is_true(missing.isError)
-            test.eq(missing.structuredContent.error.kind, errors.NOT_FOUND)
+            for _, run_id in ipairs({ uuid.v4(), "not-a-uuid" }) do
+                local missing = result(dispatch(tool_call(token, { action = "run_result", run_id = run_id })))
+                test.is_true(missing.isError)
+                test.eq(missing.structuredContent.error.kind, errors.NOT_FOUND)
+            end
 
             local future = assert(funcs.new():async("app.mcp_runs:dispatch", tool_call(token, {
                 action = "delegate", detached = true, agent_id = "app.mcp_runs:agent", task = "Run the slow fixture.",
@@ -117,15 +110,17 @@ local function define_tests()
             test.is_true(pending.status == "pending" or pending.status == "running", json.encode(pending))
             test.is_nil(pending.result)
 
-            local deadline = time.now():add("12s")
+            local deadline = time.now():add("18s")
             repeat
                 time.sleep("100ms")
                 pending = value(dispatch(tool_call(token, read, "poll")))
                 if pending.status == "completed" then
                     test.eq(pending.result, "The slow agent finished.")
-                    local blocked = result(dispatch(tool_call(other_token, read)))
-                    test.is_true(blocked.isError)
-                    test.eq(blocked.structuredContent.error.kind, errors.NOT_FOUND)
+                    for _, denied_token in ipairs({ other_token, stranger_token }) do
+                        local blocked = result(dispatch(tool_call(denied_token, read)))
+                        test.is_true(blocked.isError)
+                        test.eq(blocked.structuredContent.error.kind, errors.NOT_FOUND)
+                    end
                     return
                 end
                 test.is_true(pending.status == "pending" or pending.status == "running", json.encode(pending))

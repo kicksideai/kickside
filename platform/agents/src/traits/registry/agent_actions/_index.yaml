@@ -1,11 +1,6 @@
 version: "1.0"
 namespace: kickside.agents.traits
 entries:
-  - name: detached_run_repo
-    kind: library.lua
-    source: file://../../detached_run_repo.lua
-    modules: [json, sql, uuid]
-
   - name: agents_action
     kind: function.lua
     meta:
@@ -76,13 +71,13 @@ entries:
       llm_alias: Agents
       llm_description: "List reachable agents (pass next_cursor as cursor for more), delegate a self-contained subtask in isolation, or redirect the chat to another agent. For long runs from MCP, use action=delegate with detached=true to receive a run_id immediately. Poll action=run_result with that id using the same credential to read status and the final result. Omit detached to wait for the agent's reply in the same call."
     source: file://../../agents_action.lua
-    modules: [funcs, ctx, env, security]
+    modules: [funcs, ctx, env, security, uuid]
     imports:
       roster_list: kickside.agents.traits:roster_list
       master_ns: kickside.agents.traits:master_ns
       keyset: kickside.contract:keyset
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
       dataflow_client: userspace.dataflow:client
-      detached_run_repo: kickside.agents.traits:detached_run_repo
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
       dataflow_consts: userspace.dataflow:consts
     method: handler
