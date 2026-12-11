@@ -41,7 +41,7 @@ entries:
       comment: Allow the login renderer to hand /login over to the first-run page while no administrator exists
     policy:
       resources:
-        - kickside.first-run.setup:page.endpoint
+        - kickside.first-run.api:page.endpoint
         - kickside.first-run:status
       actions:
         - registry.get

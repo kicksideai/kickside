@@ -5,7 +5,7 @@ local registry = require("registry")
 local templates = require("templates")
 
 local TEMPLATE_SET = "app.login:templates"
-local FIRST_RUN_PAGE = "kickside.first-run.setup:page.endpoint"
+local FIRST_RUN_PAGE = "kickside.first-run.api:page.endpoint"
 local FIRST_RUN_STATUS = "kickside.first-run:status"
 
 -- first_run_page returns the setup page path while first-run is installed.

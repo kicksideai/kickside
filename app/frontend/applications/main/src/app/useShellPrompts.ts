@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { computed } from 'vue'
 import { useContributions, type Contribution } from '../composables/useContributions'
 
