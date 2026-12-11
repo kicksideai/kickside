@@ -53,7 +53,7 @@ entries:
       suite: kickside_models
       comment: Checks the installed model catalog and HTTP endpoint declarations.
     source: file://../../models_smoke_test_provider_adapters.lua
-    modules: [registry]
+    modules: [registry, store]
     imports:
       test: wippy.test:test
       models_repo: kickside.models.persist:repo

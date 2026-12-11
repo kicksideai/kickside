@@ -1,5 +1,6 @@
 local test = require("test")
 local registry = require("registry")
+local store = require("store")
 local models_repo = require("models_repo")
 local catalog_policy = require("catalog_policy")
 local catalog_card_policy = require("catalog_card_policy")
@@ -59,7 +60,7 @@ local function define_tests()
         -- database (postgres) must start each case without earlier rows.
         local FIXTURE_PROFILES = {
             "profile-config-scrub-test", "vertex-ambiguous-auth-test", "vertex-project-context-test",
-            "event-openai-test", "vertex-topology-a", "vertex-topology-b",
+            "event-openai-test", "vertex-topology-a", "vertex-topology-b", "vertex-direct-cache-fixture",
             "delete-profile-cards-test", "local-test",
         }
         local FIXTURE_CARDS = { "public-scrub-test", "retry-card-normalize", "db-class-test", "disabled-db-model" }
@@ -172,6 +173,25 @@ local function define_tests()
             test.eq(on_change_func, "kickside.models.providers.google_vertex:google_vertex.on_change")
             test.not_nil((registry.get(validate_func)))
             test.not_nil((registry.get(on_change_func)))
+        end)
+
+        test.it("keeps a refreshed Vertex bearer out of the catalog store", function()
+            local profile, err = models_repo.create_profile({
+                id = "vertex-direct-cache-fixture", name = "Vertex cache fixture",
+                provider_id = "wippy.llm.google.vertex:provider", project = "vertex-fixture",
+                location = "us-central1", access_token = "vertex-cache-bearer-fixture",
+            })
+            test.is_nil(err)
+            test.not_nil(profile)
+            local refresh, refresh_err = vertex_token_engine.refresh_once()
+            test.is_nil(refresh_err)
+            test.eq(refresh.failed, 0)
+            test.eq(refresh.external + refresh.cached, 1)
+            local cache = assert(store.get(models_types.CACHE_ID))
+            local token = cache:get("google_oauth2_token")
+            cache:release()
+            local value = type(token) == "table" and (token :: any).access_token or nil
+            test.is_nil(value, "the catalog store held the Vertex bearer")
         end)
 
         test.it("skips unsafe Vertex token refresh for multiple live credentials", function()
