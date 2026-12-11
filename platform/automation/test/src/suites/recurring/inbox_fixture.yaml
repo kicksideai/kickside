@@ -6,4 +6,5 @@ entries:
     kind: registry.entry
     meta: { type: kickside.automation.port, title: Inbox fixture }
     binding: kickside.automation.recurring.fixture:sink
+    input_schema: '{ "type": "object", "required": ["content"], "properties": { "content": { "type": "string" } } }'
     operations: { upsert: {} }
