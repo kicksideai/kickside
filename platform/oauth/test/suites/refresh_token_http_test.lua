@@ -12,12 +12,20 @@ local function define_tests()
                 test.is_false(result.requires_reauth)
             end
         end)
-        test.it("requires reauthorization for invalid_grant and preserves only the safe provider error code", function()
-            http.response = { status_code = 400, body = '{"error":"invalid_grant","error_description":"private account data"}' }
+        test.it("retains the grant rejection and removes the reflected refresh token", function()
+            http.response = { status_code = 400, body = '{"error":"invalid_grant","error_description":"Expired grant for adapter-refresh"}' }
             local result = connector.handle({ refresh_token = "adapter-refresh" })
             test.is_true(result.requires_reauth)
-            local private_data = result.error:find("private account data", 1, true)
-            test.is_nil(private_data)
+            test.contains(result.error, "HTTP 400 (invalid_grant): Expired grant for [redacted]")
+            test.is_nil((result.error:find("adapter-refresh", 1, true)))
+        end)
+        test.it("keeps the transport diagnostic and removes the URL-encoded grant", function()
+            http.failure = errors.new({kind = errors.TIMEOUT, message = "dial https://oauth.invalid/test-token?key=adapter%2Brefresh%26%3D: timeout"})
+            local result = connector.handle({refresh_token = "adapter+refresh&="})
+            http.failure = nil
+            test.is_false(result.response_received)
+            test.contains(result.error, "dial https://oauth.invalid/test-token?key=[redacted]: timeout")
+            test.is_nil((result.error:find("adapter%2Brefresh%26%3D", 1, true)))
         end)
         test.it("does not request reconnection for invalid JSON or a malformed success response", function()
             for _, body in ipairs({ "not json", "{}" }) do

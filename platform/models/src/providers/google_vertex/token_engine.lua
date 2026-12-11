@@ -1,3 +1,4 @@
+local redaction = require("credential_redaction")
 local trim = require("text_trim").trim
 local base64 = require("base64")
 local crypto = require("crypto")
@@ -55,7 +56,7 @@ local function decode_credentials(raw: string): (any?, string?)
 
     local parsed, err = json.decode(decoded)
     if err or type(parsed) ~= "table" then
-        return nil, "Failed to parse Google service account credentials JSON: "
+        return nil, "Failed to parse Google service account credentials JSON: " .. redaction.new(raw, decoded).text(err)
     end
 
     return parsed
@@ -148,13 +149,16 @@ local function store_token(profile_id: string, access_token: any, expires_in: an
     return token
 end
 
-local function fetch_service_account_token(context: any): (any?, string?)
+function M.fetch_service_account_token(context: any, dependencies: any?): (any?, string?)
+    local deps = dependencies or {}
+    local client = deps.http or http
+    local sign = deps.sign or crypto.jwt.encode
     local credentials, cerr = credentials_for_context(context)
     if not credentials then return nil, cerr end
 
     local token_uri = credentials.token_uri
     local time_now = time.now()
-    local signature, sign_err = crypto.jwt.encode({
+    local signature, sign_err = sign({
         iss = credentials.client_email,
         scope = SCOPE,
         aud = token_uri,
@@ -168,9 +172,10 @@ local function fetch_service_account_token(context: any): (any?, string?)
     }, tostring(credentials.private_key), "RS256")
 
     if sign_err then
-        return nil, "Failed to sign Google service account JWT: "
+        return nil, "Failed to sign Google service account JWT: " .. redaction.new(tostring(credentials.private_key)).text(sign_err)
     end
 
+    local redact = redaction.new(signature, tostring(credentials.private_key))
     local response, request_err = funcs.call("kickside.models.providers.google_vertex:exchange_token", {
         url = tostring(token_uri),
         body = json.encode({
@@ -179,16 +184,17 @@ local function fetch_service_account_token(context: any): (any?, string?)
         }),
     })
     if request_err then
-        return nil, "Failed to retrieve Google OAuth2 token: "
+        return nil, "Failed to retrieve Google OAuth2 token: " .. redact.text(request_err)
     end
     if not response or tonumber(response.status_code) ~= 200 then
-        return nil, "Google OAuth2 token endpoint returned status " ..
-            tostring(response and response.status_code or "unknown")
+        local detail = redact.body(response and response.body)
+        local message = "Google OAuth2 token endpoint returned status " .. tostring(response and response.status_code or "unknown")
+        return nil, detail ~= "" and (message .. ": " .. detail) or message
     end
 
     local parsed, parse_err = json.decode(response.body or "")
     if parse_err or type(parsed) ~= "table" then
-        return nil, "Failed to parse Google OAuth2 token response: "
+        return nil, "Failed to parse Google OAuth2 token response: " .. redact.text(parse_err)
     end
     return parsed
 end
@@ -312,7 +318,7 @@ local function refresh_profile(profile: any, defer_reload: boolean?): (string?, 
         return "cached", tonumber(cached.expires_at)
     end
 
-    local response, refresh_err = fetch_service_account_token(context)
+    local response, refresh_err = M.fetch_service_account_token(context)
     if refresh_err then
         local _, status_err = models_repo.set_profile_status(profile_id, "unhealthy", "Vertex token refresh failed: " .. tostring(refresh_err), nil, defer_reload ~= true)
         if status_err then return nil, nil, status_err end

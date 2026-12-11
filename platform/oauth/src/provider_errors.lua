@@ -4,29 +4,17 @@ local M = {}
 
 M.MAX_TOKEN_LENGTH = 8192
 
+local MAX_PROVIDER_CODE_LENGTH = 128
 local MAX_PARSE_BODY_LENGTH = 32768
-local PROVIDER_CODES = {
-    access_denied = true,
-    authorization_pending = true,
-    expired_token = true,
-    insufficient_scope = true,
-    invalid_client = true,
-    invalid_grant = true,
-    invalid_request = true,
-    invalid_scope = true,
-    invalid_token = true,
-    server_error = true,
-    slow_down = true,
-    temporarily_unavailable = true,
-    ["temporarily-unavailable"] = true,
-    unauthorized_client = true,
-    unsupported_grant_type = true,
-    unsupported_response_type = true,
-}
 
 function M.safe_code(value: any): string?
-    if type(value) == "string" and PROVIDER_CODES[value] then return value end
-    return nil
+    if type(value) ~= "string" or value == "" or #value > MAX_PROVIDER_CODE_LENGTH then
+        return nil
+    end
+    if not value:match("^[%w%._%-:]+$") then
+        return nil
+    end
+    return value
 end
 
 function M.response_body_len(response: any): integer
@@ -54,29 +42,30 @@ function M.requires_reauth(status_code: number, provider_code: string?): boolean
     return status_code < 500 and status_code ~= 429 and provider_code == "invalid_grant"
 end
 
-function M.http_failure(prefix: string, status_code: any, provider_code: string?): string
+function M.http_failure(prefix: string, status_code: any, provider_code: string?, detail: string?): string
     local msg = prefix .. ": HTTP " .. tostring(status_code or "unknown")
     if provider_code then
         msg = msg .. " (" .. provider_code .. ")"
     end
+    if detail and detail ~= "" and detail ~= provider_code then msg = msg .. ": " .. detail end
     return msg
 end
 
-function M.request_failure(prefix: string, err: any): (string, error?)
+function M.request_failure(prefix: string, err: any, redact: any): (string, error?)
     if errors.is(err, errors.PERMISSION_DENIED) then
         return prefix .. ": OAuth provider must use a public HTTPS endpoint"
     end
     local message = prefix .. ": request failed"
-    if err ~= nil then return message, errors.wrap(err, message) end
-    return message
+    if err == nil then return message end
+    local request_error = redact.wrap(err, message)
+    return message .. ": " .. request_error:message(), request_error
 end
 
-function M.provider_error(prefix: string, provider_code: any): string
+function M.provider_error(prefix: string, provider_code: any, detail: string?): string
     local safe = M.safe_code(provider_code)
-    if safe then
-        return prefix .. ": " .. safe
-    end
-    return prefix
+    local message = safe and (prefix .. ": " .. safe) or prefix
+    if detail and detail ~= "" and detail ~= safe then message = message .. ": " .. detail end
+    return message
 end
 
 return M

@@ -1,3 +1,4 @@
+local redaction = require("credential_redaction")
 local token_request = require("token_request")
 local ctx = require("ctx")
 local http_client = require("http_client")
@@ -91,11 +92,12 @@ local function handle(request_dto)
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
+    local redact = redaction.authorization(options.headers.Authorization, client_secret, request_dto.refresh_token)
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
     if err or not token_response then
-        local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err)
-        logger:debug("Token refresh HTTP request failed", {code = "transport_failed"})
+        local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err, redact)
+        logger:debug("Token refresh HTTP request failed", {code = "transport_failed", error = request_error})
         return {
             success = false,
             error = message,
@@ -111,12 +113,12 @@ local function handle(request_dto)
         local provider_code = provider_errors.from_body(token_response.body)
         logger:debug("Token refresh failed", {
             status_code = token_response.status_code,
-            provider_error = provider_code,
+            provider_error = redact.value(provider_code),
             response_body_len = provider_errors.response_body_len(token_response)
         })
         return {
             success = false,
-            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, provider_code),
+            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body)),
             response_received = response_received,
             requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
         }
@@ -139,12 +141,12 @@ local function handle(request_dto)
         if token_data.error then
             local provider_code = provider_errors.safe_code(token_data.error)
             logger:debug("OAuth provider returned error in refresh response", {
-                error = provider_code,
+                error = redact.value(provider_code),
                 has_error_description = type(token_data.error_description) == "string" and token_data.error_description ~= ""
             })
             return {
                 success = false,
-                error = "OAuth provider error" .. (provider_code and (": " .. provider_code) or ""),
+                error = provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error)),
                 response_received = response_received,
                 requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
             }

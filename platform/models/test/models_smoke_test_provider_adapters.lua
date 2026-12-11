@@ -175,6 +175,27 @@ local function define_tests()
             test.not_nil((registry.get(on_change_func)))
         end)
 
+        test.it("retains Vertex token diagnostics as strings and redacts a reflected assertion", function()
+            local signature = "fixture/assertion"
+            local context = {google_credentials = '{"token_uri":"https://oauth.example.test/token","private_key":"fixture-key"}'}
+            local sign = function() return signature, nil end
+            local value, rejected = vertex_token_engine.fetch_service_account_token(context, {sign = sign, http = {
+                post = function(_, options)
+                    test.contains(options.body, signature)
+                    return {status_code = 400, body = '{"error_description":"JWT audience mismatch for ' .. signature .. '"}'}
+                end,
+            }})
+            local missing, failed = vertex_token_engine.fetch_service_account_token(context, {sign = sign, http = {
+                post = function(url)
+                    return nil, errors.new({kind = errors.TIMEOUT, message = "dial " .. url .. "?key=fixture%2Fassertion: timeout"})
+                end,
+            }})
+            test.is_nil(value)
+            test.eq(rejected, "Google OAuth2 token endpoint returned status 400: JWT audience mismatch for [redacted]")
+            test.is_nil(missing)
+            test.eq(failed, "Failed to retrieve Google OAuth2 token: dial https://oauth.example.test/token?key=[redacted]: timeout")
+        end)
+
         test.it("keeps a refreshed Vertex bearer out of the catalog store", function()
             local profile, err = models_repo.create_profile({
                 id = "vertex-direct-cache-fixture", name = "Vertex cache fixture",

@@ -26,7 +26,7 @@ function M.userinfo()
     local http = require("http")
     local req, res = http.request(), http.response()
     res:set_status(401)
-    return res:write_json({error = "invalid_token", error_description = req:header("Authorization")})
+    return res:write_json({error = "invalid_token", error_description = "UserInfo scope is required for " .. req:header("Authorization")})
 end
 function M.token()
     local http, json, form = require("http"), require("json"), require("form")
@@ -35,6 +35,11 @@ function M.token()
     if err then return nil, err end
     local is_json = req:header("Content-Type") == "application/json"
     local basic = req:header("Authorization") == "Basic cHJvdG9jb2wtY2xpZW50OnByb3RvY29sLXNlY3JldA=="
+    if raw:find("code=reporter%-rejection") or raw:find("refresh_token=reporter%-rejection") then
+        res:set_status(400)
+        return res:write_json({error = "invalid_grant", error_description = "Grant expired for " .. req:header("Authorization")
+            .. " and reporter-rejection"})
+    end
     local parsed = is_json and json.decode(raw) or nil
     local valid = false
     if is_json then

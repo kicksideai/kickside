@@ -167,6 +167,7 @@ entries:
     imports:
       test: wippy.test:test
       provider_errors: kickside.oauth:provider_errors
+      credential_redaction: kickside.contract:credential_redaction
 
   - name: refresh_schedule_test
     kind: function.lua
@@ -573,6 +574,7 @@ entries:
     source: file://../src_link/binding/refresh_token_func.lua
     modules: [json, logger]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       token_request: kickside.oauth.client:token_request
       ctx: app:refresh_context_fixture
       http_client: app:refresh_http_fixture
@@ -751,6 +753,7 @@ entries:
     method: handle
     modules: [ctx, time, http_client, json]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
       logger: app:protocol_logger
       form: kickside.oauth:form
@@ -763,6 +766,7 @@ entries:
     method: handle
     modules: [ctx, http_client, json, logger]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors

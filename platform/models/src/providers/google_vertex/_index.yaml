@@ -23,6 +23,7 @@ entries:
     source: file://token_engine.lua
     modules: [base64, crypto, env, funcs, hash, json, logger, store, time]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       text_trim: kickside.contract:text_trim
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy

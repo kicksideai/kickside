@@ -47,7 +47,7 @@ return test.run_cases(function()
             local http_double = {
                 CONTENT = http.CONTENT, STATUS = http.STATUS,
                 request = function() return {body = function()
-                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"api_key":"fixture"}}'
+                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"email":"fixture-user","api_token":"fixture/key"}}'
                 end} end,
                 response = function() return {
                     set_content_type = function() end,
@@ -66,14 +66,15 @@ return test.run_cases(function()
                 ACCESS = dependency.ACCESS,
                 get_service = function() return service end,
                 open = function() return {test_connection = function()
-                    return {success = false, error = "Authorization: Basic fixture-encoded-auth"}
+                    return {success = false, error = "Invalid project for fixture/key (Basic Zml4dHVyZS11c2VyOmZpeHR1cmUva2V5)"}
                 end} end,
             }
             create.new({http = http_double, component = component, registry = registry}).handler()
             test.eq(code, 400)
             test.eq(deleted, "failed-fixture")
             test.is_false(result.success)
-            test.is_nil(tostring(result.error):find("fixture-encoded-auth", 1, true), "connection response contained Basic auth")
+            test.eq(result.error, "connection test failed: Invalid project for [redacted] (Basic [redacted])")
+            test.is_nil(result.code)
         end)
     end)
     test.describe("HTTP adapter error matrix", function()
