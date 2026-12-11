@@ -41,6 +41,24 @@ describe('install security scans', () => {
     expect(f.hub.scan).toHaveBeenCalledWith({ component: 'example/alpha', version: '1.0.0' })
   })
 
+  it('keeps critical findings from completed reviews when another module times out', async () => {
+    const f = fixture()
+    f.plan.value.graph.push({ module: 'example/beta', version: '2.0.0' })
+    f.hub.scan.mockResolvedValueOnce({ success: true, overall_status: 'critical', scanned: 1, total: 2, modules: [
+      { module: 'example/alpha', version: '1.0.0', status: 'critical', findings: [
+        { severity: 'critical', title: 'Sensitive endpoint exposed' },
+      ] },
+      { module: 'example/beta', version: '2.0.0', status: 'error', outcome_code: 'TIMEOUT', findings: [
+        { severity: 'warning', title: 'Review interrupted', detail: 'Time budget reached.' },
+      ] },
+    ] })
+
+    await f.runScanNow()
+
+    expect(f.scan.value).toMatchObject({ status: 'critical', timeoutReason: 'Time budget reached.' })
+    expect(f.scan.value.findings.map(finding => finding.title)).toEqual(['Sensitive endpoint exposed'])
+  })
+
   it('scans the target of the current plan payload', async () => {
     const f = fixture()
     f.plan.value.install_payload = { component: 'example/alpha', version: '>=1.0.0', migration_policy: 'up' }

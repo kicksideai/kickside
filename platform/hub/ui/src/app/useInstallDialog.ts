@@ -325,6 +325,9 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     if (blockingSection.value === 'scan' && scan.value.status === 'idle') {
       return activeSection.value === 'scan' ? 'Choose scan option' : 'Review scan choice'
     }
+    if (scan.value.status === 'timed_out' && (!blockingSection.value || blockingSection.value === 'scan')) {
+      return blockingSection.value === 'scan' && activeSection.value !== 'scan' ? 'Review scan findings' : 'Install anyway'
+    }
     const onScanBlock = blockingSection.value === 'scan' && activeSection.value === 'scan'
       && (scan.value.status === 'warnings' || scan.value.status === 'critical')
     if (onScanBlock) return 'Install anyway'
