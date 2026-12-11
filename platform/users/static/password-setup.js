@@ -1,9 +1,27 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Shared by the sign-in page and browser setup: an account signed in through a
-// hosted handoff sets its own password, then signs in again because the change
-// revokes the handoff session.
+// Shared by the sign-in page and browser setup: the browser session they share,
+// and the password an account signed in through a hosted handoff sets before it
+// signs in again, because the change revokes the handoff session.
 
 export const TOKEN_KEY = '@wippy_token_info'
+
+// readToken returns the stored session token, or null when none is stored.
+export function readToken(storage = localStorage) {
+  try {
+    const token = JSON.parse(storage.getItem(TOKEN_KEY) || 'null')?.token
+    return typeof token === 'string' && token ? token : null
+  } catch {
+    return null
+  }
+}
+
+export function storeToken(token, storage = localStorage) {
+  storage.setItem(TOKEN_KEY, JSON.stringify({ token }))
+}
+
+export function clearToken(storage = localStorage) {
+  storage.removeItem(TOKEN_KEY)
+}
 
 async function json(response) {
   return response.json().catch(() => ({}))
@@ -30,9 +48,9 @@ export async function setInitialPassword({ token, email, password }, { fetchImpl
   })
   const session = await json(login)
   if (!login.ok || !session.success || !session.token) {
-    storage.removeItem(TOKEN_KEY)
+    clearToken(storage)
     return { ok: false, signedOut: true }
   }
-  storage.setItem(TOKEN_KEY, JSON.stringify({ token: session.token }))
+  storeToken(session.token, storage)
   return { ok: true, token: session.token }
 }
