@@ -75,7 +75,7 @@ function M.component_matches(query: any, binding: table): any
         binding.component_impl_id, binding.component_incarnation)
 end
 
-local function refresh_access(request: table, binding: table): error?
+function M.refresh_access(request: table, binding: table): error?
     local restricted, policy_err = M.restricted(binding.component_impl_id)
     if policy_err then return policy_err end
     local mask = M.read_mask(restricted)
@@ -105,7 +105,7 @@ function M.bind(db: any, thread_id: string, request: table): error?
             details = {code = "thread_access_not_found"}})
     end
     if type(binding.component_incarnation) ~= "string" then return M.denied() end
-    return refresh_access(request, binding)
+    return M.refresh_access(request, binding)
 end
 
 -- The source is selected before consulting the registry. All exposed rows,

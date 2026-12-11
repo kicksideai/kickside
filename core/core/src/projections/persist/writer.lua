@@ -166,7 +166,7 @@ local function set_lock_timeout(tx: sql.Transaction, dialect: string, lock_budge
     return err
 end
 
-function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget): error?
+function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budget: LockBudget, control: boolean?): error?
     local freshness = require("freshness_reader")
     local wake_lock_error: error? = nil
     local function needs_wake(executor: sql.DB | sql.Transaction): (boolean, error?)
@@ -177,6 +177,7 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
             or current.component_incarnation ~= selected.component_incarnation then
             return false, nil
         end
+        if control then return current.status == "active", nil end
         return freshness.freshness_wake_needed(current, target), nil
     end
     -- An offer can sit in a caller's mailbox after Jobs has taken dispatch demand.
@@ -212,7 +213,7 @@ function M.wake_freshness(db: sql.DB, selected: table, target: number, lock_budg
         if details and details.sqlstate == "55P03" then return nil end
         return err
     end
-    if result and result.woken and not result.already_due then
+    if result and result.woken and (control or not result.already_due) then
         local _, nudge_err = jobs_wake.nudge_workers(db)
         if nudge_err then return committed_error.new(nudge_err) end
     end

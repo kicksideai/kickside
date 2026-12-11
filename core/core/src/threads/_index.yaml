@@ -972,6 +972,28 @@ entries:
     modules: [sql]
     imports: *projection_management_imports
 
+  - name: catch_up_projection_method
+    kind: function.lua
+    meta:
+      comment: Deprecated Threads projection catch-up receipt.
+    source: file://contract/catch_up_projection.lua
+    method: catch_up_projection
+    modules: [sql, time]
+    imports:
+      contract_common: kickside.core.threads:contract_common
+      freshness_common: kickside.core.threads:freshness_common
+      proj_reader: kickside.core.projections.persist:reader
+      observe_projection: kickside.core.threads:projection_observation
+      await_projection: kickside.core.threads:projection_coverage
+    security:
+      policies:
+        - kickside.core.threads:event_policy_read
+        - kickside.core.threads:freshness_db_access
+        - kickside.core.threads:freshness_config_access
+        - kickside.core.threads:cursor_waiter_transport
+        - kickside.core.threads:freshness_wait_access
+        - kickside.core.threads:freshness_wake_access
+
   - name: freshness_common
     kind: library.lua
     meta: {private: true}
@@ -985,15 +1007,22 @@ entries:
       text_trim: kickside.contract:text_trim
       error_envelope: kickside.contract:error_envelope
 
+  - name: projection_observation
+    kind: library.lua
+    meta: {private: true}
+    source: file://contract/observe_projection.lua
+    modules: [sql]
+    imports: &projection_observation_imports
+      freshness_common: kickside.core.threads:freshness_common
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:freshness_reader
+
   - name: observe_projection_method
     kind: function.lua
     source: file://contract/observe_projection.lua
     method: observe_projection
     modules: [sql]
-    imports:
-      freshness_common: kickside.core.threads:freshness_common
-      freshness_token: kickside.core.threads:freshness_token
-      projection_reader: kickside.core.projections.persist:freshness_reader
+    imports: *projection_observation_imports
     security:
       policies:
         - kickside.core.threads:freshness_db_access
@@ -1005,17 +1034,24 @@ entries:
     source: file://freshness_wait.lua
     modules: [time, channel, process, uuid]
 
+  - name: projection_coverage
+    kind: library.lua
+    meta: {private: true}
+    source: file://contract/freshness.lua
+    modules: [sql, time, funcs]
+    imports: &projection_coverage_imports
+      freshness_common: kickside.core.threads:freshness_common
+      freshness_token: kickside.core.threads:freshness_token
+      projection_reader: kickside.core.projections.persist:freshness_reader
+      freshness_wait: kickside.core.threads:freshness_wait
+
   - name: await_projection_method
     kind: function.lua
     pool: {type: lazy, max_size: 10000}
     source: file://contract/freshness.lua
     method: await_projection
     modules: [sql, time, funcs]
-    imports:
-      freshness_common: kickside.core.threads:freshness_common
-      freshness_token: kickside.core.threads:freshness_token
-      projection_reader: kickside.core.projections.persist:freshness_reader
-      freshness_wait: kickside.core.threads:freshness_wait
+    imports: *projection_coverage_imports
     security:
       policies:
         - kickside.core.threads:freshness_db_access

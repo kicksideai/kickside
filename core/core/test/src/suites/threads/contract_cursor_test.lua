@@ -113,6 +113,24 @@ local function define_tests()
             assert(db:release())
         end
 
+        test.it("keeps the published catch-up receipt callable after an append", function()
+            local thread, registration = lagging_head("ct_legacy_delivery_", 2)
+            local request = {thread_id = thread.thread_id, kind = "count", target_seq = 2,
+                deadline = time.now():add("-1s"):format_rfc3339()}
+            local pending, pending_err = as_owner("catch_up_projection", request)
+            test.is_nil(pending)
+            test.is_true(errors.is(pending_err, errors.UNAVAILABLE), tostring(pending_err))
+
+            checkpoint(registration.cursor_id, 2)
+            request.deadline = time.now():add("5s"):format_rfc3339()
+            local receipt, err = as_owner("catch_up_projection", request)
+            test.is_nil(err, tostring(err))
+            test.is_true(receipt.done)
+            test.eq(receipt.cursor_id, registration.cursor_id)
+            test.eq(receipt.last_seq, 2)
+            test.eq(receipt.target_seq, 2)
+        end)
+
         local function wait_head(thread_id: string, token: string): any
             return assert(funcs.new():with_actor(security.new_actor(owner, {security_groups = {}}))
                 :with_scope(test_scope()):async("kickside.core.threads:await_projection_method",
