@@ -45,11 +45,10 @@ entries:
   - name: readiness
     kind: library.lua
     meta:
-      comment: Whether the declared fast class resolves to a runnable model on an enabled provider profile.
+      comment: Whether class:fast resolves, through the catalog's own resolution, to an available model.
     source: file://readiness.lua
     imports:
       model_catalog: kickside.models.catalog:model_catalog
-      models_repo: kickside.models.persist:repo
 
   - name: model_resolver_func
     kind: function.lua
