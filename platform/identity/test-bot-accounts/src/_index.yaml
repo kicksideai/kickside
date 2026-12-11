@@ -303,7 +303,6 @@ entries:
   - json
   - registry
   - http_client
-  - time
   - funcs
   imports:
     test: wippy.test:test
