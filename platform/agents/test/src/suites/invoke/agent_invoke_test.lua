@@ -2,8 +2,6 @@ local test = require("test")
 local agent_invoke = require("agent_invoke")
 local registry = require("registry")
 local session_consts = require("session_consts")
-local funcs = require("funcs")
-local security = require("security")
 
 -- The writing automation every direct write names as its origin.
 local ORIGIN = "agent-invoke-test-automation"
@@ -66,31 +64,6 @@ local function define_tests()
         end)
     end)
     test.describe("agent invoke endpoint", function()
-        test.it("completes nine tool rounds in Dataflow and reports an exhausted agent budget", function()
-            local actor = security.new_actor("agent-iteration-test", { security_groups = { "agents_test" } })
-            local caller = funcs.new():with_actor(actor):with_scope(security.named_scope("wippy.security:process"))
-            local function run(agent, override)
-                local result, err = caller:call("kickside.agents.invoke:agent_invoke_write", {
-                    origin = ORIGIN, config = { agent_id = "app.agent_iteration:" .. agent, max_iterations = override },
-                    input = { content = "Run the iteration fixture." },
-                })
-                test.is_nil(err, tostring(err))
-                return result
-            end
-
-            local default = run("default_agent")
-            test.is_true(default.success, default.error and default.error.message)
-            test.eq(default.output, "Completed 9 tool rounds.")
-
-            local limited = run("limited_agent")
-            test.is_false(limited.success)
-            test.eq(limited.error.provider_code, "agent_iteration_limit", limited.error.message)
-
-            local overridden = run("limited_agent", 10)
-            test.is_true(overridden.success, overridden.error and overridden.error.message)
-            test.eq(overridden.output, "Completed 9 tool rounds.")
-        end)
-
         test.it("uses the same default turn budget as chat", function()
             local calls = {}
             local result = agent_invoke.write({ origin = ORIGIN, config = { agent_id = "agent-1" },
@@ -100,39 +73,31 @@ local function define_tests()
                 flow = make_flow(calls, "finished past eight iterations", nil),
             })
             test.is_true(result.success)
+            local configured = session_consts.get_config().max_turn_iterations
             test.eq(agent_call(calls).cfg.arena.max_iterations,
-                session_consts.get_config().max_turn_iterations or session_consts.DEFAULTS.MAX_TURN_ITERATIONS)
+                configured and configured > 0 and configured or session_consts.DEFAULTS.MAX_TURN_ITERATIONS)
         end)
 
         test.it("honors the selected agent's turn budget and an explicit step override", function()
-            for _, case in ipairs({ { expected = 60 }, { override = 75, expected = 75 } }) do
+            for _, case in ipairs({
+                { agent_limit = 60, expected = 60 },
+                { agent_limit = 60, override = 75, expected = 75 },
+                { agent_limit = 60, override = 0, expected = session_consts.DEFAULTS.MAX_TURN_ITERATIONS },
+                { agent_limit = 0, expected = session_consts.DEFAULTS.MAX_TURN_ITERATIONS },
+            }) do
                 local calls = {}
                 local result = agent_invoke.write({ origin = ORIGIN,
                     config = { agent_id = "agent-1", max_iterations = case.override },
                     input = { content = "Go." } }, {
                     can_agent = function() return true end,
                     resolver = { resolve = function()
-                        return { id = "user_agent:agent-1", agent_options = { loop = { max_iterations = 60 } } }
+                        return { id = "user_agent:agent-1", agent_options = { loop = { max_iterations = case.agent_limit } } }
                     end },
                     flow = make_flow(calls, "done", nil),
                 })
                 test.is_true(result.success)
                 test.eq(agent_call(calls).cfg.arena.max_iterations, case.expected)
             end
-        end)
-
-        test.it("reports iteration exhaustion as an acknowledged terminal failure", function()
-            local reason = "Node [agent] failed: Maximum iterations reached without completion"
-            local result = agent_invoke.write({ origin = ORIGIN, config = { agent_id = "agent-1", max_iterations = 2 },
-                input = { content = "Go." } }, {
-                can_agent = function() return true end,
-                flow = make_flow({}, nil, "Failed to execute workflow: " .. reason),
-            })
-            test.is_false(result.success)
-            test.eq(result.error.code, "provider_error")
-            test.eq(result.error.provider_code, "agent_iteration_limit")
-            test.is_false(result.error.retriable)
-            test.contains(result.error.message, reason)
         end)
 
         test.it("requires the declared agent_id instead of an agent_ref alias", function()
@@ -689,7 +654,7 @@ local function define_tests()
             test.eq(result.error.retriable, false)
         end)
 
-        test.it("surfaces a run failure as retriable", function()
+        test.it("returns the provider failure reason without enabling a repeat write", function()
             local result = agent_invoke.write({
                 origin = ORIGIN,
                 config = { agent_id = "agent-1" },
@@ -697,7 +662,8 @@ local function define_tests()
             }, { can_agent = function() return true end, resolver = base_resolver, flow = make_flow({}, nil, "model overloaded") })
 
             test.eq(result.success, false)
-            test.eq(result.error.retriable, true)
+            test.eq(result.error.retriable, false)
+            test.eq(result.error.message, "model overloaded")
         end)
     end)
 end

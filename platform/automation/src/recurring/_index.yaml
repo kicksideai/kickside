@@ -31,12 +31,10 @@ entries:
     kind: function.lua
     source: file://consumer.lua
     method: deliver
-    modules: [security, logger]
     imports:
       recurring_task: kickside.automation.recurring:task_lib
       round_write: kickside.automation:round_write
       failure_classification: kickside.automation:failure_classification
-      component: kickside.component:component
   - name: configurable
     kind: contract.definition
     meta: { title: Recurring task configuration }

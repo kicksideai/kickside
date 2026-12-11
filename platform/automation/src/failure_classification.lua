@@ -22,11 +22,6 @@ local M = {}
 M.UNACKNOWLEDGED = "unacknowledged_write"
 M.EFFECT_PENDING = "effect_pending"
 
-function M.agent_iteration_limit(failure: any): boolean
-    return failure.code == "provider_error" and failure.provider_code == "agent_iteration_limit"
-        and failure.retriable == false
-end
-
 local KIND_INTERNAL: string = errors.INTERNAL :: string
 local KIND_UNAVAILABLE: string = errors.UNAVAILABLE :: string
 local KIND_TIMEOUT: string = errors.TIMEOUT :: string

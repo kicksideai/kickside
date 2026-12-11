@@ -4,10 +4,6 @@ local security = require("security")
 local process = require("process")
 
 local function write(request)
-    if request.input.content == "Exhaust the turn budget." then
-        return { success = false, error = { code = "provider_error", provider_code = "agent_iteration_limit",
-            message = "Maximum iterations reached without completion", retriable = false, scope = "item" } }
-    end
     if request.input.fail then
         return { success = false, error = { code = "invalid_request", message = "recurring fixture failed", retriable = false, scope = "item" } }
     end
