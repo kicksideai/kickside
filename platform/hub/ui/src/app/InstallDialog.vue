@@ -363,17 +363,22 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'unavailable' || c.scan.value.status === 'timed_out'" class="km-msg km-msg-info" role="status">
+            <div v-else-if="c.scan.value.status === 'unavailable'" class="km-msg km-msg-info" role="status">
               <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-              <strong v-if="c.scan.value.status === 'unavailable'">Security scan unavailable.</strong> {{ c.scan.value.error }}
+              <strong>Security scan unavailable.</strong> {{ c.scan.value.error }}
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
             <template v-else>
-              <p v-if="c.scan.value.summary" class="km-scan-overall">{{ c.scan.value.summary }}</p>
+              <div v-if="c.scan.value.status === 'timed_out' || c.scan.value.timeoutReason" class="km-msg km-msg-info" role="status">
+                <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
+                <strong>The security review timed out.</strong> {{ c.scan.value.timeoutReason || c.scan.value.error }}
+                <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
+              </div>
+              <p v-else-if="c.scan.value.summary" class="km-scan-overall">{{ c.scan.value.summary }}</p>
               <div v-if="c.scan.value.status === 'critical'" class="km-msg km-msg-err"><Icon icon="tabler:shield-x" class="km-i" aria-hidden="true" /> Critical findings must be reviewed and confirmed before install.</div>
 
-              <div v-for="m in c.scan.value.modules" :key="m.module" class="km-scan-mod">
+              <div v-for="m in c.scan.value.modules.filter(module => module.outcomeCode !== 'TIMEOUT')" :key="m.module" class="km-scan-mod">
                 <div class="km-scan-mod-head">
                   <span class="km-dot" :class="modDotClass(m.status)" aria-hidden="true" />
                   <span class="km-mono km-scan-mod-name">{{ m.module }}<template v-if="m.version">@{{ m.version }}</template></span>

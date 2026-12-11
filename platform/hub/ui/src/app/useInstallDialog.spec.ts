@@ -119,6 +119,41 @@ async function install(dialog: ReturnType<typeof useInstallDialog>) {
 afterEach(() => { vi.clearAllMocks() })
 
 describe('install dialog submits the plan Keeper made', () => {
+  it.each(['module results', 'HTTP 504'] as const)('shows the timeout and recovery actions for %s', async (shape) => {
+    mockHub(keeperPlanner([]))
+    const reason = 'The scan reached the configured time budget before reviewing this module.'
+    if (shape === 'module results') {
+      hub.scan.mockResolvedValueOnce({ success: true, overall_status: 'warnings', scanned: 0, total: 2,
+        modules: [[ROOT, '0.0.1'], ['example/charts', '0.3.0']].map(([module, version]) => ({
+          module, version, status: 'error', outcome_code: 'TIMEOUT',
+          findings: [{ severity: 'warning', title: 'Security review timed out', detail: reason }],
+        })),
+      })
+    } else {
+      hub.scan.mockRejectedValueOnce(new KeeperHubError('NETWORK', 'Request failed with status code 504', 504))
+    }
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode: 'install', component: ROOT, version: '0.0.1' },
+      global: { stubs: {
+        NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+        PickerSelect: true,
+        Icon: true,
+      } },
+    })
+    const button = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)!
+    await vi.waitFor(() => expect(button('Review scan choice').attributes('disabled')).toBeUndefined())
+    await button('Review scan choice').trigger('click')
+    await button('Run scan').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The security review timed out.'))
+    const explanation = shape === 'module results' ? reason : 'The reviewer did not respond before the deadline.'
+    expect(wrapper.text().split(explanation)).toHaveLength(2)
+    expect(wrapper.find('.km-finding').exists()).toBe(false)
+    expect(button('Retry').attributes('disabled')).toBeUndefined()
+    await button('Install anyway').trigger('click')
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+    wrapper.unmount()
+  })
+
   it('keeps Skip scan visible in the footer while a scan is pending', async () => {
     mockHub(keeperPlanner([]))
     let completeScan!: (result: unknown) => void
