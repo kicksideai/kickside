@@ -67,6 +67,7 @@ entries:
 
   - name: upload_storage
     kind: ns.requirement
+    default: app:uploads
     meta:
       value_kind: fs.directory
       comment: Filesystem holding skill bundle bytes.

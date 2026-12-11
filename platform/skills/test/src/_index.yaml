@@ -293,8 +293,6 @@ entries:
     parameters:
     - name: kickside.skills:api_router
       value: app:api
-    - name: kickside.skills:upload_storage
-      value: app:uploads
     - name: kickside.skills:ui_server
       value: app:gateway
 
