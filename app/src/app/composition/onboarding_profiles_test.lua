@@ -72,22 +72,82 @@ local function define_tests()
             end
         end)
 
-        test.it("defaults to Knowledge and MCP and labels account-bound choices", function()
+        test.it("preserves the copy, order, and suggestions for each signup journey card", function()
+            local expected = {
+                { id = "knowledge", order = 10, included = true, title = "Knowledge base",
+                    description = "Search your documents, images, and scans." },
+                { id = "mcp", order = 20, included = true, title = "Claude connection",
+                    description = "Use this workspace from Claude and other MCP clients." },
+                { id = "sales", order = 30, title = "Run my sales pipeline",
+                    description = "Deals, contacts and follow-ups in one board.",
+                    suggested_for = { "sales", "crm", "gtm" } },
+                { id = "automation", order = 40, title = "Automate repeat work",
+                    description = "Run steps on a schedule, on a webhook, or as a visual workflow.",
+                    suggested_for = { "automation", "auto", "workflows" } },
+                { id = "research", order = 50, title = "Research companies and people",
+                    description = "Search the web with sources for every answer.",
+                    suggested_for = { "research" } },
+                { id = "google_workspace", order = 60, title = "Work from Gmail, Calendar and Docs",
+                    description = "Read and draft email, and use your calendar and files.",
+                    note = "Sign in to Google after setup", suggested_for = { "google", "google_workspace" } },
+                { id = "connected_apps", order = 70, title = "Connect Notion, Linear and Airtable",
+                    description = "Use Notion, Linear, Airtable, Dropbox, and Box from one place.",
+                    note = "Connect accounts after setup", suggested_for = { "apps", "connected_apps", "integrations" } },
+                { id = "work", order = 90, title = "Plan and track work",
+                    description = "Track issues on Kanban boards, plan sprints, log time, and let agents claim tasks.",
+                    suggested_for = { "work", "projects", "planning" } },
+                { id = "mail", order = 100, title = "Send email from templates",
+                    description = "Set up email templates and delivery, then choose a transport when you are ready to send.",
+                    note = "Choose one delivery provider after setup", suggested_for = { "mail", "email" } },
+                { id = "memory", order = 110, title = "Let agents remember",
+                    description = "Give agents a place to save and recall what they learn across conversations.",
+                    suggested_for = { "memory" } },
+                { id = "workspace", order = 120, title = "Map and plan shared work",
+                    description = "Keep project materials together and map roadmaps, relationships, and database schemas.",
+                    suggested_for = { "workspace", "roadmap" } },
+                { id = "gtm", order = 130, title = "Bring in contacts and prospect research",
+                    description = "Bring contacts and prospect research in from HubSpot and PhantomBuster.",
+                    note = "Connect accounts after setup" },
+                { id = "channels", order = 140, title = "Let agents reply in team channels",
+                    description = "Let agents reply in Slack, Discord, and Telegram channels and direct messages.",
+                    note = "Connect accounts after setup" },
+                { id = "developer", order = 150, title = "Connect my development tools",
+                    description = "Connect GitHub, GitLab, Jira, Confluence, or Bitbucket and move reusable skills between workspaces.",
+                    note = "Connect accounts after setup" },
+                { id = "sign_in", order = 160, title = "Let my team sign in with existing accounts",
+                    description = "Let people sign in through Google, GitHub, Microsoft, or your own identity provider.",
+                    note = "Connect sign-in providers after setup" },
+                { id = "web_search", order = 170, title = "Search the web in Research",
+                    description = "Enable web search in Research with a key from Brave, Tavily, or Serper.",
+                    note = "Add a search provider key after setup" },
+            }
             local account = {google_workspace = true, gtm = true, connected_apps = true, channels = true,
                 developer = true, sign_in = true, web_search = true}
             local entries, err = registry.find({ [".ns"] = "app.composition", ["meta.type"] = PROFILE_TYPE })
             test.is_nil(err)
-            for _, entry in ipairs(entries) do
-                local data = entry.data
-                test.eq(data.required == true, data.profile == "knowledge", entry.id)
-                test.eq(data.selected == true, data.profile == "mcp", entry.id)
-                test.not_nil(data.journey, entry.id)
-                test.eq(data.journey.order, data.order, entry.id)
-                test.eq(data.journey.included == true, data.required == true or data.selected == true, entry.id)
-                test.is_true(data.journey.title ~= "" and data.journey.description ~= "", entry.id)
-                if account[data.profile] then
-                    test.not_nil(data.title:find("(needs an account)", 1, true), entry.id)
-                    test.eq(data.journey.note, "Needs an account", entry.id)
+            test.eq(#entries, #expected)
+            for _, row in ipairs(expected) do
+                local data = profile(row.id).data
+                local journey = data.journey
+                test.eq(data.required == true, row.id == "knowledge", row.id)
+                test.eq(data.selected == true, row.id == "mcp", row.id)
+                test.eq(type(journey), "table", row.id)
+                test.eq(journey.title, row.title, row.id)
+                test.eq(journey.description, row.description, row.id)
+                test.eq(journey.order, row.order, row.id)
+                test.eq(journey.included, row.included, row.id)
+                test.eq(journey.note, row.note, row.id)
+                if row.suggested_for then
+                    test.eq(type(journey.suggested_for), "table", row.id)
+                    test.eq(#journey.suggested_for, #row.suggested_for, row.id)
+                    for index, source in ipairs(row.suggested_for) do
+                        test.eq(journey.suggested_for[index], source, row.id)
+                    end
+                else
+                    test.is_nil(journey.suggested_for, row.id)
+                end
+                if account[row.id] then
+                    test.not_nil(data.title:find("(needs an account)", 1, true), row.id)
                 end
             end
         end)
