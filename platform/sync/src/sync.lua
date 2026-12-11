@@ -29,7 +29,7 @@ local time = require("time")
 type ComponentReader = {
     ACCESS: { READ: integer },
     get_context_snapshot: ((string, integer?, boolean?) -> (component_types.AccessContextResult?, error?))?,
-    check_snapshot_revision: (integer, integer) -> error?,
+    check_snapshot_revision: (integer?, integer) -> error?,
 }
 type ReconfigureOptions = { expected_revision: integer? }
 
