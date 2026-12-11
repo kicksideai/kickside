@@ -352,6 +352,9 @@ M.COMPONENT_OWNER_META_KEY = "owner"
 -- the record lives in the setting COMPLETED_SPLASHES_KEY under SETTINGS_NS. Both
 -- are server-side, never client storage.
 M.SPLASH_TYPE = "ui.splash"
+-- A contributed prompt (label, href, access); with meta.hold_splashes it holds
+-- splashes while the caller can reach it.
+M.PROMPT_TYPE = "ui.prompt"
 M.SPLASH_PRESENTATION = {
     FULLSCREEN = "fullscreen",
     DIALOG = "dialog",

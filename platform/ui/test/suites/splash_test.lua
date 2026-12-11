@@ -7,6 +7,7 @@ local test = require("test")
 local funcs = require("funcs")
 local contract = require("contract")
 local security = require("security")
+local registry = require("registry")
 local ui_types = require("ui_types")
 
 local SETUP = "ui_test_setup"
@@ -119,6 +120,25 @@ local function define_tests()
                 :with_scope(member_scope())
             test.eq(admin:call(PROBE, "can_admin").ok, true)
             test.eq(member:call(PROBE, "can_admin").ok, false)
+        end)
+
+        test.it("holds every splash while the caller can reach a prompt that holds splashes", function()
+            fresh_instance()
+            local original = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({
+                id = "app:ui_test_hold_prompt",
+                kind = "registry.entry",
+                meta = { type = "ui.prompt", title = "Finish setup", href = "/setup/continue", hold_splashes = true },
+                data = { access = "kickside.ui:system_onboarding" },
+            })
+            assert(changes:apply())
+            local admin_held = resolved_id("app:ui_test_admin_held", admin_scope())
+            local member_open = resolved_id("app:ui_test_member_held", member_scope())
+            assert(registry.apply_version(original))
+            test.is_nil(admin_held)
+            test.eq(member_open, TOUR)
+            test.eq(resolved_id("app:ui_test_admin_held", admin_scope()), SETUP)
         end)
 
         test.it("hides the instance wizard for every admin once one admin completes it", function()

@@ -32,7 +32,7 @@ local ADMIN_GATE = "kickside.ui:system_onboarding"
 -- DEV OVERRIDE: while true, every splash resolves on every load and dismissals
 -- are NOT stored -- so the page can be iterated on without re-clearing seen state.
 -- Production behavior: a splash shows until dismissed (per user or per instance,
--- by scope), then stays hidden; the app shell's "Workspace setup" clears it.
+-- by scope), then stays hidden; DELETE /ui/splash/seen clears it.
 local DEV_ALWAYS_SHOW = false
 
 local function always_show(): boolean
@@ -178,6 +178,29 @@ local function as_set(list: { string }): { [string]: boolean }
     return out
 end
 
+-- held reports whether a contributed prompt holds splashes for the caller: a
+-- ui.prompt with meta.hold_splashes asks the caller to finish something first
+-- (such as workspace setup), so no splash opens over it while the caller can
+-- reach that prompt.
+local function held(): (boolean, error?)
+    local prompts, err = registry.find({ [".kind"] = "registry.entry", ["meta.type"] = ui_types.PROMPT_TYPE })
+    if err then
+        return false, errors.new({ message = "prompt discovery failed: " .. tostring(err), kind = errors.UNAVAILABLE })
+    end
+    for _, entry in ipairs(prompts or {}) do
+        local e = entry :: { meta: any, data: any }
+        local meta = e.meta or {}
+        local data = type(e.data) == "table" and e.data or {}
+        if meta.hold_splashes == true and not meta.private then
+            local access = data.access
+            if access == nil or (type(access) == "string" and access ~= "" and security.can("access", access) == true) then
+                return true, nil
+            end
+        end
+    end
+    return false, nil
+end
+
 -- resolve returns the highest-priority splash targeted at the caller that is not
 -- yet seen in its scope, or nil. Read-only. When the instance completion record
 -- cannot be read, instance splashes stay unresolved: an unknown completion state
@@ -187,6 +210,9 @@ function M.resolve(): (any, error?)
     local splashes, splashes_err = declared_splashes()
     if splashes_err then return nil, splashes_err end
     if #(splashes :: { DeclaredSplash }) == 0 then return nil, nil end
+    local is_held, held_err = held()
+    if held_err then return nil, held_err end
+    if is_held then return nil, nil end
 
     -- Dev override skips both seen filters so every splash resolves.
     local seen: { [string]: boolean } = {}
