@@ -68,13 +68,23 @@ npm --prefix ui run test:browser
 | [`kickside.users:first_admin`](src/_index.yaml) (private) | `state`, `create` |
 
 `kickside.users:first_admin` creates the single bootstrap administrator. It
-is private: the Users member and management grants never reach it. A caller
-holds one of two exact policies:
+is private: the Users member and management grants never reach it. Its consumer
+is first-run ([`kickside/first-run`](https://hub.wippy.ai/kickside/first-run)), whose entries
+hold one of two exact policies:
 
 | Policy | Grants |
 | --- | --- |
 | [`kickside.users.security:first_admin_state`](src/security/_index.yaml) | `state`: bootstrap state, loopback setup, recorded owner and whether that owner currently holds the administrator group |
 | [`kickside.users.security:first_admin_create`](src/security/_index.yaml) | `create`: creates the administrator from local proof and seals bootstrap |
+
+Each policy allows `contract.get` on the contract, `contract.open` on its
+binding and `contract.call` on its one method, and nothing else.
+
+`create` enforces bootstrap itself, so a caller with broader authority, such as
+an unrestricted administrator policy, passes the same checks. On a sealed bootstrap it refuses every call with `already_set_up` and creates
+nothing. On a pending bootstrap it requires local proof while the setup server
+binds to loopback (`invalid_proof` otherwise) and no existing administrator
+(`admin_exists`).
 
 Refusals are `PERMISSION_DENIED` errors whose `details.code` is
 `already_set_up`, `invalid_proof` or `admin_exists`.
@@ -96,11 +106,13 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 | [`kickside.users:admin_security_scope`](src/_index.yaml) | Host supplies the value |
 | [`kickside.users:login_role_resource`](src/_index.yaml) | Host supplies the value |
 | [`kickside.users:ui_server`](src/_index.yaml) | Host supplies the value |
-| [`kickside.users:setup_server`](src/_index.yaml) | `app:gateway` |
+| [`kickside.users:setup_server`](src/_index.yaml) | Empty string |
 
 `setup_server` names the HTTP service whose bind address decides whether local
 first-administrator setup is allowed: `create` accepts local proof only while
-that service binds to a loopback address.
+that service binds to a loopback address. The host binds it; with the empty
+default, `state` reports `loopback_setup` false and `create` refuses local proof
+with `invalid_proof`.
 
 ## Links
 

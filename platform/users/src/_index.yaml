@@ -403,10 +403,10 @@ entries:
       - entry: kickside.users:ui_static
         path: .meta.server
 
-  # The default keeps app updates that predate this requirement bootable.
+  # The host binds this; the empty default leaves local setup closed.
   - name: setup_server
     kind: ns.requirement
-    default: app:gateway
+    default: ""
     meta:
       value_kind: http.service
       description: HTTP server whose configured bind address controls local first-administrator setup.

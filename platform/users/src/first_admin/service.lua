@@ -15,10 +15,13 @@ local function internal(message)
     return errors.new({kind = errors.INTERNAL, message = message})
 end
 
+-- loopback_setup reports whether the setup server binds to loopback; an
+-- unbound setup_server leaves local setup closed.
 local function loopback_setup()
     local config = registry.get(CONFIG)
     local id = config and config.meta and config.meta.server
-    local server = type(id) == "string" and id ~= "" and registry.get(id)
+    if id == "" then return false end
+    local server = type(id) == "string" and registry.get(id)
     local addr = server and server.kind == "http.service" and server.data.addr
     if type(addr) ~= "string" then
         return nil, internal("Setup server configuration is unavailable")

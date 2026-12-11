@@ -31,11 +31,8 @@ function M.status()
     local groups = {}
     if row and row.owner_id then
         local rows, groups_err = support.read_complete_membership(db, row.owner_id)
-        if groups_err then
-            err = errors.new({kind = errors.INTERNAL, message = tostring(groups_err)})
-        else
-            for _, membership in ipairs(rows) do groups[#groups + 1] = membership.group_id end
-        end
+        err = groups_err
+        for _, membership in ipairs(rows or {}) do groups[#groups + 1] = membership.group_id end
     end
     db:release()
     if err then return nil, err end

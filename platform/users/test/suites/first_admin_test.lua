@@ -12,6 +12,8 @@ local CALL = "kickside.users:first_admin_call"
 local STATE_ONLY = "kickside.users:first_admin_state_call"
 local CREATE_ONLY = "kickside.users:first_admin_create_call"
 local MEMBER = "kickside.users:first_admin_member_call"
+local UNRESTRICTED = "kickside.users:first_admin_unrestricted_call"
+local CONFIG = "kickside.users.first_admin:config"
 local LISTENER = "app:setup_listener"
 local ADMIN = "app.security:admin"
 local OWNER = "first-admin@example.test"
@@ -45,6 +47,14 @@ local function bind(addr)
     local changes = assert(registry.snapshot()):changes()
     entry.data.addr = addr
     changes:update({id = LISTENER, kind = entry.kind, meta = entry.meta, data = entry.data})
+    assert(changes:apply())
+end
+
+local function unbind_setup_server()
+    local entry = assert(registry.get(CONFIG))
+    local changes = assert(registry.snapshot()):changes()
+    entry.meta.server = ""
+    changes:update({id = CONFIG, kind = entry.kind, meta = entry.meta, data = entry.data})
     assert(changes:apply())
 end
 
@@ -163,6 +173,82 @@ return {run = test.run_cases(function()
             test.is_nil(create_err)
             test.not_nil(created.user_id)
             check_sealed()
+        end)
+
+        test.it("grants each policy exactly its method, contract and binding", function()
+            local actor = security.new_actor("app:first_admin_service")
+            local grants = {
+                ["kickside.users.security:first_admin_state"] = "state",
+                ["kickside.users.security:first_admin_create"] = "create",
+            }
+            for id, method in pairs(grants) do
+                local policy = assert(security.policy(id))
+                local other = method == "state" and "create" or "state"
+                local allowed = {
+                    {"contract.get", "kickside.users:first_admin"},
+                    {"contract.open", "kickside.users.first_admin:binding"},
+                    {"contract.call", method},
+                }
+                for _, pair in ipairs(allowed) do
+                    test.eq(policy:evaluate(actor, pair[1], pair[2]), "allow", id .. " " .. pair[1] .. " " .. pair[2])
+                end
+                local refused_pairs = {
+                    {"contract.call", other},
+                    {"contract.call", "kickside.users:first_admin"},
+                    {"contract.call", "kickside.users.first_admin:binding"},
+                    {"contract.get", method},
+                    {"contract.get", "kickside.users.first_admin:binding"},
+                    {"contract.open", method},
+                    {"contract.open", "kickside.users:first_admin"},
+                    {"funcs.call", "kickside.users.first_admin:" .. method},
+                    {"funcs.call", method},
+                    {"contract.get", "kickside.settings:settings"},
+                    {"contract.open", "kickside.users:binding"},
+                }
+                for _, pair in ipairs(refused_pairs) do
+                    test.is_true(policy:evaluate(actor, pair[1], pair[2]) ~= "allow", id .. " " .. pair[1] .. " " .. pair[2])
+                end
+            end
+        end)
+
+        test.it("refuses an unrestricted caller's create once bootstrap is sealed", function()
+            local owner = success("create", details(LOCAL))
+            check_sealed()
+            for _, direct in ipairs({false, true}) do
+                local result, err = via(UNRESTRICTED, "create", details(LOCAL, SECOND), direct)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+                test.eq(code(err), "already_set_up")
+            end
+            test.eq(owners(), 1)
+            test.eq(row().owner_id, owner.user_id)
+            test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {SECOND}), 0)
+        end)
+
+        test.it("keeps local setup closed when no setup server is bound", function()
+            unbind_setup_server()
+            local state = success("state")
+            test.eq(state.state, "pending")
+            test.is_false(state.loopback_setup)
+            refused("invalid_proof", "create", details(LOCAL))
+            test.eq(row().state, "pending")
+            test.eq(owners(), 0)
+        end)
+
+        test.it("returns the native cause when the owner's membership read fails", function()
+            success("create", details(LOCAL))
+            execute("ALTER TABLE app_user_groups RENAME TO app_user_groups_fault")
+            teardown[#teardown + 1] = "ALTER TABLE app_user_groups_fault RENAME TO app_user_groups"
+            local db = assert(sql.get("app:db"))
+            local _, native = db:query("SELECT group_id FROM app_user_groups")
+            db:release()
+            test.not_nil(native)
+            local result, err = call("state")
+            test.is_nil(result)
+            test.not_nil(err)
+            test.eq(err:kind(), native:kind())
+            test.eq(err:retryable(), native:retryable())
+            test.is_true(tostring(err):find("app_user_groups", 1, true) ~= nil, tostring(err))
         end)
 
         test.it("reports whether the recorded owner currently holds the administrator group", function()

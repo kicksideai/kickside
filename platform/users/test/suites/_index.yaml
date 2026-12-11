@@ -867,6 +867,15 @@ entries:
       actor: {id: app:first_admin_service}
       policies: [kickside.users.security:first_admin_create]
 
+  - name: first_admin_unrestricted_call
+    kind: function.lua
+    source: file://first_admin_caller.lua
+    method: run
+    modules: [contract, funcs]
+    security:
+      actor: {id: app:first_admin_service}
+      policies: [app:test_runtime]
+
   - name: first_admin_member_call
     kind: function.lua
     source: file://first_admin_caller.lua

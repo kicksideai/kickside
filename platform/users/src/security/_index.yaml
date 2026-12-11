@@ -38,36 +38,37 @@ entries:
       resources: []
       effect: allow
 
-  # Contract calls authorize bare method names; get/open/call reach only the
-  # first_admin contract, its binding and the state function.
+  # Each policy pairs every action with one resource: contract.get on the
+  # contract, contract.open on its binding, and contract.call on the bare method
+  # name the runtime authorizes.
   - name: first_admin_state
-    kind: security.policy
+    kind: security.policy.expr
     meta:
       private: true
       service_only: true
       comment: Reads the first-administrator bootstrap state.
     policy:
-      actions: [contract.get, contract.open, contract.call, funcs.call]
-      resources:
-        - kickside.users:first_admin
-        - kickside.users.first_admin:binding
-        - kickside.users.first_admin:state
-        - state
+      actions: [contract.get, contract.open, contract.call]
+      resources: [kickside.users:first_admin, kickside.users.first_admin:binding, state]
+      expression: >-
+        (action == "contract.get" && resource == "kickside.users:first_admin")
+        || (action == "contract.open" && resource == "kickside.users.first_admin:binding")
+        || (action == "contract.call" && resource == "state")
       effect: allow
 
   - name: first_admin_create
-    kind: security.policy
+    kind: security.policy.expr
     meta:
       private: true
       service_only: true
       comment: Creates the first administrator and seals bootstrap.
     policy:
-      actions: [contract.get, contract.open, contract.call, funcs.call]
-      resources:
-        - kickside.users:first_admin
-        - kickside.users.first_admin:binding
-        - kickside.users.first_admin:create
-        - create
+      actions: [contract.get, contract.open, contract.call]
+      resources: [kickside.users:first_admin, kickside.users.first_admin:binding, create]
+      expression: >-
+        (action == "contract.get" && resource == "kickside.users:first_admin")
+        || (action == "contract.open" && resource == "kickside.users.first_admin:binding")
+        || (action == "contract.call" && resource == "create")
       effect: allow
 
   - name: run_as_candidate_endpoint_access
