@@ -79,6 +79,37 @@ local function define_tests()
             test.eq(#candidates, 2)
             test.eq(candidates[1], "app:api")
         end)
+
+        test.it("admits a caller by the endpoint's own access", function()
+            local function answer(can: (string, string) -> boolean): any
+                local captured: any = {}
+                local response = {
+                    set_content_type = function() end,
+                    set_header = function() end,
+                    set_status = function(_self: any, value: integer) captured.status = value end,
+                    write_json = function(_self: any, value: any) captured.body = value end,
+                }
+                local previous_http, previous_security = resolver._http, resolver._security
+                resolver._http = {
+                    CONTENT = {JSON = "application/json"},
+                    STATUS = {OK = 200, BAD_REQUEST = 400, UNAUTHORIZED = 401, FORBIDDEN = 403},
+                    request = function() return {body_json = function() return nil, "no body" end} end,
+                    response = function() return response end,
+                }
+                resolver._security = {actor = function() return {id = function() return "admin" end} end, can = can}
+                local ok, err = pcall(resolver.handler)
+                resolver._http, resolver._security = previous_http, previous_security
+                if not ok then error(err) end
+                return captured
+            end
+
+            test.eq(answer(function() return false end).status, 403)
+            local admitted = answer(function(_action: string, resource: string): boolean
+                return resource == "kickside.hub.instruments:requirement_resolution.endpoint"
+            end)
+            test.eq(admitted.status, 400)
+            test.eq(admitted.body.code, "BAD_REQUEST")
+        end)
     end)
 end
 

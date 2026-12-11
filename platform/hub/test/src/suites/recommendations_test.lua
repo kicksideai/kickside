@@ -264,7 +264,7 @@ local function define_tests()
             local success = call_handler(request_body(), {
                 actor = function() return { id = function() return "admin" end } end,
                 can = function(_action: string, resource: string): boolean
-                    return resource == "kickside.ui:system_onboarding"
+                    return resource == "kickside.hub.instruments:recommendations.endpoint"
                 end,
             }, invoke_mod)
             test.eq(success.status, 200)
