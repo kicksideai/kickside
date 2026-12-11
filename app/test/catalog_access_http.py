@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 """Check catalog access against a fresh KickSide instance with the quickstart admin."""
 import json
 import sys
