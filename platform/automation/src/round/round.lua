@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The automation round (design v5 §4.1, §4.2, §4.4): the worker every drive
 -- slot runs (kickside.automation:round, A21). One attempt:
 --
@@ -350,6 +351,7 @@ local function run(deps: Map, input: any): (Map?, error?)
             automation_id = automation_id, drive_key = drive_key, source_kind = d.source_kind,
             fence = round.captured,
             source_ref = action.source_ref, source_thread_id = d.source_thread_id, event_type = action.event_type,
+            backfill_since = action.backfill_since,
             config = action.config, cursor = cursor, event_seq = d.event_seq, occurrence = occurrence, pull_keys = action.pull_keys,
             limit = limit, deadline = work_deadline,
             idempotency_key = occurrence and occurrence.occurrence_key or ("round:" .. automation_id .. ":" .. drive_key .. ":" .. tostring(d.round_seq)),
@@ -469,7 +471,6 @@ local function run(deps: Map, input: any): (Map?, error?)
     elseif d.source_kind == drive.SOURCE_KIND.EVENT then
         local seq, position_failure = position.event_position(page, d)
         if position_failure then return settle(ctx, round, position_failure, "declaration", attempts, rp) end
-        -- The events pullable returns the current cursor for an empty page.
         -- An unchanged position needs neither a drive position write nor a
         -- retention-pin transaction after commit.
         if page.next_cursor ~= nil and seq ~= d.event_seq then result.event_seq = seq end

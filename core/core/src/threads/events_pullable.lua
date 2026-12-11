@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Thread events as a pullable source (CONTRACTS threads events_pullable).
 --
 -- The cursor is the last consumed sequence; a pull reads list_events from
@@ -7,6 +8,8 @@
 -- and reports source_gap with the boundary and the earliest available sequence,
 -- so the engine never skips pruned history silently.
 -- Request event_type overrides config.event_type.
+-- Request backfill_since filters events by their timestamp. A page advances
+-- across older events too, so an empty page can still have more history.
 
 local sql = require("sql")
 local json = require("json")
@@ -35,12 +38,12 @@ local function data_error(code: string, message: string, cause: error?): table
     return {success = false, error = envelope}
 end
 
-local function canonical_time(value: any): (string?, error?)
+local function event_time(value: any): (any, error?)
     local text = tostring(value)
     for _, layout in ipairs(TIMESTAMP_LAYOUTS) do
         local parsed, parse_err = time.parse(layout, text)
         if not parse_err and parsed then
-            return (parsed :: any):utc():format(time.RFC3339) :: string, nil
+            return parsed, nil
         end
     end
     return nil, (errors.new({ message = "event created_at has an unknown shape: " .. text, kind = errors.INTERNAL }) :: error)
@@ -75,6 +78,11 @@ function M.pull(request: any): (table?, error?)
     if type(req.idempotency_key) ~= "string" or req.idempotency_key == "" then
         return data_error("invalid_request", "idempotency_key is required"), nil
     end
+    local since: any = nil
+    if req.backfill_since ~= nil then
+        if type(req.backfill_since) == "string" then since = time.parse(time.RFC3339, req.backfill_since) end
+        if not since then return data_error("invalid_request", "backfill_since must be an RFC 3339 timestamp"), nil end
+    end
     local cursor = math.floor(req.cursor) :: integer
     local limit = math.min(math.floor(req.limit), M.MAX_LIMIT) :: integer
 
@@ -105,6 +113,7 @@ function M.pull(request: any): (table?, error?)
             items = {},
             next_cursor = cursor,
             has_more = false,
+            backfill_since = req.backfill_since,
             source_gap = { max_pruned_seq = p.source_gap.max_pruned_seq, earliest_seq = p.source_gap.earliest_seq },
         }, nil
     end
@@ -114,31 +123,33 @@ function M.pull(request: any): (table?, error?)
     local next_cursor = cursor
     for index = 1, math.min(#events, limit) do
         local event = events[index]
-        local body, decode_err = json.decode(tostring(event.body))
-        if decode_err then
-            return nil, (errors.wrap(decode_err, "event " .. tostring(event.id) .. " body is not JSON") :: error)
-        end
-        local occurred_at, time_err = canonical_time(event.created_at)
+        local occurred_at, time_err = event_time(event.created_at)
         if time_err then return nil, time_err end
         local seq = math.floor(tonumber(event.seq) :: number) :: integer
-        items[index] = {
-            item_key = tostring(event.id),
-            dedup_key = tostring(event.id),
-            op = "upsert",
-            -- The source declares the event body schema: transforms receive
-            -- exactly that body. Event metadata belongs to the item envelope.
-            payload = body,
-            event_type = event.type,
-            role = event.role,
-            external_identity = event.external_source ~= nil and event.external_id ~= nil
-                and { source = event.external_source, id = event.external_id, version = event.external_version } or nil,
-            occurred_at = occurred_at,
-            seq = seq,
-        }
         next_cursor = seq
+        if not since or not occurred_at:before(since) then
+            local body, decode_err = json.decode(tostring(event.body))
+            if decode_err then
+                return nil, (errors.wrap(decode_err, "event " .. tostring(event.id) .. " body is not JSON") :: error)
+            end
+            items[#items + 1] = {
+                item_key = tostring(event.id),
+                dedup_key = tostring(event.id),
+                op = "upsert",
+                -- Transforms receive the declared event body. Event metadata stays on the item.
+                payload = body,
+                event_type = event.type,
+                role = event.role,
+                external_identity = event.external_source ~= nil and event.external_id ~= nil
+                    and { source = event.external_source, id = event.external_id, version = event.external_version } or nil,
+                occurred_at = occurred_at:utc():format(time.RFC3339),
+                seq = seq,
+            }
+        end
     end
 
-    return { success = true, items = items, next_cursor = next_cursor, has_more = #events > limit }, nil
+    return { success = true, items = items, next_cursor = next_cursor, has_more = #events > limit,
+        backfill_since = req.backfill_since }, nil
 end
 
 return M

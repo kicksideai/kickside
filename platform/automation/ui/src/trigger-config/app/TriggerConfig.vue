@@ -23,6 +23,7 @@ const props = useProps<{
   allowed?: string
   sourceClasses?: string
   historyDefault?: unknown
+  eventDateBackfill?: boolean
   disabled?: unknown
   reconfigure?: unknown
 }>()
@@ -119,7 +120,7 @@ const kind = computed<'none' | 'timer' | 'watch' | 'poll' | 'unsupported'>(() =>
 
 const showSchedule = computed(() => kind.value === 'timer' || kind.value === 'poll')
 const showHistory = computed(() => kind.value === 'poll' || kind.value === 'watch')
-const historyBounded = computed(() => kind.value === 'watch')
+const eventDateBackfill = computed(() => boolProp('eventDateBackfill'))
 const effectiveHistoryDefault = computed<HistoryKind | null>(() => historyDefault.value)
 const showAdvanced = computed(() => !!selectedSource.value && kind.value !== 'unsupported')
 const historyOptions = computed(() => {
@@ -127,7 +128,7 @@ const historyOptions = computed(() => {
     { label: 'All', value: 'all' },
     { label: 'Only new', value: 'none' },
   ]
-  if (!historyBounded.value) {
+  if (kind.value === 'poll' || eventDateBackfill.value) {
     opts.push({ label: 'Last N days', value: 'last_days' })
     opts.push({ label: 'Since a date', value: 'since' })
   }
@@ -188,7 +189,7 @@ function buildSpec(): Record<string, unknown> {
 function evaluate(): { spec: Record<string, unknown>; valid: boolean; error?: string } {
   const spec = buildSpec()
   if (!when.value) return { spec, valid: false, error: 'Pick when this runs.' }
-  const res = resolveSpec(spec, rows.value)
+  const res = resolveSpec(spec, rows.value, eventDateBackfill.value)
   if (res.error) return { spec, valid: false, error: res.error.message }
   if (when.value !== TIMER_ID && primary.value && !instanceId.value) {
     return { spec, valid: false, error: `${primary.value.title || 'Instance'} is required.` }
@@ -407,9 +408,9 @@ onMounted(async () => {
             option-value="value"
             @update:model-value="onHistoryKind"
           />
-          <span class="kx-tc-hint" data-test="tc-history-hint">{{ historyBounded
+          <span class="kx-tc-hint" data-test="tc-history-hint">{{ kind === 'watch'
             ? (historyKind === 'all'
-                ? 'Replays this thread\'s history from the start, then continues live.'
+                ? 'Replays the events this thread still retains, then continues live.'
                 : 'How much of this thread\'s history to replay on the first run. "Only new" starts from now.')
             : 'How much of the source\'s existing items to bring in on the first run. "Only new" starts from now.' }}</span>
           <label v-if="historyKind === 'last_days'" class="kx-tc-sub">

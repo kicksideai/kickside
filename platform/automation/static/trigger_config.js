@@ -22,6 +22,11 @@ const a = '.spin{animation:kx-spin 1s linear infinite}@keyframes kx-spin{to{tran
       type: "string",
       description: "Optional owner-provided initial History. Missing history is unready; the editor does not choose a replay boundary."
     },
+    "event-date-backfill": {
+      type: "boolean",
+      default: !1,
+      description: "Offer date and relative-day history for event sources when the consumer supports them."
+    },
     disabled: {
       type: "boolean",
       default: !1,
@@ -43,7 +48,7 @@ class t extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./TriggerConfig-CQOip5sI.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./TriggerConfig-t-aK52Kt.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function d() {

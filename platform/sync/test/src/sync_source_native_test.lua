@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local funcs = require("funcs")
 local sync = require("sync_runtime")
@@ -23,7 +24,7 @@ local function define_tests()
                 i.trigger.source = "app.fixture:personal_record_arrived"; i.trigger.schedule = nil; i.trigger.backfill = nil
             end},
             {field = "trigger.backfill", update = function(i)
-                i.trigger.source = "app.fixture:personal_record_arrived"; i.trigger.schedule = nil; i.trigger.backfill = {last_days = 2}
+                i.trigger.source = "app.fixture:personal_record_arrived"; i.trigger.schedule = nil; i.trigger.backfill = {since = "invalid"}
             end},
             {field = "trigger.config.thread_id", update = function(i)
                 i.trigger.source = "app.fixture:selected_schema_record"; i.trigger.schedule = nil

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Trigger Spec v2 client model: the same shape (kickside.trigger:trigger_spec_schema,
 // every field one the automation round gives a meaning) and the same source
 // rules the kinds apply at install, so the WC gates a spec with the same
@@ -324,17 +325,14 @@ function resolveTimer(spec: TriggerSpec): { resolution?: SpecResolution; error?:
   return { resolution: { mode: 'timer', spec } }
 }
 
-function resolveWatch(spec: TriggerSpec): { resolution?: SpecResolution; error?: SpecError } {
+function resolveWatch(spec: TriggerSpec, eventDateBackfill: boolean): { resolution?: SpecResolution; error?: SpecError } {
   if (spec.schedule) {
     return invalid('This source runs on each incoming event — a schedule does not apply.')
   }
   if (spec.poll != null) return invalid('Poll settings apply only to a collection source.')
-  // Thread events are durable history, so History is the cursor start position:
-  // "All" replays from the start, "Only new" starts at the head. A time boundary
-  // (days / since) is not expressible on an events source.
   const bf = spec.backfill
-  if (bf == null) return invalid('History is required for this source — choose all or only new.')
-  if (bf === 'all' || bf === 'none') return { resolution: { mode: 'watch', spec } }
+  if (bf == null) return invalid('History is required for this source.')
+  if (bf === 'all' || bf === 'none' || eventDateBackfill) return { resolution: { mode: 'watch', spec } }
   return invalid('This is an events source — History can be "All" (from the start) or "Only new".')
 }
 
@@ -346,7 +344,7 @@ function resolvePoll(spec: TriggerSpec): { resolution?: SpecResolution; error?: 
   return { resolution: { mode: 'poll', spec } }
 }
 
-export function resolveSpec(raw: unknown, rows: SourceRow[]): { resolution?: SpecResolution; error?: SpecError } {
+export function resolveSpec(raw: unknown, rows: SourceRow[], eventDateBackfill = false): { resolution?: SpecResolution; error?: SpecError } {
   const norm = normalizeSpec(raw)
   if (norm.error || !norm.spec) return { error: { code: 'invalid_spec', message: norm.error || 'Invalid trigger settings.' } }
   const spec = norm.spec
@@ -357,7 +355,7 @@ export function resolveSpec(raw: unknown, rows: SourceRow[]): { resolution?: Spe
   if (!source) {
     return { error: { code: 'source_not_found', message: 'This source is not available.' } }
   }
-  if (source.hasTrigger) return resolveWatch(spec)
+  if (source.hasTrigger) return resolveWatch(spec, eventDateBackfill)
   if (source.hasPull) return resolvePoll(spec)
   return invalid('This source announces no events and cannot be checked for items.')
 }

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Declaration validation of the automation engine: install-result shape,
 -- rollback chains and the declared main source. Declared
 -- schemas (public state, install input) are validated by engine_schema.
@@ -19,7 +20,7 @@ local CADENCE_TYPES: { [string]: boolean } = { interval = true, cron = true, onc
 -- timer, or none (no acquisition, so no slot).
 local SOURCE_FIELDS: { [string]: { [string]: boolean } } = {
     event = { source_kind = true, source_ref = true, source_thread_id = true, wake_key = true, event_type = true, start = true,
-        round = true, delivery = true },
+        backfill_since = true, round = true, delivery = true },
     collection = { source_kind = true, source_ref = true, config = true, schedule = true, round = true, delivery = true,
         reconcile = true },
     timer = { source_kind = true, source_ref = true, schedule = true, round = true, delivery = true },
@@ -38,11 +39,11 @@ local function nonempty(value: any): boolean
 end
 
 -- validate_source checks the declared main source { source_kind, source_ref?,
--- source_thread_id?, wake_key?, event_type?, config?, schedule?, round?,
+-- source_thread_id?, wake_key?, event_type?, backfill_since?, config?, schedule?, round?,
 -- delivery?, reconcile? } (round and delivery override the drive policy, §8;
 -- a collection's reconcile = { pull_keys } adds its reconcile drive, A33): each kind
 -- names exactly its fields; an event source names its port, source thread and
--- start (A27: all or new; its wake key, when given, is the thread's); a collection names its port,
+-- start (all, new or since); a collection names its port,
 -- its pull config and its poll schedule; a timer names its schedule.
 local function validate_source(raw: any): any
     if type(raw) ~= "table" then return source_error("is required: { source_kind = event|collection|timer|manual|none, ... }") end
@@ -81,8 +82,14 @@ local function validate_source(raw: any): any
     if source.event_type ~= nil and not nonempty(source.event_type) then return source_error("event_type must be a non-empty string") end
     if source.source_kind == "event" then
         if not nonempty(source.source_thread_id) then return source_error("of kind event requires source_thread_id") end
-        if source.start ~= "all" and source.start ~= "new" then
-            return source_error("of kind event requires start = all (the thread's history) or new (from its head)")
+        if source.start ~= "all" and source.start ~= "new" and source.start ~= "since" then
+            return source_error("of kind event requires start = all, new or since")
+        end
+        if source.start == "since" and not nonempty(source.backfill_since) then
+            return source_error("start = since requires backfill_since")
+        end
+        if source.start ~= "since" and source.backfill_since ~= nil then
+            return source_error("backfill_since requires start = since")
         end
         if not string.match(source.source_thread_id :: string, UUID_PATTERN) then
             return source_error("source_thread_id must be a thread UUID: " .. tostring(source.source_thread_id))

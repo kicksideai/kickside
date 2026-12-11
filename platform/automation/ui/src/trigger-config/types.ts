@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Host-facing surface of <kickside-trigger-config> — the complete public API a
 // consumer relies on. Every field mirrors a property published on the registry
 // entry's props schema (see ../index.ts). The component carries no
@@ -17,6 +18,8 @@ export interface TriggerConfigProps {
   // A collection source's initial History: "all" (import everything) or "none"
   // (only new). Hosts may supply an explicit initial history choice.
   historyDefault?: 'all' | 'none'
+  // Opt in when the consuming automation kind accepts date history for events.
+  eventDateBackfill?: boolean
   // Disable every edit.
   disabled?: boolean
   // Editing an installed trigger: structural fields (source, instance, options,

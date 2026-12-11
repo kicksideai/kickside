@@ -147,7 +147,7 @@ const Xe = { class: "kx-wcmount" }, Ze = {
       d("div", st, [
         A(se, {
           tag: ot,
-          attrs: { allowed: "source", reconfigure: e.editing ? "true" : null, value: e.seed },
+          attrs: { allowed: "source", "event-date-backfill": "true", reconfigure: e.editing ? "true" : null, value: e.seed },
           onChange: i
         }, null, 8, ["attrs"])
       ])
@@ -947,4 +947,4 @@ export {
   un as s,
   dn as u
 };
-//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-wUVvfzFm.js.map
+//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-BNS2ktwa.js.map

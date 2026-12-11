@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The drives a declaration creates (design v5 §4.1, §7.5; A22, A33): the main
 -- drive over the declared source, its reconcile drive when the source declares
 -- one.
@@ -20,7 +21,7 @@ M.RECONCILE = "reconcile"
 function M.main_drive(source: Map?, start_seq: integer): Map
     local s: Map = source or { source_kind = "none" }
     local action: Map = {}
-    for _, field in ipairs({ "source_ref", "event_type", "config", "schedule", "round", "delivery" }) do
+    for _, field in ipairs({ "source_ref", "event_type", "backfill_since", "config", "schedule", "round", "delivery" }) do
         if s[field] ~= nil then action[field] = s[field] end
     end
     return { drive_key = M.MAIN, source_kind = s.source_kind, source_thread_id = s.source_thread_id,

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The Data Sync kind on the round (design v5 §3.2, §4, A22, A27, A33): its
 -- declaration, the drives a real install declares through the automation
 -- engine, reconfiguration through the declaration command, and the generic
@@ -434,6 +435,72 @@ local function define_tests()
             local main = read_drive(installed.id, "main") :: Map
             test.eq(main.enabled, false)
             test.eq(main.phase, drive.PHASE.PAUSED)
+        end)
+
+        local function pruned_event_source(): string
+            local threads = (contract.get("kickside.core:threads") :: any):with_actor(owner):with_scope(security.named_scope(PROCESS_SCOPE)):open()
+            local created, create_err = threads:upsert({ thread_class = "fixture", impl_id = "app.fixture:record_feed",
+                external_ref = "sync-backfill:" .. uuid.v4(), title = "Event source" })
+            test.is_nil(create_err, tostring(create_err))
+            local thread_id = tostring(created.thread_id)
+            local events = {
+                { title = "before cutoff", created_at = "2099-01-01T23:59:59.999999Z" },
+                { title = "at cutoff", created_at = "2099-01-02T01:00:00+01:00" },
+                { title = "late older event", created_at = "2099-01-01 12:00:00" },
+                { title = "after cutoff", created_at = "2099-01-03T00:00:00Z" },
+            }
+            local handle, db_err = sql.get(DB)
+            test.is_nil(db_err, tostring(db_err))
+            local db = handle :: sql.DB
+            -- Seed imported timestamps ahead of the sweeper's age cutoff. Sequence 1 was pruned.
+            for index, event in ipairs(events) do
+                local _, insert_err = db:execute([[INSERT INTO kickside_event (id, thread_id, type, body, seq, created_at)
+                    VALUES ($1, $2, $3, $4, $5, $6)]],
+                    { uuid.v7(), thread_id, "app.fixture.events:record.arrived", json.encode({ title = event.title }), index + 1, event.created_at })
+                test.is_nil(insert_err, tostring(insert_err))
+            end
+            local _, boundary_err = db:execute("UPDATE kickside_thread SET event_count = $1, max_pruned_seq = 1 WHERE id = $2",
+                { #events + 1, thread_id })
+            db:release()
+            test.is_nil(boundary_err, tostring(boundary_err))
+            return thread_id
+        end
+
+        local function install_event_backfill(thread_id: string, backfill: any): Map
+            local installed = install_ok(declaration({ enabled = false, trigger = { v = 2, source = "app.fixture:record_arrived",
+                config = { thread_id = thread_id }, backfill = backfill } }))
+            return read_drive(installed.id, "main") :: Map
+        end
+
+        local function replay_titles(main: Map): { string }
+            local cursor = main.event_seq
+            local titles = {}
+            for _ = 1, 5 do
+                local page, err = exec:call("kickside.automation:round_acquire", {
+                    source_kind = main.source_kind, source_thread_id = main.source_thread_id,
+                    event_type = main.action.event_type, backfill_since = main.action.backfill_since,
+                    event_seq = cursor, limit = 1, idempotency_key = uuid.v4(),
+                })
+                test.is_nil(err, tostring(err))
+                test.is_true(page.success, tostring(page.error))
+                test.is_nil(page.source_gap)
+                for _, item in ipairs(page.items) do titles[#titles + 1] = item.payload.title end
+                if not page.has_more then return titles end
+                test.is_true(page.next_cursor > cursor)
+                cursor = page.next_cursor
+            end
+            error("backfill did not finish within the fixture's event count")
+        end
+
+        test.it("installs backfill all at a pruned thread's boundary and replays retained events", function()
+            local main = install_event_backfill(pruned_event_source(), "all")
+            test.eq(main.event_seq, 1)
+            test.eq(table.concat(replay_titles(main), ", "), "before cutoff, at cutoff, late older event, after cutoff")
+        end)
+
+        test.it("replays retained thread events at or after the sync backfill date", function()
+            local main = install_event_backfill(pruned_event_source(), { since = "2099-01-02T00:00:00Z" })
+            test.eq(table.concat(replay_titles(main), ", "), "at cutoff, after cutoff")
         end)
 
         test.it("declares an events source as an event drive on its thread from its history boundary", function()
