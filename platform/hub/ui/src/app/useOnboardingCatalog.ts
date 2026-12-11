@@ -1,7 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { keeperHub, type HubAuthStatus, type HubDependency, type HubListDependenciesResponse, type HubModuleListItem, type HubOrg } from '../keeper-hub.ts'
-import { moduleComponent, moduleLabel } from '../lib.ts'
+import { isInstallableCatalogModule, moduleComponent, moduleIsPrivate, moduleLabel } from '../lib.ts'
 import { availableRecommendationModules, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from '../recommendations.ts'
 import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, selectProfilePackages, type OnboardingProfile } from '../onboardingProfiles.ts'
 
@@ -48,6 +48,11 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery, initializeProfi
     candidates.value,
   ))
   const availableComponentIds = computed(() => new Set(selectableCandidates.value.map(candidateKey)))
+  const publicComponentIds = computed(() => new Set(candidates.value
+    .filter(module => module.visibility === 'public' && !moduleIsPrivate(module)
+      && isInstallableCatalogModule(module) && (!module.status || module.status === 'published')
+      && !!module.latest_version)
+    .map(candidateKey)))
   const selectedProfiles = computed(() => profiles.value.filter(profile => selectedProfileIds.value.has(profile.id)))
   const requiredProfiles = computed(() => profiles.value.filter(profile => profile.required))
   const optionalProfiles = computed(() => profiles.value.filter(profile => !profile.required))
@@ -94,7 +99,8 @@ function mergeCandidates(rows: HubModuleListItem[]) {
   const byKey = new Map(candidates.value.map(module => [candidateKey(module), module]))
   for (const module of rows) {
     const key = candidateKey(module)
-    if (key && !byKey.has(key)) byKey.set(key, module)
+    // Administrators install Self Reflection from System → Modules.
+    if (key && key !== 'kickside/self-reflection' && !byKey.has(key)) byKey.set(key, module)
   }
   candidates.value = Array.from(byKey.values())
 }
@@ -144,22 +150,22 @@ async function loadProfiles() {
   }
 }
 
-// A profile may be contributed by a private or future module and can therefore
-// name a package outside the initial KickSide keyword browse. Resolve only the
-// missing declared identities, and still require an exact live-catalog match.
+// Look up exact profile roots outside the initial keyword browse. Public-only
+// profiles need a public catalog match even when a private row is already known.
 async function loadProfileCandidates() {
   const known = new Set(candidates.value.map(candidateKey))
-  const missing = new Set<string>()
+  const missing = new Map<string, boolean>()
   for (const profile of profiles.value) {
     for (const pkg of profile.packages) {
       const key = pkg.component.toLowerCase()
-      if (!known.has(key)) missing.add(pkg.component)
+      if (profile.publicOnly && !publicComponentIds.value.has(key)) missing.set(key, true)
+      else if (!known.has(key) && !missing.has(key)) missing.set(key, false)
     }
   }
-  const rows = await Promise.all(Array.from(missing).map(component => {
+  const rows = await Promise.all(Array.from(missing, ([component, publicOnly]) => {
     const query = component.split('/').pop() || component
-    return hub.browseModules({ query, pageSize: 100 })
-      .then(result => (result.items || []).filter(module => candidateKey(module) === component.toLowerCase()))
+    return hub.browseModules({ query, pageSize: 100, ...(publicOnly ? { visibility: 'public' } : {}) })
+      .then(result => (result.items || []).filter(module => candidateKey(module) === component))
       .catch(() => [])
   }))
   for (const modules of rows) mergeCandidates(modules)
@@ -180,6 +186,12 @@ async function load() {
     const auth = await hub.authStatus().catch(() => ({ success: true, authenticated: false } as HubAuthStatus))
     await loadPrivateOrganizations(auth)
     await loadProfileCandidates()
+    const isPublicProfile = (profile: OnboardingProfile) => !profile.publicOnly
+      || profile.packages.every(pkg => publicComponentIds.value.has(pkg.component.toLowerCase()))
+    if (profiles.value.some(profile => profile.required && !isPublicProfile(profile))) {
+      throw new Error('A required bundle is unavailable in the public Hub catalog.')
+    }
+    profiles.value = profiles.value.filter(isPublicProfile)
     initializeProfileSelection()
   } catch (cause) {
     candidates.value = []

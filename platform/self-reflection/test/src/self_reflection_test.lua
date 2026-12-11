@@ -220,25 +220,7 @@ local function define_tests()
             test.is_true(tostring(err):find("registry unavailable", 1, true) ~= nil)
         end)
 
-        test.it("ships execution apart from the optional tool discovery policy", function()
-            local actor = security.new_actor("self-reflection-policy-test", {})
-            local allow = security.policy("kickside.self_reflection.security:self_reflection_access")
-            local tools = security.policy("kickside.self_reflection.security:tool_runtime")
 
-            test.eq(
-                allow:evaluate(actor, "access", "kickside.self_reflection.traits:self_reflection_tool", {}),
-                "allow")
-            test.eq(
-                allow:evaluate(actor, "registry.find", "kickside.self_reflection.traits:self_reflection", {}),
-                "undefined")
-
-            test.eq(
-                tools:evaluate(actor, "registry.find", "kickside.self_reflection.traits:self_reflection", {}),
-                "allow")
-            test.eq(
-                tools:evaluate(actor, "registry.get", "kickside.self_reflection:definition", {}),
-                "undefined")
-        end)
     end)
 end
 

@@ -1,9 +1,56 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 local test = require("test")
 local meta_tools = require("meta_tools")
 local surface = require("surface")
+local funcs = require("funcs")
+local security = require("security")
+
+local REFLECTION_TRAIT = "kickside.self_reflection.traits:self_reflection"
+local REFLECTION_TOOL = "kickside.self_reflection.traits:self_reflection_tool"
+
+local function reflection_probe(): (any?, any?)
+    -- Simulate a credential that saved both IDs before the upgrade.
+    local principal = {
+        active_trait_ids = { REFLECTION_TRAIT },
+        allowed_trait_ids = { [REFLECTION_TRAIT] = true },
+        allowed_tool_ids = { [REFLECTION_TOOL] = true },
+        restrict_traits = true,
+    }
+    local listing, list_err = meta_tools.handle("list_traits", {}, principal, nil)
+    if list_err then return nil, list_err end
+    local _, names, surface_err = surface.build(principal)
+    if surface_err then return nil, surface_err end
+    local info, info_err = meta_tools.handle("session_info", {}, principal, nil)
+    if info_err then return nil, info_err end
+    return {
+        trait_count = #listing.traits,
+        active_count = #info.active_traits,
+        tool_id = names.SelfReflection,
+    }, nil
+end
 
 local function define_tests()
+    local function reflection_catalog(group: string): any
+        local scope = assert(security.named_scope(group))
+        local exec = funcs.new():with_actor(security.new_actor(group, {})):with_scope(scope)
+        local result, err = exec:call("app:reflection_mcp_probe")
+        test.is_nil(err)
+        return result
+    end
+
     test.describe("MCP meta-tool lists", function()
+        test.it("filters existing Self Reflection selections through the current role", function()
+            local member = reflection_catalog("app:limited_owner")
+            test.eq(member.trait_count, 0)
+            test.eq(member.active_count, 0)
+            test.is_nil(member.tool_id)
+
+            local admin = reflection_catalog("app.security:admin")
+            test.eq(admin.trait_count, 1)
+            test.eq(admin.active_count, 1)
+            test.eq(admin.tool_id, REFLECTION_TOOL)
+        end)
         local principal = {
             active_trait_ids = {},
             allowed_tool_ids = { ["app:dummy_tool"] = true, ["app:schema_tool"] = true },
@@ -63,4 +110,7 @@ local function define_tests()
     end)
 end
 
-return { run = test.run_cases(define_tests) }
+return {
+    run = test.run_cases(define_tests),
+    reflection_probe = reflection_probe,
+}

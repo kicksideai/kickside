@@ -22,6 +22,29 @@ entries:
     component: wippy/test
     version: '*'
 
+  - name: dep.kickside.self_reflection
+    kind: ns.dependency
+    component: kickside/self-reflection
+    version: '*'
+
+  - name: reflection_mcp_probe
+    kind: function.lua
+    source: file://meta_tool_list_test.lua
+    method: reflection_probe
+    modules: [funcs, security]
+    imports:
+      test: wippy.test:test
+      meta_tools: kickside.mcp:mcp_meta_tools
+      surface: kickside.mcp:mcp_surface
+
+  - name: reflection_mcp_probe_access
+    kind: security.policy
+    groups: [app:limited_owner, app.security:admin]
+    policy:
+      resources: app:reflection_mcp_probe
+      actions: [funcs.call, funcs.security]
+      effect: allow
+
   - name: limited_owner
     kind: security.policy
     groups: [app:limited_owner]
@@ -507,7 +530,7 @@ entries:
     meta: { type: test, suite: mcp_meta_tools }
     source: file://meta_tool_list_test.lua
     method: run
-    modules: [registry]
+    modules: [registry, funcs, security]
     security:
       actor: { id: system:mcp_meta_tool_list_test }
       policies: [app:mcp_suite_policy]
