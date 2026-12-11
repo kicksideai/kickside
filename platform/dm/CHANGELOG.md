@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.35](https://github.com/kicksideai/kickside/compare/dm-v0.1.34...dm-v0.1.35) (2026-12-11)
+
+
+### Bug Fixes
+
+* declare execution dependencies for DM and webhooks ([#1153](https://github.com/kicksideai/kickside/issues/1153)) ([88dec05](https://github.com/kicksideai/kickside/commit/88dec05b7a96402ddf09d2a52e78d2bc53acf9bf))
+
 ## [0.1.34](https://github.com/kicksideai/kickside/compare/dm-v0.1.33...dm-v0.1.34) (2026-12-09)
 
 
