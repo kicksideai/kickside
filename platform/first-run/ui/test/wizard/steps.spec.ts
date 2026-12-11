@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { emptyCheckpoint, normalizeCheckpoint, resumeStep, sequence, type Facts } from '../../src/wizard/steps.ts'
+import { resumeStep, sequence, stepComplete, type Facts } from '../../src/wizard/steps.ts'
 
 function facts(overrides: Partial<Facts> = {}): Facts {
   return {
@@ -8,6 +8,8 @@ function facts(overrides: Partial<Facts> = {}): Facts {
     appearance: { title: false, logo: false, layout: false },
     modelReady: false,
     installed: new Set(),
+    included: [],
+    pendingSetups: [],
     agentTokens: 0,
     ...overrides,
   }
@@ -20,32 +22,36 @@ describe('setup sequence', () => {
   })
 
   it('starts a hosted owner on the password step until they set one', () => {
-    expect(resumeStep(sequence('password'), emptyCheckpoint(), facts({ passwordPending: true }), true)).toBe('password')
-    expect(resumeStep(sequence('password'), emptyCheckpoint(), facts(), true)).toBe('workspace')
+    expect(resumeStep(sequence('password'), [], facts({ passwordPending: true }), true)).toBe('password')
+    expect(resumeStep(sequence('password'), [], facts(), true)).toBe('workspace')
   })
 
   it('resumes at the first step neither saved nor skipped', () => {
     const steps = sequence('account')
-    expect(resumeStep(steps, emptyCheckpoint(), facts(), false)).toBe('account')
-    expect(resumeStep(steps, emptyCheckpoint(), facts({ appearance: { title: true, logo: false, layout: false } }), true)).toBe('branding')
-    const skipped = { ...emptyCheckpoint(), skipped: ['branding' as const, 'models' as const] }
-    expect(resumeStep(steps, skipped, facts({ appearance: { title: true, logo: false, layout: false } }), true)).toBe('instruments')
+    const named = facts({ appearance: { title: true, logo: false, layout: false } })
+    expect(resumeStep(steps, [], facts(), false)).toBe('account')
+    expect(resumeStep(steps, [], named, true)).toBe('branding')
+    expect(resumeStep(steps, ['branding', 'models', 'instruments'], named, true)).toBe('agent')
   })
 
-  it('keeps the modules step open until every chosen root is installed and its setup finished', () => {
+  it('completes branding from a saved logo or layout', () => {
+    expect(stepComplete('branding', [], facts({ appearance: { title: true, logo: true, layout: false } }))).toBe(true)
+    expect(stepComplete('branding', [], facts({ appearance: { title: true, logo: false, layout: true } }))).toBe(true)
+    expect(stepComplete('branding', [], facts({ appearance: { title: true, logo: false, layout: false } }))).toBe(false)
+  })
+
+  it('keeps the modules step open until the included modules are installed and every setup is ready', () => {
     const steps = sequence('account')
-    const base = facts({ appearance: { title: true, logo: true, layout: false }, modelReady: true })
-    const chosen = { ...emptyCheckpoint(), roots: ['kickside/crm'] }
-    expect(resumeStep(steps, chosen, base, true)).toBe('instruments')
+    const base = facts({ appearance: { title: true, logo: true, layout: false }, modelReady: true, included: ['kickside/crm'] })
+    expect(resumeStep(steps, [], base, true)).toBe('instruments')
     const installed = facts({ ...base, installed: new Set(['kickside/crm']) })
-    expect(resumeStep(steps, { ...chosen, setups: { 'kickside/crm': ['kickside.crm:setup'] } }, installed, true)).toBe('instruments')
-    expect(resumeStep(steps, chosen, installed, true)).toBe('agent')
-    expect(resumeStep(steps, chosen, { ...installed, agentTokens: 1 }, true)).toBe('done')
+    const pending = [{ descriptor: 'kickside.crm:setup', title: 'Connect the CRM' }]
+    expect(resumeStep(steps, [], { ...installed, pendingSetups: pending }, true)).toBe('instruments')
+    expect(resumeStep(steps, [], installed, true)).toBe('agent')
+    expect(resumeStep(steps, [], { ...installed, agentTokens: 1 }, true)).toBe('done')
   })
 
-  it('reads a stored checkpoint defensively', () => {
-    expect(normalizeCheckpoint({ skipped: ['models', 'bogus', 'models'], roots: ['a/b', 3], setups: [] }))
-      .toEqual({ skipped: ['models'], roots: ['a/b'], setups: {} })
-    expect(normalizeCheckpoint(null)).toEqual(emptyCheckpoint())
+  it('never counts the workspace step as skipped', () => {
+    expect(stepComplete('workspace', ['branding'], facts())).toBe(false)
   })
 })

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // The setup sequence and how progress derives from facts. A step is complete
-// when its owner's API shows the result, or when the checkpoint records that the
-// owner skipped it or kept the defaults.
+// when its owner's API shows the result; an optional step the owner skipped in
+// this browser counts as passed until its facts complete it.
 
 export type StepId = 'account' | 'password' | 'workspace' | 'branding' | 'models' | 'instruments' | 'agent' | 'done'
-export type SkippableStep = 'workspace' | 'branding' | 'models' | 'instruments' | 'agent'
+export type WizardStep = 'workspace' | 'branding' | 'models' | 'instruments' | 'agent'
+export type OptionalStep = Exclude<WizardStep, 'workspace'>
 
 export interface StepInfo {
   id: StepId
@@ -23,12 +24,17 @@ export const STEPS: Record<StepId, StepInfo> = {
   done: { id: 'done', label: 'Ready', optional: false },
 }
 
-export const WIZARD_STEPS: SkippableStep[] = ['workspace', 'branding', 'models', 'instruments', 'agent']
+export const WIZARD_STEPS: WizardStep[] = ['workspace', 'branding', 'models', 'instruments', 'agent']
+export const OPTIONAL_STEPS: OptionalStep[] = ['branding', 'models', 'instruments', 'agent']
 
-export interface Checkpoint {
-  skipped: SkippableStep[]
-  roots: string[]
-  setups: Record<string, string[]>
+export function isOptionalStep(step: unknown): step is OptionalStep {
+  return OPTIONAL_STEPS.includes(step as OptionalStep)
+}
+
+// A required setup an installed module declares that does not report ready.
+export interface PendingSetup {
+  descriptor: string
+  title: string
 }
 
 export interface Facts {
@@ -40,46 +46,31 @@ export interface Facts {
   modelReady: boolean
   // Keeper inventory: component IDs installed as dependencies, lower case.
   installed: ReadonlySet<string>
+  // Onboarding profiles: component IDs every workspace includes, lower case.
+  included: readonly string[]
+  // Hub: required setups of installed modules that are not ready.
+  pendingSetups: readonly PendingSetup[]
   // Keeper MCP: tokens issued for external agents.
   agentTokens: number
 }
 
-export function emptyCheckpoint(): Checkpoint {
-  return { skipped: [], roots: [], setups: {} }
+export function instrumentsReady(facts: Pick<Facts, 'installed' | 'included' | 'pendingSetups'>): boolean {
+  return facts.included.every(component => facts.installed.has(component)) && facts.pendingSetups.length === 0
 }
 
-export function normalizeCheckpoint(value: unknown): Checkpoint {
-  const row = value && typeof value === 'object' ? value as Record<string, unknown> : {}
-  const skipped = Array.isArray(row.skipped)
-    ? row.skipped.filter((step): step is SkippableStep => WIZARD_STEPS.includes(step as SkippableStep))
-    : []
-  const roots = Array.isArray(row.roots) ? row.roots.filter((id): id is string => typeof id === 'string') : []
-  const setups: Record<string, string[]> = {}
-  if (row.setups && typeof row.setups === 'object' && !Array.isArray(row.setups)) {
-    for (const [component, descriptors] of Object.entries(row.setups as Record<string, unknown>)) {
-      if (Array.isArray(descriptors) && descriptors.length) {
-        setups[component] = descriptors.filter((d): d is string => typeof d === 'string')
-      }
-    }
-  }
-  return { skipped: [...new Set(skipped)], roots: [...new Set(roots)], setups }
-}
-
-export function instrumentsInstalled(checkpoint: Checkpoint, facts: Pick<Facts, 'installed'>): boolean {
-  return checkpoint.roots.length > 0
-    && checkpoint.roots.every(root => facts.installed.has(root.toLowerCase()))
-    && Object.keys(checkpoint.setups).length === 0
-}
-
-export function stepComplete(step: SkippableStep, checkpoint: Checkpoint, facts: Facts): boolean {
-  if (checkpoint.skipped.includes(step)) return true
+// factComplete reports whether the owner's APIs show the step's result.
+export function factComplete(step: WizardStep, facts: Facts): boolean {
   switch (step) {
     case 'workspace': return facts.appearance.title
     case 'branding': return facts.appearance.logo || facts.appearance.layout
     case 'models': return facts.modelReady
-    case 'instruments': return instrumentsInstalled(checkpoint, facts)
+    case 'instruments': return instrumentsReady(facts)
     case 'agent': return facts.agentTokens > 0
   }
+}
+
+export function stepComplete(step: WizardStep, skipped: readonly OptionalStep[], facts: Facts): boolean {
+  return factComplete(step, facts) || (isOptionalStep(step) && skipped.includes(step))
 }
 
 // sequence lists the steps the owner walks through. The account step appears
@@ -91,12 +82,12 @@ export function sequence(entry: 'account' | 'password' | 'none'): StepId[] {
 }
 
 // resumeStep is the first step that is not complete yet.
-export function resumeStep(steps: StepId[], checkpoint: Checkpoint, facts: Facts, accountDone: boolean): StepId {
+export function resumeStep(steps: StepId[], skipped: readonly OptionalStep[], facts: Facts, accountDone: boolean): StepId {
   for (const step of steps) {
     if (step === 'account') { if (!accountDone) return step; continue }
     if (step === 'password') { if (facts.passwordPending) return step; continue }
     if (step === 'done') return step
-    if (!stepComplete(step, checkpoint, facts)) return step
+    if (!stepComplete(step, skipped, facts)) return step
   }
   return 'done'
 }

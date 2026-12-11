@@ -10,9 +10,10 @@ import FirstBootStatus from '@hub/app/FirstBootStatus.vue'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 import { useCatalog } from '../instruments/useCatalog.ts'
-import { useInstallQueue, type QueueProgress } from '../instruments/useInstallQueue.ts'
+import { useInstallQueue } from '../instruments/useInstallQueue.ts'
 import { useRecommendations } from '../instruments/useRecommendations.ts'
 import type { OnboardingProfile } from '../instruments/profiles.ts'
+import type { PendingSetup } from '../wizard/steps.ts'
 
 // Capability bundles, an optional AI shortlist or a catalog search fill one
 // review list; nothing installs until the owner confirms it. Each module is
@@ -21,11 +22,13 @@ const props = defineProps<{
   count: string
   recommendationsEndpoint: string
   modelReady: boolean
-  progress: QueueProgress
+  // Required setups of installed modules that are not ready, from the wizard's facts.
+  pendingSetups: readonly PendingSetup[]
+  refreshSetups: () => Promise<void>
 }>()
-// next asks to leave the step; the wizard decides from Keeper's inventory
-// whether the chosen modules are in place or the owner skipped the step.
-const emit = defineEmits<{ next: []; back: []; installed: [] }>()
+// next asks to leave the step; the wizard decides from Keeper's inventory and
+// the Hub's setup status whether the step is complete or the owner skipped it.
+const emit = defineEmits<{ next: []; back: [] }>()
 
 const hub = keeperHub(api)
 const prompt = ref('')
@@ -45,9 +48,11 @@ const installQueue = useInstallQueue({
   hub, installed, installedCount, error,
   selectableCandidates: () => catalog.selectableCandidates.value,
   candidateKey, candidateById, queuedLabel, profileParameters, loadInstalled, apiMessage: catalog.apiMessage,
-  progress: props.progress,
+  pendingSetups: () => props.pendingSetups,
+  refreshSetups: props.refreshSetups,
 })
-const { queue, advancing, queueCompleted, queueTotal, queueLedger, toggleQueued, addQueued, isQueued, resetRunProgress, startQueue } = installQueue
+const { queue, advancing, finishingSetups, queueCompleted, queueTotal, queueLedger, toggleQueued, addQueued, isQueued, resetRunProgress, startQueue, finishSetups } = installQueue
+const working = computed(() => advancing.value || finishingSetups.value)
 const engine = useRecommendations({
   hub, endpoint: props.recommendationsEndpoint, modelReady: () => props.modelReady,
   prompt, tokens, catalogGroups, matchingGroups, workspaceComponents, mergeCandidates, addQueued,
@@ -69,6 +74,7 @@ const ledgerRows = computed(() => queueLedger.value.length
 const primaryLabel = computed(() => {
   if (queue.value.length && !queueTotal.value) return `Install ${queue.value.length} module${queue.value.length === 1 ? '' : 's'}`
   if (queue.value.length) return queueHasFailures.value ? 'Retry failed' : 'Install'
+  if (props.pendingSetups.length) return 'Finish setup'
   return 'Continue'
 })
 
@@ -84,9 +90,6 @@ function selectedProfileQueue(): string[] {
       seen.add(key)
       result.push(component)
     }
-  }
-  for (const component of installQueue.pendingSetupComponents()) {
-    if (!seen.has(component.toLowerCase())) result.push(component)
   }
   return result
 }
@@ -126,11 +129,8 @@ function backToBundles() {
 }
 
 async function primary() {
-  if (queue.value.length) {
-    await startQueue()
-    if (installedCount.value) emit('installed')
-    return
-  }
+  if (queue.value.length) return startQueue()
+  if (props.pendingSetups.length) return finishSetups()
   if (queueTerminal.value) emit('next')
 }
 
@@ -150,11 +150,13 @@ onBeforeUnmount(engine.abort)
     lead="Pick the capabilities this workspace needs. You review the full list before anything installs."
     :error="error"
     :primary="loading ? undefined : primaryLabel"
-    :primary-busy="advancing"
-    :primary-disabled="loading || !!error && !queue.length"
+    :primary-busy="working"
+    :primary-disabled="loading"
     can-back
-    :busy="advancing"
+    :skip-label="!queue.length && props.pendingSetups.length ? 'Skip for now' : undefined"
+    :busy="working"
     @primary="primary"
+    @skip="emit('next')"
     @back="back"
   >
     <FirstBootStatus />
@@ -283,7 +285,6 @@ onBeforeUnmount(engine.abort)
               <span class="fr-list-title">{{ queuedLabel(component) }}</span>
               <span class="fr-list-sub">{{ component }}</span>
             </span>
-            <span v-if="installQueue.pendingSetupComponents().includes(component)" class="fr-list-state">Setup to finish</span>
           </li>
         </ul>
       </div>
@@ -310,5 +311,22 @@ onBeforeUnmount(engine.abort)
         </li>
       </ul>
     </section>
+
+    <div v-if="props.pendingSetups.length" class="fr-field">
+      <div class="fr-section-head"><h2>Required setup</h2><span>{{ props.pendingSetups.length }} to finish</span></div>
+      <ul class="fr-list" aria-label="Required setup to finish">
+        <li v-for="setup in props.pendingSetups" :key="setup.descriptor">
+          <span class="fr-list-icon"><Icon icon="tabler:settings" aria-hidden="true" /></span>
+          <span class="fr-list-body">
+            <span class="fr-list-title">{{ setup.title }}</span>
+            <span class="fr-list-sub">{{ setup.descriptor }}</span>
+          </span>
+          <span class="fr-list-state" :class="{ busy: finishingSetups }">
+            <span v-if="finishingSetups" class="kx-spin" aria-hidden="true" />
+            {{ finishingSetups ? 'Running' : 'Not ready' }}
+          </span>
+        </li>
+      </ul>
+    </div>
   </StepFrame>
 </template>

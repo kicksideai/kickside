@@ -1,25 +1,22 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// An in-memory instance behind the owner's session: Appearance settings, the
-// first-run checkpoint, Models, Keeper inventory and the Hub catalog. A spec
-// mocks '@wippy-fe/proxy' with proxyModule() and drives `backend.state`.
+// An in-memory instance behind the owner's session: Appearance settings,
+// Models, Keeper inventory and registry, the Hub catalog and required setup.
+// A spec mocks '@wippy-fe/proxy' with proxyModule() and drives `backend.state`.
+import type { LogoUploadLimits } from '@appearance/logoUpload.ts'
 
-export interface StoredCheckpoint {
-  skipped: string[]
-  roots: string[]
-  setups: Record<string, string[]> | []
-}
+export const PROFILE_TYPE = 'kickside.hub:onboarding_profile'
+export const SETUP_TYPE = 'kickside.hub.required_setup'
 
-export interface LogoUpload {
-  max_bytes: number
-  formats: { label: string; mime: string; extensions: string[] }[]
-}
+export interface Profile { id: string; title: string; required: boolean; packages: string[] }
+export interface Setup { title: string; ready: boolean; applyFails: boolean }
 
 export interface BackendState {
   me: { id: string; email: string; full_name: string; current_password_required: boolean }
   nav: { title: string; logo_url: string; layout: string }
-  logoUpload: LogoUpload
+  logoUpload: LogoUploadLimits
   appearance: { title: boolean; logo: boolean; layout: boolean }
-  checkpoint: StoredCheckpoint
+  profiles: Profile[]
+  setups: Record<string, Setup>
   installed: string[]
   tokens: number
   modelReady: boolean
@@ -30,7 +27,7 @@ export interface BackendState {
 
 export interface Call { method: string; url: string; body?: unknown }
 
-export const LOGO_UPLOAD: LogoUpload = {
+export const LOGO_UPLOAD: LogoUploadLimits = {
   max_bytes: 2 * 1024 * 1024,
   formats: [
     { label: 'PNG', mime: 'image/png', extensions: ['png'] },
@@ -44,7 +41,8 @@ function initialState(): BackendState {
     nav: { title: 'KickSide', logo_url: '', layout: 'vertical' },
     logoUpload: LOGO_UPLOAD,
     appearance: { title: false, logo: false, layout: false },
-    checkpoint: { skipped: [], roots: [], setups: [] },
+    profiles: [],
+    setups: {},
     installed: [],
     tokens: 0,
     modelReady: false,
@@ -75,23 +73,23 @@ function refuse(message: string, status: number, data: unknown = {}): Promise<ne
   return Promise.reject(Object.assign(new Error(message), { response: { status, data } }))
 }
 
-function route(method: string, url: string, body?: unknown): Promise<Reply> {
+function profileEntry(profile: Profile) {
+  return {
+    id: profile.id, kind: 'registry.entry', meta: { type: PROFILE_TYPE },
+    data: { profile: profile.id, title: profile.title, required: profile.required, packages: profile.packages },
+  }
+}
+
+function setupStatus(descriptor: string, setup: Setup) {
+  return { success: true, descriptor, contract: 'example.setup:contract', title: setup.title, ready: setup.ready, status: setup.ready ? 'ready' : 'pending' }
+}
+
+function route(method: string, url: string, body?: unknown, params: Record<string, unknown> = {}): Promise<Reply> {
   backend.calls.push({ method, url, body })
   const s = backend.state
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
   if (url === '/api/v1/first-run/state' && s.notOwner) return refuse('only the workspace owner continues setup', 403, { code: 'NOT_OWNER' })
-  if (url === '/api/v1/first-run/state') return reply({ success: true, checkpoint: s.checkpoint, appearance: s.appearance })
-  if (url === '/api/v1/first-run/checkpoint' && method === 'PUT') {
-    s.checkpoint = body as StoredCheckpoint
-    return reply({ success: true, checkpoint: body })
-  }
-  if (url === '/api/v1/profile' && method === 'PUT') {
-    const field = body as { namespace?: string; key?: string; value?: unknown }
-    if (field.namespace === 'kickside.first-run' && field.key === 'checkpoint' && field.value === null) {
-      s.checkpoint = { skipped: [], roots: [], setups: [] }
-    }
-    return reply({ success: true })
-  }
+  if (url === '/api/v1/first-run/state') return reply({ success: true, appearance: s.appearance })
   if (url === '/api/v1/nav/list') return reply({ success: true, config: s.nav, logo_upload: s.logoUpload })
   if (url === '/api/v1/nav/config') {
     const fields = body as { title?: string; logo_url?: string; layout?: string }
@@ -116,8 +114,34 @@ function route(method: string, url: string, body?: unknown): Promise<Reply> {
       id: component, component, namespace: 'app.deps', name: component, version: '1.0.0', installed: true,
     })) })
   }
+  if (url === '/api/v1/keeper/mcp/tokens' && method === 'POST') {
+    s.tokens++
+    return reply({ success: true, token: { token: `token-${s.tokens}` } })
+  }
   if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens, tokens: [] })
-  if (url === '/api/v1/keeper/registry/entries') return reply({ success: true, entries: [] })
+  if (url === '/api/v1/keeper/mcp/scopes') return reply({ success: true, config: { url: 'https://example.test/mcp' } })
+  if (url === '/api/v1/keeper/registry/entries') {
+    const entries = params['meta.type'] === PROFILE_TYPE ? s.profiles.map(p => ({ id: p.id, kind: 'registry.entry', meta_type: PROFILE_TYPE }))
+      : params['meta.type'] === SETUP_TYPE ? Object.keys(s.setups).map(id => ({ id, kind: 'registry.entry', meta_type: SETUP_TYPE }))
+        : []
+    return reply({ success: true, entries, has_more: false })
+  }
+  if (url === '/api/v1/keeper/registry/entry') {
+    const profile = s.profiles.find(p => p.id === params.id)
+    return profile ? reply({ success: true, entry: profileEntry(profile) }) : refuse('not found', 404)
+  }
+  if (url === '/api/v1/hub/required-setup' && method === 'GET') {
+    const descriptor = String(params.descriptor)
+    const setup = s.setups[descriptor]
+    return setup ? reply(setupStatus(descriptor, setup)) : refuse('not found', 404, { success: false, code: 'SETUP_DESCRIPTOR_NOT_FOUND' })
+  }
+  if (url === '/api/v1/hub/required-setup' && method === 'POST') {
+    const descriptor = String((body as { descriptor?: string }).descriptor)
+    const setup = s.setups[descriptor]
+    if (!setup || setup.applyFails) return refuse('setup failed', 500, { success: false, code: 'SETUP_FAILED', error: 'The provider rejected the setup.' })
+    setup.ready = true
+    return reply(setupStatus(descriptor, setup))
+  }
   if (url === '/api/v1/keeper/hub/browse') return reply({ success: true, items: [], total: 0 })
   if (url === '/api/v1/hub/auth') return reply({ success: true, authenticated: false })
   if (url === '/api/v1/hub/first-boot') return reply({ success: true, configured: false, modules: [] })
@@ -133,7 +157,7 @@ function route(method: string, url: string, body?: unknown): Promise<Reply> {
 export function proxyModule() {
   return {
     api: {
-      get: (url: string) => route('GET', url),
+      get: (url: string, config?: { params?: Record<string, unknown> }) => route('GET', url, undefined, config?.params),
       post: (url: string, body?: unknown) => route('POST', url, body),
       put: (url: string, body?: unknown) => route('PUT', url, body),
       delete: (url: string) => route('DELETE', url),

@@ -50,16 +50,16 @@ function M.refuse(res, err: error)
     return nil, err
 end
 
--- context returns the request and response of the current HTTP call.
+-- context returns the request and response of the current HTTP call, or the
+-- runtime's error when the call has none.
 function M.context(options: {max_body: integer}?): (unknown, unknown, error?)
     local req, req_err
     if options then req, req_err = http.request(options) else req, req_err = http.request() end
-    if req_err or not req then
-        return nil, nil, errors.new({kind = errors.INTERNAL, message = "HTTP request context is unavailable"})
-    end
+    if req_err then return nil, nil, req_err end
     local res, res_err = http.response()
-    if res_err or not res then
-        return nil, nil, errors.new({kind = errors.INTERNAL, message = "HTTP response context is unavailable"})
+    if res_err then return nil, nil, res_err end
+    if not req or not res then
+        return nil, nil, errors.new({kind = errors.INTERNAL, message = "the call has no HTTP context"})
     end
     return req, res, nil
 end

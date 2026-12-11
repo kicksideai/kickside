@@ -3,6 +3,7 @@
 // The setup page reads it once and the rail shows each edit as it happens.
 import { reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
+import type { LogoUploadLimits } from '@appearance/logoUpload.ts'
 
 export type NavLayout = 'vertical' | 'horizontal'
 
@@ -13,15 +14,9 @@ export interface Identity {
   saved: { name: string; logoUrl: string; layout: NavLayout }
 }
 
-// The logo formats and size Appearance accepts, as its settings read reports them.
-export interface LogoUpload {
-  max_bytes: number
-  formats: { label: string; mime: string; extensions: string[] }[]
-}
-
 interface NavConfigResponse {
   config?: { title?: string; logo_url?: string; layout?: string }
-  logo_upload?: LogoUpload
+  logo_upload?: LogoUploadLimits
 }
 
 export function useIdentity() {
@@ -29,7 +24,7 @@ export function useIdentity() {
     name: '', logoUrl: '', layout: 'vertical',
     saved: { name: '', logoUrl: '', layout: 'vertical' },
   })
-  const logoUpload = ref<LogoUpload | null>(null)
+  const logoUpload = ref<LogoUploadLimits | null>(null)
 
   async function load() {
     const { data } = await api.get<NavConfigResponse>('/api/v1/nav/list', { params: { manage: 1 } })

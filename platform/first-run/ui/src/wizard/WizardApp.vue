@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, host } from '@wippy-fe/proxy'
+import { host } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
@@ -15,7 +15,7 @@ import DoneStep, { type SummaryRow } from '../steps/DoneStep.vue'
 import { COMPONENT, OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { keeperFinishDeps } from './finish.ts'
-import { instrumentsInstalled, type SkippableStep } from './steps.ts'
+import { factComplete, type WizardStep } from './steps.ts'
 
 // The setup wizard inside the workspace: the host renders it at its own route,
 // so it navigates the same tab and loads components the way the workspace does.
@@ -34,7 +34,7 @@ async function start() {
   try {
     await loadIdentity()
   } catch (cause) {
-    identityError.value = apiMessage(cause, 'The workspace settings could not be read.')
+    identityError.value = apiMessage(cause, 'The workspace settings could not be read. Reload the page to try again.')
   }
 }
 
@@ -42,55 +42,57 @@ watch(() => setup.current.value, () => { window.scrollTo({ top: 0 }) })
 
 function openWorkspace() { host.navigate('/') }
 
+// readFacts re-reads one fact from its owner after a step; a failed read keeps
+// the owner on the step with what to do. One read runs at a time, so a repeated
+// click cannot move the wizard twice.
+const checking = ref(false)
+
+async function readFacts(read: () => Promise<unknown>, what: string): Promise<boolean> {
+  if (checking.value) return false
+  checking.value = true
+  try {
+    await read()
+    return true
+  } catch (cause) {
+    setup.stepError.value = apiMessage(cause, `${what} could not be read. Check the connection and try again.`)
+    return false
+  } finally {
+    checking.value = false
+  }
+}
+
 async function workspaceSaved() {
-  setup.facts.appearance = { ...setup.facts.appearance, title: true }
-  await setup.complete('workspace')
+  if (!await readFacts(setup.refreshAppearance, 'The workspace settings')) return
+  if (setup.facts.appearance.title) setup.complete('workspace')
+  else setup.stepError.value = 'The workspace name did not save. Try again.'
 }
 
 async function brandingDone(changed: boolean) {
   if (!changed) return setup.skip('branding')
-  setup.facts.appearance = {
-    ...setup.facts.appearance,
-    logo: setup.facts.appearance.logo || identity.saved.logoUrl !== '',
-    layout: true,
-  }
-  await setup.complete('branding')
+  if (!await readFacts(setup.refreshAppearance, 'The workspace settings')) return
+  if (factComplete('branding', setup.facts)) setup.complete('branding')
+  else setup.skip('branding')
 }
 
 async function modelsDone(configured: boolean) {
-  try {
-    await setup.refreshModels()
-  } catch (cause) {
-    setup.checkpointError.value = apiMessage(cause, 'The model setup could not be read. Try again.')
-    return
-  }
-  if (configured && setup.facts.modelReady) await setup.complete('models')
-  else await setup.skip('models')
+  if (!await readFacts(setup.refreshModels, 'The model setup')) return
+  if (configured && setup.facts.modelReady) setup.complete('models')
+  else setup.skip('models')
 }
 
 async function instrumentsNext() {
-  try {
-    await setup.refreshInstalled()
-  } catch (cause) {
-    setup.checkpointError.value = apiMessage(cause, 'The installed modules could not be read. Try again.')
-    return
-  }
-  if (instrumentsInstalled(setup.checkpoint.value, setup.facts)) await setup.complete('instruments')
-  else await setup.skip('instruments')
+  if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups()]), 'The installed modules')) return
+  if (factComplete('instruments', setup.facts)) setup.complete('instruments')
+  else setup.skip('instruments')
 }
 
 async function agentDone() {
-  try {
-    await setup.refreshTokens()
-  } catch (cause) {
-    setup.checkpointError.value = apiMessage(cause, 'The agent tokens could not be read. Try again.')
-    return
-  }
-  if (setup.facts.agentTokens > 0) await setup.complete('agent')
-  else await setup.skip('agent')
+  if (!await readFacts(setup.refreshTokens, 'The agent tokens')) return
+  if (setup.facts.agentTokens > 0) setup.complete('agent')
+  else setup.skip('agent')
 }
 
-const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: SkippableStep) => {
+const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: WizardStep) => {
   const state = setup.stepState(step)
   const row = { id: step, label: setup.label(step), state: state === 'done' ? 'done' as const : 'skipped' as const }
   switch (step) {
@@ -98,15 +100,16 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Skippa
     case 'branding': return { ...row, detail: `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation` }
     case 'models': return { ...row, detail: setup.facts.modelReady ? 'A model backs the capabilities you picked' : 'Connect one later in Settings, Models' }
     case 'instruments': {
-      const installed = setup.checkpoint.value.roots.filter(root => setup.facts.installed.has(root.toLowerCase())).length
-      return { ...row, detail: installed ? `${installed} module${installed === 1 ? '' : 's'} installed` : 'Install modules later in Settings, Modules' }
+      const pending = setup.facts.pendingSetups.length
+      if (pending) return { ...row, detail: `${pending} required setup${pending === 1 ? '' : 's'} to finish in Settings, Modules` }
+      const included = setup.facts.included.filter(component => setup.facts.installed.has(component)).length
+      return { ...row, detail: included ? `${included} included module${included === 1 ? '' : 's'} installed` : 'Install modules later in Settings, Modules' }
     }
     case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in Keeper, MCP' }
   }
-  return { ...row, detail: '' }
 }))
 
-const finishDeps = keeperFinishDeps(setup.hub, COMPONENT, api)
+const finishDeps = keeperFinishDeps(setup.hub, COMPONENT)
 
 function finished() {
   setup.view.value = 'finished'
@@ -129,7 +132,9 @@ onMounted(start)
     <template #actions><button type="button" class="kx-btn kx-btn-primary lg" @click="start">Try again</button></template>
   </SoloView>
 
-  <SoloView v-else-if="setup.view.value === 'finished'" title="Opening your workspace" />
+  <SoloView v-else-if="setup.view.value === 'finished'" title="Opening your workspace">
+    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
+  </SoloView>
 
   <SetupShell
     v-else
@@ -142,66 +147,70 @@ onMounted(start)
     @finish-later="openWorkspace"
   >
     <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
-    <Alert v-if="setup.checkpointError.value">{{ setup.checkpointError.value }}</Alert>
+    <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
+    <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
     <Transition name="fr-step" mode="out-in">
-      <WorkspaceStep
-        v-if="setup.current.value === 'workspace'"
-        key="workspace"
-        :identity="identity"
-        :count="count"
-        :can-back="false"
-        :save="saveIdentity"
-        @done="workspaceSaved"
-      />
-      <BrandingStep
-        v-else-if="setup.current.value === 'branding'"
-        key="branding"
-        :identity="identity"
-        :logo-upload="logoUpload"
-        :count="count"
-        :save="saveIdentity"
-        @done="brandingDone"
-        @skip="setup.skip('branding')"
-        @back="setup.back"
-      />
-      <ModelsStep
-        v-else-if="setup.current.value === 'models'"
-        key="models"
-        :count="count"
-        @done="modelsDone"
-        @skip="setup.skip('models')"
-        @back="setup.back"
-      />
-      <InstrumentsStep
-        v-else-if="setup.current.value === 'instruments'"
-        key="instruments"
-        :count="count"
-        :recommendations-endpoint="`${OWNER_API}/recommendations`"
-        :model-ready="setup.facts.modelReady"
-        :progress="{ setups: setup.checkpoint.value.setups, ...setup.progress }"
-        @next="instrumentsNext"
-        @back="setup.back"
-      />
-      <AgentStep
-        v-else-if="setup.current.value === 'agent'"
-        key="agent"
-        :count="count"
-        :workspace-name="identity.saved.name || identity.name"
-        :existing-tokens="setup.facts.agentTokens"
-        @done="agentDone"
-        @skip="setup.skip('agent')"
-        @back="setup.back"
-      />
-      <DoneStep
-        v-else
-        key="done"
-        :count="count"
-        :rows="summary"
-        :finish="finishDeps"
-        @back="setup.back"
-        @finished="finished"
-        @open-workspace="openWorkspace"
-      />
+      <KeepAlive>
+        <WorkspaceStep
+          v-if="setup.current.value === 'workspace'"
+          key="workspace"
+          :identity="identity"
+          :count="count"
+          :can-back="false"
+          :save="saveIdentity"
+          @done="workspaceSaved"
+        />
+        <BrandingStep
+          v-else-if="setup.current.value === 'branding'"
+          key="branding"
+          :identity="identity"
+          :logo-upload="logoUpload"
+          :count="count"
+          :save="saveIdentity"
+          @done="brandingDone"
+          @skip="setup.skip('branding')"
+          @back="setup.back"
+        />
+        <ModelsStep
+          v-else-if="setup.current.value === 'models'"
+          key="models"
+          :count="count"
+          @done="modelsDone"
+          @skip="setup.skip('models')"
+          @back="setup.back"
+        />
+        <InstrumentsStep
+          v-else-if="setup.current.value === 'instruments'"
+          key="instruments"
+          :count="count"
+          :recommendations-endpoint="`${OWNER_API}/recommendations`"
+          :model-ready="setup.facts.modelReady"
+          :pending-setups="setup.facts.pendingSetups"
+          :refresh-setups="setup.refreshSetups"
+          @next="instrumentsNext"
+          @back="setup.back"
+        />
+        <AgentStep
+          v-else-if="setup.current.value === 'agent'"
+          key="agent"
+          :count="count"
+          :workspace-name="identity.saved.name || identity.name"
+          :existing-tokens="setup.facts.agentTokens"
+          @done="agentDone"
+          @skip="setup.skip('agent')"
+          @back="setup.back"
+        />
+        <DoneStep
+          v-else
+          key="done"
+          :count="count"
+          :rows="summary"
+          :finish="finishDeps"
+          @back="setup.back"
+          @finished="finished"
+          @open-workspace="openWorkspace"
+        />
+      </KeepAlive>
     </Transition>
   </SetupShell>
 </template>

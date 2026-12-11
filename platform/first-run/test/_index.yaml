@@ -121,6 +121,15 @@ entries:
       - {name: kickside.ui:ui_server, value: app:gateway}
       - {name: kickside.ui.security:admin_scope, value: app.security:admin}
       - {name: kickside.ui.security:user_security_scope, value: app.security:user}
+      - {name: kickside.hub:api_router, value: app:api}
+      - {name: kickside.hub:ui_server, value: app:gateway}
+      - {name: keeper:api_router, value: app:api}
+      - {name: keeper:app_db, value: app:db}
+      - {name: keeper:admin_scope, value: app.security:admin}
+      - {name: keeper:env_storage, value: app:env_storage}
+      - {name: keeper:public_gateway, value: app:gateway}
+      - {name: keeper:ui_server, value: app:gateway}
+      - {name: keeper:process_host, value: app:processes}
       - {name: wippy.facade:server, value: app:gateway}
       - {name: wippy.facade:router, value: app:api.public}
       - {name: wippy.facade:content_fs, value: app:facade_content_fs}
@@ -267,7 +276,6 @@ entries:
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       owner: kickside.first-run:owner
-      checkpoint: kickside.first-run:checkpoint
 
   - name: recommendations_test
     kind: function.lua

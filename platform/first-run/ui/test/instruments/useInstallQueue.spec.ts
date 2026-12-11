@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { HubInstallPlan, HubModuleListItem, keeperHub } from '@hub/keeper-hub.ts'
 import { useInstallQueue } from '../../src/instruments/useInstallQueue.ts'
+import type { PendingSetup } from '../../src/wizard/steps.ts'
 
 const COMPONENT = 'example/crm'
 const DESCRIPTOR = 'example.crm:required_setup'
 
-function fixture(plan: HubInstallPlan, options: { installed?: string[]; setups?: Record<string, string[]> } = {}) {
+function fixture(plan: HubInstallPlan, options: { installed?: string[]; pending?: PendingSetup[] } = {}) {
   const module: HubModuleListItem = { full_name: COMPONENT } as HubModuleListItem
   const hub = {
     securityProjectionStatus: vi.fn().mockResolvedValue({ current: true }),
@@ -19,24 +20,21 @@ function fixture(plan: HubInstallPlan, options: { installed?: string[]; setups?:
   hub.requiredSetupStatus
     .mockResolvedValueOnce({ success: true, ready: false, status: 'pending' })
     .mockResolvedValue({ success: true, ready: true, status: 'ready' })
-  const progress = {
-    setups: options.setups || {},
-    recordRoots: vi.fn().mockResolvedValue(undefined),
-    recordSetups: vi.fn().mockResolvedValue(undefined),
-    clearSetups: vi.fn().mockResolvedValue(undefined),
-  }
+  const pending = ref<PendingSetup[]>(options.pending || [])
+  const refreshSetups = vi.fn(async () => { pending.value = [] })
   const error = ref('')
   const queue = useInstallQueue({
     hub: hub as unknown as ReturnType<typeof keeperHub>,
     installed: ref(new Set<string>(options.installed || [])), installedCount: ref(0), error,
-    selectableCandidates: () => [module], candidateKey: m => String(m.full_name).toLowerCase(),
+    selectableCandidates: () => options.installed?.includes(COMPONENT) ? [] : [module],
+    candidateKey: m => String(m.full_name).toLowerCase(),
     candidateById: id => id === COMPONENT ? module : null, queuedLabel: id => id,
     profileParameters: () => [{ name: 'example.crm:region', value: 'eu' }],
     loadInstalled: async () => {}, apiMessage: (cause, fallback) => cause instanceof Error ? cause.message : fallback,
-    progress,
+    pendingSetups: () => pending.value, refreshSetups,
   })
   queue.toggleQueued(module)
-  return { queue, hub, error, progress }
+  return { queue, hub, error, pending, refreshSetups }
 }
 
 describe('install queue', () => {
@@ -49,7 +47,6 @@ describe('install queue', () => {
       parameters: [{ name: 'example.crm:region', value: 'eu' }] })
     expect(f.hub.install).toHaveBeenCalledTimes(1)
     expect(f.hub.install.mock.calls[0][0]).toBe(payload)
-    expect(f.progress.recordRoots).toHaveBeenCalledWith([COMPONENT])
     expect(f.queue.queueLedger.value[0].status).toBe('installed')
   })
 
@@ -63,28 +60,39 @@ describe('install queue', () => {
     expect(f.queue.queueLedger.value[0].message).toContain('example.crm:target_db')
   })
 
-  it('records required setup before installing and clears it once the setup is ready', async () => {
+  it('runs the required setup the plan declares after installing and re-reads its status', async () => {
     const payload = { component: COMPONENT, version: '>=1.0.0' }
     const f = fixture({ success: true, applicable: true, install_payload: payload, requirements: [
       { name: 'required_setup', value: `registry:v1:${DESCRIPTOR}` },
     ] })
     await f.queue.startQueue()
-    expect(f.progress.recordSetups).toHaveBeenCalledWith(COMPONENT, [DESCRIPTOR])
-    expect(f.progress.recordSetups.mock.invocationCallOrder[0]).toBeLessThan(f.hub.install.mock.invocationCallOrder[0])
+    expect(f.hub.install.mock.invocationCallOrder[0]).toBeLessThan(f.hub.applyRequiredSetup.mock.invocationCallOrder[0])
     expect(f.hub.applyRequiredSetup).toHaveBeenCalledWith(DESCRIPTOR)
-    expect(f.progress.clearSetups).toHaveBeenCalledWith(COMPONENT)
+    expect(f.refreshSetups).toHaveBeenCalled()
     expect(f.queue.queueLedger.value[0].status).toBe('installed')
   })
 
-  it('resumes required setup from the checkpoint without reinstalling the module', async () => {
-    const f = fixture({ success: true, applicable: true, install_payload: { component: COMPONENT } }, {
-      installed: [COMPONENT], setups: { [COMPONENT]: [DESCRIPTOR] },
-    })
-    expect(f.queue.pendingSetupComponents()).toEqual([COMPONENT])
+  it('reports an installed module whose required setup did not finish without offering a reinstall', async () => {
+    const f = fixture({ success: true, applicable: true, install_payload: { component: COMPONENT }, requirements: [
+      { name: 'required_setup', value: `registry:v1:${DESCRIPTOR}` },
+    ] })
+    f.hub.applyRequiredSetup.mockResolvedValue({ success: false, ready: false, status: 'failed', error: 'The provider rejected the setup.' })
     await f.queue.startQueue()
+    expect(f.queue.queueLedger.value[0]).toMatchObject({ status: 'installed' })
+    expect(f.queue.queueLedger.value[0].message).toContain('The provider rejected the setup.')
+    expect(f.queue.queue.value).toEqual([])
+    expect(f.error.value).toContain('Run the setup again')
+  })
+
+  it('finishes required setup the Hub reports pending without reinstalling the module', async () => {
+    const f = fixture({ success: true, applicable: true, install_payload: { component: COMPONENT } }, {
+      installed: [COMPONENT], pending: [{ descriptor: DESCRIPTOR, title: 'Connect the CRM' }],
+    })
+    await f.queue.finishSetups()
     expect(f.hub.planInstall).not.toHaveBeenCalled()
     expect(f.hub.install).not.toHaveBeenCalled()
     expect(f.hub.applyRequiredSetup).toHaveBeenCalledWith(DESCRIPTOR)
-    expect(f.progress.clearSetups).toHaveBeenCalledWith(COMPONENT)
+    expect(f.refreshSetups).toHaveBeenCalled()
+    expect(f.pending.value).toEqual([])
   })
 })

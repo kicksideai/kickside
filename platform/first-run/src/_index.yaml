@@ -17,6 +17,13 @@ entries:
     meta:
       comment: Owns the first-administrator bootstrap, the owner's administrator standing, profiles and session minting.
 
+  - name: dep.kickside.hub
+    kind: ns.dependency
+    component: kickside/hub
+    version: '*'
+    meta:
+      comment: The wizard installs modules and removes first-run through Hub's Keeper client and Keeper's Hub API, which Hub depends on.
+
   - name: dep.kickside.ui
     kind: ns.dependency
     component: kickside/ui
@@ -80,11 +87,9 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: http.router
-      description: Authenticated router for the owner's setup progress and module recommendations.
+      description: Authenticated router for the owner's setup state and module recommendations.
     targets:
       - entry: kickside.first-run.api:state.endpoint
-        path: .meta.router
-      - entry: kickside.first-run.api:checkpoint.endpoint
         path: .meta.router
       - entry: kickside.first-run.api:recommendations.endpoint
         path: .meta.router
@@ -147,15 +152,6 @@ entries:
     imports:
       first_run_types: kickside.first-run:types
 
-  - name: checkpoint
-    kind: library.lua
-    meta:
-      comment: Validates the setup checkpoint and stores it in the owner's own profile.
-    source: file://checkpoint.lua
-    modules: [contract]
-    imports:
-      first_run_types: kickside.first-run:types
-
   - name: console
     kind: library.lua
     meta:
@@ -212,19 +208,6 @@ entries:
       first_run_types: kickside.first-run:types
 
   # ─── Setup progress and the page bundle ──────────────────────────────
-
-  - name: field_checkpoint
-    kind: registry.entry
-    meta:
-      type: kickside.users.profile:definition
-      comment: The owner's setup progress that the owning APIs cannot reconstruct.
-    namespace: kickside.first-run
-    key: checkpoint
-    value_type: json
-    default: {}
-    description: Skipped steps, chosen module roots and required setup still to run during first-run setup.
-    editable: true
-    visibility: self
 
   - name: resume_prompt
     kind: registry.entry

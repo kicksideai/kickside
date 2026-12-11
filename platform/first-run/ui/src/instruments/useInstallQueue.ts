@@ -4,18 +4,10 @@ import type { keeperHub, HubModuleListItem, HubParameter } from '@hub/keeper-hub
 import { moduleComponent } from '@hub/lib.ts'
 import { requiredSetupDescriptors, runRequiredSetups } from '@hub/app/requiredSetup.ts'
 import { installPlanned, planBlocker } from '@hub/app/installPlan.ts'
+import type { PendingSetup } from '../wizard/steps.ts'
 
 export type QueueLedgerStatus = 'pending' | 'installing' | 'installed' | 'failed'
 export interface QueueLedgerItem { component: string; label: string; status: QueueLedgerStatus; message?: string }
-
-// The checkpoint keeps what the install queue cannot read back from Keeper: the
-// roots the owner chose and required setup still to run for installed modules.
-export interface QueueProgress {
-  setups: Record<string, string[]>
-  recordRoots: (components: string[]) => Promise<void>
-  recordSetups: (component: string, descriptors: string[]) => Promise<void>
-  clearSetups: (component: string) => Promise<void>
-}
 
 interface InstallQueueOptions {
   hub: ReturnType<typeof keeperHub>
@@ -29,20 +21,18 @@ interface InstallQueueOptions {
   profileParameters: (id: string) => HubParameter[] | undefined
   loadInstalled: () => Promise<void>
   apiMessage: (cause: unknown, fallback: string) => string
-  progress: QueueProgress
+  // Required setups of installed modules that are not ready, as the Hub reports them.
+  pendingSetups: () => readonly PendingSetup[]
+  refreshSetups: () => Promise<void>
 }
 
-export function useInstallQueue({ hub, installed, installedCount, error, selectableCandidates, candidateKey, candidateById, queuedLabel, profileParameters, loadInstalled, apiMessage, progress }: InstallQueueOptions) {
+export function useInstallQueue({ hub, installed, installedCount, error, selectableCandidates, candidateKey, candidateById, queuedLabel, profileParameters, loadInstalled, apiMessage, pendingSetups, refreshSetups }: InstallQueueOptions) {
   const queue = ref<string[]>([])
   const advancing = ref(false)
   const queueCompleted = ref(0)
   const queueTotal = ref(0)
   const queueLedger = ref<QueueLedgerItem[]>([])
-  // Modules installed while their required setup still has to run. Seeded from
-  // the checkpoint so a reload resumes the setup without reinstalling.
-  const pendingSetups = new Map<string, { component: string; descriptors: string[] }>(
-    Object.entries(progress.setups).map(([component, descriptors]) => [component.toLowerCase(), { component, descriptors }]),
-  )
+  const finishingSetups = ref(false)
 
   function isQueued(module: HubModuleListItem): boolean {
     return queue.value.some(id => id.toLowerCase() === candidateKey(module))
@@ -74,12 +64,6 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
     resetRunProgress()
   }
 
-  // pendingSetupComponents lists installed modules whose required setup still
-  // has to finish; the queue offers them for a retry.
-  function pendingSetupComponents(): string[] {
-    return [...pendingSetups.values()].map(item => item.component)
-  }
-
   function resetRunProgress() {
     queueCompleted.value = 0
     queueTotal.value = 0
@@ -95,7 +79,7 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
 
   function reconcileLedgerWithInstalled() {
     if (!queueLedger.value.length) return
-    queueLedger.value = queueLedger.value.map(item => installed.value.has(item.component.toLowerCase()) && !pendingSetups.has(item.component.toLowerCase())
+    queueLedger.value = queueLedger.value.map(item => installed.value.has(item.component.toLowerCase())
       ? { ...item, status: 'installed' }
       : item)
     queueCompleted.value = queueLedger.value.filter(item => item.status === 'installed').length
@@ -105,7 +89,7 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
     const availableKeys = new Set(selectableCandidates().map(candidateKey))
     queue.value = queue.value.filter((id, index, rows) => {
       const key = id.toLowerCase()
-      return (availableKeys.has(key) || pendingSetups.has(key)) && rows.findIndex(value => value.toLowerCase() === key) === index
+      return availableKeys.has(key) && rows.findIndex(value => value.toLowerCase() === key) === index
     })
   }
 
@@ -118,27 +102,40 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
     }
   }
 
-  async function installOne(component: string) {
-    const key = component.toLowerCase()
-    let descriptors = pendingSetups.get(key)?.descriptors
-    if (!installed.value.has(key) || !descriptors) {
-      const parameters = profileParameters(component)
-      await waitForSecurityProjection()
-      const plan = await hub.planInstall({
-        component, migration_policy: 'up',
-        ...(parameters?.length ? { parameters } : {}),
-      })
-      const blocker = planBlocker(plan)
-      if (blocker) throw new Error(blocker)
-      descriptors = requiredSetupDescriptors(plan.requirements || [])
-      if (descriptors.length) {
-        pendingSetups.set(key, { component, descriptors })
-        await progress.recordSetups(component, descriptors)
-      }
-      await installPlanned(hub, plan)
+  // installOne installs the module Keeper planned and returns the required
+  // setups the plan declares.
+  async function installOne(component: string): Promise<string[]> {
+    const parameters = profileParameters(component)
+    await waitForSecurityProjection()
+    const plan = await hub.planInstall({
+      component, migration_policy: 'up',
+      ...(parameters?.length ? { parameters } : {}),
+    })
+    const blocker = planBlocker(plan)
+    if (blocker) throw new Error(blocker)
+    const descriptors = requiredSetupDescriptors(plan.requirements || [])
+    await installPlanned(hub, plan)
+    return descriptors
+  }
+
+  // finishSetups runs the required setups that are not ready; the Hub's
+  // answers afterwards decide what remains.
+  async function finishSetups() {
+    if (finishingSetups.value || advancing.value) return
+    finishingSetups.value = true
+    error.value = ''
+    try {
+      await runRequiredSetups(hub, pendingSetups().map(setup => setup.descriptor))
+    } catch (cause) {
+      error.value = `${apiMessage(cause, 'Required setup did not finish.')} Run the setup again, or skip it for now.`
     }
-    await runRequiredSetups(hub, descriptors)
-    if (pendingSetups.delete(key)) await progress.clearSetups(component)
+    try {
+      await refreshSetups()
+    } catch (cause) {
+      error.value = apiMessage(cause, 'The required setup status could not be read. Try again.')
+    } finally {
+      finishingSetups.value = false
+    }
   }
 
   async function startQueue() {
@@ -156,24 +153,31 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
         queueLedger.value = queue.value.map(component => ({ component, label: queuedLabel(component), status: 'pending' }))
       }
       const pending = [...queue.value]
-      await progress.recordRoots(pending)
       const failed: string[] = []
+      let setupsUnfinished = 0
       let refreshFailed = false
       queue.value = []
       for (const component of pending) {
         setLedgerStatus(component, 'installing')
+        let descriptors: string[]
         try {
-          await installOne(component)
+          descriptors = await installOne(component)
         } catch (cause) {
           setLedgerStatus(component, 'failed', apiMessage(cause, 'Install failed.'))
           failed.push(component)
           continue
         }
-        setLedgerStatus(component, 'installed')
         installedCount.value++
         queueCompleted.value++
         try {
-          await loadInstalled()
+          await runRequiredSetups(hub, descriptors)
+          setLedgerStatus(component, 'installed')
+        } catch (cause) {
+          setLedgerStatus(component, 'installed', `Installed; its required setup did not finish: ${apiMessage(cause, 'Required setup fails.')}`)
+          setupsUnfinished++
+        }
+        try {
+          await Promise.all([loadInstalled(), refreshSetups()])
           reconcileLedgerWithInstalled()
         } catch {
           // The install already succeeded; a stale inventory read must not turn
@@ -184,8 +188,10 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
       queue.value = failed
       if (failed.length) {
         error.value = `${failed.length} module${failed.length === 1 ? '' : 's'} could not be installed. Review the failed item${failed.length === 1 ? '' : 's'} below and retry.`
+      } else if (setupsUnfinished) {
+        error.value = 'Some required setup did not finish. Run the setup again, or skip it for now.'
       } else if (refreshFailed) {
-        error.value = 'Modules are installed, but the installed list could not be refreshed. Reload the page before continuing.'
+        error.value = 'Modules are installed, but the installed list could not be refreshed. Continue to check again.'
       }
     } catch (cause) {
       error.value = apiMessage(cause, 'Could not read installed modules before installing.')
@@ -194,5 +200,5 @@ export function useInstallQueue({ hub, installed, installedCount, error, selecta
     }
   }
 
-  return { queue, advancing, queueCompleted, queueTotal, queueLedger, toggleQueued, addQueued, isQueued, resetRunProgress, setLedgerStatus, reconcileLedgerWithInstalled, startQueue, pendingSetupComponents }
+  return { queue, advancing, finishingSetups, queueCompleted, queueTotal, queueLedger, toggleQueued, addQueued, isQueued, resetRunProgress, setLedgerStatus, reconcileLedgerWithInstalled, startQueue, finishSetups }
 }

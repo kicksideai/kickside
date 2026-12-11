@@ -153,6 +153,39 @@ export function normalizeOnboardingProfiles(entries: unknown): OnboardingProfile
     .slice(0, MAX_PROFILES)
 }
 
+interface ProfileReader {
+  get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: T }>
+}
+
+// readOnboardingProfiles lists the declared profiles through Keeper's registry
+// and reads each in full. A listing failure throws; an entry that cannot be read
+// is left out.
+export async function readOnboardingProfiles(api: ProfileReader): Promise<OnboardingProfile[]> {
+  const { data } = await api.get<{ entries?: unknown[] }>('/api/v1/keeper/registry/entries', {
+    params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: 100 },
+  })
+  const summaries: unknown[] = Array.isArray(data?.entries) ? data.entries : []
+  const hydrated = await Promise.all(summaries.map(async raw => {
+    const id = text(record(raw).id, 200)
+    if (!id) return null
+    try {
+      const { data: detail } = await api.get<{ entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
+      return detail?.entry || null
+    } catch {
+      return null
+    }
+  }))
+  return normalizeOnboardingProfiles(hydrated.filter(Boolean))
+}
+
+// includedComponents lists the packages of the profiles every workspace
+// includes, lower case.
+export function includedComponents(profiles: readonly OnboardingProfile[]): string[] {
+  return [...new Set(profiles
+    .filter(profile => profile.required)
+    .flatMap(profile => profile.packages.map(pkg => pkg.component.toLowerCase())))]
+}
+
 export function selectProfilePackages(
   profile: OnboardingProfile,
   installedComponents: ReadonlySet<string>,

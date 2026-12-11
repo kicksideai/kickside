@@ -15,12 +15,11 @@ workspace.
   `resumable` is that decision as the caller, the eligibility the Finish setup
   prompt (`resume_prompt`) declares.
 - `kickside.first-run.api` holds every HTTP endpoint: the page, the account,
-  the owner's checkpoint (`GET state`, `PUT checkpoint`) and module
+  the owner's saved workspace settings (`GET state`) and module
   recommendations. `kickside.first-run.instruments` holds the `recommender`
   agent and the recommendation library; `kickside.first-run.security` holds
   the policies.
-- `checkpoint` stores progress in the owner's profile field
-  `kickside.first-run:checkpoint`.
+- Progress is not stored: each step reads its owner's API.
 
 Account creation, the ready line and `status` run as the
 `kickside.first-run:setup` service actor, which holds the Users first-admin

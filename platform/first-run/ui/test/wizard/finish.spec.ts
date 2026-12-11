@@ -10,31 +10,26 @@ function hub(installedAfter: boolean, uninstall: () => Promise<unknown>) {
   }
 }
 
-function profile() {
-  return { put: vi.fn().mockResolvedValue({ data: { success: true } }) }
+function deps(fake: ReturnType<typeof hub>) {
+  return keeperFinishDeps(fake as unknown as ReturnType<typeof keeperHub>, 'kickside/first-run')
 }
 
 describe('enter workspace', () => {
-  it('uninstalls first-run through Keeper, confirms it is gone, then clears the checkpoint', async () => {
+  it('uninstalls first-run through Keeper and confirms it is gone', async () => {
     const fake = hub(false, async () => ({ success: true }))
-    const writer = profile()
-    await finishSetup(keeperFinishDeps(fake as unknown as ReturnType<typeof keeperHub>, 'kickside/first-run', writer))
+    await finishSetup(deps(fake))
     expect(fake.uninstall).toHaveBeenCalledWith({ component: 'kickside/first-run' })
     expect(fake.listDependencies).toHaveBeenCalledWith(expect.objectContaining({ component: 'kickside/first-run' }))
-    expect(writer.put).toHaveBeenCalledWith('/api/v1/profile', { namespace: 'kickside.first-run', key: 'checkpoint', value: null })
-    expect(fake.listDependencies.mock.invocationCallOrder[0]).toBeLessThan(writer.put.mock.invocationCallOrder[0])
+    expect(fake.uninstall.mock.invocationCallOrder[0]).toBeLessThan(fake.listDependencies.mock.invocationCallOrder[0])
   })
 
   it('treats a lost uninstall response as success when Keeper no longer lists first-run', async () => {
     const fake = hub(false, async () => { throw new Error('Network Error') })
-    await expect(finishSetup(keeperFinishDeps(fake as unknown as ReturnType<typeof keeperHub>, 'kickside/first-run', profile()))).resolves.toBeUndefined()
+    await expect(finishSetup(deps(fake))).resolves.toBeUndefined()
   })
 
   it('reports that first-run remains so the owner can retry', async () => {
     const fake = hub(true, async () => { throw new Error('blocked') })
-    const writer = profile()
-    const result = finishSetup(keeperFinishDeps(fake as unknown as ReturnType<typeof keeperHub>, 'kickside/first-run', writer))
-    await expect(result).rejects.toBeInstanceOf(StillInstalledError)
-    expect(writer.put).not.toHaveBeenCalled()
+    await expect(finishSetup(deps(fake))).rejects.toBeInstanceOf(StillInstalledError)
   })
 })

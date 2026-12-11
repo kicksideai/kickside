@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onActivated, onMounted, ref } from 'vue'
 import Alert from './Alert.vue'
 
 // One step: a heading, a short lead, the step's content, an inline error and
@@ -24,15 +24,17 @@ const frame = ref<HTMLElement | null>(null)
 // A text field the step asks for.
 const FIELD = 'input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="checkbox"]):not([disabled]), textarea:not([disabled])'
 
-// Arriving on a step puts focus on its first text field, so the owner types
-// straight away; a step without one focuses its heading, so keyboard and
-// screen reader users start at the top of the step.
-onMounted(() => {
+// Arriving on a step, the first time or again after Back, puts focus on its
+// first text field, so the owner types straight away; a step without one
+// focuses its heading, so keyboard and screen reader users start at the top.
+function focusStep() {
   void nextTick(() => {
     const field = frame.value?.querySelector<HTMLElement>(FIELD)
     ;(field ?? heading.value)?.focus({ preventScroll: true })
   })
-})
+}
+onMounted(focusStep)
+onActivated(focusStep)
 </script>
 
 <template>

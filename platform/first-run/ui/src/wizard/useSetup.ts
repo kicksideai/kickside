@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The wizard state: the facts each step derives from, the owner's checkpoint
-// and the current step. Every write goes through the owner's session to the
-// API that owns the data.
+// The wizard state: the facts each step derives from and the current step.
+// Every fact is read from the API that owns it, so a reload resumes where the
+// facts say. Skips of optional steps are a per-browser convenience.
 import { computed, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
 import { keeperHub } from '@hub/keeper-hub.ts'
 import { installedModuleKeys } from '../instruments/recommendations.ts'
+import { includedComponents, readOnboardingProfiles } from '../instruments/profiles.ts'
+import { pendingRequiredSetups } from '../instruments/requiredSetups.ts'
 import { useModelsApi } from '@models/app/useModelsApi.ts'
 import { usableFastModelContext } from '@models/modelReadiness.ts'
+import { skippedStore, type SkippedStore } from './skipped.ts'
 import {
-  emptyCheckpoint, normalizeCheckpoint, resumeStep, sequence, STEPS, stepComplete, WIZARD_STEPS,
-  type Checkpoint, type Facts, type SkippableStep, type StepId,
+  factComplete, isOptionalStep, resumeStep, sequence, STEPS, stepComplete, WIZARD_STEPS,
+  type Facts, type OptionalStep, type StepId, type WizardStep,
 } from './steps.ts'
 
 export type View = 'loading' | 'not-owner' | 'wizard' | 'error' | 'finished'
@@ -34,7 +37,6 @@ interface MeResponse {
 interface TokenList { count?: number; tokens?: unknown[] }
 
 interface StateResponse {
-  checkpoint?: unknown
   appearance?: { title?: boolean; logo?: boolean; layout?: boolean }
 }
 
@@ -44,32 +46,31 @@ export function useSetup() {
   const view = ref<View>('loading')
   const loadError = ref('')
   const owner = ref<Owner | null>(null)
-  const checkpoint = ref<Checkpoint>(emptyCheckpoint())
+  const skipped = ref<OptionalStep[]>([])
+  let skips: SkippedStore = skippedStore('')
   const facts = reactive<Facts>({
     passwordPending: false,
     appearance: { title: false, logo: false, layout: false },
     modelReady: false,
     installed: new Set<string>(),
+    included: [],
+    pendingSetups: [],
     agentTokens: 0,
   })
   const current = ref<StepId>('workspace')
-  const checkpointError = ref('')
+  const stepError = ref('')
 
   // The account step is behind the owner once the wizard opens.
   const steps = computed(() => sequence('account'))
   const index = computed(() => steps.value.indexOf(current.value))
-  const resume = computed(() => resumeStep(steps.value, checkpoint.value, facts, true))
-
-  function factComplete(step: SkippableStep): boolean {
-    return stepComplete(step, { ...checkpoint.value, skipped: [] }, facts)
-  }
+  const resume = computed(() => resumeStep(steps.value, skipped.value, facts, true))
 
   function stepState(step: StepId): 'done' | 'skipped' | 'current' | 'upcoming' {
-    if (step === current.value) return 'current'
     if (step === 'account' || step === 'password') return 'done'
+    if (step === current.value) return 'current'
     if (step === 'done') return 'upcoming'
-    if (checkpoint.value.skipped.includes(step) && !factComplete(step)) return 'skipped'
-    return stepComplete(step, checkpoint.value, facts) ? 'done' : 'upcoming'
+    if (factComplete(step, facts)) return 'done'
+    return stepComplete(step, skipped.value, facts) ? 'skipped' : 'upcoming'
   }
 
   // Reachable steps are the ones up to the first incomplete step; the owner
@@ -80,27 +81,30 @@ export function useSetup() {
     return target <= Math.max(steps.value.indexOf(resume.value), index.value)
   }
 
-  async function loadFacts() {
-    const [state, , installed, tokens] = await Promise.all([
-      api.get<StateResponse>(`${OWNER_API}/state`).then((r: { data: StateResponse }) => r.data),
-      Promise.all([models.load(), models.loadClasses()]),
-      hub.listDependencies({ includeEntries: false, includeMigrations: false }),
-      api.get<TokenList>('/api/v1/keeper/mcp/tokens').then((r: { data: TokenList }) => r.data),
-    ])
-    checkpoint.value = normalizeCheckpoint(state.checkpoint)
+  function tokenCount(list: TokenList | undefined): number {
+    return typeof list?.count === 'number' ? list.count : (list?.tokens?.length || 0)
+  }
+
+  async function refreshAppearance() {
+    const { data } = await api.get<StateResponse>(`${OWNER_API}/state`)
     facts.appearance = {
-      title: state.appearance?.title === true,
-      logo: state.appearance?.logo === true,
-      layout: state.appearance?.layout === true,
+      title: data.appearance?.title === true,
+      logo: data.appearance?.logo === true,
+      layout: data.appearance?.layout === true,
     }
-    facts.modelReady = usableFastModelContext(models.profiles.value, models.models.value, models.classes.value) !== null
-    facts.installed = installedModuleKeys(installed.dependencies || [], installed.modules || [])
-    facts.agentTokens = typeof tokens?.count === 'number' ? tokens.count : (tokens?.tokens?.length || 0)
   }
 
   async function refreshInstalled() {
     const installed = await hub.listDependencies({ includeEntries: false, includeMigrations: false })
     facts.installed = installedModuleKeys(installed.dependencies || [], installed.modules || [])
+  }
+
+  async function refreshIncluded() {
+    facts.included = includedComponents(await readOnboardingProfiles(api))
+  }
+
+  async function refreshSetups() {
+    facts.pendingSetups = await pendingRequiredSetups(api, hub)
   }
 
   async function refreshModels() {
@@ -109,8 +113,14 @@ export function useSetup() {
   }
 
   async function refreshTokens() {
-    const { data } = await api.get<{ count?: number; tokens?: unknown[] }>('/api/v1/keeper/mcp/tokens')
-    facts.agentTokens = typeof data?.count === 'number' ? data.count : (data?.tokens?.length || 0)
+    const { data } = await api.get<TokenList>('/api/v1/keeper/mcp/tokens')
+    facts.agentTokens = tokenCount(data)
+  }
+
+  // The state read comes first: it answers 403 to anyone but the owner.
+  async function loadFacts() {
+    await refreshAppearance()
+    await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens()])
   }
 
   async function boot() {
@@ -119,6 +129,8 @@ export function useSetup() {
     try {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
+      skips = skippedStore(owner.value.id)
+      skipped.value = skips.read()
       await loadFacts()
       current.value = resume.value
       view.value = 'wizard'
@@ -130,16 +142,9 @@ export function useSetup() {
     }
   }
 
-  async function saveCheckpoint(next: Checkpoint): Promise<boolean> {
-    checkpointError.value = ''
-    try {
-      const { data } = await api.put<{ checkpoint?: unknown }>(`${OWNER_API}/checkpoint`, next)
-      checkpoint.value = normalizeCheckpoint(data.checkpoint ?? next)
-      return true
-    } catch (cause) {
-      checkpointError.value = apiMessage(cause, 'Setup progress could not be saved. Try again.')
-      return false
-    }
+  function setSkipped(next: OptionalStep[]) {
+    skipped.value = next
+    skips.write(next)
   }
 
   function advance() {
@@ -148,59 +153,37 @@ export function useSetup() {
   }
 
   // complete moves on after a step saved its result through its owner's API.
-  // A step completed by its facts no longer counts as skipped.
-  async function complete(step: SkippableStep) {
-    if (checkpoint.value.skipped.includes(step)) {
-      const saved = await saveCheckpoint({ ...checkpoint.value, skipped: checkpoint.value.skipped.filter(s => s !== step) })
-      if (!saved) return
-    }
+  // A step its facts complete no longer counts as skipped.
+  function complete(step: WizardStep) {
+    stepError.value = ''
+    if (isOptionalStep(step) && skipped.value.includes(step)) setSkipped(skipped.value.filter(s => s !== step))
     advance()
   }
 
-  // skip records an explicit skip, or that the owner keeps the defaults.
-  async function skip(step: SkippableStep) {
-    if (!checkpoint.value.skipped.includes(step)) {
-      const saved = await saveCheckpoint({ ...checkpoint.value, skipped: [...checkpoint.value.skipped, step] })
-      if (!saved) return
-    }
+  // skip records that the owner passes an optional step or keeps its defaults.
+  function skip(step: OptionalStep) {
+    stepError.value = ''
+    if (!skipped.value.includes(step)) setSkipped([...skipped.value, step])
     advance()
   }
 
   function back() {
+    stepError.value = ''
     for (let i = index.value - 1; i >= 0; i--) {
       if (reachable(steps.value[i])) { current.value = steps.value[i]; return }
     }
   }
 
   function go(step: StepId) {
-    if (reachable(step)) current.value = step
-  }
-
-  const progress = {
-    async recordRoots(components: string[]) {
-      const roots = [...checkpoint.value.roots]
-      const seen = new Set(roots.map(root => root.toLowerCase()))
-      for (const component of components) if (!seen.has(component.toLowerCase())) roots.push(component)
-      if (roots.length !== checkpoint.value.roots.length) {
-        if (!await saveCheckpoint({ ...checkpoint.value, roots })) throw new Error(checkpointError.value)
-      }
-    },
-    async recordSetups(component: string, descriptors: string[]) {
-      if (!await saveCheckpoint({ ...checkpoint.value, setups: { ...checkpoint.value.setups, [component]: descriptors } })) {
-        throw new Error(checkpointError.value)
-      }
-    },
-    async clearSetups(component: string) {
-      const setups = { ...checkpoint.value.setups }
-      delete setups[component]
-      if (!await saveCheckpoint({ ...checkpoint.value, setups })) throw new Error(checkpointError.value)
-    },
+    if (!reachable(step)) return
+    stepError.value = ''
+    current.value = step
   }
 
   return {
-    view, loadError, owner, checkpoint, facts, current, steps, index, resume, checkpointError, hub, models,
-    stepState, reachable, boot, loadFacts, refreshInstalled, refreshModels, refreshTokens, saveCheckpoint,
-    complete, skip, back, go, progress, label: (step: StepId) => STEPS[step].label, wizardSteps: WIZARD_STEPS,
+    view, loadError, owner, skipped, facts, current, steps, index, resume, stepError, hub, models,
+    stepState, reachable, boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens,
+    complete, skip, back, go, label: (step: StepId) => STEPS[step].label, wizardSteps: WIZARD_STEPS,
   }
 }
 

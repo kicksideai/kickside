@@ -20,15 +20,9 @@ local MAX_RECOMMENDATIONS = 5
 
 -- Invoker is the agent invocation runtime the recommender runs through.
 type Invoker = {invoke: (request: {[string]: unknown}) -> (unknown, error?)}
-type Configured = {component: string, relationship: string, title: string?, version: string?}
-type Request = {
-    need: string,
-    candidates: {types.Candidate},
-    workspace_context: {configured_components: {Configured}},
-}
-type Recommendation = {success: boolean, available: boolean, component_ids: {string}}
-M.Request = Request
-M.Recommendation = Recommendation
+type Configured = types.Configured
+type Request = types.RecommendationRequest
+type Recommendation = types.Recommendation
 
 local trim = require("text_trim").trim
 

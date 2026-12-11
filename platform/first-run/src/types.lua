@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Boundary shapes of first-run: the bootstrap state Users reports, the owner
--- gate's refusal, the setup checkpoint and the module recommendation request.
+-- gate's refusal, the saved workspace settings and the module recommendation
+-- request.
 
 local M = {}
 
@@ -11,35 +12,31 @@ type OwnerState = {pending: boolean, owner_id: string?, owner_admin: boolean}
 
 type Refusal = {status: integer, code: string, error: string}
 
-type Checkpoint = {
-    skipped: {string},
-    roots: {string},
-    setups: {[string]: {string}},
-}
-
 type Appearance = {title: boolean, logo: boolean, layout: boolean}
 
 type Candidate = {component: string, title: string, description: string, keywords: {string}}
 
+-- A component the workspace already has, as the owner's request describes it.
+type Configured = {component: string, relationship: string, title: string?, version: string?}
+
 type RecommendationRequest = {
     need: string,
     candidates: {Candidate},
-    workspace_context: {string},
+    workspace_context: {configured_components: {Configured}},
 }
+
+type Recommendation = {success: boolean, available: boolean, component_ids: {string}}
 
 M.OwnerState = OwnerState
 M.Refusal = Refusal
-M.Checkpoint = Checkpoint
 M.Appearance = Appearance
 M.Candidate = Candidate
+M.Configured = Configured
 M.RecommendationRequest = RecommendationRequest
+M.Recommendation = Recommendation
 
 M.COMPONENT = "kickside/first-run"
 M.STATUS = "kickside.first-run:status"
-M.PROFILE = "kickside.users.profile:profile"
 M.SETTINGS = "kickside.settings:settings"
-M.CHECKPOINT_NS = "kickside.first-run"
-M.CHECKPOINT_KEY = "checkpoint"
-M.STEPS = {"workspace", "branding", "models", "instruments", "agent"}
 
 return M

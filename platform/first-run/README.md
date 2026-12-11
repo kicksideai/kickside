@@ -29,20 +29,34 @@ the same owner decision the setup endpoints use, so it appears and holds
 splashes such as the first-agent dialog only for the owner, and for nobody on an
 instance sealed without a recorded owner.
 
-Progress derives from those owners' data. A small checkpoint in the owner's own
-profile (field `kickside.first-run:checkpoint`, which only that account writes)
-keeps what they cannot report: skipped steps,
-the module roots the owner chose, and required setup still to run for modules
-already installed. It holds no passwords, keys or tokens. A reload or restart
-resumes on the first unfinished step, and pending required setup resumes
-without reinstalling the module.
+Progress derives from those owners' data and nothing else: the saved workspace
+name, logo and layout (Appearance), a usable model (Models), the installed
+modules and their required setup (Keeper), and issued agent tokens (Keeper). A
+reload or restart resumes on the first step those facts do not cover. Skipping
+an optional step is remembered only in that browser.
+
+**Enter workspace**.
+
+Every step after the account uses the owner's session and the API that owns
+the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
+steps offer **Skip for now**, and **Finish later** opens the workspace at any
+point. While first-run is installed the workspace shows the owner a **Finish
+setup** prompt (a `ui.prompt` contribution) that opens the wizard in the same
+tab. The prompt declares the eligibility function `kickside.first-run:resumable`,
+the same owner decision the setup endpoints use, so it appears and holds
+splashes such as the first-agent dialog only for the owner, and for nobody on an
+instance sealed without a recorded owner.
+
+Progress derives from those owners' data and nothing else: the saved workspace
+name, logo and layout (Appearance), a usable model (Models), the installed
+modules and their required setup (Keeper), and issued agent tokens (Keeper). A
+reload or restart resumes on the first step those facts do not cover. Skipping
+an optional step is remembered only in that browser.
 
 **Enter workspace** asks Keeper to uninstall `kickside/first-run` and confirms
 with Keeper's inventory that it is gone, so a lost response still ends in the
-right state. If the package remains, the page offers Retry and the checkpoint
-stays, so a reload resumes where the owner left. After removal the checkpoint
-is an undeclared profile value that nothing reads; it goes with the owner's
-profile.
+right state. If the package remains, the page offers Retry. Nothing of
+first-run remains after removal: no registry entries, no stored progress.
 
 ## Who may continue
 
@@ -50,17 +64,20 @@ The account endpoint creates the administrator only while the instance has
 none and only for a direct request from this machine: the setup server and
 `PUBLIC_API_URL` are loopback, the peer address is loopback, no `Forwarded`,
 `X-Forwarded-*`, `X-Real-IP`, `CF-Connecting-IP` or `Via` header is present,
-the body is `application/json`, and `Host` and `Origin` are literally
-`http://localhost:<port>`, `http://127.0.0.1:<port>` or `http://[::1]:<port>`.
+the body is `application/json`, and `Host` and `Origin` name the loopback
+origin of `PUBLIC_API_URL` exactly. Opening `/setup` through another loopback
+name or port redirects to that origin first, because the application's session
+lives there. The response signs the new administrator in: Users issues the
+session in the same call that creates the account.
 Users creates the account, its membership and the seal in one transaction and
 records the account as the owner. Hosted provisioning records its
 administrator as the owner the same way.
 
-The owner endpoints (`<api>/first-run/state`, `checkpoint` and
-`recommendations`) answer only the recorded owner while Users reports that
-account in the administrator group. Errors carry a stable `code`. On a sealed instance `/setup` sends an anonymous visitor
-to sign in, resumes for the owner, and tells any other account that setup
-belongs to the owner.
+The owner endpoints (`<api>/first-run/state` and `recommendations`) answer
+only the recorded owner while Users reports that account in the administrator
+group. Errors carry a stable `code`. On a sealed instance `/setup` sends an
+anonymous visitor to sign in, resumes for the owner, and tells any other
+account that setup belongs to the owner.
 
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
@@ -100,7 +117,10 @@ make test-ui
 make build-ui
 ```
 
-The page is a Vue application under `ui/`, built into `static/`. It reuses
+The page is a Vue application under `ui/`, built into `static/`. The signed-in
+wizard is a workspace page rendered in its own document, so it registers the
+Tabler icon collection itself; the shell's registration does not reach that
+realm. It reuses
 Hub's Keeper client and install helpers, Models' API store, provider specs and
 readiness rule, and Appearance's logo upload from their sources, and supplies
 the authenticated API those modules import.

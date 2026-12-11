@@ -5,7 +5,7 @@ import { apiMessage } from '../apiMessage.ts'
 import type { keeperHub, HubAuthStatus, HubDependency, HubListDependenciesResponse, HubModuleListItem, HubOrg } from '@hub/keeper-hub.ts'
 import { moduleComponent, moduleLabel } from '@hub/lib.ts'
 import { availableRecommendationModules, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from './recommendations.ts'
-import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, selectProfilePackages, type OnboardingProfile } from './profiles.ts'
+import { readOnboardingProfiles, selectProfilePackages, type OnboardingProfile } from './profiles.ts'
 
 interface OnboardingCatalogOptions {
   hub: ReturnType<typeof keeperHub>
@@ -115,23 +115,7 @@ async function loadPrivateOrganizations(status: HubAuthStatus) {
 
 async function loadProfiles() {
   try {
-    const { data } = await api.get<{ entries?: unknown[] }>('/api/v1/keeper/registry/entries', {
-      params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: 100 },
-    })
-    const summaries: unknown[] = Array.isArray(data?.entries) ? data.entries : []
-    const hydrated = await Promise.all(summaries.map(async raw => {
-      const id = raw && typeof raw === 'object' && typeof (raw as { id?: unknown }).id === 'string'
-        ? (raw as { id: string }).id
-        : ''
-      if (!id) return null
-      try {
-        const { data: detail } = await api.get<{ entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
-        return detail?.entry || null
-      } catch {
-        return null
-      }
-    }))
-    profiles.value = normalizeOnboardingProfiles(hydrated.filter(Boolean))
+    profiles.value = await readOnboardingProfiles(api)
     profileError.value = profiles.value.length ? '' : 'No capability bundles are declared. You can still choose packages yourself.'
   } catch (cause) {
     profiles.value = []
@@ -178,7 +162,7 @@ async function load() {
     initializeProfileSelection()
   } catch (cause) {
     candidates.value = []
-    error.value = apiMessage(cause, 'Could not load module recommendations.')
+    error.value = apiMessage(cause, 'The module catalog could not be loaded. Continue without modules, or reload the page to try again.')
   } finally {
     loading.value = false
   }

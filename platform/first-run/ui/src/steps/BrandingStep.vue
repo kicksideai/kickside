@@ -4,12 +4,13 @@ import { computed, ref, toRef } from 'vue'
 import { Icon } from '@iconify/vue'
 import { apiMessage } from '../apiMessage.ts'
 import { useAppearanceBranding } from '@appearance/useAppearanceBranding.ts'
+import { logoUploadAccept, logoUploadHint, type LogoUploadLimits } from '@appearance/logoUpload.ts'
 import StepFrame from '../components/StepFrame.vue'
-import type { Identity, LogoUpload, NavLayout } from '../wizard/identity.ts'
+import type { Identity, NavLayout } from '../wizard/identity.ts'
 
 const props = defineProps<{
   identity: Identity
-  logoUpload: LogoUpload | null
+  logoUpload: LogoUploadLimits | null
   count: string
   save: (fields: { logo_url?: string; layout?: NavLayout }) => Promise<void>
 }>()
@@ -21,13 +22,12 @@ const busy = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const logoUrl = toRef(props.identity, 'logoUrl')
 const { uploadingLogo, uploadLogo, removeLogo } = useAppearanceBranding({
-  logoUrl, error, apiError: (cause, fallback) => apiMessage(cause, `Logo ${fallback}`),
+  logoUrl, limits: toRef(props, 'logoUpload'), error,
+  apiError: (cause, fallback) => apiMessage(cause, `The logo ${fallback}. Try again or choose another image.`),
 })
-// Formats and size come from Appearance, which validates the upload.
-const logoAccept = computed(() => props.logoUpload?.formats.flatMap(f => [f.mime, ...f.extensions.map(ext => `.${ext}`)]).join(','))
-const logoHint = computed(() => props.logoUpload
-  ? `${props.logoUpload.formats.map(f => f.label).join(', ')} up to ${props.logoUpload.max_bytes / 1048576} MB. A square image works best.`
-  : 'A square image works best.')
+// Appearance owns the accepted formats and size and how they read.
+const logoAccept = computed(() => logoUploadAccept(props.logoUpload))
+const logoHint = computed(() => `${logoUploadHint(props.logoUpload)} A square image works best.`.trim())
 const initial = computed(() => (props.identity.name.trim() || 'K').slice(0, 1).toUpperCase())
 
 const LAYOUTS: { id: NavLayout; title: string; text: string }[] = [

@@ -19,7 +19,7 @@ end
 -- public_url returns the configured public base URL without a trailing slash,
 -- or nil when the host leaves PUBLIC_API_URL unset: the runtime answers an unset
 -- variable with NOT_FOUND.
-function M.public_url(): (string?, any?)
+function M.public_url(): (string?, error?)
     local value, err = env.get("PUBLIC_API_URL")
     if err then
         if errors.is(err, errors.NOT_FOUND) then return nil, nil end
@@ -29,7 +29,7 @@ function M.public_url(): (string?, any?)
     return (value:gsub("/+$", "")), nil
 end
 
-local function router_prefix(field: string): (string?, any?)
+local function router_prefix(field: string): (string?, error?)
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
     local router_id = config.meta and config.meta[field]
@@ -43,7 +43,7 @@ local function router_prefix(field: string): (string?, any?)
 end
 
 -- api_base returns the path where the public account endpoint is served.
-function M.api_base(): (string?, any?)
+function M.api_base(): (string?, error?)
     local prefix, err = router_prefix("public_router")
     if err then return nil, err end
     return prefix .. "/setup", nil
@@ -51,7 +51,7 @@ end
 
 -- wizard_path returns the route the workspace host renders the setup wizard
 -- at, inside the page's /<literal>/:part(.*)* mount route.
-function M.wizard_path(): (string?, any?)
+function M.wizard_path(): (string?, error?)
     local page, err = registry.get(WIZARD_PAGE)
     if err then return nil, err end
     local route = page.meta and page.meta.mountRoute
