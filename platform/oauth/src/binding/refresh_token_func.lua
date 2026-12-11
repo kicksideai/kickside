@@ -95,10 +95,12 @@ local function handle(request_dto)
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
     if err then
-        logger:debug("Token refresh HTTP request failed", { error = err })
+        local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err)
+        logger:debug("Token refresh HTTP request failed", { error = request_error or err })
         return {
             success = false,
-            error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err),
+            error = message,
+            request_error = request_error,
             response_received = false  -- Network error - no response received
         }
     end

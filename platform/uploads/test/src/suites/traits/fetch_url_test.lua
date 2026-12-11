@@ -70,7 +70,9 @@ local function define_tests()
     test.describe("uploads fetch_url tool", function()
         test.it("returns a clear refusal when the HTTP client denies egress", function()
             local calls = base_deps(function(deps)
-                deps.http.get = function() return nil, "not allowed: private IP" end
+                deps.http.get = function()
+                    return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "egress denied"})
+                end
             end)
             local result, err = handler.handle({ url = "https://example.com/doc.pdf" })
             test.is_nil(result)
@@ -356,15 +358,18 @@ local function define_tests()
             test.contains(tostring(err), "conversion failed")
         end)
 
-        test.it("surfaces a fetch error cleanly", function()
+        test.it("preserves the native transport failure as the fetch error cause", function()
+            local cause = errors.new({kind = errors.TIMEOUT, message = "request timed out", retryable = true})
             base_deps(function(deps)
-                deps.http.get = function() return nil, "connection refused" end
+                deps.http.get = function() return nil, cause end
             end)
 
             local result, err = handler.handle({ url = "https://example.com/x.bin" })
             test.is_nil(result)
             test.not_nil(err)
-            test.contains(tostring(err), "fetch failed")
+            test.is_true(errors.is(err, errors.TIMEOUT))
+            test.is_true(err:retryable())
+            test.eq(err:message(), cause:message())
         end)
 
         test.it("rejects an unsafe URL before any network call", function()
