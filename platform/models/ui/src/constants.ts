@@ -6,7 +6,7 @@ export interface Events {
   load: undefined
   unload: undefined
   error: { message: string, error: unknown }
-  // Emitted by the onboarding element to drive the host wizard: `done` when the
+  // Emitted by the model setup element to drive its host: `done` when the
   // step is finished or skipped, `back` to return to the previous step.
   done: { status: 'completed' | 'skipped', model_configured: boolean, model?: UsableFastModelContext }
   back: undefined

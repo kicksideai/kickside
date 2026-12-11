@@ -224,20 +224,33 @@ entries:
     component_tag: kickside-models
     access: kickside.models.api.admin:admin.endpoint
 
-  # Onboarding-mode model setup: connect a provider and assign default models per
-  # class. Same bundle (entry_point index.js) as the full Models surface; a splash
-  # step mounts it by tag and listens for its done/back events.
+  # Focused model setup: connect a provider (built-in or provider-owned editor),
+  # assign the default model per class, or configure one imported model. Browser
+  # setup and agent onboarding mount it by tag and listen for done/back.
+  - name: model_setup_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: model_setup_view
+      title: Set up models
+      announced: true
+      tag_name: kickside-model-setup
+      base_path: kickside-models
+      entry_point: model_setup.js
 
+  # The same element under its earlier tag, for kickside/agent-onboarding
+  # releases that mount kickside-onboard-models. Remove it once the
+  # agent-onboarding release that mounts kickside-model-setup is published.
   - name: onboard_view
     kind: registry.entry
     meta:
       type: view.component
       name: onboard_view
-      title: Connect a model
+      title: Set up models
       announced: true
       tag_name: kickside-onboard-models
       base_path: kickside-models
-      entry_point: onboard.js
+      entry_point: model_setup.js
 
   # Provider-profile editors are declarative WCs. The main Models settings page
   # discovers the editor tag for the selected adapter and lets the provider WC

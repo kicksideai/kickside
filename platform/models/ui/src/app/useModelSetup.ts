@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Focused model setup over the models admin API, shared by the onboarding
-// element and browser setup: pick a provider, enter only the credential it
-// needs, connect, then choose which model backs each capability class. The
+// Focused model setup over the models admin API, behind the model setup
+// element: pick a provider, enter only the credential it needs, connect, then
+// choose which model backs each capability class. The
 // preset supplies endpoint defaults, and defaults are picked for empty tiers.
 import { computed, ref } from 'vue'
 import type { ClassGroup, ModelCard, Preset } from '../types.ts'

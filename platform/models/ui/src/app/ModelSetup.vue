@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -10,10 +11,11 @@ import ModelEditor from './ModelEditor.vue'
 import ProviderProfileEditor from './ProviderProfileEditor.vue'
 import { useModelSetup } from './useModelSetup.ts'
 
-// kickside-onboard-models — a focused, onboarding-only screen over the model
+// kickside-model-setup — a focused setup screen over the model
 // admin API. It is deliberately NOT the full Models surface: pick a provider,
 // enter just the credential it needs, connect; then choose which model backs
-// each capability class. It drives its host with `done`/`back`. Admin is
+// each capability class, or configure one imported model. Browser setup and
+// agent onboarding mount it; it drives its host with `done`/`back`. Admin is
 // assumed (endpoints are admin-gated).
 const emit = useComponentEvents()
 const {

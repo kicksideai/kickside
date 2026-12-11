@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import Onboard from './Onboard.vue'
+import ModelSetup from './ModelSetup.vue'
 import { usableFastModelContext } from '../modelReadiness.ts'
 import type { ModelCard } from '../types.ts'
 
@@ -27,7 +27,7 @@ describe('onboarding provider checks', () => {
       if (path.endsWith('/discover')) return { data: { success: true } }
       return { data: { profile, connection_test: { success: !generation, error_type: generation ? 'rate_limited' : undefined } } }
     })
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     await wrapper.get('.ob-tile').trigger('click')
     if (generation) wrapper.getComponent({ name: 'Toggle' }).vm.$emit('update:modelValue', true)
@@ -63,7 +63,7 @@ describe('onboarding provider checks', () => {
     })
     put.mockReset().mockResolvedValue({ data: { success: true } })
 
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     await wrapper.get('.ob-tile').trigger('click')
     wrapper.getComponent({ name: 'ProviderProfileEditor' }).vm.$emit('save', { name: 'OpenAI', provider_id: provider })
@@ -102,7 +102,7 @@ describe('onboarding provider checks', () => {
       return { data: { success: true } }
     })
 
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     expect(put).not.toHaveBeenCalled()
     expect(wrapper.text()).not.toContain('Continue')
