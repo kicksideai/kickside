@@ -126,6 +126,19 @@ entries:
     imports:
       component: kickside.component:component
 
+  - name: inbox_retention_probe
+    kind: function.lua
+    meta:
+      type: test_helper
+      comment: Prunes the actor's Inbox events through Core retention as an elapsed history window does.
+    source: file://inbox_retention_probe.lua
+    method: run
+    modules: [sql, time, security, contract]
+    imports:
+      component: kickside.component:component
+      clock: kickside.core.jobs:clock
+      prune: kickside.core.retention:prune
+
   - name: inbox_error_probe
     kind: function.lua
     meta:
