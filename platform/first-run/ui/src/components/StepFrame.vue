@@ -19,14 +19,24 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ primary: []; back: []; skip: [] }>()
 const heading = ref<HTMLElement | null>(null)
+const frame = ref<HTMLElement | null>(null)
 
-// Moving between steps puts focus on the new heading so keyboard and screen
-// reader users start at the top of the step.
-onMounted(() => { void nextTick(() => heading.value?.focus({ preventScroll: true })) })
+// A text field the step asks for.
+const FIELD = 'input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="checkbox"]):not([disabled]), textarea:not([disabled])'
+
+// Arriving on a step puts focus on its first text field, so the owner types
+// straight away; a step without one focuses its heading, so keyboard and
+// screen reader users start at the top of the step.
+onMounted(() => {
+  void nextTick(() => {
+    const field = frame.value?.querySelector<HTMLElement>(FIELD)
+    ;(field ?? heading.value)?.focus({ preventScroll: true })
+  })
+})
 </script>
 
 <template>
-  <section class="fr-frame" aria-labelledby="fr-step-title">
+  <section ref="frame" class="fr-frame" aria-labelledby="fr-step-title">
     <p v-if="props.count" class="fr-step-count">{{ props.count }}</p>
     <h1 id="fr-step-title" ref="heading" class="fr-title" tabindex="-1">{{ props.title }}</h1>
     <p v-if="props.lead" class="fr-lead">{{ props.lead }}</p>

@@ -27,13 +27,14 @@ async function submit() {
   busy.value = true
   try {
     const result = await setInitialPassword({ token, email: props.email, password: form.password })
-    if (result.ok) emit('done', result.token)
-    else if (result.signedOut) emit('signedOut')
+    // The password is set: the button stays busy while the workspace opens.
+    if (result.ok) { emit('done', result.token); return }
+    busy.value = false
+    if (result.signedOut) emit('signedOut')
     else error.value = result.error
   } catch {
-    error.value = 'KickSide does not answer. Check the connection, then try again.'
-  } finally {
     busy.value = false
+    error.value = 'KickSide does not answer. Check the connection, then try again.'
   }
 }
 </script>

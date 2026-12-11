@@ -52,6 +52,12 @@ describe('setup page', () => {
     for (let i = 0; i < 6; i++) await flushPromises()
     expect(JSON.parse(localStorage.getItem(TOKEN_KEY)!)).toEqual({ token: 'new-session' })
     expect(replace).toHaveBeenCalledWith('/setup/continue')
+    expect(wrapper!.get('[data-primary]').attributes('aria-busy')).toBe('true')
+  })
+
+  it('puts focus on the first account field', async () => {
+    await open('local')
+    expect(document.activeElement?.id).toBe('fr-name')
   })
 
   it('sends an anonymous visitor of a set-up instance to sign in', async () => {

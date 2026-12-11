@@ -62,6 +62,12 @@ describe('setup wizard', () => {
     expect(backend.state.checkpoint.skipped).toEqual(['branding', 'models', 'instruments', 'agent'])
   })
 
+  it('puts focus on the step field so the owner types straight away', async () => {
+    await open()
+    expect(heading()).toBe('Name your workspace')
+    expect(document.activeElement?.id).toBe('fr-workspace')
+  })
+
   it('resumes on the first unfinished step after a reload', async () => {
     backend.state.appearance.title = true
     backend.state.checkpoint = { skipped: ['branding'], roots: [], setups: [] }

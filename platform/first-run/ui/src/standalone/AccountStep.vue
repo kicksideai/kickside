@@ -30,16 +30,18 @@ async function submit() {
       body: JSON.stringify({ full_name: form.fullName.trim(), email: form.email.trim(), password: form.password }),
     })
     const data = await response.json().catch(() => ({})) as { success?: boolean; token?: string; error?: string }
+    // The account exists and the browser is signed in: the button stays busy
+    // while the workspace opens.
     if (response.ok && data.success && data.token) { emit('created', data.token); return }
-    if (response.status === 410 || data.error === 'session_failed') { emit('sealed'); return }
+    busy.value = false
+    if (response.status === 410) { emit('sealed'); return }
     if (response.status === 403) { emit('exposed'); return }
     error.value = response.status === 400
       ? 'Enter your name, a valid email and a password of 8 to 128 characters.'
       : 'The account could not be created. Try again.'
   } catch {
-    error.value = 'KickSide does not answer. Check that it is still running, then try again.'
-  } finally {
     busy.value = false
+    error.value = 'KickSide does not answer. Check that it is still running, then try again.'
   }
 }
 </script>
