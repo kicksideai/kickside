@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Realtime
+    comment: Use live updates to keep open views current as changes occur.
     surface: kickside.realtime
     intent: module_access
     includes:

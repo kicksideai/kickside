@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Components and sharing
+    comment: View components and see or manage who can access components you are allowed to share.
     surface: kickside.component
     intent: module_access
     includes:

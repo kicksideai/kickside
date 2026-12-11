@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Settings
+    comment: Use the shared settings services that support account and workspace preferences.
     surface: kickside.settings
     intent: module_access
     includes:

@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Transfer
+    comment: See which items can be exported, export them, and import supported items.
     surface: kickside.transfer
     intent: module_access
     includes:

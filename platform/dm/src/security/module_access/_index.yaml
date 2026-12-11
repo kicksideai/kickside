@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Direct messages
+    comment: Exchange direct messages with an agent through a linked external account.
     surface: kickside.dm
     intent: module_access
     includes:

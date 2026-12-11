@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Renderers
+    comment: Browse available renderers and use them to display supported content.
     surface: kickside.renderers
     intent: module_access
     includes:

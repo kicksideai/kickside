@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Transform
+    comment: Draft and validate data transformations and get help writing transformation snippets.
     surface: kickside.transform
     intent: module_access
     includes:

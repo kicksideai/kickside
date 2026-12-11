@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@wippy-fe/proxy'
 import type { Policy } from '../types.ts'
-import { groupPolicies, intentLabel, moduleTitles } from './permissions.ts'
+import { endpointLabel, grantCounters, grantNote, groupPolicies, intentLabel, moduleTitles } from './permissions.ts'
 import { useSecurityApi } from './useSecurityApi'
 
 vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
@@ -20,6 +20,31 @@ describe('permission labels', () => {
     expect(catalog.map(intentLabel)).toEqual(['Administration', 'Agent tools', 'Member access', 'Member access', 'Administration'])
     expect(intentLabel({ id: 'app.security:admin.all_access', intent: 'root_admin', effect: 'allow' })).toBe('Full access')
     expect(intentLabel({ id: 'app:blocked', intent: 'module_access', effect: 'deny' })).toBe('Blocks')
+  })
+})
+
+describe('grant summaries', () => {
+  const counts = { endpoints: 0, view: 0, change: 0, other: 0, restricted: 0, other_restricted: 0 }
+  const withCounts = (extra: Partial<typeof counts>): Policy => ({ id: 'app:p', grants: { administrative: false, incomplete: false, counts: { ...counts, ...extra } } })
+
+  it('counts view, change and blocked endpoints, omitting empty kinds', () => {
+    expect(grantCounters(withCounts({ endpoints: 4, view: 1, change: 3, restricted: 1, other_restricted: 1 })).map(c => [c.label, c.count]))
+      .toEqual([['View', 1], ['Change', 3], ['Blocks', 2]])
+    expect(grantCounters(withCounts({ endpoints: 2, view: 2 })).map(c => c.label)).toEqual(['View'])
+  })
+
+  it('describes a permission that reaches no endpoint', () => {
+    expect(grantNote(withCounts({ other: 4 }))).toBe('Behind-the-scenes access only')
+    expect(grantNote(withCounts({}))).toBe('Grants nothing')
+    expect(grantNote(withCounts({ endpoints: 1, view: 1 }))).toBe('')
+    expect(grantNote({ id: 'app:root', intent: 'root_admin' })).toBe('Full administrative access')
+  })
+
+  it('labels an endpoint by its declared title, then its comment', () => {
+    const endpoint = { id: 'app:e', method: 'GET', path: '/e', conditional: false }
+    expect(endpointLabel({ ...endpoint, title: 'Open', comment: 'Opens' })).toBe('Open')
+    expect(endpointLabel({ ...endpoint, comment: 'Opens' })).toBe('Opens')
+    expect(endpointLabel({ ...endpoint, title: ' ' })).toBeUndefined()
   })
 })
 

@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Self Reflection
+    comment: Use saved reflection information to help agents learn from previous activity.
     surface: kickside.self_reflection
     intent: module_access
     includes:
@@ -29,6 +30,7 @@ entries:
   kind: security.policy
   meta:
     title: Self Reflection tools
+    comment: Let agents use the self-reflection tool to record and retrieve lessons from earlier activity.
     surface: kickside.self_reflection
     intent: tool_access
     includes:

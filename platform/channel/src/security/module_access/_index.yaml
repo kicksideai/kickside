@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Channel
+    comment: Use connected channels to send and receive messages during conversations.
     surface: kickside.channel
     intent: module_access
     includes:
