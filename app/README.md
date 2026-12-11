@@ -23,9 +23,11 @@ KickSide is ready: open http://localhost:8085/setup to create the administrator 
 ```
 
 Open <http://localhost:8085> on the same machine and create the administrator
-account. The welcome wizard then continues as that administrator: choose
-modules, install them, and finish their setup. The setup page removes itself
-once the account exists; later visits show the normal sign-in page.
+account. Setup then continues on the same page: name the workspace, add a logo,
+connect an AI model, install modules and connect an external agent. Any step
+can wait: Finish later opens the workspace, which shows a Finish setup link
+until you return. Enter workspace removes the setup page; later visits show the
+normal sign-in page.
 
 `quickstart` is an explicit local-evaluation profile, not the default profile.
 It serves only on `127.0.0.1`, so only a browser on this machine can reach the
@@ -157,7 +159,7 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 
 ## Capability Bundles
 
-During onboarding (or later from System → Modules) an administrator picks
+During setup (or later from System → Modules) an administrator picks
 starter bundles: **Knowledge base**, **Workspace & Graphs**, **Automations**,
 **Visual Workflows**, **Web Research**, or hand-picked modules via **Choose
 your own**. Bundles are optional package roots resolved against the live Hub

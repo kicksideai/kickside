@@ -8,22 +8,28 @@ local TEMPLATE_SET = "app.login:templates"
 local FIRST_RUN_PAGE = "kickside.first-run.setup:page.endpoint"
 local FIRST_RUN_STATUS = "kickside.first-run:status"
 
--- first_run_setup returns the installed first-run page path while the instance
--- has no administrator yet.
-local function first_run_setup(): (string?, any?)
+-- first_run_page returns the setup page path while first-run is installed.
+local function first_run_page(): (string?, any?)
     local page, page_err = registry.get(FIRST_RUN_PAGE)
     if page_err then
         if errors.is(page_err, errors.NOT_FOUND) then return nil, nil end
         return nil, page_err
     end
-    local status, status_err = funcs.call(FIRST_RUN_STATUS)
-    if status_err then return nil, status_err end
-    if type(status) ~= "table" or status.pending ~= true then return nil, nil end
     local path = page and page.data and page.data.path
     if type(path) ~= "string" or path == "" then
         return nil, errors.new({kind = errors.INVALID, message = "first-run page has no path"})
     end
     return path, nil
+end
+
+-- first_run_setup returns the setup page path while the instance has no
+-- administrator yet.
+local function first_run_setup(page: string?): (string?, any?)
+    if not page then return nil, nil end
+    local status, status_err = funcs.call(FIRST_RUN_STATUS)
+    if status_err then return nil, status_err end
+    if type(status) ~= "table" or status.pending ~= true then return nil, nil end
+    return page, nil
 end
 
 local function facade_requirement(name: string): (string?, any?)
@@ -54,8 +60,11 @@ local function handler()
     local req = http.request()
     local res = http.response()
 
+    local setup_page, page_err = first_run_page()
+    if page_err then return nil, page_err end
+
     if req and req:path() == "/login" then
-        local setup_path, setup_err = first_run_setup()
+        local setup_path, setup_err = first_run_setup(setup_page)
         if setup_err then return nil, setup_err end
         if setup_path then
             res:set_header("Location", setup_path)
@@ -105,6 +114,8 @@ local function handler()
         themeClass = theme_class,
         colorScheme = color_scheme,
         hostBase = host_base,
+        -- A hosted sign-in link continues in setup while first-run is installed.
+        setupPath = setup_page or "",
     })
     if render_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)

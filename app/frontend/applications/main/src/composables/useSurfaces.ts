@@ -239,7 +239,7 @@ const error = ref<string | null>(null)
 // The once-only splash resolved by the backend on /nav/list (null
 // when none pending). "Seen" is recorded server-side via dismissSplash — never in
 // localStorage — once per user or once per instance, by the splash's scope.
-export interface SplashStep { id: string; order?: number; chip?: string; title?: string; subtitle?: string; icon?: string; component_tag?: string; optional?: boolean; field?: string; placeholder?: string }
+export interface SplashStep { id: string; order?: number; chip?: string; title?: string; subtitle?: string; icon?: string; component_tag?: string; optional?: boolean }
 export interface SplashInfo { id: string; presentation?: 'fullscreen' | 'dialog'; component_tag?: string; title?: string; icon?: string; steps?: SplashStep[] }
 const splash = ref<SplashInfo | null>(null)
 const splashError = ref('')

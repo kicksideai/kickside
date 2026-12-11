@@ -21,6 +21,7 @@ import { HOST_CHAT_PANEL, isChatDrawerOpen } from './chatDrawer'
 import { provideHostReturn } from './hostReturn'
 import { useShellBranding } from './useShellBranding'
 import { useShellAccount } from './useShellAccount'
+import { useShellPrompts } from './useShellPrompts'
 import { useSessionWorkspace } from './useSessionWorkspace'
 import { completeSplashNavigation as navigateAfterSplash } from './splashNavigation'
 import { useToneOverlay } from './useToneOverlay'
@@ -69,22 +70,8 @@ const {
   loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
 } = useSurfaces()
 
-const resettingSetup = ref(false)
-async function replaySetup() {
-  if (resettingSetup.value) return
-  resettingSetup.value = true
-  try {
-    const { data } = await api.delete('/api/v1/ui/splash/seen')
-    if (data?.success !== true) throw new Error(data?.error || 'Could not reopen workspace setup.')
-    await reloadNav()
-  } catch (cause: unknown) {
-    const response = (cause as { response?: { data?: { error?: string } } })?.response
-    host.toast({ severity: 'error', summary: 'Workspace setup',
-      detail: response?.data?.error || (cause instanceof Error ? cause.message : 'Could not reopen workspace setup.') })
-  } finally {
-    resettingSetup.value = false
-  }
-}
+const shellPrompts = useShellPrompts(path => host.formatUrl(path))
+const { prompts } = shellPrompts
 
 const sessionWorkspace = useSessionWorkspace({
   route,
@@ -105,6 +92,7 @@ let lastNavResumeRefresh = 0
 const { schedule: scheduleRegistryRefresh, clear: clearRegistryRefreshTimers } = createRefreshLadder(() => {
   reloadNav().then(applyHome)
   loadAccountItems()
+  shellPrompts.load(true)
 })
 
 function refreshNavOnResume() {
@@ -113,6 +101,7 @@ function refreshNavOnResume() {
   if (now - lastNavResumeRefresh < 5000) return
   lastNavResumeRefresh = now
   reloadNav().then(applyHome)
+  shellPrompts.load(true)
 }
 
 function refreshShellRegistryState() {
@@ -346,6 +335,7 @@ onMounted(() => {
   loadNav().then(applyHome)
   fetchMe()
   loadAccountItems()
+  shellPrompts.load()
   applyBranding()
   window.addEventListener('focus', refreshNavOnResume)
   document.addEventListener('visibilitychange', refreshNavOnResume)
@@ -407,7 +397,7 @@ onUnmounted(() => {
       :collapsed-cats="collapsedCats"
       :current-user="currentUser"
       :account-items="accountItems"
-      :resetting-setup="resettingSetup"
+      :prompts="prompts"
       @new-chat="newSessionChat"
       @navigate="navigate"
       @toggle-collapsed="toggleCollapsed"
@@ -415,7 +405,6 @@ onUnmounted(() => {
       @toggle-cat="toggleCat"
       @open-profile="openProfile"
       @account-open="openComponentModal"
-      @replay-setup="replaySetup"
       @logout="logout"
     />
     </Teleport>
