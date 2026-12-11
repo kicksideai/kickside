@@ -113,6 +113,8 @@ entries:
   - name: receive_func
     kind: function.lua
     meta: { comment: "kickside.dm:receive — resolve the external sender via kickside.identity, handle link/clear, build a subject-identity spec, and route it through the shared kickside.channel inbound-routing surface." }
+    security:
+      policies: [kickside.component:secrets_key_access]
     source: file://dm.lua
     method: receive
     modules: [security]

@@ -9,3 +9,10 @@ entries:
     meta:
       comment: Identity-harness stub for component.list_for_subject (empty agent set).
     source: file://component_stub.lua
+  - name: secrets_key_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.component.env:encryption_key, kickside.component.env:test_key]
+      actions: [env.get]
+      effect: allow

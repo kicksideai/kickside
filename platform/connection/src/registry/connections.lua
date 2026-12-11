@@ -12,6 +12,7 @@ local registry = require("registry")
 local component = require("component")
 local conn_types = require("conn_types")
 local envelope = require("envelope")
+local create_policy = require("create_policy")
 
 local M = {}
 
@@ -29,7 +30,7 @@ end
 
 -- Find the unique contract.binding implementing kickside.connection:connection
 -- with meta.provider == provider. Returns its registry id (impl_id).
-local function resolve_provider(provider: string): (string?, error?)
+local function resolve_provider(provider: string): (any?, error?)
     if not is_str(provider) then
         return nil, errors.new({ kind = errors.INVALID, message = "provider is required" })
     end
@@ -43,7 +44,7 @@ local function resolve_provider(provider: string): (string?, error?)
     end
 
     -- Filter to ones that actually bind kickside.connection:connection.
-    local matches: { string } = {}
+    local matches: { any } = {}
     for _, entry in ipairs(entries or {}) do
         local data = entry.data
         local contracts: any = data and (data :: any).contracts
@@ -51,7 +52,7 @@ local function resolve_provider(provider: string): (string?, error?)
             for _, c in ipairs(contracts) do
                 local cc: any = c
                 if cc.contract == conn_types.CONNECTION_CONTRACT then
-                    matches[#matches + 1] = entry.id :: string
+                    matches[#matches + 1] = entry
                     break
                 end
             end
@@ -86,8 +87,12 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     if not is_str(args.name) then return nil, errors.new({ kind = errors.INVALID, message = "name is required" }) end
     if type(args.auth) ~= "table" then return nil, errors.new({ kind = errors.INVALID, message = "auth must be a table (the plugin's private_context)" }) end
 
-    local impl_id, perr = resolve_provider(args.provider :: string)
-    if not impl_id then return nil, perr end
+    local binding, perr = resolve_provider(args.provider :: string)
+    if not binding then return nil, perr end
+    local impl_id = binding.id :: string
+    local private_context = args.auth :: { [string]: any }
+    local url_err = create_policy.validate_url_credentials(binding, private_context)
+    if url_err then return nil, errors.new({ kind = errors.INVALID, message = url_err }) end
 
     local svc, sverr = open_component_service()
     if not svc then return nil, sverr end
@@ -95,8 +100,6 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     -- A connection stores only its credentials -- it is shared transport and owns
     -- no execution identity. Background transports read the bot token at the system
     -- level; a DM runs as the linked user, never as the connection.
-    local private_context = args.auth :: { [string]: any }
-
     local result, rerr = svc:register({
         impl_id = impl_id,
         private_context = private_context,

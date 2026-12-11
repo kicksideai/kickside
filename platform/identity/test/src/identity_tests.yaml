@@ -7,7 +7,9 @@ entries:
     meta: { type: test, suite: identity }
     source: file://link_service_test.lua
     method: run
-    modules: [sql, time, uuid]
+    modules: [sql, time, uuid, crypto]
+    security:
+      policies: [kickside.component:secrets_key_access]
     imports:
       test: wippy.test:test
       link_service: kickside.identity:link_service

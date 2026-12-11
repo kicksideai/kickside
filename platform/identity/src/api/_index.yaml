@@ -10,7 +10,7 @@ entries:
       comment: POST /identity/link-codes -- issue a fresh link code for the authenticated user.
     source: file://generate_link_code.lua
     security:
-      policies: [kickside.identity:credential_eligibility_call]
+      policies: [kickside.identity:credential_eligibility_call, kickside.component:secrets_key_access]
     method: handler
     modules: [http, security, json]
     imports:

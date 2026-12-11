@@ -48,7 +48,7 @@ entries:
       comment: Provider-neutral linking of external accounts to KickSide users via short-lived dashboard codes; the resolve/link service every bot uses to answer "who is this external sender".
 
   - name: dep.kickside.component
-    version: '*'
+    version: '>=0.3.23'
     kind: ns.dependency
     component: kickside/component
 
@@ -75,6 +75,8 @@ entries:
       description: SQL database backing kickside_external_links + kickside_link_codes.
     targets:
       - entry: kickside.identity.migrations:01_external_links
+        path: .meta.target_db
+      - entry: kickside.identity.migrations:02_expire_link_codes
         path: .meta.target_db
       - entry: kickside.identity:db_config
         path: .meta.db_id
@@ -110,9 +112,10 @@ entries:
     meta:
       comment: generate_code / verify_and_link / resolve / unlink / list_links -- the provider-neutral linking core.
     source: file://link_service.lua
-    modules: [sql, crypto, time, uuid]
+    modules: [sql, crypto, time, uuid, env]
     imports:
       text_trim: kickside.contract:text_trim
+      secret_cipher: kickside.contract:secret_cipher
       identity_consts: kickside.identity:identity_consts
       credential_eligibility: kickside.identity:credential_eligibility_check
       component: kickside.component:component
@@ -138,9 +141,10 @@ entries:
       comment: Deletes external identity links and pending link codes for a deleted principal.
     source: file://link_service.lua
     method: cleanup_principal
-    modules: [sql, crypto, time, uuid]
+    modules: [sql, crypto, time, uuid, env]
     imports:
       text_trim: kickside.contract:text_trim
+      secret_cipher: kickside.contract:secret_cipher
       identity_consts: kickside.identity:identity_consts
       credential_eligibility: kickside.identity:credential_eligibility_check
       component: kickside.component:component

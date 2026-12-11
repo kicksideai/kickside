@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.component.env
+entries:
+  - name: storage
+    kind: env.storage.static
+    values:
+      KEY: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  - name: encryption_key
+    kind: env.variable
+    storage: kickside.component.env:storage
+    default: kickside.component.env:test_key
+  - name: test_key
+    kind: env.variable
+    storage: kickside.component.env:storage
+    variable: KEY

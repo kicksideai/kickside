@@ -68,6 +68,18 @@ local function define_tests()
             test.is_nil(result)
             test.is_true(errors.is(err, errors.INVALID), tostring(err))
         end)
+        test.it("rejects embedded URL credentials before registering a component", function()
+            local name = prefix .. "credential_url"
+            local result, err = call(exec, "register", {
+                provider = "jira", name = name, validate = false,
+                auth = { site_url = "https://example.invalid/jira?private_token=fake-token" },
+            })
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            local found, find_err = call(exec, "find", { provider = "jira", name = name })
+            test.is_nil(find_err)
+            test.is_nil(found)
+        end)
         test.it("find returns a typed invalid request", function()
             local result, err = call(exec, "find", {})
             test.is_nil(result)

@@ -12,6 +12,9 @@ entries:
       provider: jira
       class:
         - connection
+      credential_schema:
+        fields:
+          - {key: site_url, type: url}
     contracts:
       - contract: kickside.connection:connection
         context_required:

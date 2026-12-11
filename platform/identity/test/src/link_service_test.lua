@@ -2,6 +2,7 @@ local test = require("test")
 local sql = require("sql")
 local time = require("time")
 local uuid = require("uuid")
+local crypto = require("crypto")
 local link_service_module = require("link_service")
 local unlink_response = require("unlink_response")
 local link_service = link_service_module
@@ -21,9 +22,18 @@ local function reset_db()
     db:release()
 end
 
-local function created_at_of(table_name, where_col, where_val)
+local function code_row(user_id: string): any
     local db = sql.get(consts.db_id()) :: sql.DB
-    local rows = db:query("SELECT created_at FROM " .. table_name .. " WHERE " .. where_col .. " = $1", { where_val })
+    local rows, err = db:query("SELECT code, created_at FROM kickside_link_codes WHERE user_id = $1", { user_id })
+    db:release()
+    test.is_nil(err)
+    test.eq(#rows, 1)
+    return rows[1]
+end
+
+local function link_created_at(provider: string, external_id: string): string
+    local db = sql.get(consts.db_id()) :: sql.DB
+    local rows = db:query("SELECT created_at FROM kickside_external_links WHERE provider = $1 AND external_id = $2", { provider, external_id })
     db:release()
     return rows and rows[1] and tostring(rows[1].created_at) or ""
 end
@@ -83,6 +93,30 @@ local function define_tests()
             test.is_nil(link_service.resolve("discord", "ext-2"))
         end)
 
+        test.it("stores a verifier that cannot be redeemed as a link code", function()
+            reset_db()
+            local code, err = link_service.generate_code("user-verifier")
+            test.is_nil(err)
+            local stored = code_row("user-verifier").code
+            test.is_true(stored ~= code, "the database must not contain the bearer code")
+            local expected = crypto.hmac.sha256(string.rep(string.char(170), 32),
+                "kickside.identity.link-code/v1:" .. (code :: string))
+            test.eq(stored, expected)
+            test.is_nil(link_service.verify_and_link(stored, "discord", "ext-verifier"))
+            test.eq(link_service.verify_and_link((code :: string):lower(), "discord", "ext-verifier"), "user-verifier")
+            test.is_nil(link_service.verify_and_link(code :: string, "discord", "ext-replay"))
+        end)
+
+        test.it("rejects outstanding legacy plaintext codes", function()
+            reset_db()
+            local db = sql.get(consts.db_id()) :: sql.DB
+            local _, err = db:execute([[INSERT INTO kickside_link_codes (code, user_id, expires_at, created_at)
+                VALUES ($1, $2, $3, $4)]], {"ABCD2345", "user-legacy", time.now():unix() + 300, "2026-01-01T00:00:00Z"})
+            db:release()
+            test.is_nil(err)
+            test.is_nil(link_service.verify_and_link("ABCD2345", "discord", "ext-legacy"))
+        end)
+
         test.it("keeps a stable link id for one owner and retires it after unlink and relink", function()
             reset_db()
             local first_code = link_service.generate_code("user-a") :: string
@@ -129,7 +163,7 @@ local function define_tests()
             local code, err = link_service.generate_code("user-ts")
             test.is_nil(err)
 
-            local code_ts = created_at_of("kickside_link_codes", "code", code :: string)
+            local code_ts = code_row("user-ts").created_at
             test.is_true(#code_ts > 0)
             local parsed_code, perr_code = time.parse(time.RFC3339, code_ts)
             test.is_nil(perr_code)
@@ -138,7 +172,7 @@ local function define_tests()
             local linked = link_service.verify_and_link(code :: string, "discord", "ext-ts", "Alice")
             test.eq(linked, "user-ts")
 
-            local link_ts = created_at_of("kickside_external_links", "external_id", "ext-ts")
+            local link_ts = link_created_at("discord", "ext-ts")
             test.is_true(#link_ts > 0)
             local parsed_link, perr_link = time.parse(time.RFC3339, link_ts)
             test.is_nil(perr_link)

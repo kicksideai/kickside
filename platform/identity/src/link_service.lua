@@ -9,6 +9,8 @@ local channel_cleanup_finalize = require("channel_cleanup_finalize")
 local consts = require("identity_consts")
 local agent_ref = require("agent_ref")
 local credential_eligibility = require("credential_eligibility")
+local secret_cipher = require("secret_cipher")
+local env = require("env")
 
 -- Provider-neutral external-identity linking. A KickSide user generates a code in
 -- the dashboard; the user proves ownership of an external account (e.g. by DMing
@@ -63,6 +65,17 @@ local function random_code(): string
     return table.concat(parts)
 end
 
+local function code_digest(code: string): (string?, error?)
+    local variable, read_err = env.get("kickside.component.env:encryption_key")
+    if not read_err and type(variable) == "string" and variable ~= "" then
+        local key, key_err = secret_cipher.load_key(variable)
+        if not key_err and key then
+            return crypto.hmac.sha256(key, "kickside.identity.link-code/v1:" .. code)
+        end
+    end
+    return nil, errors.new({kind = errors.INTERNAL, message = "link code key is unavailable"})
+end
+
 -- The bare component id of an agent reference, stripping the redirect-style
 -- `user_agent:` prefix the DM path also accepts.
 local function bare_agent_id(agent_id: string): string
@@ -103,6 +116,10 @@ function M.generate_code(user_id: string, agent_id: string?): (string?, LinkErro
         return nil, "agent is not accessible to this user"
     end
 
+    local code = random_code()
+    local digest, digest_err = code_digest(code)
+    if not digest then return nil, digest_err end
+
     local db, db_err = open_db()
     if not db then return nil, db_err end
 
@@ -117,10 +134,9 @@ function M.generate_code(user_id: string, agent_id: string?): (string?, LinkErro
         return nil, "too many active link codes; wait for an existing code to expire"
     end
 
-    local code = random_code()
     local _, ins_err = db:execute(
         "INSERT INTO kickside_link_codes (code, user_id, agent_id, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)",
-        { code, user_id, chosen_agent, now + consts.CODE_TTL_SECONDS, now_rfc3339() })
+        { digest, user_id, chosen_agent, now + consts.CODE_TTL_SECONDS, now_rfc3339() })
     db:release()
     if ins_err then return nil, "failed to create link code: " .. tostring(ins_err) end
     return code, nil
@@ -135,14 +151,20 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if type(code) ~= "string" or code == "" then return nil, "code is required" end
     if type(provider) ~= "string" or provider == "" then return nil, "provider is required" end
     if type(external_id) ~= "string" or external_id == "" then return nil, "external_id is required" end
+    local normalized = code:upper()
+    if #normalized ~= consts.CODE_LENGTH or normalized:find("[^" .. consts.CODE_CHARS .. "]") then
+        return nil, "invalid or expired link code"
+    end
+    local digest, digest_err = code_digest(normalized)
+    if not digest then return nil, digest_err end
+
     local db, db_err = open_db()
     if not db then return nil, db_err end
 
-    local code_upper = code:upper()
     local now = now_epoch()
 
     local owners, owner_err = db:query(
-        "SELECT user_id FROM kickside_link_codes WHERE code=$1 AND expires_at >= $2 AND used=0", {code_upper, now})
+        "SELECT user_id FROM kickside_link_codes WHERE code=$1 AND expires_at >= $2 AND used=0", {digest, now})
     if owner_err then db:release(); return nil, owner_err end
     if not owners or #owners == 0 then db:release(); return nil, "invalid or expired link code" end
     local owner = tostring(owners[1].user_id)
@@ -157,7 +179,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
 
     local claim, claim_err = tx:execute(
         "UPDATE kickside_link_codes SET used = 1 WHERE code = $1 AND expires_at >= $2 AND used = 0 AND user_id = $3",
-        { code_upper, now_epoch(), owner })
+        { digest, now_epoch(), owner })
     if claim_err then
         tx:rollback()
         db:release()
@@ -170,7 +192,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     end
 
     local rows, state_err = tx:query(
-        "SELECT user_id, agent_id FROM kickside_link_codes WHERE code = $1", { code_upper })
+        "SELECT user_id, agent_id FROM kickside_link_codes WHERE code = $1", { digest })
     if state_err or not rows or #rows == 0 then
         tx:rollback()
         db:release()

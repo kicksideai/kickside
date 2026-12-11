@@ -15,10 +15,11 @@ entries:
     source: file://connections.lua
     method: register
     modules: [contract, registry, security]
-    imports:
+    imports: &connection_imports
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      create_policy: kickside.connection.api:create_policy
 
   - name: find
     kind: function.lua
@@ -27,10 +28,7 @@ entries:
     source: file://connections.lua
     method: find
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   - name: upsert
     kind: function.lua
@@ -39,10 +37,7 @@ entries:
     source: file://connections.lua
     method: upsert
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   - name: update
     kind: function.lua
@@ -51,10 +46,7 @@ entries:
     source: file://connections.lua
     method: update
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   - name: delete
     kind: function.lua
@@ -63,10 +55,7 @@ entries:
     source: file://connections.lua
     method: delete
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   - name: list
     kind: function.lua
@@ -75,10 +64,7 @@ entries:
     source: file://connections.lua
     method: list
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   - name: validate
     kind: function.lua
@@ -87,10 +73,7 @@ entries:
     source: file://connections.lua
     method: validate
     modules: [contract, registry, security]
-    imports:
-      component: kickside.component:component
-      conn_types: kickside.connection:types
-      envelope: kickside.component:envelope
+    imports: *connection_imports
 
   # ─── Canonical binding ──────────────────────────────────────────────
   - name: connections_registry

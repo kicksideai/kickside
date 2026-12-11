@@ -15,3 +15,14 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+  - name: 02_expire_link_codes
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Expires pending codes when switching the lookup to keyed digests.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-11T00:00:00Z"
+    source: file://02_expire_link_codes.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate

@@ -11,6 +11,8 @@ entries:
 
   - name: dm_test
     kind: function.lua
+    security:
+      policies: [kickside.component:secrets_key_access]
     meta:
       type: test
       suite: kickside_dm
@@ -18,7 +20,7 @@ entries:
       comment: DM link, admission, routing, and clear behavior over test collaborators.
     source: file://dm_test.lua
     method: run
-    modules: [registry, uuid]
+    modules: [registry, uuid, funcs]
     imports:
       test: wippy.test:test
       dm_runtime: app:dm_runtime
