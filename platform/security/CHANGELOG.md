@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.38](https://github.com/kicksideai/kickside/compare/security-v0.2.37...security-v0.2.38) (2026-12-11)
+
+
+### Bug Fixes
+
+* **security:** preserve user memberships when editing roles ([#1150](https://github.com/kicksideai/kickside/issues/1150)) ([a69846a](https://github.com/kicksideai/kickside/commit/a69846a2dad1b90e8f150dd95fcdf0c81da4c47c))
+
 ## [0.2.37](https://github.com/kicksideai/kickside/compare/security-v0.2.36...security-v0.2.37) (2026-12-09)
 
 

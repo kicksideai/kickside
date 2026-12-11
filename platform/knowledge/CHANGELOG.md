@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.118](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.117...knowledge-v0.1.118) (2026-12-11)
+
+
+### Bug Fixes
+
+* **knowledge:** resume uploads after publication head conflicts ([#1148](https://github.com/kicksideai/kickside/issues/1148)) ([7a1fd5b](https://github.com/kicksideai/kickside/commit/7a1fd5b950dadf189b2f48eac6f0037ed87edf81))
+
 ## [0.1.117](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.116...knowledge-v0.1.117) (2026-12-09)
 
 
