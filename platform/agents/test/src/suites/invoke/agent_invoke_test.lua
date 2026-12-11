@@ -1,9 +1,14 @@
 local test = require("test")
 local agent_invoke = require("agent_invoke")
 local registry = require("registry")
+local session_consts = require("session_consts")
+local funcs = require("funcs")
+local security = require("security")
 
 -- The writing automation every direct write names as its origin.
 local ORIGIN = "agent-invoke-test-automation"
+
+local base_resolver = { resolve = function(_, args) return { id = args.agent_id } end }
 
 local function make_flow(calls, result, err)
     return {
@@ -61,6 +66,75 @@ local function define_tests()
         end)
     end)
     test.describe("agent invoke endpoint", function()
+        test.it("completes nine tool rounds in Dataflow and reports an exhausted agent budget", function()
+            local actor = security.new_actor("agent-iteration-test", { security_groups = { "agents_test" } })
+            local caller = funcs.new():with_actor(actor):with_scope(security.named_scope("wippy.security:process"))
+            local function run(agent, override)
+                local result, err = caller:call("kickside.agents.invoke:agent_invoke_write", {
+                    origin = ORIGIN, config = { agent_id = "app.agent_iteration:" .. agent, max_iterations = override },
+                    input = { content = "Run the iteration fixture." },
+                })
+                test.is_nil(err, tostring(err))
+                return result
+            end
+
+            local default = run("default_agent")
+            test.is_true(default.success, default.error and default.error.message)
+            test.eq(default.output, "Completed 9 tool rounds.")
+
+            local limited = run("limited_agent")
+            test.is_false(limited.success)
+            test.eq(limited.error.provider_code, "agent_iteration_limit", limited.error.message)
+
+            local overridden = run("limited_agent", 10)
+            test.is_true(overridden.success, overridden.error and overridden.error.message)
+            test.eq(overridden.output, "Completed 9 tool rounds.")
+        end)
+
+        test.it("uses the same default turn budget as chat", function()
+            local calls = {}
+            local result = agent_invoke.write({ origin = ORIGIN, config = { agent_id = "agent-1" },
+                input = { content = "Go." } }, {
+                can_agent = function() return true end,
+                resolver = base_resolver,
+                flow = make_flow(calls, "finished past eight iterations", nil),
+            })
+            test.is_true(result.success)
+            test.eq(agent_call(calls).cfg.arena.max_iterations,
+                session_consts.get_config().max_turn_iterations or session_consts.DEFAULTS.MAX_TURN_ITERATIONS)
+        end)
+
+        test.it("honors the selected agent's turn budget and an explicit step override", function()
+            for _, case in ipairs({ { expected = 60 }, { override = 75, expected = 75 } }) do
+                local calls = {}
+                local result = agent_invoke.write({ origin = ORIGIN,
+                    config = { agent_id = "agent-1", max_iterations = case.override },
+                    input = { content = "Go." } }, {
+                    can_agent = function() return true end,
+                    resolver = { resolve = function()
+                        return { id = "user_agent:agent-1", agent_options = { loop = { max_iterations = 60 } } }
+                    end },
+                    flow = make_flow(calls, "done", nil),
+                })
+                test.is_true(result.success)
+                test.eq(agent_call(calls).cfg.arena.max_iterations, case.expected)
+            end
+        end)
+
+        test.it("reports iteration exhaustion as an acknowledged terminal failure", function()
+            local reason = "Node [agent] failed: Maximum iterations reached without completion"
+            local result = agent_invoke.write({ origin = ORIGIN, config = { agent_id = "agent-1", max_iterations = 2 },
+                input = { content = "Go." } }, {
+                can_agent = function() return true end,
+                flow = make_flow({}, nil, "Failed to execute workflow: " .. reason),
+            })
+            test.is_false(result.success)
+            test.eq(result.error.code, "provider_error")
+            test.eq(result.error.provider_code, "agent_iteration_limit")
+            test.is_false(result.error.retriable)
+            test.contains(result.error.message, reason)
+        end)
+
         test.it("requires the declared agent_id instead of an agent_ref alias", function()
             local calls = {}
             local result = agent_invoke.write({ origin = ORIGIN, config = { agent_ref = "user_agent:agent-1" },
@@ -231,7 +305,8 @@ local function define_tests()
                 config = { agent_id = "agent-1" },
                 input = { content = "Go." },
             }, {
-                can_agent = function() return true end, flow = make_flow({}, { answer = long }, nil),
+                can_agent = function() return true end, resolver = base_resolver,
+                flow = make_flow({}, { answer = long }, nil),
             })
 
             test.eq(result.success, true)
@@ -246,6 +321,7 @@ local function define_tests()
                 input = { content = "Go." },
             }, {
                 can_agent = function() return true end,
+                resolver = base_resolver,
                 flow = make_flow({}, { report = { status = "ok", items = { "a", "b" } } }, nil),
             })
 
@@ -261,7 +337,7 @@ local function define_tests()
                 input = { content = "Go." },
                 identity_key = "agent-result", idempotency_key = "agent-result@2",
                 map_slot = "answer",
-            }, { can_agent = function() return true end, flow = make_flow({}, { answer = "done" }, nil) })
+            }, { can_agent = function() return true end, resolver = base_resolver, flow = make_flow({}, { answer = "done" }, nil) })
             test.is_true(result.success)
             test.eq(result.dest_ref.identity_key, "agent-result")
             test.eq(result.dest_ref.idempotency_key, "agent-result@2")
@@ -275,7 +351,7 @@ local function define_tests()
                 origin = ORIGIN,
                 config = { agent_id = "user_agent:agent-1", context = "Only connected tools." },
                 input = { content = "Report." },
-            }, { can_agent = function() return true end, flow = make_flow(calls, "ok", nil) })
+            }, { can_agent = function() return true end, resolver = base_resolver, flow = make_flow(calls, "ok", nil) })
 
             local sent = input_call(calls).value.message
             test.eq(sent, "Report.\n\nContext:\nOnly connected tools.")
@@ -543,7 +619,7 @@ local function define_tests()
             test.is_nil(run.value.tools[2])
         end)
 
-        test.it("leaves the agent unchanged (bare ref, no resolve) when no overrides are set", function()
+        test.it("keeps the bare agent reference and skips lookup when the step supplies a turn limit", function()
             local calls = {}
             local resolved = false
             local resolver = {
@@ -551,7 +627,7 @@ local function define_tests()
             }
             agent_invoke.write({
                 origin = ORIGIN,
-                config = { agent_id = "agent-1" },
+                config = { agent_id = "agent-1", max_iterations = 9 },
                 input = { content = "Go." },
             }, { can_agent = function() return true end, flow = make_flow(calls, "ok", nil), resolver = resolver })
 
@@ -580,7 +656,7 @@ local function define_tests()
                 config = { agent_id = "agent-1" },
                 input = { content = "Go." },
                 metadata = { automation_id = "auto-1", automation_title = "Daily" },
-            }, { can_agent = function() return true end, flow = make_flow(calls, "ok", nil) })
+            }, { can_agent = function() return true end, resolver = base_resolver, flow = make_flow(calls, "ok", nil) })
 
             local run = agent_call(calls)
             test.eq(run.cfg.arena.context.automation_id, "auto-1")
@@ -618,7 +694,7 @@ local function define_tests()
                 origin = ORIGIN,
                 config = { agent_id = "agent-1" },
                 input = { content = "Go." },
-            }, { can_agent = function() return true end, flow = make_flow({}, nil, "model overloaded") })
+            }, { can_agent = function() return true end, resolver = base_resolver, flow = make_flow({}, nil, "model overloaded") })
 
             test.eq(result.success, false)
             test.eq(result.error.retriable, true)

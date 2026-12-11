@@ -14,11 +14,11 @@ local capability_context = require("capability_context")
 local tool_visibility = require("tool_visibility")
 local writable_sink = require("writable_sink")
 local checkpoint_policy = require("checkpoint_policy")
+local session_consts = require("session_consts")
 
 local M = {}
 
 local AGENT_RESOLVER_CONTRACT = "wippy.agent:resolver"
-local MAX_ITERATIONS = 50
 local MAX_TOOLS = 40
 
 type Map = { [string]: any }
@@ -42,16 +42,27 @@ type RunErr = {
     message: string,
     retriable: boolean,
     code: string?,
+    provider_code: string?,
 }
 
 local trim = require("text_trim").trim
 
-local function positive_int(value: any, default_value: integer, min_value: integer, max_value: integer): integer
-    local n = tonumber(value) or default_value
-    n = math.floor(n)
-    if n < min_value then return min_value end
-    if n > max_value then return max_value end
-    return n :: integer
+local function turn_limit(value: any): number?
+    local n = tonumber(value)
+    if n and n >= 0 and n < math.huge then return math.floor(n) end
+    return nil
+end
+
+local function agent_turn_limit(spec: Map?): number
+    local options = spec and spec.agent_options
+    local loop = type(options) == "table" and options.loop or nil
+    local limit = (type(loop) == "table" and turn_limit(loop.max_iterations) or nil)
+        or turn_limit(session_consts.get_config().max_turn_iterations)
+        or session_consts.DEFAULTS.MAX_TURN_ITERATIONS
+    -- Chat uses zero to disable the guard. Dataflow needs a numeric upper
+    -- bound, so use the largest exact integer its JSON config can carry.
+    if limit == 0 then return 9007199254740991 end
+    return limit
 end
 
 -- An exit schema is the agent runtime's canonical typed-completion contract:
@@ -221,10 +232,11 @@ end
 -- configured shaping without mutating the stored agent. A tools override replaces the
 -- spec's top-level tool list; the compiler merges trait-contributed tools separately,
 -- so trait-granted tools remain with the run.
-local function build_agent_target(agent_ref: string, traits: { string }, trait_contexts: Map, trait_agent_options: Map, overrides: Map, deps: Deps?): (any, Map?, string?)
+local function build_agent_target(agent_ref: string, traits: { string }, trait_contexts: Map, trait_agent_options: Map,
+        overrides: Map, inherit_limit: boolean, deps: Deps?): (any, Map?, string?)
     local has_traits = type(traits) == "table" and #traits > 0
     local has_overrides = type(overrides) == "table" and next(overrides :: Map) ~= nil
-    if not has_traits and not has_overrides then
+    if not has_traits and not has_overrides and not inherit_limit then
         return agent_ref, nil, nil
     end
 
@@ -232,7 +244,10 @@ local function build_agent_target(agent_ref: string, traits: { string }, trait_c
     if not resolver then return nil, nil, rerr end
     local raw_spec, resolve_err = resolver:resolve({ agent_id = agent_ref })
     if resolve_err or type(raw_spec) ~= "table" then
-        return nil, nil, "agent could not be resolved for overlay: " .. tostring(resolve_err or "not found")
+        return nil, nil, "agent could not be resolved: " .. tostring(resolve_err or "not found")
+    end
+    if not has_traits and not has_overrides then
+        return agent_ref, raw_spec :: Map, nil
     end
 
     local spec: Map = {}
@@ -272,7 +287,7 @@ local function build_agent_target(agent_ref: string, traits: { string }, trait_c
         spec = applied
     end
 
-    return spec, nil, nil
+    return spec, spec, nil
 end
 
 -- output_of(value) is the agent's answer text when the run returns one,
@@ -285,11 +300,11 @@ local function output_of(value: any): any
     return value
 end
 
-local function fail(message: string, retriable: boolean, code: string?): any
+local function fail(message: string, retriable: boolean, code: string?, provider_code: string?): any
     return {
         success = false,
         error = { code = code or (retriable and "provider_error" or "invalid_request"), message = tostring(message),
-            retriable = retriable, scope = retriable and "provider" or "item" },
+            retriable = retriable, scope = retriable and "provider" or "item", provider_code = provider_code },
     }
 end
 
@@ -325,7 +340,8 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
     local trait_err, trait_read_err = check_trait_contexts(traits, trait_contexts, deps)
     if trait_read_err then return nil, authorization_failure("capability context", trait_read_err) end
     if trait_err then return nil, run_fail(trait_err, false) end
-    local max_iterations = positive_int(config.max_iterations, 8, 1, MAX_ITERATIONS)
+    local step_limit = turn_limit(config.max_iterations)
+    if step_limit == 0 then step_limit = 1 end
     local title = trim(config.title) ~= "" and trim(config.title) or resolved_agent_ref
     local exit_schema, schema_err = completion_schema(config.exit_schema)
     if schema_err then return nil, run_fail(schema_err, false) end
@@ -354,7 +370,8 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
         overrides.tools = tool_ids
     end
 
-    local agent_target, agent_metadata, target_err = build_agent_target(resolved_agent_ref, traits, trait_contexts, trait_agent_options, overrides, deps)
+    local agent_target, agent_spec, target_err = build_agent_target(resolved_agent_ref, traits, trait_contexts,
+        trait_agent_options, overrides, step_limit == nil, deps)
     if target_err then return nil, run_fail(target_err, false) end
 
     local metadata = type(req.metadata) == "table" and (req.metadata :: Map) or {}
@@ -363,14 +380,14 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
 
     local agent_cfg: Map = {
         arena = {
-            max_iterations = max_iterations,
+            max_iterations = step_limit or agent_turn_limit(agent_spec),
             -- A typed completion must be the run's only possible terminal
             -- result. The dataflow agent turns this into its built-in finish
             -- tool and returns its validated arguments as structured data.
             tool_calling = exit_schema and "any" or "auto",
             context = arena_context,
         },
-        metadata = agent_metadata or { title = title .. " agent" },
+        metadata = { title = title .. " agent" },
     }
     if exit_schema then
         (agent_cfg.arena :: Map).exit_schema = exit_schema
@@ -381,7 +398,17 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
         :with_input({ message = message })
         :agent(agent_target, agent_cfg)
         :run()
-    if run_err then return nil, run_fail(tostring(run_err), true) end
+    if run_err then
+        local message = tostring(run_err)
+        -- The synchronous FlowBuilder returns the orchestrator's text summary.
+        -- Match the node's terminal error because the generic node code is also
+        -- used for provider failures.
+        if message:match("Node %[[^%]]+%] failed: Maximum iterations reached without completion%s*$") then
+            return nil, { message = message, retriable = false, code = "provider_error",
+                provider_code = "agent_iteration_limit" }
+        end
+        return nil, run_fail(message, true)
+    end
 
     return {
         agent_id = resolved_agent_ref,
@@ -429,7 +456,8 @@ function M.invoke(req: any, deps: Deps?): (any, any?)
         local e = err :: RunErr
         return {
             success = false,
-            error = { code = e.code or "agent_invoke_error", message = e.message, retriable = e.retriable, scope = "sink" },
+            error = { code = e.code or "agent_invoke_error", message = e.message, retriable = e.retriable,
+                scope = "sink", provider_code = e.provider_code },
         }, e.message
     end
     return pipe_envelope(run :: RunOk), nil
@@ -443,7 +471,7 @@ function M.write(req: any, deps: Deps?): any
     local _, origin_failure = writable_sink.origin(req)
     if origin_failure then return origin_failure end
     local run, err = run_agent(req, deps)
-    if err then return fail(err.message, err.retriable, err.code) end
+    if err then return fail(err.message, err.retriable, err.code, err.provider_code) end
     local r = run :: RunOk
     local output = output_of(r.run_result)
     local ref: Map = { agent_id = r.agent_id }

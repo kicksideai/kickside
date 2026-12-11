@@ -1,0 +1,41 @@
+version: "1.0"
+namespace: app.agent_iteration
+entries:
+  - name: generate
+    kind: function.lua
+    source: file://iteration_fixture.lua
+    method: generate
+  - name: driver
+    kind: contract.binding
+    contracts:
+      - contract: wippy.llm:generator
+        methods: { generate: app.agent_iteration:generate }
+  - name: provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: iteration-fixture }
+    driver: { id: app.agent_iteration:driver }
+  - name: model
+    kind: registry.entry
+    meta: { type: llm.model, name: iteration-fixture-model, capabilities: [generate, tools] }
+    providers: [{ id: app.agent_iteration:provider, provider_model: iteration-fixture-model }]
+  - name: record
+    kind: function.lua
+    meta:
+      type: tool
+      llm_alias: RecordIteration
+      input_schema: '{"type":"object","properties":{"number":{"type":"integer"}},"required":["number"]}'
+    source: file://iteration_fixture.lua
+    method: tool
+  - name: default_agent
+    kind: registry.entry
+    meta: { type: agent.gen1, name: iteration-default, public: true }
+    model: iteration-fixture-model
+    prompt: Record nine iterations and then report the total.
+    tools: [app.agent_iteration:record]
+  - name: limited_agent
+    kind: registry.entry
+    meta: { type: agent.gen1, name: iteration-limited, public: true }
+    model: iteration-fixture-model
+    prompt: Record nine iterations and then report the total.
+    tools: [app.agent_iteration:record]
+    agent_options: { loop: { max_iterations: 2 } }

@@ -21,6 +21,7 @@ entries:
       tool_visibility: kickside.agents.registry:tool_visibility
       writable_sink: kickside.data:writable_sink
       checkpoint_policy: kickside.agents:checkpoint_policy
+      session_consts: wippy.session:consts
 
   - name: agent_invoke_write
     kind: function.lua
@@ -39,6 +40,7 @@ entries:
       tool_visibility: kickside.agents.registry:tool_visibility
       writable_sink: kickside.data:writable_sink
       checkpoint_policy: kickside.agents:checkpoint_policy
+      session_consts: wippy.session:consts
 
   - name: agent_invoke
     kind: function.lua
@@ -57,3 +59,4 @@ entries:
       tool_visibility: kickside.agents.registry:tool_visibility
       writable_sink: kickside.data:writable_sink
       checkpoint_policy: kickside.agents:checkpoint_policy
+      session_consts: wippy.session:consts

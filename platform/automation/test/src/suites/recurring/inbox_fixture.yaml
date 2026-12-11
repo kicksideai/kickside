@@ -1,0 +1,8 @@
+version: "1.0"
+namespace: kickside.inbox.sink
+entries:
+  - name: inbox_item
+    kind: registry.entry
+    meta: { type: kickside.automation.port, title: Inbox fixture }
+    binding: kickside.automation.recurring.fixture:sink
+    operations: { upsert: {} }

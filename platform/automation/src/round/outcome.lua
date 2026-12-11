@@ -146,7 +146,7 @@ function M.ledger_outcomes(items: { Map }, outcomes: Map, delivery: Map): ({ Map
                 next_attempt_at = M.retry_at(failure, item.attempts + 1, delivery), error = failure }
         elseif (failure :: Map).kind == errors.PERMISSION_DENIED and parks then
             recorded[#recorded + 1] = {item=item,state=ledger.STATE.PARKED,error=failure,identity_parked=o.identity_parked == true}
-        elseif not parks then
+        elseif not parks and not failure_classification.agent_iteration_limit(failure) then
             recorded[#recorded + 1] = { item = item, state = ledger.STATE.RETRYING,
                 next_attempt_at = M.retry_at(failure, item.attempts + 1, delivery),
                 error = failure }

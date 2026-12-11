@@ -231,7 +231,8 @@ entries:
   imports:
     test: wippy.test:test
     agent_invoke: kickside.agents.invoke:agent_invoke_runtime
-  modules: [registry]
+    session_consts: wippy.session:consts
+  modules: [registry, funcs, security]
 - name: kickside_agents_invoke__authorization_test
   kind: function.lua
   meta:
