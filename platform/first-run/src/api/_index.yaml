@@ -3,6 +3,85 @@ version: "1.0"
 namespace: kickside.first-run.api
 
 entries:
+  - name: http
+    kind: library.lua
+    meta:
+      comment: Shared response headers and error mapping for the first-run endpoints.
+    source: file://http.lua
+    modules: [http]
+    imports:
+      first_run_types: kickside.first-run:types
+
+  # ─── Account page and account creation ──────────────────────────────
+
+  - name: page
+    kind: function.lua
+    meta:
+      comment: Serves the /setup page shell in the mode the bootstrap state allows.
+    source: file://page.lua
+    method: handler
+    modules: [base64, crypto, http, templates]
+    imports:
+      bootstrap: kickside.first-run:bootstrap
+      local_request: kickside.first-run:local_request
+      setup_http: kickside.first-run.api:http
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies:
+        - kickside.users.security:first_admin_state
+        - kickside.first-run.security:config_read
+        - kickside.first-run.security:public_url_read
+        - kickside.first-run.security:router_read
+        - kickside.first-run.security:template_read
+
+  - name: page.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: GET
+    func: page
+    path: /setup
+
+  - name: account
+    kind: function.lua
+    meta:
+      comment: Creates the first administrator and returns an ordinary session for it.
+    source: file://account.lua
+    method: handler
+    modules: [contract, http]
+    imports:
+      bootstrap: kickside.first-run:bootstrap
+      local_request: kickside.first-run:local_request
+      setup_http: kickside.first-run.api:http
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies:
+        - kickside.users.security:first_admin_state
+        - kickside.users.security:first_admin_create
+        - kickside.first-run.security:config_read
+        - kickside.first-run.security:public_url_read
+        - kickside.first-run.security:session_mint
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+        - kickside.users.security:login_settings_read
+        - kickside.users.security:login_actor_create
+        - kickside.users.security:session_group_policy_read
+        - kickside.users.security:session_group_set_projection
+        - kickside.users.security:resolve_scope_groups
+        - kickside.users.security:login_role_resolve
+        - kickside.users.security:login_scope_compose
+        - kickside.users.security:login_token_mint
+
+  - name: account.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: POST
+    func: account
+    path: /setup/account
+
+  # ─── The owner's setup progress ─────────────────────────────────────
+
   - name: state
     kind: function.lua
     meta:
@@ -10,9 +89,10 @@ entries:
     source: file://state.lua
     method: get
     modules: [http]
-    imports: &imports
+    imports: &state_imports
       owner: kickside.first-run:owner
       checkpoint: kickside.first-run:checkpoint
+      setup_http: kickside.first-run.api:http
 
   - name: state.endpoint
     kind: http.endpoint
@@ -29,7 +109,7 @@ entries:
     source: file://state.lua
     method: put
     modules: [http]
-    imports: *imports
+    imports: *state_imports
 
   - name: checkpoint.endpoint
     kind: http.endpoint
@@ -39,19 +119,25 @@ entries:
     func: checkpoint
     path: /first-run/checkpoint
 
-  - name: checkpoint_clear
+  # ─── Module recommendations ─────────────────────────────────────────
+
+  - name: recommendations
     kind: function.lua
     meta:
-      comment: Removes the setup checkpoint before first-run uninstalls itself.
-    source: file://state.lua
-    method: delete
+      comment: Owner-only one-shot module recommendations for the modules step.
+    source: file://recommendations.lua
+    method: handler
     modules: [http]
-    imports: *imports
+    imports:
+      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
+      owner: kickside.first-run:owner
+      recommendations: kickside.first-run.instruments:recommendations
+      setup_http: kickside.first-run.api:http
 
-  - name: checkpoint_clear.endpoint
+  - name: recommendations.endpoint
     kind: http.endpoint
     meta:
       router: ""
-    method: DELETE
-    func: checkpoint_clear
-    path: /first-run/checkpoint
+    method: POST
+    func: recommendations
+    path: /first-run/recommendations

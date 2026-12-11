@@ -32,6 +32,7 @@ workspace:
     kickside/core: ../../../core/core
     kickside/jobs: ../../../core/jobs
     kickside/settings: ../../settings
+    kickside/ui: ../../ui
     kickside/security: ../../security
 vars:
   sqlite_path: ":memory:"

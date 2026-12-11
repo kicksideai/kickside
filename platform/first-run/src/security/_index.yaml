@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run.security
+
+entries:
+  # Administrator capability: reach the setup progress and recommendation
+  # endpoints. The handlers and the Finish setup prompt admit only the owner.
+  - name: owner_access
+    kind: security.policy
+    meta:
+      title: First-run setup
+      surface: kickside.first-run
+      intent: module_management
+      comment: Administrators reach the setup progress and recommendation endpoints; the handlers admit only the owner.
+    groups: []
+    policy:
+      actions: access
+      resources:
+        - kickside.first-run.api:state.endpoint
+        - kickside.first-run.api:checkpoint.endpoint
+        - kickside.first-run.api:recommendations.endpoint
+      effect: allow
+
+  # Lets the setup endpoints and the prompt's eligibility read the owner Users
+  # recorded.
+  - name: owner_state_call
+    kind: security.policy
+    meta: {private: true}
+    groups: []
+    policy:
+      actions: funcs.call
+      resources: [kickside.first-run:status, kickside.first-run:resumable]
+      effect: allow
+
+  - name: config_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: [kickside.first-run:config, kickside.first-run:wizard_page]
+      effect: allow
+
+  - name: public_url_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: router_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: ""
+      effect: allow
+
+  - name: template_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: template.get
+      resources: kickside.first-run.setup:templates
+      effect: allow
+
+  - name: session_mint
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Mints the administrator session through the Users provisioning contract.
+    policy:
+      actions: [contract.get, contract.open, contract.call, contract.implementations, funcs.call]
+      resources:
+        - kickside.users:user_provisioning
+        - kickside.users:provisioning_binding
+        - kickside.users.provisioning:provisioning_mint_session
+        - mint_session
+      effect: allow

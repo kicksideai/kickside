@@ -4,7 +4,6 @@ local json = require("json")
 local recommendations = require("recommendations")
 local registry = require("registry")
 local agent_invoke = require("agent_invoke")
-local owner = require("owner")
 
 local function candidate(component: string): any
     return {
@@ -30,49 +29,9 @@ local function request_body(): any
     }
 end
 
-local function fake_http(body: any, captured: any): any
-    local response = {
-        set_content_type = function(_self: any, value: any) captured.content_type = value end,
-        set_header = function(_self: any, name: string, value: string) captured.headers[name] = value end,
-        set_status = function(_self: any, value: integer) captured.status = value end,
-        write_json = function(_self: any, value: any) captured.body = value end,
-    }
-    return {
-        CONTENT = { JSON = "application/json" },
-        STATUS = {
-            OK = 200,
-            BAD_REQUEST = 400,
-            UNAUTHORIZED = 401,
-            FORBIDDEN = 403,
-            INTERNAL_ERROR = 500,
-            SERVICE_UNAVAILABLE = 503,
-        },
-        request = function()
-            return {
-                body_json = function() return body, nil end,
-            }
-        end,
-        response = function() return response end,
-    }
-end
-
-local OWNER_STATE = { call = function() return { pending = false, owner_id = "owner" }, nil end }
-
-local function call_handler(body: any, security_mod: any, invoke_mod: any): any
-    local captured = { headers = {} }
-    local previous_http = recommendations._http
-    local previous_invoke = recommendations._agent_invoke
-    recommendations._http = fake_http(body, captured)
-    recommendations._agent_invoke = invoke_mod
-    owner._security = security_mod
-    owner._funcs = OWNER_STATE
-    local ok, err = pcall(recommendations.handler)
-    recommendations._http = previous_http
-    recommendations._agent_invoke = previous_invoke
-    owner._security = nil
-    owner._funcs = nil
-    if not ok then error(err) end
-    return captured
+local function code(err: error): string?
+    local details = err:details()
+    return type(details) == "table" and details.code or nil
 end
 
 local function define_tests()
@@ -142,11 +101,9 @@ local function define_tests()
                 function builder:run() return { component_ids = { "acme/alpha" } }, nil end
                 return builder
             end }
-            local result, err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(req: any)
-                    return agent_invoke.invoke(req, { get_entry = registry.get, flow = flow })
-                end },
-            })
+            local result, err = recommendations.recommend(request_body(), { invoke = function(req: any)
+                return agent_invoke.invoke(req, { get_entry = registry.get, flow = flow })
+            end })
             test.is_nil(err, tostring(err))
             test.not_nil(result)
             test.eq(result.component_ids[1], "acme/alpha")
@@ -158,12 +115,10 @@ local function define_tests()
         test.it("hard-codes the recommender and returns only its grounded ids", function()
             local invoked: any = nil
             local result, err = recommendations.recommend(request_body(), {
-                agent_invoke = {
-                    invoke = function(req: any): (any, any?)
-                        invoked = req
-                        return { content = '["acme/beta","invented/module","acme/alpha","acme/beta"]' }, nil
-                    end,
-                },
+                invoke = function(req: any): (any, any?)
+                    invoked = req
+                    return { content = '["acme/beta","invented/module","acme/alpha","acme/beta"]' }, nil
+                end,
             })
             test.is_nil(err)
             test.eq(invoked.config.agent_id, "kickside.first-run.instruments:recommender")
@@ -181,124 +136,53 @@ local function define_tests()
         end)
 
         test.it("accepts only the typed finish result requested by the recommender schema", function()
-            local result, err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?)
+            local result, err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return {
                         content = '{"component_ids":["acme/beta"]}',
                         structured = { component_ids = { "acme/beta" } },
                     }, nil
-                end },
-            })
+                end })
             test.is_nil(err)
             test.eq(#result.component_ids, 1)
             test.eq(result.component_ids[1], "acme/beta")
         end)
 
         test.it("distinguishes unavailable invocation from invalid model output", function()
-            local unavailable, unavailable_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any?, string?) return nil, "model unavailable" end },
-            })
+            local unavailable, unavailable_err = recommendations.recommend(request_body(), { invoke = function(): (any?, string?) return nil, "model unavailable" end })
             test.is_nil(unavailable)
-            test.eq(unavailable_err.kind, "unavailable")
-            test.eq(unavailable_err.code, "RECOMMENDER_UNAVAILABLE")
+            test.is_true(errors.is(unavailable_err, errors.UNAVAILABLE))
+            test.eq(code(unavailable_err), "RECOMMENDER_UNAVAILABLE")
 
-            local invalid, invalid_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?) return { content = "not json" }, nil end },
-            })
+            local invalid, invalid_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?) return { content = "not json" }, nil end })
             test.is_nil(invalid)
-            test.eq(invalid_err.kind, "error")
-            test.eq(invalid_err.code, "INVALID_RECOMMENDER_RESPONSE")
+            test.is_true(errors.is(invalid_err, errors.INTERNAL))
+            test.eq(code(invalid_err), "INVALID_RECOMMENDER_RESPONSE")
 
-            local fenced, fenced_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?)
+            local fenced, fenced_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return { content = "```json\n[\"acme/alpha\"]\n```" }, nil
-                end },
-            })
+                end })
             test.is_nil(fenced)
-            test.eq(fenced_err.code, "INVALID_RECOMMENDER_RESPONSE")
+            test.eq(code(fenced_err), "INVALID_RECOMMENDER_RESPONSE")
 
-            local malformed, malformed_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?)
+            local malformed, malformed_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return { content = '{"component_ids":["acme/alpha"]}',
                         structured = { component_ids = { [2] = "acme/alpha" } } }, nil
-                end },
-            })
+                end })
             test.is_nil(malformed)
-            test.eq(malformed_err.code, "INVALID_RECOMMENDER_RESPONSE")
+            test.eq(code(malformed_err), "INVALID_RECOMMENDER_RESPONSE")
 
-            local mixed, mixed_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?)
+            local mixed, mixed_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return { content = '["acme/alpha"]',
                         structured = { component_ids = { "acme/alpha", "invented/module" } } }, nil
-                end },
-            })
+                end })
             test.is_nil(mixed)
-            test.eq(mixed_err.code, "INVALID_RECOMMENDER_RESPONSE")
+            test.eq(code(mixed_err), "INVALID_RECOMMENDER_RESPONSE")
 
-            local unknown, unknown_err = recommendations.recommend(request_body(), {
-                agent_invoke = { invoke = function(): (any, any?)
+            local unknown, unknown_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return { structured = { component_ids = { "invented/module" } } }, nil
-                end },
-            })
+                end })
             test.is_nil(unknown)
-            test.eq(unknown_err.code, "INVALID_RECOMMENDER_RESPONSE")
-        end)
-
-        test.it("admits only the owner and exposes explicit HTTP semantics", function()
-            local invoked = 0
-            local invoke_mod = {
-                invoke = function(): (any, any?)
-                    invoked = invoked + 1
-                    return { content = '["acme/alpha"]' }, nil
-                end,
-            }
-            local unauthorized = call_handler(request_body(), {
-                actor = function() return nil end,
-                can = function() return false end,
-            }, invoke_mod)
-            test.eq(unauthorized.status, 401)
-            test.eq(unauthorized.body.code, "UNAUTHORIZED")
-
-            local forbidden = call_handler(request_body(), {
-                actor = function() return { id = function() return "owner" end } end,
-                can = function() return false end,
-            }, invoke_mod)
-            test.eq(forbidden.status, 403)
-            test.eq(forbidden.body.code, "FORBIDDEN")
-
-            local other = call_handler(request_body(), {
-                actor = function() return { id = function() return "other-admin" end } end,
-                can = function() return true end,
-            }, invoke_mod)
-            test.eq(other.status, 403)
-            test.eq(other.body.code, "NOT_OWNER")
-
-            local success = call_handler(request_body(), {
-                actor = function() return { id = function() return "owner" end } end,
-                can = function(_action: string, resource: string): boolean
-                    return resource == "kickside.first-run.instruments:recommendations.endpoint"
-                end,
-            }, invoke_mod)
-            test.eq(success.status, 200)
-            test.eq(success.body.success, true)
-            test.eq(success.body.available, true)
-            test.eq(success.body.component_ids[1], "acme/alpha")
-            test.eq(success.headers["Cache-Control"], "no-store")
-            test.eq(invoked, 1)
-        end)
-
-        test.it("maps an unavailable recommender to a retryable service response", function()
-            local unavailable = call_handler(request_body(), {
-                actor = function() return { id = function() return "owner" end } end,
-                can = function() return true end,
-            }, {
-                invoke = function(): (any?, string?) return nil, "provider unavailable" end,
-            })
-            test.eq(unavailable.status, 503)
-            test.eq(unavailable.body.success, false)
-            test.eq(unavailable.body.available, false)
-            test.eq(unavailable.body.code, "RECOMMENDER_UNAVAILABLE")
-            test.eq(#unavailable.body.component_ids, 0)
+            test.eq(code(unknown_err), "INVALID_RECOMMENDER_RESPONSE")
         end)
     end)
 end

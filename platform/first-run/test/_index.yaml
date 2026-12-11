@@ -65,6 +65,11 @@ entries:
     options: {token_store: "kickside.users.security:tokens"}
     prefix: /api/v1
 
+  # The facade wiring kickside/ui extends, mirroring the application.
+  - name: facade_content_fs
+    kind: fs.directory
+    directory: ../../../app/static
+
   - name: api.public
     kind: http.router
     meta: {server: gateway}
@@ -111,6 +116,15 @@ entries:
       - {name: kickside.first-run:api_router, value: app:api.authenticated}
       - {name: kickside.first-run:admin_security_scope, value: app.security:admin}
       - {name: kickside.first-run:ui_server, value: app:gateway}
+      - {name: kickside.ui:api_router, value: app:api}
+      - {name: kickside.ui:public_api_router, value: app:api.public}
+      - {name: kickside.ui:ui_server, value: app:gateway}
+      - {name: kickside.ui.security:admin_scope, value: app.security:admin}
+      - {name: kickside.ui.security:user_security_scope, value: app.security:user}
+      - {name: wippy.facade:server, value: app:gateway}
+      - {name: wippy.facade:router, value: app:api.public}
+      - {name: wippy.facade:content_fs, value: app:facade_content_fs}
+      - {name: wippy.facade:css_variables, value: "fs://css-variables.facade.json"}
       - {name: kickside.users:env_storage, value: app.env:store}
       - {name: kickside.users:public_router, value: app:api.public}
       - {name: kickside.users:api_router, value: app:api}
@@ -247,26 +261,13 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [contract, http_client, json, registry, sql, system]
+    modules: [contract, funcs, http_client, json, registry, security, sql, system]
     imports:
       test: wippy.test:test
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       owner: kickside.first-run:owner
       checkpoint: kickside.first-run:checkpoint
-
-  # The workspace name Appearance owns, declared so the state endpoint can report it.
-  - name: ui_title_setting
-    kind: registry.entry
-    meta: {type: kickside.settings:definition}
-    namespace: kickside.ui
-    key: title
-    value_type: string
-    default: KickSide
-    description: Workspace name.
-    scope: global
-    editable: true
-    visible: false
 
   - name: recommendations_test
     kind: function.lua
@@ -277,8 +278,7 @@ entries:
     imports:
       test: wippy.test:test
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
-      recommendations: kickside.first-run.instruments:recommendations_runtime
-      owner: kickside.first-run:owner
+      recommendations: kickside.first-run.instruments:recommendations
 
   - name: local_request_test
     kind: function.lua

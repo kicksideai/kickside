@@ -94,6 +94,39 @@ return {run = test.run_cases(function()
         end)
     end)
 
+    test.describe("public URL", function()
+        test.it("reconstructs the origin of a loopback URL from its whole authority", function()
+            test.eq(local_request.loopback_origin("http://LOCALHOST:8085/"), "http://localhost:8085")
+            test.eq(local_request.loopback_origin("https://127.0.0.1"), "https://127.0.0.1")
+            test.eq(local_request.loopback_origin("http://[::1]:9000/base"), "http://[::1]:9000")
+        end)
+
+        test.it("refuses userinfo, authority suffixes, invalid ports and other schemes", function()
+            for _, url in ipairs({
+                "http://localhost@evil.example:8085",
+                "http://user:pass@localhost:8085",
+                "http://localhost.evil.example:8085",
+                "http://localhost:8085evil",
+                "http://localhost:99999",
+                "http://localhost:0",
+                "http://localhost:",
+                "http://localhost:8085?next=evil",
+                "http://localhost:8085#x",
+                "ftp://localhost:8085",
+                "localhost:8085",
+                "http://evil.example",
+            }) do
+                test.is_nil(local_request.loopback_origin(url), url)
+                test.is_false(local_request.is_loopback_url(url), url)
+            end
+        end)
+
+        test.it("prints only the reconstructed origin", function()
+            local lines = console.lines({state = "pending", loopback_setup = true}, "http://LocalHost:8085/some/path")
+            test.eq(lines[1], "KickSide is ready: open http://localhost:8085/setup to create the administrator account")
+        end)
+    end)
+
     test.describe("console lines", function()
         test.it("names the setup page on a loopback-bound pending instance", function()
             local lines = console.lines({state = "pending", loopback_setup = true}, PUBLIC_URL)

@@ -23,20 +23,38 @@ local function authority(value)
     return host:lower(), port
 end
 
--- url_host returns the lowercase host of an absolute http(s) URL.
-local function url_host(url)
-    if type(url) ~= "string" then return nil end
-    local scheme, rest = url:match("^(%a[%w+.-]*)://([^/?#]+)")
-    if not scheme then return nil end
+-- origin parses an absolute http(s) URL whose whole authority is a host and an
+-- optional valid port, with no userinfo, and whose remainder is empty or a
+-- path. It returns the reconstructed origin and the lowercase host.
+function M.origin(url: unknown): (string?, string?)
+    if type(url) ~= "string" then return nil, nil end
+    local scheme, authority_part, rest = url:match("^(%a[%w+.-]*)://([^/?#]*)(.*)$")
+    if not scheme then return nil, nil end
     local lower_scheme = tostring(scheme):lower()
-    if lower_scheme ~= "http" and lower_scheme ~= "https" then return nil end
-    local authority_part = tostring(rest):lower()
-    return authority_part:match("^(%[[^%]]+%])") or authority_part:match("^([^:]+)")
+    if lower_scheme ~= "http" and lower_scheme ~= "https" then return nil, nil end
+    if rest ~= "" and not tostring(rest):match("^/[%w%-%._~/]*$") then return nil, nil end
+    local text = tostring(authority_part):lower()
+    local host, suffix = text:match("^(%[[%x:%.]+%])(.*)$")
+    if not host then host, suffix = text:match("^([%w%-%.]+)(.*)$") end
+    if not host then return nil, nil end
+    local port: string? = nil
+    if suffix ~= "" then
+        port = tostring(suffix):match("^:(%d+)$")
+        if not port or not valid_port(port) then return nil, nil end
+    end
+    return lower_scheme .. "://" .. host .. (port and (":" .. port) or ""), host
 end
 
-function M.is_loopback_url(url)
-    local host = url_host(url)
-    return host ~= nil and LOOPBACK_NAMES[host] == true
+-- loopback_origin returns the reconstructed origin of url when it names this
+-- machine.
+function M.loopback_origin(url: unknown): string?
+    local origin, host = M.origin(url)
+    if origin and host and LOOPBACK_NAMES[host] then return origin end
+    return nil
+end
+
+function M.is_loopback_url(url: unknown): boolean
+    return M.loopback_origin(url) ~= nil
 end
 
 local function loopback_peer(remote_addr)

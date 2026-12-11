@@ -1,68 +1,48 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The owner's setup progress: GET returns the checkpoint and which workspace
--- settings are saved, PUT stores a checkpoint, DELETE removes it before
--- first-run uninstalls itself.
+-- settings are saved, PUT stores a checkpoint.
 local http = require("http")
 local owner = require("owner")
 local checkpoint = require("checkpoint")
+local setup_http = require("setup_http")
 
 local M = {}
 
-M.ENDPOINTS = {
-    GET = "kickside.first-run.api:state.endpoint",
-    PUT = "kickside.first-run.api:checkpoint.endpoint",
-    DELETE = "kickside.first-run.api:checkpoint_clear.endpoint",
-}
-M._http = nil
+local STATE_ENDPOINT = "kickside.first-run.api:state.endpoint"
+local CHECKPOINT_ENDPOINT = "kickside.first-run.api:checkpoint.endpoint"
 
-local function reply(res, status: integer, body: any)
-    res:set_header("Cache-Control", "no-store")
-    res:set_status(status)
-    res:write_json(body)
-end
+local FAILED = "SETUP_STATE_FAILED"
+local FAILED_MESSAGE = "setup progress is unavailable"
 
-local function unavailable(res, err)
-    reply(res, 500, {success = false, code = "SETUP_STATE_FAILED", error = "setup progress is unavailable"})
-    return nil, err
-end
+local function handle(method: string): (nil, error?)
+    local req, res, context_err = setup_http.context()
+    if context_err then return nil, context_err end
 
-local function handle(method: string)
-    local h = M._http or http
-    local req, res = h.request(), h.response()
-    if not req or not res then return nil, "HTTP context unavailable" end
-    res:set_content_type(h.CONTENT.JSON)
-
-    local refused, owner_id = owner.check(M.ENDPOINTS[method] or "")
-    if refused or not owner_id then
-        refused = refused or {status = 403, code = "NOT_OWNER", error = "only the workspace owner continues setup"}
-        return reply(res, refused.status, {success = false, code = refused.code, error = refused.error})
-    end
-
-    if method == "DELETE" then
-        local _, err = checkpoint.clear()
-        if err then return unavailable(res, err) end
-        return reply(res, 200, {success = true})
-    end
+    local refused, _, check_err = owner.check(method == "PUT" and CHECKPOINT_ENDPOINT or STATE_ENDPOINT)
+    if check_err then return setup_http.coded(res, check_err, FAILED, FAILED_MESSAGE) end
+    if refused then return setup_http.owner_refusal(res, refused) end
 
     if method == "PUT" then
         local body, body_err = req:body_json()
-        if body_err then return reply(res, 400, {success = false, code = "BAD_REQUEST", error = "JSON object body is required"}) end
+        if body_err then
+            return setup_http.json_reply(res, http.STATUS.BAD_REQUEST,
+                {success = false, code = "BAD_REQUEST", error = "JSON object body is required"})
+        end
         local normalized, invalid = checkpoint.normalize(body)
-        if not normalized then return reply(res, 400, {success = false, code = "BAD_REQUEST", error = invalid}) end
-        local stored, err = checkpoint.write(owner_id, normalized)
-        if err then return unavailable(res, err) end
-        return reply(res, 200, {success = true, checkpoint = stored})
+        if invalid then return setup_http.coded(res, invalid, "BAD_REQUEST", FAILED_MESSAGE) end
+        local stored, err = checkpoint.write(normalized)
+        if err then return setup_http.coded(res, err, FAILED, FAILED_MESSAGE) end
+        return setup_http.json_reply(res, http.STATUS.OK, {success = true, checkpoint = stored})
     end
 
-    local stored, read_err = checkpoint.read(owner_id)
-    if read_err then return unavailable(res, read_err) end
+    local stored, read_err = checkpoint.read()
+    if read_err then return setup_http.coded(res, read_err, FAILED, FAILED_MESSAGE) end
     local appearance, appearance_err = checkpoint.appearance()
-    if appearance_err then return unavailable(res, appearance_err) end
-    reply(res, 200, {success = true, checkpoint = stored, appearance = appearance})
+    if appearance_err then return setup_http.coded(res, appearance_err, FAILED, FAILED_MESSAGE) end
+    return setup_http.json_reply(res, http.STATUS.OK, {success = true, checkpoint = stored, appearance = appearance})
 end
 
-function M.get() return handle("GET") end
-function M.put() return handle("PUT") end
-function M.delete() return handle("DELETE") end
+function M.get(): (nil, error?) return handle("GET") end
+function M.put(): (nil, error?) return handle("PUT") end
 
 return M

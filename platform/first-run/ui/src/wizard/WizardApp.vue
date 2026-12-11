@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, host } from '@wippy-fe/proxy'
+import { host } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
@@ -20,7 +20,7 @@ import { instrumentsInstalled, type SkippableStep } from './steps.ts'
 // The setup wizard inside the workspace: the host renders it at its own route,
 // so it navigates the same tab and loads components the way the workspace does.
 const setup = useSetup()
-const { identity, load: loadIdentity, save: saveIdentity } = useIdentity()
+const { identity, logoUpload, load: loadIdentity, save: saveIdentity } = useIdentity()
 const identityError = ref('')
 
 const count = computed(() => `Step ${setup.index.value + 1} of ${setup.steps.value.length}`)
@@ -106,9 +106,7 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Skippa
   return { ...row, detail: '' }
 }))
 
-const finishDeps = computed(() => keeperFinishDeps(setup.hub, COMPONENT, async () => {
-  await api.delete(`${OWNER_API}/checkpoint`)
-}))
+const finishDeps = keeperFinishDeps(setup.hub, COMPONENT)
 
 function finished() {
   setup.view.value = 'finished'
@@ -159,6 +157,7 @@ onMounted(start)
         v-else-if="setup.current.value === 'branding'"
         key="branding"
         :identity="identity"
+        :logo-upload="logoUpload"
         :count="count"
         :save="saveIdentity"
         @done="brandingDone"
@@ -170,6 +169,7 @@ onMounted(start)
         key="models"
         :count="count"
         @done="modelsDone"
+        @skip="setup.skip('models')"
         @back="setup.back"
       />
       <InstrumentsStep

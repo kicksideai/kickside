@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { HubInstallPlan, HubModuleListItem, keeperHub } from '@hub/keeper-hub.ts'
-import { useInstallQueue } from './useInstallQueue.ts'
+import { useInstallQueue } from '../../src/instruments/useInstallQueue.ts'
 
 const COMPONENT = 'example/crm'
 const DESCRIPTOR = 'example.crm:required_setup'

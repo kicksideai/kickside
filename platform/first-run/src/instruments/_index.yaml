@@ -34,31 +34,12 @@ entries:
     temperature: 0
     max_tokens: 300
 
-  - name: recommendations_runtime
-    kind: library.lua
-    meta:
-      comment: Owner-gated one-shot module recommendation service.
-    source: file://recommendations.lua
-    modules: [http, json]
-    imports: &imports
-      text_trim: kickside.contract:text_trim
-      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
-      owner: kickside.first-run:owner
-
   - name: recommendations
-    kind: function.lua
+    kind: library.lua
     meta:
       comment: Validates a grounded module allowlist and invokes the recommender once.
     source: file://recommendations.lua
-    method: handler
-    modules: [http, json]
-    imports: *imports
-
-  - name: recommendations.endpoint
-    kind: http.endpoint
-    meta:
-      router: ""
-      comment: Owner-only one-shot module recommendations for the Instruments step.
-    method: POST
-    func: recommendations
-    path: /first-run/recommendations
+    modules: [json]
+    imports:
+      text_trim: kickside.contract:text_trim
+      first_run_types: kickside.first-run:types

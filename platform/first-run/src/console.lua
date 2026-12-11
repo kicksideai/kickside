@@ -15,8 +15,9 @@ M.NO_URL = "KickSide has no administrator yet. Set PUBLIC_API_URL to this machin
 function M.lines(state, public_url)
     if state.state == "sealed" then return {} end
     if state.loopback_setup and not public_url then return {M.NO_URL} end
-    if state.loopback_setup and local_request.is_loopback_url(public_url) then
-        return {"KickSide is ready: open " .. public_url .. "/setup to create the administrator account"}
+    local origin = state.loopback_setup and local_request.loopback_origin(public_url) or nil
+    if origin then
+        return {"KickSide is ready: open " .. origin .. "/setup to create the administrator account"}
     end
     return {M.EXPOSED}
 end

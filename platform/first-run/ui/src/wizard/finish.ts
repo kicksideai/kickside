@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Enter workspace removes first-run. The checkpoint goes first while its route
-// still exists; then Keeper uninstalls the package. Keeper's inventory decides
-// the outcome, so a lost uninstall response still ends in the right state.
+// Enter workspace removes first-run through Keeper. Keeper's inventory decides
+// the outcome, so a lost uninstall response still ends in the right state. The
+// checkpoint stays as it is: while first-run remains, a reload resumes from it,
+// and once first-run is gone nothing reads it.
 import type { keeperHub } from '@hub/keeper-hub.ts'
 
 export interface FinishDeps {
-  clearCheckpoint: () => Promise<void>
   uninstall: () => Promise<unknown>
   stillInstalled: () => Promise<boolean>
 }
@@ -17,7 +17,6 @@ export class StillInstalledError extends Error {
 }
 
 export async function finishSetup(deps: FinishDeps): Promise<void> {
-  await deps.clearCheckpoint()
   let uninstallError: unknown
   try {
     await deps.uninstall()
@@ -27,10 +26,9 @@ export async function finishSetup(deps: FinishDeps): Promise<void> {
   if (await deps.stillInstalled()) throw new StillInstalledError(uninstallError)
 }
 
-export function keeperFinishDeps(hub: ReturnType<typeof keeperHub>, component: string, clearCheckpoint: () => Promise<void>): FinishDeps {
+export function keeperFinishDeps(hub: ReturnType<typeof keeperHub>, component: string): FinishDeps {
   const key = component.toLowerCase()
   return {
-    clearCheckpoint,
     uninstall: () => hub.uninstall({ component }),
     async stillInstalled() {
       const inventory = await hub.listDependencies({ component, includeEntries: false, includeMigrations: false })

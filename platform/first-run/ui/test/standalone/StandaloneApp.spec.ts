@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import type { SetupConfig } from '../config.ts'
+import type { SetupConfig } from '../../src/config.ts'
 
 const helper = vi.hoisted(() => ({ setInitialPassword: vi.fn() }))
-vi.mock('./passwordSetup.ts', () => helper)
+vi.mock('../../src/standalone/passwordSetup.ts', () => helper)
 vi.mock('@iconify/vue', () => ({ Icon: { name: 'Icon', props: ['icon'], render: () => null }, addCollection: () => true }))
 
-const { default: StandaloneApp } = await import('./StandaloneApp.vue')
-const { TOKEN_KEY } = await import('./session.ts')
+const { default: StandaloneApp } = await import('../../src/standalone/StandaloneApp.vue')
+const { TOKEN_KEY } = await import('../../src/standalone/session.ts')
 
 let wrapper: VueWrapper | null = null
 let replace: ReturnType<typeof vi.fn>

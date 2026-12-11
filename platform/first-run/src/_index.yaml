@@ -15,7 +15,14 @@ entries:
     component: kickside/users
     version: '*'
     meta:
-      comment: Owns the first-administrator bootstrap row and session minting.
+      comment: Owns the first-administrator bootstrap, the owner's administrator standing, profiles and session minting.
+
+  - name: dep.kickside.ui
+    kind: ns.dependency
+    component: kickside/ui
+    version: '*'
+    meta:
+      comment: Shows the Finish setup prompt only where its eligibility holds, and holds splashes for that caller.
 
   - name: dep.wippy.migration
     kind: ns.dependency
@@ -36,7 +43,7 @@ entries:
     component: kickside/settings
     version: '*'
     meta:
-      comment: Stores the setup checkpoint and reports which workspace settings are saved.
+      comment: Reports which workspace settings the owner has saved.
 
   - name: dep.kickside.agents
     kind: ns.dependency
@@ -53,7 +60,7 @@ entries:
       value_kind: http.router
       description: Router that serves the /setup page.
     targets:
-      - entry: kickside.first-run.setup:page.endpoint
+      - entry: kickside.first-run.api:page.endpoint
         path: .meta.router
 
   - name: public_router
@@ -62,11 +69,11 @@ entries:
       value_kind: http.router
       description: Public, unauthenticated router for the account endpoint.
     targets:
-      - entry: kickside.first-run.setup:account.endpoint
+      - entry: kickside.first-run.api:account.endpoint
         path: .meta.router
       - entry: kickside.first-run:config
         path: .meta.public_router
-      - entry: kickside.first-run:router_read
+      - entry: kickside.first-run.security:router_read
         path: .policy.resources
 
   - name: api_router
@@ -79,9 +86,7 @@ entries:
         path: .meta.router
       - entry: kickside.first-run.api:checkpoint.endpoint
         path: .meta.router
-      - entry: kickside.first-run.api:checkpoint_clear.endpoint
-        path: .meta.router
-      - entry: kickside.first-run.instruments:recommendations.endpoint
+      - entry: kickside.first-run.api:recommendations.endpoint
         path: .meta.router
 
   - name: admin_security_scope
@@ -90,9 +95,9 @@ entries:
       value_kind: security.scope
       description: Administrator group; setup continues only for the owner within it.
     targets:
-      - entry: kickside.first-run:owner_access
+      - entry: kickside.first-run.security:owner_access
         path: ".groups +="
-      - entry: kickside.first-run:owner_state_call
+      - entry: kickside.first-run.security:owner_state_call
         path: ".groups +="
 
   - name: ui_server
@@ -112,77 +117,13 @@ entries:
       private: true
       public_router: ""
 
-  # ─── Security ────────────────────────────────────────────────────────
-
-  - name: config_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: [kickside.first-run:config, kickside.first-run:wizard_page]
-      effect: allow
-
-  - name: public_url_read
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
-    policy:
-      actions: env.get
-      resources: PUBLIC_API_URL
-      effect: allow
-
-  - name: router_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: ""
-      effect: allow
-
-  - name: session_mint
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Mints the administrator session through the Users provisioning contract.
-    policy:
-      actions: [contract.get, contract.open, contract.call, contract.implementations, funcs.call]
-      resources:
-        - kickside.users:user_provisioning
-        - kickside.users:provisioning_binding
-        - kickside.users.provisioning:provisioning_mint_session
-        - mint_session
-      effect: allow
-
-  - name: owner_access
-    kind: security.policy
-    meta:
-      title: First-run setup
-      comment: Administrators reach the setup progress and recommendation endpoints; the handlers admit only the owner.
-    groups: []
-    policy:
-      actions: access
-      resources:
-        - kickside.first-run.api:state.endpoint
-        - kickside.first-run.api:checkpoint.endpoint
-        - kickside.first-run.api:checkpoint_clear.endpoint
-        - kickside.first-run.instruments:recommendations.endpoint
-      effect: allow
-
-  - name: owner_state_call
-    kind: security.policy
-    meta:
-      private: true
-      comment: Lets the setup endpoints read the owner Users recorded.
-    groups: []
-    policy:
-      actions: funcs.call
-      resources: kickside.first-run:status
-      effect: allow
-
   # ─── Libraries ───────────────────────────────────────────────────────
+
+  - name: types
+    kind: library.lua
+    meta:
+      comment: Boundary shapes of first-run.
+    source: file://types.lua
 
   - name: bootstrap
     kind: library.lua
@@ -203,13 +144,17 @@ entries:
       comment: Admits only the owner Users recorded at seal, while that account keeps administrator access.
     source: file://owner.lua
     modules: [funcs, security]
+    imports:
+      first_run_types: kickside.first-run:types
 
   - name: checkpoint
     kind: library.lua
     meta:
-      comment: Validates and stores the setup checkpoint through the Settings contract.
+      comment: Validates the setup checkpoint and stores it in the owner's own profile.
     source: file://checkpoint.lua
     modules: [contract]
+    imports:
+      first_run_types: kickside.first-run:types
 
   - name: console
     kind: library.lua
@@ -236,39 +181,50 @@ entries:
     security:
       actor: {id: kickside.first-run:setup}
       policies:
-        - kickside.users:first_admin_caller
-        - kickside.first-run:config_read
-        - kickside.first-run:public_url_read
+        - kickside.users.security:first_admin_state
+        - kickside.first-run.security:config_read
+        - kickside.first-run.security:public_url_read
 
   - name: status
     kind: function.lua
     meta:
-      comment: Reports whether the instance still waits for its first administrator, and its owner once sealed.
+      comment: Reports whether the instance still waits for its first administrator, its owner once sealed, and whether the owner is an administrator now.
     source: file://status.lua
     method: run
     imports:
       bootstrap: kickside.first-run:bootstrap
+      first_run_types: kickside.first-run:types
     security:
       actor: {id: kickside.first-run:setup}
       policies:
-        - kickside.users:first_admin_caller
+        - kickside.users.security:first_admin_state
+
+  # The one eligibility of continuing setup, evaluated as the caller: the Finish
+  # setup prompt declares it, which also holds splashes for that caller.
+  - name: resumable
+    kind: function.lua
+    meta:
+      comment: True only for the caller who may continue setup.
+    source: file://owner.lua
+    method: resumable
+    modules: [funcs, security]
+    imports:
+      first_run_types: kickside.first-run:types
 
   # ─── Setup progress and the page bundle ──────────────────────────────
 
-  - name: setting_checkpoint
+  - name: field_checkpoint
     kind: registry.entry
     meta:
-      type: kickside.settings:definition
-      comment: The owner's setup progress that the owning APIs cannot reconstruct; removed before uninstall.
+      type: kickside.users.profile:definition
+      comment: The owner's setup progress that the owning APIs cannot reconstruct.
     namespace: kickside.first-run
     key: checkpoint
-    read_access: admin
     value_type: json
     default: {}
     description: Skipped steps, chosen module roots and required setup still to run during first-run setup.
-    scope: global
     editable: true
-    visible: false
+    visibility: self
 
   - name: resume_prompt
     kind: registry.entry
@@ -279,6 +235,7 @@ entries:
       icon: tabler:sparkles
       href: /setup/continue
       order: 10
+      eligibility: kickside.first-run:resumable
       # Splashes such as the first-agent dialog wait until setup is finished.
       hold_splashes: true
     access: kickside.first-run.api:state.endpoint

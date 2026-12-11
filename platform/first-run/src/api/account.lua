@@ -28,8 +28,8 @@ local function mint(req, user_id)
 end
 
 local function handler()
-    local req = http.request({max_body = setup_http.MAX_BODY})
-    local res = http.response()
+    local req, res, context_err = setup_http.context({max_body = setup_http.MAX_BODY})
+    if context_err then return nil, context_err end
 
     local service, open_err = bootstrap.open()
     if open_err then return setup_http.refuse(res, open_err) end

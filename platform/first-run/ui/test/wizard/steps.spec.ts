@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { emptyCheckpoint, normalizeCheckpoint, resumeStep, sequence, type Facts } from './steps.ts'
+import { emptyCheckpoint, normalizeCheckpoint, resumeStep, sequence, type Facts } from '../../src/wizard/steps.ts'
 
 function facts(overrides: Partial<Facts> = {}): Facts {
   return {

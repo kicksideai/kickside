@@ -29,8 +29,8 @@ local function render(data)
 end
 
 local function handler()
-    local req = http.request()
-    local res = http.response()
+    local req, res, context_err = setup_http.context()
+    if context_err then return nil, context_err end
 
     local function failed(err)
         setup_http.private(res)

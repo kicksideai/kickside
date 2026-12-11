@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { createApp } from 'vue'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/outfit'
-import '../styles/setup.css'
+import '../styles/standalone.css'
 import StandaloneApp from './StandaloneApp.vue'
 import { readConfig } from '../config.ts'
 import { loadIcons } from '../icons.ts'

@@ -22,22 +22,27 @@ account to the workspace, then removes itself.
 Every step after the account uses the owner's session and the API that owns
 the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
 steps offer **Skip for now**, and **Finish later** opens the workspace at any
-point. While first-run is installed the workspace shows a **Finish setup** prompt
-(a `ui.prompt` contribution) for administrators that opens the wizard in the
-same tab, and holds splashes such as the first-agent dialog until setup is
-finished.
+point. While first-run is installed the workspace shows the owner a **Finish
+setup** prompt (a `ui.prompt` contribution) that opens the wizard in the same
+tab. The prompt declares the eligibility function `kickside.first-run:resumable`,
+the same owner decision the setup endpoints use, so it appears and holds
+splashes such as the first-agent dialog only for the owner, and for nobody on an
+instance sealed without a recorded owner.
 
-Progress derives from those owners' data. A small checkpoint setting
-(`kickside.first-run:checkpoint`) keeps what they cannot report: skipped steps,
+Progress derives from those owners' data. A small checkpoint in the owner's own
+profile (field `kickside.first-run:checkpoint`, which only that account writes)
+keeps what they cannot report: skipped steps,
 the module roots the owner chose, and required setup still to run for modules
 already installed. It holds no passwords, keys or tokens. A reload or restart
 resumes on the first unfinished step, and pending required setup resumes
 without reinstalling the module.
 
-**Enter workspace** removes the checkpoint, asks Keeper to uninstall
-`kickside/first-run` and confirms with Keeper's inventory that it is gone, so a
-lost response still ends in the right state. If the package remains, the page
-offers Retry and keeps the workspace open.
+**Enter workspace** asks Keeper to uninstall `kickside/first-run` and confirms
+with Keeper's inventory that it is gone, so a lost response still ends in the
+right state. If the package remains, the page offers Retry and the checkpoint
+stays, so a reload resumes where the owner left. After removal the checkpoint
+is an undeclared profile value that nothing reads; it goes with the owner's
+profile.
 
 ## Who may continue
 
@@ -52,8 +57,8 @@ records the account as the owner. Hosted provisioning records its
 administrator as the owner the same way.
 
 The owner endpoints (`<api>/first-run/state`, `checkpoint` and
-`recommendations`) answer only the recorded owner while that account keeps
-administrator access. On a sealed instance `/setup` sends an anonymous visitor
+`recommendations`) answer only the recorded owner while Users reports that
+account in the administrator group. Errors carry a stable `code`. On a sealed instance `/setup` sends an anonymous visitor
 to sign in, resumes for the owner, and tells any other account that setup
 belongs to the owner.
 
@@ -74,7 +79,11 @@ create the administrator, and restore the original network settings.
 | `kickside.first-run:ui_server` | `http.service` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is
-`kickside.users:setup_server`. `PUBLIC_API_URL` is read from the application
+`kickside.users:setup_server`. First-run needs the `kickside/users` release
+that reports the owner's administrator standing and the `kickside/ui` release
+that applies contribution eligibility. The Models step loads
+the `kickside-model-setup` element when Models is installed and offers Skip when
+it is not; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
 prints how to configure it and the account form stays closed.
 

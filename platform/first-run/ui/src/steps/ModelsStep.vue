@@ -8,11 +8,12 @@ import Alert from '../components/Alert.vue'
 // Models owns model setup: its element connects any provider the Models page
 // offers, built-in or with its own editor, assigns the model for each
 // capability and configures an imported model. The step mounts it and moves on
-// when it reports done.
+// when it reports done. When the element cannot load, the step itself offers
+// Back and Skip, so the optional step never blocks setup.
 const MODEL_SETUP_TAG = 'kickside-model-setup'
 
 const props = defineProps<{ count: string }>()
-const emit = defineEmits<{ done: [configured: boolean]; back: [] }>()
+const emit = defineEmits<{ done: [configured: boolean]; back: []; skip: [] }>()
 
 const hostEl = ref<HTMLElement | null>(null)
 const loading = ref(true)
@@ -55,12 +56,15 @@ onBeforeUnmount(() => {
     :count="props.count"
     title="Connect an AI model"
     lead="Agents, automations and module recommendations think with this model. You can continue without one and connect it later in Settings, Models."
+    :can-back="Boolean(failed)"
+    :skip-label="failed ? 'Skip for now' : undefined"
+    @back="emit('back')"
+    @skip="emit('skip')"
   >
     <div v-if="loading" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading model setup</div>
     <Alert v-if="failed">
       {{ failed }}
       <template #actions>
-        <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back')">Back</button>
         <button type="button" class="kx-btn kx-btn-primary" @click="mount">Retry</button>
       </template>
     </Alert>

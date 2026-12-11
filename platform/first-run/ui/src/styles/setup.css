@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
-/* The setup page reads the application's theme tokens: the default theme ships
-   in the bundle and the instance's facade variables load after it. */
-@import "@wippy-fe/theme/theme-config.css";
+/* Styles both setup documents share. They read the application's theme and
+   focus tokens; each document supplies the theme and fonts itself: the host
+   injects them into the wizard page, and standalone.css bundles them for the
+   account page. */
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/focus.css";
@@ -11,9 +12,8 @@
   --fr-rail-width: 312px;
   --fr-measure: 600px;
   --fr-gutter: clamp(16px, 4vw, 56px);
-  /* The bundled variable fonts register as "Outfit Variable" and "Inter Variable". */
-  --fr-heading: 'Outfit Variable', var(--kx-font-heading);
-  --fr-body: 'Inter Variable', var(--kx-font-body);
+  --fr-heading: var(--kx-font-heading);
+  --fr-body: var(--kx-font-body);
   --fr-page: var(--p-content-background);
   --fr-rail: var(--kx-surface-1);
   --fr-line: var(--p-content-border-color);
@@ -43,9 +43,10 @@ a { color: var(--p-primary-color); }
 .kx-btn.lg { height: 44px; padding: 0 22px; font-size: 14px; }
 .kx-btn-text { background: transparent; border-color: transparent; color: var(--p-text-muted-color); padding: 0 12px; }
 .kx-btn-text:hover:not(:disabled) { color: var(--p-text-color); background: var(--kx-overlay-subtle); }
-.kx-btn:focus-visible, .fr-choice:focus-visible, .fr-step:focus-visible, .fr-link:focus-visible {
-  outline: var(--p-focus-ring-width, 2px) solid var(--p-focus-ring-color, var(--p-primary-color));
-  outline-offset: 2px;
+.kx-btn:focus-visible, .fr-choice:focus-visible, .fr-choice:has(:focus-visible), .fr-step:focus-visible, .fr-link:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+  box-shadow: none;
 }
 .fr-link {
   background: none; border: 0; padding: 0; cursor: pointer; color: var(--p-text-muted-color);
@@ -148,7 +149,9 @@ a { color: var(--p-primary-color); }
 /* ─── Fields ────────────────────────────────────────────────────────── */
 .fr-form { display: flex; flex-direction: column; gap: 18px; }
 .fr-field { display: flex; flex-direction: column; gap: 7px; }
-.fr-field label, .fr-field-label { font-size: 13px; font-weight: 600; }
+.fr-field > label, .fr-field-label { font-size: 13px; font-weight: 600; }
+.fr-fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.fr-fieldset legend { padding: 0; margin-bottom: 7px; }
 .fr-input {
   width: 100%; height: 44px; padding: 0 14px;
   background: var(--p-content-background); color: var(--p-text-color);
@@ -156,7 +159,7 @@ a { color: var(--p-primary-color); }
   transition: border-color .14s, box-shadow .14s;
 }
 .fr-input:hover { border-color: var(--kx-border-stronger); }
-.fr-input:focus { outline: none; border-color: var(--p-focus-ring-color, var(--p-primary-color)); box-shadow: var(--p-focus-ring-shadow, 0 0 0 3px var(--kx-wash-primary)); }
+.fr-input:focus { outline: none; border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
 .fr-input[aria-invalid="true"] { border-color: var(--p-danger-500); }
 .fr-input.lg { height: 54px; font-size: 18px; font-family: var(--fr-heading); font-weight: 500; }
 .fr-input::placeholder { color: var(--kx-text-faint); }
@@ -230,7 +233,7 @@ select.fr-input { appearance: none; padding-right: 36px; cursor: pointer;
 .fr-layout-sketch .page { padding: 10%; display: flex; flex-direction: column; gap: 8%; }
 .fr-layout-sketch .page i { display: block; height: 7%; min-height: 4px; border-radius: 3px; background: var(--kx-surface-3); }
 .fr-layout-sketch .page i:first-child { width: 55%; background: var(--p-primary-color); opacity: .6; }
-.fr-choice[aria-pressed="true"] .fr-layout-sketch .nav { background: color-mix(in srgb, var(--p-primary-color) 35%, var(--kx-surface-2)); }
+.fr-choice.selected .fr-layout-sketch .nav { background: color-mix(in srgb, var(--p-primary-color) 35%, var(--kx-surface-2)); }
 
 /* ─── Agent step ────────────────────────────────────────────────────── */
 .fr-secret { display: flex; flex-direction: column; gap: 10px; }

@@ -5,10 +5,11 @@ import { Icon } from '@iconify/vue'
 import { apiMessage } from '../apiMessage.ts'
 import { useAppearanceBranding } from '@appearance/useAppearanceBranding.ts'
 import StepFrame from '../components/StepFrame.vue'
-import type { Identity, NavLayout } from '../wizard/identity.ts'
+import type { Identity, LogoUpload, NavLayout } from '../wizard/identity.ts'
 
 const props = defineProps<{
   identity: Identity
+  logoUpload: LogoUpload | null
   count: string
   save: (fields: { logo_url?: string; layout?: NavLayout }) => Promise<void>
 }>()
@@ -22,6 +23,11 @@ const logoUrl = toRef(props.identity, 'logoUrl')
 const { uploadingLogo, uploadLogo, removeLogo } = useAppearanceBranding({
   logoUrl, error, apiError: (cause, fallback) => apiMessage(cause, `Logo ${fallback}`),
 })
+// Formats and size come from Appearance, which validates the upload.
+const logoAccept = computed(() => props.logoUpload?.formats.flatMap(f => [f.mime, ...f.extensions.map(ext => `.${ext}`)]).join(','))
+const logoHint = computed(() => props.logoUpload
+  ? `${props.logoUpload.formats.map(f => f.label).join(', ')} up to ${props.logoUpload.max_bytes / 1048576} MB. A square image works best.`
+  : 'A square image works best.')
 const initial = computed(() => (props.identity.name.trim() || 'K').slice(0, 1).toUpperCase())
 
 const LAYOUTS: { id: NavLayout; title: string; text: string }[] = [
@@ -78,33 +84,30 @@ async function submit() {
             </button>
             <button v-if="props.identity.logoUrl" type="button" class="kx-btn kx-btn-text" :disabled="uploadingLogo" @click="removeLogo">Remove</button>
           </div>
-          <span class="fr-hint">PNG, JPG, WebP or GIF up to 2 MB. A square image works best.</span>
-          <input ref="fileInput" type="file" accept="image/*" hidden @change="uploadLogo">
+          <span class="fr-hint">{{ logoHint }}</span>
+          <input ref="fileInput" type="file" :accept="logoAccept" hidden @change="uploadLogo">
         </div>
       </div>
     </div>
 
-    <div class="fr-field" role="radiogroup" aria-labelledby="fr-layout-label">
-      <span id="fr-layout-label" class="fr-field-label">Navigation layout</span>
+    <fieldset class="fr-field fr-fieldset">
+      <legend class="fr-field-label">Navigation layout</legend>
       <div class="fr-layouts">
-        <button
+        <label
           v-for="layout in LAYOUTS"
           :key="layout.id"
-          type="button"
           class="fr-choice"
-          role="radio"
-          :aria-checked="props.identity.layout === layout.id"
-          :aria-pressed="props.identity.layout === layout.id"
-          @click="props.identity.layout = layout.id"
+          :class="{ selected: props.identity.layout === layout.id }"
         >
+          <input v-model="props.identity.layout" class="fr-sr" type="radio" name="fr-layout" :value="layout.id">
           <span class="fr-layout-sketch" :class="layout.id" aria-hidden="true">
             <span class="nav" />
             <span class="page"><i /><i /><i /></span>
           </span>
           <span class="fr-choice-title">{{ layout.title }}</span>
           <span class="fr-choice-text">{{ layout.text }}</span>
-        </button>
+        </label>
       </div>
-    </div>
+    </fieldset>
   </StepFrame>
 </template>
