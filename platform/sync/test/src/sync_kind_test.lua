@@ -549,11 +549,17 @@ local function define_tests()
             local installed = install_ok(input)
             local original = assert(read_drive(installed.id, "main"))
             local revision = assert(automations_lib.read_config(installed.id))._context_revision
-            input.trigger.config.selection = {kind = "file", id = "new"}
             local function edit()
                 return exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure",
                     args = {declaration = input, expected_revision = revision}})
             end
+            input.trigger.config.legacy_selection = "legacy replacement"
+            local legacy, legacy_err = edit()
+            test.is_nil(legacy)
+            test.contains(tostring(legacy_err), "Confirm removal")
+            input.trigger.config.legacy_selection = nil
+
+            input.trigger.config.selection = {kind = "file", id = "new"}
             local refused, refusal = edit()
             test.is_nil(refused)
             test.contains(tostring(refusal), "Confirm removal")

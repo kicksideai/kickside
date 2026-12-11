@@ -13,6 +13,8 @@ entries:
             narrows_when: false
           selection:
             narrows_on_change: true
+          legacy_selection:
+            narrows_on_change: true
     binding: app.fixture:records_source
     reconcile:
       pull_keys: app.fixture:record_keys

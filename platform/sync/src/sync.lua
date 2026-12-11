@@ -208,10 +208,12 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
         local config = copy((state.source :: Map).config)
         local scope = endpoint.scope_narrowing
         local fields = type(scope) == "table" and scope.fields or nil
+        -- Keep existing cursors for legacy inputs until an operator selects a new scope.
+        local schema = type(endpoint.config_schema) == "table" and endpoint.config_schema or {}
         local identity: Map = {}
         for field, rule in pairs(type(fields) == "table" and fields or {}) do
-            if type(rule) == "table" and rule.narrows_on_change == true then
-                identity[field] = config_value(state.source, endpoint.config_schema or {}, field)
+            if schema[field] and type(rule) == "table" and rule.narrows_on_change == true then
+                identity[field] = config_value(state.source, schema, field)
             end
         end
         local scope_identity
