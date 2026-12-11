@@ -342,6 +342,7 @@ entries:
   - name: contributions_subject
     kind: library.lua
     source: file://contributions_subject.lua
+    modules: [logger]
     imports:
       shell: kickside.ui:nav_settings_failure
       eligibility: kickside.ui:eligibility

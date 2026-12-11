@@ -260,6 +260,9 @@ entries:
         value: app:api
       - name: ui_server
         value: app:gateway
+      # The server whose bind address decides whether local browser setup is open.
+      - name: setup_server
+        value: app:gateway
       - name: target_db
         value: app:db
       - name: kickside.users:baseline_security_scope

@@ -42,7 +42,9 @@ entries:
     policy:
       resources:
         - kickside.first-run.api:page.endpoint
+        - kickside.first-run.api:state.endpoint
         - kickside.first-run:status
+        - app:api
       actions:
         - registry.get
         - funcs.call

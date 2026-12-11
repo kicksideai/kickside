@@ -162,6 +162,33 @@ local function define_tests()
             test.eq(admin_resolved, SETUP)
         end)
 
+        test.it("hides a prompt whose eligibility fails and still answers the rest", function()
+            fresh_instance()
+            local original = assert(registry.current_version())
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({
+                id = "app:ui_test_failing_prompt",
+                kind = "registry.entry",
+                meta = {
+                    type = "ui.prompt", title = "Finish setup", href = "/setup/continue",
+                    hold_splashes = true, eligibility = "kickside.ui:eligibility_missing",
+                },
+                data = { access = "kickside.ui:system_onboarding" },
+            })
+            changes:create({
+                id = "app:ui_test_plain_prompt",
+                kind = "registry.entry",
+                meta = { type = "ui.prompt", title = "Review", href = "/review" },
+            })
+            assert(changes:apply())
+            local prompts = call("app:ui_test_admin_failing", admin_scope(), "prompts")
+            local resolved = resolved_id("app:ui_test_admin_failing", admin_scope())
+            assert(registry.apply_version(original))
+            test.eq(#prompts.ids, 1)
+            test.eq(prompts.ids[1], "app:ui_test_plain_prompt")
+            test.eq(resolved, SETUP)
+        end)
+
         test.it("lists a held prompt to the caller it applies to", function()
             fresh_instance()
             local original = assert(registry.current_version())

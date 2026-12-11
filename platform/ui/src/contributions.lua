@@ -11,6 +11,7 @@
 
 local shell = require("shell")
 local eligibility = require("eligibility")
+local logger = require("logger")
 
 local M = {}
 
@@ -72,9 +73,14 @@ function M.list(contribution_type: string): (any?, any?)
         local e = entry :: { meta: any }
         local meta = e.meta or {}
         if not meta.private and not meta.internal then
+            -- A contribution whose eligibility cannot be decided is not shown;
+            -- the failure is logged and the rest of the list still answers.
             local eligible, eligibility_err = eligibility.evaluate(meta.eligibility)
-            if eligibility_err then return nil, eligibility_err end
-            if eligible then out[#out + 1] = normalize(entry) end
+            if eligibility_err then
+                logger:warn("contribution eligibility failed", { id = tostring((entry :: { id: unknown }).id), error = tostring(eligibility_err) })
+            elseif eligible then
+                out[#out + 1] = normalize(entry)
+            end
         end
     end
     table.sort(out, function(a: any, b: any): boolean

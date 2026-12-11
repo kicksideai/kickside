@@ -78,6 +78,7 @@ local function define_tests()
             test.eq(http.status, 200)
             test.is_nil(http.headers.Location)
             test.eq(templates.rendered.setupPath, "/setup")
+            test.eq(templates.rendered.setupStatePath, "/api/v1/first-run/state")
         end)
         test.it("renders sign-in when first-run is not installed", function()
             local failure, values = registry.failure, registry.values

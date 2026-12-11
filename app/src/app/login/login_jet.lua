@@ -7,6 +7,7 @@ local templates = require("templates")
 local TEMPLATE_SET = "app.login:templates"
 local FIRST_RUN_PAGE = "kickside.first-run.api:page.endpoint"
 local FIRST_RUN_STATUS = "kickside.first-run:status"
+local FIRST_RUN_STATE = "kickside.first-run.api:state.endpoint"
 
 -- first_run_page returns the setup page path while first-run is installed.
 local function first_run_page(): (string?, any?)
@@ -30,6 +31,23 @@ local function first_run_setup(page: string?): (string?, any?)
     if status_err then return nil, status_err end
     if type(status) ~= "table" or status.pending ~= true then return nil, nil end
     return page, nil
+end
+
+-- first_run_state returns the URL of first-run's owner state endpoint, which
+-- answers 200 only to the workspace owner, so the page sends only the owner on
+-- to setup after a hosted sign-in.
+local function first_run_state(): (string?, any?)
+    local endpoint, endpoint_err = registry.get(FIRST_RUN_STATE)
+    if endpoint_err then return nil, endpoint_err end
+    local path = endpoint.data and endpoint.data.path
+    local router_id = endpoint.meta and endpoint.meta.router
+    if type(path) ~= "string" or type(router_id) ~= "string" or router_id == "" then
+        return nil, errors.new({kind = errors.INVALID, message = "first-run state endpoint has no route"})
+    end
+    local router, router_err = registry.get(router_id)
+    if router_err then return nil, router_err end
+    local prefix = router.data and router.data.prefix or ""
+    return tostring(prefix):gsub("/+$", "") .. path, nil
 end
 
 local function facade_requirement(name: string): (string?, any?)
@@ -74,6 +92,13 @@ local function handler()
         end
     end
 
+    local setup_state = ""
+    if setup_page then
+        local state_path, state_err = first_run_state()
+        if state_err then return nil, state_err end
+        setup_state = state_path or ""
+    end
+
     local persistence, persistence_err = facade_requirement("theme_persist")
     if persistence_err then return nil, persistence_err end
     local storage_key, key_err = facade_requirement("theme_storage_key")
@@ -114,8 +139,10 @@ local function handler()
         themeClass = theme_class,
         colorScheme = color_scheme,
         hostBase = host_base,
-        -- A hosted sign-in link continues in setup while first-run is installed.
+        -- A hosted sign-in link continues in setup while first-run is
+        -- installed, for the owner its state endpoint admits.
         setupPath = setup_page or "",
+        setupStatePath = setup_state,
     })
     if render_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
