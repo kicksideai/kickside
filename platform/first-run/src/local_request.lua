@@ -32,7 +32,7 @@ local function authority(text: string, scheme: string): (string?, integer?)
     if not host then host, suffix = lower:match("^([%w%-%.]+)(.*)$") end
     if not host then return nil, nil end
     if suffix == "" then return host, DEFAULT_PORT[scheme] end
-    local digits = suffix:match("^:(%d+)$")
+    local digits = tostring(suffix):match("^:(%d+)$")
     if not digits then return nil, nil end
     local number = port(digits)
     if not number then return nil, nil end
