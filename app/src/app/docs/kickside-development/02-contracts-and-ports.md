@@ -210,6 +210,7 @@ context, not in the contract definition.
 
 Add `meta.uses` to the registry entry that makes a dynamic call across a
 module boundary. List the function ID or the contract ID and method name.
+`contract` and `method` describe calls that open the default binding.
 `optional` defaults to `false`. Use `optional: true` when the caller can
 continue without the function or contract. When that target is present, Keeper
 still checks that the function is callable or that the default contract binding
@@ -227,9 +228,10 @@ meta:
 Keep declaring module dependencies through `ns.dependency`. Keeper checks
 declared uses when it plans and applies an install or upgrade, including calls
 from already installed entries. If a provider removes a declared method,
-upgrade the provider and the migrated caller together. Entries without
-`meta.uses` remain eligible for install, and the check runs only during
-install and upgrade. Input and result schemas are deferred to a later phase.
+upgrade the provider and the migrated caller together. Keeper treats calls
+from entries without `meta.uses` as unknown and leaves existing unresolved
+uses alone. The check runs only during install and upgrade. Input and result
+schemas are deferred to a later phase.
 
 ## Registry Entries
 
