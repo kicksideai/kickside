@@ -10,7 +10,7 @@ local FIRST_RUN_STATUS = "kickside.first-run:status"
 local FIRST_RUN_STATE = "kickside.first-run.api:state.endpoint"
 
 -- first_run_page returns the setup page path while first-run is installed.
-local function first_run_page(): (string?, any?)
+local function first_run_page(): (string?, error?)
     local page, page_err = registry.get(FIRST_RUN_PAGE)
     if page_err then
         if errors.is(page_err, errors.NOT_FOUND) then return nil, nil end
@@ -25,7 +25,7 @@ end
 
 -- first_run_setup returns the setup page path while the instance has no
 -- administrator yet.
-local function first_run_setup(page: string?): (string?, any?)
+local function first_run_setup(page: string?): (string?, error?)
     if not page then return nil, nil end
     local status, status_err = funcs.call(FIRST_RUN_STATUS)
     if status_err then return nil, status_err end
@@ -36,7 +36,7 @@ end
 -- first_run_state returns the URL of first-run's owner state endpoint, which
 -- answers 200 only to the workspace owner, so the page sends only the owner on
 -- to setup after a hosted sign-in.
-local function first_run_state(): (string?, any?)
+local function first_run_state(): (string?, error?)
     local endpoint, endpoint_err = registry.get(FIRST_RUN_STATE)
     if endpoint_err then return nil, endpoint_err end
     local path = endpoint.data and endpoint.data.path
@@ -50,7 +50,7 @@ local function first_run_state(): (string?, any?)
     return tostring(prefix):gsub("/+$", "") .. path, nil
 end
 
-local function facade_requirement(name: string): (string?, any?)
+local function facade_requirement(name: string): (string?, error?)
     local entry, err = registry.get("wippy.facade:" .. name)
     if err then return nil, err end
     local value = entry.data.default

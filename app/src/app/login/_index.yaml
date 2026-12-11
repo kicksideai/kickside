@@ -38,16 +38,22 @@ entries:
   - name: first_run_read
     kind: security.policy
     meta:
-      comment: Allow the login renderer to hand /login over to the first-run page while no administrator exists
+      comment: Lets the login renderer read first-run's page and owner state routes
     policy:
       resources:
         - kickside.first-run.api:page.endpoint
         - kickside.first-run.api:state.endpoint
-        - kickside.first-run:status
         - app:api
-      actions:
-        - registry.get
-        - funcs.call
+      actions: registry.get
+      effect: allow
+
+  - name: first_run_status_call
+    kind: security.policy
+    meta:
+      comment: Lets the login renderer hand /login over to first-run while no administrator exists
+    policy:
+      resources: kickside.first-run:status
+      actions: funcs.call
       effect: allow
 
   - name: handler
@@ -68,6 +74,7 @@ entries:
         - app.login:theme_read
         - app.login:host_url_read
         - app.login:first_run_read
+        - app.login:first_run_status_call
 
   - name: endpoint
     kind: http.endpoint
