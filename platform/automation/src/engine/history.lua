@@ -98,7 +98,7 @@ function M.list(db: any, id: string, opts: any, validate: any): (Map?,error?)
     for _,key in ipairs(keys) do order[#order+1]=key .. " DESC" end
     params[#params+1]=size+1
     local columns=kind == "deliveries"
-        and "round_at,drive_key,round_token,source_port,item_key,identity_key,state,execution_identity_json,error_json,publication_ref_json"
+        and "round_at,drive_key,round_token,source_port,item_key,identity_key,state,execution_identity_json,error_json,publication_ref_json,source_url"
         or "generation,request_id,state,created_at,completed_at,target_receipts_json"
     local name=kind == "deliveries" and "kickside_automation_delivery_history" or "kickside_automation_op"
     local rows,read_err=db:query("SELECT " .. columns .. " FROM " .. name .. " WHERE " .. predicate
@@ -116,6 +116,7 @@ function M.list(db: any, id: string, opts: any, validate: any): (Map?,error?)
             local ref,ref_err=publication_ref(row.publication_ref_json)
             if ref_err then return nil,ref_err end
             entry.publication_ref=ref
+            entry.source_url=row.source_url
             if row.error_json ~= nil then
                 local failure,failure_err=json.decode(row.error_json)
                 if failure_err then return nil,internal("invalid retained delivery error",failure_err) end

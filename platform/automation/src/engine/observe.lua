@@ -61,20 +61,13 @@ local function legacy_status(db: any, owner: string, trigger: Map, limit: number
 end
 
 local INDEXING = {pending=true,indexed=true,failed=true,superseded=true}
-local PUBLICATION_OUTCOMES = "kickside.kb10.injection:publication_outcomes"
 local PUBLICATION_OUTCOMES_TYPE = "automation.publication_outcomes_reader"
 
--- The Knowledge reader receives only receipt-backed publication identities and
--- is responsible for enforcing KB READ under the current actor. Accept a
+-- The reader receives only receipt-backed publication identities and
+-- enforces access under the current actor. Accept a
 -- same-order bounded result so a reader cannot associate an outcome with a
 -- different history row.
 local function attach_publication_outcomes(page: Map, logger: any): ()
-    -- Knowledge is optional. Discover the explicitly tagged function at read
-    -- time so Automation has no install-time dependency or requirement edge.
-    local entry,discovery_err=registry.get(PUBLICATION_OUTCOMES)
-    local meta=type(entry) == "table" and entry.meta or nil
-    if discovery_err or type(entry) ~= "table" or entry.kind ~= "function.lua"
-        or type(meta) ~= "table" or meta.type ~= PUBLICATION_OUTCOMES_TYPE then return end
     local refs: {Map}={}
     local entries: {Map}={}
     for _,entry in ipairs(page.entries or {}) do
@@ -84,9 +77,11 @@ local function attach_publication_outcomes(page: Map, logger: any): ()
         end
     end
     if #refs == 0 then return end
-    local outcomes,read_err=funcs.call(PUBLICATION_OUTCOMES,{refs=refs})
+    local readers,discovery_err=registry.find({[".kind"]="function.lua",["meta.type"]=PUBLICATION_OUTCOMES_TYPE})
+    if discovery_err or not readers or #readers ~= 1 then return end
+    local outcomes,read_err=funcs.call(readers[1].id,{refs=refs})
     if read_err or type(outcomes) ~= "table" or #outcomes ~= #refs then
-        logger:named("automation.history"):warn("could not read Knowledge publication outcomes")
+        logger:named("automation.history"):warn("could not read publication outcomes")
         return
     end
     for index,outcome in ipairs(outcomes) do
