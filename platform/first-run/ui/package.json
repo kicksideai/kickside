@@ -25,7 +25,7 @@
     "@wippy-fe/proxy": "0.0.71"
   },
   "scripts": {
-    "build": "vite build && vite build -c vite.wizard.config.ts",
+    "build": "vite build && vite build -c vite.wizard.config.ts && vite build -c vite.resume.config.ts",
     "type-check": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },

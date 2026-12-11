@@ -2,13 +2,12 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import StepFrame from '../components/StepFrame.vue'
-import { setInitialPassword } from './passwordSetup.ts'
-import { readToken } from './session.ts'
+import { usersSession } from './session.ts'
 
 // A hosted owner arrives signed in through the platform's handoff link with a
 // generated password and sets their own first.
 const props = defineProps<{ email: string; count: string }>()
-const emit = defineEmits<{ done: [token: string]; signedOut: [] }>()
+const emit = defineEmits<{ done: []; signedOut: [] }>()
 
 const form = reactive({ password: '', confirm: '' })
 const error = ref('')
@@ -22,13 +21,14 @@ async function submit() {
     error.value = 'The passwords do not match.'
     return
   }
-  const token = readToken()
-  if (!token) { emit('signedOut'); return }
   busy.value = true
   try {
-    const result = await setInitialPassword({ token, email: props.email, password: form.password })
-    // The password is set: the button stays busy while the workspace opens.
-    if (result.ok) { emit('done', result.token); return }
+    const session = await usersSession()
+    const token = session.readToken()
+    if (!token) { busy.value = false; emit('signedOut'); return }
+    // Users stores the new session; the button stays busy while the workspace opens.
+    const result = await session.setInitialPassword({ token, email: props.email, password: form.password })
+    if (result.ok) { emit('done'); return }
     busy.value = false
     if (result.signedOut) emit('signedOut')
     else error.value = result.error

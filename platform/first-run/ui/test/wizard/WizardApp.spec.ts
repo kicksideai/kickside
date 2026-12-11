@@ -99,7 +99,8 @@ describe('setup wizard', () => {
     backend.navHeld = true
     await open()
     expect(wrapper!.find('#fr-workspace').exists()).toBe(false)
-    expect(wrapper!.text()).toContain('Loading your workspace')
+    expect(wrapper!.find('[role="status"]').exists()).toBe(true)
+    backend.navHeld = false
     backend.releaseNav!()
     await settle()
     expect((wrapper!.get('#fr-workspace').element as HTMLInputElement).value).toBe('Acme')
@@ -336,13 +337,32 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Choose your modules')
   })
 
-  it('tells another administrator that setup belongs to the owner', async () => {
-    backend.state.notOwner = true
+  it('continues setup for any account the setup endpoints admit', async () => {
+    backend.state.me = { ...backend.state.me, id: 'admin-2', email: 'admin@example.com' }
     await open()
-    expect(heading()).toBe('Setup belongs to the workspace owner')
+    expect(heading()).toBe('Name your workspace')
   })
 
-  it('shows a later read\'s refusal as that read\'s error, not as the owner refusal', async () => {
+  it('says administrator access is needed when the workspace settings read is refused', async () => {
+    backend.state.forbidden = ['/api/v1/nav/list']
+    await open()
+    expect(heading()).toBe('Setup could not load')
+    expect(wrapper!.text()).toContain('You need administrator access to continue setup.')
+    expect(backend.calls.some(c => c.url === '/api/v1/keeper/hub/dependencies')).toBe(false)
+  })
+
+  it('keeps the step with the refusal when a step re-read answers 403', async () => {
+    backend.state.appearance.title = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding']))
+    await open()
+    expect(heading()).toBe('Connect an AI model')
+    backend.state.forbidden = ['/api/v1/models/readiness']
+    await modelSetupReports(true)
+    expect(heading()).toBe('Connect an AI model')
+    expect(wrapper!.text()).toContain('/api/v1/models/readiness is not allowed for this account.')
+  })
+
+  it('shows a later read\'s refusal as that read\'s error', async () => {
     backend.state.forbidden = ['/api/v1/keeper/mcp/tokens']
     await open()
     expect(heading()).toBe('Setup could not load')

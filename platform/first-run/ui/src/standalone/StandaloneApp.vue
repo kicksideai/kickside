@@ -6,7 +6,7 @@ import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
 import AccountStep from './AccountStep.vue'
 import PasswordStep from './PasswordStep.vue'
-import { clearToken, readToken, storeToken } from './session.ts'
+import { usersSession, type UsersSession } from './session.ts'
 import { sequence, STEPS } from '../wizard/steps.ts'
 
 // The setup page before the workspace opens: it creates the owner on a fresh
@@ -18,6 +18,8 @@ const props = defineProps<{ config: SetupConfig }>()
 const view = ref<View>('loading')
 const email = ref('')
 const loadError = ref('')
+// Loaded by boot before any view that signs in or out renders.
+let session: UsersSession
 
 const lead = computed(() => view.value === 'password' ? 'password' as const : 'account' as const)
 const steps = computed<ShellStep[]>(() => sequence(lead.value).map((id, index) => ({
@@ -29,15 +31,16 @@ function continueSetup() {
 }
 
 function signedOut() {
-  clearToken()
+  session.clearToken()
   view.value = props.config.mode === 'local' ? 'account' : props.config.mode === 'exposed' ? 'exposed' : 'signin'
 }
 
 async function boot() {
   view.value = 'loading'
-  const token = readToken()
-  if (!token) return signedOut()
   try {
+    session = await usersSession()
+    const token = session.readToken()
+    if (!token) return signedOut()
     const response = await fetch('/api/v1/user/me', { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } })
     if (response.status === 401) return signedOut()
     if (!response.ok) throw new Error(String(response.status))
@@ -55,12 +58,7 @@ async function boot() {
 }
 
 function accountCreated(token: string) {
-  storeToken(token)
-  continueSetup()
-}
-
-function passwordSet(token: string) {
-  storeToken(token)
+  session.storeToken(token)
   continueSetup()
 }
 
@@ -108,7 +106,7 @@ onMounted(boot)
       v-else
       :email="email"
       :count="`Step 1 of ${steps.length}`"
-      @done="passwordSet"
+      @done="continueSetup"
       @signed-out="signedOut"
     />
   </SetupShell>

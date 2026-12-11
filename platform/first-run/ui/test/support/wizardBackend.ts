@@ -18,8 +18,7 @@ export interface BackendState {
   installed: string[]
   tokens: Token[]
   modelReady: boolean
-  notOwner: boolean
-  // Reads that answer 403 after the owner gate admitted the caller.
+  // Reads that answer 403.
   forbidden: string[]
   // Profile entries whose detail read fails.
   unreadableProfiles: string[]
@@ -40,7 +39,6 @@ function initialState(): BackendState {
     installed: [],
     tokens: [],
     modelReady: false,
-    notOwner: false,
     forbidden: [],
     unreadableProfiles: [],
     uninstallFails: false,
@@ -87,11 +85,19 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   const s = backend.state
   if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
-  if (url === '/api/v1/first-run/state' && s.notOwner) return refuse('only the workspace owner continues setup', 403, { code: 'NOT_OWNER' })
-  if (url === '/api/v1/first-run/state') return reply({ success: true, appearance: s.appearance })
   if (url === '/api/v1/nav/list') {
-    const answer = { success: true, config: { ...s.nav } }
-    if (backend.navHeld) return new Promise(resolve => { backend.releaseNav = () => resolve({ data: answer, status: 200 }) })
+    const overridden = [
+      ...(s.appearance.title ? ['title'] : []),
+      ...(s.appearance.logo ? ['logo_url'] : []),
+      ...(s.appearance.layout ? ['layout'] : []),
+    ]
+    const answer = { success: true, config: { ...s.nav }, overridden }
+    if (backend.navHeld) {
+      return new Promise(resolve => {
+        const previous = backend.releaseNav
+        backend.releaseNav = () => { previous?.(); resolve({ data: answer, status: 200 }) }
+      })
+    }
     return reply(answer)
   }
   if (url === '/api/v1/nav/config') {

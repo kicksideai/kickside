@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it, vi } from 'vitest'
 // @ts-expect-error The shared helper is plain JavaScript served as-is.
-import { TOKEN_KEY, setInitialPassword } from '../../public/password-setup.js'
+import { TOKEN_KEY, clearToken, readToken, setInitialPassword, storeToken } from '../../public/password-setup.js'
 
 function reply(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
@@ -11,6 +11,7 @@ function storage() {
   const values = new Map<string, string>()
   return {
     values,
+    getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value) },
     removeItem: (key: string) => { values.delete(key) },
   }
@@ -52,5 +53,25 @@ describe('setInitialPassword', () => {
     const result = await setInitialPassword({ token: 'handoff', email: 'owner@example.com', password: 'secret-pass' }, { fetchImpl, storage: store })
     expect(result).toEqual({ ok: false, signedOut: true })
     expect(store.values.has(TOKEN_KEY)).toBe(false)
+  })
+})
+
+describe('browser session', () => {
+  it('stores, reads and clears the session token', () => {
+    const store = storage()
+    expect(readToken(store)).toBeNull()
+    storeToken('session', store)
+    expect(JSON.parse(store.values.get(TOKEN_KEY)!)).toEqual({ token: 'session' })
+    expect(readToken(store)).toBe('session')
+    clearToken(store)
+    expect(readToken(store)).toBeNull()
+  })
+
+  it('reads no token from a malformed or empty entry', () => {
+    const store = storage()
+    store.setItem(TOKEN_KEY, '{not json')
+    expect(readToken(store)).toBeNull()
+    store.setItem(TOKEN_KEY, JSON.stringify({ token: '' }))
+    expect(readToken(store)).toBeNull()
   })
 })

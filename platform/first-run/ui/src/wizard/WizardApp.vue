@@ -143,10 +143,6 @@ onMounted(start)
     <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
   </div>
 
-  <SoloView v-else-if="setup.view.value === 'not-owner'" title="Setup belongs to the workspace owner" lead="Only the account that created this workspace finishes its setup. Everything else is in the workspace.">
-    <template #actions><button type="button" class="kx-btn kx-btn-primary lg" @click="openWorkspace">Open workspace</button></template>
-  </SoloView>
-
   <SoloView v-else-if="setup.view.value === 'password'" title="Set your password first">
     <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
   </SoloView>

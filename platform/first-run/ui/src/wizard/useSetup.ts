@@ -13,9 +13,9 @@ import {
   type Facts, type OptionalStep, type StepId, type WizardStep,
 } from './steps.ts'
 
-export type View = 'loading' | 'not-owner' | 'password' | 'wizard' | 'error' | 'finished'
+export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished'
 
-// The owner's setup endpoints on the application API router.
+// The setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
 // The package Enter workspace uninstalls.
 export const COMPONENT = 'kickside/first-run'
@@ -30,8 +30,10 @@ interface MeResponse {
   user?: { id?: string; email?: string; full_name?: string; current_password_required?: boolean }
 }
 
-interface StateResponse {
-  appearance?: { title?: boolean; logo?: boolean; layout?: boolean }
+// Appearance's manage read reports which workspace settings an administrator
+// has saved, as Settings reports them.
+interface NavManageResponse {
+  overridden?: string[]
 }
 
 export function useSetup() {
@@ -74,12 +76,10 @@ export function useSetup() {
   }
 
   async function refreshAppearance() {
-    const { data } = await api.get<StateResponse>(`${OWNER_API}/state`)
-    facts.appearance = {
-      title: data.appearance?.title === true,
-      logo: data.appearance?.logo === true,
-      layout: data.appearance?.layout === true,
-    }
+    const { data } = await api.get<NavManageResponse>('/api/v1/nav/list', { params: { manage: 1 } })
+    if (!Array.isArray(data.overridden)) throw new Error('The workspace settings returned no saved keys.')
+    const saved = new Set(data.overridden)
+    facts.appearance = { title: saved.has('title'), logo: saved.has('logo_url'), layout: saved.has('layout') }
   }
 
   async function refreshInstalled() {
@@ -102,16 +102,9 @@ export function useSetup() {
     facts.agentTokens = await readAgentTokens(api)
   }
 
-  // The rest of the facts, read once the owner gate admitted the caller.
+  // The rest of the facts, read once the workspace settings answered.
   async function loadFacts() {
     await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens()])
-  }
-
-  // The owner gate refuses everyone but the owner with NOT_OWNER; any other
-  // failure, a 403 from a later read included, is that read's error.
-  function ownerRefusal(cause: unknown): boolean {
-    const response = (cause as { response?: { status?: number; data?: { code?: unknown } } }).response
-    return response?.status === 403 && response.data?.code === 'NOT_OWNER'
   }
 
   async function boot() {
@@ -121,10 +114,11 @@ export function useSetup() {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
       facts.passwordPending = me.user?.current_password_required === false
+      // The first setup read: a refusal means the account lacks setup access.
       try {
         await refreshAppearance()
       } catch (cause) {
-        if (ownerRefusal(cause)) { view.value = 'not-owner'; return }
+        if ((cause as { response?: { status?: number } }).response?.status === 403) throw new Error('You need administrator access to continue setup.')
         throw cause
       }
       // An owner still on the generated password sets one on the setup page,

@@ -27,6 +27,8 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['test/**/*.spec.ts'],
+    // The helpers sibling modules serve, resolved from their source in tests.
+    alias: [{ find: /^\/kickside-users\/password-setup\.js$/, replacement: resolve(__dirname, '../../users/ui/public/password-setup.js') }],
   },
   build: {
     target: 'es2022',
@@ -37,6 +39,8 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: { setup: resolve(__dirname, 'src/standalone/main.ts') },
+      // Users serves the browser session helper the page shares with sign-in.
+      external: ['/kickside-users/password-setup.js'],
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',

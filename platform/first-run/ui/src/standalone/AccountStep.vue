@@ -29,15 +29,17 @@ async function submit() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ full_name: form.fullName.trim(), email: form.email.trim(), password: form.password }),
     })
-    const data = await response.json().catch(() => ({})) as { success?: boolean; token?: string; error?: string }
+    const data = await response.json().catch(() => ({})) as { success?: boolean; token?: string; details?: { code?: string } }
     // The account exists and the browser is signed in: the button stays busy
     // while the workspace opens.
     if (response.ok && data.success && data.token) { emit('created', data.token); return }
     busy.value = false
-    // The account exists but no session came with it: the owner signs in.
-    if (response.status === 201 && data.error === 'account_created') { emit('createdSignIn'); return }
-    if (response.status === 410) { emit('sealed'); return }
-    if (response.status === 403) { emit('exposed'); return }
+    switch (data.details?.code) {
+      // The account exists but no session came with it: the owner signs in.
+      case 'account_created': emit('createdSignIn'); return
+      case 'already_set_up': emit('sealed'); return
+      case 'invalid_proof': emit('exposed'); return
+    }
     error.value = response.status === 400
       ? 'Enter your name, a valid email and a password of 8 to 128 characters.'
       : 'The account could not be created. Try again.'
