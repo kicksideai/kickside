@@ -85,6 +85,13 @@ function route(method: string, url: string, body?: unknown): Promise<Reply> {
     s.checkpoint = body as StoredCheckpoint
     return reply({ success: true, checkpoint: body })
   }
+  if (url === '/api/v1/profile' && method === 'PUT') {
+    const field = body as { namespace?: string; key?: string; value?: unknown }
+    if (field.namespace === 'kickside.first-run' && field.key === 'checkpoint' && field.value === null) {
+      s.checkpoint = { skipped: [], roots: [], setups: [] }
+    }
+    return reply({ success: true })
+  }
   if (url === '/api/v1/nav/list') return reply({ success: true, config: s.nav, logo_upload: s.logoUpload })
   if (url === '/api/v1/nav/config') {
     const fields = body as { title?: string; logo_url?: string; layout?: string }

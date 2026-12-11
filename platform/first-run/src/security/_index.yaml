@@ -66,18 +66,3 @@ entries:
       actions: template.get
       resources: kickside.first-run.setup:templates
       effect: allow
-
-  - name: session_mint
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Mints the administrator session through the Users provisioning contract.
-    policy:
-      actions: [contract.get, contract.open, contract.call, contract.implementations, funcs.call]
-      resources:
-        - kickside.users:user_provisioning
-        - kickside.users:provisioning_binding
-        - kickside.users.provisioning:provisioning_mint_session
-        - mint_session
-      effect: allow

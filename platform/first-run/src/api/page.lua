@@ -53,6 +53,16 @@ local function handler()
     local script_nonce, nonce_err = nonce()
     if nonce_err then return failed(nonce_err) end
 
+    -- The application's session lives at its configured origin, so a local
+    -- visit through another loopback name continues there.
+    local origin = state.state ~= "sealed" and state.loopback_setup and local_request.elsewhere(req, public_url) or nil
+    if origin then
+        setup_http.private(res)
+        res:set_header("Location", origin .. "/setup")
+        res:set_status(http.STATUS.FOUND)
+        return
+    end
+
     local page_mode = mode(req, state, public_url)
     local html, render_err = render({
         mode = page_mode,

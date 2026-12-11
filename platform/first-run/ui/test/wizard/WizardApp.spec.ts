@@ -92,6 +92,9 @@ describe('setup wizard', () => {
     await clickText('Enter workspace')
     expect(backend.calls.filter(c => c.url.startsWith('/api/v1/first-run/') && c.method !== 'GET')).toEqual([])
     expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } })
+    const cleared = backend.calls.findIndex(c => c.method === 'PUT' && c.url === '/api/v1/profile')
+    expect(backend.calls[cleared]?.body).toEqual({ namespace: 'kickside.first-run', key: 'checkpoint', value: null })
+    expect(cleared).toBeGreaterThan(backend.calls.findIndex(c => c.url === '/api/v1/keeper/hub/dependencies/uninstall'))
     expect(backend.navigations).toEqual(['/'])
   })
 
@@ -103,6 +106,7 @@ describe('setup wizard', () => {
     await open()
     await clickText('Enter workspace')
     expect(wrapper!.text()).toContain('Setup is still installed')
+    expect(backend.calls.some(c => c.url === '/api/v1/profile')).toBe(false)
     expect(wrapper!.findAll('button').some(b => b.text() === 'Retry')).toBe(true)
     expect(backend.navigations).toEqual([])
     backend.state.uninstallFails = false

@@ -158,6 +158,19 @@ return {run = test.run_cases(function()
             test.eq(owners(), 0)
         end)
 
+        test.it("continues setup at the configured origin when opened through another loopback name", function()
+            bind("127.0.0.1:19131")
+            local port = tonumber(base():match(":(%d+)$")) + 1
+            local configured = "http://localhost:" .. port
+            assert(env.set(PUBLIC_API_URL, configured))
+            local page, err = http_client.get(base() .. "/setup", {timeout = "10s"})
+            local landed = page and page.url or tostring(err)
+            test.is_true(landed:find("localhost:" .. port .. "/setup", 1, true) ~= nil, landed)
+            local response = account(json_headers({["Origin"] = base()}))
+            test.eq(response.status_code, 403)
+            test.eq(owners(), 0)
+        end)
+
         test.it("refuses a local request when PUBLIC_API_URL is not loopback", function()
             bind("127.0.0.1:19131")
             assert(env.set(PUBLIC_API_URL, "http://kickside.example.com"))

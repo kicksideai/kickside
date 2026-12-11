@@ -1,31 +1,8 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-local contract = require("contract")
 local http = require("http")
 local bootstrap = require("bootstrap")
 local local_request = require("local_request")
 local setup_http = require("setup_http")
-
-local PROVISIONING = "kickside.users:user_provisioning"
-
-local function mint(req, user_id)
-    local definition, get_err = contract.get(PROVISIONING)
-    if get_err then return nil, get_err end
-    local provisioning, open_err = definition:open()
-    if open_err then return nil, open_err end
-    local result, call_err = provisioning:mint_session({
-        identifier = user_id,
-        meta = {
-            auth_method = "first_run",
-            ip_address = req:remote_addr() or "unknown",
-            user_agent = req:header("User-Agent") or "unknown",
-        },
-    })
-    if call_err then return nil, call_err end
-    if not result.ok then
-        return nil, errors.new({kind = errors.INTERNAL, message = tostring(result.error)})
-    end
-    return result
-end
 
 local function handler()
     local req, res, context_err = setup_http.context({max_body = setup_http.MAX_BODY})
@@ -52,14 +29,11 @@ local function handler()
         full_name = body.full_name,
         password = body.password,
         proof = {kind = "local"},
+        client = {ip_address = req:remote_addr() or "unknown", user_agent = req:header("User-Agent") or "unknown"},
     })
     if create_err then return setup_http.refuse(res, create_err) end
 
-    local session, mint_err = mint(req, user.user_id)
-    if mint_err then
-        setup_http.reply(res, http.STATUS.INTERNAL_ERROR, {success = false, error = "session_failed"})
-        return nil, mint_err
-    end
+    local session = user.session
     setup_http.reply(res, http.STATUS.OK, {
         success = true,
         token = session.token,

@@ -89,12 +89,26 @@ function M.direct(req, public_url)
     return true
 end
 
--- allows answers whether req is a same-origin JSON request from a local browser.
+-- elsewhere returns the configured loopback origin when req comes straight
+-- from this machine through another loopback name or port than the one the
+-- application serves at, such as 127.0.0.1 for a localhost public URL. The
+-- application's session lives at that origin, so setup continues there.
+function M.elsewhere(req, public_url): string?
+    if not M.direct(req, public_url) then return nil end
+    local origin = M.loopback_origin(public_url)
+    if not origin then return nil end
+    if origin:match("^%a+://(.+)$") == req:host() then return nil end
+    return origin
+end
+
+-- allows answers whether req is a same-origin JSON request from a local browser
+-- at the origin the application serves.
 function M.allows(req, public_url)
     local direct, reason = M.direct(req, public_url)
     if not direct then return false, reason end
+    if M.elsewhere(req, public_url) then return false, "host" end
     if not M.is_json(req) then return false, "content_type" end
-    if req:header("Origin") ~= "http://" .. req:host() then return false, "origin" end
+    if req:header("Origin") ~= M.loopback_origin(public_url) then return false, "origin" end
     return true
 end
 

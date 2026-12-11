@@ -48,7 +48,7 @@ entries:
       comment: Creates the first administrator and returns an ordinary session for it.
     source: file://account.lua
     method: handler
-    modules: [contract, http]
+    modules: [http]
     imports:
       bootstrap: kickside.first-run:bootstrap
       local_request: kickside.first-run:local_request
@@ -60,17 +60,6 @@ entries:
         - kickside.users.security:first_admin_create
         - kickside.first-run.security:config_read
         - kickside.first-run.security:public_url_read
-        - kickside.first-run.security:session_mint
-        - kickside.users.security:login_db_access
-        - kickside.users.security:login_env_read
-        - kickside.users.security:login_settings_read
-        - kickside.users.security:login_actor_create
-        - kickside.users.security:session_group_policy_read
-        - kickside.users.security:session_group_set_projection
-        - kickside.users.security:resolve_scope_groups
-        - kickside.users.security:login_role_resolve
-        - kickside.users.security:login_scope_compose
-        - kickside.users.security:login_token_mint
 
   - name: account.endpoint
     kind: http.endpoint

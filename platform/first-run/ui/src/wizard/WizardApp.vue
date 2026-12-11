@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { host } from '@wippy-fe/proxy'
+import { api, host } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
@@ -106,7 +106,7 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Skippa
   return { ...row, detail: '' }
 }))
 
-const finishDeps = keeperFinishDeps(setup.hub, COMPONENT)
+const finishDeps = keeperFinishDeps(setup.hub, COMPONENT, api)
 
 function finished() {
   setup.view.value = 'finished'
