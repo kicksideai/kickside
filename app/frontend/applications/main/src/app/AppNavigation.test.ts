@@ -37,7 +37,7 @@ describe('New chat navigation', () => {
 })
 
 describe('Contributed prompts', () => {
-  it.each(['vertical', 'horizontal'] as const)('links each prompt to its page in a new tab in the %s layout', async (layout) => {
+  it.each(['vertical', 'horizontal'] as const)('asks the host to open the prompt route in the %s layout', async (layout) => {
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
     await router.push('/')
     const wrapper = mount(AppNavigation, {
@@ -47,16 +47,16 @@ describe('Contributed prompts', () => {
         renderableCategories: [{ key: '', label: '', order: 0, collapsed: false, items: [system] }],
         navItems: [system], loaded: true, navError: null, railCollapsed: false,
         collapsedCats: new Set<string>(), currentUser: null, accountItems: [],
-        prompts: [{ id: 'setup', label: 'Finish setup', description: 'Continue setting up this workspace.', icon: 'tabler:sparkles', url: 'http://localhost:8085/setup' }],
+        prompts: [{ id: 'setup', label: 'Finish setup', description: 'Continue setting up this workspace.', icon: 'tabler:sparkles', path: '/setup/continue' }],
       },
     })
-    const link = wrapper.get('a.shell-prompt')
-    expect(link.text()).toContain('Finish setup')
-    expect(link.attributes('href')).toBe('http://localhost:8085/setup')
-    expect(link.attributes('target')).toBe('_blank')
-    expect(link.attributes('rel')).toBe('noopener')
+    const prompt = wrapper.get('button.shell-prompt')
+    expect(prompt.text()).toContain('Finish setup')
+    expect(prompt.attributes('target')).toBeUndefined()
+    await prompt.trigger('click')
+    expect(wrapper.emitted('open-prompt')).toEqual([['/setup/continue']])
     await wrapper.setProps({ prompts: [] })
-    expect(wrapper.find('a.shell-prompt').exists()).toBe(false)
+    expect(wrapper.find('.shell-prompt').exists()).toBe(false)
     wrapper.unmount()
   })
 })

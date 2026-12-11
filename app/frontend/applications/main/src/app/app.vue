@@ -70,7 +70,8 @@ const {
   loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
 } = useSurfaces()
 
-const shellPrompts = useShellPrompts(path => host.formatUrl(path))
+// A prompt opens a route the host owns (a module page), not an in-app surface.
+const shellPrompts = useShellPrompts()
 const { prompts } = shellPrompts
 
 const sessionWorkspace = useSessionWorkspace({
@@ -406,6 +407,7 @@ onUnmounted(() => {
       @open-profile="openProfile"
       @account-open="openComponentModal"
       @logout="logout"
+      @open-prompt="path => host.navigate(path)"
     />
     </Teleport>
 

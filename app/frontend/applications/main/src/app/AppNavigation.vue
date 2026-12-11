@@ -42,6 +42,7 @@ const emit = defineEmits<{
   (event: 'open-profile'): void
   (event: 'account-open', tag: string): void
   (event: 'logout'): void
+  (event: 'open-prompt', path: string): void
 }>()
 const route = useRoute()
 const categoryMenu = ref<InstanceType<typeof Menu> | null>(null)
@@ -190,18 +191,17 @@ function userInitials(user: { email: string; full_name: string }): string {
         </div>
       </template>
     </nav>
-    <a
+    <button
       v-for="prompt in props.prompts || []"
       :key="prompt.id"
+      type="button"
       class="shell-prompt shell-prompt--bar"
-      :href="prompt.url"
-      target="_blank"
-      rel="noopener"
       :title="prompt.description || prompt.label"
+      @click="emit('open-prompt', prompt.path)"
     >
       <Icon :icon="prompt.icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>{{ prompt.label }}</span>
-    </a>
+    </button>
     <div v-if="currentUser" class="relative shrink-0 pl-2">
       <button
         class="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-100 dark:hover:bg-surface-800"
@@ -342,23 +342,22 @@ function userInitials(user: { email: string; full_name: string }): string {
     </nav>
 
     <div v-if="props.prompts?.length" class="px-3 pb-2 flex flex-col gap-1.5">
-      <a
+      <button
         v-for="prompt in props.prompts"
         :key="prompt.id"
+        type="button"
         class="shell-prompt"
         :class="railCollapsed && 'shell-prompt--collapsed'"
-        :href="prompt.url"
-        target="_blank"
-        rel="noopener"
         :title="railCollapsed ? prompt.label : prompt.description"
         :aria-label="railCollapsed ? prompt.label : undefined"
+        @click="emit('open-prompt', prompt.path)"
       >
         <Icon :icon="prompt.icon" class="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
         <span v-if="!railCollapsed" class="min-w-0 flex-1">
           <span class="shell-prompt-label">{{ prompt.label }}</span>
           <span v-if="prompt.description" class="shell-prompt-text">{{ prompt.description }}</span>
         </span>
-      </a>
+      </button>
     </div>
 
     <div class="px-3 py-3 border-t border-surface-200 dark:border-surface-700 relative">
@@ -421,7 +420,8 @@ function userInitials(user: { email: string; full_name: string }): string {
 
 <style scoped>
 .shell-prompt {
-  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px;
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; width: 100%;
+  font: inherit; text-align: left; cursor: pointer;
   text-decoration: none; color: var(--p-text-color);
   background: color-mix(in srgb, var(--p-primary-color) 10%, var(--p-content-background));
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 28%, transparent);
@@ -431,7 +431,7 @@ function userInitials(user: { email: string; full_name: string }): string {
 .shell-prompt:focus-visible { outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color); outline-offset: var(--p-focus-ring-offset); }
 .shell-prompt > svg { color: var(--p-primary-color); }
 .shell-prompt--collapsed { justify-content: center; padding: 9px 0; }
-.shell-prompt--bar { flex: none; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+.shell-prompt--bar { flex: none; width: auto; padding: 6px 12px; font-size: 13px; font-weight: 600; }
 .shell-prompt-label { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; }
 .shell-prompt-text { display: block; font-size: 11.5px; line-height: 1.35; color: var(--p-text-muted-color); }
 .sidebar {
