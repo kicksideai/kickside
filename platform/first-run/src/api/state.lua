@@ -22,9 +22,14 @@ local function appearance(): (types.Appearance?, error?)
     if open_err then return nil, open_err end
     local result, call_err = settings:get_namespace({namespace = "kickside.ui"})
     if call_err then return nil, call_err end
-    if type(result) ~= "table" or not result.success then
-        local reason = type(result) == "table" and result.error ~= nil and tostring(result.error) or "appearance read failed"
-        return nil, errors.new({kind = errors.INTERNAL, message = reason})
+    if type(result) ~= "table" then
+        return nil, errors.new({kind = errors.INTERNAL, message = "Settings answered no envelope"})
+    end
+    if not result.success then
+        -- Settings answers its own error, native or as text.
+        local failure = result.error
+        if type(failure) == "userdata" then return nil, failure :: error end
+        return nil, errors.new({kind = errors.INTERNAL, message = tostring(failure or "appearance read failed")})
     end
     local saved: {[string]: boolean} = {}
     for _, key in ipairs(result.overridden or {}) do saved[tostring(key)] = true end

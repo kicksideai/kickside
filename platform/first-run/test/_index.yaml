@@ -90,6 +90,21 @@ entries:
     groups: [app.security:admin]
     policy: {resources: '*', actions: '*', effect: allow}
 
+  # Reaches only the harness gateway at 127.0.0.1, so a redirect elsewhere
+  # stops at its first hop and names its target.
+  - name: loopback_ip_fetch
+    kind: security.policy
+    policy: {resources: ['http://127.0.0.1:*', '127.0.0.1'], actions: [http_client.request, http_client.private_ip], effect: allow}
+
+  - name: fetch_page
+    kind: function.lua
+    meta: {comment: Fetches one URL under the caller's scope.}
+    method: run
+    modules: [http_client]
+    source: |
+      local http_client = require("http_client")
+      return {run = function(url) return http_client.get(url, {timeout = "10s"}) end}
+
   - name: test_runtime
     kind: security.policy
     meta:
@@ -245,7 +260,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [funcs, http_client, registry, system]
+    modules: [funcs, registry, security, system]
     imports:
       test: wippy.test:test
 
@@ -257,7 +272,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, funcs, http_client, json, registry, sql, system]
+    modules: [env, funcs, http_client, json, registry, security, sql, system]
     imports:
       test: wippy.test:test
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo

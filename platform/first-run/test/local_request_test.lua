@@ -78,9 +78,9 @@ return {run = test.run_cases(function()
             refused("content_type", request({headers = {["Origin"] = "http://localhost:8085"}}))
         end)
 
-        test.it("refuses a Host that is not a literal loopback authority", function()
-            for _, host in ipairs({"kickside.local:8085", "LOCALHOST:8085", "localhost", "127.0.0.1",
-                "localhost:0", "localhost:99999", "127.0.0.1.nip.io:8085", "::1:8085"}) do
+        test.it("refuses a Host that is not the configured loopback authority", function()
+            for _, host in ipairs({"kickside.local:8085", "localhost", "127.0.0.1",
+                "localhost:0", "localhost:99999", "localhost:08085", "127.0.0.1.nip.io:8085", "::1:8085"}) do
                 refused("host", request({host = host, headers = headers({["Origin"] = "http://" .. host})}))
             end
         end)
@@ -91,6 +91,48 @@ return {run = test.run_cases(function()
                 refused("origin", request({headers = headers({["Origin"] = origin})}))
             end
             refused("origin", request({headers = {["Content-Type"] = "application/json"}}))
+        end)
+    end)
+
+    test.describe("canonical origins", function()
+        -- Each case: configured PUBLIC_API_URL, the request's Host and Origin,
+        -- whether account creation is allowed, and where GET /setup continues.
+        local CASES = {
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost:8085", allowed = true},
+            {url = "http://localhost:8085", host = "LOCALHOST:8085", origin = "http://LocalHost:8085", allowed = true},
+            {url = "http://localhost", host = "localhost", origin = "http://localhost", allowed = true},
+            {url = "http://localhost:80", host = "localhost", origin = "http://localhost", allowed = true},
+            {url = "http://localhost", host = "localhost:80", origin = "http://localhost:80", allowed = true},
+            {url = "https://[::1]:443", host = "[::1]", origin = "https://[::1]", allowed = true},
+            {url = "https://[::1]", host = "[::1]:443", origin = "https://[::1]:443", allowed = true},
+            {url = "http://[::1]:9000/base", host = "[::1]:9000", origin = "http://[::1]:9000", allowed = true},
+            {url = "https://localhost", host = "localhost", origin = "http://localhost", allowed = false, reason = "origin"},
+            {url = "http://localhost:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1:8085",
+                allowed = false, reason = "host", continues = "http://localhost:8085"},
+            {url = "http://localhost", host = "localhost:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "host", continues = "http://localhost"},
+            {url = "https://[::1]:443", host = "[::1]:8443", origin = "https://[::1]:8443",
+                allowed = false, reason = "host", continues = "https://[::1]"},
+            {url = "http://localhost:08085", host = "localhost:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "public_url"},
+        }
+
+        test.it("allows creation and picks the redirect from one canonical comparison", function()
+            for _, case in ipairs(CASES) do
+                local peer = case.host:sub(1, 1) == "[" and "[::1]:50123" or "127.0.0.1:50123"
+                local req = request({host = case.host, remote = peer,
+                    headers = {["Content-Type"] = "application/json", ["Origin"] = case.origin}})
+                local allowed, why = local_request.allows(req, case.url)
+                test.eq(allowed, case.allowed, case.url .. " " .. case.host)
+                if not case.allowed then test.eq(why, case.reason, case.url .. " " .. case.host) end
+                test.eq(local_request.elsewhere(req, case.url), case.continues, case.url .. " " .. case.host)
+            end
+        end)
+
+        test.it("writes the console origin from the same canonical form", function()
+            test.eq(local_request.loopback_origin("http://localhost:80/"), "http://localhost")
+            test.eq(local_request.loopback_origin("https://[::1]:443"), "https://[::1]")
+            test.is_nil(local_request.loopback_origin("http://localhost:08085"))
         end)
     end)
 

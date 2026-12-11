@@ -12,7 +12,7 @@ import { sequence, STEPS } from '../wizard/steps.ts'
 // The setup page before the workspace opens: it creates the owner on a fresh
 // local instance, or lets a hosted owner set a password. A signed-in owner
 // continues in the workspace's setup wizard.
-type View = 'loading' | 'account' | 'password' | 'exposed' | 'signin' | 'error'
+type View = 'loading' | 'account' | 'accountReady' | 'password' | 'exposed' | 'signin' | 'error'
 
 const props = defineProps<{ config: SetupConfig }>()
 const view = ref<View>('loading')
@@ -76,6 +76,9 @@ onMounted(boot)
     <p class="fr-hint">Restart it with the same data, a loopback-only bind and a loopback PUBLIC_API_URL. Open /setup in a browser on the host, create the administrator, then restore the original network settings.</p>
   </SoloView>
 
+  <SoloView v-else-if="view === 'accountReady'" title="Your account is ready" lead="Sign in with the email and password you just set to continue setting up the workspace.">
+    <template #actions><a class="kx-btn kx-btn-primary lg" href="/login">Sign in</a></template>
+  </SoloView>
   <SoloView v-else-if="view === 'signin'" title="This workspace is set up" lead="Sign in to open it. The owner continues any unfinished setup from the workspace.">
     <template #actions><a class="kx-btn kx-btn-primary lg" href="/login">Sign in</a></template>
   </SoloView>
@@ -97,6 +100,7 @@ onMounted(boot)
       :account-api="props.config.accountApi"
       :count="`Step 1 of ${steps.length}`"
       @created="accountCreated"
+      @created-sign-in="view = 'accountReady'"
       @sealed="view = 'signin'"
       @exposed="view = 'exposed'"
     />

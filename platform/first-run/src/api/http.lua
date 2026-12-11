@@ -45,6 +45,12 @@ end
 function M.refuse(res, err: error)
     local reason = errors.is(err, errors.PERMISSION_DENIED) and REASONS[code(err) or ""] or nil
     if reason then return M.fail(res, reason[1], reason[2]) end
+    if code(err) == "account_created" then
+        -- The account and the seal are committed without a session: the
+        -- administrator signs in with the password just set.
+        M.reply(res, http.STATUS.CREATED, {success = false, error = "account_created"})
+        return nil, err
+    end
     if errors.is(err, errors.INVALID) then return M.fail(res, http.STATUS.BAD_REQUEST, "invalid_request") end
     M.fail(res, http.STATUS.INTERNAL_ERROR, "setup_unavailable")
     return nil, err

@@ -12,6 +12,7 @@ const { TOKEN_KEY } = await import('../../src/standalone/session.ts')
 
 let wrapper: VueWrapper | null = null
 let replace: ReturnType<typeof vi.fn>
+let accountCreatedWithoutSession = false
 let me: { status: number; body: unknown }
 
 function config(mode: SetupConfig['mode']): SetupConfig {
@@ -33,12 +34,13 @@ beforeEach(() => {
     if (url === '/api/v1/user/me') return { ok: me.status === 200, status: me.status, json: async () => me.body }
     if (url === '/api/public/setup/account') {
       expect(JSON.parse(String(init?.body))).toEqual({ full_name: 'Owner', email: 'owner@example.com', password: 'owner-password' })
+      if (accountCreatedWithoutSession) return { ok: true, status: 201, json: async () => ({ success: false, error: 'account_created' }) }
       return { ok: true, status: 200, json: async () => ({ success: true, token: 'new-session' }) }
     }
     throw new Error('unexpected ' + url)
   }))
 })
-afterEach(() => { wrapper?.unmount(); wrapper = null; localStorage.clear(); vi.unstubAllGlobals() })
+afterEach(() => { wrapper?.unmount(); wrapper = null; localStorage.clear(); vi.unstubAllGlobals(); accountCreatedWithoutSession = false })
 
 describe('setup page', () => {
   it('creates the owner on a local instance and continues in the workspace wizard', async () => {
@@ -53,6 +55,21 @@ describe('setup page', () => {
     expect(JSON.parse(localStorage.getItem(TOKEN_KEY)!)).toEqual({ token: 'new-session' })
     expect(replace).toHaveBeenCalledWith('/setup/continue')
     expect(wrapper!.get('[data-primary]').attributes('aria-busy')).toBe('true')
+  })
+
+  it('says the account exists and offers sign-in when no session came with it', async () => {
+    accountCreatedWithoutSession = true
+    await open('local')
+    await wrapper!.get('#fr-name').setValue('Owner')
+    await wrapper!.get('#fr-email').setValue('owner@example.com')
+    await wrapper!.get('#fr-password').setValue('owner-password')
+    await wrapper!.get('#fr-confirm').setValue('owner-password')
+    await wrapper!.get('[data-primary]').trigger('click')
+    for (let i = 0; i < 6; i++) await flushPromises()
+    expect(heading()).toBe('Your account is ready')
+    expect(wrapper!.get('a.kx-btn-primary').attributes('href')).toBe('/login')
+    expect(wrapper!.text()).not.toContain('could not be created')
+    expect(replace).not.toHaveBeenCalled()
   })
 
   it('puts focus on the first account field', async () => {

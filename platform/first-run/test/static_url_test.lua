@@ -3,8 +3,8 @@
 -- through to the static defaults exactly as on a quickstart instance.
 local test = require("test")
 local funcs = require("funcs")
-local http_client = require("http_client")
 local registry = require("registry")
+local security = require("security")
 local system = require("system")
 
 local STATIC_URL = "http://localhost:8085"
@@ -27,9 +27,11 @@ return {run = test.run_cases(function()
             local result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.status, "success")
             -- Setup continues at the configured origin, where the session lives.
-            local page, err = http_client.get(base() .. "/setup", {timeout = "10s"})
-            local landed = page and page.url or tostring(err)
-            test.is_true(landed:find("localhost:8085" .. "/setup", 1, true) ~= nil, landed)
+            local scope = security.new_scope({assert(security.policy("app:loopback_ip_fetch"))})
+            local page, err = funcs.new():with_scope(scope):call("app:fetch_page", base() .. "/setup")
+            test.is_nil(page)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+            test.eq(err:details().url, STATIC_URL .. "/setup")
             test.eq(assert(funcs.call("app:app_public_url")), STATIC_URL)
             assert(registry.apply_version(original))
         end)

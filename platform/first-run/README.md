@@ -20,43 +20,26 @@ account to the workspace, then removes itself.
 7. **Ready**: a summary and **Enter workspace**.
 
 Every step after the account uses the owner's session and the API that owns
-the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
-steps offer **Skip for now**, and **Finish later** opens the workspace at any
-point. While first-run is installed the workspace shows the owner a **Finish
-setup** prompt (a `ui.prompt` contribution) that opens the wizard in the same
-tab. The prompt declares the eligibility function `kickside.first-run:resumable`,
-the same owner decision the setup endpoints use, so it appears and holds
-splashes such as the first-agent dialog only for the owner, and for nobody on an
-instance sealed without a recorded owner.
+the data: Appearance settings, Models, Keeper and Hub. Optional steps offer
+**Skip for now**, and **Finish later** opens the workspace at any point. While
+first-run is installed the workspace shows the owner a **Finish setup** prompt
+(a `ui.prompt` contribution) that opens the wizard in the same tab. The prompt
+declares the eligibility function `kickside.first-run:resumable`, the same
+owner decision the setup endpoints use, so it appears and holds splashes such
+as the first-agent dialog only for the owner, and for nobody on an instance
+sealed without a recorded owner.
 
 Progress derives from those owners' data and nothing else: the saved workspace
 name, logo and layout (Appearance), a usable model (Models), the installed
-modules and their required setup (Keeper), and issued agent tokens (Keeper). A
-reload or restart resumes on the first step those facts do not cover. Skipping
-an optional step is remembered only in that browser.
-
-**Enter workspace**.
-
-Every step after the account uses the owner's session and the API that owns
-the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
-steps offer **Skip for now**, and **Finish later** opens the workspace at any
-point. While first-run is installed the workspace shows the owner a **Finish
-setup** prompt (a `ui.prompt` contribution) that opens the wizard in the same
-tab. The prompt declares the eligibility function `kickside.first-run:resumable`,
-the same owner decision the setup endpoints use, so it appears and holds
-splashes such as the first-agent dialog only for the owner, and for nobody on an
-instance sealed without a recorded owner.
-
-Progress derives from those owners' data and nothing else: the saved workspace
-name, logo and layout (Appearance), a usable model (Models), the installed
-modules and their required setup (Keeper), and issued agent tokens (Keeper). A
-reload or restart resumes on the first step those facts do not cover. Skipping
-an optional step is remembered only in that browser.
+modules (Keeper) and their pending required setup (Hub), and active agent
+credentials (Keeper). A reload or restart resumes on the first step those facts
+do not cover. Skipping an optional step is remembered only in that browser.
 
 **Enter workspace** asks Keeper to uninstall `kickside/first-run` and confirms
 with Keeper's inventory that it is gone, so a lost response still ends in the
-right state. If the package remains, the page offers Retry. Nothing of
-first-run remains after removal: no registry entries, no stored progress.
+right state. If the package remains, the page offers Retry. After removal no
+first-run registry entry or server-side record remains; the skipped-step note
+stays in the owner's browser storage, where nothing reads it any more.
 
 ## Who may continue
 
@@ -68,7 +51,9 @@ the body is `application/json`, and `Host` and `Origin` name the loopback
 origin of `PUBLIC_API_URL` exactly. Opening `/setup` through another loopback
 name or port redirects to that origin first, because the application's session
 lives there. The response signs the new administrator in: Users issues the
-session in the same call that creates the account.
+session in the same call that creates the account. When the account is created
+but no session can be issued, the page says the account exists and offers
+sign-in.
 Users creates the account, its membership and the seal in one transaction and
 records the account as the owner. Hosted provisioning records its
 administrator as the owner the same way.

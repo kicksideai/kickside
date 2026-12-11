@@ -7,7 +7,7 @@ import StepFrame from '../components/StepFrame.vue'
 // only from this machine while no administrator exists, and Users seals the
 // instance in the same transaction.
 const props = defineProps<{ accountApi: string; count: string }>()
-const emit = defineEmits<{ created: [token: string]; sealed: []; exposed: [] }>()
+const emit = defineEmits<{ created: [token: string]; createdSignIn: []; sealed: []; exposed: [] }>()
 
 const form = reactive({ fullName: '', email: '', password: '', confirm: '' })
 const error = ref('')
@@ -34,6 +34,8 @@ async function submit() {
     // while the workspace opens.
     if (response.ok && data.success && data.token) { emit('created', data.token); return }
     busy.value = false
+    // The account exists but no session came with it: the owner signs in.
+    if (response.status === 201 && data.error === 'account_created') { emit('createdSignIn'); return }
     if (response.status === 410) { emit('sealed'); return }
     if (response.status === 403) { emit('exposed'); return }
     error.value = response.status === 400
