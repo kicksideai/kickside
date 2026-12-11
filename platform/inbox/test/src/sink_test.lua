@@ -465,9 +465,9 @@ local function run()
             test.is_true(created.success, "sink write failed")
             test.not_nil(wait_item(actor, "inbox-sink-retained-1", true), "item not found after upsert")
 
-            local swept, sweep_err = executor(actor):call(RETENTION_PROBE_ID, {})
+            local swept, sweep_err = executor(actor):call(RETENTION_PROBE_ID, { items = { "inbox-sink-retained-1" } })
             test.is_nil(sweep_err)
-            test.is_true(swept.deleted > 0, "the prune must remove the item events")
+            test.is_false(swept.created["inbox-sink-retained-1"], "the creation event must have left the log")
             test.not_nil(wait_item(actor, "inbox-sink-retained-1", true), "the item outlives its events")
 
             local res, err = executor(actor):call(WRITE_ID, {

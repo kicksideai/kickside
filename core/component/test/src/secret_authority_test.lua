@@ -167,9 +167,11 @@ return {run = test.run_cases(function()
                     local sealed, seal_err = funcs.call("kickside.component.system:seal_secrets", id,
                         {api_key = SENTINEL}, {{path = {"api_key"}, type = "string"}}, 0, INCARNATION)
                     test.is_nil(seal_err)
-                    test.is_nil(select(2, db:execute([[UPDATE kickside_components
+                    local updated, update_err = db:execute([[UPDATE kickside_components
                         SET private_context=$1,encrypted_secrets=$2,secrets_incarnation=$3 WHERE component_id=$4]],
-                        {assert(json.encode({api_key = {set = true}, cursor = 7})), sealed, INCARNATION, id})))
+                        {assert(json.encode({api_key = {set = true}, cursor = 7})), sealed, INCARNATION, id})
+                    test.is_nil(update_err)
+                    test.eq(updated.rows_affected, 1)
                 end
                 local by_meta, meta_err = call:call("kickside.component.binding:get_access_context_by_meta_func",
                     {meta = {privacy_fixture = id}, include_context = true})
