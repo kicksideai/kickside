@@ -256,7 +256,28 @@
           transition-duration: 0.01ms !important;
         }
       }
+      .bootstrap-pending .login-card { visibility: hidden; }
     </style>
+    <script>
+      // A fresh installation has no account to sign in with: while Users
+      // reports bootstrap pending and local setup open from this browser, the
+      // page continues at /setup. Otherwise it signs in.
+      (function () {
+        if (window.location.hash.length > 1) return;
+        var root = document.documentElement;
+        root.classList.add("bootstrap-pending");
+        fetch("/api/public/user/bootstrap", { headers: { Accept: "application/json" } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.state === "pending" && (data.local_setup || data.setup_origin)) {
+              window.location.replace("/setup");
+              return;
+            }
+            root.classList.remove("bootstrap-pending");
+          })
+          .catch(function () { root.classList.remove("bootstrap-pending"); });
+      })();
+    </script>
   </head>
   <body>
     <main class="login-card p-card p-component">
