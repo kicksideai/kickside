@@ -5,6 +5,12 @@ local component = require("component")
 local conn_types = require("conn_types")
 local create_policy = require("create_policy")
 
+local function new(dependencies: any?): any
+    local deps = dependencies or {}
+    local http = deps.http or http
+    local registry = deps.registry or registry
+    local component = deps.component or component
+
 -- Authn + endpoint authz are enforced by the router firewall; the new component
 -- is owned by the request's actor via the component service.
 local function handler()
@@ -39,7 +45,7 @@ local function handler()
     local service, svc_err = component.get_service()
     if svc_err or not service then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "component service unavailable: " .. tostring(svc_err) })
+        res:write_json({ success = false, error = "component service unavailable" })
         return
     end
 
@@ -72,7 +78,7 @@ local function handler()
     -- reply) read the bot token at the system level; a DM runs as the linked user.
     local private_context = fields.private_context :: { [string]: any }
 
-    local result, err = service:register({
+    local result = service:register({
         impl_id = impl_id,
         private_context = private_context,
         meta = meta,
@@ -80,7 +86,7 @@ local function handler()
 
     if not result or not result.success then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = err or (result and result.error) or "creation failed" })
+        res:write_json({ success = false, error = "connection creation failed", code = "connection_create_failed" })
         return
     end
 
@@ -91,7 +97,7 @@ local function handler()
         if open_err or not instance then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "created connection could not be opened: " .. tostring(open_err) })
+            res:write_json({ success = false, error = "created connection could not be opened" })
             return
         end
 
@@ -100,7 +106,7 @@ local function handler()
         if failed then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "connection test failed: " .. tostring(test_err or (test_result and test_result.error) or "unknown") })
+            res:write_json({ success = false, error = "connection test failed", code = "connection_probe_failed" })
             return
         end
     end
@@ -113,3 +119,8 @@ local function handler()
 end
 
 return { handler = handler }
+end
+
+local default = new()
+default.new = new
+return default

@@ -10,6 +10,7 @@ local function define_tests()
 
         test.it("rejects long or structured provider error values", function()
             test.is_nil(provider_errors.safe_code(string.rep("a", 129)))
+            test.is_nil(provider_errors.safe_code("oauth-credential-fixture"))
             test.is_nil(provider_errors.safe_code("invalid grant: account alice@example.com"))
             test.is_nil(provider_errors.safe_code({ code = "invalid_grant" }))
         end)

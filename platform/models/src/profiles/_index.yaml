@@ -154,6 +154,7 @@ entries:
         - kickside.models.catalog:catalog_read
         - kickside.models.catalog:provider_binding_read
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
         - kickside.models.persist:decode_profiles_call
         - kickside.models.persist:profile_changed_call
 
@@ -172,6 +173,7 @@ entries:
         - kickside.models.catalog:catalog_read
         - kickside.models.catalog:provider_binding_read
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
         - kickside.models.persist:decode_profiles_call
         - kickside.models.persist:profile_changed_call
 
@@ -211,6 +213,7 @@ entries:
         - kickside.models.catalog:catalog_read
         - kickside.models.catalog:provider_binding_read
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
         - kickside.models.persist:decode_profiles_call
         - kickside.models.persist:profile_changed_call
 
@@ -230,6 +233,7 @@ entries:
         - kickside.models.catalog:catalog_read
         - kickside.models.catalog:provider_binding_read
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
         - kickside.models.persist:decode_profiles_call
         - kickside.models.persist:profile_changed_call
 

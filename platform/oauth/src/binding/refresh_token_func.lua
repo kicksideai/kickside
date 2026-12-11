@@ -73,7 +73,6 @@ local function handle(request_dto)
     local client_secret = creds.resolve("secret")
 
     logger:debug("OAuth token refresh started", {
-        token_endpoint = token_endpoint,
         has_client_secret = client_secret ~= nil
     })
 
@@ -94,9 +93,9 @@ local function handle(request_dto)
     if not options then return {success = false, error = tostring(options_err)} end
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
-    if err then
+    if err or not token_response then
         local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, err)
-        logger:debug("Token refresh HTTP request failed", { error = request_error or err })
+        logger:debug("Token refresh HTTP request failed", {code = "transport_failed"})
         return {
             success = false,
             error = message,
@@ -125,9 +124,8 @@ local function handle(request_dto)
 
     -- Parse token response
     local token_data, err = json.decode(token_response.body or "")
-    if err then
+    if err or type(token_data) ~= "table" then
         logger:debug("Failed to parse token refresh response", {
-            error = err,
             response_body_len = provider_errors.response_body_len(token_response)
         })
         return {
@@ -159,10 +157,7 @@ local function handle(request_dto)
     end
 
     logger:debug("Token refresh successful", {
-        token_type = token_data.token_type,
-        expires_in = token_data.expires_in,
-        has_new_refresh_token = token_data.refresh_token ~= nil,
-        scope = token_data.scope
+        has_new_refresh_token = token_data.refresh_token ~= nil
     })
 
     -- Return simple token response (let caller handle timestamps, storage, etc.)

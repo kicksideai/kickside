@@ -13,12 +13,36 @@ entries:
         - wippy.migration:migration_bootloader
     source: file://cache_bootloader.lua
     method: run
+    modules: [env, registry, store]
     imports:
       models_repo: kickside.models.persist:repo
+      models_types: kickside.models:models_types
 
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.service:legacy_cache_store
+        - kickside.models.service:legacy_cache_evict
+
+  - name: legacy_cache_store
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: '*'
+      actions: [registry.get, store.get]
+      effect: allow
+
+  - name: legacy_cache_evict
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: '*'
+      actions: [store.key.delete]
+      conditions:
+        - field: key
+          operator: in
+          value: [snapshot, google_oauth2_token]
+      effect: allow
 
   # ─── Admin UI (self-served web component) ────────────────────────────
 

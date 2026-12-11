@@ -4,17 +4,29 @@ local M = {}
 
 M.MAX_TOKEN_LENGTH = 8192
 
-local MAX_PROVIDER_CODE_LENGTH = 128
 local MAX_PARSE_BODY_LENGTH = 32768
+local PROVIDER_CODES = {
+    access_denied = true,
+    authorization_pending = true,
+    expired_token = true,
+    insufficient_scope = true,
+    invalid_client = true,
+    invalid_grant = true,
+    invalid_request = true,
+    invalid_scope = true,
+    invalid_token = true,
+    server_error = true,
+    slow_down = true,
+    temporarily_unavailable = true,
+    ["temporarily-unavailable"] = true,
+    unauthorized_client = true,
+    unsupported_grant_type = true,
+    unsupported_response_type = true,
+}
 
 function M.safe_code(value: any): string?
-    if type(value) ~= "string" or value == "" or #value > MAX_PROVIDER_CODE_LENGTH then
-        return nil
-    end
-    if not value:match("^[%w%._%-:]+$") then
-        return nil
-    end
-    return value
+    if type(value) == "string" and PROVIDER_CODES[value] then return value end
+    return nil
 end
 
 function M.response_body_len(response: any): integer
@@ -55,7 +67,8 @@ function M.request_failure(prefix: string, err: any): (string, error?)
         return prefix .. ": OAuth provider must use a public HTTPS endpoint"
     end
     local message = prefix .. ": request failed"
-    return message, errors.wrap(err, message)
+    if err ~= nil then return message, errors.wrap(err, message) end
+    return message
 end
 
 function M.provider_error(prefix: string, provider_code: any): string

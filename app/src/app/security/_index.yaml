@@ -224,7 +224,6 @@ entries:
       resources:
         - app:db
         - app:uploads
-        - kickside.models:cache
         - app:cache
       actions:
         - db.get

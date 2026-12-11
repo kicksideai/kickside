@@ -693,7 +693,14 @@ entries:
   - name: protocol_creds
     kind: library.lua
     source: file://protocol_fixture.lua
-    modules: [http, json]
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
+  - name: protocol_logger
+    kind: library.lua
+    source: file://protocol_fixture.lua
+    modules: [http, json, store]
     imports:
       form: kickside.oauth:form
 
@@ -701,7 +708,7 @@ entries:
     kind: function.lua
     source: file://protocol_fixture.lua
     method: token
-    modules: [http, json]
+    modules: [http, json, store]
     imports:
       form: kickside.oauth:form
 
@@ -712,13 +719,40 @@ entries:
     path: /protocol-token
     func: app:protocol_token
 
+  - name: protocol_userinfo
+    kind: function.lua
+    source: file://protocol_fixture.lua
+    method: userinfo
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
+  - name: protocol_userinfo.endpoint
+    kind: http.endpoint
+    meta: {router: "app:public_api"}
+    method: GET
+    path: /protocol-userinfo
+    func: app:protocol_userinfo
+
+  - name: protocol_log_store
+    kind: store.memory
+
+  - name: protocol_logs
+    kind: function.lua
+    source: file://protocol_fixture.lua
+    method: logs
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
   - name: protocol_callback
     kind: function.lua
     source: file://../src_link/binding/handle_callback_func.lua
     method: handle
-    modules: [ctx, time, http_client, json, logger]
+    modules: [ctx, time, http_client, json]
     imports:
       creds: app:protocol_creds
+      logger: app:protocol_logger
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
       token_request: kickside.oauth.client:token_request
@@ -738,9 +772,10 @@ entries:
     kind: function.lua
     source: file://../src_link/binding/init_oauth_func.lua
     method: handle
-    modules: [ctx, time, hash, crypto, base64, logger]
+    modules: [ctx, time, hash, crypto, base64]
     imports:
       creds: app:protocol_creds
+      logger: app:protocol_logger
 
   - name: protocol_e2e_test
     kind: function.lua
@@ -750,7 +785,7 @@ entries:
       type: test
       suite: kickside_oauth
       token_endpoint: http://127.0.0.1:19145/public/protocol-token
-    modules: [funcs, registry]
+    modules: [funcs, registry, json]
     imports:
       test: wippy.test:test
 

@@ -3,6 +3,19 @@ namespace: kickside.models.providers.google_vertex
 
 entries:
 
+  - name: token_cache
+    kind: store.memory
+    meta: {private: true}
+    lifecycle: {auto_start: true}
+
+  - name: token_cache_access
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: [kickside.models.providers.google_vertex:token_cache]
+      actions: [store.get, store.key.get, store.key.set]
+      effect: allow
+
   - name: token_engine
     kind: library.lua
     meta:
@@ -59,6 +72,10 @@ entries:
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
+        - kickside.models.catalog:catalog_read
+        - kickside.models.catalog:catalog_database
+        - kickside.models.providers.google_vertex:token_cache_access
 
   - name: vertex_token_supervisor.service
     kind: process.service
