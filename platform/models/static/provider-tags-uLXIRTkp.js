@@ -5,8 +5,9 @@ const e = {
   "kickside-model-provider-google-generative-ai": "google_genai",
   "kickside-model-provider-google-vertex": "google_vertex",
   "kickside-model-provider-bedrock": "bedrock"
-};
+}, o = "kickside-model-provider-openai-compatible";
 export {
-  e as E
+  e as E,
+  o as G
 };
-//# sourceMappingURL=provider-tags-C0mtMONl.js.map
+//# sourceMappingURL=provider-tags-uLXIRTkp.js.map

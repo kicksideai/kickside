@@ -7,32 +7,14 @@ import { computed, ref } from 'vue'
 import type { ClassGroup, ModelCard, Preset } from '../types.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { makeLookups } from './presenters.ts'
-import { isBuiltInEditorTag, specForProviderTag } from '../providerSpecs.ts'
+import { editorTagFor, isBuiltInEditorTag, specForProviderTag } from '../providerSpecs.ts'
 import { availableForGeneration, hasEmbedding, usableFastModelContext } from '../modelReadiness.ts'
 import { connectFailure, type ProviderErrorType } from '../providerBilling.ts'
 
 export type ModelStage = 'pick' | 'connect' | 'review'
 
-const COMPAT_EDITOR = 'kickside-model-provider-openai-compatible'
-const COMPAT_PROVIDER = 'wippy.llm.openai_compat:provider'
-const GENERATION_CHECK_PROVIDERS = ['wippy.llm.claude:provider', 'wippy.llm.google.generative_ai:provider']
-
-// Native first-party providers. Their catalogs are small and curated; aggregator
-// providers carry hundreds of obscure models, so defaults never come from them
-// while a native option exists.
-const NATIVE_PROVIDERS = new Set([
-  'wippy.llm.openai:provider',
-  'wippy.llm.claude:provider',
-  'wippy.llm.google.generative_ai:provider',
-  'wippy.llm.google.vertex:provider',
-  'wippy.llm.bedrock:provider',
-])
 // Non-text variants that never back a generation tier.
 const NON_CHAT = /embed|whisper|tts|audio|image|imagen|dall-?e|lyria|veo|sora|music|\baqa\b|moderation|rerank|guard|realtime|transcribe|speech|\bsearch\b|vision-?only/i
-
-function isNative(model: ModelCard): boolean {
-  return NATIVE_PROVIDERS.has(model.provider_id || '')
-}
 
 // Capability proxy for ranking: completion price, then context window.
 function capabilityScore(model: ModelCard): number | undefined {
@@ -66,14 +48,14 @@ function cardWithClasses(model: ModelCard, classList: string[], priority: number
   }
 }
 
-export function editorTagFor(preset: Preset | null, adapterTag?: string): string {
-  return preset?.profile_editor_tag || adapterTag || COMPAT_EDITOR
-}
-
 export function useModelSetup() {
   const store = useModelsApi()
   const { adapters, presets, profiles, models, classes, loading, saving, error } = store
   const lookups = makeLookups(() => adapters.value, () => profiles.value)
+
+  // A provider whose catalog is curated declares it; aggregators carry hundreds
+  // of obscure models, so defaults come from a curated catalog while one exists.
+  const curated = (model: ModelCard) => lookups.adapterFor(model.provider_id)?.curated_catalog === true
 
   const stage = ref<ModelStage>('pick')
   const selectedPreset = ref<Preset | null>(null)
@@ -87,12 +69,12 @@ export function useModelSetup() {
   // stay in full Models settings so the same provider never appears twice.
   const onboardingPresets = computed(() => presets.value.filter(preset => preset.onboarding !== false))
 
-  const selectedProviderId = computed(() => selectedPreset.value?.provider_id || COMPAT_PROVIDER)
-  const selectedAdapter = computed(() => lookups.adapterFor(selectedProviderId.value))
-  const selectedEditorTag = computed(() => editorTagFor(selectedPreset.value, selectedAdapter.value?.profile_editor_tag))
+  const selectedAdapter = computed(() => lookups.adapterFor(selectedPreset.value?.provider_id))
+  const selectedEditorTag = computed(() => editorTagFor(selectedPreset.value, selectedAdapter.value))
   const spec = computed(() => specForProviderTag(selectedEditorTag.value))
   const useBuiltInEditor = computed(() => isBuiltInEditorTag(selectedEditorTag.value))
-  const offersGenerationCheck = computed(() => GENERATION_CHECK_PROVIDERS.includes(selectedProviderId.value))
+  // The provider declares whether it offers a billed generation probe.
+  const offersGenerationCheck = computed(() => selectedAdapter.value?.generation_check === true)
 
   const generateModels = computed(() => models.value.filter(availableForGeneration))
   const embedModels = computed(() => models.value.filter(model => model.enabled !== false && hasEmbedding(model)))
@@ -177,7 +159,7 @@ export function useModelSetup() {
 
   function chatCandidates(): ModelCard[] {
     const chat = generateModels.value.filter(model => !NON_CHAT.test(model.name))
-    const native = chat.filter(isNative)
+    const native = chat.filter(curated)
     if (native.length) return native
     return chat.length ? chat : generateModels.value
   }
@@ -203,7 +185,7 @@ export function useModelSetup() {
 
   function suggestEmbed(): string {
     const pool = [...embedModels.value].sort((a, b) =>
-      (isNative(b) ? 1 : 0) - (isNative(a) ? 1 : 0) || compareOptionalLimit(b.dimensions, a.dimensions))
+      (curated(b) ? 1 : 0) - (curated(a) ? 1 : 0) || compareOptionalLimit(b.dimensions, a.dimensions))
     return pool[0]?.name || ''
   }
 

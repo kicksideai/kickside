@@ -3,9 +3,22 @@
 // the starting values for a spec, preset or stored profile, and the payload a
 // save sends. Secret fields never echo a stored value and are sent only when
 // the operator types one.
-import type { Adapter, Preset, Profile, ProviderEditorSpec, ProviderField, ProfileMode } from './types.ts'
+import type { Adapter, Preset, Profile, ProviderConfig, ProviderEditorSpec, ProviderField, ProfileMode } from './types.ts'
 
-export type ProfileForm = Record<string, any>
+// An input's value: text as typed, or a stored number before the operator edits it.
+export type ProfileFieldValue = string | number
+
+export interface ProfileForm {
+  id: string
+  name: string
+  provider_id: string
+  icon: string
+  retry_attempts: ProfileFieldValue
+  retry_backoff_ms: ProfileFieldValue
+  enabled: boolean
+  // The spec's provider fields, keyed by field key.
+  fields: Record<string, ProfileFieldValue>
+}
 
 export interface ProfileFormSource {
   spec: ProviderEditorSpec
@@ -19,15 +32,15 @@ export function fieldSection(field: ProviderField): NonNullable<ProviderField['s
   return field.section ?? 'endpoint'
 }
 
-function fieldValue(field: ProviderField, config: Record<string, any>) {
+function fieldValue(field: ProviderField, config: ProviderConfig): ProfileFieldValue {
   if (field.secret) return ''
   const value = config[field.key]
-  if (field.type === 'number') return value ?? ''
-  return value || ''
+  if (typeof value === 'number') return value
+  return typeof value === 'string' ? value : ''
 }
 
 export function profileFormValues({ spec, mode, preset, adapter, profile }: ProfileFormSource): ProfileForm {
-  const cfg = (profile?.config || preset?.config || {}) as Record<string, any>
+  const cfg: ProviderConfig = profile?.config || preset?.config || {}
   const form: ProfileForm = {
     id: profile?.id || '',
     name: profile?.name || preset?.title || spec.title,
@@ -36,20 +49,21 @@ export function profileFormValues({ spec, mode, preset, adapter, profile }: Prof
     retry_attempts: cfg.retry?.attempts ?? '',
     retry_backoff_ms: cfg.retry?.backoff_ms ?? '',
     enabled: profile?.enabled !== false,
+    fields: {},
   }
-  for (const field of spec.fields) form[field.key] = fieldValue(field, cfg)
+  for (const field of spec.fields) form.fields[field.key] = fieldValue(field, cfg)
   return form
 }
 
 function appendField(payload: Record<string, unknown>, form: ProfileForm, field: ProviderField, profile?: Profile | null) {
-  const value = form[field.key]
+  const value = form.fields[field.key]
   if (field.secret) {
     if (typeof value === 'string' && value.trim()) payload[field.key] = value
     return
   }
   if (field.type === 'number') {
     if (value !== '') payload[field.key] = Number(value)
-    else if ((profile?.config as Record<string, unknown> | undefined)?.[field.key] != null) payload[field.key] = ''
+    else if (profile?.config?.[field.key] != null) payload[field.key] = ''
     return
   }
   if (typeof value === 'string') {
@@ -57,7 +71,7 @@ function appendField(payload: Record<string, unknown>, form: ProfileForm, field:
     if (trimmed) payload[field.key] = trimmed
     return
   }
-  if (value !== undefined && value !== null && value !== '') payload[field.key] = value
+  if (value !== undefined) payload[field.key] = value
 }
 
 export function profilePayload(form: ProfileForm, spec: ProviderEditorSpec, profile?: Profile | null): Record<string, unknown> {

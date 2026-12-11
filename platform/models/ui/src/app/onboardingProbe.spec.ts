@@ -22,7 +22,10 @@ describe('onboarding provider checks', () => {
   it.each([false, true])('uses the creation check once with generation set to %s', async generation => {
     const provider = 'wippy.llm.claude:provider'
     const profile = { id: 'created', provider_id: provider, name: 'Claude', status: generation ? 'unhealthy' : 'healthy' }
-    get.mockResolvedValue({ data: { presets: [{ id: 'claude', title: 'Claude', provider_id: provider }] } })
+    get.mockResolvedValue({ data: {
+      adapters: [{ id: provider, title: 'Claude', generation_check: true }],
+      presets: [{ id: 'claude', title: 'Claude', provider_id: provider }],
+    } })
     post.mockReset().mockImplementation(async (path: string) => {
       if (path.endsWith('/discover')) return { data: { success: true } }
       return { data: { profile, connection_test: { success: !generation, error_type: generation ? 'rate_limited' : undefined } } }

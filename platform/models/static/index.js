@@ -1,5 +1,5 @@
 import { W as o, l as i } from "./wc-runtime-DYOSFvWw.js";
-import { E as n } from "./provider-tags-C0mtMONl.js";
+import { E as n } from "./provider-tags-uLXIRTkp.js";
 import { s } from "./styles-CKdwMIOd.js";
 import { define as p } from "@wippy-fe/proxy";
 const a = { props: { type: "object", properties: {} } }, l = {
@@ -15,7 +15,7 @@ class r extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-CXboPcVP.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-D4fQQ7cl.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
@@ -40,7 +40,7 @@ function g(e) {
     }
     static get vueConfig() {
       return {
-        ...i(() => import("./provider-editor-mount-CjSXjslD.js").then((t) => t.editorMountConfig(e)), { surface: "page", loading: "Loading…", failed: "Could not load the provider editor. Reload the page to try again.", timeout: 3e4 })
+        ...i(() => import("./provider-editor-mount-DyUxQ0gV.js").then((t) => t.editorMountConfig(e)), { surface: "page", loading: "Loading…", failed: "Could not load the provider editor. Reload the page to try again.", timeout: 3e4 })
       };
     }
   };

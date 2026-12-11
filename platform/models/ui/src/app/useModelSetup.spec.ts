@@ -17,7 +17,10 @@ describe('model setup', () => {
   it.each([false, true])('creates the profile with the generation check set to %s and imports models only when it connects', async generation => {
     const provider = 'wippy.llm.claude:provider'
     const profile = { id: 'created', provider_id: provider, name: 'Claude', status: generation ? 'unhealthy' : 'healthy' }
-    get.mockResolvedValue({ data: { presets: [{ id: 'claude', title: 'Claude', provider_id: provider, profile_editor_tag: 'kickside-model-provider-anthropic' }] } })
+    get.mockResolvedValue({ data: {
+      adapters: [{ id: provider, title: 'Claude', generation_check: true }],
+      presets: [{ id: 'claude', title: 'Claude', provider_id: provider, profile_editor_tag: 'kickside-model-provider-anthropic' }],
+    } })
     post.mockImplementation(async (path: string) => {
       if (path.endsWith('/discover')) return { data: { success: true } }
       return { data: { profile, connection_test: { success: !generation, error_type: generation ? 'rate_limited' : undefined } } }
@@ -33,6 +36,39 @@ describe('model setup', () => {
     expect(post.mock.calls[0][1].test_generation).toBe(generation || undefined)
     if (generation) expect(setup.connectFail.value).toContain('rate limiting')
     expect(setup.stage.value).toBe('review')
+  })
+
+  it.each([true, false])('offers the generation check exactly when the provider declares it (%s)', async declared => {
+    const provider = 'vendor.llm:provider'
+    get.mockResolvedValue({ data: {
+      adapters: [{ id: provider, title: 'Vendor', generation_check: declared }],
+      presets: [{ id: 'vendor', title: 'Vendor', provider_id: provider }],
+    } })
+    const setup = useModelSetup()
+    await setup.load()
+    setup.pickPreset(setup.onboardingPresets.value[0])
+    expect(setup.offersGenerationCheck.value).toBe(declared)
+  })
+
+  it('picks defaults from providers that declare a curated catalog over larger catalogs', async () => {
+    const curated = 'vendor.llm:provider'
+    const open = 'aggregator.llm:provider'
+    const profiles = [
+      { id: 'vendor', provider_id: curated, name: 'Vendor', enabled: true, status: 'healthy' },
+      { id: 'aggregator', provider_id: open, name: 'Aggregator', enabled: true, status: 'healthy' },
+    ]
+    const card = (name: string, provider: string, profile: string, completion: number): ModelCard => ({
+      name, provider_id: provider, provider_profile_id: profile, capabilities: ['generate'], source: 'discovered', enabled: true, class: [], pricing: { completion },
+    })
+    const cards = [card('vendor/small', curated, 'vendor', 1), card('aggregator/large', open, 'aggregator', 50)]
+    get.mockImplementation(async (path: string) => ({ data: path.endsWith('/classes')
+      ? { classes: [{ name: 'fast', declared: true, capability: 'generate', models: [] }] }
+      : { adapters: [{ id: curated, title: 'Vendor', curated_catalog: true }, { id: open, title: 'Aggregator' }], profiles, models: cards } }))
+    put.mockResolvedValue({ data: { success: true } })
+    const setup = useModelSetup()
+    await setup.load()
+    expect(put).toHaveBeenCalledOnce()
+    expect(put).toHaveBeenCalledWith('/api/v1/models/cards', expect.objectContaining({ name: 'vendor/small', classes: ['fast'] }))
   })
 
   it.each([

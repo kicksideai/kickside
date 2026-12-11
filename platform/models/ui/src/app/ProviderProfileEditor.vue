@@ -35,12 +35,16 @@ const advancedFields = computed(() => visibleFields.value.filter(f => fieldSecti
 // base URL for compatible endpoints). Everything else lives behind the toggle.
 const showAdvanced = ref(false)
 
-const form = reactive<ProfileForm>({})
+function initialForm(): ProfileForm {
+  return profileFormValues({
+    spec: spec.value, mode: props.mode, preset: props.preset, adapter: props.adapter, profile: props.profile,
+  })
+}
+
+const form = reactive<ProfileForm>(initialForm())
 
 function reset() {
-  Object.assign(form, profileFormValues({
-    spec: spec.value, mode: props.mode, preset: props.preset, adapter: props.adapter, profile: props.profile,
-  }))
+  Object.assign(form, initialForm())
 }
 
 watch(() => [props.profile, props.preset, props.adapter, props.mode, props.specKey], reset, { immediate: true })
@@ -75,7 +79,7 @@ function submit() {
       <div class="km-form-grid">
         <FormField v-for="field in endpointFields" :key="field.key" :label="field.label" :help="field.help">
           <TextInput
-            v-model="form[field.key]"
+            v-model="form.fields[field.key]"
             :type="field.type === 'number' ? 'number' : 'text'"
             :placeholder="field.placeholder"
             :disabled="props.saving"
@@ -89,7 +93,7 @@ function submit() {
       <div class="km-form-grid">
         <FormField v-for="field in authFields" :key="field.key" :label="field.label" :help="field.help">
           <TextInput
-            v-model="form[field.key]"
+            v-model="form.fields[field.key]"
             :type="field.type === 'password' ? 'password' : 'text'"
             :placeholder="field.placeholder"
             :autocomplete="field.secret ? 'new-password' : undefined"
@@ -111,7 +115,7 @@ function submit() {
         </FormField>
         <FormField v-for="field in advancedFields" :key="field.key" :label="field.label" :help="field.help">
           <TextInput
-            v-model="form[field.key]"
+            v-model="form.fields[field.key]"
             :type="field.type === 'number' ? 'number' : (field.type === 'password' ? 'password' : 'text')"
             :step="field.type === 'number' ? 'any' : undefined"
             :placeholder="field.placeholder"

@@ -13,15 +13,15 @@ describe('provider profile form', () => {
     })
     expect(form.name).toBe('OpenRouter')
     expect(form.icon).toBe('tabler:route')
-    expect(form.base_url).toBe('https://openrouter.ai/api/v1')
-    for (const field of spec.fields.filter(f => f.secret)) expect(form[field.key]).toBe('')
+    expect(form.fields.base_url).toBe('https://openrouter.ai/api/v1')
+    for (const field of spec.fields.filter(f => f.secret)) expect(form.fields[field.key]).toBe('')
   })
 
   it('sends typed secrets and trimmed values only', () => {
     const form = profileFormValues({ spec, mode: 'create' })
     const secret = spec.fields.find(f => f.secret)!
-    form[secret.key] = 'sk-typed'
-    form.base_url = '  https://example.test/v1  '
+    form.fields[secret.key] = 'sk-typed'
+    form.fields.base_url = '  https://example.test/v1  '
     const payload = profilePayload(form, spec)
     expect(payload[secret.key]).toBe('sk-typed')
     expect(payload.base_url).toBe('https://example.test/v1')

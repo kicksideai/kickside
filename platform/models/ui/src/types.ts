@@ -11,6 +11,10 @@ export interface Adapter {
   tags?: string[]
   discoverable?: boolean
   profile_editor_tag?: string
+  // The provider offers a billed generation probe beside its connection test.
+  generation_check?: boolean
+  // The provider's catalog is curated, so setup prefers its models for defaults.
+  curated_catalog?: boolean
 }
 
 export interface Preset {

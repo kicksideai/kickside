@@ -79,6 +79,7 @@ function M.adapters(presets: { any }?): { any }
                 tag_name = data.tag_name,
                 base_path = data.base_path,
                 entry_point = data.entry_point,
+                curated_catalog = data.curated_catalog == true,
             }
         end
     end
@@ -89,6 +90,7 @@ function M.adapters(presets: { any }?): { any }
         local meta = entry.meta or {}
         local driver = entry.data and entry.data.driver or {}
         local editor = editors_by_provider[entry.id] or {}
+        local discovery = provider_registry.adapter_for(entry.id)
         table.insert(out, {
             id = entry.id,
             name = meta.title or entry.id,
@@ -97,7 +99,10 @@ function M.adapters(presets: { any }?): { any }
             description = meta.comment or "",
             tags = meta.tags or {},
             driver_id = driver.id,
-            discoverable = provider_registry.adapter_for(entry.id) ~= nil,
+            discoverable = discovery ~= nil,
+            -- A discovery adapter with a generation probe offers the billed check.
+            generation_check = discovery ~= nil and discovery.test_generation ~= nil,
+            curated_catalog = editor.curated_catalog == true,
             profile_editor_tag = editor.tag_name,
             profile_editor_base_path = editor.base_path,
             profile_editor_entry_point = editor.entry_point,
