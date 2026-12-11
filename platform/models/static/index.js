@@ -15,7 +15,7 @@ class r extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-D4fQQ7cl.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-TWNT5S_-.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

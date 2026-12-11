@@ -109,6 +109,13 @@ describe('model setup', () => {
     const replacement = { ...common, name: 'openai/gpt-4.1-mini', title: 'gpt-4.1-mini', capabilities: ['generate'], class: [] }
     const cards: ModelCard[] = [stale, replacement]
     get.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/models/readiness') {
+        // Models' readiness read: ready once a generation model backs fast.
+        const fast = cards.find(card => card.class?.includes('fast') && card.capabilities?.includes('generate'))
+        return { data: fast
+          ? { success: true, ready: true, fast: { class: 'fast', model: fast.name, title: fast.title, provider_id: provider } }
+          : { success: true, ready: false } }
+      }
       if (path === '/api/v1/models/classes') {
         return { data: { classes: [{ name: 'fast', declared: true, capability: 'generate', models: cards.filter(card => card.class?.includes('fast')) }] } }
       }

@@ -175,3 +175,17 @@ export interface ImportReport {
   profiles: ImportChanges
   cards: ImportChanges
 }
+
+// The model `class:fast` resolves to when it can run, as Models' readiness read
+// (GET /models/readiness) reports it.
+export interface FastModel {
+  class: 'fast'
+  model: string
+  title: string
+  provider_id: string
+}
+
+export interface Readiness {
+  ready: boolean
+  fast?: FastModel
+}

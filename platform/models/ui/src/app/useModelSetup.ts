@@ -8,7 +8,7 @@ import type { ClassGroup, ModelCard, Preset } from '../types.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { makeLookups } from './presenters.ts'
 import { editorTagFor, isBuiltInEditorTag, specForProviderTag } from '../providerSpecs.ts'
-import { availableForGeneration, hasEmbedding, usableFastModelContext } from '../modelReadiness.ts'
+import { availableForGeneration, hasEmbedding } from '../modelReadiness.ts'
 import { connectFailure, type ProviderErrorType } from '../providerBilling.ts'
 
 export type ModelStage = 'pick' | 'connect' | 'review'
@@ -86,10 +86,10 @@ export function useModelSetup() {
     { key: 'embed', title: 'Embeddings', classes: embedClasses.value, models: embedModels.value },
   ].filter(section => section.classes.length))
 
-  // The next steps may use the model only once a persisted, enabled generation
-  // model backs a declared class through an enabled provider profile.
-  const configuredFastModel = computed(() => usableFastModelContext(profiles.value, models.value, classes.value))
-  const ready = computed(() => configuredFastModel.value !== null)
+  // The next steps may use the model only once Models' readiness read reports
+  // that class:fast resolves to a runnable model on an enabled profile.
+  const configuredFastModel = computed(() => store.readiness.value?.fast ?? null)
+  const ready = computed(() => store.readiness.value?.ready === true)
 
   function topModelFor(name: string): string {
     return classes.value.find(c => c.name === name)?.models?.[0]?.name ?? ''
