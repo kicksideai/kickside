@@ -60,12 +60,15 @@ return test.run_cases(function()
     end)
 
     test.describe("connection credential replacement", function()
-        test.it("rejects URL credentials before writing any replacement", function()
-            local status, response, updated
-            local endpoint = "https://example.test/?api_key=fake"
+        test.it("rejects userinfo and accepts query parameters and fragments in replacement URLs", function()
+            local status, response, written_endpoint
+            local endpoint = "https://user:secret@example.test?key=abc"
             local service = {
                 get_access_context = function() return {success = true, impl_id = "provider:test"} end,
-                update = function() updated = true; return {success = true} end,
+                update = function(_, request)
+                    written_endpoint = request.commands[1].payload.secret_changes[1].value
+                    return {success = true}
+                end,
             }
             local instance = adapter.new({
                 http = {
@@ -97,13 +100,13 @@ return test.run_cases(function()
             instance.handler()
             test.eq(status, http.STATUS.BAD_REQUEST)
             test.eq(response.error, "endpoint_url must use separate credential fields")
-            test.is_nil(updated)
+            test.is_nil(written_endpoint)
 
-            endpoint = "https://example.test/?view=compact"
+            endpoint = "https://example.test?key=abc&code=x#fragment@alias"
             instance.handler()
             test.eq(status, http.STATUS.OK)
             test.is_true(response.success)
-            test.is_true(updated)
+            test.eq(written_endpoint, endpoint)
         end)
     end)
 end)

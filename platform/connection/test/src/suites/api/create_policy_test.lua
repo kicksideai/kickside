@@ -76,7 +76,7 @@ local function define_tests()
             test.eq(err, "private_context must be a table")
         end)
 
-        test.it("rejects credentials in ordinary connection URLs even without a probe", function()
+        test.it("rejects URL userinfo even without a probe", function()
             local entry = { meta = { credential_schema = { fields = {
                 { key = "endpoint_url", type = "url" },
                 { key = "site_url", type = "url" },
@@ -85,10 +85,8 @@ local function define_tests()
             for _, case in ipairs({
                 { "endpoint_url", "https://user:secret@example.test/mcp" },
                 { "site_url", "user:secret@example.test/jira" },
-                { "endpoint_url", "https://example.test/mcp?view=compact&%41ccess_Token=secret" },
-                { "site_url", "https://example.test/jira?X-API-Key=secret" },
-                { "endpoint_url", "https://example.test/mcp?X-Amz-Signature=secret" },
-                { "endpoint_url", "https://example.test/mcp#access_token=secret" },
+                { "endpoint_url", "//user@example.test?key=abc" },
+                { "endpoint_url", "https://user@example.test#fragment" },
             }) do
                 local fields = create_policy.fields({
                     impl_id = "provider:test", name = "Primary", validate = false,
@@ -99,9 +97,12 @@ local function define_tests()
             end
 
             test.is_nil(create_policy.validate_private_context(entry, {
-                endpoint_url = "https://example.test/mcp/@alias?view=compact",
-                site_url = "example.test/jira",
+                endpoint_url = "https://example.test/mcp/@alias?key=abc&code=x#fragment",
+                site_url = "https://example.test?key=abc&code=x&label=@alias#fragment",
                 bearer_token = "fake-token",
+            }))
+            test.is_nil(create_policy.validate_private_context(entry, {
+                endpoint_url = "https://example.test#key=abc&label=@alias",
             }))
         end)
 

@@ -1,35 +1,10 @@
 local M = {}
 
--- Match decoded parameter names independent of case, underscores and hyphens.
-local credential_parameters = {
-    accesskey = true, accesskeyid = true, accesstoken = true, apikey = true, apitoken = true,
-    auth = true, authorization = true, authtoken = true, bearertoken = true,
-    clientsecret = true, code = true, credential = true, idtoken = true, jwt = true, key = true,
-    passwd = true, password = true, pat = true, privatetoken = true, refreshtoken = true,
-    secret = true, secretaccesskey = true, sessionid = true, sessiontoken = true,
-    sig = true, signature = true, token = true, xapikey = true, xauthtoken = true,
-    xamzcredential = true, xamzsecuritytoken = true, xamzsignature = true,
-    xgoogcredential = true, xgoogsignature = true,
-}
-
-local function has_credential_parameter(parameters: string): boolean
-    for param in parameters:gmatch("[^&;]+") do
-        local name = (param:match("^[^=]*") or ""):gsub("%%(%x%x)", function(hex: string): string
-            return string.char(tonumber(hex, 16) :: integer)
-        end)
-        local normalized = name:lower():gsub("[_%-]", "")
-        if credential_parameters[normalized] then return true end
-    end
-    return false
-end
-
-local function has_url_credentials(value: string): boolean
-    local url = value:gsub("^%s+", ""):gsub("^[%a][%w+%.%-]*://", ""):gsub("^//", "")
-    local authority = url:match("^[^/?#]*")
-    if authority and authority:find("@", 1, true) then return true end
-
-    return has_credential_parameter(url:match("^[^#?]*%?([^#]*)") or "")
-        or has_credential_parameter(url:match("#%??(.*)") or "")
+local function has_url_userinfo(value: string): boolean
+    local url = value:gsub("^%s+", "")
+    local address = url:match("^[%a][%w+%.%-]*://(.*)") or url:match("^//(.*)") or url
+    local authority = address:match("^[^/?#]*") or ""
+    return authority:find("@", 1, true) ~= nil
 end
 
 local function non_empty_string(value: any, field: string): (string?, string?)
@@ -112,7 +87,7 @@ function M.validate_url_credentials(entry: any, private_context: any): string?
         local key = field_key(field)
         if key and field.type == "url" then
             local value = private_context[key]
-            if type(value) == "string" and has_url_credentials(value) then
+            if type(value) == "string" and has_url_userinfo(value) then
                 return key .. " must use separate credential fields"
             end
         end

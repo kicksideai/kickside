@@ -68,11 +68,11 @@ local function define_tests()
             test.is_nil(result)
             test.is_true(errors.is(err, errors.INVALID), tostring(err))
         end)
-        test.it("rejects embedded URL credentials before registering a component", function()
+        test.it("rejects URL userinfo before registering a component", function()
             local name = prefix .. "credential_url"
             local result, err = call(exec, "register", {
                 provider = "jira", name = name, validate = false,
-                auth = { site_url = "https://example.invalid/jira?private_token=fake-token" },
+                auth = { site_url = "https://user:secret@example.invalid/jira" },
             })
             test.is_nil(result)
             test.is_true(errors.is(err, errors.INVALID), tostring(err))
@@ -134,12 +134,12 @@ local function define_tests()
             local connection_id: string?
             local connection_name = prefix .. "jira1"
 
-            test.it("registers a jira connection (no validate)", function()
+            test.it("registers a Jira connection with query parameters and a fragment (no validate)", function()
                 local result, err = call(exec, "register", {
                     provider = "jira",
                     name = connection_name,
                     auth = {
-                        site_url = "https://example.invalid",
+                        site_url = "https://example.invalid?key=abc&code=x#fragment",
                         auth_type = "pat",
                         personal_access_token = "test-token-not-used",
                     },
