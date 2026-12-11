@@ -20,6 +20,7 @@ export default defineConfig({
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
         model_setup: resolve(__dirname, 'src/model-setup.ts'),
+        model_readiness: resolve(__dirname, 'src/model-readiness.ts'),
       },
       name: 'KicksideModels',
       formats: ['es'],
@@ -29,6 +30,7 @@ export default defineConfig({
       input: {
         index: resolve(__dirname, 'src/index.ts'),
         model_setup: resolve(__dirname, 'src/model-setup.ts'),
+        model_readiness: resolve(__dirname, 'src/model-readiness.ts'),
       },
       external: hostExternals,
       output: {
