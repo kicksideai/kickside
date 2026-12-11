@@ -130,7 +130,9 @@ function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
     for _, entry in ipairs(endpoint_entries or {}) do
         local data = entry.data
         if type(data.method) == "string" and type(data.path) == "string" then
-            endpoints[tostring(entry.id)] = {method = data.method:upper(), path = data.path, title = meta_of(entry).title}
+            local meta = meta_of(entry)
+            endpoints[tostring(entry.id)] = {method = data.method:upper(), path = data.path, title = meta.title,
+                comment = description(meta)}
         end
     end
 

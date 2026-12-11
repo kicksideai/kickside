@@ -23,15 +23,23 @@ export interface GrantResource {
 
 export interface EndpointGrant extends GrantResource {
   title?: string
+  comment?: string
   method: string
   path: string
+}
+
+export interface GrantAction {
+  kind: string
+  action: string
+  effect: 'allow' | 'deny'
+  resources: GrantResource[]
 }
 
 export interface PolicyGrants {
   view?: EndpointGrant[]
   change?: EndpointGrant[]
   restricted?: EndpointGrant[]
-  other?: { kind: string, action: string, effect: 'allow' | 'deny', resources: GrantResource[] }[]
+  other?: GrantAction[]
   included?: string[]
   administrative: boolean
   incomplete: boolean

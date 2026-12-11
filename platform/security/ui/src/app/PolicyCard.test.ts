@@ -14,46 +14,101 @@ const policy: Policy = {
   grants: {
     administrative: true,
     incomplete: false,
-    counts: { endpoints: 2, view: 1, change: 1, other: 1, restricted: 0, other_restricted: 0 },
-    view: [{ id: 'test:view.endpoint', method: 'GET', path: '/examples', conditional: false }],
+    counts: { endpoints: 3, view: 2, change: 1, other: 3, restricted: 0, other_restricted: 0 },
+    view: [
+      { id: 'test:view.endpoint', method: 'GET', path: '/examples', conditional: false },
+      { id: 'test:titled.endpoint', method: 'GET', path: '/examples/{id}', title: 'Open an example', conditional: false },
+    ],
     change: [{ id: 'test:update.endpoint', method: 'PATCH', path: '/examples/{id}', conditional: true }],
-    other: [{ kind: 'registry', action: 'registry.get', effect: 'allow', resources: [{ id: 'test:record', conditional: false }] }],
+    other: [
+      { kind: 'registry', action: 'registry.get', effect: 'allow', resources: [{ id: 'test:record', conditional: false }] },
+      { kind: 'registry', action: 'registry.find', effect: 'allow', resources: [{ id: 'test:record', conditional: false }, { id: 'test:other', conditional: false }] },
+      { kind: 'funcs', action: 'funcs.call', effect: 'deny', resources: [{ id: 'test:fn', conditional: false }] },
+    ],
     included: ['test:included'],
   },
 }
 
+async function expand(card: ReturnType<typeof mount>) {
+  await card.get('.ks-pcard-more').trigger('click')
+}
+
 describe('permission cards', () => {
-  it('shows a compact summary and reveals endpoints, other actions and ids on expansion', async () => {
+  it('summarizes what a permission allows in plain counters, without ids', () => {
     const card = mount(PolicyCard, { props: { policy, mode: 'palette' } })
     expect(card.text()).toContain('View and edit example records.')
     expect(card.text()).toContain('Administration')
-    expect(card.get('summary').text()).toContain('2 endpoints (1 view, 1 change) · 1 other action')
+    expect(card.findAll('.ks-count').map(counter => counter.text())).toEqual(['View 2', 'Change 1'])
     expect(card.text()).not.toContain('test:')
-    const detail = card.get<HTMLDetailsElement>('details')
-    detail.element.open = true
-    await detail.trigger('toggle')
-    expect(card.text()).toContain('GET /examples')
-    expect(card.text()).toContain('PATCH /examples/{id} · Conditional')
-    expect(card.text()).toContain('registry.get')
+    expect(card.text()).not.toContain('/examples')
+    expect(card.find('.ks-pcard-panel').exists()).toBe(false)
+  })
+
+  it('expands into view and change rows with readable labels, and ids only on request', async () => {
+    const card = mount(PolicyCard, { props: { policy, mode: 'palette' } })
+    const toggle = card.get('.ks-pcard-more')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await expand(card)
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(card.get('.ks-pcard-panel').attributes('id')).toBe(toggle.attributes('aria-controls'))
+
+    const columns = card.findAll('.ks-grants-col')
+    expect(columns.map(column => column.get('.ks-grants-head').text())).toEqual(['Can view 2', 'Can change 1'])
+    const rows = columns[0]!.findAll('.ks-grant')
+    expect(rows[0]!.text()).toBe('GET/examples')
+    expect(rows[1]!.text()).toBe('GETOpen an example')
+    expect(rows[1]!.attributes('title')).toBe('GET /examples/{id}')
+    expect(columns[1]!.text()).toContain('Conditional')
+
+    const services = card.findAll('.ks-service').map(row => row.text())
+    expect(services).toEqual(['Registry entriesget, find2 resources', 'Blocks functionscall1 resource'])
+    expect(card.text()).not.toContain('test:')
+
+    await card.get('.ks-grants-tech').trigger('click')
+    expect(card.get('.ks-grants-tech').attributes('aria-pressed')).toBe('true')
+    expect(rows[1]!.text()).toContain('/examples/{id}')
+    expect(card.text()).toContain('test:titled.endpoint')
+    expect(card.text()).toContain('registry.find')
     expect(card.text()).toContain('test:included')
-    await card.get('summary').trigger('dblclick')
-    expect(card.emitted('add')).toBeUndefined()
+    expect(card.text()).toContain('test:permission')
   })
 
-  it('uses the derived summary for an undescribed permission', () => {
-    const card = mount(PolicyCard, { props: { policy: { ...policy, comment: '  ' }, mode: 'locked' } })
-    expect(card.get('summary').text()).toContain('Examples · 2 endpoints')
-    expect(card.text()).not.toContain('test:')
+  it('keeps double-clicks on the details from adding the permission', async () => {
+    const onAdd = vi.fn()
+    const card = mount(PolicyCard, { props: { policy, mode: 'palette', onAdd } })
+    await card.get('.ks-pcard-more').trigger('dblclick')
+    await expand(card)
+    await card.get('.ks-pcard-panel').trigger('dblclick')
+    expect(onAdd).not.toHaveBeenCalled()
+    await card.trigger('dblclick')
+    expect(onAdd).toHaveBeenCalledOnce()
   })
 
-  it('preserves the unavailable notice and hides the stored id until expansion', async () => {
-    const card = mount(PolicyCard, { props: { policy: { id: 'external:uninstalled', available: false }, mode: 'selected' } })
+  it('names the module of an undescribed permission shown outside its group', () => {
+    const card = mount(PolicyCard, { props: { policy: { ...policy, title: undefined, comment: '  ' }, mode: 'locked' } })
+    expect(card.get('.ks-pcard-title').text()).toBe('Examples')
+    expect(card.find('.ks-pcard-comment').exists()).toBe(false)
+    expect(card.findAll('.ks-count')).toHaveLength(2)
+  })
+
+  it('says when a permission works only behind the scenes', () => {
+    const background: Policy = { ...policy, grants: { ...policy.grants!, view: [], change: [], counts: { ...policy.grants!.counts, endpoints: 0, view: 0, change: 0 } } }
+    const card = mount(PolicyCard, { props: { policy: background, mode: 'locked' } })
+    expect(card.findAll('.ks-count')).toHaveLength(0)
+    expect(card.get('.ks-pcard-note').text()).toBe('Behind-the-scenes access only')
+  })
+
+  it('preserves the unavailable notice and hides the stored id until asked', async () => {
+    const onRemove = vi.fn()
+    const card = mount(PolicyCard, { props: { policy: { id: 'external:uninstalled', available: false }, mode: 'selected', onRemove } })
     expect(card.text()).toContain('Unavailable permission')
     expect(card.text()).toContain('No longer available')
     expect(card.text()).not.toContain('external:uninstalled')
-    const detail = card.get<HTMLDetailsElement>('details')
-    detail.element.open = true
-    await detail.trigger('toggle')
+    await expand(card)
+    expect(card.text()).not.toContain('external:uninstalled')
+    await card.get('.ks-grants-tech').trigger('click')
     expect(card.text()).toContain('external:uninstalled')
+    await card.get('.ks-pcard-act.remove').trigger('click')
+    expect(onRemove).toHaveBeenCalledOnce()
   })
 })

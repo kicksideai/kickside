@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import type { Policy } from '../types.ts'
+import type { EndpointGrant, GrantAction, Policy } from '../types.ts'
 
 // Labels for the intents a module declares on its public policies.
 export const INTENT_LABELS: Record<string, string> = {
@@ -34,18 +34,78 @@ export function policyTitle(policy: Policy): string {
   return policy.module || 'Permission'
 }
 
-export function grantSummary(policy: Policy): string {
+export interface GrantCounter {
+  key: 'view' | 'change' | 'blocks'
+  label: string
+  count: number
+  icon: string
+}
+
+// What a permission lets a person do, counted by the endpoints it reaches.
+export function grantCounters(policy: Policy): GrantCounter[] {
   const counts = policy.grants?.counts
-  if (!counts) return policy.intent === 'root_admin' ? 'Full administrative access' : ''
-  const parts: string[] = []
-  if (counts.endpoints) {
-    const split = [counts.view && `${counts.view} view`, counts.change && `${counts.change} change`].filter(Boolean).join(', ')
-    parts.push(`${counts.endpoints} ${counts.endpoints === 1 ? 'endpoint' : 'endpoints'} (${split})`)
+  if (!counts) return []
+  const counters: GrantCounter[] = [
+    { key: 'view', label: 'View', count: counts.view, icon: 'tabler:eye' },
+    { key: 'change', label: 'Change', count: counts.change, icon: 'tabler:pencil' },
+    { key: 'blocks', label: 'Blocks', count: counts.restricted + counts.other_restricted, icon: 'tabler:ban' },
+  ]
+  return counters.filter(counter => counter.count > 0)
+}
+
+// The line shown in place of counters when a permission reaches no endpoint.
+export function grantNote(policy: Policy): string {
+  const grants = policy.grants
+  if (!grants) return policy.intent === 'root_admin' ? 'Full administrative access' : ''
+  if (grants.counts.endpoints || grants.counts.restricted || grants.counts.other_restricted) return ''
+  if (grants.counts.other) return 'Behind-the-scenes access only'
+  return grants.incomplete ? 'Details incomplete' : 'Grants nothing'
+}
+
+export function endpointLabel(endpoint: EndpointGrant): string | undefined {
+  return endpoint.title?.trim() || endpoint.comment?.trim() || undefined
+}
+
+// Runtime action families, named for the person reading the grant.
+const ACTION_KINDS: Record<string, string> = {
+  access: 'Resource access',
+  contract: 'Contracts',
+  env: 'Environment variables',
+  funcs: 'Functions',
+  process: 'Processes',
+  registry: 'Registry entries',
+}
+
+export interface ServiceGroup {
+  kind: string
+  label: string
+  effect: 'allow' | 'deny'
+  verbs: string[]
+  resources: number
+  actions: GrantAction[]
+}
+
+// Non-endpoint grants grouped by action family, allowed before blocked.
+export function serviceGroups(policy: Policy): ServiceGroup[] {
+  const groups = new Map<string, ServiceGroup>()
+  const resources = new Map<string, Set<string>>()
+  for (const action of policy.grants?.other ?? []) {
+    const key = `${action.effect}:${action.kind}`
+    let group = groups.get(key)
+    if (!group) {
+      const label = ACTION_KINDS[action.kind] ?? action.kind.charAt(0).toUpperCase() + action.kind.slice(1)
+      group = { kind: action.kind, label, effect: action.effect, verbs: [], resources: 0, actions: [] }
+      groups.set(key, group)
+      resources.set(key, new Set())
+    }
+    const ids = resources.get(key)!
+    for (const resource of action.resources) ids.add(resource.id)
+    group.verbs.push(action.action.slice(action.action.indexOf('.') + 1))
+    group.actions.push(action)
+    group.resources = ids.size
   }
-  if (counts.other) parts.push(`${counts.other} ${counts.other === 1 ? 'other action' : 'other actions'}`)
-  const restricted = counts.restricted + counts.other_restricted
-  if (restricted) parts.push(`${restricted} ${restricted === 1 ? 'restriction' : 'restrictions'}`)
-  return parts.join(' · ') || (policy.grants?.incomplete ? 'Grant information incomplete' : 'No grants declared')
+  return [...groups.values()]
+    .sort((a, b) => Number(a.effect === 'deny') - Number(b.effect === 'deny') || a.label.localeCompare(b.label))
 }
 
 // The module a surface belongs to is named by the title of its member-access

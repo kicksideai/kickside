@@ -73,8 +73,8 @@ function M.expand(id: string, policy_entries: any, endpoints: any): any
 
     local function endpoint_detail(endpoint_id: string, conditional: boolean): any
         local endpoint = endpoints[endpoint_id]
-        return {id = endpoint_id, title = endpoint.title, method = endpoint.method, path = endpoint.path,
-            conditional = conditional}
+        return {id = endpoint_id, title = endpoint.title, comment = endpoint.comment, method = endpoint.method,
+            path = endpoint.path, conditional = conditional}
     end
 
     for _, endpoint_id in ipairs(sorted_keys(endpoint_allows)) do

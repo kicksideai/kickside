@@ -233,7 +233,7 @@ entries:
 
   - name: detail_save.endpoint
     kind: http.endpoint
-    meta: {router: "app:api"}
+    meta: {router: "app:api", comment: Saves a sample record.}
     func: fence_delegations
     method: PATCH
     path: /fixture/details/{id}
