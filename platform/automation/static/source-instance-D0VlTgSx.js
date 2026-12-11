@@ -13,31 +13,31 @@ function g(e) {
 }
 function K(e, t) {
   const n = [];
-  let s = !1, r = !1;
-  for (const o of t)
-    String(o.id || "") === e && (r = !0, o.surface === "events" && typeof o.event == "string" && o.event ? n.push(o.event) : o.surface === "collection" && (s = !0));
-  return r ? { source: e, triggerTypes: n, hasTrigger: n.length > 0, hasPull: s } : null;
+  let o = !1, r = !1;
+  for (const s of t)
+    String(s.id || "") === e && (r = !0, s.surface === "events" && typeof s.event == "string" && s.event ? n.push(s.event) : s.surface === "collection" && (o = !0));
+  return r ? { source: e, triggerTypes: n, hasTrigger: n.length > 0, hasPull: o } : null;
 }
 function kt(e, t = []) {
   const n = /* @__PURE__ */ new Map();
   for (const r of e) {
-    const o = String(r.id || "");
-    o && (n.has(o) || n.set(o, []), n.get(o).push(r));
+    const s = String(r.id || "");
+    s && (n.has(s) || n.set(s, []), n.get(s).push(r));
   }
-  const s = [];
-  for (const [r, o] of n) {
-    if (t.length && !o.some((a) => t.includes(String(a.class || "")))) continue;
-    const c = K(r, o), l = o[0];
+  const o = [];
+  for (const [r, s] of n) {
+    if (t.length && !s.some((a) => t.includes(String(a.class || "")))) continue;
+    const c = K(r, s), l = s[0];
     let i;
-    for (const a of o) {
+    for (const a of s) {
       const x = a.config_schema;
       if (x) {
         i || (i = {});
-        for (const [h, w] of Object.entries(x))
-          h in i || (i[h] = w);
+        for (const [h, P] of Object.entries(x))
+          h in i || (i[h] = P);
       }
     }
-    s.push({
+    o.push({
       ...c,
       id: r,
       title: l.title || l.name || r,
@@ -51,7 +51,7 @@ function kt(e, t = []) {
       fields: i
     });
   }
-  return s;
+  return o;
 }
 function pe(e) {
   if (e == null) return { out: null };
@@ -59,23 +59,23 @@ function pe(e) {
   const t = e, n = j(t.type);
   if (!ae.includes(n))
     return { error: "How often must be one of: once, interval, ticker, cron." };
-  const s = j(t.expression);
-  if (!s) return { error: "How often needs an expression." };
+  const o = j(t.expression);
+  if (!o) return { error: "How often needs an expression." };
   for (const r of Object.keys(t))
     if (r !== "type" && r !== "expression") return { error: `How often has an unknown field: ${r}.` };
-  return { out: { type: n, expression: s } };
+  return { out: { type: n, expression: o } };
 }
 function fe(e) {
   if (e == null) return { out: null };
   if (e === "all" || e === "none") return { out: e };
   if (typeof e == "object" && !Array.isArray(e)) {
-    const t = e, n = j(t.since), s = t.last_days;
-    if (s != null && !de(s))
+    const t = e, n = j(t.since), o = t.last_days;
+    if (o != null && !de(o))
       return { error: 'History "last days" must be a positive whole number.' };
-    if (!n && s == null)
+    if (!n && o == null)
       return { error: "History must be all, only new, a number of days, or a start date." };
     const r = {};
-    return n && (r.since = n), s != null && (r.last_days = s), { out: r };
+    return n && (r.since = n), o != null && (r.last_days = o), { out: r };
   }
   return { error: "History must be all, only new, a number of days, or a start date." };
 }
@@ -87,24 +87,24 @@ function me(e) {
   if (typeof e != "object" || Array.isArray(e)) return { error: "Poll settings must be an object." };
   const t = e, n = /* @__PURE__ */ new Set(["page_size", "max_pages_per_run", "max_items_per_run"]);
   for (const r of Object.keys(t)) if (!n.has(r)) return { error: `Poll settings have an unknown field: ${r}.` };
-  const s = {};
-  for (const [r, o, c] of [
+  const o = {};
+  for (const [r, s, c] of [
     ["page_size", "Page size", 1],
     ["max_pages_per_run", "Pages per run", 1],
     ["max_items_per_run", "Items per run", 0]
   ]) {
-    const l = Y(t[r], o, c);
+    const l = Y(t[r], s, c);
     if (l.error) return { error: l.error };
-    l.value !== void 0 && (s[r] = l.value);
+    l.value !== void 0 && (o[r] = l.value);
   }
-  return { out: s };
+  return { out: o };
 }
 function ye(e) {
   if (e == null) return {};
   if (typeof e != "object" || Array.isArray(e)) return { error: "Delivery settings must be an object." };
   const t = e;
-  for (const s of Object.keys(t))
-    if (s !== "retry_after_ms") return { error: `Delivery settings have an unknown field: ${s}.` };
+  for (const o of Object.keys(t))
+    if (o !== "retry_after_ms") return { error: `Delivery settings have an unknown field: ${o}.` };
   const n = Y(t.retry_after_ms, "Delivery retry delay", 1);
   return n.error ? { error: n.error } : { out: n.value !== void 0 ? { retry_after_ms: n.value } : {} };
 }
@@ -118,15 +118,15 @@ function be(e) {
   const n = t.filter;
   if (n != null && (typeof n != "object" || Array.isArray(n)))
     return { error: "The event filter must be an object." };
-  const s = n ?? {};
-  for (const i of Object.keys(s))
+  const o = n ?? {};
+  for (const i of Object.keys(o))
     if (!ue.has(i)) return { error: `The event filter has an unknown field: ${i}.` };
-  if (s.expr != null && typeof s.expr != "string")
+  if (o.expr != null && typeof o.expr != "string")
     return { error: "The filter expression must be text." };
   const r = pe(t.schedule);
   if (r.error) return { error: r.error };
-  const o = fe(t.backfill);
-  if (o.error) return { error: o.error };
+  const s = fe(t.backfill);
+  if (s.error) return { error: s.error };
   const c = me(t.poll);
   if (c.error) return { error: c.error };
   const l = ye(t.delivery);
@@ -135,9 +135,9 @@ function be(e) {
       v: L,
       source: j(t.source),
       config: typeof t.config == "object" && t.config && !Array.isArray(t.config) ? { ...t.config } : {},
-      filter: { expr: j(s.expr) },
+      filter: { expr: j(o.expr) },
       schedule: r.out,
-      backfill: o.out,
+      backfill: s.out,
       poll: t.poll == null ? void 0 : c.out,
       delivery: l.out
     }
@@ -146,26 +146,26 @@ function be(e) {
 function he(e) {
   return e.backfill != null ? g(`History imports a source's existing items — "On a schedule" has no source.`) : e.schedule ? e.poll != null ? g("Poll settings apply only to a collection source.") : { resolution: { mode: "timer", spec: e } } : g("How often is required — pick a schedule.");
 }
-function ke(e, t) {
+function ke(e) {
   if (e.schedule)
     return g("This source runs on each incoming event — a schedule does not apply.");
   if (e.poll != null) return g("Poll settings apply only to a collection source.");
-  const n = e.backfill;
-  return n == null ? g("History is required for this source.") : n === "all" || n === "none" || t ? { resolution: { mode: "watch", spec: e } } : g('This is an events source — History can be "All" (from the start) or "Only new".');
+  const t = e.backfill;
+  return t == null ? g("History is required for this source — choose all or only new.") : t === "all" || t === "none" ? { resolution: { mode: "watch", spec: e } } : g('This is an events source — History can be "All" (from the start) or "Only new".');
 }
 function ve(e) {
   return e.backfill == null ? g("History is required for this source — choose all, only new, a number of days, or a start date.") : e.schedule ? { resolution: { mode: "poll", spec: e } } : g("How often is required for this source — pick a cadence.");
 }
-function vt(e, t, n = !1) {
-  const s = be(e);
-  if (s.error || !s.spec) return { error: { code: "invalid_spec", message: s.error || "Invalid trigger settings." } };
-  const r = s.spec;
-  if (!r.source) return he(r);
-  const o = K(r.source, t);
-  return o ? o.hasTrigger ? ke(r, n) : o.hasPull ? ve(r) : g("This source announces no events and cannot be checked for items.") : { error: { code: "source_not_found", message: "This source is not available." } };
+function vt(e, t) {
+  const n = be(e);
+  if (n.error || !n.spec) return { error: { code: "invalid_spec", message: n.error || "Invalid trigger settings." } };
+  const o = n.spec;
+  if (!o.source) return he(o);
+  const r = K(o.source, t);
+  return r ? r.hasTrigger ? ke(o) : r.hasPull ? ve(o) : g("This source announces no events and cannot be checked for items.") : { error: { code: "source_not_found", message: "This source is not available." } };
 }
-function P(e) {
-  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(P).join(",")}]` : `{${Object.keys(e).sort().filter((s) => e[s] !== void 0).map((s) => `${JSON.stringify(s)}:${P(e[s])}`).join(",")}}`;
+function w(e) {
+  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(w).join(",")}]` : `{${Object.keys(e).sort().filter((o) => e[o] !== void 0).map((o) => `${JSON.stringify(o)}:${w(e[o])}`).join(",")}}`;
 }
 const J = "ticker", gt = {
   type: "object",
@@ -214,14 +214,14 @@ function z(e) {
 }
 function G(e, t) {
   if (!/^\d+$/.test(e) || !/^\d+$/.test(t)) return null;
-  const n = Number(e), s = Number(t);
-  return n < 0 || n > 59 || s < 0 || s > 23 ? null : `${z(s)}:${z(n)}`;
+  const n = Number(e), o = Number(t);
+  return n < 0 || n > 59 || o < 0 || o > 23 ? null : `${z(o)}:${z(n)}`;
 }
 function Te(e) {
   const t = typeof e == "string" ? e.trim() : "", n = t.split(/\s+/);
   if (n.length !== 5) return t ? { preset: "custom", time: "", custom: t } : null;
-  const [s, r, o, c, l] = n, i = G(s, r);
-  return !i || c !== "*" ? { preset: "custom", time: "", custom: t } : o === "*" && l === "*" ? { preset: "daily", time: i } : o === "*" && l === "1-5" ? { preset: "weekdays", time: i } : o === "*" && /^[0-6]$/.test(l) ? { preset: "weekly", time: i, weekday: l } : l === "*" && /^(?:[1-9]|[12]\d|3[01])$/.test(o) ? { preset: "monthly", time: i, monthday: Number(o) } : { preset: "custom", time: "", custom: t };
+  const [o, r, s, c, l] = n, i = G(o, r);
+  return !i || c !== "*" ? { preset: "custom", time: "", custom: t } : s === "*" && l === "*" ? { preset: "daily", time: i } : s === "*" && l === "1-5" ? { preset: "weekdays", time: i } : s === "*" && /^[0-6]$/.test(l) ? { preset: "weekly", time: i, weekday: l } : l === "*" && /^(?:[1-9]|[12]\d|3[01])$/.test(s) ? { preset: "monthly", time: i, monthday: Number(s) } : { preset: "custom", time: "", custom: t };
 }
 function B(e, t = "custom") {
   if (!e || !e.expression)
@@ -235,7 +235,7 @@ function B(e, t = "custom") {
       cronMonthday: 0,
       customCron: ""
     };
-  const n = e.type, s = e.expression, r = Se(s);
+  const n = e.type, o = e.expression, r = Se(o);
   if ((n === "interval" || n === "ticker") && r)
     return {
       specificTimes: !1,
@@ -247,41 +247,41 @@ function B(e, t = "custom") {
       cronMonthday: 0,
       customCron: ""
     };
-  const o = n === "cron" ? Te(s) : { preset: "custom", time: "", custom: s };
+  const s = n === "cron" ? Te(o) : { preset: "custom", time: "", custom: o };
   return {
     specificTimes: !0,
     periodicEvery: 0,
     periodicUnit: "m",
-    cronPreset: o?.preset || "custom",
-    cronTime: o?.time || "",
-    cronWeekday: o?.weekday || "",
-    cronMonthday: o?.monthday || 0,
-    customCron: o?.custom || (o?.preset === "custom" ? s : "")
+    cronPreset: s?.preset || "custom",
+    cronTime: s?.time || "",
+    cronWeekday: s?.weekday || "",
+    cronMonthday: s?.monthday || 0,
+    customCron: s?.custom || (s?.preset === "custom" ? o : "")
   };
 }
 function Ce(e) {
   if (!e.specificTimes) {
-    const o = W(e.periodicEvery);
-    return o == null ? null : {
+    const s = W(e.periodicEvery);
+    return s == null ? null : {
       type: J,
-      expression: `${o}${e.periodicUnit}`
+      expression: `${s}${e.periodicUnit}`
     };
   }
   if (e.cronPreset === "custom") {
-    const o = e.customCron.trim();
-    return o ? { type: "cron", expression: o } : null;
+    const s = e.customCron.trim();
+    return s ? { type: "cron", expression: s } : null;
   }
   const [t, n] = e.cronTime.split(":");
   if (!G(n, t)) return null;
-  const s = Math.min(23, Math.max(0, Number(t))), r = Math.min(59, Math.max(0, Number(n)));
-  if (e.cronPreset === "weekdays") return { type: "cron", expression: `${r} ${s} * * 1-5` };
+  const o = Math.min(23, Math.max(0, Number(t))), r = Math.min(59, Math.max(0, Number(n)));
+  if (e.cronPreset === "weekdays") return { type: "cron", expression: `${r} ${o} * * 1-5` };
   if (e.cronPreset === "weekly")
-    return e.cronWeekday ? { type: "cron", expression: `${r} ${s} * * ${e.cronWeekday}` } : null;
+    return e.cronWeekday ? { type: "cron", expression: `${r} ${o} * * ${e.cronWeekday}` } : null;
   if (e.cronPreset === "monthly") {
-    const o = W(e.cronMonthday);
-    return o == null ? null : { type: "cron", expression: `${r} ${s} ${Math.min(31, o)} * *` };
+    const s = W(e.cronMonthday);
+    return s == null ? null : { type: "cron", expression: `${r} ${o} ${Math.min(31, s)} * *` };
   }
-  return { type: "cron", expression: `${r} ${s} * * *` };
+  return { type: "cron", expression: `${r} ${o} * * *` };
 }
 function xt(e) {
   return e ? { type: e.type === "interval" ? J : "cron", expression: e.expression } : null;
@@ -289,10 +289,10 @@ function xt(e) {
 function _t(e) {
   return !e || e.type === "once" ? null : { type: e.type === "cron" ? "cron" : "interval", expression: e.expression };
 }
-const Pe = {
+const we = {
   class: "kx-tc-field",
   "data-test": "tc-schedule"
-}, we = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Oe = ["disabled"], Ie = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
+}, Pe = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Oe = ["disabled"], Ie = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
   key: 0,
   class: "kx-tc-specific"
 }, Ne = ["disabled"], Ue = ["value"], De = ["disabled"], He = ["value"], Fe = ["disabled"], Re = ["disabled"], Le = {
@@ -307,17 +307,17 @@ const Pe = {
   },
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
-    const n = e, s = t, r = te(B(n.modelValue, n.defaultPreset));
-    let o = P(n.modelValue);
+    const n = e, o = t, r = te(B(n.modelValue, n.defaultPreset));
+    let s = w(n.modelValue);
     O(() => n.modelValue, (l) => {
-      P(l) !== o && (o = P(l), Object.assign(r, B(l, n.defaultPreset)));
+      w(l) !== s && (s = w(l), Object.assign(r, B(l, n.defaultPreset)));
     });
     function c() {
       const l = Ce(r);
-      o = P(l), s("update:modelValue", l);
+      s = w(l), o("update:modelValue", l);
     }
-    return (l, i) => (d(), p("div", Pe, [
-      m("span", we, [
+    return (l, i) => (d(), p("div", we, [
+      m("span", Pe, [
         I(k(N), {
           icon: "tabler:repeat",
           "aria-hidden": "true"
@@ -488,7 +488,7 @@ const Pe = {
   },
   emits: ["update:modelValue", "search", "more"],
   setup(e, { emit: t }) {
-    const n = e, s = t, r = E(null), o = E(null), c = E(!1), l = E(""), i = E(0), a = oe(), x = V(() => {
+    const n = e, o = t, r = E(null), s = E(null), c = E(!1), l = E(""), i = E(0), a = oe(), x = V(() => {
       const u = l.value.trim().toLowerCase(), y = /* @__PURE__ */ new Map();
       for (const f of n.items) {
         if (!n.remote && u && ![f.title, f.subtitle, f.id, f.group].some((ee) => ee?.toLowerCase().includes(u))) continue;
@@ -497,11 +497,11 @@ const Pe = {
       }
       let b = 0;
       return [...y.entries()].sort((f, v) => f[0].localeCompare(v[0])).map(([f, v]) => ({ group: f, items: v.map((C) => ({ item: C, index: b++ })) }));
-    }), h = V(() => x.value.flatMap((u) => u.items)), w = V(() => n.items.find((u) => u.id === n.modelValue)), D = V(() => h.value[i.value] ? `${a}-${i.value}` : void 0);
+    }), h = V(() => x.value.flatMap((u) => u.items)), P = V(() => n.items.find((u) => u.id === n.modelValue)), D = V(() => h.value[i.value] ? `${a}-${i.value}` : void 0);
     O(l, () => {
       i.value = 0;
     }), O([c, l], ([u, y]) => {
-      u && n.remote && s("search", y);
+      u && n.remote && o("search", y);
     }), O(() => n.disabled, (u) => {
       u && (c.value = !1);
     }), O(c, async (u) => {
@@ -509,10 +509,10 @@ const Pe = {
         r.value?.focus();
         return;
       }
-      l.value = "", i.value = Math.max(0, h.value.findIndex(({ item: y }) => y.id === n.modelValue)), await R(), o.value?.focus();
+      l.value = "", i.value = Math.max(0, h.value.findIndex(({ item: y }) => y.id === n.modelValue)), await R(), s.value?.focus();
     });
     function H(u) {
-      n.disabled || n.loading || (s("update:modelValue", u.id), c.value = !1);
+      n.disabled || n.loading || (o("update:modelValue", u.id), c.value = !1);
     }
     async function F(u) {
       if (u.key === "Escape" && c.value) {
@@ -548,13 +548,13 @@ const Pe = {
         onKeydown: F
       }, [
         m("span", Be, [
-          w.value ? (d(), p("span", qe, [
+          P.value ? (d(), p("span", qe, [
             I(k(N), {
-              icon: w.value.icon || "tabler:point",
+              icon: P.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
-            m("span", Ke, $(w.value.title), 1)
+            m("span", Ke, $(P.value.title), 1)
           ])) : (d(), p("span", Ye, $(e.placeholder || "Select…"), 1))
         ]),
         m("span", Je, [
@@ -574,7 +574,7 @@ const Pe = {
             m("div", Qe, [
               _(m("input", {
                 ref_key: "search",
-                ref: o,
+                ref: s,
                 "onUpdate:modelValue": y[1] || (y[1] = (b) => l.value = b),
                 type: "search",
                 class: "p-inputtext p-select-filter",
@@ -625,7 +625,7 @@ const Pe = {
               class: "p-button p-button-secondary",
               "data-testid": "picker-more",
               disabled: e.loading || e.disabled,
-              onClick: y[2] || (y[2] = (b) => s("more"))
+              onClick: y[2] || (y[2] = (b) => o("more"))
             }, "Load more", 8, at)) : T("", !0)
           ])
         ]),
@@ -643,20 +643,20 @@ function Q(e) {
 function X(e, t = "ports") {
   const n = Q(e);
   if (!n) return null;
-  const s = [];
+  const o = [];
   for (const [x, h] of Object.entries(n))
-    ct(h) && s.push([x, h]);
-  if (s.length === 0) return null;
-  s.length > 1 && console.error(`${t}: port schema declares multiple picker fields`, s.map(([x]) => x));
-  const [r, o] = s[0], c = typeof o.class == "string" ? o.class : "", l = typeof o.title == "string" ? o.title : "", i = typeof o.detail == "string" ? o.detail : "", a = typeof o.delete_endpoint == "string" ? o.delete_endpoint : "";
-  return { key: r, tag: o.picker ?? "", threadClass: c, title: l, schema: { properties: { [r]: o } }, detail: i, deleteEndpoint: a };
+    ct(h) && o.push([x, h]);
+  if (o.length === 0) return null;
+  o.length > 1 && console.error(`${t}: port schema declares multiple picker fields`, o.map(([x]) => x));
+  const [r, s] = o[0], c = typeof s.class == "string" ? s.class : "", l = typeof s.title == "string" ? s.title : "", i = typeof s.detail == "string" ? s.detail : "", a = typeof s.delete_endpoint == "string" ? s.delete_endpoint : "";
+  return { key: r, tag: s.picker ?? "", threadClass: c, title: l, schema: { properties: { [r]: s } }, detail: i, deleteEndpoint: a };
 }
 function ut(e, t = "ports") {
   const n = Q(e);
   if (!n) return null;
-  const s = X(e, t)?.key, r = {};
-  for (const [o, c] of Object.entries(n))
-    o !== s && (r[o] = c);
+  const o = X(e, t)?.key, r = {};
+  for (const [s, c] of Object.entries(n))
+    s !== o && (r[s] = c);
   return Object.keys(r).length ? { type: "object", properties: r } : null;
 }
 function dt(e) {
@@ -677,14 +677,14 @@ const Tt = "wc-schema-form", ft = "wc-component-picker", Z = "trigger-config";
 function Ct(e) {
   return e ? X({ config_schema: e.fields }, Z) : null;
 }
-function Pt(e, t) {
+function wt(e, t) {
   const n = e?.key || "";
   return n ? String(t[n] || "") : "";
 }
 function mt(e) {
   return e ? ut({ config_schema: e.fields }, Z) : null;
 }
-function wt(e, t) {
+function Pt(e, t) {
   return !!t && pt(mt(e));
 }
 function Et(e, t) {
@@ -711,13 +711,13 @@ export {
   Ct as e,
   xt as f,
   kt as g,
-  wt as h,
-  Pt as i,
-  P as j,
+  Pt as h,
+  wt as i,
+  w as j,
   mt as o,
   X as p,
   vt as r,
   ut as s,
   _t as t
 };
-//# sourceMappingURL=source-instance-t2y2YbUn.js.map
+//# sourceMappingURL=source-instance-D0VlTgSx.js.map

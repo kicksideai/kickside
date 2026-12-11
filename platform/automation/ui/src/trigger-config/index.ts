@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { WippyVueElement, define, lazyVueConfig } from '@wippy-fe/webcomponent-vue'
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-vue'
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
@@ -33,11 +32,6 @@ const PROPS_SCHEMA: WippyPropsSchema = {
     'history-default': {
       type: 'string',
       description: 'Optional owner-provided initial History. Missing history is unready; the editor does not choose a replay boundary.',
-    },
-    'event-date-backfill': {
-      type: 'boolean',
-      default: false,
-      description: 'Offer date and relative-day history for event sources when the consumer supports them.',
     },
     disabled: {
       type: 'boolean',

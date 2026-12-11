@@ -298,10 +298,6 @@ entries:
         history-default:
           type: string
           description: Optional owner-provided initial History. Missing history is unready; the control surface must not choose a replay boundary.
-        event-date-backfill:
-          type: boolean
-          default: false
-          description: Offer date and relative-day history for event sources when the consumer supports them.
         disabled:
           type: boolean
           default: false

@@ -33,7 +33,7 @@ local function install_pins(automation_id: string, main_source: Map?, start_seq:
     if type(main_source) ~= "table" or main_source.source_kind ~= "event" then return {} end
     return { { drive_key = drive_plan.MAIN, thread_id = main_source.source_thread_id,
         consumer_key = "drive:" .. automation_id .. ":" .. drive_plan.MAIN, target = start_seq,
-        retained_start = main_source.start ~= "new" } }
+        retained_start = main_source.start == "all" or nil } }
 end
 
 -- attach(M, dependencies, P) publishes P.install_pins, P.start_position,
@@ -56,8 +56,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     local in_automation_tx = (dependencies.automation_db :: any).in_tx
 
     -- start_position(main_source) -> the event sequence a new main event drive
-    -- starts after (A27). For retained history the pin resolves the boundary.
-    -- For start = new read the source thread's head under the installer.
+    -- starts after (A27). An all-history install resolves its zero target when
+    -- lowering the pin. A new-only drive reads the thread's head here.
     local function start_position(main_source: Map?): (integer?, any)
         if type(main_source) ~= "table" or main_source.source_kind ~= "event" or main_source.start ~= "new" then return 0, nil end
         local def, def_err = (dependencies.contract :: any).get("kickside.core:threads")
@@ -96,10 +96,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     return nil, automation_error("core database unavailable", errors.UNAVAILABLE, core_err)
                 end
                 local method = fencing and (dependencies.retention_pin :: any).pin_fence or (dependencies.retention_pin :: any).pin_lower
+                local retained_start = pin_spec.retained_start == true and (p.kind == "install" or p.kind == "install_selected")
                 local receipt, pin_err = method(core, {
                     thread_id = pin_spec.thread_id, consumer_key = pin_spec.consumer_key,
                     command_id = p.request_id, command_generation = p.generation, target_cursor = pin_spec.target,
-                    retained_start = pin_spec.retained_start,
+                    retained_start = retained_start or nil,
                 })
                 core:release()
                 if pin_err then return nil, pin_err end
@@ -116,9 +117,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                             fields.pin_advance_cursor = (dependencies.sql :: any).NULL
                             fields.pin_next_at = (dependencies.sql :: any).NULL
                             fields.pin_error_json = (dependencies.sql :: any).NULL
-                            if pin_spec.retained_start and (p.kind == "install" or p.kind == "install_selected") then
-                                fields.event_seq = (receipt :: Map).target_cursor
-                            end
+                            if retained_start then fields.event_seq = (receipt :: Map).target_cursor end
                         end
                         local changed, set_err = drive.update_cas_tx(tx, p.automation_id, tostring(pin_spec.drive_key),
                             {command_generation=p.generation,pending_command_id=p.request_id}, fields)
@@ -343,13 +342,6 @@ function part.attach(M: any, dependencies: any, P: any): ()
             fields.source_kind = update.source_kind
             fields.source_thread_id = update.source_thread_id or sql_null
             fields.event_seq = update.start_seq
-            if update.source_kind == "event" then
-                local op, op_err = (dependencies.command :: any).read_op(tx, pending.automation_id, pending.request_id)
-                if op_err then return op_err end
-                local receipt = op and op.target_receipts["pin:" .. drive_plan.MAIN]
-                if not receipt then return automation_error("source update has no retention pin receipt", errors.INTERNAL) end
-                fields.event_seq = receipt.target_cursor
-            end
             fields.cursor = sql_null
             fields.pin_advance_cursor = sql_null
             fields.pin_next_at = sql_null

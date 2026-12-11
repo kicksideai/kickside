@@ -1,10 +1,9 @@
--- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Native Data Sync Automation on the round (design v5 §3.2, §4, A22, A33).
 -- The sync declares; the automation runtime drives:
 --
 --   install      -- validates the declaration and answers the main drive's
 --                   source: an events port is an event source on its source
---                   thread with its declared history boundary,
+--                   thread from its history boundary (backfill all or none),
 --                   a collection port a collection source with its pull config
 --                   (the source config, its connection and the frozen
 --                   backfill_since), its poll schedule, the declaration's round
@@ -114,7 +113,7 @@ function M.when_label(trigger: any, source_title: string): string
     return "Every " .. amount .. " " .. (tonumber(amount) == 1 and names[1] or names[2])
 end
 
--- backfill_since(backfill, now) -> the boundary a source is pulled
+-- backfill_since(backfill, now) -> the boundary a collection source is pulled
 -- from: "none" is everything from now on, since / last_days one instant, "all"
 -- unbounded history (nil).
 local function backfill_since(backfill: any, now: any): (string?, error?)
@@ -128,7 +127,7 @@ local function backfill_since(backfill: any, now: any): (string?, error?)
             return time.unix((now :: any):unix() - math.floor(days) * 86400, 0):utc():format(time.RFC3339), nil
         end
     end
-    return nil, invalid("a source requires backfill all, none, { since } or { last_days }", "trigger.backfill")
+    return nil, invalid("a collection source requires backfill all, none, { since } or { last_days }", "trigger.backfill")
 end
 
 -- main_source(endpoint, trigger, state, now) -> the main drive source (A22).
@@ -138,18 +137,8 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
     local source: Map
     if endpoint.surface == "events" then
         if trigger.schedule ~= nil then return nil, invalid("the events source " .. port .. " runs on each event; schedule does not apply", "trigger.schedule") end
-        local start = trigger.backfill == "none" and "new" or "all"
-        local cutoff: string? = nil
         if trigger.backfill ~= "all" and trigger.backfill ~= "none" then
-            local since, since_err = backfill_since(trigger.backfill, now)
-            if since_err then return nil, since_err end
-            local value = since :: string
-            if value:match("^%d%d%d%d%-%d%d%-%d%d$") then value = value .. "T00:00:00Z" end
-            local parsed, parse_err = time.parse(time.RFC3339, value)
-            if parse_err or not parsed then
-                return nil, invalid("backfill since must be an RFC 3339 timestamp or YYYY-MM-DD", "trigger.backfill")
-            end
-            start, cutoff = "since", value
+            return nil, invalid("the events source " .. port .. " requires backfill all (its history) or none (only new)", "trigger.backfill")
         end
         local thread_id, thread_err = automations_lib.source_thread(endpoint, (state.source :: Map).thread_id)
         if thread_err then
@@ -164,7 +153,7 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
                 details = {code = "source_identity_missing", field = "trigger.config.thread_id"}})
         end
         source = { source_kind = "event", source_ref = port, source_thread_id = thread_id,
-            start = start, backfill_since = cutoff, event_type = endpoint.event }
+            start = trigger.backfill == "all" and "all" or "new", event_type = endpoint.event }
     elseif endpoint.surface == "collection" then
         local schedule = type(trigger.schedule) == "table" and (trigger.schedule :: Map) or nil
         if not schedule then return nil, invalid("the collection source " .. port .. " requires schedule.type and schedule.expression", "trigger.schedule") end

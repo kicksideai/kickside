@@ -1,4 +1,3 @@
--- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Round acquisition (design v5 §4.2): one bounded page from a drive's source,
 -- pulled under the automation's live execution identity (this function runs
 -- through execution_identity.run_as, so every read is the principal's own):
@@ -16,7 +15,7 @@
 -- source_gap? } or { success = false, error = classified failure }; the
 -- envelope crosses the run_as boundary intact. request = { automation_id,
 -- drive_key, source_kind,
--- source_ref?, source_thread_id?, event_type?, backfill_since?, config?, cursor?, event_seq?,
+-- source_ref?, source_thread_id?, event_type?, config?, cursor?, event_seq?,
 -- occurrence?, limit, deadline, idempotency_key }. deadline is the round's work
 -- deadline (RFC3339); a collection source receives it in its open context.
 
@@ -135,17 +134,12 @@ local function pull(r: Map): (Map?, any)
     local fence_err = check_fence(r)
     if fence_err then return nil, failure_classification.classify(fence_err) end
     if r.source_kind == "event" then
-        local since = r.backfill_since
         local page, call_err = funcs.new():call(EVENTS_PULLABLE, {
             config = { thread_id = r.source_thread_id, event_type = r.event_type },
             cursor = math.floor(tonumber(r.event_seq) or 0),
-            backfill_since = since,
             limit = r.limit,
             idempotency_key = r.idempotency_key,
         })
-        if since ~= nil and not call_err and type(page) == "table" and page.success == true and page.backfill_since ~= since then
-            return nil, invalid("thread events source does not support date backfill")
-        end
         return page_of(page, call_err, "events pull: ")
     end
     if r.source_kind == "timer" or r.source_kind == "manual" then

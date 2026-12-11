@@ -1,7 +1,7 @@
 import { openBlock as i, createElementBlock as g, mergeProps as s, createElementVNode as U, renderSlot as w, createTextVNode as q, toDisplayString as z, resolveComponent as N, resolveDirective as Q, withDirectives as X, createBlock as B, resolveDynamicComponent as Y, withCtx as tt, createCommentVNode as $, normalizeClass as M, defineComponent as nt, computed as ot, ref as k, onMounted as rt, watch as et, withModifiers as dt, createVNode as A, unref as T } from "vue";
 import { s as at, B as D, b as V, c as ut, d as K, f as P, R as it, u as lt, a as ct } from "./wc-runtime-B0OetHdg.js";
 import { loadByTagName as F, api as j } from "@wippy-fe/proxy";
-import { u as bt, _ as st, s as pt, e as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-BNS2ktwa.js";
+import { u as bt, _ as st, s as pt, e as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-wUVvfzFm.js";
 var G = {
   name: "SpinnerIcon",
   extends: at
@@ -1286,4 +1286,4 @@ const Lt = {
 export {
   Zt as default
 };
-//# sourceMappingURL=SyncManage-CRbTBgrl.js.map
+//# sourceMappingURL=SyncManage-Bi-edJC0.js.map

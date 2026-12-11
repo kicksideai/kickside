@@ -1,7 +1,7 @@
 import { u as P, a as I, W as A, P as M } from "./wc-runtime-B0OetHdg.js";
 import { computed as v, watch as h, defineComponent as N, ref as c, onMounted as T, openBlock as f, createElementBlock as m, withModifiers as x, toDisplayString as O, createCommentVNode as V, createVNode as R, unref as j } from "vue";
 import { loadByTagName as _, api as B, define as F } from "@wippy-fe/proxy";
-import { u as L, e as k, _ as U } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-BNS2ktwa.js";
+import { u as L, e as k, _ as U } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-wUVvfzFm.js";
 import { s as z } from "./styles-CAHyBPNr.js";
 function d(r) {
   if (r == null || r === "") return {};

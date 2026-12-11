@@ -182,7 +182,6 @@ function pin.lower_tx(tx: sql.Transaction, request: any): (Receipt?, error?)
     if e4 then return nil, e4 end
     local target, e5 = integer(req.target_cursor, "target_cursor", 0)
     if e5 then return nil, e5 end
-    local retained_start = req.retained_start == true
     local tid, key, cid = thread_id :: string, consumer_key :: string, command_id :: string
     local cgen, cursor = command_generation :: integer, target :: integer
     local row_err = check_row(tid, key, cid, nil, "pin_lower")
@@ -198,7 +197,7 @@ function pin.lower_tx(tx: sql.Transaction, request: any): (Receipt?, error?)
         return nil, refused("source thread deletion is in progress", pin.REASON.STALE,
             { source_deleted = true })
     end
-    if retained_start then cursor = math.max(cursor, s.max_pruned_seq) end
+    if req.retained_start == true then cursor = math.max(cursor, s.max_pruned_seq) end
 
     local tomb = s.tombstone
     if tomb and cgen <= (int_of(tomb.command_generation) or 0) then
