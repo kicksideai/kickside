@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "strict": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@hub/*": ["../../hub/ui/src/*"],
+      "@models/*": ["../../models/ui/src/*"],
+      "@appearance/*": ["../../ui/ui/src/app/*"],
+      "@wippy-fe/proxy": ["./src/host/proxy.ts"],
+      "vue": ["./node_modules/vue"],
+      "axios": ["./node_modules/axios"],
+      "@iconify/vue": ["./node_modules/@iconify/vue"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.d.ts"]
+}

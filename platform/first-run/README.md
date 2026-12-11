@@ -1,43 +1,65 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 # kickside/first-run
 
-Creates the first administrator of a fresh KickSide instance from the browser,
-then removes itself.
+Sets up a fresh KickSide instance from the browser, from the administrator
+account to the workspace, then removes itself.
 
-## How it works
+## Setup page
 
-On boot, while the instance has no administrator and both the setup server and
-`PUBLIC_API_URL` are loopback (the quickstart profile), the module prints:
+`/setup` is one full-screen page. Its steps are:
 
-```text
-KickSide is ready: open <PUBLIC_API_URL>/setup to create the administrator account
-```
+1. **Your account** on a local instance, or **Your password** for an owner who
+   signs in through a hosted sign-in link with a generated password.
+2. **Workspace**: the workspace name.
+3. **Logo and layout**: the logo and the navigation layout.
+4. **AI model**: connect a provider and choose a model for each capability.
+5. **Modules**: capability bundles, a described need or a catalog search fill
+   one review list; Keeper plans each module and the page installs the payload
+   Keeper returns, then runs the module's required setup.
+6. **External agent**: an administrator MCP token for an external AI client.
+7. **Ready**: a summary and **Enter workspace**.
 
-The `/setup` page then shows the account form to a browser on the same machine.
-`POST <prefix>/setup/account` accepts it only when every check passes: the
-setup server and `PUBLIC_API_URL` are loopback, the peer address is loopback,
-no `Forwarded`, `X-Forwarded-*`, `X-Real-IP`, `CF-Connecting-IP` or `Via`
-header is present, the body is `application/json`, and `Host` and `Origin` are
-literally `http://localhost:<port>`, `http://127.0.0.1:<port>` or
-`http://[::1]:<port>`. An operator who tunnels a fresh loopback instance to the
-internet exposes the form.
+Every step after the account uses the owner's session and the API that owns
+the data: Appearance settings, Models, Keeper and the Hub catalog. Optional
+steps offer **Skip for now**, and **Finish later** opens the workspace at any
+point. While first-run is installed the workspace shows a **Finish setup** link
+(a `ui.prompt` contribution) for administrators.
 
-An instance reachable from other machines offers no browser form. For a fresh
-instance that will be exposed, set `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
-`KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD` before the first start.
+Progress derives from those owners' data. A small checkpoint setting
+(`kickside.first-run:checkpoint`) keeps what they cannot report: skipped steps,
+the module roots the owner chose, and required setup still to run for modules
+already installed. It holds no passwords, keys or tokens. A reload or restart
+resumes on the first unfinished step, and pending required setup resumes
+without reinstalling the module.
 
-If the instance already started without an administrator and setup is still
-pending, stop it and keep its database and runtime data. Restart it with a
-loopback-only bind and a loopback `PUBLIC_API_URL`. Open `/setup` directly from
-a browser on the host, create the administrator, and restore the original
-network settings.
+**Enter workspace** removes the checkpoint, asks Keeper to uninstall
+`kickside/first-run` and confirms with Keeper's inventory that it is gone, so a
+lost response still ends in the right state. If the package remains, the page
+offers Retry and keeps the workspace open.
 
-After the account is created, the page signs in as the new administrator,
-asks Keeper to uninstall `kickside/first-run` and opens the application, where
-the welcome wizard continues. Once an administrator exists the bootstrap is
-sealed: `/setup` shows "This KickSide is already set up" and the setup endpoints
-answer `410`. The module ships no migrations; the bootstrap state belongs to
-`kickside/users`.
+## Who may continue
+
+The account endpoint creates the administrator only while the instance has
+none and only for a direct request from this machine: the setup server and
+`PUBLIC_API_URL` are loopback, the peer address is loopback, no `Forwarded`,
+`X-Forwarded-*`, `X-Real-IP`, `CF-Connecting-IP` or `Via` header is present,
+the body is `application/json`, and `Host` and `Origin` are literally
+`http://localhost:<port>`, `http://127.0.0.1:<port>` or `http://[::1]:<port>`.
+Users creates the account, its membership and the seal in one transaction and
+records the account as the owner. Hosted provisioning records its
+administrator as the owner the same way.
+
+The owner endpoints (`<api>/first-run/state`, `checkpoint` and
+`recommendations`) answer only the recorded owner while that account keeps
+administrator access. On a sealed instance `/setup` sends an anonymous visitor
+to sign in, resumes for the owner, and tells any other account that setup
+belongs to the owner.
+
+An instance reachable from other machines offers no account form. Start such an
+instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
+`KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD`, or restart a pending instance with a
+loopback-only bind and a loopback `PUBLIC_API_URL`, open `/setup` on the host,
+create the administrator, and restore the original network settings.
 
 ## Host bindings
 
@@ -45,12 +67,14 @@ answer `410`. The module ships no migrations; the bootstrap state belongs to
 | --- | --- | --- |
 | `kickside.first-run:web_router` | `http.router` | Serves `GET /setup`. |
 | `kickside.first-run:public_router` | `http.router` | Serves `POST <prefix>/setup/account`. |
+| `kickside.first-run:api_router` | `http.router` | Authenticated owner endpoints under `<prefix>/first-run`. |
+| `kickside.first-run:admin_security_scope` | `security.scope` | Administrator group that reaches the owner endpoints. |
+| `kickside.first-run:ui_server` | `http.service` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. `PUBLIC_API_URL` is read from the application
-environment by name, as the application reads it. Boot never fails on
-first-run: without `PUBLIC_API_URL` it prints how to configure it and the form
-stays closed.
+environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
+prints how to configure it and the account form stays closed.
 
 ## Development
 
@@ -60,5 +84,12 @@ From this module directory:
 make lockrefresh
 make lint
 make test
-(cd test && wippy test --profile postgres --set vars.pg_database=kickside_test_first_run)
+make test-postgres PG_DATABASE=kickside_test_first_run
+make test-ui
+make build-ui
 ```
+
+The page is a Vue application under `ui/`, built into `static/`. It reuses
+Hub's Keeper client and install helpers, Models' API store, provider specs and
+readiness rule, and Appearance's logo upload from their sources, and supplies
+the authenticated API those modules import.

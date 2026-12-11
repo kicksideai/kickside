@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run.api
+
+entries:
+  - name: state
+    kind: function.lua
+    meta:
+      comment: Returns the owner's setup checkpoint and which workspace settings are saved.
+    source: file://state.lua
+    method: get
+    modules: [http]
+    imports: &imports
+      owner: kickside.first-run:owner
+      checkpoint: kickside.first-run:checkpoint
+
+  - name: state.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: GET
+    func: state
+    path: /first-run/state
+
+  - name: checkpoint
+    kind: function.lua
+    meta:
+      comment: Stores the owner's validated setup checkpoint.
+    source: file://state.lua
+    method: put
+    modules: [http]
+    imports: *imports
+
+  - name: checkpoint.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: PUT
+    func: checkpoint
+    path: /first-run/checkpoint
+
+  - name: checkpoint_clear
+    kind: function.lua
+    meta:
+      comment: Removes the setup checkpoint before first-run uninstalls itself.
+    source: file://state.lua
+    method: delete
+    modules: [http]
+    imports: *imports
+
+  - name: checkpoint_clear.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: DELETE
+    func: checkpoint_clear
+    path: /first-run/checkpoint

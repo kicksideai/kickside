@@ -48,6 +48,8 @@ local function handler()
     if url_err then return failed(url_err) end
     local api_base, base_err = bootstrap.api_base()
     if base_err then return failed(base_err) end
+    local owner_api, owner_err = bootstrap.owner_api_base()
+    if owner_err then return failed(owner_err) end
     local script_nonce, nonce_err = nonce()
     if nonce_err then return failed(nonce_err) end
 
@@ -55,6 +57,7 @@ local function handler()
     local html, render_err = render({
         mode = page_mode,
         apiBase = api_base,
+        ownerApi = owner_api,
         nonce = script_nonce,
         component = bootstrap.COMPONENT,
     })
@@ -62,11 +65,11 @@ local function handler()
 
     setup_http.private(res)
     res:set_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'nonce-" .. script_nonce
-        .. "'; style-src 'self' 'nonce-" .. script_nonce .. "'; connect-src 'self'; img-src 'self' data: https:; font-src 'self' data:; "
+        .. "'; style-src 'self' 'nonce-" .. script_nonce .. "'; connect-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; "
         .. "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     res:set_header("X-Content-Type-Options", "nosniff")
     res:set_content_type("text/html")
-    res:set_status(page_mode == "sealed" and http.STATUS.GONE or http.STATUS.OK)
+    res:set_status(http.STATUS.OK)
     res:write(assert(html))
 end
 

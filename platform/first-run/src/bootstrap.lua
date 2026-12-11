@@ -28,18 +28,31 @@ function M.public_url(): (string?, any?)
     return (value:gsub("/+$", "")), nil
 end
 
--- api_base returns the path where the setup endpoints are served.
-function M.api_base()
+local function router_prefix(field: string): (string?, any?)
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
-    local router_id = config.meta and config.meta.public_router
+    local router_id = config.meta and config.meta[field]
     if type(router_id) ~= "string" or router_id == "" then
-        return nil, errors.new({kind = errors.INVALID, message = "Public setup router is not configured"})
+        return nil, errors.new({kind = errors.INVALID, message = "Setup router is not configured: " .. field})
     end
     local router, router_err = registry.get(router_id)
     if router_err then return nil, router_err end
     local prefix = router.data and router.data.prefix or ""
-    return (tostring(prefix):gsub("/+$", "")) .. "/setup"
+    return (tostring(prefix):gsub("/+$", "")), nil
+end
+
+-- api_base returns the path where the public account endpoint is served.
+function M.api_base(): (string?, any?)
+    local prefix, err = router_prefix("public_router")
+    if err then return nil, err end
+    return prefix .. "/setup", nil
+end
+
+-- owner_api_base returns the path where the owner's setup endpoints are served.
+function M.owner_api_base(): (string?, any?)
+    local prefix, err = router_prefix("api_router")
+    if err then return nil, err end
+    return prefix .. "/first-run", nil
 end
 
 return M

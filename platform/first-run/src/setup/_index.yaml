@@ -34,7 +34,7 @@ entries:
   - name: page_handler
     kind: function.lua
     meta:
-      comment: Serves /setup in the mode the bootstrap state allows.
+      comment: Serves the /setup page shell in the mode the bootstrap state allows.
     source: file://page.lua
     method: handler
     modules: [base64, crypto, http, templates]
@@ -49,6 +49,7 @@ entries:
         - kickside.first-run:config_read
         - kickside.first-run:public_url_read
         - kickside.first-run:router_read
+        - kickside.first-run:api_router_read
         - kickside.first-run.setup:template_read
 
   - name: page.endpoint

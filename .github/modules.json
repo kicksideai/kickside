@@ -235,10 +235,15 @@
       "module": "first-run",
       "type": "plugin",
       "visibility": "public",
-      "embed": [],
+      "embed": [
+        "kickside.first-run:ui_fs"
+      ],
       "targets": [
         "lint",
         "test",
+        "test-postgres",
+        "test-ui",
+        "build-ui",
         "publish"
       ],
       "harness": "test",

@@ -1,0 +1,66 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import StepFrame from '../components/StepFrame.vue'
+import { setInitialPassword } from '../host/passwordSetup.ts'
+import { readToken } from '../host/session.ts'
+
+// A hosted owner arrives signed in through the platform's handoff link with a
+// generated password and sets their own first.
+const props = defineProps<{ email: string; count: string }>()
+const emit = defineEmits<{ done: [token: string]; signedOut: [] }>()
+
+const form = reactive({ password: '', confirm: '' })
+const error = ref('')
+const busy = ref(false)
+const formEl = ref<HTMLFormElement | null>(null)
+
+async function submit() {
+  error.value = ''
+  if (!formEl.value?.reportValidity()) return
+  if (form.password !== form.confirm) {
+    error.value = 'The passwords do not match.'
+    return
+  }
+  const token = readToken()
+  if (!token) { emit('signedOut'); return }
+  busy.value = true
+  try {
+    const result = await setInitialPassword({ token, email: props.email, password: form.password })
+    if (result.ok) emit('done', result.token)
+    else if (result.signedOut) emit('signedOut')
+    else error.value = result.error
+  } catch {
+    error.value = 'KickSide does not answer. Check the connection, then try again.'
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <StepFrame
+    :count="props.count"
+    title="Set your password"
+    :lead="`You sign in to this workspace as ${props.email}. Choose the password you will use from now on.`"
+    :error="error"
+    primary="Set password"
+    :primary-busy="busy"
+    @primary="submit"
+  >
+    <form ref="formEl" class="fr-form" aria-label="Set your password" @submit.prevent="submit">
+      <input type="email" :value="props.email" autocomplete="username" hidden readonly>
+      <div class="fr-grid-2">
+        <div class="fr-field">
+          <label for="fr-new-password">New password</label>
+          <input id="fr-new-password" v-model="form.password" class="fr-input" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters">
+        </div>
+        <div class="fr-field">
+          <label for="fr-new-confirm">Confirm password</label>
+          <input id="fr-new-confirm" v-model="form.confirm" class="fr-input" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Repeat the password">
+        </div>
+      </div>
+      <button type="submit" hidden />
+    </form>
+  </StepFrame>
+</template>

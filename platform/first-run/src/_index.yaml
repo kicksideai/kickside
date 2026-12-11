@@ -8,7 +8,7 @@ entries:
     readme: file://README.md
     meta:
       title: KickSide First Run
-      comment: Creates the first administrator from the browser on a fresh instance, then removes itself.
+      comment: Sets up a fresh instance from the browser, from the administrator account to the workspace, then removes itself.
 
   - name: dep.kickside.users
     kind: ns.dependency
@@ -23,6 +23,27 @@ entries:
     version: '*'
     meta:
       comment: The ready-line bootloader runs after migrations create the bootstrap row.
+
+  - name: dep.kickside.contract
+    kind: ns.dependency
+    component: kickside/contract
+    version: '*'
+    meta:
+      comment: Shared text helpers for the recommendation request.
+
+  - name: dep.kickside.settings
+    kind: ns.dependency
+    component: kickside/settings
+    version: '*'
+    meta:
+      comment: Stores the setup checkpoint and reports which workspace settings are saved.
+
+  - name: dep.kickside.agents
+    kind: ns.dependency
+    component: kickside/agents
+    version: '*'
+    meta:
+      comment: Module recommendations run through the one-shot agent invoke runtime.
 
   # ─── Host requirements ───────────────────────────────────────────────
 
@@ -48,6 +69,45 @@ entries:
       - entry: kickside.first-run:router_read
         path: .policy.resources
 
+  - name: api_router
+    kind: ns.requirement
+    meta:
+      value_kind: http.router
+      description: Authenticated router for the owner's setup progress and module recommendations.
+    targets:
+      - entry: kickside.first-run.api:state.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:checkpoint.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:checkpoint_clear.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.instruments:recommendations.endpoint
+        path: .meta.router
+      - entry: kickside.first-run:config
+        path: .meta.api_router
+      - entry: kickside.first-run:api_router_read
+        path: .policy.resources
+
+  - name: admin_security_scope
+    kind: ns.requirement
+    meta:
+      value_kind: security.scope
+      description: Administrator group; setup continues only for the owner within it.
+    targets:
+      - entry: kickside.first-run:owner_access
+        path: ".groups +="
+      - entry: kickside.first-run:owner_state_call
+        path: ".groups +="
+
+  - name: ui_server
+    kind: ns.requirement
+    meta:
+      value_kind: http.service
+      description: HTTP server the setup page bundle is served from.
+    targets:
+      - entry: kickside.first-run:ui_static
+        path: .meta.server
+
   # ─── Configuration ───────────────────────────────────────────────────
 
   - name: config
@@ -55,6 +115,7 @@ entries:
     meta:
       private: true
       public_router: ""
+      api_router: ""
 
   # ─── Security ────────────────────────────────────────────────────────
 
@@ -85,6 +146,14 @@ entries:
       resources: ""
       effect: allow
 
+  - name: api_router_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: ""
+      effect: allow
+
   - name: session_mint
     kind: security.policy
     meta:
@@ -98,6 +167,32 @@ entries:
         - kickside.users:provisioning_binding
         - kickside.users.provisioning:provisioning_mint_session
         - mint_session
+      effect: allow
+
+  - name: owner_access
+    kind: security.policy
+    meta:
+      title: First-run setup
+      comment: Administrators reach the setup progress and recommendation endpoints; the handlers admit only the owner.
+    groups: []
+    policy:
+      actions: access
+      resources:
+        - kickside.first-run.api:state.endpoint
+        - kickside.first-run.api:checkpoint.endpoint
+        - kickside.first-run.api:checkpoint_clear.endpoint
+        - kickside.first-run.instruments:recommendations.endpoint
+      effect: allow
+
+  - name: owner_state_call
+    kind: security.policy
+    meta:
+      private: true
+      comment: Lets the setup endpoints read the owner Users recorded.
+    groups: []
+    policy:
+      actions: funcs.call
+      resources: kickside.first-run:status
       effect: allow
 
   # ─── Libraries ───────────────────────────────────────────────────────
@@ -114,6 +209,20 @@ entries:
     meta:
       comment: Decides whether a request proves it comes from the machine that runs a loopback-bound instance.
     source: file://local_request.lua
+
+  - name: owner
+    kind: library.lua
+    meta:
+      comment: Admits only the owner Users recorded at seal, while that account keeps administrator access.
+    source: file://owner.lua
+    modules: [funcs, security]
+
+  - name: checkpoint
+    kind: library.lua
+    meta:
+      comment: Validates and stores the setup checkpoint through the Settings contract.
+    source: file://checkpoint.lua
+    modules: [contract]
 
   - name: console
     kind: library.lua
@@ -147,7 +256,7 @@ entries:
   - name: status
     kind: function.lua
     meta:
-      comment: Reports whether the instance still waits for its first administrator.
+      comment: Reports whether the instance still waits for its first administrator, and its owner once sealed.
     source: file://status.lua
     method: run
     imports:
@@ -156,3 +265,45 @@ entries:
       actor: {id: kickside.first-run:setup}
       policies:
         - kickside.users:first_admin_caller
+
+  # ─── Setup progress and the page bundle ──────────────────────────────
+
+  - name: setting_checkpoint
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+      comment: The owner's setup progress that the owning APIs cannot reconstruct; removed before uninstall.
+    namespace: kickside.first-run
+    key: checkpoint
+    read_access: admin
+    value_type: json
+    default: {}
+    description: Skipped steps, chosen module roots and required setup still to run during first-run setup.
+    scope: global
+    editable: true
+    visible: false
+
+  - name: resume_prompt
+    kind: registry.entry
+    meta:
+      type: ui.prompt
+      title: Finish setup
+      description: Continue setting up this workspace.
+      icon: tabler:sparkles
+      href: /setup
+      order: 10
+    access: kickside.first-run.api:state.endpoint
+
+  - name: ui_fs
+    kind: fs.directory
+    meta:
+      comment: Built setup page bundle.
+    directory: ./static
+
+  - name: ui_static
+    kind: http.static
+    meta: {}
+    path: /kickside-first-run
+    fs: kickside.first-run:ui_fs
+    options:
+      cache: "no-cache"
