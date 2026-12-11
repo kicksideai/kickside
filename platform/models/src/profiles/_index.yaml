@@ -233,7 +233,7 @@ entries:
         - kickside.models.persist:decode_profiles_call
         - kickside.models.persist:profile_changed_call
 
-  # served_models calls the model list function a provider's llm.provider entry declares.
+  # served_models and Sync call the list function a provider's llm.provider entry declares.
   - name: model_list_call
     kind: security.policy
     meta:

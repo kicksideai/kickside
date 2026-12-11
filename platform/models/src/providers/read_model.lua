@@ -97,7 +97,7 @@ function M.adapters(presets: { any }?): { any }
             description = meta.comment or "",
             tags = meta.tags or {},
             driver_id = driver.id,
-            discoverable = provider_registry.adapter_for(entry.id) ~= nil,
+            discoverable = provider_registry.adapter_for(entry.id) ~= nil or models_types.provider_model_list(entry) ~= nil,
             profile_editor_tag = editor.tag_name,
             profile_editor_base_path = editor.base_path,
             profile_editor_entry_point = editor.entry_point,
