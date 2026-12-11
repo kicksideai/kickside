@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { api, host, on } from '@wippy-fe/proxy'
 import {
@@ -176,7 +177,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
         ? { tone: 'danger', badge: String(missingRequirements.value.length + typeInvalidRequirements.value.length) }
         : requirements.value.length ? { tone: 'ok' } : { tone: 'none' }
     const scanTone: SectionTone = ({
-      scanning: 'loading', clean: 'ok', warnings: 'warn', critical: 'danger', error: 'danger', unavailable: 'none', idle: 'none', skipped: 'none',
+      scanning: 'loading', clean: 'ok', warnings: 'warn', critical: 'danger', error: 'danger', timed_out: 'warn', unavailable: 'none', idle: 'none', skipped: 'none',
     } as Record<string, SectionTone>)[scan.value.status] || 'none'
     return {
       overview: { tone: 'none' },
@@ -320,6 +321,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
 
   const primaryLabel = computed(() => {
     if (running.value) return props.mode === 'update' ? 'Updating…' : 'Installing…'
+    if (scan.value.status === 'scanning') return 'Waiting for security scan…'
     if (blockingSection.value === 'scan' && scan.value.status === 'idle') {
       return activeSection.value === 'scan' ? 'Choose scan option' : 'Review scan choice'
     }

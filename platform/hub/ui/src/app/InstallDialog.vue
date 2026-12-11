@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -328,7 +329,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
           <!-- ─────────── Security scan ─────────── -->
           <section v-show="c.activeSection.value === 'scan'" class="km-sec">
             <div class="km-sec-title"><Icon icon="tabler:shield-check" class="km-i km-accent" aria-hidden="true" /> Security scan</div>
-            <p class="km-hint">An agent reviews the code of every module being installed. Heuristic, not a guarantee — review flagged items before proceeding.</p>
+            <p class="km-hint">The reviewer checks module code for risks. Review flagged items before proceeding.</p>
 
             <div v-if="c.scan.value.status === 'idle'" class="km-scan-run">
               <Icon icon="tabler:shield-question" class="km-i km-accent" aria-hidden="true" />
@@ -343,13 +344,13 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
 
             <div v-else-if="c.scan.value.status === 'skipped'" class="km-msg km-msg-info">
               <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-              Security scan skipped. Install can continue without spending reviewer tokens.
+              Security scan skipped. Install can continue without a scan result.
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:shield-check" class="km-i" aria-hidden="true" /> Run scan</Button>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'scanning'" class="km-scan-run">
+            <div v-else-if="c.scan.value.status === 'scanning'" class="km-scan-run" role="status">
               <Icon icon="tabler:loader-2" class="km-i spin km-accent" aria-hidden="true" />
-              <span class="km-grow">Scanning {{ c.scan.value.total || '' }} module{{ c.scan.value.total === 1 ? '' : 's' }}… <span class="km-dim">this can take a moment</span></span>
+              <span class="km-grow">Waiting for the reviewer to check {{ c.scan.value.total }} module{{ c.scan.value.total === 1 ? '' : 's' }}…</span>
             </div>
 
             <div v-else-if="c.scan.value.status === 'clean'" class="km-empty-inline">
@@ -357,14 +358,14 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <p>No issues found across {{ c.scan.value.scanned }} module{{ c.scan.value.scanned === 1 ? '' : 's' }}.</p>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'error'" class="km-msg km-msg-err">
-              Scan failed: {{ c.scan.value.error }}
+            <div v-else-if="c.scan.value.status === 'error'" class="km-msg km-msg-err" role="status">
+              <strong>Security scan failed.</strong> {{ c.scan.value.error }}
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'unavailable'" class="km-msg km-msg-info">
+            <div v-else-if="c.scan.value.status === 'unavailable' || c.scan.value.status === 'timed_out'" class="km-msg km-msg-info" role="status">
               <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-              Security scan unavailable
+              <strong v-if="c.scan.value.status === 'unavailable'">Security scan unavailable.</strong> {{ c.scan.value.error }}
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
@@ -485,6 +486,9 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
           </Button>
           <span class="km-grow" />
           <Button size="small" severity="secondary" text @click="c.close()">Cancel</Button>
+          <Button v-if="c.scan.value.status === 'scanning'" size="small" severity="secondary" outlined @click="c.skipScan()">
+            <Icon icon="tabler:player-skip-forward" class="km-i" aria-hidden="true" /> Skip scan
+          </Button>
           <Button size="small" severity="secondary" outlined :disabled="c.previewDisabled.value" @click="c.preview()">
             <Icon :icon="c.dryRunning.value ? 'tabler:loader-2' : 'tabler:eye'" :class="['km-i', c.dryRunning.value && 'spin']" aria-hidden="true" /> Preview changes
           </Button>
