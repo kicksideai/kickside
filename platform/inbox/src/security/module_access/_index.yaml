@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Inbox
+    comment: Read and create inbox items, download attachments, act on items, and remove them.
     surface: kickside.inbox
     intent: module_access
     includes:

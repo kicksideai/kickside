@@ -5,6 +5,8 @@ export interface Policy {
   id: string
   title?: string
   surface?: string
+  module?: string
+  grants?: PolicyGrants
   intent?: string
   comment?: string
   effect?: string
@@ -12,6 +14,28 @@ export interface Policy {
   resources?: unknown
   private?: boolean
   available?: boolean
+}
+
+export interface GrantResource {
+  id: string
+  conditional: boolean
+}
+
+export interface EndpointGrant extends GrantResource {
+  title?: string
+  method: string
+  path: string
+}
+
+export interface PolicyGrants {
+  view?: EndpointGrant[]
+  change?: EndpointGrant[]
+  restricted?: EndpointGrant[]
+  other?: { kind: string, action: string, effect: 'allow' | 'deny', resources: GrantResource[] }[]
+  included?: string[]
+  administrative: boolean
+  incomplete: boolean
+  counts: { endpoints: number, view: number, change: number, other: number, restricted: number, other_restricted: number }
 }
 
 // A scope/role in the catalog. Built-in (implicit group), registry security.scope,

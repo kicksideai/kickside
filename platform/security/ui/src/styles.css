@@ -638,3 +638,12 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 .ks-builder, .ks-view { grid-row: 1 / -1; }
+
+.ks-grants { margin-top: 6px; overflow-wrap: anywhere; }
+.ks-grants summary { color: var(--p-text-color); }
+.ks-grants-body { display: grid; gap: 10px; margin-top: 8px; }
+.ks-grants-body .ks-technical-list { margin-top: 4px; }
+.ks-grants-body small, .ks-technical-list small { display: block; font-size: inherit; }
+.ks-grants-actions { margin: 4px 0 0; }
+.ks-grants-actions dt { color: var(--p-text-color); margin-top: 6px; }
+.ks-grants-actions dd { margin-inline-start: 12px; }

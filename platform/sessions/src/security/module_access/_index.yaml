@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Sessions
+    comment: Start sessions and mark or unmark them as favorites.
     surface: kickside.sessions
     intent: module_access
     includes:

@@ -18,6 +18,6 @@ const groups = computed(() => groupPolicies(props.policies, props.titles))
       <span class="ks-pgroup-title">{{ group.title }}</span>
       <span v-if="group.policies.length > 1" class="ks-pane-sub">{{ group.policies.length }}</span>
     </header>
-    <PolicyCard v-for="p in group.policies" :key="p.id" :policy="p" :mode="mode" @add="emit('add', p.id)" />
+    <PolicyCard v-for="p in group.policies" :key="p.id" :policy="p" :mode="mode" module-shown @add="emit('add', p.id)" />
   </section>
 </template>

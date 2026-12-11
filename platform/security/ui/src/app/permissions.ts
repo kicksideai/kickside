@@ -13,6 +13,7 @@ const INTENT_ORDER = ['root_admin', 'module_access', 'module_management', 'tool_
 
 export function intentLabel(policy: Policy): string {
   if (policy.effect === 'deny') return 'Blocks'
+  if (policy.grants?.administrative && policy.intent !== 'root_admin') return 'Administration'
   return (policy.intent && INTENT_LABELS[policy.intent]) || 'Allows'
 }
 
@@ -27,8 +28,24 @@ function intentRank(policy: Policy): number {
   return rank === -1 ? INTENT_ORDER.length : rank
 }
 
-function titleOf(policy: Policy): string {
-  return policy.title || policy.id
+export function policyTitle(policy: Policy): string {
+  if (policy.title?.trim() && policy.title !== policy.id) return policy.title
+  if (policy.available === false) return 'Unavailable permission'
+  return policy.module || 'Permission'
+}
+
+export function grantSummary(policy: Policy): string {
+  const counts = policy.grants?.counts
+  if (!counts) return policy.intent === 'root_admin' ? 'Full administrative access' : ''
+  const parts: string[] = []
+  if (counts.endpoints) {
+    const split = [counts.view && `${counts.view} view`, counts.change && `${counts.change} change`].filter(Boolean).join(', ')
+    parts.push(`${counts.endpoints} ${counts.endpoints === 1 ? 'endpoint' : 'endpoints'} (${split})`)
+  }
+  if (counts.other) parts.push(`${counts.other} ${counts.other === 1 ? 'other action' : 'other actions'}`)
+  const restricted = counts.restricted + counts.other_restricted
+  if (restricted) parts.push(`${restricted} ${restricted === 1 ? 'restriction' : 'restrictions'}`)
+  return parts.join(' · ') || (policy.grants?.incomplete ? 'Grant information incomplete' : 'No grants declared')
 }
 
 // The module a surface belongs to is named by the title of its member-access
@@ -36,7 +53,7 @@ function titleOf(policy: Policy): string {
 export function moduleTitles(catalog: Policy[]): Map<string, string> {
   const titles = new Map<string, string>()
   for (const policy of catalog) {
-    if (policy.surface && policy.intent === 'module_access' && !titles.has(policy.surface)) titles.set(policy.surface, titleOf(policy))
+    if (policy.surface && policy.intent === 'module_access' && !titles.has(policy.surface)) titles.set(policy.surface, policy.module || policyTitle(policy))
   }
   return titles
 }
@@ -51,8 +68,8 @@ export function groupPolicies(policies: Policy[], titles: Map<string, string>): 
   }
   const out: PolicyGroup[] = []
   for (const [surface, members] of groups) {
-    members.sort((a, b) => intentRank(a) - intentRank(b) || titleOf(a).localeCompare(titleOf(b)) || a.id.localeCompare(b.id))
-    out.push({ surface, title: titles.get(surface) ?? titleOf(members[0]!), policies: members })
+    members.sort((a, b) => intentRank(a) - intentRank(b) || policyTitle(a).localeCompare(policyTitle(b)) || a.id.localeCompare(b.id))
+    out.push({ surface, title: members[0]?.module || titles.get(surface) || policyTitle(members[0]!), policies: members })
   }
   // A role's full access leads; modules follow by name.
   const lead = (group: PolicyGroup) => (intentRank(group.policies[0]!) === 0 ? 0 : 1)

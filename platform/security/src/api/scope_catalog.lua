@@ -14,6 +14,7 @@ local store = require("scope_store")
 local stypes = require("security_types")
 local scope_key = require("scope_key")
 local composition = require("policy_composition")
+local grants = require("policy_grants")
 
 local M = {}
 
@@ -26,6 +27,14 @@ function M.is_restricted(entry: any): boolean
     return meta.internal == true or meta.private == true or meta.service_only == true
 end
 
+local function description(meta: any): string?
+    for _, field in ipairs({"comment", "description"}) do
+        local value = meta[field]
+        if type(value) == "string" and value:find("%S") then return value end
+    end
+    return nil
+end
+
 local function policy_summary(entry: any): stypes.PolicySummary
     local meta = meta_of(entry)
     local policy = (type(entry.data.policy) == "table") and entry.data.policy or {}
@@ -34,7 +43,7 @@ local function policy_summary(entry: any): stypes.PolicySummary
         title = (meta.title and tostring(meta.title)) or tostring(entry.id),
         surface = meta.surface and tostring(meta.surface) or nil,
         intent = meta.intent and tostring(meta.intent) or nil,
-        comment = meta.comment and tostring(meta.comment) or nil,
+        comment = description(meta),
         effect = policy.effect and tostring(policy.effect) or nil,
         actions = policy.actions,
         resources = policy.resources,
@@ -97,31 +106,54 @@ local function policy_index(): (any?, error?)
     return {by_id = by_id, list = list, entries = entries, groups = group_policies, native_groups = native_groups, permissions = permissions}, nil
 end
 
-local function assignable_policies(): ({ stypes.PolicySummary }?, error?)
+function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
+    opts = opts or {}
+    local entries, read_err = registry.find({[".kind"] = consts.POLICY_KIND})
+    if read_err then return nil, read_err end
+
+    local by_id, assignable = {}, {}
+    for _, entry in ipairs(entries or {}) do
+        by_id[tostring(entry.id)] = entry
+        if is_assignable(entry) then assignable[#assignable + 1] = policy_summary(entry) end
+    end
+    table.sort(assignable, by_policy_id)
+
+    local titles, member_titles = {}, {}
+    for _, policy in ipairs(assignable) do
+        local surface = policy.surface
+        if surface then
+            titles[surface] = titles[surface] or policy.title
+            if policy.intent == "module_access" then member_titles[surface] = member_titles[surface] or policy.title end
+        end
+    end
+
+    local endpoint_entries, endpoint_err = registry.find({[".kind"] = "http.endpoint"})
+    if endpoint_err then return nil, endpoint_err end
+    local endpoints = {}
+    for _, entry in ipairs(endpoint_entries or {}) do
+        local data = entry.data
+        if type(data.method) == "string" and type(data.path) == "string" then
+            endpoints[tostring(entry.id)] = {method = data.method:upper(), path = data.path, title = meta_of(entry).title}
+        end
+    end
+
+    local expanded = {}
+    for _, policy in ipairs(assignable) do
+        local surface = policy.surface
+        policy.module = (surface and (member_titles[surface] or titles[surface])) or policy.title
+        policy.grants = grants.expand(policy.id, by_id, endpoints)
+        expanded[policy.id] = policy
+    end
+    if opts.assignable == true then return assignable, nil end
+
     local out: { stypes.PolicySummary } = {}
-    for intent in pairs(ASSIGNABLE_INTENTS) do
-        local entries, read_err = registry.find({ [".kind"] = consts.POLICY_KIND, ["meta.intent"] = intent })
-        if read_err then return nil, read_err end
-        for _, entry in ipairs(entries :: { any }) do
-            if is_assignable(entry) then out[#out + 1] = policy_summary(entry) end
+    for id, entry in pairs(by_id) do
+        if opts.include_private == true or meta_of(entry).private ~= true then
+            out[#out + 1] = expanded[id] or policy_summary(entry)
         end
     end
     table.sort(out, by_policy_id)
     return out, nil
-end
-
-function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
-    opts = opts or {}
-    if opts.assignable == true then return assignable_policies() end
-    local index, read_err = policy_index()
-    if read_err then return nil, read_err end
-    local list = index.list
-    if opts.include_private == true then return list, nil end
-    local out: { stypes.PolicySummary } = {}
-    for _, p in ipairs(list) do
-        if not p.private then out[#out + 1] = p end
-    end
-    return out
 end
 
 function M.role_descriptors(find): (any?, error?)

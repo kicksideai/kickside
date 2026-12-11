@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Agents
+    comment: Browse available agents, tools, and traits, and create, edit, or delete your own agents.
     surface: kickside.agents
     intent: module_access
     includes:

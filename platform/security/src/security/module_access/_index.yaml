@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Security
+    comment: Use shared role and permission services that support authorized account and workspace actions.
     surface: kickside.security
     intent: module_access
     includes:

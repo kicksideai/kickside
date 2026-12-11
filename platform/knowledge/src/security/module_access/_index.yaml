@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Knowledge
+    comment: Create and manage knowledge bases, add or remove sources, and search or ask questions about their contents.
     surface: kickside.knowledge
     intent: module_access
     includes:

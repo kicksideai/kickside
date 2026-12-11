@@ -109,6 +109,12 @@ entries:
       committed_error: kickside.contract:committed_error
 
   # ─── Scope/policy read model ─────────────────────────────────────────
+  - name: policy_grants
+    kind: library.lua
+    source: file://policy_grants.lua
+    imports:
+      policy_composition: kickside.security:policy_composition
+
   - name: scope_catalog
     kind: library.lua
     meta:
@@ -121,6 +127,7 @@ entries:
       scope_store: kickside.security.persist:scope_store
       security_types: kickside.security:security_types
       policy_composition: kickside.security:policy_composition
+      policy_grants: kickside.security.api:policy_grants
 
   - name: list_scopes
     kind: function.lua

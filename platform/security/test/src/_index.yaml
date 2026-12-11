@@ -186,6 +186,65 @@ entries:
       resources: app:manage_samples.endpoint
       effect: allow
 
+  - name: detail_permission
+    kind: security.policy
+    meta:
+      title: Sample administration
+      description: Views and manages sample records.
+      surface: test.module
+      intent: module_management
+      includes: [app:detail_operations, app:detail_restrictions]
+    policy:
+      actions: access
+      resources: app:detail_read.endpoint
+      effect: allow
+
+  - name: detail_operations
+    kind: security.policy
+    meta: {private: true, includes: [app:detail_runtime]}
+    policy:
+      actions: access
+      resources: app:detail_*
+      effect: allow
+      conditions: [{field: actor.id, operator: eq, value: sample}]
+
+  - name: detail_runtime
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      actions: [registry.get, funcs.call]
+      resources: app:fence_delegations
+      effect: allow
+
+  - name: detail_restrictions
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      actions: access
+      resources: app:detail_remove.endpoint
+      effect: deny
+
+  - name: detail_read.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api", title: View sample records}
+    func: fence_delegations
+    method: GET
+    path: /fixture/details
+
+  - name: detail_save.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api"}
+    func: fence_delegations
+    method: PATCH
+    path: /fixture/details/{id}
+
+  - name: detail_remove.endpoint
+    kind: http.endpoint
+    meta: {router: "app:api"}
+    func: fence_delegations
+    method: DELETE
+    path: /fixture/details/{id}
+
   - name: sample_service
     kind: security.policy
     meta:
@@ -802,6 +861,7 @@ entries:
     kind: library.lua
     source: file://catalog_source.lua
     imports:
+      policy_grants: kickside.security.api:policy_grants
       scope_key: kickside.security.projection:scope_key
       registry: app:security_dependency_fixture
       security_consts: kickside.security:security_consts

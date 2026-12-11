@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Users management
+    comment: Create, update, and delete users, manage bot accounts, and assign roles.
     surface: kickside.users
     intent: module_management
     includes:
@@ -30,6 +31,7 @@ entries:
   kind: security.policy
   meta:
     title: User directory
+    comment: Find users and accounts, look up eligible run-as identities, and update your own profile and account.
     surface: kickside.users
     intent: module_access
     includes:

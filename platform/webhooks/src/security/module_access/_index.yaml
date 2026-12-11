@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Webhooks
+    comment: Create, view, update, revoke, and delete webhooks.
     surface: kickside.webhooks
     intent: module_access
     includes:

@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Connection
+    comment: Find available providers, create and manage your connections, and browse the resources they expose.
     surface: kickside.connection
     intent: module_access
     includes:
