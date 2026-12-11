@@ -8,10 +8,15 @@ local automation_db = require("automation_db")
 local deletion_worker = require("deletion_worker")
 local component = require("component")
 local execution_identity = require("execution_identity")
+local registry = require("registry")
+local uuid = require("uuid")
 
 type Map = { [string]: any }
 local PORT = "kickside.automation.round.fixture:records"
 local environments: {Map} = {}
+local registry_version: any = nil
+local READER = "kickside.automation:test_outcome_reader"
+local SECOND_READER = "kickside.automation:test_second_outcome_reader"
 
 local function history(id: string): {Map}
     return h.query("SELECT * FROM kickside_automation_delivery_history WHERE automation_id=$1 ORDER BY round_at,round_token,source_port,item_key,identity_key", {id})
@@ -31,9 +36,29 @@ local function round(env: Map): ()
     test.is_nil(err,tostring(err))
 end
 
+local function read_history(env: Map): {Map}
+    local response, err = env.caller:call("kickside.automation:history_read_public", {id=env.automation_id})
+    test.is_nil(err, tostring(err))
+    test.eq(response.status, 200, h.encoded(response.body))
+    test.is_true(response.body.success)
+    return response.body.entries :: {Map}
+end
+
+local function advertise_reader(id: string): ()
+    local entry = assert(registry.get(id))
+    entry.meta = {type="automation.publication_outcomes_reader"}
+    local changes = assert(registry.snapshot()):changes()
+    changes:update(entry)
+    assert(changes:apply())
+end
+
 local function define_tests()
     test.describe("AUTOMATION-DELIVERY-HISTORY committed admission evidence",function()
         test.after_each(function()
+            if registry_version then
+                assert(registry.apply_version(registry_version))
+                registry_version = nil
+            end
             for _,env in ipairs(environments) do
                 local _,delete_err=env.caller:call("kickside.automation.agent:automations_manage",
                     {action="uninstall",id=env.automation_id})
@@ -43,6 +68,70 @@ local function define_tests()
                 test.is_true(removed.deleted)
             end
             environments={}
+        end)
+
+        test.it("reads optional publication outcomes by type under the history caller", function()
+            local env = setup({{key="a"}, {key="b"}, {key="c"}, {key="d"}})
+            local restricted = h.setup("restricted_publication")
+            environments[#environments+1] = restricted
+            round(env)
+            for _, key in ipairs({"a", "b", "c"}) do
+                local ref = {kb_id=key == "b" and restricted.automation_id or env.automation_id,
+                    external_id=key, publication_id=uuid.v7()}
+                h.exec("UPDATE kickside_automation_delivery_history SET publication_ref_json=$1 WHERE automation_id=$2 AND item_key=$3",
+                    {h.encoded(ref), env.automation_id, key})
+            end
+
+            local function outcomes(expected: Map): ()
+                local entries = read_history(env)
+                test.eq(#entries, 4)
+                for _, entry in ipairs(entries) do
+                    test.is_nil(entry.publication_ref)
+                    if expected[entry.item_key] then
+                        test.not_nil(entry.indexing, tostring(entry.item_key))
+                        test.eq(entry.indexing.status, "indexed")
+                        test.eq(entry.indexing.reason, env.owner .. ":" .. entry.item_key)
+                    else
+                        test.is_nil(entry.indexing)
+                    end
+                end
+            end
+
+            outcomes({})
+            registry_version = assert(registry.current_version())
+            advertise_reader(READER)
+            outcomes({a=true, c=true})
+            advertise_reader(SECOND_READER)
+            outcomes({})
+        end)
+
+        test.it("projects only the source URL of each delivered item", function()
+            local env = setup({})
+            local function source(identity: any, target: string, args: any, opts: any): (any?, any)
+                if target == "kickside.automation:round_acquire" then
+                    return {success=true, items={
+                        {item_key="direct", dedup_key="direct", op="upsert", payload={source_url="https://example.test/one",
+                            attachment={ref={source_url="https://example.test/ignored"}}}},
+                        {item_key="attachment", dedup_key="attachment", op="upsert", payload={
+                            source_url="javascript:void(0)",
+                            attachment={ref={source_url="https://example.test/two", private="internal"}}}},
+                        {item_key="plain", dedup_key="plain", op="upsert", payload={}},
+                        {item_key="failed", dedup_key="failed", op="upsert", payload={directive="fail_dead",
+                            source_url="https://example.test/failed"}},
+                    }, next_cursor={}, has_more=false}, nil
+                end
+                return env.run_as(identity, target, args, opts)
+            end
+            local _, err = env.run(env.automation_id, "history", source)
+            test.is_nil(err, tostring(err))
+            local entries = read_history(env)
+            test.eq(#entries, 4)
+            local urls = {direct="https://example.test/one", attachment="https://example.test/two"}
+            for _, entry in ipairs(entries) do
+                test.eq(entry.source_url, urls[entry.item_key])
+                test.is_nil(entry.payload)
+                test.is_nil(entry.attachment)
+            end
         end)
         test.it("returns the original parent-rooted identity from public delivery history", function()
             local env = h.setup("inherited_history")

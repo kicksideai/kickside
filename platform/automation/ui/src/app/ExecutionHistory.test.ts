@@ -34,3 +34,30 @@ it('keeps delivery and Workflow outcomes distinct when the optional outcome is p
     wrapper.unmount()
   }
 })
+
+it('links each delivery to its own web source when available', async () => {
+  const entry = {
+    drive_key: 'main', round_token: 'round', source_port: 'source', item_key: 'item',
+    state: 'resolved', evidence_status: 'absent', round_at: '2026-11-20T16:00:00Z',
+  }
+  vi.mocked(api.get).mockImplementation(async (_path: string, options?: Parameters<typeof api.get>[1]) => {
+    const kind = options?.params?.kind
+    const entries = kind === 'deliveries' ? [
+      { ...entry, identity_key: 'a', source_url: 'https://example.test/first' },
+      { ...entry, identity_key: 'b', source_url: 'http://example.test/second' },
+      { ...entry, identity_key: 'c', source_url: 'javascript:void(0)' },
+      { ...entry, identity_key: 'd' },
+    ] : []
+    return { data: { success: true, kind, entries } } as Awaited<ReturnType<typeof api.get>>
+  })
+  const wrapper = mount(ExecutionHistory, { props: { root: 'automation' } })
+  try {
+    await flushPromises()
+    const records = wrapper.findAll('article')
+    expect(records.map(record => record.find('a').exists())).toEqual([true, true, false, false])
+    expect(records[0].get('a').attributes('href')).toBe('https://example.test/first')
+    expect(records[1].get('a').attributes('href')).toBe('http://example.test/second')
+  } finally {
+    wrapper.unmount()
+  }
+})

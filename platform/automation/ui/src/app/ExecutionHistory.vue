@@ -17,6 +17,7 @@ interface Delivery {
   evidence?: { identity?: { principal: Subject; authorized_by?: Subject } }
   error?: unknown
   workflow_run?: WorkflowRun
+  source_url?: string
 }
 interface Control {
   generation: number; request_id: string; state: string; created_at: string; completed_at?: string
@@ -57,14 +58,23 @@ const workflowOutcomes: Record<WorkflowRun['status'], string> = {
   pending: 'Pending', running: 'Running', completed: 'Completed',
   failed: 'Failed', cancelled: 'Cancelled', terminated: 'Terminated',
 }
+function sourceLink(value?: string) {
+  if (typeof value !== 'string') return
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href
+  } catch {
+    return undefined
+  }
+}
 const history = computed(() => [
   ...deliveries.value.map(row => ({ key: deliveryKey(row), at: row.round_at, state: row.state,
     account: runAccount(row), role: 'Run by', authorizer: row.evidence?.identity?.authorized_by
       ? historicalAccount(row, row.evidence.identity.authorized_by) : undefined,
-    error: errorMessage(row.error), workflowRun: row.workflow_run })),
+    error: errorMessage(row.error), workflowRun: row.workflow_run, sourceLink: sourceLink(row.source_url) })),
   ...controls.value.map(row => ({ key: `${row.generation}:${row.request_id}`, at: row.created_at, state: row.state,
     account: row.initiation ? subject({ kind: 'user', id: row.initiation.actor_id }) : 'Account not recorded',
-    role: 'Requested by', authorizer: undefined, error: '', workflowRun: undefined })),
+    role: 'Requested by', authorizer: undefined, error: '', workflowRun: undefined, sourceLink: undefined })),
 ].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)))
 function deliveryKey(row: Delivery) {
   return JSON.stringify([row.drive_key, row.round_token, row.source_port, row.item_key, row.identity_key])
@@ -150,6 +160,10 @@ onBeforeUnmount(() => { sequence += 1 })
           </template>
           <template v-if="row.workflowRun">
             <dt class="kx-dfact-k">Workflow run</dt><dd class="kx-history-v">{{ workflowOutcomes[row.workflowRun.status] }}</dd>
+          </template>
+          <template v-if="row.sourceLink">
+            <dt class="kx-dfact-k">Source</dt>
+            <dd class="kx-history-v"><a :href="row.sourceLink" target="_blank" rel="noopener noreferrer">Open item</a></dd>
           </template>
         </dl>
         <p v-if="row.error" class="kx-dmsg is-err">{{ row.error }}</p>

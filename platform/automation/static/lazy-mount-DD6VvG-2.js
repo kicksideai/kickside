@@ -1,7 +1,7 @@
-import { B as xt, b as Ie, s as Le, c as jt, f as kt, R as Me, d as Re, L as zn, e as yt, v as St, g as En, U as An, I as ye, h as In, r as je, i as Ln, j as Mn, k as Rn, C as jn, m as Tn, S as Bn, _ as On, x as Qt, n as Fn, u as Nn, a as Un, o as Hn, P as Vn } from "./wc-runtime-CFU5M_Nd.js";
-import { openBlock as l, createElementBlock as c, mergeProps as T, renderSlot as Q, createTextVNode as at, toDisplayString as C, resolveComponent as Ft, resolveDirective as Te, withDirectives as ct, createBlock as N, resolveDynamicComponent as Nt, withCtx as O, createCommentVNode as $, normalizeClass as V, createElementVNode as u, defineComponent as ft, computed as I, withModifiers as te, Fragment as K, createVNode as D, unref as r, watch as Ut, onBeforeUnmount as ue, Transition as Kn, isRef as qn, vModelText as oe, renderList as rt, vModelCheckbox as Be, vModelDynamic as Wn, ref as M, nextTick as ee } from "vue";
+import { B as xt, b as Ae, s as Ie, c as jt, f as kt, R as Re, d as Me, L as zn, e as yt, v as St, g as En, U as Ln, I as ye, h as An, r as je, i as In, j as Rn, k as Mn, C as jn, m as Tn, S as Bn, _ as On, x as Qt, n as Fn, u as Nn, a as Un, o as Hn, P as Vn } from "./wc-runtime-CFU5M_Nd.js";
+import { openBlock as l, createElementBlock as c, mergeProps as M, renderSlot as Q, createTextVNode as st, toDisplayString as C, resolveComponent as Ft, resolveDirective as Te, withDirectives as bt, createBlock as O, resolveDynamicComponent as Nt, withCtx as T, createCommentVNode as $, normalizeClass as V, createElementVNode as u, defineComponent as mt, computed as L, withModifiers as te, Fragment as K, createVNode as D, unref as r, watch as Ut, onBeforeUnmount as ue, Transition as Kn, isRef as qn, vModelText as oe, renderList as rt, vModelCheckbox as Be, vModelDynamic as Wn, ref as I, nextTick as ee } from "vue";
 import { s as Yn, a as Zn, b as Gn } from "./index-BSqkwqpC.js";
-import { on as Oe, api as bt, host as re, loadByTagName as Xn } from "@wippy-fe/proxy";
+import { on as Oe, api as pt, host as re, loadByTagName as Xn } from "@wippy-fe/proxy";
 import { Icon as R } from "@iconify/vue";
 import { e as ot, _ as Ht } from "./WcMount.vue_vue_type_script_setup_true_lang-DeFg3QZK.js";
 import { a as Jn, e as Qn, b as to, f as eo, d as ke, v as no, c as oo, u as ro, i as ao } from "./install-form-6s2z0ljk.js";
@@ -86,8 +86,8 @@ var lo = `
   root: function(e) {
     var n = e.props, o = e.instance;
     return ["p-badge p-component", {
-      "p-badge-circle": Le(n.value) && String(n.value).length === 1,
-      "p-badge-dot": Ie(n.value) && !o.$slots.default,
+      "p-badge-circle": Ie(n.value) && String(n.value).length === 1,
+      "p-badge-dot": Ae(n.value) && !o.$slots.default,
       "p-badge-sm": n.size === "small",
       "p-badge-lg": n.size === "large",
       "p-badge-xl": n.size === "xlarge",
@@ -166,12 +166,12 @@ var Fe = {
     }
   }
 }, mo = ["data-p"];
-function go(t, e, n, o, i, a) {
-  return l(), c("span", T({
+function go(t, e, n, o, s, a) {
+  return l(), c("span", M({
     class: t.cx("root"),
     "data-p": a.dataP
   }, t.ptmi("root")), [Q(t.$slots, "default", {}, function() {
-    return [at(C(t.value), 1)];
+    return [st(C(t.value), 1)];
   })], 16, mo);
 }
 Fe.render = go;
@@ -826,27 +826,27 @@ var vo = `
         color: dt('button.link.active.color');
     }
 `;
-function At(t) {
+function Lt(t) {
   "@babel/helpers - typeof";
-  return At = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return Lt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, At(t);
+  }, Lt(t);
 }
-function lt(t, e, n) {
+function ut(t, e, n) {
   return (e = ho(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
 function ho(t) {
   var e = yo(t, "string");
-  return At(e) == "symbol" ? e : e + "";
+  return Lt(e) == "symbol" ? e : e + "";
 }
 function yo(t, e) {
-  if (At(t) != "object" || !t) return t;
+  if (Lt(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (At(o) != "object") return o;
+    if (Lt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
@@ -854,7 +854,7 @@ function yo(t, e) {
 var ko = {
   root: function(e) {
     var n = e.instance, o = e.props;
-    return ["p-button p-component", lt(lt(lt(lt(lt(lt(lt(lt(lt({
+    return ["p-button p-component", ut(ut(ut(ut(ut(ut(ut(ut(ut({
       "p-button-icon-only": n.hasIcon && !o.label && !o.badge,
       "p-button-vertical": (o.iconPos === "top" || o.iconPos === "bottom") && o.label,
       "p-button-loading": o.loading,
@@ -864,7 +864,7 @@ var ko = {
   loadingIcon: "p-button-loading-icon",
   icon: function(e) {
     var n = e.props;
-    return ["p-button-icon", lt({}, "p-button-icon-".concat(n.iconPos), n.label)];
+    return ["p-button-icon", ut({}, "p-button-icon-".concat(n.iconPos), n.label)];
   },
   label: "p-button-label"
 }, _o = xt.extend({
@@ -968,27 +968,27 @@ var ko = {
     };
   }
 };
-function It(t) {
+function At(t) {
   "@babel/helpers - typeof";
-  return It = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return At = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, It(t);
+  }, At(t);
 }
 function J(t, e, n) {
   return (e = wo(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
 function wo(t) {
   var e = $o(t, "string");
-  return It(e) == "symbol" ? e : e + "";
+  return At(e) == "symbol" ? e : e + "";
 }
 function $o(t, e) {
-  if (It(t) != "object" || !t) return t;
+  if (At(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (It(o) != "object") return o;
+    if (At(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
@@ -1023,7 +1023,7 @@ var G = {
       return this.icon || this.$slots.icon;
     },
     attrs: function() {
-      return T(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
+      return M(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -1040,7 +1040,7 @@ var G = {
       };
     },
     hasFluid: function() {
-      return Ie(this.fluid) ? !!this.$pcFluid : this.fluid;
+      return Ae(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
       return kt(J(J(J(J(J(J(J(J(J(J({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
@@ -1057,49 +1057,49 @@ var G = {
     Badge: Fe
   },
   directives: {
-    ripple: Me
+    ripple: Re
   }
 }, Co = ["data-p"], So = ["data-p"];
-function Po(t, e, n, o, i, a) {
+function Po(t, e, n, o, s, a) {
   var g = Ft("SpinnerIcon"), f = Ft("Badge"), _ = Te("ripple");
   return t.asChild ? Q(t.$slots, "default", {
     key: 1,
     class: V(t.cx("root")),
     a11yAttrs: a.a11yAttrs
-  }) : ct((l(), N(Nt(t.as), T({
+  }) : bt((l(), O(Nt(t.as), M({
     key: 0,
     class: t.cx("root"),
     "data-p": a.dataP
   }, a.attrs), {
-    default: O(function() {
+    default: T(function() {
       return [Q(t.$slots, "default", {}, function() {
-        return [t.loading ? Q(t.$slots, "loadingicon", T({
+        return [t.loading ? Q(t.$slots, "loadingicon", M({
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (l(), c("span", T({
+          return [t.loadingIcon ? (l(), c("span", M({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
-          }, t.ptm("loadingIcon")), null, 16)) : (l(), N(g, T({
+          }, t.ptm("loadingIcon")), null, 16)) : (l(), O(g, M({
             key: 1,
             class: [t.cx("loadingIcon"), t.cx("icon")],
             spin: ""
           }, t.ptm("loadingIcon")), null, 16, ["class"]))];
-        }) : Q(t.$slots, "icon", T({
+        }) : Q(t.$slots, "icon", M({
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (l(), c("span", T({
+          return [t.icon ? (l(), c("span", M({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": a.dataIconP
           }, t.ptm("icon")), null, 16, Co)) : $("", !0)];
-        }), t.label ? (l(), c("span", T({
+        }), t.label ? (l(), c("span", M({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": a.dataLabelP
-        }), C(t.label), 17, So)) : $("", !0), t.badge ? (l(), N(f, {
+        }), C(t.label), 17, So)) : $("", !0), t.badge ? (l(), O(f, {
           key: 3,
           value: t.badge,
           class: V(t.badgeClass),
@@ -1194,7 +1194,7 @@ var Do = `
   name: "progressspinner",
   style: Do,
   classes: zo
-}), Ao = {
+}), Lo = {
   name: "BaseProgressSpinner",
   extends: jt,
   props: {
@@ -1220,7 +1220,7 @@ var Do = `
   }
 }, Ne = {
   name: "ProgressSpinner",
-  extends: Ao,
+  extends: Lo,
   inheritAttrs: !1,
   computed: {
     svgStyle: function() {
@@ -1229,16 +1229,16 @@ var Do = `
       };
     }
   }
-}, Io = ["fill", "stroke-width"];
-function Lo(t, e, n, o, i, a) {
-  return l(), c("div", T({
+}, Ao = ["fill", "stroke-width"];
+function Io(t, e, n, o, s, a) {
+  return l(), c("div", M({
     class: t.cx("root"),
     role: "progressbar"
-  }, t.ptmi("root")), [(l(), c("svg", T({
+  }, t.ptmi("root")), [(l(), c("svg", M({
     class: t.cx("spin"),
     viewBox: "25 25 50 50",
     style: a.svgStyle
-  }, t.ptm("spin")), [u("circle", T({
+  }, t.ptm("spin")), [u("circle", M({
     class: t.cx("circle"),
     cx: "50",
     cy: "50",
@@ -1246,44 +1246,44 @@ function Lo(t, e, n, o, i, a) {
     fill: t.fill,
     "stroke-width": t.strokeWidth,
     strokeMiterlimit: "10"
-  }, t.ptm("circle")), null, 16, Io)], 16))], 16);
+  }, t.ptm("circle")), null, 16, Ao)], 16))], 16);
 }
-Ne.render = Lo;
-const Mo = { key: 0 }, Ro = /* @__PURE__ */ ft({
+Ne.render = Io;
+const Ro = { key: 0 }, Mo = /* @__PURE__ */ mt({
   __name: "ComponentDeletion",
   props: {
     state: {}
   },
   emits: ["retry"],
   setup(t) {
-    const e = t, n = I(() => e.state.deletion_job === null || ["dead", "cancelled"].includes(e.state.deletion_job?.status || ""));
-    return (o, i) => t.state.deleting_at ? (l(), c("span", {
+    const e = t, n = L(() => e.state.deletion_job === null || ["dead", "cancelled"].includes(e.state.deletion_job?.status || ""));
+    return (o, s) => t.state.deleting_at ? (l(), c("span", {
       key: 0,
       class: "component-deletion",
       role: "status",
-      onClick: i[1] || (i[1] = te(() => {
+      onClick: s[1] || (s[1] = te(() => {
       }, ["stop"])),
-      onKeydown: i[2] || (i[2] = te(() => {
+      onKeydown: s[2] || (s[2] = te(() => {
       }, ["stop"]))
     }, [
       n.value ? (l(), c(K, { key: 0 }, [
         u("span", null, [
-          i[3] || (i[3] = at("Deletion failed", -1)),
-          t.state.deletion_job?.last_error ? (l(), c("span", Mo, ": " + C(t.state.deletion_job.last_error), 1)) : $("", !0)
+          s[3] || (s[3] = st("Deletion failed", -1)),
+          t.state.deletion_job?.last_error ? (l(), c("span", Ro, ": " + C(t.state.deletion_job.last_error), 1)) : $("", !0)
         ]),
         D(r(G), {
           label: "Retry deletion",
           severity: "secondary",
           size: "small",
           outlined: "",
-          onClick: i[0] || (i[0] = te((a) => o.$emit("retry"), ["stop"]))
+          onClick: s[0] || (s[0] = te((a) => o.$emit("retry"), ["stop"]))
         })
       ], 64)) : (l(), c(K, { key: 1 }, [
         D(r(Ne), {
           class: "component-deletion-spinner",
           "aria-label": "Deletion in progress"
         }),
-        i[4] || (i[4] = u("span", null, "Deleting…", -1))
+        s[4] || (s[4] = u("span", null, "Deleting…", -1))
       ], 64))
     ], 32)) : $("", !0);
   }
@@ -1322,19 +1322,19 @@ function jo(t, e) {
 function To(t, e) {
   if (!e) return t;
   const n = {};
-  for (const [o, i] of Object.entries(t))
-    n[o] = jo(e[o], i);
+  for (const [o, s] of Object.entries(t))
+    n[o] = jo(e[o], s);
   return n;
 }
 function Ue(t, e, n) {
   if (e !== void 0 && !e) return null;
-  const o = Pt(t) ? t : {}, i = [
+  const o = Pt(t) ? t : {}, s = [
     o,
     Pt(o.data) ? o.data : null,
     Pt(o.payload) ? o.payload : null,
     Pt(o.detail) ? o.detail : null
   ].filter(Boolean);
-  for (const a of i) {
+  for (const a of s) {
     if (a.event !== "component.meta.changed" && a.event !== "component.deleting" && a.event !== "component.deleted") continue;
     const g = String(a.component_id || ""), f = String(o.topic || a.topic || "");
     if (e === void 0) {
@@ -1360,29 +1360,29 @@ function Oo(t, e) {
 }
 function Fo(t, e, n) {
   if (!t) return null;
-  const o = Oe(`component.${t}`, (i) => {
-    const a = Bo(i, t, n);
+  const o = Oe(`component.${t}`, (s) => {
+    const a = Bo(s, t, n);
     a && e(a);
   });
   return typeof o == "function" ? o : null;
 }
 function No(t, e, n, o) {
-  const i = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Map();
+  const s = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Map();
   function g(p, h) {
-    const v = t.value.find((F) => e(F) === p), m = a.get(p), d = h?.job_id || m?.state.deletion_job_id || v?.deletion_job_id, S = m ? m.state.deletion_job_id : v?.deleting_at ? v.deletion_job_id : void 0;
+    const v = t.value.find((B) => e(B) === p), m = a.get(p), d = h?.job_id || m?.state.deletion_job_id || v?.deletion_job_id, S = m ? m.state.deletion_job_id : v?.deleting_at ? v.deletion_job_id : void 0;
     if ((m || v?.deleting_at) && d === S || d && m?.superseded.has(d)) return;
     const P = {
       deleting_at: m?.state.deleting_at || v?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
       deletion_job_id: d
-    }, H = new Set(m?.superseded);
-    for (const F of [m?.state.deletion_job_id, v?.deletion_job_id])
-      F && F !== d && H.add(F);
-    a.set(p, { state: P, superseded: H }), v && (Object.assign(v, P), v.deletion_job = void 0);
+    }, U = new Set(m?.superseded);
+    for (const B of [m?.state.deletion_job_id, v?.deletion_job_id])
+      B && B !== d && U.add(B);
+    a.set(p, { state: P, superseded: U }), v && (Object.assign(v, P), v.deletion_job = void 0);
   }
   const f = Ut(() => t.value, (p, h = []) => {
-    const v = p.filter((m) => !i.has(e(m)));
+    const v = p.filter((m) => !s.has(e(m)));
     for (const m of h)
-      i.has(e(m)) || v.some((d) => e(d) === e(m)) || m.deleting_at && o?.(e(m));
+      s.has(e(m)) || v.some((d) => e(d) === e(m)) || m.deleting_at && o?.(e(m));
     if (v.length !== p.length) {
       t.value = v;
       return;
@@ -1401,7 +1401,7 @@ function No(t, e, n, o) {
     const h = Oo(p);
     if (!h) return;
     const v = t.value.find((m) => e(m) === h.component_id);
-    h.event === "component.deleted" ? (v && !i.has(h.component_id) && o?.(h.component_id), i.add(h.component_id), a.delete(h.component_id), t.value = t.value.filter((m) => e(m) !== h.component_id)) : v && g(h.component_id, { job_id: h.deletion_job_id });
+    h.event === "component.deleted" ? (v && !s.has(h.component_id) && o?.(h.component_id), s.add(h.component_id), a.delete(h.component_id), t.value = t.value.filter((m) => e(m) !== h.component_id)) : v && g(h.component_id, { job_id: h.deletion_job_id });
   });
   return ue(() => {
     f(), typeof _ == "function" && _();
@@ -1409,7 +1409,7 @@ function No(t, e, n, o) {
 }
 var He = {
   name: "WindowMaximizeIcon",
-  extends: Re
+  extends: Me
 };
 function Uo(t) {
   return qo(t) || Ko(t) || Vo(t) || Ho();
@@ -1436,8 +1436,8 @@ function ae(t, e) {
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
 }
-function Wo(t, e, n, o, i, a) {
-  return l(), c("svg", T({
+function Wo(t, e, n, o, s, a) {
+  return l(), c("svg", M({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -1453,7 +1453,7 @@ function Wo(t, e, n, o, i, a) {
 He.render = Wo;
 var Ve = {
   name: "WindowMinimizeIcon",
-  extends: Re
+  extends: Me
 };
 function Yo(t) {
   return Jo(t) || Xo(t) || Go(t) || Zo();
@@ -1480,8 +1480,8 @@ function ie(t, e) {
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
 }
-function Qo(t, e, n, o, i, a) {
-  return l(), c("svg", T({
+function Qo(t, e, n, o, s, a) {
+  return l(), c("svg", M({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -1500,20 +1500,20 @@ var tr = xt.extend({
 }), er = En.extend({
   style: tr
 });
-function Lt(t) {
+function It(t) {
   "@babel/helpers - typeof";
-  return Lt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return It = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, Lt(t);
+  }, It(t);
 }
 function xe(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var o = Object.getOwnPropertySymbols(t);
-    e && (o = o.filter(function(i) {
-      return Object.getOwnPropertyDescriptor(t, i).enumerable;
+    e && (o = o.filter(function(s) {
+      return Object.getOwnPropertyDescriptor(t, s).enumerable;
     })), n.push.apply(n, o);
   }
   return n;
@@ -1534,26 +1534,26 @@ function nr(t, e, n) {
 }
 function or(t) {
   var e = rr(t, "string");
-  return Lt(e) == "symbol" ? e : e + "";
+  return It(e) == "symbol" ? e : e + "";
 }
 function rr(t, e) {
-  if (Lt(t) != "object" || !t) return t;
+  if (It(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (Lt(o) != "object") return o;
+    if (It(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
 }
 var ar = er.extend("focustrap", {
   mounted: function(e, n) {
-    var o = n.value || {}, i = o.disabled;
-    i || (this.createHiddenFocusableElements(e, n), this.bind(e, n), this.autoElementFocus(e, n)), e.setAttribute("data-pd-focustrap", !0), this.$el = e;
+    var o = n.value || {}, s = o.disabled;
+    s || (this.createHiddenFocusableElements(e, n), this.bind(e, n), this.autoElementFocus(e, n)), e.setAttribute("data-pd-focustrap", !0), this.$el = e;
   },
   updated: function(e, n) {
-    var o = n.value || {}, i = o.disabled;
-    i && this.unbind(e);
+    var o = n.value || {}, s = o.disabled;
+    s && this.unbind(e);
   },
   unmounted: function(e) {
     this.unbind(e);
@@ -1563,13 +1563,13 @@ var ar = er.extend("focustrap", {
       return ':not(.p-hidden-focusable):not([data-p-hidden-focusable="true"])'.concat(e ?? "");
     },
     bind: function(e, n) {
-      var o = this, i = n.value || {}, a = i.onFocusIn, g = i.onFocusOut;
+      var o = this, s = n.value || {}, a = s.onFocusIn, g = s.onFocusOut;
       e.$_pfocustrap_mutationobserver = new MutationObserver(function(f) {
         f.forEach(function(_) {
           if (_.type === "childList" && !e.contains(document.activeElement)) {
             var p = function(v) {
               var m = ye(v) ? ye(v, o.getComputedSelector(e.$_pfocustrap_focusableselector)) ? v : St(e, o.getComputedSelector(e.$_pfocustrap_focusableselector)) : St(v);
-              return Le(m) ? m : v.nextSibling && p(v.nextSibling);
+              return Ie(m) ? m : v.nextSibling && p(v.nextSibling);
             };
             yt(p(_.nextSibling));
           }
@@ -1593,20 +1593,20 @@ var ar = er.extend("focustrap", {
       });
     },
     autoElementFocus: function(e, n) {
-      var o = n.value || {}, i = o.autoFocusSelector, a = i === void 0 ? "" : i, g = o.firstFocusableSelector, f = g === void 0 ? "" : g, _ = o.autoFocus, p = _ === void 0 ? !1 : _, h = St(e, "[autofocus]".concat(this.getComputedSelector(a)));
+      var o = n.value || {}, s = o.autoFocusSelector, a = s === void 0 ? "" : s, g = o.firstFocusableSelector, f = g === void 0 ? "" : g, _ = o.autoFocus, p = _ === void 0 ? !1 : _, h = St(e, "[autofocus]".concat(this.getComputedSelector(a)));
       p && !h && (h = St(e, this.getComputedSelector(f))), yt(h);
     },
     onFirstHiddenElementFocus: function(e) {
-      var n, o = e.currentTarget, i = e.relatedTarget, a = i === o.$_pfocustrap_lasthiddenfocusableelement || !((n = this.$el) !== null && n !== void 0 && n.contains(i)) ? St(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_lasthiddenfocusableelement;
+      var n, o = e.currentTarget, s = e.relatedTarget, a = s === o.$_pfocustrap_lasthiddenfocusableelement || !((n = this.$el) !== null && n !== void 0 && n.contains(s)) ? St(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_lasthiddenfocusableelement;
       yt(a);
     },
     onLastHiddenElementFocus: function(e) {
-      var n, o = e.currentTarget, i = e.relatedTarget, a = i === o.$_pfocustrap_firsthiddenfocusableelement || !((n = this.$el) !== null && n !== void 0 && n.contains(i)) ? zn(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_firsthiddenfocusableelement;
+      var n, o = e.currentTarget, s = e.relatedTarget, a = s === o.$_pfocustrap_firsthiddenfocusableelement || !((n = this.$el) !== null && n !== void 0 && n.contains(s)) ? zn(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_firsthiddenfocusableelement;
       yt(a);
     },
     createHiddenFocusableElements: function(e, n) {
-      var o = this, i = n.value || {}, a = i.tabIndex, g = a === void 0 ? 0 : a, f = i.firstFocusableSelector, _ = f === void 0 ? "" : f, p = i.lastFocusableSelector, h = p === void 0 ? "" : p, v = function(P) {
-        return An("span", {
+      var o = this, s = n.value || {}, a = s.tabIndex, g = a === void 0 ? 0 : a, f = s.firstFocusableSelector, _ = f === void 0 ? "" : f, p = s.lastFocusableSelector, h = p === void 0 ? "" : p, v = function(P) {
+        return Ln("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: g,
           role: "presentation",
@@ -1621,12 +1621,12 @@ var ar = er.extend("focustrap", {
   }
 });
 function $e() {
-  Ln({
+  In({
     variableName: je("scrollbar.width").name
   });
 }
 function Ce() {
-  In({
+  An({
     variableName: je("scrollbar.width").name
   });
 }
@@ -1750,12 +1750,12 @@ var ir = `
   }
 }, lr = {
   mask: function(e) {
-    var n = e.props, o = ["left", "right", "top", "topleft", "topright", "bottom", "bottomleft", "bottomright"], i = o.find(function(a) {
+    var n = e.props, o = ["left", "right", "top", "topleft", "topright", "bottom", "bottomleft", "bottomright"], s = o.find(function(a) {
       return a === n.position;
     });
     return ["p-dialog-mask", {
       "p-overlay-mask p-overlay-mask-enter-active": n.modal
-    }, i ? "p-dialog-".concat(i) : ""];
+    }, s ? "p-dialog-".concat(s) : ""];
   },
   root: function(e) {
     var n = e.props, o = e.instance;
@@ -1916,7 +1916,7 @@ var ir = `
   provide: function() {
     var e = this;
     return {
-      dialogRef: I(function() {
+      dialogRef: L(function() {
         return e._instance;
       })
     };
@@ -1980,8 +1980,8 @@ var ir = `
       this.dismissableMask && this.modal && this.mask === this.maskMouseDownTarget && this.close();
     },
     focus: function() {
-      var e = function(i) {
-        return i && i.querySelector("[autofocus]");
+      var e = function(s) {
+        return s && s.querySelector("[autofocus]");
       }, n = this.$slots.footer && e(this.footerContainer);
       n || (n = this.$slots.header && e(this.headerContainer), n || (n = this.$slots.default && e(this.content), n || (this.maximizable ? (this.focusableMax = !0, n = this.maximizableButton) : (this.focusableClose = !0, n = this.closeButton)))), n && yt(n, {
         focusVisible: !0
@@ -2060,8 +2060,8 @@ var ir = `
       var e = this;
       this.documentDragListener = function(n) {
         if (e.dragging) {
-          var o = Rn(e.container), i = jn(e.container), a = n.pageX - e.lastPageX, g = n.pageY - e.lastPageY, f = e.container.getBoundingClientRect(), _ = f.left + a, p = f.top + g, h = Tn(), v = getComputedStyle(e.container), m = parseFloat(v.marginLeft), d = parseFloat(v.marginTop);
-          e.container.style.position = "fixed", e.keepInViewport ? (_ >= e.minX && _ + o < h.width && (e.lastPageX = n.pageX, e.container.style.left = _ - m + "px"), p >= e.minY && p + i < h.height && (e.lastPageY = n.pageY, e.container.style.top = p - d + "px")) : (e.lastPageX = n.pageX, e.container.style.left = _ - m + "px", e.lastPageY = n.pageY, e.container.style.top = p - d + "px");
+          var o = Mn(e.container), s = jn(e.container), a = n.pageX - e.lastPageX, g = n.pageY - e.lastPageY, f = e.container.getBoundingClientRect(), _ = f.left + a, p = f.top + g, h = Tn(), v = getComputedStyle(e.container), m = parseFloat(v.marginLeft), d = parseFloat(v.marginTop);
+          e.container.style.position = "fixed", e.keepInViewport ? (_ >= e.minX && _ + o < h.width && (e.lastPageX = n.pageX, e.container.style.left = _ - m + "px"), p >= e.minY && p + s < h.height && (e.lastPageY = n.pageY, e.container.style.top = p - d + "px")) : (e.lastPageX = n.pageX, e.container.style.left = _ - m + "px", e.lastPageY = n.pageY, e.container.style.top = p - d + "px");
         }
       }, window.document.addEventListener("mousemove", this.documentDragListener);
     },
@@ -2096,31 +2096,31 @@ var ir = `
     }
   },
   directives: {
-    ripple: Me,
+    ripple: Re,
     focustrap: ar
   },
   components: {
     Button: G,
-    Portal: Mn,
+    Portal: Rn,
     WindowMinimizeIcon: Ve,
     WindowMaximizeIcon: He,
     TimesIcon: Zn
   }
 };
-function Mt(t) {
+function Rt(t) {
   "@babel/helpers - typeof";
-  return Mt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return Rt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, Mt(t);
+  }, Rt(t);
 }
 function Se(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var o = Object.getOwnPropertySymbols(t);
-    e && (o = o.filter(function(i) {
-      return Object.getOwnPropertyDescriptor(t, i).enumerable;
+    e && (o = o.filter(function(s) {
+      return Object.getOwnPropertyDescriptor(t, s).enumerable;
     })), n.push.apply(n, o);
   }
   return n;
@@ -2141,26 +2141,26 @@ function cr(t, e, n) {
 }
 function br(t) {
   var e = pr(t, "string");
-  return Mt(e) == "symbol" ? e : e + "";
+  return Rt(e) == "symbol" ? e : e + "";
 }
 function pr(t, e) {
-  if (Mt(t) != "object" || !t) return t;
+  if (Rt(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (Mt(o) != "object") return o;
+    if (Rt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
 }
 var fr = ["data-p"], mr = ["aria-labelledby", "aria-modal", "data-p"], gr = ["id"], vr = ["data-p"];
-function hr(t, e, n, o, i, a) {
+function hr(t, e, n, o, s, a) {
   var g = Ft("Button"), f = Ft("Portal"), _ = Te("focustrap");
-  return l(), N(f, {
+  return l(), O(f, {
     appendTo: t.appendTo
   }, {
-    default: O(function() {
-      return [i.containerVisible ? (l(), c("div", T({
+    default: T(function() {
+      return [s.containerVisible ? (l(), c("div", M({
         key: 0,
         ref: a.maskRef,
         class: t.cx("mask"),
@@ -2175,7 +2175,7 @@ function hr(t, e, n, o, i, a) {
           return a.onMaskMouseUp && a.onMaskMouseUp.apply(a, arguments);
         }),
         "data-p": a.dataP
-      }, t.ptm("mask")), [D(Kn, T({
+      }, t.ptm("mask")), [D(Kn, M({
         name: "p-dialog",
         onEnter: a.onEnter,
         onAfterEnter: a.onAfterEnter,
@@ -2184,8 +2184,8 @@ function hr(t, e, n, o, i, a) {
         onAfterLeave: a.onAfterLeave,
         appear: ""
       }, t.ptm("transition")), {
-        default: O(function() {
-          return [t.visible ? ct((l(), c("div", T({
+        default: T(function() {
+          return [t.visible ? bt((l(), c("div", M({
             key: 0,
             ref: a.containerRef,
             class: t.cx("root"),
@@ -2203,7 +2203,7 @@ function hr(t, e, n, o, i, a) {
             initDragCallback: a.initDrag
           }) : (l(), c(K, {
             key: 1
-          }, [t.showHeader ? (l(), c("div", T({
+          }, [t.showHeader ? (l(), c("div", M({
             key: 0,
             ref: a.headerContainerRef,
             class: t.cx("header"),
@@ -2213,23 +2213,23 @@ function hr(t, e, n, o, i, a) {
           }, t.ptm("header")), [Q(t.$slots, "header", {
             class: V(t.cx("title"))
           }, function() {
-            return [t.header ? (l(), c("span", T({
+            return [t.header ? (l(), c("span", M({
               key: 0,
               id: a.ariaLabelledById,
               class: t.cx("title")
             }, t.ptm("title")), C(t.header), 17, gr)) : $("", !0)];
-          }), u("div", T({
+          }), u("div", M({
             class: t.cx("headerActions")
           }, t.ptm("headerActions")), [t.maximizable ? Q(t.$slots, "maximizebutton", {
             key: 0,
-            maximized: i.maximized,
+            maximized: s.maximized,
             maximizeCallback: function(h) {
               return a.maximize(h);
             }
           }, function() {
-            return [D(g, T({
+            return [D(g, M({
               ref: a.maximizableRef,
-              autofocus: i.focusableMax,
+              autofocus: s.focusableMax,
               class: t.cx("pcMaximizeButton"),
               onClick: a.maximize,
               tabindex: t.maximizable ? "0" : "-1",
@@ -2238,12 +2238,12 @@ function hr(t, e, n, o, i, a) {
               pt: t.ptm("pcMaximizeButton"),
               "data-pc-group-section": "headericon"
             }), {
-              icon: O(function(p) {
+              icon: T(function(p) {
                 return [Q(t.$slots, "maximizeicon", {
-                  maximized: i.maximized
+                  maximized: s.maximized
                 }, function() {
-                  return [(l(), N(Nt(a.maximizeIconComponent), T({
-                    class: [p.class, i.maximized ? t.minimizeIcon : t.maximizeIcon]
+                  return [(l(), O(Nt(a.maximizeIconComponent), M({
+                    class: [p.class, s.maximized ? t.minimizeIcon : t.maximizeIcon]
                   }, t.ptm("pcMaximizeButton").icon), null, 16, ["class"]))];
                 })];
               }),
@@ -2253,9 +2253,9 @@ function hr(t, e, n, o, i, a) {
             key: 1,
             closeCallback: a.close
           }, function() {
-            return [D(g, T({
+            return [D(g, M({
               ref: a.closeButtonRef,
-              autofocus: i.focusableClose,
+              autofocus: s.focusableClose,
               class: t.cx("pcCloseButton"),
               onClick: a.close,
               "aria-label": a.closeAriaLabel,
@@ -2264,26 +2264,26 @@ function hr(t, e, n, o, i, a) {
               pt: t.ptm("pcCloseButton"),
               "data-pc-group-section": "headericon"
             }), {
-              icon: O(function(p) {
+              icon: T(function(p) {
                 return [Q(t.$slots, "closeicon", {}, function() {
-                  return [(l(), N(Nt(t.closeIcon ? "span" : "TimesIcon"), T({
+                  return [(l(), O(Nt(t.closeIcon ? "span" : "TimesIcon"), M({
                     class: [t.closeIcon, p.class]
                   }, t.ptm("pcCloseButton").icon), null, 16, ["class"]))];
                 })];
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "aria-label", "unstyled", "pt"])];
-          }) : $("", !0)], 16)], 16)) : $("", !0), u("div", T({
+          }) : $("", !0)], 16)], 16)) : $("", !0), u("div", M({
             ref: a.contentRef,
             class: [t.cx("content"), t.contentClass],
             style: t.contentStyle,
             "data-p": a.dataP
-          }, Pe(Pe({}, t.contentProps), t.ptm("content"))), [Q(t.$slots, "default")], 16, vr), t.footer || t.$slots.footer ? (l(), c("div", T({
+          }, Pe(Pe({}, t.contentProps), t.ptm("content"))), [Q(t.$slots, "default")], 16, vr), t.footer || t.$slots.footer ? (l(), c("div", M({
             key: 1,
             ref: a.footerContainerRef,
             class: t.cx("footer")
           }, t.ptm("footer")), [Q(t.$slots, "footer", {}, function() {
-            return [at(C(t.footer), 1)];
+            return [st(C(t.footer), 1)];
           })], 16)) : $("", !0)], 64))], 16, mr)), [[_, {
             disabled: !t.modal
           }]]) : $("", !0)];
@@ -2384,27 +2384,27 @@ var yr = `
     };
   }
 };
-function Rt(t) {
+function Mt(t) {
   "@babel/helpers - typeof";
-  return Rt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+  return Mt = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
     return typeof e;
   } : function(e) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-  }, Rt(t);
+  }, Mt(t);
 }
 function wr(t, e, n) {
   return (e = $r(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
 function $r(t) {
   var e = Cr(t, "string");
-  return Rt(e) == "symbol" ? e : e + "";
+  return Mt(e) == "symbol" ? e : e + "";
 }
 function Cr(t, e) {
-  if (Rt(t) != "object" || !t) return t;
+  if (Mt(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
     var o = n.call(t, e);
-    if (Rt(o) != "object") return o;
+    if (Mt(o) != "object") return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (e === "string" ? String : Number)(t);
@@ -2421,20 +2421,20 @@ var de = {
     }
   }
 }, Sr = ["data-p"];
-function Pr(t, e, n, o, i, a) {
-  return l(), c("span", T({
+function Pr(t, e, n, o, s, a) {
+  return l(), c("span", M({
     class: t.cx("root"),
     "data-p": a.dataP
-  }, t.ptmi("root")), [t.$slots.icon ? (l(), N(Nt(t.$slots.icon), T({
+  }, t.ptmi("root")), [t.$slots.icon ? (l(), O(Nt(t.$slots.icon), M({
     key: 0,
     class: t.cx("icon")
-  }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (l(), c("span", T({
+  }, t.ptm("icon")), null, 16, ["class"])) : t.icon ? (l(), c("span", M({
     key: 1,
     class: [t.cx("icon"), t.icon]
   }, t.ptm("icon")), null, 16)) : $("", !0), t.value != null || t.$slots.default ? Q(t.$slots, "default", {
     key: 2
   }, function() {
-    return [u("span", T({
+    return [u("span", M({
       class: t.cx("label")
     }, t.ptm("label")), C(t.value), 17)];
   }) : $("", !0)], 16, Sr);
@@ -2456,17 +2456,17 @@ function Dr(t) {
   }
   return Number.isFinite(e) ? e < 1e12 ? e * 1e3 : e : null;
 }
-function pt(t, e) {
+function ft(t, e) {
   const n = Dr(t);
   if (n === null) return "";
-  const o = e?.now ?? Date.now(), i = e?.suffix ?? !0, a = e?.maxUnit ?? "day", g = e?.future ?? !1, f = 6e4, _ = 60 * f, p = 24 * _, h = 30 * p, v = 365 * p, m = o - n;
+  const o = e?.now ?? Date.now(), s = e?.suffix ?? !0, a = e?.maxUnit ?? "day", g = e?.future ?? !1, f = 6e4, _ = 60 * f, p = 24 * _, h = 30 * p, v = 365 * p, m = o - n;
   if (g && m < 0) {
     const P = -m;
     return P < f ? "in <1m" : P < _ ? `in ${Math.floor(P / f)}m` : P < p ? `in ${Math.floor(P / _)}h` : `in ${Math.floor(P / p)}d`;
   }
   const d = Math.max(0, m);
   if (d < f) return "just now";
-  const S = i ? " ago" : "";
+  const S = s ? " ago" : "";
   return d < _ ? `${Math.floor(d / f)}m${S}` : d < p ? `${Math.floor(d / _)}h${S}` : a === "year" ? d < h ? `${Math.floor(d / p)}d${S}` : d < v ? `${Math.floor(d / h)}mo${S}` : `${Math.floor(d / v)}y${S}` : `${Math.floor(d / p)}d${S}`;
 }
 function se(t) {
@@ -2499,10 +2499,10 @@ let De = 0;
 function Er(t) {
   t && (De += 1, t.setAttribute("submit-nonce", String(De)));
 }
-const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }, Lr = { class: "kx-modal-head-title" }, Mr = {
+const Lr = { class: "kx-modal-head-icon" }, Ar = { class: "kx-modal-head-text" }, Ir = { class: "kx-modal-head-title" }, Rr = {
   key: 0,
   class: "kx-2p-l"
-}, Rr = { class: "kx-cat-search" }, jr = {
+}, Mr = { class: "kx-cat-search" }, jr = {
   key: 0,
   class: "kx-cat-empty"
 }, Tr = {
@@ -2536,7 +2536,7 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
 }, na = {
   key: 0,
   class: "kx-err inline kx-foot-err"
-}, oa = /* @__PURE__ */ ft({
+}, oa = /* @__PURE__ */ mt({
   __name: "InstallDialog",
   props: {
     flow: {},
@@ -2547,7 +2547,7 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
     const e = t, {
       showTypeCatalog: n,
       installFields: o,
-      showInstall: i,
+      showInstall: s,
       installType: a,
       installForm: g,
       installing: f,
@@ -2559,35 +2559,35 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
       filteredTypes: d,
       chooseType: S,
       closeInstall: P,
-      focusInstallDialog: H,
-      onCreate: F
+      focusInstallDialog: U,
+      onCreate: B
     } = e.flow;
-    return (nt, Y) => (l(), N(r(zt), {
-      visible: r(i),
+    return (at, Y) => (l(), O(r(zt), {
+      visible: r(s),
       modal: !0,
       "block-scroll": !0,
       "dismissable-mask": !0,
       pt: t.dialogPt,
       class: V(["kx-modal kx-modal-2p", { "kx-modal-solo": !r(n) }]),
       "aria-label": "Add an automation",
-      "onUpdate:visible": Y[1] || (Y[1] = (L) => {
-        L || r(P)();
+      "onUpdate:visible": Y[1] || (Y[1] = (A) => {
+        A || r(P)();
       }),
-      onShow: r(H)
+      onShow: r(U)
     }, {
-      header: O(() => [
-        u("span", Ar, [
+      header: T(() => [
+        u("span", Lr, [
           D(r(R), {
             icon: r(a) && r(a).icon || "tabler:bolt",
             "aria-hidden": "true"
           }, null, 8, ["icon"])
         ]),
-        u("span", Ir, [
-          u("span", Lr, C(r(a) ? r(a).title || r(a).name : "Add an automation"), 1),
+        u("span", Ar, [
+          u("span", Ir, C(r(a) ? r(a).title || r(a).name : "Add an automation"), 1),
           Y[2] || (Y[2] = u("span", { class: "kx-modal-head-sub" }, "Configure an automation.", -1))
         ])
       ]),
-      footer: O(() => [
+      footer: T(() => [
         r(p) ? (l(), c("div", na, C(r(p)), 1)) : $("", !0),
         D(r(G), {
           type: "button",
@@ -2597,39 +2597,39 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
           disabled: r(f) || r(_),
           onClick: r(P)
         }, null, 8, ["disabled", "onClick"]),
-        r(a) ? (l(), N(r(G), {
+        r(a) ? (l(), O(r(G), {
           key: 1,
           type: "button",
           "data-testid": "automations-install-create",
           label: r(f) || r(_) ? "Creating…" : "Create",
           loading: r(f) || r(_),
           disabled: r(f) || r(_),
-          onClick: r(F)
+          onClick: r(B)
         }, {
-          icon: O(({ class: L }) => [
+          icon: T(({ class: A }) => [
             D(r(R), {
               icon: "tabler:plus",
-              class: V(L),
+              class: V(A),
               "aria-hidden": "true"
             }, null, 8, ["class"])
           ]),
           _: 1
         }, 8, ["label", "loading", "disabled", "onClick"])) : $("", !0)
       ]),
-      default: O(() => [
+      default: T(() => [
         u("div", {
           class: V(["kx-2p", { "kx-2p-solo": !r(n) }])
         }, [
-          r(n) ? (l(), c("div", Mr, [
-            u("div", Rr, [
+          r(n) ? (l(), c("div", Rr, [
+            u("div", Mr, [
               D(r(R), {
                 icon: "tabler:search",
                 "aria-hidden": "true"
               }),
-              ct(u("input", {
+              bt(u("input", {
                 ref_key: "installSearchInput",
                 ref: v,
-                "onUpdate:modelValue": Y[0] || (Y[0] = (L) => qn(m) ? m.value = L : null),
+                "onUpdate:modelValue": Y[0] || (Y[0] = (A) => qn(m) ? m.value = A : null),
                 "data-modal-initial": "",
                 type: "text",
                 placeholder: "Search types…",
@@ -2639,20 +2639,20 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
               ])
             ]),
             r(d).length ? (l(), c("div", Tr, [
-              (l(!0), c(K, null, rt(r(d), (L) => (l(), c("button", {
-                key: L.id,
-                class: V(["kx-cat-card", r(a)?.id === L.id && "sel"]),
-                onClick: (j) => r(S)(L)
+              (l(!0), c(K, null, rt(r(d), (A) => (l(), c("button", {
+                key: A.id,
+                class: V(["kx-cat-card", r(a)?.id === A.id && "sel"]),
+                onClick: (F) => r(S)(A)
               }, [
                 u("span", Or, [
                   D(r(R), {
-                    icon: L.icon || "tabler:sparkles",
+                    icon: A.icon || "tabler:sparkles",
                     "aria-hidden": "true"
                   }, null, 8, ["icon"])
                 ]),
                 u("span", Fr, [
-                  u("span", Nr, C(L.title || L.name), 1),
-                  r(se)(L) ? (l(), c("span", Ur, C(r(se)(L)), 1)) : $("", !0)
+                  u("span", Nr, C(A.title || A.name), 1),
+                  r(se)(A) ? (l(), c("span", Ur, C(r(se)(A)), 1)) : $("", !0)
                 ]),
                 D(r(R), {
                   icon: "tabler:check",
@@ -2672,53 +2672,53 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
                   ref: h,
                   class: "kx-custom-host"
                 }, null, 512)) : r(o).length ? (l(), c("div", Yr, [
-                  (l(!0), c(K, null, rt(r(o), ([L, j]) => (l(), c("label", {
-                    key: L,
+                  (l(!0), c(K, null, rt(r(o), ([A, F]) => (l(), c("label", {
+                    key: A,
                     class: "kx-field"
                   }, [
                     u("span", Zr, [
-                      at(C(j.title || L) + " ", 1),
-                      r(Jn)(r(a), L) ? (l(), c("span", Gr, "*")) : $("", !0)
+                      st(C(F.title || A) + " ", 1),
+                      r(Jn)(r(a), A) ? (l(), c("span", Gr, "*")) : $("", !0)
                     ]),
-                    j.enum ? (l(), N(r(Gn), {
+                    F.enum ? (l(), O(r(Gn), {
                       key: 0,
                       class: "kx-select",
-                      "model-value": r(g)[L],
-                      options: r(Qn)(r(a), L, j),
+                      "model-value": r(g)[A],
+                      options: r(Qn)(r(a), A, F),
                       "option-label": "label",
                       "option-value": "value",
                       placeholder: "—",
-                      "aria-label": j.title || L,
-                      "onUpdate:modelValue": (q) => r(g)[L] = q
-                    }, null, 8, ["model-value", "options", "aria-label", "onUpdate:modelValue"])) : j.type === "boolean" ? ct((l(), c("input", {
+                      "aria-label": F.title || A,
+                      "onUpdate:modelValue": (H) => r(g)[A] = H
+                    }, null, 8, ["model-value", "options", "aria-label", "onUpdate:modelValue"])) : F.type === "boolean" ? bt((l(), c("input", {
                       key: 1,
-                      "onUpdate:modelValue": (q) => r(g)[L] = q,
+                      "onUpdate:modelValue": (H) => r(g)[A] = H,
                       class: "kx-check",
                       type: "checkbox"
                     }, null, 8, Xr)), [
-                      [Be, r(g)[L]]
-                    ]) : j.type === "number" || j.type === "integer" ? ct((l(), c("input", {
+                      [Be, r(g)[A]]
+                    ]) : F.type === "number" || F.type === "integer" ? bt((l(), c("input", {
                       key: 2,
-                      "onUpdate:modelValue": (q) => r(g)[L] = q,
+                      "onUpdate:modelValue": (H) => r(g)[A] = H,
                       class: "kx-input",
                       type: "number"
                     }, null, 8, Jr)), [
                       [
                         oe,
-                        r(g)[L],
+                        r(g)[A],
                         void 0,
                         { number: !0 }
                       ]
-                    ]) : ct((l(), c("input", {
+                    ]) : bt((l(), c("input", {
                       key: 3,
-                      "onUpdate:modelValue": (q) => r(g)[L] = q,
+                      "onUpdate:modelValue": (H) => r(g)[A] = H,
                       class: "kx-input",
-                      type: r(to)(j),
-                      placeholder: j.description || ""
+                      type: r(to)(F),
+                      placeholder: F.description || ""
                     }, null, 8, Qr)), [
-                      [Wn, r(g)[L]]
+                      [Wn, r(g)[A]]
                     ]),
-                    j.description && !(j.type !== "boolean" && !j.enum) ? (l(), c("span", ta, C(j.description), 1)) : j.description && j.enum ? (l(), c("span", ea, C(j.description), 1)) : $("", !0)
+                    F.description && !(F.type !== "boolean" && !F.enum) ? (l(), c("span", ta, C(F.description), 1)) : F.description && F.enum ? (l(), c("span", ea, C(F.description), 1)) : $("", !0)
                   ]))), 128))
                 ])) : (l(), c("div", Wr, "This automation needs no configuration."))
               ], 64)) : (l(), c("p", qr, "Select an automation type to configure it."))
@@ -2735,7 +2735,7 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
 }, aa = { class: "kx-metric-k" }, ia = ["title"], sa = {
   key: 1,
   class: "kx-metric-details"
-}, la = { class: "kx-metrics kx-metrics-detail" }, ua = { class: "kx-metric-k" }, da = ["title"], ca = /* @__PURE__ */ ft({
+}, la = { class: "kx-metrics kx-metrics-detail" }, ua = { class: "kx-metric-k" }, da = ["title"], ca = /* @__PURE__ */ mt({
   __name: "RowMetrics",
   props: {
     face: { default: () => [] },
@@ -2748,7 +2748,7 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
           key: o.label,
           class: "kx-metric"
         }, [
-          o.icon ? (l(), N(r(R), {
+          o.icon ? (l(), O(r(R), {
             key: 0,
             icon: o.icon,
             class: "kx-metric-i",
@@ -2768,7 +2768,7 @@ const Ar = { class: "kx-modal-head-icon" }, Ir = { class: "kx-modal-head-text" }
             key: o.label,
             class: "kx-metric"
           }, [
-            o.icon ? (l(), N(r(R), {
+            o.icon ? (l(), O(r(R), {
               key: 0,
               icon: o.icon,
               class: "kx-metric-i",
@@ -2836,8 +2836,8 @@ function Qe(t) {
   for (const o of t.declared) {
     if (ba.has(o) || o === t.runNow || t.runNow !== "run_now" && ze.has(o) || pa.has(o) || n.has(o)) continue;
     n.add(o);
-    const i = t.runNow === "run_now" && ze.has(o) ? { ...Ee(o), group: "run" } : ne[o] || Ee(o);
-    e.push({ method: o, ...i, kind: "call", disabled: t.requiresKeys?.includes(o) });
+    const s = t.runNow === "run_now" && ze.has(o) ? { ...Ee(o), group: "run" } : ne[o] || Ee(o);
+    e.push({ method: o, ...s, kind: "call", disabled: t.requiresKeys?.includes(o) });
   }
   return t.canReconfigure && e.push({ method: "reconfigure", label: "Reconfigure", description: "Change how this automation is set up.", group: "edit", icon: "tabler:settings", kind: "reconfigure" }), t.canShare && e.push({ method: "share", label: "Share", description: "Give other people access to this automation.", group: "edit", icon: "tabler:users", kind: "share" }), t.canExport && e.push({ method: "export", label: "Export", description: "Download a portable copy to import elsewhere.", group: "edit", icon: "tabler:download", kind: "export" }), t.canDelete && e.push({ method: "delete", label: "Delete", description: "Stop it and remove its setup. This cannot be undone.", group: "delete", icon: "tabler:trash", kind: "delete", danger: !0 }), e;
 }
@@ -2857,7 +2857,7 @@ const ya = ["aria-label"], ka = {
   key: 1,
   class: "kx-menu-sep",
   role: "separator"
-}, _a = ["data-testid", "aria-label", "disabled", "onClick"], xa = { class: "kx-menu-item-body" }, wa = { class: "kx-menu-item-label" }, $a = { class: "kx-menu-item-desc" }, tn = /* @__PURE__ */ ft({
+}, _a = ["data-testid", "aria-label", "disabled", "onClick"], xa = { class: "kx-menu-item-body" }, wa = { class: "kx-menu-item-label" }, $a = { class: "kx-menu-item-desc" }, tn = /* @__PURE__ */ mt({
   __name: "ActionMenu",
   props: {
     items: {},
@@ -2869,12 +2869,12 @@ const ya = ["aria-label"], ka = {
   },
   emits: ["select"],
   setup(t, { emit: e }) {
-    const n = t, o = e, i = M(!1), a = M(null), g = I(() => va(n.items));
+    const n = t, o = e, s = I(!1), a = I(null), g = L(() => va(n.items));
     function f() {
-      i.value = !i.value;
+      s.value = !s.value;
     }
     function _() {
-      i.value = !1;
+      s.value = !1;
     }
     function p(h) {
       n.disabled || h.disabled || (_(), o("select", h.method));
@@ -2889,15 +2889,15 @@ const ya = ["aria-label"], ka = {
         severity: "secondary",
         outlined: "",
         size: t.size === "normal" ? void 0 : "small",
-        class: V(["kx-menu-trigger", i.value && "is-active"]),
+        class: V(["kx-menu-trigger", s.value && "is-active"]),
         "aria-haspopup": !0,
-        "aria-expanded": i.value,
+        "aria-expanded": s.value,
         "aria-label": t.triggerLabel || `More actions for ${t.name}`,
         title: "More actions",
         disabled: t.disabled,
         onClick: f
       }, {
-        icon: O(({ class: m }) => [
+        icon: T(({ class: m }) => [
           D(r(R), {
             icon: "tabler:dots",
             "aria-hidden": "true",
@@ -2907,15 +2907,15 @@ const ya = ["aria-label"], ka = {
         _: 1
       }, 8, ["size", "class", "aria-expanded", "aria-label", "disabled"]),
       D(io, {
-        open: i.value,
-        "onUpdate:open": v[0] || (v[0] = (m) => i.value = m),
+        open: s.value,
+        "onUpdate:open": v[0] || (v[0] = (m) => s.value = m),
         anchor: a.value,
         align: "right",
         width: 264,
         "max-height": 460,
         gap: 6
       }, {
-        default: O(() => [
+        default: T(() => [
           u("div", {
             class: "kx-menu-panel",
             role: "menu",
@@ -2945,8 +2945,8 @@ const ya = ["aria-label"], ka = {
                 }, null, 8, ["icon"]),
                 u("span", xa, [
                   u("span", wa, [
-                    at(C(S.label) + " ", 1),
-                    S.warn ? (l(), N(r(R), {
+                    st(C(S.label) + " ", 1),
+                    S.warn ? (l(), O(r(R), {
                       key: 0,
                       icon: "tabler:alert-triangle",
                       class: "kx-menu-item-warn",
@@ -2977,38 +2977,38 @@ const ya = ["aria-label"], ka = {
 }, Da = {
   key: 0,
   class: "kx-dnote"
-}, za = { class: "kx-history-head" }, Ea = ["datetime"], Aa = { class: "kx-history-state" }, Ia = { class: "kx-history-kv" }, La = { class: "kx-dfact-k" }, Ma = ["aria-label"], Ra = {
+}, za = { class: "kx-history-head" }, Ea = ["datetime"], La = { class: "kx-history-state" }, Aa = { class: "kx-history-kv" }, Ia = { class: "kx-dfact-k" }, Ra = ["aria-label"], Ma = {
   class: "kx-history-v",
   "aria-label": "Authorized by"
-}, ja = { class: "kx-history-v" }, Ta = {
+}, ja = { class: "kx-history-v" }, Ta = { class: "kx-history-v" }, Ba = ["href"], Oa = {
   key: 0,
   class: "kx-dmsg is-err"
-}, Ba = {
+}, Fa = {
   key: 1,
   class: "kx-dmsg is-err"
-}, Oa = /* @__PURE__ */ ft({
+}, Na = /* @__PURE__ */ mt({
   __name: "ExecutionHistory",
   props: {
     root: {}
   },
   emits: ["error"],
   setup(t, { emit: e }) {
-    const n = t, o = e, i = M([]), a = M([]), g = M([]), f = M(""), _ = M(""), p = M(!1), h = M("");
+    const n = t, o = e, s = I([]), a = I([]), g = I([]), f = I(""), _ = I(""), p = I(!1), h = I("");
     let v = 0;
     function m() {
-      i.value = [], a.value = [], g.value = [], f.value = "", _.value = "";
+      s.value = [], a.value = [], g.value = [], f.value = "", _.value = "";
     }
-    function d(k) {
-      return g.value.find((s) => s.type === k?.kind && s.id === k?.id)?.label || "Account unavailable";
+    function d(i) {
+      return g.value.find((y) => y.type === i?.kind && y.id === i?.id)?.label || "Account unavailable";
     }
-    function S(k, s) {
-      const y = d(s);
-      return k.evidence_status === "inferred" ? `${y} (unverified)` : y;
+    function S(i, y) {
+      const k = d(y);
+      return i.evidence_status === "inferred" ? `${k} (unverified)` : k;
     }
-    function P(k) {
-      return k.evidence_status === "absent" ? "Account not recorded" : k.evidence_status === "unresolved" ? "Account unavailable" : S(k, k.evidence?.identity?.principal);
+    function P(i) {
+      return i.evidence_status === "absent" ? "Account not recorded" : i.evidence_status === "unresolved" ? "Account unavailable" : S(i, i.evidence?.identity?.principal);
     }
-    function H(k) {
+    function U(i) {
       return {
         resolved: "Delivered",
         waiting: "Waiting to retry",
@@ -3018,142 +3018,164 @@ const ya = ["aria-label"], ka = {
         superseded: "Replaced",
         succeeded: "Accepted",
         pending: "Updating…"
-      }[k] || "Outcome unavailable";
+      }[i] || "Outcome unavailable";
     }
-    const F = {
+    const B = {
       pending: "Pending",
       running: "Running",
       completed: "Completed",
       failed: "Failed",
       cancelled: "Cancelled",
       terminated: "Terminated"
-    }, nt = I(() => [
-      ...i.value.map((k) => ({
-        key: Y(k),
-        at: k.round_at,
-        state: k.state,
-        account: P(k),
+    };
+    function at(i) {
+      if (typeof i == "string")
+        try {
+          const y = new URL(i);
+          if (y.protocol === "https:" || y.protocol === "http:") return y.href;
+        } catch {
+          return;
+        }
+    }
+    const Y = L(() => [
+      ...s.value.map((i) => ({
+        key: A(i),
+        at: i.round_at,
+        state: i.state,
+        account: P(i),
         role: "Run by",
-        authorizer: k.evidence?.identity?.authorized_by ? S(k, k.evidence.identity.authorized_by) : void 0,
-        error: L(k.error),
-        workflowRun: k.workflow_run
+        authorizer: i.evidence?.identity?.authorized_by ? S(i, i.evidence.identity.authorized_by) : void 0,
+        error: F(i.error),
+        workflowRun: i.workflow_run,
+        sourceLink: at(i.source_url)
       })),
-      ...a.value.map((k) => ({
-        key: `${k.generation}:${k.request_id}`,
-        at: k.created_at,
-        state: k.state,
-        account: k.initiation ? d({ kind: "user", id: k.initiation.actor_id }) : "Account not recorded",
+      ...a.value.map((i) => ({
+        key: `${i.generation}:${i.request_id}`,
+        at: i.created_at,
+        state: i.state,
+        account: i.initiation ? d({ kind: "user", id: i.initiation.actor_id }) : "Account not recorded",
         role: "Requested by",
         authorizer: void 0,
         error: "",
-        workflowRun: void 0
+        workflowRun: void 0,
+        sourceLink: void 0
       }))
-    ].sort((k, s) => s.at.localeCompare(k.at) || k.key.localeCompare(s.key)));
-    function Y(k) {
-      return JSON.stringify([k.drive_key, k.round_token, k.source_port, k.item_key, k.identity_key]);
+    ].sort((i, y) => y.at.localeCompare(i.at) || i.key.localeCompare(y.key)));
+    function A(i) {
+      return JSON.stringify([i.drive_key, i.round_token, i.source_port, i.item_key, i.identity_key]);
     }
-    function L(k) {
-      return ot(k, typeof k == "string" ? k : "");
+    function F(i) {
+      return ot(i, typeof i == "string" ? i : "");
     }
-    async function j(k, s, y = "") {
-      const { data: z } = await bt.get(
-        "/api/v1/automations/" + encodeURIComponent(k) + "/history",
-        { params: { kind: s, page_size: 25, ...y ? { page_token: y } : {} } }
+    async function H(i, y, k = "") {
+      const { data: j } = await pt.get(
+        "/api/v1/automations/" + encodeURIComponent(i) + "/history",
+        { params: { kind: y, page_size: 25, ...k ? { page_token: k } : {} } }
       );
-      if (!z.success || z.kind !== s || !Array.isArray(z.entries)) throw new Error(z.error?.message || "Could not read execution history");
-      if (z.next_page_token && z.next_page_token === y) throw new Error("History page repeats its cursor");
-      return z;
+      if (!j.success || j.kind !== y || !Array.isArray(j.entries)) throw new Error(j.error?.message || "Could not read execution history");
+      if (j.next_page_token && j.next_page_token === k) throw new Error("History page repeats its cursor");
+      return j;
     }
-    async function q(k, s) {
-      const y = /* @__PURE__ */ new Map();
-      function z(B) {
-        B && (B.kind === "user" || B.kind === "group") && y.set(B.kind + ":" + B.id, { type: B.kind, id: B.id });
+    async function X(i, y) {
+      const k = /* @__PURE__ */ new Map();
+      function j(q) {
+        q && (q.kind === "user" || q.kind === "group") && k.set(q.kind + ":" + q.id, { type: q.kind, id: q.id });
       }
-      for (const B of k)
-        z(B.evidence?.identity?.principal), z(B.evidence?.identity?.authorized_by);
-      for (const B of s)
-        B.initiation && z({ kind: "user", id: B.initiation.actor_id });
-      return so([...y.values()]);
+      for (const q of i)
+        j(q.evidence?.identity?.principal), j(q.evidence?.identity?.authorized_by);
+      for (const q of y)
+        q.initiation && j({ kind: "user", id: q.initiation.actor_id });
+      return so([...k.values()]);
     }
-    function X(k) {
-      m(), h.value = ot(k, "Could not read execution history"), o("error", { message: h.value, error: k });
+    function it(i) {
+      m(), h.value = ot(i, "Could not read execution history"), o("error", { message: h.value, error: i });
     }
-    async function it() {
-      const k = ++v, s = n.root;
-      if (m(), h.value = "", p.value = !1, !!s) {
+    async function Z() {
+      const i = ++v, y = n.root;
+      if (m(), h.value = "", p.value = !1, !!y) {
         p.value = !0;
         try {
-          const [y, z] = await Promise.all([j(s, "deliveries"), j(s, "controls")]), B = await q(y.entries, z.entries);
-          if (k !== v) return;
-          i.value = y.entries, a.value = z.entries, g.value = B, f.value = y.next_page_token || "", _.value = z.next_page_token || "";
-        } catch (y) {
-          k === v && X(y);
+          const [k, j] = await Promise.all([H(y, "deliveries"), H(y, "controls")]), q = await X(k.entries, j.entries);
+          if (i !== v) return;
+          s.value = k.entries, a.value = j.entries, g.value = q, f.value = k.next_page_token || "", _.value = j.next_page_token || "";
+        } catch (k) {
+          i === v && it(k);
         } finally {
-          k === v && (p.value = !1);
+          i === v && (p.value = !1);
         }
       }
     }
-    async function Z() {
+    async function nt() {
       if (p.value || !f.value && !_.value) return;
-      const k = v, s = n.root;
+      const i = v, y = n.root;
       p.value = !0, h.value = "";
       try {
-        const [y, z] = await Promise.all([
-          f.value ? j(s, "deliveries", f.value) : null,
-          _.value ? j(s, "controls", _.value) : null
-        ]), B = [...i.value, ...y?.entries || []], mt = [...a.value, ...z?.entries || []], U = await q(B, mt);
-        if (k !== v) return;
-        i.value = B, a.value = mt, g.value = U, f.value = y?.next_page_token || "", _.value = z?.next_page_token || "";
-      } catch (y) {
-        k === v && X(y);
+        const [k, j] = await Promise.all([
+          f.value ? H(y, "deliveries", f.value) : null,
+          _.value ? H(y, "controls", _.value) : null
+        ]), q = [...s.value, ...k?.entries || []], N = [...a.value, ...j?.entries || []], z = await X(q, N);
+        if (i !== v) return;
+        s.value = q, a.value = N, g.value = z, f.value = k?.next_page_token || "", _.value = j?.next_page_token || "";
+      } catch (k) {
+        i === v && it(k);
       } finally {
-        k === v && (p.value = !1);
+        i === v && (p.value = !1);
       }
     }
     return Ut(() => n.root, () => {
-      it();
+      Z();
     }, { immediate: !0 }), ue(() => {
       v += 1;
-    }), (k, s) => (l(), c("section", Ca, [
-      s[2] || (s[2] = u("h3", { class: "kx-dsub-lbl" }, "History", -1)),
+    }), (i, y) => (l(), c("section", Ca, [
+      y[3] || (y[3] = u("h3", { class: "kx-dsub-lbl" }, "History", -1)),
       p.value ? (l(), c("p", Sa, "Loading history…")) : $("", !0),
       h.value ? (l(), c("p", Pa, C(h.value), 1)) : (l(), c(K, { key: 2 }, [
-        !p.value && !nt.value.length ? (l(), c("p", Da, "No history yet.")) : $("", !0),
-        (l(!0), c(K, null, rt(nt.value, (y) => (l(), c("article", {
-          key: y.key,
+        !p.value && !Y.value.length ? (l(), c("p", Da, "No history yet.")) : $("", !0),
+        (l(!0), c(K, null, rt(Y.value, (k) => (l(), c("article", {
+          key: k.key,
           class: "kx-history-entry"
         }, [
           u("div", za, [
             u("time", {
               class: "kx-history-meta",
-              datetime: y.at
-            }, C(r(pt)(y.at, { future: !0 })), 9, Ea),
-            u("span", Aa, C(H(y.state)), 1)
+              datetime: k.at
+            }, C(r(ft)(k.at, { future: !0 })), 9, Ea),
+            u("span", La, C(U(k.state)), 1)
           ]),
-          u("dl", Ia, [
-            u("dt", La, C(y.role), 1),
+          u("dl", Aa, [
+            u("dt", Ia, C(k.role), 1),
             u("dd", {
               class: "kx-history-v",
-              "aria-label": y.role
-            }, C(y.account), 9, Ma),
-            y.authorizer ? (l(), c(K, { key: 0 }, [
-              s[0] || (s[0] = u("dt", { class: "kx-dfact-k" }, "Authorized by", -1)),
-              u("dd", Ra, C(y.authorizer), 1)
+              "aria-label": k.role
+            }, C(k.account), 9, Ra),
+            k.authorizer ? (l(), c(K, { key: 0 }, [
+              y[0] || (y[0] = u("dt", { class: "kx-dfact-k" }, "Authorized by", -1)),
+              u("dd", Ma, C(k.authorizer), 1)
             ], 64)) : $("", !0),
-            y.workflowRun ? (l(), c(K, { key: 1 }, [
-              s[1] || (s[1] = u("dt", { class: "kx-dfact-k" }, "Workflow run", -1)),
-              u("dd", ja, C(F[y.workflowRun.status]), 1)
+            k.workflowRun ? (l(), c(K, { key: 1 }, [
+              y[1] || (y[1] = u("dt", { class: "kx-dfact-k" }, "Workflow run", -1)),
+              u("dd", ja, C(B[k.workflowRun.status]), 1)
+            ], 64)) : $("", !0),
+            k.sourceLink ? (l(), c(K, { key: 2 }, [
+              y[2] || (y[2] = u("dt", { class: "kx-dfact-k" }, "Source", -1)),
+              u("dd", Ta, [
+                u("a", {
+                  href: k.sourceLink,
+                  target: "_blank",
+                  rel: "noopener noreferrer"
+                }, "Open item", 8, Ba)
+              ])
             ], 64)) : $("", !0)
           ]),
-          y.error ? (l(), c("p", Ta, C(y.error), 1)) : $("", !0),
-          y.workflowRun?.error ? (l(), c("p", Ba, C(y.workflowRun.error), 1)) : $("", !0)
+          k.error ? (l(), c("p", Oa, C(k.error), 1)) : $("", !0),
+          k.workflowRun?.error ? (l(), c("p", Fa, C(k.workflowRun.error), 1)) : $("", !0)
         ]))), 128)),
-        f.value || _.value ? (l(), N(r(G), {
+        f.value || _.value ? (l(), O(r(G), {
           key: 1,
           label: "More history",
           severity: "secondary",
           disabled: p.value,
-          onClick: Z
+          onClick: nt
         }, null, 8, ["disabled"])) : $("", !0)
       ], 64))
     ]));
@@ -3165,10 +3187,10 @@ function _t(t) {
 function Bt(t) {
   return typeof t == "number" && Number.isInteger(t) && t >= 0;
 }
-function Fa(t) {
+function Ua(t) {
   return _t(t) && typeof t.code == "string" && typeof t.message == "string" && typeof t.at == "string" && (t.item_key === void 0 || typeof t.item_key == "string");
 }
-function Na(t) {
+function Ha(t) {
   if (!_t(t) || typeof t.drive_key != "string") return !1;
   for (const e of ["source_kind", "phase"])
     if (t[e] !== void 0 && typeof t[e] != "string") return !1;
@@ -3179,12 +3201,12 @@ function Na(t) {
     if (t[e] !== void 0 && !Bt(t[e])) return !1;
   return !(t.last_error !== void 0 && t.last_error !== null && (!_t(t.last_error) || t.last_error.message !== void 0 && typeof t.last_error.message != "string"));
 }
-function Ua(t) {
-  if (!_t(t) || t.success !== !0 || !Array.isArray(t.drives) || !t.drives.every(Na) || t.next_page_token !== void 0 && t.next_page_token !== null && (typeof t.next_page_token != "string" || !t.next_page_token)) return !1;
+function Va(t) {
+  if (!_t(t) || t.success !== !0 || !Array.isArray(t.drives) || !t.drives.every(Ha) || t.next_page_token !== void 0 && t.next_page_token !== null && (typeof t.next_page_token != "string" || !t.next_page_token)) return !1;
   const e = t.legacy_adoption;
   if (e !== void 0 && (!_t(e) || e.state !== "awaiting_adoption" || !Bt(e.unresolved) || !Bt(e.dependency_blocked))) return !1;
   const n = t.delivery_failures;
-  return n === void 0 || _t(n) && Bt(n.count) && (n.last_error === void 0 || Fa(n.last_error));
+  return n === void 0 || _t(n) && Bt(n.count) && (n.last_error === void 0 || Ua(n.last_error));
 }
 const en = {
   blocked_identity: "The account this automation runs as needs to be confirmed.",
@@ -3197,30 +3219,30 @@ function Kt(t) {
 function Ot(t) {
   return t.enabled === !1 || t.phase === "paused";
 }
-function Ae(t) {
+function Le(t) {
   return (t.source_kind === "timer" || t.source_kind === "collection") && (t.phase === "pending" || t.phase === "active") && typeof t.next_run_at == "string" && Date.parse(t.next_run_at) > Date.now();
 }
-function Ha(t) {
+function Ka(t) {
   const e = Kt(t);
   if (t?.legacy_adoption) return { kind: "warn", label: "Handoff required" };
   const n = (t?.delivery_failures?.count || 0) > 0;
   if (!e.length) return n ? { kind: "warn", label: "Needs attention" } : null;
-  if (e.some((i) => (i.phase || "") in en)) return { kind: "warn", label: "Needs attention" };
+  if (e.some((s) => (s.phase || "") in en)) return { kind: "warn", label: "Needs attention" };
   if (e.every(Ot)) return { kind: "off", label: "Paused" };
   if (n) return { kind: "warn", label: "Needs attention" };
-  if (e.some((i) => i.phase === "degraded")) return { kind: "warn", label: "Retrying" };
-  if (e.some((i) => i.phase === "backpressure")) return { kind: "live", label: "Catching up" };
-  if (e.some((i) => !Ot(i) && i.phase === "pending" && !Ae(i))) return { kind: "neutral", label: "Starting" };
-  const o = e.filter((i) => !Ot(i) && i.source_kind !== "reconcile");
-  return o.length && o.every(Ae) ? { kind: "on", label: "Scheduled" } : { kind: "on", label: "Active" };
+  if (e.some((s) => s.phase === "degraded")) return { kind: "warn", label: "Retrying" };
+  if (e.some((s) => s.phase === "backpressure")) return { kind: "live", label: "Catching up" };
+  if (e.some((s) => !Ot(s) && s.phase === "pending" && !Le(s))) return { kind: "neutral", label: "Starting" };
+  const o = e.filter((s) => !Ot(s) && s.source_kind !== "reconcile");
+  return o.length && o.every(Le) ? { kind: "on", label: "Scheduled" } : { kind: "on", label: "Active" };
 }
-function Va(t) {
+function qa(t) {
   const e = t?.delivery_failures?.last_error;
   if (e) return `${e.code}: ${e.message}`;
   const n = Kt(t);
   for (const o of n) {
-    const i = en[o.phase || ""];
-    if (i) return i;
+    const s = en[o.phase || ""];
+    if (s) return s;
   }
   for (const o of n) {
     if (o.phase !== "degraded") continue;
@@ -3228,40 +3250,40 @@ function Va(t) {
   }
   return "";
 }
-function Ka(t) {
+function Wa(t) {
   const e = Kt(t), n = [], o = t?.legacy_adoption;
   o && (n.push({ label: "Unresolved deliveries", value: String(o.unresolved) }), o.dependency_blocked && n.push({ label: "Blocked by a dependency", value: String(o.dependency_blocked) }));
-  const i = Dt(t).next;
-  i && n.push({ label: "Next run", value: i, time: !0 });
+  const s = Dt(t).next;
+  s && n.push({ label: "Next run", value: s, time: !0 });
   const a = e.reduce((g, f) => g + (f.unresolved_count || 0), 0);
   return a > 0 && n.push({ label: "Waiting to retry", value: `${a} ${a === 1 ? "item" : "items"}` }), n;
 }
 function Dt(t) {
-  const e = Kt(t), n = e.map((i) => i.last_run_at).filter((i) => typeof i == "string" && !!i).sort().at(-1), o = e.filter((i) => !Ot(i)).map((i) => i.next_run_at).filter((i) => typeof i == "string" && !!i).sort()[0];
+  const e = Kt(t), n = e.map((s) => s.last_run_at).filter((s) => typeof s == "string" && !!s).sort().at(-1), o = e.filter((s) => !Ot(s)).map((s) => s.next_run_at).filter((s) => typeof s == "string" && !!s).sort()[0];
   return { last: n, next: o };
 }
-const qa = /* @__PURE__ */ new Set(["status", "enabled", "last_error", "last_run_at", "next_run_at"]);
-function Wa(t) {
+const Ya = /* @__PURE__ */ new Set(["status", "enabled", "last_error", "last_run_at", "next_run_at"]);
+function Za(t) {
   return t.replace(/_/g, " ").replace(/\b\w/g, (e) => e.toUpperCase());
 }
-function Ya(t) {
+function Ga(t) {
   return t.replace(/\b\w/g, (e) => e.toUpperCase());
 }
-function Za(t) {
+function Xa(t) {
   return t && t.charAt(0).toUpperCase() + t.slice(1);
 }
-function Ga(t, e) {
+function Ja(t, e) {
   if (t.type === "boolean") return e === !0 ? "Yes" : "No";
   const n = String(e);
-  return t.key.endsWith("_at") || /^\d{4}-\d{2}-\d{2}T/.test(n) ? pt(n, { future: !0 }) || n : t.type === "text" ? Za(n) : n;
+  return t.key.endsWith("_at") || /^\d{4}-\d{2}-\d{2}T/.test(n) ? ft(n, { future: !0 }) || n : t.type === "text" ? Xa(n) : n;
 }
 function nn(t) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) || /^[0-9A-HJKMNP-TV-Z]{26}$/i.test(t) ? !0 : /^[a-z][a-z0-9_-]*:[a-z0-9][a-z0-9:_-]*$/i.test(t) && /:[0-9a-f-]{6,}/i.test(t);
 }
-function Xa(t) {
+function Qa(t) {
   return nn(t) ? { text: t.length > 12 ? `${t.slice(0, 8)}…` : t, title: t } : { text: t };
 }
-const Ja = [
+const ti = [
   { match: /component_id not in scope|not in scope/i, text: "Not part of this workspace" },
   { match: /transform output must be an object/i, text: "Item format not recognized" },
   { match: /trigger events dropped/i, text: "Incoming events were dropped" },
@@ -3270,43 +3292,43 @@ const Ja = [
   { match: /sink write (returned a non-object|did not acknowledge)/i, text: "Destination did not confirm the save" },
   { match: /(sink|source) resolve/i, text: "Source or destination unavailable" }
 ];
-function Qa(t) {
+function ei(t) {
   const e = t.trim();
   if (!e) return { text: "" };
-  for (const n of Ja)
+  for (const n of ti)
     if (n.match.test(e)) return { text: n.text, title: e };
   return { text: "Skipped", title: e };
 }
 function on(t) {
   return /reason/i.test(t);
 }
-function ti(t, e) {
+function ni(t, e) {
   return on(t.key) || /(^|_)item(_key)?$/i.test(t.key) ? !0 : typeof e == "string" && nn(e);
 }
-function ei(t, e) {
-  const n = Ya(t.label || Wa(t.key));
+function oi(t, e) {
+  const n = Ga(t.label || Za(t.key));
   if (on(t.key)) {
-    const { text: a, title: g } = Qa(String(e));
+    const { text: a, title: g } = ei(String(e));
     return { label: n, value: a, title: g, icon: t.icon };
   }
-  const { text: o, title: i } = Xa(Ga(t, e));
-  return { label: n, value: o, title: i, icon: t.icon };
+  const { text: o, title: s } = Qa(Ja(t, e));
+  return { label: n, value: o, title: s, icon: t.icon };
 }
 function Vt(t, e, n) {
   const o = e;
   if (!t || !o) return [];
-  const i = [];
+  const s = [];
   for (const a of t) {
-    if (!a?.key || qa.has(a.key) || a.role === "subtitle") continue;
+    if (!a?.key || Ya.has(a.key) || a.role === "subtitle") continue;
     const g = o[a.key];
-    g == null || g === "" || a.hidden || a.hide_zero && g === 0 || ti(a, g) === n && i.push(ei(a, g));
+    g == null || g === "" || a.hidden || a.hide_zero && g === 0 || ni(a, g) === n && s.push(oi(a, g));
   }
-  return i;
+  return s;
 }
 function be(t) {
   return String(t?.status || "").toLowerCase();
 }
-function ni(t) {
+function ri(t) {
   return typeof t == "string" && /\b(completed|succeeded|successfully)\b/i.test(t);
 }
 function rn(t) {
@@ -3315,7 +3337,7 @@ function rn(t) {
 }
 function pe(t) {
   const e = be(t);
-  return e === "failed" || e === "failing" ? !0 : !!t?.last_error && !ni(t.last_error);
+  return e === "failed" || e === "failing" ? !0 : !!t?.last_error && !ri(t.last_error);
 }
 function an(t, e) {
   if (e?.code === "unavailable") return { tone: "error", text: "Its module is unavailable. Reinstall its module to use this automation." };
@@ -3324,8 +3346,8 @@ function an(t, e) {
 }
 function sn(t, e, n, o) {
   if (o?.code === "unavailable") return { kind: "warn", label: "Unavailable" };
-  const i = Ha(n);
-  if (i) return i;
+  const s = Ka(n);
+  if (s) return s;
   if (!t)
     return e ? { kind: "neutral", label: "…" } : { kind: "neutral", label: "Installed" };
   const a = be(t);
@@ -3346,51 +3368,51 @@ function ln(t) {
   }
 }
 function un(t, e) {
-  const n = (t || []).find((i) => i?.role === "subtitle"), o = n ? e?.[n.key] : void 0;
+  const n = (t || []).find((s) => s?.role === "subtitle"), o = n ? e?.[n.key] : void 0;
   return typeof o == "string" ? o.trim() : "";
 }
 async function dn(t) {
   const e = [], n = /* @__PURE__ */ new Set();
-  let o, i, a;
+  let o, s, a;
   do {
-    const g = o ? `?page_token=${encodeURIComponent(o)}` : "", { data: f } = await bt.get(`/api/v1/automations/${encodeURIComponent(t)}/status${g}`);
-    if (!Ua(f)) throw new Error("Invalid automation status response");
-    if (e.push(...f.drives), i = f.delivery_failures, f.legacy_adoption) {
+    const g = o ? `?page_token=${encodeURIComponent(o)}` : "", { data: f } = await pt.get(`/api/v1/automations/${encodeURIComponent(t)}/status${g}`);
+    if (!Va(f)) throw new Error("Invalid automation status response");
+    if (e.push(...f.drives), s = f.delivery_failures, f.legacy_adoption) {
       const { state: _, unresolved: p, dependency_blocked: h } = f.legacy_adoption;
       a = { state: _, unresolved: p, dependency_blocked: h };
     }
     if (o = f.next_page_token || void 0, o && n.has(o)) throw new Error("Automation status repeated a page token");
     o && n.add(o);
   } while (o);
-  return { drives: e, delivery_failures: i, legacy_adoption: a };
+  return { drives: e, delivery_failures: s, legacy_adoption: a };
 }
-const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-ficon" }, ii = { class: "kx-drawer-id" }, si = ["title"], li = { class: "kx-drawer-sub" }, ui = { class: "kx-drawer-controls" }, di = {
+const ai = ["aria-label"], ii = { class: "kx-drawer-head" }, si = { class: "kx-ficon" }, li = { class: "kx-drawer-id" }, ui = ["title"], di = { class: "kx-drawer-sub" }, ci = { class: "kx-drawer-controls" }, bi = {
   class: "kx-tabs",
   role: "tablist"
-}, ci = ["aria-selected", "data-testid", "onClick"], bi = { class: "kx-drawer-body" }, pi = {
+}, pi = ["aria-selected", "data-testid", "onClick"], fi = { class: "kx-drawer-body" }, mi = {
   key: 0,
   class: "kx-dsec"
-}, fi = {
+}, gi = {
   key: 0,
   class: "kx-errcard",
   "data-testid": "drawer-error-card"
-}, mi = { class: "kx-errcard-head" }, gi = { class: "kx-errcard-cause" }, vi = { class: "kx-dgrid" }, hi = { class: "kx-dfact-k" }, yi = { class: "kx-dfact-v" }, ki = {
+}, vi = { class: "kx-errcard-head" }, hi = { class: "kx-errcard-cause" }, yi = { class: "kx-dgrid" }, ki = { class: "kx-dfact-k" }, _i = { class: "kx-dfact-v" }, xi = {
   key: 1,
   class: "kx-dsub"
-}, _i = { class: "kx-metrics" }, xi = { class: "kx-metric-k" }, wi = ["title"], $i = {
+}, wi = { class: "kx-metrics" }, $i = { class: "kx-metric-k" }, Ci = ["title"], Si = {
   key: 1,
   class: "kx-dsec",
   "data-testid": "drawer-config"
-}, Ci = {
+}, Pi = {
   key: 2,
   class: "kx-dnote"
-}, Si = {
+}, Di = {
   key: 2,
   class: "kx-dsec"
-}, Pi = { class: "kx-dgrid" }, Di = { class: "kx-dfact" }, zi = { class: "kx-dfact-v" }, Ei = { class: "kx-dfact" }, Ai = { class: "kx-dfact-v" }, Ii = { class: "kx-dfact" }, Li = { class: "kx-dfact-v" }, Mi = {
+}, zi = { class: "kx-dgrid" }, Ei = { class: "kx-dfact" }, Li = { class: "kx-dfact-v" }, Ai = { class: "kx-dfact" }, Ii = { class: "kx-dfact-v" }, Ri = { class: "kx-dfact" }, Mi = { class: "kx-dfact-v" }, ji = {
   key: 0,
   class: "kx-dsub"
-}, Ri = /* @__PURE__ */ ft({
+}, Ti = /* @__PURE__ */ mt({
   __name: "DetailDrawer",
   props: {
     automation: { default: () => ({ id: "" }) },
@@ -3398,55 +3420,55 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
   },
   emits: ["close", "action", "recover", "changed"],
   setup(t, { emit: e }) {
-    const n = t, o = e, i = M("overview"), a = [
+    const n = t, o = e, s = I("overview"), a = [
       { id: "overview", label: "Overview", icon: "tabler:layout-dashboard" },
       { id: "config", label: "Config", icon: "tabler:settings" },
       { id: "activity", label: "Activity", icon: "tabler:history" }
-    ], g = I(() => n.automation.title || n.automation.id), f = I(() => n.automation.icon || n.type?.icon || "tabler:bolt"), _ = I(() => n.type?.title || "Automation"), p = I(() => n.automation.public_state), h = I(() => Xe(n.type)), v = I(() => Qe(h.value)), m = I(() => h.value.declared.includes("status")), d = M(null);
+    ], g = L(() => n.automation.title || n.automation.id), f = L(() => n.automation.icon || n.type?.icon || "tabler:bolt"), _ = L(() => n.type?.title || "Automation"), p = L(() => n.automation.public_state), h = L(() => Xe(n.type)), v = L(() => Qe(h.value)), m = L(() => h.value.declared.includes("status")), d = I(null);
     let S = 0;
-    async function P(U) {
-      const A = ++S;
-      if (!U || !n.automation.drive_status || n.automation.availability) {
+    async function P(N) {
+      const z = ++S;
+      if (!N || !n.automation.drive_status || n.automation.availability) {
         d.value = null;
         return;
       }
       d.value = n.automation.drive_status;
-      const E = await dn(U);
-      A === S && n.automation.id === U && (d.value = E);
+      const E = await dn(N);
+      z === S && n.automation.id === N && (d.value = E);
     }
-    Ut(() => [n.automation.id, n.automation.drive_status, n.automation.availability], ([U]) => {
-      P(U).catch((A) => re.handleError("other", { message: String(A) }));
+    Ut(() => [n.automation.id, n.automation.drive_status, n.automation.availability], ([N]) => {
+      P(N).catch((z) => re.handleError("other", { message: String(z) }));
     }, { immediate: !0 });
-    const H = I(() => sn(p.value, m.value, d.value, n.automation.availability)), F = I(() => H.value.kind === "off"), nt = I(() => rn(p.value)), Y = I(() => (h.value.declared.includes("pause") || h.value.declared.includes("resume")) && !nt.value), L = I(() => pe(p.value)), j = I(() => Je(h.value.declared)), q = I(() => {
+    const U = L(() => sn(p.value, m.value, d.value, n.automation.availability)), B = L(() => U.value.kind === "off"), at = L(() => rn(p.value)), Y = L(() => (h.value.declared.includes("pause") || h.value.declared.includes("resume")) && !at.value), A = L(() => pe(p.value)), F = L(() => Je(h.value.declared)), H = L(() => {
       if (n.automation.availability) return an(p.value, n.automation.availability)?.text || "";
-      const U = Va(d.value);
-      if (U) return U;
-      const A = typeof p.value?.last_error == "string" ? p.value.last_error.trim() : "";
-      return L.value ? A : "";
-    }), X = I(() => un(n.type?.public_state_schema?.fields, p.value)), it = I(() => {
-      const U = n.type?.public_state_schema?.fields;
-      return [...Vt(U, p.value, !1), ...Vt(U, p.value, !0)];
-    }), Z = I(() => {
-      const U = p.value, A = [];
-      X.value && A.push({ label: "When", value: X.value });
-      const E = Ka(d.value);
-      !d.value?.legacy_adoption && U?.next_run_at && !E.some((ut) => ut.label === "Next run") && A.push({ label: "Next run", value: pt(U.next_run_at, { future: !0 }) });
-      for (const ut of E)
-        A.push({ label: ut.label, value: ut.time ? pt(ut.value, { future: !0 }) : ut.value });
-      return A;
-    }), k = I(() => {
-      const U = d.value?.drives.flatMap((E) => typeof E.last_round_at == "string" ? [E.last_round_at] : []) || [], A = d.value?.delivery_failures?.last_error?.at;
-      return A && U.push(A), U.sort().at(-1) || p.value?.last_run_at;
-    }), s = I(() => d.value?.delivery_failures), y = I(() => {
-      const U = s.value?.last_error;
-      return U ? `${U.code}: ${U.message}` : p.value?.last_error;
-    }), z = I(() => ce(n.type)), B = I(() => Ye(n.automation, n.type)), mt = I(() => ({ location: We(n.type) }));
+      const N = qa(d.value);
+      if (N) return N;
+      const z = typeof p.value?.last_error == "string" ? p.value.last_error.trim() : "";
+      return A.value ? z : "";
+    }), X = L(() => un(n.type?.public_state_schema?.fields, p.value)), it = L(() => {
+      const N = n.type?.public_state_schema?.fields;
+      return [...Vt(N, p.value, !1), ...Vt(N, p.value, !0)];
+    }), Z = L(() => {
+      const N = p.value, z = [];
+      X.value && z.push({ label: "When", value: X.value });
+      const E = Wa(d.value);
+      !d.value?.legacy_adoption && N?.next_run_at && !E.some((dt) => dt.label === "Next run") && z.push({ label: "Next run", value: ft(N.next_run_at, { future: !0 }) });
+      for (const dt of E)
+        z.push({ label: dt.label, value: dt.time ? ft(dt.value, { future: !0 }) : dt.value });
+      return z;
+    }), nt = L(() => {
+      const N = d.value?.drives.flatMap((E) => typeof E.last_round_at == "string" ? [E.last_round_at] : []) || [], z = d.value?.delivery_failures?.last_error?.at;
+      return z && N.push(z), N.sort().at(-1) || p.value?.last_run_at;
+    }), i = L(() => d.value?.delivery_failures), y = L(() => {
+      const N = i.value?.last_error;
+      return N ? `${N.code}: ${N.message}` : p.value?.last_error;
+    }), k = L(() => ce(n.type)), j = L(() => Ye(n.automation, n.type)), q = L(() => ({ location: We(n.type) }));
     return Ut(() => n.automation.id, () => {
-      i.value = "overview";
-    }), (U, A) => (l(), c(K, null, [
+      s.value = "overview";
+    }), (N, z) => (l(), c(K, null, [
       u("div", {
         class: "kx-drawer-scrim",
-        onClick: A[0] || (A[0] = (E) => o("close"))
+        onClick: z[0] || (z[0] = (E) => o("close"))
       }),
       u("aside", {
         class: "kx-drawer",
@@ -3455,50 +3477,50 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
         "aria-label": g.value,
         "data-testid": "detail-drawer"
       }, [
-        u("header", ri, [
-          u("span", ai, [
+        u("header", ii, [
+          u("span", si, [
             D(r(R), {
               icon: f.value,
               "aria-hidden": "true"
             }, null, 8, ["icon"])
           ]),
-          u("div", ii, [
+          u("div", li, [
             u("div", {
               class: "kx-drawer-name",
               title: g.value
-            }, C(g.value), 9, si),
-            u("div", li, C(_.value), 1)
+            }, C(g.value), 9, ui),
+            u("div", di, C(_.value), 1)
           ]),
           D(r(de), {
-            severity: r(ln)(H.value.kind),
+            severity: r(ln)(U.value.kind),
             class: "kx-badge kx-tag-sm"
           }, {
-            default: O(() => [
-              H.value.kind === "live" ? (l(), N(r(R), {
+            default: T(() => [
+              U.value.kind === "live" ? (l(), O(r(R), {
                 key: 0,
                 icon: "tabler:loader-2",
                 class: "spin",
                 "aria-hidden": "true"
               })) : $("", !0),
-              at(" " + C(H.value.label), 1)
+              st(" " + C(U.value.label), 1)
             ]),
             _: 1
           }, 8, ["severity"]),
-          u("div", ui, [
-            Y.value ? (l(), N(r(G), {
+          u("div", ci, [
+            Y.value ? (l(), O(r(G), {
               key: 0,
               type: "button",
               severity: "secondary",
               outlined: "",
               size: "small",
-              "aria-label": `${F.value ? "Resume" : "Pause"} ${g.value}`,
-              title: F.value ? "Resume" : "Pause",
+              "aria-label": `${B.value ? "Resume" : "Pause"} ${g.value}`,
+              title: B.value ? "Resume" : "Pause",
               disabled: !!t.automation.deleting_at,
-              onClick: A[1] || (A[1] = (E) => !t.automation.deleting_at && o("action", F.value ? "resume" : "pause"))
+              onClick: z[1] || (z[1] = (E) => !t.automation.deleting_at && o("action", B.value ? "resume" : "pause"))
             }, {
-              icon: O(({ class: E }) => [
+              icon: T(({ class: E }) => [
                 D(r(R), {
-                  icon: F.value ? "tabler:player-play-filled" : "tabler:player-pause",
+                  icon: B.value ? "tabler:player-play-filled" : "tabler:player-pause",
                   "aria-hidden": "true",
                   class: V(E)
                 }, null, 8, ["icon", "class"])
@@ -3509,7 +3531,7 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
               items: v.value,
               name: g.value,
               disabled: !!t.automation.deleting_at,
-              onSelect: A[2] || (A[2] = (E) => !t.automation.deleting_at && o("action", E))
+              onSelect: z[2] || (z[2] = (E) => !t.automation.deleting_at && o("action", E))
             }, null, 8, ["items", "name", "disabled"]),
             D(r(G), {
               type: "button",
@@ -3519,9 +3541,9 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
               class: "kx-drawer-close",
               "aria-label": "Close details",
               title: "Close",
-              onClick: A[3] || (A[3] = (E) => o("close"))
+              onClick: z[3] || (z[3] = (E) => o("close"))
             }, {
-              icon: O(({ class: E }) => [
+              icon: T(({ class: E }) => [
                 D(r(R), {
                   icon: "tabler:x",
                   "aria-hidden": "true",
@@ -3532,35 +3554,35 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
             })
           ])
         ]),
-        u("nav", di, [
+        u("nav", bi, [
           (l(), c(K, null, rt(a, (E) => u("button", {
             key: E.id,
             type: "button",
             role: "tab",
-            class: V(["kx-tab", i.value === E.id && "is-active"]),
-            "aria-selected": i.value === E.id,
+            class: V(["kx-tab", s.value === E.id && "is-active"]),
+            "aria-selected": s.value === E.id,
             "data-testid": `drawer-tab-${E.id}`,
-            onClick: (ut) => i.value = E.id
+            onClick: (dt) => s.value = E.id
           }, [
             D(r(R), {
               icon: E.icon,
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
-            at(" " + C(E.label), 1)
-          ], 10, ci)), 64))
+            st(" " + C(E.label), 1)
+          ], 10, pi)), 64))
         ]),
-        u("div", bi, [
-          i.value === "overview" ? (l(), c("section", pi, [
-            q.value ? (l(), c("div", fi, [
-              u("div", mi, [
+        u("div", fi, [
+          s.value === "overview" ? (l(), c("section", mi, [
+            H.value ? (l(), c("div", gi, [
+              u("div", vi, [
                 D(r(R), {
                   icon: "tabler:alert-circle",
                   "aria-hidden": "true"
                 }),
                 u("span", null, C(n.automation.availability ? "This automation is unavailable" : "This automation is failing"), 1)
               ]),
-              u("p", gi, C(q.value), 1),
-              j.value ? (l(), N(r(G), {
+              u("p", hi, C(H.value), 1),
+              F.value ? (l(), O(r(G), {
                 key: 0,
                 type: "button",
                 size: "small",
@@ -3569,9 +3591,9 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
                 "data-testid": "drawer-recover",
                 label: "Recover",
                 disabled: !!t.automation.deleting_at,
-                onClick: A[4] || (A[4] = (E) => !t.automation.deleting_at && o("recover"))
+                onClick: z[4] || (z[4] = (E) => !t.automation.deleting_at && o("recover"))
               }, {
-                icon: O(({ class: E }) => [
+                icon: T(({ class: E }) => [
                   D(r(R), {
                     icon: "tabler:rotate-clockwise-2",
                     "aria-hidden": "true",
@@ -3581,130 +3603,130 @@ const oi = ["aria-label"], ri = { class: "kx-drawer-head" }, ai = { class: "kx-f
                 _: 1
               }, 8, ["aria-label", "disabled"])) : $("", !0)
             ])) : $("", !0),
-            u("div", vi, [
+            u("div", yi, [
               (l(!0), c(K, null, rt(Z.value, (E) => (l(), c("div", {
                 key: E.label,
                 class: "kx-dfact"
               }, [
-                u("span", hi, C(E.label), 1),
-                u("strong", yi, C(E.value), 1)
+                u("span", ki, C(E.label), 1),
+                u("strong", _i, C(E.value), 1)
               ]))), 128))
             ]),
-            it.value.length ? (l(), c("div", ki, [
-              A[9] || (A[9] = u("div", { class: "kx-dsub-lbl" }, "Progress", -1)),
-              u("div", _i, [
+            it.value.length ? (l(), c("div", xi, [
+              z[9] || (z[9] = u("div", { class: "kx-dsub-lbl" }, "Progress", -1)),
+              u("div", wi, [
                 (l(!0), c(K, null, rt(it.value, (E) => (l(), c("span", {
                   key: E.label,
                   class: "kx-metric"
                 }, [
-                  E.icon ? (l(), N(r(R), {
+                  E.icon ? (l(), O(r(R), {
                     key: 0,
                     icon: E.icon,
                     class: "kx-metric-i",
                     "aria-hidden": "true"
                   }, null, 8, ["icon"])) : $("", !0),
-                  u("span", xi, C(E.label), 1),
+                  u("span", $i, C(E.label), 1),
                   u("span", {
                     class: "kx-metric-v",
                     title: E.title
-                  }, C(E.value), 9, wi)
+                  }, C(E.value), 9, Ci)
                 ]))), 128))
               ])
             ])) : $("", !0)
-          ])) : i.value === "config" ? (l(), c("section", $i, [
-            !t.automation.deleting_at && !t.automation.availability && ((t.automation.access_level || 0) & 8) !== 0 ? (l(), N(Ht, {
+          ])) : s.value === "config" ? (l(), c("section", Si, [
+            !t.automation.deleting_at && !t.automation.availability && ((t.automation.access_level || 0) & 8) !== 0 ? (l(), O(Ht, {
               key: 0,
               tag: "wc-execution-identity-editor",
               attrs: { root: t.automation.id },
-              onChange: A[5] || (A[5] = (E) => o("changed"))
+              onChange: z[5] || (z[5] = (E) => o("changed"))
             }, null, 8, ["attrs"])) : $("", !0),
-            z.value && !t.automation.deleting_at ? (l(), N(Ht, {
+            k.value && !t.automation.deleting_at ? (l(), O(Ht, {
               key: 1,
               class: "kx-manage-host",
-              tag: z.value,
-              config: B.value,
-              meta: mt.value,
-              onChange: A[6] || (A[6] = (E) => o("changed")),
-              onClose: A[7] || (A[7] = (E) => i.value = "overview")
-            }, null, 8, ["tag", "config", "meta"])) : (l(), c("div", Ci, "This automation type declares no settings view."))
-          ])) : (l(), c("section", Si, [
-            u("div", Pi, [
-              u("div", Di, [
-                A[10] || (A[10] = u("span", { class: "kx-dfact-k" }, "Last run", -1)),
-                u("strong", zi, C(k.value ? r(pt)(k.value, { future: !0 }) : "Never"), 1)
-              ]),
+              tag: k.value,
+              config: j.value,
+              meta: q.value,
+              onChange: z[6] || (z[6] = (E) => o("changed")),
+              onClose: z[7] || (z[7] = (E) => s.value = "overview")
+            }, null, 8, ["tag", "config", "meta"])) : (l(), c("div", Pi, "This automation type declares no settings view."))
+          ])) : (l(), c("section", Di, [
+            u("div", zi, [
               u("div", Ei, [
-                A[11] || (A[11] = u("span", { class: "kx-dfact-k" }, "Last outcome", -1)),
-                u("strong", Ai, C(s.value?.count ? "Failed delivery" : p.value?.status || "—"), 1)
+                z[10] || (z[10] = u("span", { class: "kx-dfact-k" }, "Last run", -1)),
+                u("strong", Li, C(nt.value ? r(ft)(nt.value, { future: !0 }) : "Never"), 1)
               ]),
-              u("div", Ii, [
-                A[12] || (A[12] = u("span", { class: "kx-dfact-k" }, "Failed deliveries", -1)),
-                u("strong", Li, C(s.value?.count ?? 0), 1)
+              u("div", Ai, [
+                z[11] || (z[11] = u("span", { class: "kx-dfact-k" }, "Last outcome", -1)),
+                u("strong", Ii, C(i.value?.count ? "Failed delivery" : p.value?.status || "—"), 1)
+              ]),
+              u("div", Ri, [
+                z[12] || (z[12] = u("span", { class: "kx-dfact-k" }, "Failed deliveries", -1)),
+                u("strong", Mi, C(i.value?.count ?? 0), 1)
               ])
             ]),
-            typeof y.value == "string" && y.value.trim() ? (l(), c("div", Mi, [
-              A[13] || (A[13] = u("div", { class: "kx-dsub-lbl" }, "Last message", -1)),
+            typeof y.value == "string" && y.value.trim() ? (l(), c("div", ji, [
+              z[13] || (z[13] = u("div", { class: "kx-dsub-lbl" }, "Last message", -1)),
               u("p", {
-                class: V(["kx-dmsg", L.value || s.value?.count ? "is-err" : "is-ok"])
+                class: V(["kx-dmsg", A.value || i.value?.count ? "is-err" : "is-ok"])
               }, C(y.value), 3)
             ])) : $("", !0),
-            !t.automation.availability && ((t.automation.access_level || 0) & 8) !== 0 ? (l(), N(Oa, {
+            !t.automation.availability && ((t.automation.access_level || 0) & 8) !== 0 ? (l(), O(Na, {
               key: 1,
               root: t.automation.id,
-              onError: A[8] || (A[8] = (E) => r(re).handleError("other", { message: E.message }))
+              onError: z[8] || (z[8] = (E) => r(re).handleError("other", { message: E.message }))
             }, null, 8, ["root"])) : $("", !0)
           ]))
         ])
-      ], 8, oi)
+      ], 8, ai)
     ], 64));
   }
 });
-function ji(t) {
-  const e = M(!1), n = M(null), o = M({}), i = M(!1), a = M(!1), g = M(""), f = M(null), _ = M(null);
+function Bi(t) {
+  const e = I(!1), n = I(null), o = I({}), s = I(!1), a = I(!1), g = I(""), f = I(null), _ = I(null);
   let p = null;
-  const h = M(""), v = I(() => t.types.value.filter(
-    (s) => s.installable !== !1 && Object.entries(t.inputPreset.value).every(([y, z]) => {
-      const B = s.inputs?.properties?.[y];
-      return !!B && (!B.enum || typeof z == "string" && B.enum.includes(z));
+  const h = I(""), v = L(() => t.types.value.filter(
+    (i) => i.installable !== !1 && Object.entries(t.inputPreset.value).every(([y, k]) => {
+      const j = i.inputs?.properties?.[y];
+      return !!j && (!j.enum || typeof k == "string" && j.enum.includes(k));
     })
-  )), m = I(() => !t.componentMode.value || !t.preferredTypeId.value || n.value?.id !== t.preferredTypeId.value), d = I(() => n.value ? eo(n.value).filter(([s]) => !(s in t.inputPreset.value)) : []), S = I(() => {
-    const s = h.value.trim().toLowerCase();
-    return s ? v.value.filter(
-      (y) => (y.title || "").toLowerCase().includes(s) || (y.name || "").toLowerCase().includes(s) || se(y).toLowerCase().includes(s)
+  )), m = L(() => !t.componentMode.value || !t.preferredTypeId.value || n.value?.id !== t.preferredTypeId.value), d = L(() => n.value ? eo(n.value).filter(([i]) => !(i in t.inputPreset.value)) : []), S = L(() => {
+    const i = h.value.trim().toLowerCase();
+    return i ? v.value.filter(
+      (y) => (y.title || "").toLowerCase().includes(i) || (y.name || "").toLowerCase().includes(i) || se(y).toLowerCase().includes(i)
     ) : v.value;
   });
-  function P(s) {
-    X(), h.value = "", n.value = s || null, o.value = s ? { ...ke(s), ...t.inputPreset.value } : {}, g.value = "", e.value = !0, ee(Y);
+  function P(i) {
+    X(), h.value = "", n.value = i || null, o.value = i ? { ...ke(i), ...t.inputPreset.value } : {}, g.value = "", e.value = !0, ee(Y);
   }
-  function H(s) {
-    X(), n.value = s, o.value = { ...ke(s), ...t.inputPreset.value }, g.value = "", ee(Y);
+  function U(i) {
+    X(), n.value = i, o.value = { ...ke(i), ...t.inputPreset.value }, g.value = "", ee(Y);
   }
-  function F() {
+  function B() {
     X(), e.value = !1, n.value = null, o.value = {}, g.value = "", a.value = !1, t.createMode.value && t.emitHost("close", {});
   }
-  function nt() {
+  function at() {
     !m.value || n.value || ee(() => _.value?.focus({ preventScroll: !0 }));
   }
   async function Y() {
-    const s = n.value, y = le(s);
-    if (!(!y || !s || !f.value))
+    const i = n.value, y = le(i);
+    if (!(!y || !i || !f.value))
       try {
-        if (await Xn(y, { timeoutMs: 8e3 }), n.value?.id !== s.id || !f.value) return;
-        const z = document.createElement(y);
-        z.setAttribute("type-id", s.id), z.setAttribute("input", JSON.stringify(t.inputPreset.value)), t.effectiveParentId.value && z.setAttribute("parent-id", t.effectiveParentId.value), z.setAttribute("embedded", "true"), z.addEventListener("automation-installed", q), z.addEventListener("submit-state", L), f.value.innerHTML = "", f.value.appendChild(z), p = z;
-      } catch (z) {
-        const B = zr(s);
-        g.value = `Failed to load setup UI (${y}${B ? ` at ${B}` : ""}): ` + (z instanceof Error ? z.message : String(z));
+        if (await Xn(y, { timeoutMs: 8e3 }), n.value?.id !== i.id || !f.value) return;
+        const k = document.createElement(y);
+        k.setAttribute("type-id", i.id), k.setAttribute("input", JSON.stringify(t.inputPreset.value)), t.effectiveParentId.value && k.setAttribute("parent-id", t.effectiveParentId.value), k.setAttribute("embedded", "true"), k.addEventListener("automation-installed", H), k.addEventListener("submit-state", A), f.value.innerHTML = "", f.value.appendChild(k), p = k;
+      } catch (k) {
+        const j = zr(i);
+        g.value = `Failed to load setup UI (${y}${j ? ` at ${j}` : ""}): ` + (k instanceof Error ? k.message : String(k));
       }
   }
-  function L(s) {
-    a.value = !!s.detail?.saving;
+  function A(i) {
+    a.value = !!i.detail?.saving;
   }
-  function j() {
-    le(n.value) ? Er(p) : k();
+  function F() {
+    le(n.value) ? Er(p) : nt();
   }
-  async function q(s) {
-    const y = s.detail;
+  async function H(i) {
+    const y = i.detail;
     if (y?.success === !1) {
       g.value = y?.error || "Could not create the automation.", a.value = !1;
       return;
@@ -3713,45 +3735,45 @@ function ji(t) {
       t.emitHost("created", { id: y?.id });
       return;
     }
-    F(), await t.reload();
+    B(), await t.reload();
   }
   function X() {
-    p && (p.removeEventListener("automation-installed", q), p.removeEventListener("submit-state", L), p.remove(), p = null), f.value && (f.value.innerHTML = "");
+    p && (p.removeEventListener("automation-installed", H), p.removeEventListener("submit-state", A), p.remove(), p = null), f.value && (f.value.innerHTML = "");
   }
   function it() {
-    const s = t.preferredTypeId.value;
-    return s ? v.value.find((y) => y.id === s) : void 0;
+    const i = t.preferredTypeId.value;
+    return i ? v.value.find((y) => y.id === i) : void 0;
   }
   function Z() {
     P(it());
   }
-  async function k() {
-    const s = n.value;
-    if (!s) return;
-    const y = no(s, o.value);
+  async function nt() {
+    const i = n.value;
+    if (!i) return;
+    const y = no(i, o.value);
     if (y) {
       g.value = y;
       return;
     }
-    i.value = !0, g.value = "";
+    s.value = !0, g.value = "";
     try {
-      const { data: z } = await bt.post("/api/v1/automations", {
-        type: s.id,
-        input: oo(s, o.value),
+      const { data: k } = await pt.post("/api/v1/automations", {
+        type: i.id,
+        input: oo(i, o.value),
         parent_id: t.effectiveParentId.value || void 0
       });
-      if (z?.success) {
+      if (k?.success) {
         if (t.createMode.value) {
-          t.emitHost("created", { id: z.id });
+          t.emitHost("created", { id: k.id });
           return;
         }
-        F(), await t.reload();
+        B(), await t.reload();
       } else
-        g.value = ot({ response: { data: z } }, "install failed");
-    } catch (z) {
-      g.value = ot(z, "install failed");
+        g.value = ot({ response: { data: k } }, "install failed");
+    } catch (k) {
+      g.value = ot(k, "install failed");
     } finally {
-      i.value = !1;
+      s.value = !1;
     }
   }
   return {
@@ -3760,7 +3782,7 @@ function ji(t) {
     showInstall: e,
     installType: n,
     installForm: o,
-    installing: i,
+    installing: s,
     customSaving: a,
     installError: g,
     customInstallHost: f,
@@ -3769,84 +3791,84 @@ function ji(t) {
     filteredTypes: S,
     openInstall: P,
     openPreferredInstall: Z,
-    chooseType: H,
-    closeInstall: F,
-    focusInstallDialog: nt,
-    onCreate: j,
+    chooseType: U,
+    closeInstall: B,
+    focusInstallDialog: at,
+    onCreate: F,
     unmountCustomInstallUi: X
   };
 }
-function Ti({ automations: t, types: e, query: n, drawerId: o }) {
-  const i = I(() => {
-    const s = {};
-    for (const y of e.value) s[y.id] = y;
-    return s;
-  }), a = I(() => {
-    const s = n.value.trim().toLowerCase();
-    return s ? t.value.filter(
-      (y) => (y.title || "").toLowerCase().includes(s) || (y.description || "").toLowerCase().includes(s) || (y.type || "").toLowerCase().includes(s)
+function Oi({ automations: t, types: e, query: n, drawerId: o }) {
+  const s = L(() => {
+    const i = {};
+    for (const y of e.value) i[y.id] = y;
+    return i;
+  }), a = L(() => {
+    const i = n.value.trim().toLowerCase();
+    return i ? t.value.filter(
+      (y) => (y.title || "").toLowerCase().includes(i) || (y.description || "").toLowerCase().includes(i) || (y.type || "").toLowerCase().includes(i)
     ) : t.value;
   });
-  function g(s) {
-    return s.title || s.id;
+  function g(i) {
+    return i.title || i.id;
   }
-  function f(s) {
-    return s.type ? i.value[s.type] : void 0;
+  function f(i) {
+    return i.type ? s.value[i.type] : void 0;
   }
-  function _(s) {
-    return s.icon ? s.icon : f(s)?.icon || "tabler:bolt";
+  function _(i) {
+    return i.icon ? i.icon : f(i)?.icon || "tabler:bolt";
   }
-  function p(s) {
-    return Ge(f(s));
+  function p(i) {
+    return Ge(f(i));
   }
-  function h(s, y) {
-    return p(s).has(y);
+  function h(i, y) {
+    return p(i).has(y);
   }
-  function v(s) {
-    return Ze(p(s));
+  function v(i) {
+    return Ze(p(i));
   }
-  function m(s) {
-    return Qe(Xe(f(s)));
+  function m(i) {
+    return Qe(Xe(f(i)));
   }
-  function d(s) {
-    return Je(p(s));
+  function d(i) {
+    return Je(p(i));
   }
-  function S(s) {
-    return ce(f(s));
+  function S(i) {
+    return ce(f(i));
   }
-  function P(s) {
-    return We(f(s));
+  function P(i) {
+    return We(f(i));
   }
-  function H(s) {
-    return s ? Ye(s, f(s)) : {};
+  function U(i) {
+    return i ? Ye(i, f(i)) : {};
   }
-  function F(s) {
-    return s.public_state;
+  function B(i) {
+    return i.public_state;
   }
-  function nt(s) {
-    return Vt(f(s)?.public_state_schema?.fields, F(s), !1);
+  function at(i) {
+    return Vt(f(i)?.public_state_schema?.fields, B(i), !1);
   }
-  function Y(s) {
-    return Vt(f(s)?.public_state_schema?.fields, F(s), !0);
+  function Y(i) {
+    return Vt(f(i)?.public_state_schema?.fields, B(i), !0);
   }
-  function L(s) {
-    return rn(F(s));
+  function A(i) {
+    return rn(B(i));
   }
-  function j(s) {
-    return an(F(s), s.availability);
+  function F(i) {
+    return an(B(i), i.availability);
   }
-  function q(s) {
-    return sn(F(s), h(s, "status"), s.drive_status, s.availability);
+  function H(i) {
+    return sn(B(i), h(i, "status"), i.drive_status, i.availability);
   }
-  function X(s) {
-    return q(s).kind === "off";
+  function X(i) {
+    return H(i).kind === "off";
   }
-  function it(s) {
-    return un(f(s)?.public_state_schema?.fields, F(s));
+  function it(i) {
+    return un(f(i)?.public_state_schema?.fields, B(i));
   }
-  const Z = I(() => t.value.find((s) => s.id === o.value) || null), k = I(() => Z.value ? f(Z.value) : void 0);
+  const Z = L(() => t.value.find((i) => i.id === o.value) || null), nt = L(() => Z.value ? f(Z.value) : void 0);
   return {
-    typeById: i,
+    typeById: s,
     filtered: a,
     pretty: g,
     typeFor: f,
@@ -3858,22 +3880,22 @@ function Ti({ automations: t, types: e, query: n, drawerId: o }) {
     recoverFor: d,
     manageTag: S,
     manageLocation: P,
-    manageConfig: H,
-    statusFor: F,
-    metrics: nt,
+    manageConfig: U,
+    statusFor: B,
+    metrics: at,
     detailMetrics: Y,
-    isTerminal: L,
-    rowMessage: j,
-    statusOf: q,
+    isTerminal: A,
+    rowMessage: F,
+    statusOf: H,
     isPaused: X,
     subtitleLine: it,
     drawerAutomation: Z,
-    drawerType: k
+    drawerType: nt
   };
 }
-function Bi(t, e) {
+function Fi(t, e) {
   const n = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Set();
-  let i = 0;
+  let s = 0;
   const a = /* @__PURE__ */ new Map();
   function g(v, m) {
     const d = m.meta, S = t.value.find((P) => P.id === v);
@@ -3896,7 +3918,7 @@ function Bi(t, e) {
     return m;
   }
   function p() {
-    i++, o.clear(), a.clear();
+    s++, o.clear(), a.clear();
     for (const v of n.values()) v();
     n.clear();
   }
@@ -3904,13 +3926,13 @@ function Bi(t, e) {
     const v = new Set(t.value.map((d) => d.id).filter(Boolean));
     for (const [d, S] of n)
       v.has(d) || (S(), n.delete(d), a.delete(d));
-    const m = i;
+    const m = s;
     for (const d of v) {
       if (n.has(d) || o.has(d)) continue;
       o.add(d);
-      const S = t.value.find((H) => H.id === d), P = Fo(d, (H) => g(d, H), S ? _(S) : void 0);
+      const S = t.value.find((U) => U.id === d), P = Fo(d, (U) => g(d, U), S ? _(S) : void 0);
       if (o.delete(d), !!P) {
-        if (m !== i || !t.value.some((H) => H.id === d)) {
+        if (m !== s || !t.value.some((U) => U.id === d)) {
           P();
           continue;
         }
@@ -3920,28 +3942,28 @@ function Bi(t, e) {
   }
   return { syncRealtimeSubscriptions: h, clearRealtimeSubscriptions: p, refreshDriveStatus: f };
 }
-function Oi() {
+function Ni() {
   let t = 0;
   return () => {
     const e = ++t;
     return () => e === t;
   };
 }
-function Fi({ automations: t, types: e, loading: n, error: o, parentId: i, syncRealtimeSubscriptions: a }) {
+function Ui({ automations: t, types: e, loading: n, error: o, parentId: s, syncRealtimeSubscriptions: a }) {
   async function g() {
     try {
-      const { data: h } = await bt.get("/api/v1/automations/types");
+      const { data: h } = await pt.get("/api/v1/automations/types");
       e.value = h?.success ? h.types || [] : [];
     } catch {
       e.value = [];
     }
   }
-  const f = Oi();
+  const f = Ni();
   async function _() {
     const h = f();
     n.value = !0, o.value = "";
     try {
-      const { data: v } = await bt.get("/api/v1/automations", { params: { class: "automation", parent_id: i() } });
+      const { data: v } = await pt.get("/api/v1/automations", { params: { class: "automation", parent_id: s() } });
       if (!v?.success) throw new Error(ot(v?.error, "failed to load automations"));
       if (!h()) return;
       t.value = v.automations || [], a();
@@ -3957,14 +3979,14 @@ function Fi({ automations: t, types: e, loading: n, error: o, parentId: i, syncR
   }
   return { fetchTypes: g, fetchAutomations: _, reload: p };
 }
-function Ni(t, e, n) {
-  async function o(i) {
-    t.value = i.id, e.value = "";
+function Hi(t, e, n) {
+  async function o(s) {
+    t.value = s.id, e.value = "";
     try {
-      const { data: a } = await bt.get(`/api/v1/automations/${encodeURIComponent(i.id)}/export`);
+      const { data: a } = await pt.get(`/api/v1/automations/${encodeURIComponent(s.id)}/export`);
       if (!a?.success || !a.artifact)
         throw new Error(a?.error?.message || a?.error || "Automation export failed.");
-      const g = n(i).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "automation", f = new Blob([`${JSON.stringify(a.artifact, null, 2)}
+      const g = n(s).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "automation", f = new Blob([`${JSON.stringify(a.artifact, null, 2)}
 `], { type: "application/json" }), _ = URL.createObjectURL(f), p = document.createElement("a");
       p.href = _, p.download = `${g}.automation.json`, document.body.appendChild(p), p.click(), p.remove(), URL.revokeObjectURL(_);
     } catch (a) {
@@ -3975,90 +3997,90 @@ function Ni(t, e, n) {
   }
   return { exportAutomation: o };
 }
-const Ui = { class: "kx" }, Hi = {
+const Vi = { class: "kx" }, Ki = {
   key: 0,
   class: "kx-head"
-}, Vi = { class: "kx-head-icon" }, Ki = { class: "kx-head-actions" }, qi = { class: "kx-count" }, Wi = { class: "kx-search" }, Yi = {
+}, qi = { class: "kx-head-icon" }, Wi = { class: "kx-head-actions" }, Yi = { class: "kx-count" }, Zi = { class: "kx-search" }, Gi = {
   key: 1,
   class: "kx-err"
-}, Zi = {
+}, Xi = {
   key: 2,
   class: "kx-body"
-}, Gi = {
+}, Ji = {
   key: 0,
   class: "kx-loading"
-}, Xi = {
+}, Qi = {
   key: 1,
   class: "kx-empty"
-}, Ji = { class: "kx-empty-ico" }, Qi = {
+}, ts = { class: "kx-empty-ico" }, es = {
   key: 2,
   class: "kx-empty"
-}, ts = {
+}, ns = {
   key: 3,
   class: "kx-list"
-}, es = ["aria-label", "onClick", "disabled"], ns = { class: "kx-ficon" }, os = { class: "kx-id" }, rs = ["title"], as = { class: "kx-sub" }, is = { key: 0 }, ss = { key: 1 }, ls = { key: 2 }, us = { class: "kx-actions" }, ds = {
+}, os = ["aria-label", "onClick", "disabled"], rs = { class: "kx-ficon" }, as = { class: "kx-id" }, is = ["title"], ss = { class: "kx-sub" }, ls = { key: 0 }, us = { key: 1 }, ds = { key: 2 }, cs = { class: "kx-actions" }, bs = {
   key: 0,
   class: "kx-rowfoot"
-}, cs = ["title"], bs = { class: "kx-modal-head-icon" }, ps = { class: "kx-modal-head-text" }, fs = { class: "kx-modal-head-title" }, ms = { class: "kx-modal-head-sub" }, gs = { class: "kx-modal-body" }, vs = { class: "kx-modal-head-icon" }, hs = { class: "kx-modal-head-text" }, ys = { class: "kx-modal-head-title" }, ks = { class: "kx-modal-head-sub" }, _s = { class: "kx-modal-body" }, xs = { class: "kx-modal-body" }, ws = {
+}, ps = ["title"], fs = { class: "kx-modal-head-icon" }, ms = { class: "kx-modal-head-text" }, gs = { class: "kx-modal-head-title" }, vs = { class: "kx-modal-head-sub" }, hs = { class: "kx-modal-body" }, ys = { class: "kx-modal-head-icon" }, ks = { class: "kx-modal-head-text" }, _s = { class: "kx-modal-head-title" }, xs = { class: "kx-modal-head-sub" }, ws = { class: "kx-modal-body" }, $s = { class: "kx-modal-body" }, Cs = {
   key: 0,
   class: "kx-delopts"
-}, $s = ["onUpdate:modelValue"], Cs = { class: "kx-delopt-copy" }, Ss = { class: "kx-delopt-t" }, Ps = {
+}, Ss = ["onUpdate:modelValue"], Ps = { class: "kx-delopt-copy" }, Ds = { class: "kx-delopt-t" }, zs = {
   key: 0,
   class: "kx-delopt-d"
-}, Ds = {
+}, Es = {
   key: 1,
   class: "kx-err inline",
   role: "alert",
   "data-testid": "automations-delete-error"
-}, zs = /* @__PURE__ */ ft({
+}, Ls = /* @__PURE__ */ mt({
   __name: "automations",
   setup(t) {
     const e = {
       header: { class: "kx-dialog-header" },
       content: { class: "kx-dialog-content" },
       footer: { class: "kx-dialog-footer" }
-    }, n = M([]), o = M([]), i = M(!1), a = M(""), g = M(""), f = M(""), _ = /* @__PURE__ */ new Map(), p = M(""), h = M(""), v = Ti({ automations: n, types: o, query: g, drawerId: h }), {
+    }, n = I([]), o = I([]), s = I(!1), a = I(""), g = I(""), f = I(""), _ = /* @__PURE__ */ new Map(), p = I(""), h = I(""), v = Oi({ automations: n, types: o, query: g, drawerId: h }), {
       filtered: m,
       pretty: d,
       typeFor: S,
       iconFor: P,
-      hasAction: H,
-      actionItemsFor: F,
-      recoverFor: nt,
+      hasAction: U,
+      actionItemsFor: B,
+      recoverFor: at,
       manageTag: Y,
-      manageLocation: L,
-      manageConfig: j,
-      metrics: q,
+      manageLocation: A,
+      manageConfig: F,
+      metrics: H,
       detailMetrics: X,
       isTerminal: it,
       rowMessage: Z,
-      statusOf: k,
-      isPaused: s,
+      statusOf: nt,
+      isPaused: i,
       subtitleLine: y,
-      drawerAutomation: z,
-      drawerType: B
-    } = v, mt = Bi(n, S), { syncRealtimeSubscriptions: U, clearRealtimeSubscriptions: A, refreshDriveStatus: E } = mt, ut = Ni(p, a, d), { exportAutomation: cn } = ut, gt = Nn(), bn = Un(), wt = I(() => gt.value?.mode === "create"), qt = I(() => gt.value?.mode === "component"), pn = ro(gt), fe = I(() => String(gt.value?.componentId || "").trim()), fn = I(() => String(gt.value?.typeId || "").trim()), mn = I(() => fe.value || pn.value), gn = Fi({
+      drawerAutomation: k,
+      drawerType: j
+    } = v, q = Fi(n, S), { syncRealtimeSubscriptions: N, clearRealtimeSubscriptions: z, refreshDriveStatus: E } = q, dt = Hi(p, a, d), { exportAutomation: cn } = dt, gt = Nn(), bn = Un(), wt = L(() => gt.value?.mode === "create"), qt = L(() => gt.value?.mode === "component"), pn = ro(gt), fe = L(() => String(gt.value?.componentId || "").trim()), fn = L(() => String(gt.value?.typeId || "").trim()), mn = L(() => fe.value || pn.value), gn = Ui({
       automations: n,
       types: o,
-      loading: i,
+      loading: s,
       error: a,
       parentId: () => fe.value || void 0,
-      syncRealtimeSubscriptions: U
-    }), { fetchAutomations: vt, reload: Wt } = gn, $t = ji({
+      syncRealtimeSubscriptions: N
+    }), { fetchAutomations: vt, reload: Wt } = gn, $t = Bi({
       types: o,
       createMode: wt,
       componentMode: qt,
       effectiveParentId: mn,
       preferredTypeId: fn,
-      inputPreset: I(() => ao(gt.value?.input)),
+      inputPreset: L(() => ao(gt.value?.input)),
       emitHost: (x, w) => bn(x, w),
       reload: () => Wt()
-    }), st = M(null), Tt = M({}), Ct = M(!1), ht = M(""), tt = M(null), dt = M(null);
+    }), lt = I(null), Tt = I({}), Ct = I(!1), ht = I(""), tt = I(null), ct = I(null);
     function vn(x) {
-      dt.value = x;
+      ct.value = x;
     }
     function me() {
-      dt.value = null;
+      ct.value = null;
     }
     function hn(x) {
       const w = x?.id || "";
@@ -4090,7 +4112,7 @@ const Ui = { class: "kx" }, Hi = {
     }
     function ve(x) {
       if (x.deleting_at) return;
-      const w = nt(x);
+      const w = at(x);
       w && Yt(x, w);
     }
     function yn(x) {
@@ -4100,11 +4122,11 @@ const Ui = { class: "kx" }, Hi = {
       h.value = "";
     }
     function _n(x) {
-      const w = z.value;
+      const w = k.value;
       w && ge(w, x);
     }
     function xn() {
-      const x = z.value;
+      const x = k.value;
       x && ve(x);
     }
     async function Yt(x, w) {
@@ -4113,7 +4135,7 @@ const Ui = { class: "kx" }, Hi = {
       const b = S(x)?.controls?.some((et) => et.name === w) === !0, W = `${x.id}:${w}`, he = b ? _.get(W) || crypto.randomUUID() : "";
       b && _.set(W, he);
       try {
-        const { data: et } = await bt.post(
+        const { data: et } = await pt.post(
           `/api/v1/automations/${x.id}/actions/${w}`,
           b ? { request_id: he } : {}
         );
@@ -4142,10 +4164,10 @@ const Ui = { class: "kx" }, Hi = {
       }
     }
     async function wn(x) {
-      await Yt(x, s(x) ? "resume" : "pause");
+      await Yt(x, i(x) ? "resume" : "pause");
     }
     function Zt(x) {
-      st.value = x, ht.value = "";
+      lt.value = x, ht.value = "";
       const w = S(x), b = {};
       for (const W of w?.delete_options || []) b[W.key] = !!W.default;
       Tt.value = b;
@@ -4157,12 +4179,12 @@ const Ui = { class: "kx" }, Hi = {
       tt.value = null, Zt(x);
     }
     async function Cn() {
-      const x = st.value;
+      const x = lt.value;
       if (x) {
         Ct.value = !0, ht.value = "";
         try {
-          const b = Gt(x).length ? { options: { ...Tt.value } } : {}, { data: W } = await bt.delete(`/api/v1/automations/${x.id}`, { data: b });
-          W?.success ? (Pn(x.id, W), st.value = null, await vt()) : ht.value = ot({ response: { data: W } }, "failed to delete automation");
+          const b = Gt(x).length ? { options: { ...Tt.value } } : {}, { data: W } = await pt.delete(`/api/v1/automations/${x.id}`, { data: b });
+          W?.success ? (Pn(x.id, W), lt.value = null, await vt()) : ht.value = ot({ response: { data: W } }, "failed to delete automation");
         } catch (w) {
           ht.value = ot(w, "failed to delete automation");
         } finally {
@@ -4183,13 +4205,13 @@ const Ui = { class: "kx" }, Hi = {
         a.value = ot(x, "host API unavailable");
       }
     }), ue(() => {
-      $t.unmountCustomInstallUi(), A();
+      $t.unmountCustomInstallUi(), z();
     });
     const { acceptDeletion: Pn } = No(n, (x) => x.id, void 0, vt);
-    return (x, w) => (l(), c("div", Ui, [
-      wt.value ? $("", !0) : (l(), c("header", Hi, [
+    return (x, w) => (l(), c("div", Vi, [
+      wt.value ? $("", !0) : (l(), c("header", Ki, [
         qt.value ? $("", !0) : (l(), c(K, { key: 0 }, [
-          u("div", Vi, [
+          u("div", qi, [
             D(r(R), {
               icon: "tabler:bolt",
               "aria-hidden": "true"
@@ -4200,15 +4222,15 @@ const Ui = { class: "kx" }, Hi = {
             u("p", { class: "kx-head-sub" }, "Scheduled and event-driven jobs that run on their own.")
           ], -1))
         ], 64)),
-        u("div", Ki, [
-          u("span", qi, C(n.value.length) + " automation" + C(n.value.length !== 1 ? "s" : ""), 1),
-          u("div", Wi, [
+        u("div", Wi, [
+          u("span", Yi, C(n.value.length) + " automation" + C(n.value.length !== 1 ? "s" : ""), 1),
+          u("div", Zi, [
             D(r(R), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
             }),
-            ct(u("input", {
+            bt(u("input", {
               "onUpdate:modelValue": w[0] || (w[0] = (b) => g.value = b),
               class: "kx-search-input",
               type: "text",
@@ -4223,7 +4245,7 @@ const Ui = { class: "kx" }, Hi = {
             label: "Add automation",
             onClick: w[1] || (w[1] = (b) => r($t).openPreferredInstall())
           }, {
-            icon: O(({ class: b }) => [
+            icon: T(({ class: b }) => [
               D(r(R), {
                 icon: "tabler:plus",
                 class: V(b),
@@ -4234,16 +4256,16 @@ const Ui = { class: "kx" }, Hi = {
           })
         ])
       ])),
-      !wt.value && a.value ? (l(), c("div", Yi, C(a.value), 1)) : $("", !0),
-      wt.value ? $("", !0) : (l(), c("div", Zi, [
-        i.value && !n.value.length ? (l(), c("div", Gi, [
+      !wt.value && a.value ? (l(), c("div", Gi, C(a.value), 1)) : $("", !0),
+      wt.value ? $("", !0) : (l(), c("div", Xi, [
+        s.value && !n.value.length ? (l(), c("div", Ji, [
           D(r(R), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
           }),
-          w[11] || (w[11] = at(" Loading… ", -1))
-        ])) : n.value.length ? r(m).length ? (l(), c("div", ts, [
+          w[11] || (w[11] = st(" Loading… ", -1))
+        ])) : n.value.length ? r(m).length ? (l(), c("div", ns, [
           (l(!0), c(K, null, rt(r(m), (b) => (l(), c("div", {
             key: b.id,
             class: V(["kx-row", h.value === b.id && "is-open"])
@@ -4255,55 +4277,55 @@ const Ui = { class: "kx" }, Hi = {
               onClick: (W) => !b.deleting_at && yn(b),
               disabled: !!b.deleting_at
             }, [
-              u("span", ns, [
+              u("span", rs, [
                 D(r(R), {
                   icon: r(P)(b),
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])
               ]),
-              u("span", os, [
+              u("span", as, [
                 u("span", {
                   class: "kx-name",
                   title: r(d)(b)
-                }, C(r(d)(b)), 9, rs),
-                u("span", as, [
+                }, C(r(d)(b)), 9, is),
+                u("span", ss, [
                   u("span", null, C(r(S)(b)?.title || "Automation"), 1),
-                  r(y)(b) ? (l(), c("span", is, " · " + C(r(y)(b)), 1)) : $("", !0),
-                  r(Dt)(b.drive_status).last ? (l(), c("span", ss, " · last ran " + C(r(pt)(r(Dt)(b.drive_status).last, { future: !0 })), 1)) : $("", !0),
-                  r(Dt)(b.drive_status).next ? (l(), c("span", ls, " · next " + C(r(pt)(r(Dt)(b.drive_status).next, { future: !0 })), 1)) : $("", !0)
+                  r(y)(b) ? (l(), c("span", ls, " · " + C(r(y)(b)), 1)) : $("", !0),
+                  r(Dt)(b.drive_status).last ? (l(), c("span", us, " · last ran " + C(r(ft)(r(Dt)(b.drive_status).last, { future: !0 })), 1)) : $("", !0),
+                  r(Dt)(b.drive_status).next ? (l(), c("span", ds, " · next " + C(r(ft)(r(Dt)(b.drive_status).next, { future: !0 })), 1)) : $("", !0)
                 ])
               ])
-            ], 8, es),
+            ], 8, os),
             D(r(de), {
-              severity: r(ln)(r(k)(b).kind),
+              severity: r(ln)(r(nt)(b).kind),
               class: "kx-badge kx-tag-sm"
             }, {
-              default: O(() => [
-                r(k)(b).kind === "live" ? (l(), N(r(R), {
+              default: T(() => [
+                r(nt)(b).kind === "live" ? (l(), O(r(R), {
                   key: 0,
                   icon: "tabler:loader-2",
                   class: "spin",
                   "aria-hidden": "true"
                 })) : $("", !0),
-                at(" " + C(r(k)(b).label), 1)
+                st(" " + C(r(nt)(b).label), 1)
               ]),
               _: 2
             }, 1032, ["severity"]),
-            u("div", us, [
-              (r(H)(b, "pause") || r(H)(b, "resume")) && !r(it)(b) ? (l(), N(r(G), {
+            u("div", cs, [
+              (r(U)(b, "pause") || r(U)(b, "resume")) && !r(it)(b) ? (l(), O(r(G), {
                 key: 0,
                 type: "button",
                 severity: "secondary",
                 outlined: "",
                 size: "small",
                 disabled: !!b.deleting_at || f.value === b.id,
-                "aria-label": `${r(s)(b) ? "Resume" : "Pause"} ${r(d)(b)}`,
-                title: r(s)(b) ? "Resume" : "Pause",
+                "aria-label": `${r(i)(b) ? "Resume" : "Pause"} ${r(d)(b)}`,
+                title: r(i)(b) ? "Resume" : "Pause",
                 onClick: (W) => wn(b)
               }, {
-                icon: O(({ class: W }) => [
+                icon: T(({ class: W }) => [
                   D(r(R), {
-                    icon: r(s)(b) ? "tabler:player-play-filled" : "tabler:player-pause",
+                    icon: r(i)(b) ? "tabler:player-play-filled" : "tabler:player-pause",
                     "aria-hidden": "true",
                     class: V(W)
                   }, null, 8, ["icon", "class"])
@@ -4311,14 +4333,14 @@ const Ui = { class: "kx" }, Hi = {
                 _: 2
               }, 1032, ["disabled", "aria-label", "title", "onClick"])) : $("", !0),
               D(tn, {
-                items: r(F)(b),
+                items: r(B)(b),
                 name: r(d)(b),
                 busy: !!b.deleting_at || f.value === b.id,
                 onSelect: (W) => ge(b, W)
               }, null, 8, ["items", "name", "busy", "onSelect"])
             ]),
-            b.deleting_at || r(Z)(b) || r(X)(b).length || r(q)(b).length ? (l(), c("div", ds, [
-              D(Ro, {
+            b.deleting_at || r(Z)(b) || r(X)(b).length || r(H)(b).length ? (l(), c("div", bs, [
+              D(Mo, {
                 state: b,
                 onRetry: (W) => Zt(b)
               }, null, 8, ["state", "onRetry"]),
@@ -4333,8 +4355,8 @@ const Ui = { class: "kx" }, Hi = {
                 u("span", {
                   class: "kx-rowmsg-txt",
                   title: r(Z)(b)?.text
-                }, C(r(Z)(b)?.text), 9, cs),
-                r(Z)(b)?.tone === "error" && r(nt)(b) ? (l(), N(r(G), {
+                }, C(r(Z)(b)?.text), 9, ps),
+                r(Z)(b)?.tone === "error" && r(at)(b) ? (l(), O(r(G), {
                   key: 0,
                   type: "button",
                   severity: "danger",
@@ -4347,7 +4369,7 @@ const Ui = { class: "kx" }, Hi = {
                   label: "Recover",
                   onClick: (W) => ve(b)
                 }, {
-                  icon: O(({ class: W }) => [
+                  icon: T(({ class: W }) => [
                     D(r(R), {
                       icon: "tabler:rotate-clockwise-2",
                       "aria-hidden": "true",
@@ -4358,16 +4380,16 @@ const Ui = { class: "kx" }, Hi = {
                 }, 8, ["aria-label", "disabled", "onClick"])) : $("", !0)
               ], 2)) : $("", !0),
               D(ca, {
-                face: r(q)(b),
+                face: r(H)(b),
                 detail: r(X)(b)
               }, null, 8, ["face", "detail"])
             ])) : $("", !0)
           ], 2))), 128))
-        ])) : (l(), c("div", Qi, [...w[14] || (w[14] = [
+        ])) : (l(), c("div", es, [...w[14] || (w[14] = [
           u("div", { class: "kx-empty-title" }, "No matches", -1),
           u("div", { class: "kx-empty-sub" }, "No automations match the current search.", -1)
-        ])])) : (l(), c("div", Xi, [
-          u("div", Ji, [
+        ])])) : (l(), c("div", Qi, [
+          u("div", ts, [
             D(r(R), {
               icon: "tabler:bolt",
               "aria-hidden": "true"
@@ -4381,7 +4403,7 @@ const Ui = { class: "kx" }, Hi = {
             label: "Add automation",
             onClick: w[2] || (w[2] = (b) => r($t).openPreferredInstall())
           }, {
-            icon: O(({ class: b }) => [
+            icon: T(({ class: b }) => [
               D(r(R), {
                 icon: "tabler:plus",
                 class: V(b),
@@ -4392,10 +4414,10 @@ const Ui = { class: "kx" }, Hi = {
           })
         ]))
       ])),
-      r(z) ? (l(), N(Ri, {
+      r(k) ? (l(), O(Ti, {
         key: 3,
-        automation: r(z),
-        type: r(B),
+        automation: r(k),
+        type: r(j),
         onClose: kn,
         onAction: _n,
         onRecover: xn,
@@ -4406,7 +4428,7 @@ const Ui = { class: "kx" }, Hi = {
         "component-mode": qt.value,
         "dialog-pt": e
       }, null, 8, ["flow", "component-mode"]),
-      tt.value ? (l(), N(r(zt), {
+      tt.value ? (l(), O(r(zt), {
         key: 4,
         visible: !!tt.value,
         modal: !0,
@@ -4418,19 +4440,19 @@ const Ui = { class: "kx" }, Hi = {
           b || Xt(!1);
         })
       }, {
-        header: O(() => [
-          u("span", bs, [
+        header: T(() => [
+          u("span", fs, [
             D(r(R), {
               icon: r(P)(tt.value),
               "aria-hidden": "true"
             }, null, 8, ["icon"])
           ]),
-          u("span", ps, [
-            u("span", fs, C(r(d)(tt.value)), 1),
-            u("span", ms, C(r(S)(tt.value)?.title || "Automation"), 1)
+          u("span", ms, [
+            u("span", gs, C(r(d)(tt.value)), 1),
+            u("span", vs, C(r(S)(tt.value)?.title || "Automation"), 1)
           ])
         ]),
-        footer: O(() => [
+        footer: T(() => [
           D(r(G), {
             type: "button",
             class: "kx-foot-delete",
@@ -4439,7 +4461,7 @@ const Ui = { class: "kx" }, Hi = {
             label: "Delete",
             onClick: w[5] || (w[5] = (b) => $n(tt.value))
           }, {
-            icon: O(({ class: b }) => [
+            icon: T(({ class: b }) => [
               D(r(R), {
                 icon: "tabler:trash",
                 "aria-hidden": "true",
@@ -4449,13 +4471,13 @@ const Ui = { class: "kx" }, Hi = {
             _: 1
           })
         ]),
-        default: O(() => [
-          u("div", gs, [
+        default: T(() => [
+          u("div", hs, [
             D(Ht, {
               class: "kx-manage-host",
               tag: r(Y)(tt.value),
-              config: r(j)(tt.value),
-              meta: { location: r(L)(tt.value) },
+              config: r(F)(tt.value),
+              meta: { location: r(A)(tt.value) },
               onCreated: w[3] || (w[3] = (b) => Xt(!0)),
               onClose: w[4] || (w[4] = (b) => Xt(!0)),
               onChange: r(vt)
@@ -4464,35 +4486,35 @@ const Ui = { class: "kx" }, Hi = {
         ]),
         _: 1
       }, 8, ["visible", "aria-label"])) : $("", !0),
-      dt.value ? (l(), N(r(zt), {
+      ct.value ? (l(), O(r(zt), {
         key: 5,
-        visible: !!dt.value,
+        visible: !!ct.value,
         modal: "",
         pt: e,
         class: "kx-modal",
-        "aria-label": `Share ${r(d)(dt.value)}`,
+        "aria-label": `Share ${r(d)(ct.value)}`,
         "onUpdate:visible": w[7] || (w[7] = (b) => {
           b || me();
         })
       }, {
-        header: O(() => [
-          u("span", vs, [
+        header: T(() => [
+          u("span", ys, [
             D(r(R), {
               icon: "tabler:users",
               "aria-hidden": "true"
             })
           ]),
-          u("span", hs, [
-            u("span", ys, "Share " + C(r(d)(dt.value)), 1),
-            u("span", ks, C(r(S)(dt.value)?.title || "Automation"), 1)
+          u("span", ks, [
+            u("span", _s, "Share " + C(r(d)(ct.value)), 1),
+            u("span", xs, C(r(S)(ct.value)?.title || "Automation"), 1)
           ])
         ]),
-        default: O(() => [
-          u("div", _s, [
+        default: T(() => [
+          u("div", ws, [
             D(Ht, {
               class: "kx-manage-host",
               tag: "kickside-share",
-              config: hn(dt.value),
+              config: hn(ct.value),
               onClose: me,
               onChange: r(vt)
             }, null, 8, ["config", "onChange"])
@@ -4500,9 +4522,9 @@ const Ui = { class: "kx" }, Hi = {
         ]),
         _: 1
       }, 8, ["visible", "aria-label"])) : $("", !0),
-      st.value ? (l(), N(r(zt), {
+      lt.value ? (l(), O(r(zt), {
         key: 6,
-        visible: !!st.value,
+        visible: !!lt.value,
         modal: !0,
         "dismissable-mask": !0,
         pt: e,
@@ -4510,17 +4532,17 @@ const Ui = { class: "kx" }, Hi = {
         header: "Delete automation",
         "aria-label": "Delete automation",
         "onUpdate:visible": w[9] || (w[9] = (b) => {
-          b || (st.value = null);
+          b || (lt.value = null);
         })
       }, {
-        footer: O(() => [
+        footer: T(() => [
           D(r(G), {
             type: "button",
             label: "Cancel",
             severity: "secondary",
             outlined: "",
             disabled: Ct.value,
-            onClick: w[8] || (w[8] = (b) => st.value = null)
+            onClick: w[8] || (w[8] = (b) => lt.value = null)
           }, null, 8, ["disabled"]),
           D(r(G), {
             type: "button",
@@ -4531,7 +4553,7 @@ const Ui = { class: "kx" }, Hi = {
             disabled: Ct.value,
             onClick: Cn
           }, {
-            icon: O(({ class: b }) => [
+            icon: T(({ class: b }) => [
               D(r(R), {
                 icon: "tabler:trash",
                 class: V(b),
@@ -4541,42 +4563,42 @@ const Ui = { class: "kx" }, Hi = {
             _: 1
           }, 8, ["loading", "disabled"])
         ]),
-        default: O(() => [
-          u("div", xs, [
+        default: T(() => [
+          u("div", $s, [
             u("p", null, [
-              w[15] || (w[15] = at(" Delete ", -1)),
-              u("strong", null, C(r(d)(st.value)), 1),
-              w[16] || (w[16] = at("? It will stop running and its setup will be removed. This can't be undone. ", -1))
+              w[15] || (w[15] = st(" Delete ", -1)),
+              u("strong", null, C(r(d)(lt.value)), 1),
+              w[16] || (w[16] = st("? It will stop running and its setup will be removed. This can't be undone. ", -1))
             ]),
-            Gt(st.value).length ? (l(), c("div", ws, [
-              (l(!0), c(K, null, rt(Gt(st.value), (b) => (l(), c("label", {
+            Gt(lt.value).length ? (l(), c("div", Cs, [
+              (l(!0), c(K, null, rt(Gt(lt.value), (b) => (l(), c("label", {
                 key: b.key,
                 class: "kx-delopt"
               }, [
-                ct(u("input", {
+                bt(u("input", {
                   "onUpdate:modelValue": (W) => Tt.value[b.key] = W,
                   type: "checkbox"
-                }, null, 8, $s), [
+                }, null, 8, Ss), [
                   [Be, Tt.value[b.key]]
                 ]),
-                u("span", Cs, [
-                  u("span", Ss, C(b.title || b.key), 1),
-                  b.description ? (l(), c("span", Ps, C(b.description), 1)) : $("", !0)
+                u("span", Ps, [
+                  u("span", Ds, C(b.title || b.key), 1),
+                  b.description ? (l(), c("span", zs, C(b.description), 1)) : $("", !0)
                 ])
               ]))), 128))
             ])) : $("", !0),
-            ht.value ? (l(), c("div", Ds, C(ht.value), 1)) : $("", !0)
+            ht.value ? (l(), c("div", Es, C(ht.value), 1)) : $("", !0)
           ])
         ]),
         _: 1
       }, 8, ["visible"])) : $("", !0)
     ]));
   }
-}), Os = {
-  rootComponent: zs,
+}), Ns = {
+  rootComponent: Ls,
   plugins: [Vn]
 };
 export {
-  Os as mountConfig
+  Ns as mountConfig
 };
-//# sourceMappingURL=lazy-mount-D-0VKURL.js.map
+//# sourceMappingURL=lazy-mount-DD6VvG-2.js.map
