@@ -43,3 +43,56 @@ entries:
       properties:
         component:
           type: string
+
+  - name: shell_registry_read
+    kind: security.policy
+    groups: [app.security:user]
+    policy:
+      resources: [app.views:main, app.views:managed_coordinator]
+      actions: [registry.get, registry.find]
+      effect: allow
+
+  # The framework's public registry policy bypasses the per-entry registry.get
+  # check built into registry.find. Keep the component metadata I/O policies.
+  - name: component_catalog_policies
+    kind: ns.requirement
+    default:
+      - wippy.views:public_env_runtime
+      - wippy.views:public_metadata_http_runtime
+      - wippy.views:public_metadata_private_ip_runtime
+      - wippy.views:public_metadata_reader_runtime
+      - wippy.views:public_metadata_store_runtime
+    targets:
+      - entry: wippy.views.api:list_components
+        path: .security.policies
+
+  - name: page_catalog_policies
+    kind: ns.requirement
+    default: []
+    targets:
+      - entry: wippy.views.api:list_pages
+        path: .security.policies
+
+  - name: page_catalog_registry
+    kind: ns.requirement
+    default: app.views:page_registry
+    targets:
+      - entry: wippy.views.api:list_pages
+        path: .imports.page_registry
+
+  - name: page_registry
+    kind: library.lua
+    source: file://page_registry.lua
+    modules: [registry, security]
+    imports:
+      framework_pages: wippy.views:page_registry
+
+  # The Keeper and Git pages are reached through the Keeper System link.
+  - name: keeper_page_access
+    kind: ns.requirement
+    default: kickside.hub.api:hub_auth_set.endpoint
+    targets:
+      - entry: keeper:main
+        path: .access
+      - entry: keeper.git:main
+        path: .access
