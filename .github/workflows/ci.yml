@@ -60,6 +60,8 @@ jobs:
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
     - name: Check provider boundaries
+      env:
+        PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
     - name: Select module gates
       id: select

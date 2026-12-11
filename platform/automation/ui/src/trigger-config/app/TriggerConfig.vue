@@ -25,7 +25,6 @@ const props = useProps<{
   historyDefault?: unknown
   disabled?: unknown
   reconfigure?: unknown
-  editScope?: unknown
 }>()
 
 const emit = useEvents<{
@@ -378,7 +377,6 @@ onMounted(async () => {
           :source="selectedSource"
           :config="sourceConfig"
           :locked="structuralLocked"
-          :edit-scope="isReconfigure && !isDisabled && boolProp('editScope')"
           @change="onInstanceChange"
         />
 

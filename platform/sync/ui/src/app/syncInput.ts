@@ -29,7 +29,7 @@ export interface SourceRow {
   group?: string
   output_schema?: unknown
   config_schema?: IoSchema
-  scope_narrowing?: { fields: Record<string, { narrows_when: unknown }> }
+  scope_narrowing?: { fields: Record<string, { narrows_when?: unknown; narrows_on_change?: boolean }> }
   reconcile?: { pull_keys?: string }
 }
 
@@ -112,11 +112,14 @@ export function narrowsScope(source: SourceRow | null, current: SyncInput, propo
     return config && Object.hasOwn(config, field) ? config[field] : source?.config_schema?.[field]?.default
   }
 
-  return Object.entries(source?.scope_narrowing?.fields ?? {}).some(([field, rule]) =>
-    rule?.narrows_when !== undefined
-    && !jsonEqual(fieldValue(before, field), rule.narrows_when)
-    && (current.trigger.source !== proposed.trigger.source || jsonEqual(fieldValue(after, field), rule.narrows_when)),
-  )
+  const replacing = current.trigger.source !== proposed.trigger.source
+  return Object.entries(source?.scope_narrowing?.fields ?? {}).some(([field, rule]) => {
+    const previous = fieldValue(before, field)
+    const next = fieldValue(after, field)
+    if (rule?.narrows_on_change === true) return replacing || !jsonEqual(previous, next)
+    return rule?.narrows_when !== undefined && !jsonEqual(previous, rule.narrows_when)
+      && (replacing || jsonEqual(next, rule.narrows_when))
+  })
 }
 
 export function syncConfigRevision(config: unknown): number | undefined {

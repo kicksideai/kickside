@@ -80,6 +80,10 @@ function M.check_context_revision(tx: any, component_id: string, expected: integ
     if lock_err then return lock_err end
     local version, read_err = M.context_revision_tx(tx, component_id)
     if read_err then return read_err end
+    return M.check_snapshot_revision(version, expected)
+end
+
+function M.check_snapshot_revision(version: integer?, expected: integer): error?
     if version ~= expected then
         return (errors.new({ message = "context subject version mismatch", kind = errors.CONFLICT,
             retryable = false, details = { reason = "version_mismatch", subject = "context",

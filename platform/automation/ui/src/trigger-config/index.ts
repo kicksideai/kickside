@@ -38,11 +38,6 @@ const PROPS_SCHEMA: WippyPropsSchema = {
       default: false,
       description: 'Disable all edits.',
     },
-    'edit-scope': {
-      type: 'boolean',
-      default: false,
-      description: 'Allow editing source-declared scope fields during reconfigure. The host handles confirmation before saving.',
-    },
     reconfigure: {
       type: 'boolean',
       default: false,

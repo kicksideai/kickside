@@ -42,11 +42,11 @@ vi.mock('./SyncPipeline.vue', async () => {
   return { default: component }
 })
 
-async function openEditor(narrowingDeclared: boolean) {
+async function openEditor(rule?: { narrows_when?: boolean; narrows_on_change?: boolean }) {
   get.mockImplementation(async (path: string) => {
     if (path.endsWith('/sources')) return { data: { sources: [{
       ...source,
-      ...(narrowingDeclared && { scope_narrowing: { fields: { include_nested: { narrows_when: false } } } }),
+      ...(rule && { scope_narrowing: { fields: { include_nested: rule } } }),
     }] } }
     if (path.endsWith('/sinks')) return { data: { sinks: [{ id: stored.sink_port }] } }
     return { data: { success: true, config: { enabled: true, _portable_input: stored, _context_revision: 7 } } }
@@ -65,8 +65,9 @@ describe('Data Sync source scope edits', () => {
     put.mockResolvedValue({ data: { success: true } })
   })
 
-  it('asks before submitting the narrowing edit and sends the inspected revision', async () => {
-    const wrapper = await openEditor(true)
+  it.each([{ narrows_when: false }, { narrows_on_change: true }])(
+    'asks before submitting a narrowing edit under %j', async (rule) => {
+    const wrapper = await openEditor(rule)
     expect(wrapper.get('[data-test="scope-confirmation"]').text()).toContain('remove previously synced items')
     expect(put).not.toHaveBeenCalled()
     await wrapper.get('[data-test="scope-confirm-save"]').trigger('click')
@@ -78,7 +79,7 @@ describe('Data Sync source scope edits', () => {
   })
 
   it('saves immediately when the source does not declare a narrowing rule', async () => {
-    const wrapper = await openEditor(false)
+    const wrapper = await openEditor()
     expect(wrapper.find('[data-test="scope-confirmation"]').exists()).toBe(false)
     expect(put.mock.calls[0][1].input).not.toHaveProperty('confirm_scope_narrowing')
     wrapper.unmount()

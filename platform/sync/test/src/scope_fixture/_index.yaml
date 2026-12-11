@@ -11,6 +11,8 @@ entries:
         fields:
           include_nested:
             narrows_when: false
+          selection:
+            narrows_on_change: true
     binding: app.fixture:records_source
     reconcile:
       pull_keys: app.fixture:record_keys
@@ -18,3 +20,5 @@ entries:
       include_nested:
         type: boolean
         default: false
+      selection:
+        type: object

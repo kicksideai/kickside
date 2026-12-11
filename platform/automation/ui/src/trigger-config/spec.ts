@@ -74,7 +74,6 @@ export interface SourceRow {
   provider?: string
   group?: string
   config_schema?: IoSchema
-  scope_narrowing?: { fields: Record<string, { narrows_when: unknown }> }
   output_schema?: unknown
   component?: { create_ui?: unknown; [k: string]: unknown }
 }
@@ -100,7 +99,6 @@ export interface GroupedSource extends SourceClassification {
   provider: string
   class: string
   component?: SourceRow['component']
-  scopeNarrowing?: SourceRow['scope_narrowing']
   outputSchema?: unknown
   // The port's config schema fields — the instance picker + option fields read this.
   fields: Record<string, IoFieldDef> | undefined
@@ -178,7 +176,6 @@ export function groupSources(rows: SourceRow[], classFilter: string[] = []): Gro
       provider: first.provider || '',
       class: String(first.class || ''),
       component: first.component,
-      scopeNarrowing: first.scope_narrowing,
       outputSchema: first.output_schema,
       fields,
     })

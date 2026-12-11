@@ -18,6 +18,7 @@ local function same_source(current: Map, planned: Map): boolean
     local planned_action = type(planned.action) == "table" and planned.action or {}
     return current.source_kind == planned.source_kind and current.source_thread_id == planned.source_thread_id
         and current_action.source_ref == planned_action.source_ref
+        and current_action.scope_identity == planned_action.scope_identity
 end
 
 -- The drive every installed automation starts with.

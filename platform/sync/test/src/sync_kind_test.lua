@@ -543,6 +543,29 @@ local function define_tests()
             test.eq(saved._context_revision, revision + 1)
         end)
 
+        test.it("requires confirmation when a declared selection is replaced", function()
+            local input = scope_settings(true)
+            input.trigger.config.selection = {kind = "folder", id = "old"}
+            local installed = install_ok(input)
+            local original = assert(read_drive(installed.id, "main"))
+            local revision = assert(automations_lib.read_config(installed.id))._context_revision
+            input.trigger.config.selection = {kind = "file", id = "new"}
+            local function edit()
+                return exec:call(MANAGE, {action = "call", id = installed.id, method = "reconfigure",
+                    args = {declaration = input, expected_revision = revision}})
+            end
+            local refused, refusal = edit()
+            test.is_nil(refused)
+            test.contains(tostring(refusal), "Confirm removal")
+            input.confirm_scope_narrowing = true
+            local saved, save_err = edit()
+            test.is_nil(save_err, tostring(save_err))
+            test.not_nil(saved)
+            test.eq(automations_lib.read_state(installed.id).source.config.selection.id, "new")
+            local drive = assert(read_drive(installed.id, "main"))
+            test.eq(drive.rewind_generation, original.rewind_generation + 1)
+        end)
+
         test.it("edits a field freely when the source declares no narrowing rule", function()
             local initial = scope_settings(true)
             initial.trigger.source = "app.fixture:keyed_records"

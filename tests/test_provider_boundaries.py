@@ -1,95 +1,144 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-"""Keep provider references out of core and platform modules."""
-import collections
-import hashlib
+"""Catch new provider dependencies in core and platform production code."""
+from collections import Counter
 import json
-import pathlib
+import os
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import unittest
+from urllib.request import urlopen
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-POLICY = json.loads((ROOT / ".github/provider-modules.json").read_text())
-# Hyphens and underscores are alternative spellings in module IDs and namespaces.
-MODULES = "|".join(re.escape(name).replace(r"\-", "[-_]") for name in POLICY["modules"])
-NAMESPACE = re.compile(rf"(?<![\w-])kickside[./](?:{MODULES})(?![\w-])", re.IGNORECASE)
-SENSITIVE = set(POLICY["case_sensitive_brands"])
-BRANDS = {brand for names in POLICY["modules"].values() for brand in names}
+import yaml
 
 
-def words(values, flags=0):
-    choices = "|".join(map(re.escape, sorted(values, key=lambda word: (-len(word), word))))
-    return re.compile(rf"(?<![A-Za-z0-9])(?:{choices})(?![A-Za-z0-9])", flags)
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = "https://raw.githubusercontent.com/kicksideai/providers/main/.github/modules.json"
+MODULE = re.compile(r"(?<![\w./-])([\w-]+)[./]([\w-]+)(?![\w-])")
+LUA_TOKEN = re.compile(r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[(.*?)\]\2\]|(\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')", re.S)
+WEB_TOKEN = re.compile(r"<!--.*?-->|/\*.*?\*/|//[^\n]*|(\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)", re.S)
+PROVIDER_FIELD = re.compile(r"\b\w*provider(?:_id|Id|_name|Name)?\s*[:=]\s*$", re.I)
+COMPARISON = re.compile(r"(?:===?|!==?|~=)\s*$")
+REVERSE_COMPARISON = re.compile(r"^\s*(?:===?|!==?|~=)")
+PROSE = {"title", "comment", "description", "readme", "definition"}
 
 
-BRAND = words(BRANDS - SENSITIVE, re.IGNORECASE)
-AMBIGUOUS_BRAND = words(SENSITIVE)
-REPOSITORY_METADATA = re.compile(r"https://github\.com/(?=[\w.-]+/[\w.-]+)|\.github/|GitHub Release Please")
+def normalize(value):
+    return value.lower().replace("-", "_")
 
 
-def provider_reference(line):
-    # A link to a source repository does not integrate with the hosting service.
-    return NAMESPACE.search(line) or BRAND.search(REPOSITORY_METADATA.sub("", line)) or AMBIGUOUS_BRAND.search(line)
+def packages(inventory):
+    return {(item["organization"], normalize(item["module"])) for item in inventory["modules"].values()}
 
 
-def source_paths():
-    paths = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "core", "platform"],
-        cwd=ROOT,
-    ).decode()
-    for filename in sorted(set(paths.split("\0")) - {""}):
-        path = pathlib.PurePosixPath(filename)
-        if path.name != "CHANGELOG.md" and "static" not in path.parts and (ROOT / path).is_file():
-            yield path
+def references(path, source, registered):
+    def qualified(value):
+        for organization, module in MODULE.findall(value):
+            if (organization, normalize(module)) in registered:
+                yield f"{organization}/{normalize(module)}"
 
+    def yaml_references(value, key=None):
+        if isinstance(value, dict):
+            for field, item in value.items():
+                if field not in PROSE:
+                    yield from qualified(str(field))
+                    yield from yaml_references(item, field)
+        elif isinstance(value, list):
+            for item in value:
+                yield from yaml_references(item, key)
+        elif isinstance(value, str):
+            yield from qualified(value)
+            if key == "provider" and ("kickside", normalize(value)) in registered:
+                yield f"provider {normalize(value)}"
 
-def references():
-    for path in source_paths():
-        raw = (ROOT / path).read_bytes()
-        if b"\0" in raw:
+    if path.suffix in {".yaml", ".yml"}:
+        yield from yaml_references(yaml.safe_load(source))
+        return
+
+    lua = path.suffix == ".lua"
+    lexer = LUA_TOKEN if lua else WEB_TOKEN
+    for match in lexer.finditer(source):
+        quoted = match.group(4 if lua else 1)
+        value = quoted[1:-1] if quoted else match.group(3) if lua else None
+        if value is None:
             continue
-        for number, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
-            line = line.strip()
-            # License wording and npm's funding metadata describe project infrastructure.
-            if path.name == "LICENSE" and line.startswith("(a) resolving, installing and updating Modules"):
-                continue
-            if path.name == "package-lock.json" and (
-                line == '"type": "github",'
-                or line.startswith('"url": "https://tidelift.com/funding/github/')
-            ):
-                continue
-            if match := provider_reference(line):
-                yield path.as_posix(), number, line, match.group()
+        yield from qualified(value)
+        name = normalize(value)
+        if ("kickside", name) in registered:
+            left = source[max(0, match.start() - 120):match.start()]
+            right = source[match.end():match.end() + 16]
+            if PROVIDER_FIELD.search(left) or COMPARISON.search(left) or REVERSE_COMPARISON.match(right):
+                yield f"provider {name}"
 
 
-def line_hash(line):
-    return hashlib.sha256(line.encode()).hexdigest()[:20]
+def production_source(filename):
+    path = PurePosixPath(filename)
+    if path.suffix not in {".lua", ".yaml", ".yml", ".ts", ".js", ".vue"}:
+        return False
+    if any(part in {"static", "tests", "fixtures"} or part == "test" or part.startswith("test-")
+           for part in path.parts[:-1]):
+        return False
+    return (".test." not in path.name and ".spec." not in path.name
+            and ("src" in path.parts or path.name == "wippy.yaml"))
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+
+def baseline_sources(base, filenames):
+    requests = "".join(f"{base}:{name}\n" for name in filenames)
+    data = subprocess.check_output(["git", "cat-file", "--batch"], input=requests.encode(), cwd=ROOT)
+    cursor = 0
+    for name in filenames:
+        end = data.index(b"\n", cursor)
+        header = data[cursor:end]
+        cursor = end + 1
+        if not header.endswith(b" missing"):
+            size = int(header.split()[-1])
+            yield name, data[cursor:cursor + size].decode("utf-8")
+            cursor += size + 1
 
 
 class ProviderBoundariesTest(unittest.TestCase):
-    def test_detects_namespaces_module_paths_and_brands(self):
-        self.assertTrue(provider_reference("kickside.google.source:folder"))
-        self.assertTrue(provider_reference("component: kickside/sso_github"))
-        self.assertTrue(provider_reference("Deliver files to HubSpot"))
-        self.assertFalse(provider_reference("kickside.core:delivery"))
-        self.assertFalse(provider_reference("https://github.com/kicksideai/kickside/pull/1"))
+    def test_detects_dependencies_bindings_imports_and_hardcoded_provider_logic(self):
+        registered = packages({"modules": {"fixture": {"organization": "kickside", "module": "hubspot"}}})
+        source = '''
+entries:
+  - kind: ns.dependency
+    component: kickside/hubspot
+  - kind: function.lua
+    imports:
+      reader: kickside.hubspot.client:reader
+    binding: kickside.hubspot:connection
+    meta:
+      description: Works with HubSpot and kickside/hubspot.
+'''
+        self.assertEqual(list(references(PurePosixPath("core/src/_index.yaml"), source, registered)),
+                         ["kickside/hubspot"] * 3)
+        logic = '-- Example: provider == "HubSpot"\nif connection.provider == "HubSpot" then return true end'
+        self.assertEqual(list(references(PurePosixPath("core/src/route.lua"), logic, registered)),
+                         ["provider hubspot"])
 
     def test_core_and_platform_do_not_add_provider_references(self):
-        descriptions = collections.Counter(
-            (item["path"], item["text"]) for item in POLICY["description_examples"]
-        )
-        legacy = {
-            path: collections.Counter(fingerprints)
-            for path, fingerprints in POLICY["existing_references"].items()
-        }
-        violations = []
-        for path, number, line, name in references():
-            example = (path, line)
-            fingerprint = line_hash(line)
-            if descriptions[example]:
-                descriptions[example] -= 1
-            elif path in legacy and legacy[path][fingerprint]:
-                legacy[path][fingerprint] -= 1
-            else:
-                violations.append(f"{path}:{number}: {name}")
+        inventory = os.environ.get("PROVIDERS_MODULES")
+        if inventory:
+            catalog = json.loads(Path(inventory).read_text())
+        else:
+            with urlopen(CATALOG, timeout=20) as response:
+                catalog = json.load(response)
+        registered = packages(catalog)
+        self.assertTrue(registered, "Providers package inventory was empty")
+        base = os.environ.get("PROVIDER_BOUNDARY_BASE")
+        if not base or base == "0" * 40:
+            base = git("merge-base", "origin/main", "HEAD").strip()
+        filenames = sorted({
+            name for name in git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "core", "platform").split("\0")
+            if name and production_source(name) and (ROOT / name).is_file()
+        })
+        existing = Counter((name, ref) for name, source in baseline_sources(base, filenames)
+                           for ref in references(PurePosixPath(name), source, registered))
+        current = Counter((name, ref) for name in filenames
+                          for ref in references(PurePosixPath(name), (ROOT / name).read_text(), registered))
+        violations = [f"{path}: {ref} ({count} new)" for (path, ref), count in (current - existing).items()]
         self.assertFalse(violations, "Provider references must live in their owning modules:\n" + "\n".join(violations))

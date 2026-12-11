@@ -22,8 +22,6 @@ export interface TriggerConfigProps {
   // Editing an installed trigger: structural fields (source, instance, options,
   // filter, history) render locked; only the cadence stays editable.
   reconfigure?: boolean
-  // The host checks confirmation before saving a source scope change.
-  editScope?: boolean
 }
 
 export interface TriggerConfigEvents {

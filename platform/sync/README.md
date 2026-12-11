@@ -98,10 +98,12 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 ### Source scope changes
 
 A source port can declare `meta.scope_narrowing.fields` with
-`<config_field>: { narrows_when: <value> }`. The editor exposes those options
-when editing an installed sync. Changing a field to its narrowing value
-can remove previously synced items during reconciliation. Replacing a source
-whose scope is still broader also requires confirmation.
+`<config_field>: { narrows_when: <value> }` for a narrowing value, or
+`<config_field>: { narrows_on_change: true }` for a change of collection
+scope. A changed collection scope restarts the main pull from the configured
+history boundary. Reconciliation can remove previously synced items outside
+the new scope. The shared port form allows edits to fields declared
+`role: editor`.
 
 To confirm a narrowing edit through the API, send `input.confirm_scope_narrowing: true`
 and the top-level `expected_revision` from `config._context_revision` on

@@ -29,6 +29,7 @@ local time = require("time")
 type ComponentReader = {
     ACCESS: { READ: integer },
     get_context_snapshot: ((string, integer?, boolean?) -> (component_types.AccessContextResult?, error?))?,
+    check_snapshot_revision: (integer, integer) -> error?,
 }
 type ReconfigureOptions = { expected_revision: integer? }
 
@@ -69,9 +70,10 @@ local function scope_fields(endpoint: Map, current: Map, proposed: Map): (boolea
     local replacing = current.port ~= proposed.port
     local narrows = false
     for field, raw in pairs(scope.fields :: Map) do
-        local target: any = nil
-        if type(raw) == "table" then target = (raw :: Map).narrows_when end
-        if target ~= nil then
+        local rule = type(raw) == "table" and (raw :: Map) or {}
+        local target = rule.narrows_when
+        local on_change = rule.narrows_on_change == true
+        if on_change or target ~= nil then
             local before = config_value(current, schema, field)
             local after = config_value(proposed, schema, field)
             if replacing or not equal_value(before, after) then
@@ -80,18 +82,13 @@ local function scope_fields(endpoint: Map, current: Map, proposed: Map): (boolea
                     local validation_err = port_schema.validate_port_config({[field] = definition}, {[field] = after})
                     if validation_err then return true, false, validation_err end
                 end
-                if not equal_value(before, target) and (replacing or equal_value(after, target)) then
+                if on_change or (not equal_value(before, target) and (replacing or equal_value(after, target))) then
                     narrows = true
                 end
             end
         end
     end
     return true, narrows, nil
-end
-
-local function revision_conflict(revision: integer, expected: integer): error
-    return (errors.new({kind = errors.CONFLICT, retryable = false, message = "context subject version mismatch",
-        details = {reason = "version_mismatch", subject = "context", version = revision, expected = expected}}) :: error)
 end
 
 local function copy(value: any): Map
@@ -209,9 +206,23 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
         local since, since_err = backfill_since(trigger.backfill, now)
         if since_err then return nil, since_err end
         local config = copy((state.source :: Map).config)
+        local scope = endpoint.scope_narrowing
+        local fields = type(scope) == "table" and scope.fields or nil
+        local identity: Map = {}
+        for field, rule in pairs(type(fields) == "table" and fields or {}) do
+            if type(rule) == "table" and rule.narrows_on_change == true then
+                identity[field] = config_value(state.source, endpoint.config_schema or {}, field)
+            end
+        end
+        local scope_identity
+        if next(identity) ~= nil then
+            local encode_err
+            scope_identity, encode_err = canonical_json.encode(identity)
+            if encode_err then return nil, encode_err end
+        end
         if (state.source :: Map).connection_id then config.connection_id = (state.source :: Map).connection_id end
         if since then config.backfill_since = since end
-        source = { source_kind = "collection", source_ref = port, config = config,
+        source = { source_kind = "collection", source_ref = port, config = config, scope_identity = scope_identity,
             schedule = { type = schedule.type, expression = schedule.expression } }
         if state.reconcile then
             local reconcile = type(endpoint.reconcile) == "table" and (endpoint.reconcile :: Map) or {}
@@ -362,7 +373,10 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
         return nil, invalid("Supply the config revision inspected before confirming the scope change", "expected_revision")
     end
     if revision ~= nil then
-        if expected ~= nil and expected ~= revision then return nil, revision_conflict(revision, expected) end
+        if expected ~= nil then
+            local conflict = component.check_snapshot_revision(revision, expected)
+            if conflict then return nil, conflict end
+        end
         expected = revision
     end
 

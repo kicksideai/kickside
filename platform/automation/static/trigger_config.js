@@ -27,11 +27,6 @@ const a = '.spin{animation:kx-spin 1s linear infinite}@keyframes kx-spin{to{tran
       default: !1,
       description: "Disable all edits."
     },
-    "edit-scope": {
-      type: "boolean",
-      default: !1,
-      description: "Allow editing source-declared scope fields during reconfigure. The host handles confirmation before saving."
-    },
     reconfigure: {
       type: "boolean",
       default: !1,
@@ -48,7 +43,7 @@ class t extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./TriggerConfig-DhBPtXec.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./TriggerConfig-CQOip5sI.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function d() {
