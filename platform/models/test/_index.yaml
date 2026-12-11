@@ -639,3 +639,17 @@ entries:
       google: app:diagnostics_google_genai
       bedrock: app:diagnostics_bedrock
       bedrock_credentials: app:bedrock_credentials_fixture
+
+  - name: declared_discovery_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_models}
+    source: file://declared_discovery_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      repo: kickside.models.persist:repo
+      discovery: kickside.models.discovery:model_discovery
+      reference_registry: kickside.models.discovery:reference_registry
+      provider_read_model: kickside.models.providers:provider_read_model
+      discover_handler: app:diagnostics_discover_profile
+      fake_http: app:card_save_fake_http

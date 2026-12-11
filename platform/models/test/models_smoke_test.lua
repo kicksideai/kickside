@@ -218,11 +218,13 @@ local function define_tests()
             models_repo.delete_card("retry-card-normalize")
         end)
 
-        test.it("drives discovery capability from adapters, not a hardcoded allowlist", function()
+        test.it("reports providers with built-in adapters as discoverable", function()
             test.is_nil(models_types.DISCOVERABLE_PROVIDERS)
 
             for _, adapter in ipairs(provider_read_model.adapters()) do
-                test.eq(adapter.discoverable, provider_registry.adapter_for(adapter.id) ~= nil)
+                if provider_registry.adapter_for(adapter.id) then
+                    test.is_true(adapter.discoverable)
+                end
             end
         end)
 
