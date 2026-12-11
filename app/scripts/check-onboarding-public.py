@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 
-"""Check onboarding package roots against the anonymous public Hub."""
+"""Check onboarding package roots, add-ons and provider choices against the anonymous public Hub."""
 
 import json
 from pathlib import Path
@@ -25,7 +25,10 @@ def packages():
             # Also validate saved profile IDs that are no longer menu cards.
             name = entry["name"]
             if (entry.get("meta") or {}).get("type") == PROFILE_TYPE or name.startswith("onboarding_profile."):
-                for package in entry["packages"]:
+                roots = list(entry.get("packages") or []) + list(entry.get("addons") or [])
+                for group in entry.get("choose_one") or []:
+                    roots.extend(group.get("options") or [])
+                for package in roots:
                     yield name, package if isinstance(package, dict) else {"component": package}
 
 
