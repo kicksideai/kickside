@@ -1,8 +1,14 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local registry = require("registry")
 local security = require("security")
 local function define_tests()
     test.describe("Module access composition", function()
+        test.it("declares the execution dependency used by ingress", function()
+            local dependency = assert(registry.get("kickside.webhooks:dep.kickside.execution"))
+            test.eq(dependency.data.component, "kickside/execution")
+        end)
+
         test.it("requires the Component export used for deletion progress", function()
             local dependency, err = registry.get("kickside.webhooks:dep.kickside.component")
             test.is_nil(err)

@@ -16,11 +16,15 @@ modules:
       version: 0.3.3
     - name: kickside/core
       version: 0.0.0
+    - name: kickside/dm
+      version: 0.0.0
     - name: kickside/doc2md
       version: 0.8.17
       hash: 100b35acbadbfa3bc240fc1f91b20561024468256310eb8c2fab6fd1d263ff59
     - name: kickside/execution
       version: 0.2.7
+    - name: kickside/identity
+      version: 0.0.0
     - name: kickside/jobs
       version: 0.1.73
     - name: kickside/realtime-dispatch
