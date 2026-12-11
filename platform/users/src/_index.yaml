@@ -428,13 +428,12 @@ entries:
       comment: Creates the single bootstrap administrator and reports the bootstrap state.
     methods:
       - name: state
-        description: Return the bootstrap state, whether the setup server binds to loopback, the owner the seal recorded, and whether that owner currently holds the administrator group.
+        description: Return the bootstrap state and whether the setup server binds to loopback.
         output_schemas:
           - format: application/schema+json
             definition: |
-              {"type":"object","required":["state","loopback_setup","owner_admin"],
-               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"},
-                 "owner_id":{"type":"string"},"owner_admin":{"type":"boolean"}}}
+              {"type":"object","required":["state","loopback_setup"],"additionalProperties":false,
+               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"}}}
       - name: create
         description: Create the administrator, seal bootstrap and return the new user ID with a session for that administrator.
         input_schemas:

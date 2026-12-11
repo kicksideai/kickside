@@ -887,3 +887,23 @@ entries:
         - kickside.users.security:module_runtime
         - kickside.users.security:directory_access
         - kickside.users.security:users_runtime_read
+
+  # The Users module management bundle with every policy it includes.
+  - name: first_admin_module_access_call
+    kind: function.lua
+    source: file://first_admin_caller.lua
+    method: run
+    modules: [contract, funcs]
+    security:
+      actor: {id: app:first_admin_service}
+      policies:
+        - kickside.users.security:module_access
+        - kickside.users.security:directory_access
+        - kickside.users.security:login_settings_read
+        - kickside.users.security:module_runtime
+        - kickside.users.security:users_runtime_read
+        - kickside.users.security:users_endpoint_access
+        - kickside.users.profile:profile_endpoint_access
+        - kickside.users.directory:directory_endpoint_access
+        - kickside.users.security:run_as_candidate_endpoint_access
+        - kickside.security.security:module_runtime

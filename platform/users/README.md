@@ -74,7 +74,7 @@ hold one of two exact policies:
 
 | Policy | Grants |
 | --- | --- |
-| [`kickside.users.security:first_admin_state`](src/security/_index.yaml) | `state`: bootstrap state, loopback setup, recorded owner and whether that owner currently holds the administrator group |
+| [`kickside.users.security:first_admin_state`](src/security/_index.yaml) | `state`: bootstrap state and whether local setup is open |
 | [`kickside.users.security:first_admin_create`](src/security/_index.yaml) | `create`: creates the administrator from local proof and seals bootstrap |
 
 Each policy allows `contract.get` on the contract, `contract.open` on its

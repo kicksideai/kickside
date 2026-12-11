@@ -4,15 +4,8 @@ local consts = require("consts")
 local support = require("user_repo_support")
 local bootstrap_schema = require("bootstrap_schema")
 
--- seal records the provisioned administrator as the owner; owner_id is nil when
--- the instance seals without creating one.
-local function seal(db, owner_id)
-    local result, err
-    if owner_id then
-        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed', owner_id = $1 WHERE id = 1", {owner_id})
-    else
-        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
-    end
+local function seal(db)
+    local result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
     if err then error(tostring(err)) end
     if result.rows_affected ~= 1 then error("Bootstrap row is missing") end
 end
@@ -51,7 +44,7 @@ local function create_admin_user(db)
         {email, group_id})
     if group_err then error(tostring(group_err)) end
 
-    seal(db, email)
+    seal(db)
 end
 
 return require("migration").define(function()

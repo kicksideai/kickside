@@ -2,10 +2,9 @@
 local sql = require("sql")
 local consts = require("user_consts")
 local admin_repo = require("admin_repo")
-local support = require("user_groups_support")
 
 local M = {}
-local READ = "SELECT state, owner_id FROM app_bootstrap WHERE id = 1"
+local READ = "SELECT state FROM app_bootstrap WHERE id = 1"
 
 local function read(executor, statement)
     local rows, err = executor:query(statement or READ)
@@ -22,21 +21,14 @@ local function open()
     return db
 end
 
--- status returns the bootstrap state, the recorded owner and the owner's
--- current security groups; owner_groups is empty when no owner is recorded.
+-- status returns the bootstrap state.
 function M.status()
     local db, db_err = open()
     if db_err then return nil, db_err end
     local row, err = read(db)
-    local groups = {}
-    if row and row.owner_id then
-        local rows, groups_err = support.read_complete_membership(db, row.owner_id)
-        err = groups_err
-        for _, membership in ipairs(rows or {}) do groups[#groups + 1] = membership.group_id end
-    end
     db:release()
     if err then return nil, err end
-    return {state = row.state, owner_id = row.owner_id, owner_groups = groups}
+    return {state = row.state}
 end
 
 local function admissible(row, admit)
@@ -66,8 +58,7 @@ local function create_and_seal(tx, account, group_id)
     if err then return nil, err end
     local user, user_err = admin_repo.create_in(tx, account, {group_id})
     if user_err then return nil, user_err end
-    local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed', owner_id = $1 WHERE id = 1",
-        {user.user_id})
+    local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
     if seal_err then return nil, seal_err end
     if result.rows_affected ~= 1 then
         return nil, errors.new({kind = errors.INTERNAL, message = "Seal update failed"})
@@ -75,10 +66,10 @@ local function create_and_seal(tx, account, group_id)
     return user.user_id
 end
 
--- create_owner creates the account as the only member of group_id and seals
--- bootstrap with it as the owner in one transaction. admit returns the refusal
+-- create_administrator creates the account as the only member of group_id and
+-- seals bootstrap in one transaction. admit returns the refusal
 -- for a pending bootstrap the caller may not complete, or nil.
-function M.create_owner(account, group_id, admit)
+function M.create_administrator(account, group_id, admit)
     local db, db_err = open()
     if db_err then return nil, db_err end
 

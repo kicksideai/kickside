@@ -48,13 +48,7 @@ function M.state()
     if config_err then return nil, config_err end
     local status, err = bootstrap_repo.status()
     if err then return nil, err end
-    local _, owner_admin = consts.derive_scope(consts.get_config(), status.owner_groups)
-    return {
-        state = status.state,
-        loopback_setup = loopback,
-        owner_id = status.owner_id,
-        owner_admin = status.owner_id ~= nil and owner_admin,
-    }
+    return {state = status.state, loopback_setup = loopback}
 end
 
 local function valid_details(request)
@@ -103,7 +97,7 @@ function M.create(request)
     local group_id, group_err = admin_group()
     if group_err then return nil, group_err end
 
-    local user_id, err = bootstrap_repo.create_owner({
+    local user_id, err = bootstrap_repo.create_administrator({
         email = request.email,
         full_name = request.full_name,
         password = request.password,
