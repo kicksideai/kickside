@@ -83,6 +83,17 @@ describe('declared field editors', () => {
     expect(JSON.parse(resource.getAttribute('config')!)).toEqual({ connection_id: 'reseeded', resource: value })
   })
 
+  it('edits an explicitly marked switch in an installed form', async () => {
+    const { control, changed } = await mount({
+      nested: { type: 'boolean', picker: 'wc-schema-form', role: 'editor' },
+    }, { nested: true }, { 'lock-standard-fields': 'true' })
+    const toggle = control() as HTMLInputElement
+    expect(toggle.closest('[inert]')).toBeNull()
+    toggle.checked = false
+    toggle.dispatchEvent(new Event('change'))
+    expect(changed).toHaveBeenCalledExactlyOnceWith({ nested: false })
+  })
+
   it('locks standard controls on reconfigure and all editors when disabled', async () => {
     const { control, changed, element } = await mount(properties, { note: 'stored' }, { 'lock-standard-fields': 'true' })
     expect(control(2).closest('[inert]')).not.toBeNull()

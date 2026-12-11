@@ -322,7 +322,7 @@ local function validate_port(failures: FailureList, index: Map, port: any)
                 local has_picker = type(field.picker) == "string" and field.picker ~= "" and field.picker ~= "wc-schema-form"
                 if field.role == "editor" then
                     local tag = type(field.picker) == "string" and (field.picker :: string):match("^%s*(.-)%s*$") or ""
-                    if tag == "" or tag == "wc-schema-form" then
+                    if tag == "" then
                         failures[#failures + 1] = id .. " port config_schema role:editor field " .. tostring(key) .. " has no picker"
                     end
                 elseif has_picker then

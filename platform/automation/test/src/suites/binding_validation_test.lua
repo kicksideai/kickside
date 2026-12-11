@@ -218,6 +218,7 @@ local function define_tests()
                 instance_id = { picker = "wc-fixture-instance", required = true },
                 resource_id = { picker = "wc-fixture-resource", role = "editor" },
                 category = { picker = "wc-fixture-category", role = "editor" },
+                include_nested = { picker = "wc-schema-form", role = "editor", type = "boolean" },
             }
             local failures = binding_validation.validate_bindings({
                 pullable_binding("ns:source"),
@@ -235,11 +236,9 @@ local function define_tests()
                 pullable_binding("ns:b"),
                 port({ binding = "ns:b", output_schema = { type = "object" }, config_schema = {
                     missing = { role = "editor" },
-                    recursive = { picker = "wc-schema-form", role = "editor" },
                 } }),
             })
             test.is_true(has(failures, "role:editor field missing has no picker"))
-            test.is_true(has(failures, "role:editor field recursive has no picker"))
         end)
 
         test.it("rejects more than one legacy selector field in config_schema", function()
