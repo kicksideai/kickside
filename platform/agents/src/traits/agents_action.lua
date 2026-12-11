@@ -1,4 +1,5 @@
--- The Agents tool for a master agent. Three actions, two distinct semantics:
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+-- The Agents tool for a master agent:
 --
 --   list      refresh the reachable roster (same set injected on start).
 --   delegate  run a self-contained subtask on another agent IN AN ISOLATED CONTEXT
@@ -20,6 +21,10 @@ local security = require("security")
 local roster_list = require("roster_list")
 local keyset = require("keyset")
 local master_ns = require("master_ns")
+local agent_invoke = require("agent_invoke")
+local dataflow_client = require("dataflow_client")
+local dataflow_repo = require("dataflow_repo")
+local STATUS = require("dataflow_consts").STATUS
 
 local DELEGATION_ENV = "wippy.session.env:delegation_func_id"
 
@@ -68,13 +73,9 @@ local function do_list(args: any, namespaces: any, self_id: string): (any, error
     return { success = true, scope = master_ns.describe(namespaces), agents = page, count = #page, next_cursor = next_cursor }, nil
 end
 
-local function do_delegate(agent_id: string, task: string, self_id: string): (any, error?)
+local function do_delegate(agent_id: string, task: string, self_id: string, detached: boolean): (any, error?)
     if task == "" then
         return nil, errors.new({ message = "task is required -- the self-contained instruction the sub-agent works from (it does not see this conversation).", kind = errors.INVALID })
-    end
-    local func_id = env.get(DELEGATION_ENV)
-    if not func_id or func_id == "" then
-        return nil, errors.new({ message = "delegation is not configured for this session.", kind = errors.INVALID })
     end
     -- Carry the full session context to the sub-agent's arena, with the routing
     -- keys the delegation function reads stamped on top.
@@ -82,6 +83,12 @@ local function do_delegate(agent_id: string, task: string, self_id: string): (an
     if type(call_ctx) ~= "table" then call_ctx = {} end
     (call_ctx :: any).to_agent_id = agent_id
     if self_id ~= "" then (call_ctx :: any).from_agent_id = self_id end
+    if detached then return agent_invoke.start(agent_id, task, call_ctx) end
+
+    local func_id = env.get(DELEGATION_ENV)
+    if not func_id or func_id == "" then
+        return nil, errors.new({ message = "delegation is not configured for this session.", kind = errors.INVALID })
+    end
 
     local actor = security.actor()
     local scope = security.scope()
@@ -100,6 +107,42 @@ local function do_delegate(agent_id: string, task: string, self_id: string): (an
     return result
 end
 
+local function read_run(run_id: any, namespaces: any, self_id: string): (any, error?)
+    if type(run_id) ~= "string" or run_id == "" then
+        return nil, errors.new({ kind = errors.INVALID, message = "run_id is required." })
+    end
+    local actor = security.actor()
+    if not actor then
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "An authenticated actor is required." })
+    end
+    local run, read_err = dataflow_repo.get_by_user(run_id, actor:id())
+    if read_err and read_err ~= "Workflow not found or access denied" then
+        return nil, errors.new({ kind = errors.UNAVAILABLE, message = tostring(read_err), retryable = true })
+    end
+    local delegation = run and run.metadata and run.metadata.detached_agent
+    local meta = actor:meta() or {}
+    if type(delegation) ~= "table" or delegation.credential_id ~= meta.credential_id
+        or type(delegation.agent_id) ~= "string" or reject(delegation.agent_id, namespaces, self_id) then
+        return nil, errors.new({ kind = errors.NOT_FOUND, message = "Agent run not found." })
+    end
+
+    local outcome = { run_id = run_id, agent_id = delegation.agent_id, status = run.status }
+    if run.status == STATUS.COMPLETED_SUCCESS then
+        local client, client_err = dataflow_client.new()
+        if client_err or not client then
+            return nil, errors.new({ kind = errors.UNAVAILABLE, message = tostring(client_err), retryable = true })
+        end
+        local result, output_err = client:output(run_id)
+        if output_err then
+            return nil, errors.new({ kind = errors.UNAVAILABLE, message = tostring(output_err), retryable = true })
+        end
+        outcome.result = result
+    elseif run.status == STATUS.COMPLETED_FAILURE then
+        outcome.error = run.metadata.error
+    end
+    return outcome, nil
+end
+
 local function handler(args: any): (any, error?)
     args = (type(args) == "table") and args or {}
     local action = tostring(args.action or "")
@@ -109,13 +152,16 @@ local function handler(args: any): (any, error?)
     if action == "list" then
         return do_list(args, namespaces, self_id)
     end
+    if action == "run_result" then
+        return read_run(args.run_id, namespaces, self_id)
+    end
 
     local agent_id = tostring(args.agent_id or "")
 
     if action == "delegate" then
         local rejected = reject(agent_id, namespaces, self_id)
         if rejected then return nil, errors.new({ message = rejected, kind = (agent_id == "" or agent_id == self_id) and errors.INVALID or errors.PERMISSION_DENIED }) end
-        return do_delegate(agent_id, tostring(args.task or ""), self_id)
+        return do_delegate(agent_id, tostring(args.task or ""), self_id, args.detached == true)
     end
 
     if action == "redirect" then
@@ -127,7 +173,7 @@ local function handler(args: any): (any, error?)
         }
     end
 
-    return nil, errors.new({ message = "Unknown action. Use list, delegate, or redirect.", kind = errors.INVALID })
+    return nil, errors.new({ message = "Unknown action. Use list, delegate, run_result, or redirect.", kind = errors.INVALID })
 end
 
 return { handler = handler }

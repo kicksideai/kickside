@@ -6,6 +6,7 @@ workspace:
     kickside/security: ../../security
     kickside/realtime-dispatch: ../../../core/realtime-dispatch
     kickside/agents: ..
+    kickside/mcp: ../../mcp
     kickside/component: ../../../core/component
     kickside/contract: ../../../core/contract
     kickside/users: ../../users
