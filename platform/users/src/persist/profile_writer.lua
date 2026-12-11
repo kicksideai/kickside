@@ -119,12 +119,14 @@ function M.set(user_id: any, ns: any, key: any, value: any): (boolean, string?)
     return true
 end
 
--- clear removes a user's value row (revert to the declared default).
+-- clear removes a user's value row (revert to the declared default). A field
+-- whose declaration is gone, such as one a removed module declared, is cleared
+-- too: removing one's own stored value needs no declaration.
 function M.clear(user_id: any, ns: any, key: any): (boolean, string?)
     if type(user_id) ~= "string" or user_id == "" then return false, "authenticated actor is required" end
+    if type(ns) ~= "string" or ns == "" or type(key) ~= "string" or key == "" then return false, "namespace and key are required" end
     local def = defs.find(ns, key)
-    if not def then return false, "undeclared profile field" end
-    if not def.editable then return false, "profile field is not editable" end
+    if def and not def.editable then return false, "profile field is not editable" end
     local db, err = sql.get(profile_types.db_id())
     if err or not db then return false, "profile db unavailable" end
     local dbh = db :: sql.DB
