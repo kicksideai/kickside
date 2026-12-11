@@ -38,16 +38,3 @@ entries:
       evidence: kickside.hub.instruments:requirement_evidence_runtime
     method: run
 
-  - name: recommendations_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_hub
-      comment: Validates the grounded recommendation request, invocation, and HTTP contract.
-    source: file://recommendations_test.lua
-    modules: [json, registry]
-    imports:
-      test: wippy.test:test
-      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
-      recommendations: kickside.hub.instruments:recommendations_runtime
-    method: run

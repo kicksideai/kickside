@@ -22,8 +22,8 @@ Package and registry data comes from Keeper — the Hub API
 (`/api/v1/keeper/hub/*`), the registry-entry search
 (`/api/v1/keeper/registry/entries`), and `/api/v1/user/me`. This module ships no
 package-lifecycle backend: Keeper owns that boundary. Hub supplies its own
-Hub credential, required-setup, instrument-recommendation, and requirement-
-resolution endpoints, as well as the static bundle and System tab.
+Hub credential, required-setup and requirement-resolution endpoints, as well as
+the static bundle and System tab.
 
 The onboarding component discovers starter profiles from `registry.entry`
 declarations with `meta.type: kickside.hub:onboarding_profile`. Profile display
@@ -34,8 +34,9 @@ opened. The Hub owns this consumer contract but deliberately ships no concrete
 profiles: the consuming application or another composition module declares the
 presets appropriate to that product. Profile roots are component identities,
 never version pins; Keeper resolves the current installable versions during
-review. Administrators can instead choose packages manually or ask the
-configured onboarding model to rank the same catalog allowlist.
+review. Administrators can instead choose packages manually or describe a need;
+the component asks its host to rank the same catalog allowlist through the
+`instrumentRecommendations` event.
 
 Profiles with `required: true` stay selected. Optional profiles with
 `selected: true` start selected and can be deselected before installation.

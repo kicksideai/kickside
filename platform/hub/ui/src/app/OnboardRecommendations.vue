@@ -6,6 +6,7 @@ import { useComponentEvents } from '../constants.ts'
 import { useOnboardingInstallQueue } from './useOnboardingInstallQueue.ts'
 import { useOnboardingCatalog } from './useOnboardingCatalog.ts'
 import { useOnboardingRecommendationEngine } from './useOnboardingRecommendationEngine.ts'
+import { useInstalledRequiredSetups } from './useInstalledRequiredSetups.ts'
 import {
   keeperHub,
 } from '../keeper-hub.ts'
@@ -56,6 +57,14 @@ const {
   queue, advancing, queueCompleted, queueTotal, queueLedger,
   toggleQueued, addQueued, isQueued, resetRunProgress, startQueue,
 } = installQueue
+const requiredSetups = useInstalledRequiredSetups(hub, apiMessage)
+const { pending: pendingSetups, finishing: finishingSetups, setupError, runnable: runnableSetups, finishSetups } = requiredSetups
+
+async function installSelected() {
+  await startQueue()
+  await requiredSetups.refreshSetups()
+}
+
 const recommendationEngine = useOnboardingRecommendationEngine({
   hub, emit, prompt, tokens, catalogGroups, matchingGroups, workspaceComponents,
   mergeCandidates, addQueued, apiMessage, error,
@@ -154,7 +163,7 @@ function finishOnboarding() {
   })
 }
 
-onMounted(load)
+onMounted(() => { void load(); void requiredSetups.refreshSetups() })
 onBeforeUnmount(recommendationEngine.abort)
 </script>
 
@@ -163,7 +172,7 @@ onBeforeUnmount(recommendationEngine.abort)
     <div v-if="error" class="obm-error">
       <Icon icon="tabler:alert-triangle" aria-hidden="true" />
       <span>{{ error }}</span>
-      <button type="button" @click="queue.length ? startQueue() : load">{{ queue.length ? 'Retry failed' : 'Try again' }}</button>
+      <button type="button" @click="queue.length ? installSelected() : load()">{{ queue.length ? 'Retry failed' : 'Try again' }}</button>
     </div>
 
     <div v-if="installedCount" class="obm-success">
@@ -372,7 +381,7 @@ onBeforeUnmount(recommendationEngine.abort)
       </ul>
       <div class="obm-selection-action">
         <span>Nothing installs until you confirm.</span>
-        <button type="button" class="obm-queue-retry" @click="startQueue">
+        <button type="button" class="obm-queue-retry" @click="installSelected">
           <Icon icon="tabler:download" aria-hidden="true" /> Install {{ queue.length }} package{{ queue.length === 1 ? '' : 's' }}
         </button>
       </div>
@@ -411,9 +420,33 @@ onBeforeUnmount(recommendationEngine.abort)
           <em>{{ item.status }}</em>
         </li>
       </ul>
-      <button v-if="queue.length && !advancing" type="button" class="obm-queue-retry" @click="startQueue">
+      <button v-if="queue.length && !advancing" type="button" class="obm-queue-retry" @click="installSelected">
         <Icon :icon="queueHasFailures ? 'tabler:refresh' : 'tabler:download'" aria-hidden="true" /> {{ queueActionLabel }}
       </button>
+    </section>
+
+    <section v-if="pendingSetups.length || setupError" class="obm-selection obm-setups" aria-labelledby="obm-setups-title">
+      <div class="obm-selection-head">
+        <div>
+          <h2 id="obm-setups-title">Required setup</h2>
+          <span>{{ pendingSetups.length }} installed module setup{{ pendingSetups.length === 1 ? '' : 's' }} to finish</span>
+        </div>
+        <Icon icon="tabler:settings" aria-hidden="true" />
+      </div>
+      <p v-if="setupError" class="obm-queue-error" role="alert">{{ setupError }}</p>
+      <ul class="obm-selection-items" aria-label="Required setup to finish">
+        <li v-for="setup in pendingSetups" :key="setup.requirement">
+          <Icon :icon="finishingSetups ? 'tabler:loader-2' : 'tabler:settings'" :class="{ spin: finishingSetups }" aria-hidden="true" />
+          <span><strong>{{ setup.title }}</strong><small>{{ setup.error || setup.descriptor || setup.requirement }}</small></span>
+        </li>
+      </ul>
+      <div v-if="runnableSetups.length" class="obm-selection-action">
+        <span>Each module checks its own setup.</span>
+        <button type="button" class="obm-queue-retry" :disabled="finishingSetups || advancing" @click="finishSetups">
+          <Icon :icon="finishingSetups ? 'tabler:loader-2' : 'tabler:player-play'" :class="{ spin: finishingSetups }" aria-hidden="true" />
+          {{ finishingSetups ? 'Running setup' : 'Finish setup' }}
+        </button>
+      </div>
     </section>
 
     <div class="obm-foot">

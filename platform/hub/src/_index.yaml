@@ -24,13 +24,6 @@ entries:
     component: keeper/keeper
     version: ">=0.5.110"
 
-  - name: dep.kickside.agents
-    kind: ns.dependency
-    meta:
-      comment: Hub's onboarding instruments run one-shot recommendations through the agent invoke runtime.
-    component: kickside/agents
-    version: "*"
-
   - name: api_router
     kind: ns.requirement
     meta:
@@ -48,7 +41,7 @@ entries:
         path: .meta.router
       - entry: kickside.hub.api:required_setup_apply.endpoint
         path: .meta.router
-      - entry: kickside.hub.instruments:recommendations.endpoint
+      - entry: kickside.hub.api:required_setup_list.endpoint
         path: .meta.router
       - entry: kickside.hub.instruments:requirement_resolution.endpoint
         path: .meta.router
@@ -119,25 +112,14 @@ entries:
         Hub-owned onboarding package menu (tag kickside-onboard-modules). Loads
         registry-declared capability bundles, supports multi-selection, shows
         the de-duplicated package queue before one explicit sequential install,
-        accepts optional grounded model-assisted additions from the app host,
-        and emits done and back to drive the host wizard.
+        asks its host for grounded model-assisted additions through the
+        instrumentRecommendations event, and emits done and back to drive the
+        host wizard.
       announced: true
       auto_register: false
       tag_name: kickside-onboard-modules
       base_path: kickside-hub
       entry_point: onboard.js
-
-  - name: splash.welcome.step.modules
-    kind: registry.entry
-    meta:
-      type: ui.splash.step
-      splash: welcome
-      id: modules
-      order: 20
-      title: Pick your instruments
-      subtitle: Choose capability bundles, review the combined package list, then install them together.
-      component_tag: kickside-onboard-modules
-      optional: true
 
   - name: tab.modules
     kind: registry.entry

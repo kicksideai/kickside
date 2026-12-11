@@ -30,7 +30,7 @@ function D(e) {
 function K(e) {
   return e?.replace(/[^\s()]+/g, (t) => t.startsWith("LicenseRef-") ? t.slice(11).replace(/-/g, " ") : t) ?? "";
 }
-const A = {
+const N = {
   library: "tabler:book-2",
   service: "tabler:server",
   application: "tabler:apps",
@@ -45,19 +45,19 @@ function j(e) {
   return `hsl(${w[Math.abs(n) % w.length]} 70% 56%)`;
 }
 function x(e) {
-  return A[String(e.type || "").toLowerCase()] || "tabler:package";
+  return N[String(e.type || "").toLowerCase()] || "tabler:package";
 }
-function T(e) {
+function P(e) {
   const t = String(e?.type || "").toLowerCase();
   return t === "app" || t === "application";
 }
-function z(e) {
+function U(e) {
   return !(!e || e.deprecated === !0);
 }
 function m(e) {
   return typeof e == "string" ? e.trim().toLowerCase() : "";
 }
-function U(e) {
+function z(e) {
   if (!e) return !1;
   if (e.is_private === !0 || e.private === !0 || (m(e.visibility) || m(e.module_visibility) || m(e.access)) === "private") return !0;
   const n = e.meta && typeof e.meta == "object" ? e.meta : void 0;
@@ -75,19 +75,19 @@ function V(e) {
 function F(e) {
   return String(e.full_name || e.id || L(e));
 }
-function H(e, t) {
+function W(e, t) {
   const n = t.trim().toLowerCase();
   return n ? e.filter((r) => {
     const i = (r.display_name || r.name || "").toLowerCase(), s = (r.full_name || "").toLowerCase(), o = (r.description || "").toLowerCase();
     return i.includes(n) || s.includes(n) || o.includes(n);
   }) : e;
 }
-function W(e, t) {
+function H(e, t) {
   const n = [...e];
   return t === "name" ? n.sort((r, i) => String(r.display_name || r.name).localeCompare(String(i.display_name || i.name))) : t === "recent" ? n.sort((r, i) => String(i.update_time || "").localeCompare(String(r.update_time || ""))) : n.sort((r, i) => (i.total_downloads || 0) - (r.total_downloads || 0));
 }
 function C(e, t) {
-  return T(t(e.component)) ? 0 : String(e.component || "").startsWith("kickside/") ? 1 : 2;
+  return P(t(e.component)) ? 0 : String(e.component || "").startsWith("kickside/") ? 1 : 2;
 }
 function G(e, t) {
   return e.slice().sort((n, r) => {
@@ -95,11 +95,11 @@ function G(e, t) {
     return i !== 0 ? i : String(n.component || "").localeCompare(String(r.component || ""));
   });
 }
-function k(e) {
+function T(e) {
   return typeof e.is_root == "boolean" ? e.is_root : (e.used_by_count || 0) === 0 && (!e.used_by || e.used_by.length === 0);
 }
 function Z(e) {
-  return k(e) ? "root" : "transitive";
+  return T(e) ? "root" : "transitive";
 }
 function X(e) {
   const t = (e.used_by || []).filter(Boolean), n = e.used_by_count ?? t.length;
@@ -116,13 +116,13 @@ function Y(e) {
 function J(e) {
   return (e.parameter_name || e.full_id || e.id || e.name || "").trim();
 }
-function N(e) {
+function k(e) {
   return String(e.path || e.module || "").trim();
 }
 function Q(e) {
   const t = e.map((s) => ({ ...s, children: [] })), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map();
   for (const s of t) {
-    const o = N(s);
+    const o = k(s);
     o && n.set(o, s);
     const u = r.get(s.module) || [];
     u.push(s), r.set(s.module, u);
@@ -242,6 +242,11 @@ function ue(e) {
     requiredSetupStatus(t) {
       return a(e.get("/api/v1/hub/required-setup", { params: { descriptor: t } }));
     },
+    async installedRequiredSetups() {
+      const t = await a(e.get("/api/v1/hub/required-setups"));
+      if (!Array.isArray(t.setups)) throw new d("UNKNOWN", "The required setup list is malformed.");
+      return t.setups;
+    },
     firstBootStatus() {
       return a(e.get("/api/v1/hub/first-boot"));
     },
@@ -280,8 +285,8 @@ function ue(e) {
       for (const l of i)
         for await (const c of p({ q: l }))
           for (const f of c) {
-            const b = (f.keywords || []).map((S) => String(S).trim().toLowerCase()), q = typeof f.org == "string" ? f.org : typeof f.organization == "string" ? f.organization : f.organization?.slug || f.organization?.name || String(f.full_name || "").split("/")[0], P = String(q || "").trim().toLowerCase();
-            !b.some((S) => s.has(S)) && !s.has(P) || y(f);
+            const b = (f.keywords || []).map((S) => String(S).trim().toLowerCase()), q = typeof f.org == "string" ? f.org : typeof f.organization == "string" ? f.organization : f.organization?.slug || f.organization?.name || String(f.full_name || "").split("/")[0], A = String(q || "").trim().toLowerCase();
+            !b.some((S) => s.has(S)) && !s.has(A) || y(f);
           }
       const v = /* @__PURE__ */ new Set();
       for await (const l of p({ visibility: "private" }))
@@ -305,7 +310,7 @@ function E(e) {
     n.length ? `Invalid settings: ${n.join(", ")}` : ""
   ].filter(Boolean).join(". ") : e.applicable === !0 ? null : "Install plan cannot be applied";
 }
-function B(e) {
+function R(e) {
   for (const t of e.plans || []) {
     const n = E(t);
     if (n) return n;
@@ -313,7 +318,7 @@ function B(e) {
   return e.applicable === !0 ? null : "Install plan cannot be applied";
 }
 async function le(e, t, n = !1) {
-  const r = "plans" in t ? B(t) : E(t);
+  const r = "plans" in t ? R(t) : E(t);
   if (r) throw new d("PLAN_NOT_APPLICABLE", r);
   const i = t.install_payload;
   if (!i) throw new d("INSTALL_PAYLOAD_MISSING", "Install plan returned no install payload");
@@ -328,7 +333,7 @@ function ce(e) {
     value: n
   })) : [];
 }
-const I = "registry:v1:", R = 3e4, M = 250;
+const I = "registry:v1:", B = 3e4, M = 250;
 function fe(e) {
   const t = /* @__PURE__ */ new Set();
   for (const n of e) {
@@ -347,7 +352,7 @@ async function de(e, t, n = {}) {
   };
   for (const i of t) {
     r(), n.onPhase?.("Checking required setup…");
-    const s = Date.now() + R;
+    const s = Date.now() + B;
     let o;
     for (; !o; ) {
       r();
@@ -381,7 +386,7 @@ export {
   fe as D,
   ee as E,
   de as F,
-  T as G,
+  P as G,
   $ as H,
   K as I,
   D as J,
@@ -396,21 +401,21 @@ export {
   oe as h,
   le as i,
   _ as j,
-  H as k,
+  W as k,
   F as l,
-  U as m,
+  z as m,
   G as n,
-  k as o,
+  T as o,
   ce as p,
   Z as q,
   Y as r,
-  W as s,
+  H as s,
   X as t,
   se as u,
   x as v,
   j as w,
   ue as x,
-  z as y,
+  U as y,
   te as z
 };
-//# sourceMappingURL=requiredSetup-D546yFgi.js.map
+//# sourceMappingURL=requiredSetup-BYUdGYbk.js.map

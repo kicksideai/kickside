@@ -44,6 +44,7 @@ entries:
     modules: [logger, time]
     imports:
       failure: kickside.hub.first_boot:failure
+      binding: kickside.hub.api:required_setup_binding
 
   - name: failure
     kind: library.lua
