@@ -49,8 +49,8 @@ entries:
     order: 10
     required: true
     journey:
-      title: Knowledge
-      description: Search your documents, images, and scans in one place.
+      title: Knowledge base
+      description: Search your documents, images, and scans.
       order: 10
       included: true
     packages:
@@ -84,8 +84,8 @@ entries:
     order: 20
     selected: true
     journey:
-      title: Connect your AI tool
-      description: Use this workspace from Claude or another MCP client.
+      title: Claude connection
+      description: Use this workspace from Claude and other MCP clients.
       order: 20
       included: true
     packages:
@@ -115,10 +115,10 @@ entries:
     icon: tabler:users-group
     order: 30
     journey:
-      title: Team work
-      description: Build agents and workflows, automate repeat tasks, and review approvals in one inbox.
-      order: 30
-      suggested_for: [team, automation, auto, workflows]
+      title: Automate repeat work
+      description: Run steps on a schedule, on a webhook, or as a visual workflow.
+      order: 40
+      suggested_for: [automation, auto, workflows]
     packages:
       - component: kickside/agents
         parameters:
@@ -185,9 +185,9 @@ entries:
     icon: tabler:list-check
     order: 40
     journey:
-      title: Work tracking
+      title: Plan and track work
       description: Track issues on Kanban boards, plan sprints, log time, and let agents claim tasks.
-      order: 40
+      order: 90
       suggested_for: [work, projects, planning]
     packages:
       - component: kickside/work
@@ -243,9 +243,9 @@ entries:
     icon: tabler:chart-funnel
     order: 50
     journey:
-      title: CRM
-      description: Keep deals, contacts, and follow-ups together in one CRM.
-      order: 50
+      title: Run my sales pipeline
+      description: Deals, contacts and follow-ups in one board.
+      order: 30
       suggested_for: [sales, crm, gtm]
     packages:
       - component: kickside/crm
@@ -274,9 +274,9 @@ entries:
     icon: tabler:mail
     order: 60
     journey:
-      title: Mail
+      title: Send email from templates
       description: Set up email templates and delivery, then choose a transport when you are ready to send.
-      order: 60
+      order: 100
       suggested_for: [mail, email]
       note: Choose one delivery provider after setup
     packages:
@@ -300,9 +300,9 @@ entries:
     icon: tabler:brain
     order: 70
     journey:
-      title: Memory
+      title: Let agents remember
       description: Give agents a place to save and recall what they learn across conversations.
-      order: 70
+      order: 110
       suggested_for: [memory]
     packages:
       - component: kickside/memory
@@ -325,9 +325,9 @@ entries:
     icon: tabler:world-search
     order: 80
     journey:
-      title: Research
-      description: Collect and review evidence from documents and websites, with web search providers available separately.
-      order: 80
+      title: Research companies and people
+      description: Search the web with sources for every answer.
+      order: 50
       suggested_for: [research]
     packages:
       - component: kickside/webscout
@@ -364,9 +364,9 @@ entries:
     icon: tabler:layout-sidebar
     order: 90
     journey:
-      title: Organize shared work
+      title: Map and plan shared work
       description: Keep project materials together and map roadmaps, relationships, and database schemas.
-      order: 90
+      order: 120
       suggested_for: [workspace, roadmap]
     packages:
       - component: chestor/workspace
@@ -411,11 +411,11 @@ entries:
     icon: tabler:brand-google
     order: 100
     journey:
-      title: Google Workspace
-      description: Use Gmail, Drive, Calendar, Docs, and other Google apps after connecting your Google account.
-      order: 100
+      title: Work from Gmail, Calendar and Docs
+      description: Read and draft email, and use your calendar and files.
+      order: 60
       suggested_for: [google, google_workspace]
-      note: Needs an account
+      note: Sign in to Google after setup
     packages:
       - component: kickside/google
         parameters:
@@ -435,10 +435,10 @@ entries:
     icon: tabler:target-arrow
     order: 110
     journey:
-      title: Sales tools
+      title: Bring in contacts and prospect research
       description: Bring contacts and prospect research in from HubSpot and PhantomBuster.
-      order: 110
-      note: Needs an account
+      order: 130
+      note: Connect accounts after setup
     packages:
       - component: kickside/hubspot
         parameters:
@@ -460,11 +460,11 @@ entries:
     icon: tabler:apps
     order: 120
     journey:
-      title: Connected apps
-      description: Bring in files, records, meeting transcripts, and bank feeds from the apps your team uses.
-      order: 120
+      title: Connect Notion, Linear and Airtable
+      description: Use Notion, Linear, Airtable, Dropbox, and Box from one place.
+      order: 70
       suggested_for: [apps, connected_apps, integrations]
-      note: Needs an account
+      note: Connect accounts after setup
     packages:
       - component: kickside/notion
         parameters:
@@ -505,10 +505,10 @@ entries:
     icon: tabler:messages
     order: 130
     journey:
-      title: Team channels
+      title: Let agents reply in team channels
       description: Let agents reply in Slack, Discord, and Telegram channels and direct messages.
-      order: 130
-      note: Needs an account
+      order: 140
+      note: Connect accounts after setup
     packages:
       - component: kickside/slack
         parameters:
@@ -541,10 +541,10 @@ entries:
     icon: tabler:code
     order: 140
     journey:
-      title: Developer tools
+      title: Connect my development tools
       description: Connect GitHub, GitLab, Jira, Confluence, or Bitbucket and move reusable skills between workspaces.
-      order: 140
-      note: Needs an account
+      order: 150
+      note: Connect accounts after setup
     packages:
       - component: kickside/github
         parameters:
@@ -588,10 +588,10 @@ entries:
     icon: tabler:key
     order: 150
     journey:
-      title: Sign-in providers
+      title: Let my team sign in with existing accounts
       description: Let people sign in through Google, GitHub, Microsoft, or your own identity provider.
-      order: 150
-      note: Needs an account
+      order: 160
+      note: Connect sign-in providers after setup
     packages:
       - component: kickside/sso
         parameters:
@@ -621,10 +621,10 @@ entries:
     icon: tabler:search
     order: 160
     journey:
-      title: Web search providers
+      title: Search the web in Research
       description: Enable web search in Research with a key from Brave, Tavily, or Serper.
-      order: 160
-      note: Needs an account
+      order: 170
+      note: Add a search provider key after setup
     packages:
       - component: kickside/webscout-brave
       - component: kickside/webscout-tavily
