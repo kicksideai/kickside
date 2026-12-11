@@ -144,6 +144,10 @@ def require_compatibility(repository, module, wippy, artifact):
     if not configured and receipt.is_file():
         configured = receipt.read_text().strip()
     if not configured:
+        sibling = repository.parent / 'kickside-internal/kickside/ops/compat/publish.py'
+        if sibling.is_file():
+            configured = str(sibling)
+    if not configured:
         raise ValueError('The internal compatibility policy is required (set COMPAT_PUBLISH_GATE)')
     subprocess.run([sys.executable, '-B', configured, '--repository', str(repository), '--module',
                     module['path'], '--version', module['version'], '--artifact', str(artifact),

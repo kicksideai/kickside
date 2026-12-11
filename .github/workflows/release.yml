@@ -81,7 +81,10 @@ jobs:
         path: .git/compat-policy
         persist-credentials: false
     - name: Install compatibility gate dependencies
-      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+      run: |
+        python3 -m venv "$RUNNER_TEMP/compat-python"
+        "$RUNNER_TEMP/compat-python/bin/python" -m pip install -r .git/compat-policy/ci/requirements.txt
+        echo "$RUNNER_TEMP/compat-python/bin" >> "$GITHUB_PATH"
     - name: Cache declaration comparisons
       uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
       with:
@@ -133,7 +136,10 @@ jobs:
         path: .git/compat-policy
         persist-credentials: false
     - name: Install compatibility gate dependencies
-      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+      run: |
+        python3 -m venv "$RUNNER_TEMP/compat-python"
+        "$RUNNER_TEMP/compat-python/bin/python" -m pip install -r .git/compat-policy/ci/requirements.txt
+        echo "$RUNNER_TEMP/compat-python/bin" >> "$GITHUB_PATH"
     - name: Cache declaration comparisons
       uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
       with:

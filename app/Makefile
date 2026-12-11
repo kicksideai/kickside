@@ -46,7 +46,7 @@ publish: refresh-deps
 # A valid registry pack can otherwise contain only the login/static shell.
 VERSION ?= $(shell cat version.txt)
 HUB_REGISTRY ?= https://hub.wippy.ai
-COMPAT_PUBLISH_GATE ?= $(shell cat ../.github/scripts/publish-gate-path 2>/dev/null)
+COMPAT_PUBLISH_GATE ?= $(or $(shell cat ../.github/scripts/publish-gate-path 2>/dev/null),$(wildcard ../../kickside-internal/kickside/ops/compat/publish.py))
 .PHONY: release-build release-build-app-main release-check release-publish release-dependencies
 release-dependencies:
 	python3 scripts/check-release-dependencies.py --repository .. --wippy "$(WIPPY)"
