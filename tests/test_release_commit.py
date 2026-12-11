@@ -112,7 +112,7 @@ class ReleaseCommit(unittest.TestCase):
                 self.git('commit', '--allow-empty', '-qm', message)
                 self.git('tag', '-f', 'kickside-v3.4.5')
                 result = subprocess.run(['make', '-o', 'release-build', '-C', str(app), 'release-publish',
-                                         f'WIPPY={wippy}'], capture_output=True, text=True)
+                                         f'WIPPY={wippy}', f'COMPAT_PUBLISH_GATE={wippy}'], capture_output=True, text=True)
                 if qualified:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn('requires qualified publication with --evidence', result.stderr)

@@ -41,6 +41,10 @@ class VerifiedPublication(unittest.TestCase):
         self.env = patch.dict(os.environ, {'RELEASE_TEST_STATE': str(self.state), 'RELEASE_TEST_VERIFY_ARCHIVE': '1'})
         self.env.start()
         self.addCleanup(self.env.stop)
+        policy = self.root / '.git/fixture-policy.py'
+        gate = patch.dict(os.environ, {'COMPAT_PUBLISH_GATE': str(policy)})
+        gate.start()
+        self.addCleanup(gate.stop)
         (self.root / '.gitignore').write_text('registry/\nfixture-wippy\n')
         self.modules = {
             'app': {'path': 'app', 'organization': 'fixture', 'module': 'app',
@@ -68,7 +72,10 @@ class VerifiedPublication(unittest.TestCase):
             directory.mkdir(parents=True)
             (directory / 'module.json').write_text(json.dumps({'name': 'fixture/' + module['module'],
                                                                'build': 'build' in module['targets']}))
+            if module['embed']:
+                (directory / 'Makefile').write_text('build:\n\t@true\n')
         self.git('init', '-q')
+        policy.write_text("import os, sys\nsys.exit(1 if os.getenv('RELEASE_TEST_GATE_FAIL') else 0)\n")
         self.commit('base fixture')
         self.base = self.git('rev-parse', 'HEAD').strip()
         self.tag_release(['platform/page', 'platform/first'])

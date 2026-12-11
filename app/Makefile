@@ -46,6 +46,7 @@ publish: refresh-deps
 # A valid registry pack can otherwise contain only the login/static shell.
 VERSION ?= $(shell cat version.txt)
 HUB_REGISTRY ?= https://hub.wippy.ai
+COMPAT_PUBLISH_GATE ?= $(shell cat ../.github/scripts/publish-gate-path 2>/dev/null)
 .PHONY: release-build release-build-app-main release-check release-publish release-dependencies
 release-dependencies:
 	python3 scripts/check-release-dependencies.py --repository .. --wippy "$(WIPPY)"
@@ -63,7 +64,8 @@ release-publish: release-build
 	@test "$(VERSION)" = "$$(cat version.txt)" || { echo "Use the Release Please application version" >&2; exit 1; }
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse 'kickside-v$(VERSION)^{commit}')" || { echo "Publish from the exact application release tag" >&2; exit 1; }
 	@python3 ../scripts/resolve-release-commit.py --repository .. --require-hosted
-	$(WIPPY) publish --config . --version "$(VERSION)" --registry "$(HUB_REGISTRY)" --embed app:app_fs
+	@test -n "$(COMPAT_PUBLISH_GATE)" || { echo "The internal compatibility policy is required (set COMPAT_PUBLISH_GATE)" >&2; exit 1; }
+	python3 -B "$(COMPAT_PUBLISH_GATE)" --repository .. --module app --version "$(VERSION)" --registry "$(HUB_REGISTRY)" --wippy "$(WIPPY)" --publish --publish-unchanged
 
 .PHONY: composition-lockrefresh composition-lint
 composition-lockrefresh:

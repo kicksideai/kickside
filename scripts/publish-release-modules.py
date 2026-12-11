@@ -138,7 +138,22 @@ def published_archive_matches(module, wippy, expected):
         return False
 
 
+def require_compatibility(repository, module, wippy, artifact):
+    configured = os.environ.get('COMPAT_PUBLISH_GATE')
+    receipt = repository / '.github/scripts/publish-gate-path'
+    if not configured and receipt.is_file():
+        configured = receipt.read_text().strip()
+    if not configured:
+        raise ValueError('The internal compatibility policy is required (set COMPAT_PUBLISH_GATE)')
+    subprocess.run([sys.executable, '-B', configured, '--repository', str(repository), '--module',
+                    module['path'], '--version', module['version'], '--artifact', str(artifact),
+                    '--wippy', wippy], cwd=repository, check=True)
+
+
 def publish_archive(repository, module, wippy, artifact, expected):
+    require_compatibility(repository, module, wippy, artifact)
+    if digest(artifact) != expected:
+        raise ValueError('Archive bytes changed after compatibility check: ' + module['name'])
     name, version = module['name'], module['version']
     args = [wippy, 'publish', '--config', str(repository / module['path']), '--version', version,
             '--module-type', module['type'], '--wapp', str(artifact),
@@ -183,6 +198,13 @@ def publish_verified(repository, evidence, wippy, *, verify_only=False):
                 missing.append(module)
         for module in missing:
             name = module['name']
+            if module['embed'] and 'build' in module['targets']:
+                path = module['path']
+                build_env = os.environ.copy()
+                if 'kickside/ui-kit' in staged:
+                    build_env['UI_KIT_WAPP'] = str(staged['kickside/ui-kit'])
+                target = 'release-build' if path == 'app' else 'build'
+                subprocess.run(['make', '-C', str(repository / path), target], env=build_env, check=True)
             publish_archive(repository, module, wippy, staged[name], proofs[name]['sha256'])
 
 

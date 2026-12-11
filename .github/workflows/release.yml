@@ -72,10 +72,28 @@ jobs:
       with:
         version: 0.3.66a
         hub-url: https://hub.wippy.ai
+    - name: Load internal compatibility policy
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/kickside-internal
+        ref: main
+        token: ${{ secrets.COMPAT_POLICY_READ_TOKEN }}
+        path: .git/compat-policy
+        persist-credentials: false
+    - name: Install compatibility gate dependencies
+      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+    - name: Cache declaration comparisons
+      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+      with:
+        path: .git/compat-publish
+        key: compat-publish-v1-${{ needs.release-please.outputs.released_commit }}-${{ github.job }}
     - name: Publish companion artifacts from their release tags
       env:
+        COMPAT_PUBLISH_CACHE: ${{ github.workspace }}/.git/compat-publish
         RELEASE_PATHS_JSON: ${{ needs.release-please.outputs.released_paths }}
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
+        WIPPY_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
+        COMPAT_PUBLISH_GATE: ${{ github.workspace }}/.git/compat-policy/kickside/ops/compat/publish.py
       run: |
         set -euo pipefail
         test -n "$WIPPY_HUB_TOKEN" || { echo 'WIPPY_HUB_TOKEN is required to publish companion modules' >&2; exit 1; }
@@ -106,14 +124,28 @@ jobs:
         RELEASE_PATHS_JSON: ${{ needs.release-please.outputs.released_paths }}
         WIPPY_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
       run: make -C app release-dependencies WIPPY=wippy
-    - name: Build and verify application package
-      env:
-        APP_VERSION: ${{ needs.release-please.outputs.app_version }}
-      run: make -C app release-check VERSION="$APP_VERSION" WIPPY_BIN=wippy
+    - name: Load internal compatibility policy
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/kickside-internal
+        ref: main
+        token: ${{ secrets.COMPAT_POLICY_READ_TOKEN }}
+        path: .git/compat-policy
+        persist-credentials: false
+    - name: Install compatibility gate dependencies
+      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+    - name: Cache declaration comparisons
+      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+      with:
+        path: .git/compat-publish
+        key: compat-publish-v1-${{ needs.release-please.outputs.released_commit }}-${{ github.job }}
     - name: Publish verified application release
       env:
+        COMPAT_PUBLISH_CACHE: ${{ github.workspace }}/.git/compat-publish
         APP_VERSION: ${{ needs.release-please.outputs.app_version }}
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
+        WIPPY_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
+        COMPAT_PUBLISH_GATE: ${{ github.workspace }}/.git/compat-policy/kickside/ops/compat/publish.py
       run: |
         set -euo pipefail
         test -n "$WIPPY_HUB_TOKEN" || { echo 'WIPPY_HUB_TOKEN is required to publish the application' >&2; exit 1; }
