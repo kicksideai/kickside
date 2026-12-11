@@ -166,9 +166,7 @@ local function handle(args)
     end
 
     local resp, fetch_err = funcs.call("kickside.knowledge.traits.kb_ingest:fetch_public_url", args.url)
-    if fetch_err then
-        return nil, net_safety.fetch_error(fetch_err)
-    end
+    if fetch_err then return nil, fetch_err end
     if not resp or resp.status_code < 200 or resp.status_code >= 400 then
         return nil, errors.new({ message = tostring("HTTP " .. tostring(resp and resp.status_code or "unknown")), kind = errors.INTERNAL })
     end

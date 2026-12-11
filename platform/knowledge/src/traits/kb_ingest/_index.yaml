@@ -10,7 +10,7 @@ entries:
     method: fetch
     modules: [http_client]
     security:
-      policies: [kickside.uploads.security:deny_private_url_fetch]
+      policies: [kickside.knowledge.security:deny_private_url_fetch]
 
   - name: fetch_url
     kind: function.lua

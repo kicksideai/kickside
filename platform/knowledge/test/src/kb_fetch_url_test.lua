@@ -10,7 +10,9 @@ local function define_tests()
 	test.describe("kb_ingest fetch_url extraction", function()
         test.it("returns a clear refusal when the HTTP client denies egress", function()
             component_stub.open = function() return {}, nil end
-            http_stub.get = function() return nil, "not allowed: private IP" end
+            http_stub.get = function()
+                return nil, errors.new({message = "URL and redirects must use public addresses", kind = errors.PERMISSION_DENIED})
+            end
             local result, err = fetch_url.handle({ url = "https://example.com/page.txt", kb_id = "kb-fetch-url" })
             test.is_nil(result)
             test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
