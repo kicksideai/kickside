@@ -1,54 +1,50 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // An in-memory instance behind the owner's session: Appearance settings,
-// Models, Keeper inventory and registry, the Hub catalog and required setup.
+// Keeper inventory, registry and MCP tokens, and the Hub's required setup.
 // A spec mocks '@wippy-fe/proxy' with proxyModule() and drives `backend.state`.
-import type { LogoUploadLimits } from '@appearance/logoUpload.ts'
-
 export const PROFILE_TYPE = 'kickside.hub:onboarding_profile'
-export const SETUP_TYPE = 'kickside.hub.required_setup'
 
 export interface Profile { id: string; title: string; required: boolean; packages: string[] }
-export interface Setup { title: string; ready: boolean; applyFails: boolean }
+export interface Setup { title: string; ready: boolean }
+export interface Token { revoked?: boolean; expires_at?: number }
 
 export interface BackendState {
   me: { id: string; email: string; full_name: string; current_password_required: boolean }
   nav: { title: string; logo_url: string; layout: string }
-  logoUpload: LogoUploadLimits
   appearance: { title: boolean; logo: boolean; layout: boolean }
   profiles: Profile[]
+  // Required setup the Hub reports, by the requirement that binds it.
   setups: Record<string, Setup>
   installed: string[]
-  tokens: number
+  tokens: Token[]
   modelReady: boolean
   notOwner: boolean
+  // Reads that answer 403 after the owner gate admitted the caller.
+  forbidden: string[]
+  // Profile entries whose detail read fails.
+  unreadableProfiles: string[]
   uninstallFails: boolean
-  modelSetupFails: boolean
+  // Element tags that cannot load.
+  failingTags: string[]
 }
 
 export interface Call { method: string; url: string; body?: unknown }
-
-export const LOGO_UPLOAD: LogoUploadLimits = {
-  max_bytes: 2 * 1024 * 1024,
-  formats: [
-    { label: 'PNG', mime: 'image/png', extensions: ['png'] },
-    { label: 'JPG', mime: 'image/jpeg', extensions: ['jpg', 'jpeg'] },
-  ],
-}
 
 function initialState(): BackendState {
   return {
     me: { id: 'owner-1', email: 'owner@example.com', full_name: 'Owner', current_password_required: true },
     nav: { title: 'KickSide', logo_url: '', layout: 'vertical' },
-    logoUpload: LOGO_UPLOAD,
     appearance: { title: false, logo: false, layout: false },
     profiles: [],
     setups: {},
     installed: [],
-    tokens: 0,
+    tokens: [],
     modelReady: false,
     notOwner: false,
+    forbidden: [],
+    unreadableProfiles: [],
     uninstallFails: false,
-    modelSetupFails: false,
+    failingTags: [],
   }
 }
 
@@ -84,18 +80,17 @@ function profileEntry(profile: Profile) {
   }
 }
 
-function setupStatus(descriptor: string, setup: Setup) {
-  return { success: true, descriptor, contract: 'example.setup:contract', title: setup.title, ready: setup.ready, status: setup.ready ? 'ready' : 'pending' }
-}
+const PAGE_LIMIT = 100
 
 function route(method: string, url: string, body?: unknown, params: Record<string, unknown> = {}): Promise<Reply> {
   backend.calls.push({ method, url, body })
   const s = backend.state
+  if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
   if (url === '/api/v1/first-run/state' && s.notOwner) return refuse('only the workspace owner continues setup', 403, { code: 'NOT_OWNER' })
   if (url === '/api/v1/first-run/state') return reply({ success: true, appearance: s.appearance })
   if (url === '/api/v1/nav/list') {
-    const answer = { success: true, config: { ...s.nav }, logo_upload: s.logoUpload }
+    const answer = { success: true, config: { ...s.nav } }
     if (backend.navHeld) return new Promise(resolve => { backend.releaseNav = () => resolve({ data: answer, status: 200 }) })
     return reply(answer)
   }
@@ -106,53 +101,35 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     if (fields.layout !== undefined) s.appearance.layout = true
     return reply({ success: true })
   }
-  if (url === '/api/v1/models/admin') {
-    const provider = 'example.llm:provider'
-    return reply({
-      success: true, adapters: [], presets: [],
-      profiles: s.modelReady ? [{ id: 'p', provider_id: provider, name: 'P', enabled: true, status: 'healthy' }] : [],
-      models: s.modelReady ? [{ name: 'm', provider_id: provider, provider_profile_id: 'p', source: 'discovered', enabled: true, capabilities: ['generate'] }] : [],
-    })
-  }
-  if (url === '/api/v1/models/classes') {
-    return reply({ success: true, classes: s.modelReady ? [{ name: 'fast', declared: true, capability: 'generate', models: [{ name: 'm' }] }] : [] })
-  }
   if (url === '/api/v1/keeper/hub/dependencies') {
-    return reply({ success: true, modules: [], dependencies: s.installed.map(component => ({
+    const roots = s.installed.filter(component => !params.component || component === params.component)
+    return reply({ success: true, modules: [], dependencies: roots.map(component => ({
       id: component, component, namespace: 'app.deps', name: component, version: '1.0.0', installed: true,
     })) })
   }
   if (url === '/api/v1/keeper/mcp/tokens' && method === 'POST') {
-    s.tokens++
-    return reply({ success: true, token: { token: `token-${s.tokens}` } })
+    s.tokens.push({})
+    return reply({ success: true, token: { token: `token-${s.tokens.length}` } })
   }
-  if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens, tokens: [] })
+  if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens.length, tokens: s.tokens.map(token => ({ revoked: false, expires_at: 0, ...token })) })
   if (url === '/api/v1/keeper/mcp/scopes') return reply({ success: true, config: { url: 'https://example.test/mcp' } })
   if (url === '/api/v1/keeper/registry/entries') {
-    const entries = params['meta.type'] === PROFILE_TYPE ? s.profiles.map(p => ({ id: p.id, kind: 'registry.entry', meta_type: PROFILE_TYPE }))
-      : params['meta.type'] === SETUP_TYPE ? Object.keys(s.setups).map(id => ({ id, kind: 'registry.entry', meta_type: SETUP_TYPE }))
-        : []
-    return reply({ success: true, entries, has_more: false })
+    const all = params['meta.type'] === PROFILE_TYPE ? s.profiles.map(p => ({ id: p.id, kind: 'registry.entry', meta_type: PROFILE_TYPE })) : []
+    const offset = Number(params.offset || 0)
+    const limit = Math.min(Number(params.limit || PAGE_LIMIT), PAGE_LIMIT)
+    return reply({ success: true, entries: all.slice(offset, offset + limit), has_more: offset + limit < all.length })
   }
   if (url === '/api/v1/keeper/registry/entry') {
     const profile = s.profiles.find(p => p.id === params.id)
-    return profile ? reply({ success: true, entry: profileEntry(profile) }) : refuse('not found', 404)
+    if (!profile || s.unreadableProfiles.includes(profile.id)) return refuse('Request failed with status code 500', 500, { success: false, error: 'The registry could not read the entry.' })
+    return reply({ success: true, entry: profileEntry(profile) })
   }
-  if (url === '/api/v1/hub/required-setup' && method === 'GET') {
-    const descriptor = String(params.descriptor)
-    const setup = s.setups[descriptor]
-    return setup ? reply(setupStatus(descriptor, setup)) : refuse('not found', 404, { success: false, code: 'SETUP_DESCRIPTOR_NOT_FOUND' })
+  if (url === '/api/v1/hub/required-setups') {
+    return reply({ success: true, setups: Object.entries(s.setups).map(([requirement, setup]) => ({
+      requirement, module: requirement.split(':')[0], descriptor: requirement, title: setup.title, ready: setup.ready, status: setup.ready ? 'ready' : 'pending',
+    })) })
   }
-  if (url === '/api/v1/hub/required-setup' && method === 'POST') {
-    const descriptor = String((body as { descriptor?: string }).descriptor)
-    const setup = s.setups[descriptor]
-    if (!setup || setup.applyFails) return refuse('setup failed', 500, { success: false, code: 'SETUP_FAILED', error: 'The provider rejected the setup.' })
-    setup.ready = true
-    return reply(setupStatus(descriptor, setup))
-  }
-  if (url === '/api/v1/keeper/hub/browse') return reply({ success: true, items: [], total: 0 })
-  if (url === '/api/v1/hub/auth') return reply({ success: true, authenticated: false })
-  if (url === '/api/v1/hub/first-boot') return reply({ success: true, configured: false, modules: [] })
+  if (url === '/api/v1/first-run/recommendations') return reply({ success: true, component_ids: ['example/crm'] })
   if (url === '/api/v1/keeper/hub/dependencies/uninstall') {
     if (s.uninstallFails) return Promise.reject(new Error('Network Error'))
     s.installed = s.installed.filter(component => component !== 'kickside/first-run')
@@ -173,7 +150,22 @@ export function proxyModule() {
     host: { navigate: (path: string) => { backend.navigations.push(path) } },
     loadByTagName: async (tag: string) => {
       backend.loaded.push(tag)
-      if (backend.state.modelSetupFails) throw new Error(`${tag} did not load`)
+      if (backend.state.failingTags.includes(tag)) throw new Error(`${tag} did not load`)
     },
   }
+}
+
+// Models' readiness module, answered from `backend.state.modelReady`.
+export function modelReadinessModule() {
+  return {
+    fastModelReady: async () => {
+      backend.calls.push({ method: 'GET', url: '/kickside-models/model_readiness.js' })
+      return backend.state.modelReady
+    },
+  }
+}
+
+// The setup page navigation, recorded instead of leaving the test document.
+export function setupPageModule() {
+  return { openSetupPage: () => { backend.navigations.push('page:/setup') } }
 }

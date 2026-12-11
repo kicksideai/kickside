@@ -5,19 +5,16 @@
 import { computed, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
-import { keeperHub } from '@hub/keeper-hub.ts'
-import { installedModuleKeys } from '../instruments/recommendations.ts'
-import { includedComponents, readOnboardingProfiles } from '../instruments/profiles.ts'
-import { pendingRequiredSetups } from '../instruments/requiredSetups.ts'
-import { useModelsApi } from '@models/app/useModelsApi.ts'
-import { usableFastModelContext } from '@models/modelReadiness.ts'
+import { readActiveAgentTokens, readIncludedComponents, readInstalled, readPendingSetups } from './facts.ts'
+import { fastModelReady } from './modelReadiness.ts'
+import { openSetupPage } from './setupPage.ts'
 import { skippedStore, type SkippedStore } from './skipped.ts'
 import {
   factComplete, isOptionalStep, resumeStep, sequence, STEPS, stepComplete, WIZARD_STEPS,
   type Facts, type OptionalStep, type StepId, type WizardStep,
 } from './steps.ts'
 
-export type View = 'loading' | 'not-owner' | 'wizard' | 'error' | 'finished'
+export type View = 'loading' | 'not-owner' | 'password' | 'wizard' | 'error' | 'finished'
 
 // The owner's setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
@@ -31,18 +28,14 @@ export interface Owner {
 }
 
 interface MeResponse {
-  user?: { id?: string; email?: string; full_name?: string }
+  user?: { id?: string; email?: string; full_name?: string; current_password_required?: boolean }
 }
-
-interface TokenList { count?: number; tokens?: unknown[] }
 
 interface StateResponse {
   appearance?: { title?: boolean; logo?: boolean; layout?: boolean }
 }
 
 export function useSetup() {
-  const hub = keeperHub(api)
-  const models = useModelsApi()
   const view = ref<View>('loading')
   const loadError = ref('')
   const owner = ref<Owner | null>(null)
@@ -81,10 +74,6 @@ export function useSetup() {
     return target <= Math.max(steps.value.indexOf(resume.value), index.value)
   }
 
-  function tokenCount(list: TokenList | undefined): number {
-    return typeof list?.count === 'number' ? list.count : (list?.tokens?.length || 0)
-  }
-
   async function refreshAppearance() {
     const { data } = await api.get<StateResponse>(`${OWNER_API}/state`)
     facts.appearance = {
@@ -95,32 +84,35 @@ export function useSetup() {
   }
 
   async function refreshInstalled() {
-    const installed = await hub.listDependencies({ includeEntries: false, includeMigrations: false })
-    facts.installed = installedModuleKeys(installed.dependencies || [], installed.modules || [])
+    facts.installed = await readInstalled(api)
   }
 
   async function refreshIncluded() {
-    facts.included = includedComponents(await readOnboardingProfiles(api))
+    facts.included = await readIncludedComponents(api)
   }
 
   async function refreshSetups() {
-    facts.pendingSetups = await pendingRequiredSetups(api, hub)
+    facts.pendingSetups = await readPendingSetups(api)
   }
 
   async function refreshModels() {
-    await Promise.all([models.load(), models.loadClasses()])
-    facts.modelReady = usableFastModelContext(models.profiles.value, models.models.value, models.classes.value) !== null
+    facts.modelReady = await fastModelReady(api)
   }
 
   async function refreshTokens() {
-    const { data } = await api.get<TokenList>('/api/v1/keeper/mcp/tokens')
-    facts.agentTokens = tokenCount(data)
+    facts.agentTokens = await readActiveAgentTokens(api)
   }
 
-  // The state read comes first: it answers 403 to anyone but the owner.
+  // The rest of the facts, read once the owner gate admitted the caller.
   async function loadFacts() {
-    await refreshAppearance()
     await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens()])
+  }
+
+  // The owner gate refuses everyone but the owner with NOT_OWNER; any other
+  // failure, a 403 from a later read included, is that read's error.
+  function ownerRefusal(cause: unknown): boolean {
+    const response = (cause as { response?: { status?: number; data?: { code?: unknown } } }).response
+    return response?.status === 403 && response.data?.code === 'NOT_OWNER'
   }
 
   async function boot() {
@@ -129,14 +121,26 @@ export function useSetup() {
     try {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
+      facts.passwordPending = me.user?.current_password_required === false
+      try {
+        await refreshAppearance()
+      } catch (cause) {
+        if (ownerRefusal(cause)) { view.value = 'not-owner'; return }
+        throw cause
+      }
+      // An owner still on the generated password sets one on the setup page,
+      // which returns here afterwards.
+      if (facts.passwordPending) {
+        view.value = 'password'
+        openSetupPage()
+        return
+      }
       skips = skippedStore(owner.value.id)
       skipped.value = skips.read()
       await loadFacts()
       current.value = resume.value
       view.value = 'wizard'
     } catch (cause) {
-      const status = (cause as { response?: { status?: number } }).response?.status
-      if (status === 403) { view.value = 'not-owner'; return }
       loadError.value = apiMessage(cause, 'Setup could not load. Check the connection and try again.')
       view.value = 'error'
     }
@@ -181,7 +185,7 @@ export function useSetup() {
   }
 
   return {
-    view, loadError, owner, skipped, facts, current, steps, index, resume, stepError, hub, models,
+    view, loadError, owner, skipped, facts, current, steps, index, resume, stepError,
     stepState, reachable, boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens,
     complete, skip, back, go, label: (step: StepId) => STEPS[step].label, wizardSteps: WIZARD_STEPS,
   }

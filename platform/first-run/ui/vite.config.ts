@@ -19,16 +19,10 @@ function tablerIcons(): Plugin {
 
 // The /setup page before the workspace opens. It is a standalone document
 // served by first-run, so it bundles Vue and its icon set.
-export const aliases = {
-  '@hub': resolve(__dirname, '../../hub/ui/src'),
-  '@models': resolve(__dirname, '../../models/ui/src'),
-  '@appearance': resolve(__dirname, '../../ui/ui/src/app'),
-}
-
 export default defineConfig({
   base: '/kickside-first-run/',
   plugins: [vue(), tablerIcons()],
-  resolve: { alias: aliases, dedupe: ['vue', '@iconify/vue', '@wippy-fe/proxy'] },
+  resolve: { dedupe: ['vue', '@iconify/vue', '@wippy-fe/proxy'] },
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   test: {
     environment: 'happy-dom',

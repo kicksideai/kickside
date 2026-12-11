@@ -24,15 +24,6 @@
     ],
     "baseUrl": ".",
     "paths": {
-      "@hub/*": [
-        "../../hub/ui/src/*"
-      ],
-      "@models/*": [
-        "../../models/ui/src/*"
-      ],
-      "@appearance/*": [
-        "../../ui/ui/src/app/*"
-      ],
       "vue": [
         "./node_modules/vue"
       ],

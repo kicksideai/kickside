@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { host } from '@wippy-fe/proxy'
+import { api, host } from '@wippy-fe/proxy'
 import { apiMessage } from '../apiMessage.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
@@ -16,11 +16,12 @@ import { COMPONENT, OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { keeperFinishDeps } from './finish.ts'
 import { factComplete, type WizardStep } from './steps.ts'
+import type { NavLayout } from './identity.ts'
 
 // The setup wizard inside the workspace: the host renders it at its own route,
 // so it navigates the same tab and loads components the way the workspace does.
 const setup = useSetup()
-const { identity, logoUpload, load: loadIdentity, save: saveIdentity } = useIdentity()
+const { identity, load: loadIdentity, save: saveIdentity } = useIdentity()
 const identityError = ref('')
 
 const count = computed(() => `Step ${setup.index.value + 1} of ${setup.steps.value.length}`)
@@ -73,9 +74,21 @@ async function workspaceSaved() {
   else setup.stepError.value = 'The workspace name did not save. Try again.'
 }
 
+// The rail shows each logo and layout edit before Appearance saves it; a
+// skipped step shows the saved identity again.
+function brandingEdited(edit: { logoUrl: string; layout: NavLayout }) {
+  identity.logoUrl = edit.logoUrl
+  identity.layout = edit.layout
+}
+
+function brandingSkipped() {
+  brandingEdited(identity.saved)
+  setup.skip('branding')
+}
+
 async function brandingDone(changed: boolean) {
-  if (!changed) return setup.skip('branding')
-  if (!await readFacts(setup.refreshAppearance, 'The workspace settings')) return
+  if (!changed) return brandingSkipped()
+  if (!await readFacts(() => Promise.all([setup.refreshAppearance(), loadIdentity()]), 'The workspace settings')) return
   if (factComplete('branding', setup.facts)) setup.complete('branding')
   else setup.skip('branding')
 }
@@ -111,11 +124,11 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Wizard
       const included = setup.facts.included.filter(component => setup.facts.installed.has(component)).length
       return { ...row, detail: included ? `${included} included module${included === 1 ? '' : 's'} installed` : 'Install modules later in Settings, Modules' }
     }
-    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in Keeper, MCP' }
+    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} active agent token${setup.facts.agentTokens === 1 ? '' : 's'}` : 'Issue a token later in Keeper, MCP' }
   }
 }))
 
-const finishDeps = keeperFinishDeps(setup.hub, COMPONENT)
+const finishDeps = keeperFinishDeps(api, COMPONENT)
 
 function finished() {
   setup.view.value = 'finished'
@@ -132,6 +145,10 @@ onMounted(start)
 
   <SoloView v-else-if="setup.view.value === 'not-owner'" title="Setup belongs to the workspace owner" lead="Only the account that created this workspace finishes its setup. Everything else is in the workspace.">
     <template #actions><button type="button" class="kx-btn kx-btn-primary lg" @click="openWorkspace">Open workspace</button></template>
+  </SoloView>
+
+  <SoloView v-else-if="setup.view.value === 'password'" title="Set your password first">
+    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'error'" title="Setup could not load" :lead="setup.loadError.value">
@@ -170,12 +187,10 @@ onMounted(start)
         <BrandingStep
           v-else-if="setup.current.value === 'branding'"
           key="branding"
-          :identity="identity"
-          :logo-upload="logoUpload"
           :count="count"
-          :save="saveIdentity"
           @done="brandingDone"
-          @skip="setup.skip('branding')"
+          @change="brandingEdited"
+          @skip="brandingSkipped"
           @back="setup.back"
         />
         <ModelsStep
@@ -192,8 +207,6 @@ onMounted(start)
           :count="count"
           :recommendations-endpoint="`${OWNER_API}/recommendations`"
           :model-ready="setup.facts.modelReady"
-          :pending-setups="setup.facts.pendingSetups"
-          :refresh-setups="setup.refreshSetups"
           @next="instrumentsNext"
           @back="setup.back"
         />

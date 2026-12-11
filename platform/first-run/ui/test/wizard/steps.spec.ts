@@ -45,7 +45,7 @@ describe('setup sequence', () => {
     const base = facts({ appearance: { title: true, logo: true, layout: false }, modelReady: true, included: ['kickside/crm'] })
     expect(resumeStep(steps, [], base, true)).toBe('instruments')
     const installed = facts({ ...base, installed: new Set(['kickside/crm']) })
-    const pending = [{ descriptor: 'kickside.crm:setup', title: 'Connect the CRM' }]
+    const pending = [{ requirement: 'kickside.crm:required_setup', title: 'Connect the CRM' }]
     expect(resumeStep(steps, [], { ...installed, pendingSetups: pending }, true)).toBe('instruments')
     expect(resumeStep(steps, [], installed, true)).toBe('agent')
     expect(resumeStep(steps, [], { ...installed, agentTokens: 1 }, true)).toBe('done')

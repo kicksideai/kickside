@@ -31,9 +31,9 @@ export function isOptionalStep(step: unknown): step is OptionalStep {
   return OPTIONAL_STEPS.includes(step as OptionalStep)
 }
 
-// A required setup an installed module declares that does not report ready.
+// A required setup an installed module binds that the Hub reports as not ready.
 export interface PendingSetup {
-  descriptor: string
+  requirement: string
   title: string
 }
 
@@ -50,7 +50,7 @@ export interface Facts {
   included: readonly string[]
   // Hub: required setups of installed modules that are not ready.
   pendingSetups: readonly PendingSetup[]
-  // Keeper MCP: tokens issued for external agents.
+  // Keeper MCP: tokens for external agents that are neither revoked nor expired.
   agentTokens: number
 }
 

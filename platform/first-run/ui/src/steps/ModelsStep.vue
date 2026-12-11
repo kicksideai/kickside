@@ -1,54 +1,21 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { loadByTagName } from '@wippy-fe/proxy'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
+import { useMountedElement } from '../components/useMountedElement.ts'
 
 // Models owns model setup: its element connects any provider the Models page
 // offers, built-in or with its own editor, assigns the model for each
 // capability and configures an imported model. The step mounts it and moves on
 // when it reports done. When the element cannot load, the step itself offers
 // Back and Skip, so the optional step never blocks setup.
-const MODEL_SETUP_TAG = 'kickside-model-setup'
-
 const props = defineProps<{ count: string }>()
 const emit = defineEmits<{ done: [configured: boolean]; back: []; skip: [] }>()
 
-const hostEl = ref<HTMLElement | null>(null)
-const loading = ref(true)
-const failed = ref('')
-let element: HTMLElement | null = null
-
-function onDone(event: Event) {
-  const detail = (event as CustomEvent<{ model_configured?: boolean }>).detail || {}
-  emit('done', detail.model_configured === true)
-}
-function onBack() { emit('back') }
-
-async function mount() {
-  loading.value = true
-  failed.value = ''
-  try {
-    await loadByTagName(MODEL_SETUP_TAG, { timeoutMs: 15000 })
-    if (!hostEl.value) return
-    element?.remove()
-    element = document.createElement(MODEL_SETUP_TAG)
-    element.addEventListener('done', onDone)
-    element.addEventListener('back', onBack)
-    hostEl.value.replaceChildren(element)
-  } catch {
-    failed.value = 'Model setup could not load. Check the connection and try again.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(mount)
-onBeforeUnmount(() => {
-  element?.removeEventListener('done', onDone)
-  element?.removeEventListener('back', onBack)
-})
+const { hostEl, loading, failed, mount } = useMountedElement('kickside-model-setup', {
+  done: event => emit('done', (event as CustomEvent<{ model_configured?: boolean }>).detail?.model_configured === true),
+  back: () => emit('back'),
+}, 'Model setup could not load. Check the connection and try again.')
 </script>
 
 <template>

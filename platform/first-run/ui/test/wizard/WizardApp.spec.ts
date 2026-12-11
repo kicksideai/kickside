@@ -4,6 +4,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { backend } from '../support/wizardBackend.ts'
 
 vi.mock('@wippy-fe/proxy', async () => (await import('../support/wizardBackend.ts')).proxyModule())
+vi.mock('../../src/wizard/modelReadiness.ts', async () => (await import('../support/wizardBackend.ts')).modelReadinessModule())
+vi.mock('../../src/wizard/setupPage.ts', async () => (await import('../support/wizardBackend.ts')).setupPageModule())
 vi.mock('@iconify/vue', () => ({ Icon: { name: 'Icon', props: ['icon'], render: () => null }, addCollection: () => true }))
 
 const { default: App } = await import('../../src/wizard/WizardApp.vue')
@@ -11,6 +13,9 @@ const { default: App } = await import('../../src/wizard/WizardApp.vue')
 const SKIPPED_KEY = 'kickside.first-run.skipped:owner-1'
 const CRM = 'example/crm'
 const CRM_SETUP = 'example.crm:required_setup'
+const BRANDING = 'kickside-appearance-branding'
+const MODEL_SETUP = 'kickside-model-setup'
+const MODULES = 'kickside-onboard-modules'
 
 let wrapper: VueWrapper | null = null
 
@@ -44,12 +49,16 @@ function storedSkips(): unknown {
   return JSON.parse(window.localStorage.getItem(SKIPPED_KEY) || 'null')
 }
 
-// The Models element reports its outcome the way the real one does.
-async function modelSetupReports(configured: boolean) {
-  const element = wrapper!.element.querySelector('kickside-model-setup')
-  if (!element) throw new Error('model setup element is not mounted')
-  element.dispatchEvent(new CustomEvent('done', { detail: { status: configured ? 'completed' : 'skipped', model_configured: configured } }))
+// A module's element reports an event the way the real one does.
+async function elementReports(tag: string, event: string, detail?: unknown) {
+  const element = wrapper!.element.querySelector(tag)
+  if (!element) throw new Error(`${tag} is not mounted: ${wrapper!.text()}`)
+  element.dispatchEvent(new CustomEvent(event, { detail }))
   await settle()
+}
+
+async function modelSetupReports(configured: boolean) {
+  await elementReports(MODEL_SETUP, 'done', { status: configured ? 'completed' : 'skipped', model_configured: configured })
 }
 
 function includeCrm() {
@@ -73,15 +82,15 @@ describe('setup wizard', () => {
     await click('[data-primary]')
     expect(backend.calls).toContainEqual({ method: 'PUT', url: '/api/v1/nav/config', body: { title: 'Rivera Studio' } })
     expect(heading()).toBe('Add your logo and choose a layout')
-    await clickText('Skip for now')
+    await elementReports(BRANDING, 'skip')
     expect(heading()).toBe('Connect an AI model')
-    expect(backend.loaded).toEqual(['kickside-model-setup'])
     await modelSetupReports(false)
     expect(heading()).toBe('Choose your modules')
-    await clickText('Continue')
+    await elementReports(MODULES, 'done', { status: 'completed', installed_count: 0 })
     expect(heading()).toBe('Connect an external agent')
     await clickText('Skip for now')
     expect(heading()).toBe('Your workspace is ready')
+    expect(backend.loaded).toEqual([BRANDING, MODEL_SETUP, MODULES])
     expect(storedSkips()).toEqual(['branding', 'models', 'agent'])
     expect(backend.calls.filter(c => c.url.startsWith('/api/v1/first-run/') && c.method !== 'GET')).toEqual([])
   })
@@ -119,7 +128,7 @@ describe('setup wizard', () => {
     backend.state.installed = [CRM]
     await reload()
     expect(heading()).toBe('Connect an external agent')
-    backend.state.tokens = 1
+    backend.state.tokens = [{}]
     await reload()
     expect(heading()).toBe('Your workspace is ready')
     expect(['Workspace', 'Logo and layout', 'AI model', 'Modules', 'External agent'].map(railState).every(c => c.includes('done'))).toBe(true)
@@ -129,7 +138,7 @@ describe('setup wizard', () => {
   it('remembers skips per signed-in user in this browser', async () => {
     backend.state.appearance.title = true
     await open()
-    await clickText('Skip for now')
+    await elementReports(BRANDING, 'skip')
     expect(heading()).toBe('Connect an AI model')
     expect(storedSkips()).toEqual(['branding'])
     await reload()
@@ -145,62 +154,68 @@ describe('setup wizard', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('storage is disabled', 'SecurityError') })
     await open()
     expect(heading()).toBe('Add your logo and choose a layout')
-    await clickText('Skip for now')
+    await elementReports(BRANDING, 'skip')
     expect(heading()).toBe('Connect an AI model')
     await reload()
     expect(heading()).toBe('Add your logo and choose a layout')
   })
 
-  it('keeps the modules step open until the included modules are installed and their setup is ready', async () => {
+  it('completes the logo and layout step when Appearance reports a saved change and previews each edit', async () => {
+    backend.state.appearance.title = true
+    await open()
+    expect(heading()).toBe('Add your logo and choose a layout')
+    await elementReports(BRANDING, 'change', { logo_url: '/logo.png', layout: 'horizontal' })
+    expect(wrapper!.find('.fr-identity img').attributes('src')).toBe('/logo.png')
+    backend.state.nav.logo_url = '/logo.png'
+    backend.state.appearance.logo = true
+    await elementReports(BRANDING, 'done', { changed: true })
+    expect(heading()).toBe('Connect an AI model')
+    expect(railState('Logo and layout')).toContain('done')
+  })
+
+  it('keeps the modules step open until the included modules are installed and the Hub reports their setup ready', async () => {
     includeCrm()
     backend.state.appearance = { title: true, logo: false, layout: true }
     backend.state.modelReady = true
     await open()
     expect(heading()).toBe('Choose your modules')
     backend.state.installed = [CRM]
-    backend.state.setups = { [CRM_SETUP]: { title: 'Connect the CRM', ready: false, applyFails: true } }
+    backend.state.setups = { [CRM_SETUP]: { title: 'Connect the CRM', ready: false } }
     await reload()
     expect(heading()).toBe('Choose your modules')
-    expect(wrapper!.text()).toContain('Connect the CRM')
-    await clickText('Finish setup')
-    expect(wrapper!.text()).toContain('The provider rejected the setup.')
-    expect(heading()).toBe('Choose your modules')
-    backend.state.setups[CRM_SETUP].applyFails = false
-    await clickText('Finish setup')
-    expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/v1/hub/required-setup', body: { descriptor: CRM_SETUP } })
-    expect(wrapper!.text()).not.toContain('Connect the CRM')
-    await clickText('Continue')
+    await elementReports(MODULES, 'done', { status: 'completed', installed_count: 1 })
     expect(heading()).toBe('Connect an external agent')
-    expect(railState('Modules')).toContain('done')
-    expect(storedSkips()).toBeNull()
-  })
-
-  it('lets the owner skip required setup that does not finish', async () => {
-    includeCrm()
-    backend.state.appearance = { title: true, logo: false, layout: true }
-    backend.state.modelReady = true
-    backend.state.installed = [CRM]
-    backend.state.setups = { [CRM_SETUP]: { title: 'Connect the CRM', ready: false, applyFails: true } }
-    await open()
-    await clickText('Finish setup')
-    expect(wrapper!.text()).toContain('Run the setup again, or skip it for now.')
-    await clickText('Skip for now')
-    expect(heading()).toBe('Connect an external agent')
-    expect(storedSkips()).toEqual(['instruments'])
     expect(railState('Modules')).toContain('skipped')
+    expect(storedSkips()).toEqual(['instruments'])
+    backend.state.setups[CRM_SETUP].ready = true
+    await reload()
+    expect(railState('Modules')).toContain('done')
   })
 
-  it('moves one step for a repeated Continue while it checks the facts', async () => {
+  it('moves one step for a repeated done while it checks the facts', async () => {
     backend.state.appearance = { title: true, logo: false, layout: true }
     backend.state.modelReady = true
     includeCrm()
     await open()
     expect(heading()).toBe('Choose your modules')
-    const next = button('Continue')
-    await next.trigger('click')
-    await next.trigger('click')
+    const element = wrapper!.element.querySelector(MODULES)!
+    element.dispatchEvent(new CustomEvent('done', { detail: { status: 'completed' } }))
+    element.dispatchEvent(new CustomEvent('done', { detail: { status: 'completed' } }))
     await settle()
     expect(heading()).toBe('Connect an external agent')
+  })
+
+  it('answers the module picker\'s recommendation request through the setup endpoint once a model is ready', async () => {
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    includeCrm()
+    await open()
+    const respond = vi.fn()
+    const accept = vi.fn()
+    await elementReports(MODULES, 'instrumentRecommendations', { need: 'Track leads', candidates: [{ component: CRM }], workspace_context: { configured_components: [] }, accept, respond })
+    expect(accept).toHaveBeenCalled()
+    expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/v1/first-run/recommendations', body: { need: 'Track leads', candidates: [{ component: CRM }], workspace_context: { configured_components: [] } } })
+    expect(respond).toHaveBeenCalledWith({ success: true, component_ids: [CRM] })
   })
 
   it('keeps an issued token when the owner goes Back and returns', async () => {
@@ -212,16 +227,28 @@ describe('setup wizard', () => {
     expect(wrapper!.text()).toContain('token-1')
     await clickText('Back')
     expect(heading()).toBe('Choose your modules')
-    await clickText('Continue')
+    await elementReports(MODULES, 'done', { status: 'completed' })
     expect(heading()).toBe('Connect an external agent')
     expect(wrapper!.text()).toContain('token-1')
+  })
+
+  it('counts only agent tokens that are neither revoked nor expired', async () => {
+    backend.state.appearance = { title: true, logo: true, layout: true }
+    backend.state.modelReady = true
+    backend.state.tokens = [{ revoked: true }, { expires_at: 1 }]
+    await open()
+    expect(heading()).toBe('Connect an external agent')
+    backend.state.tokens.push({})
+    await reload()
+    expect(heading()).toBe('Your workspace is ready')
+    expect(wrapper!.text()).toContain('1 active agent token')
   })
 
   it('keeps Back and the rail to steps already reached', async () => {
     backend.state.appearance.title = true
     await open()
     expect(heading()).toBe('Add your logo and choose a layout')
-    await clickText('Back')
+    await elementReports(BRANDING, 'back')
     expect(heading()).toBe('Name your workspace')
     expect(document.activeElement?.id).toBe('fr-workspace')
     const models = wrapper!.findAll('.fr-step').find(s => s.text().includes('AI model'))!
@@ -260,7 +287,7 @@ describe('setup wizard', () => {
     includeCrm()
     backend.state.appearance = { title: true, logo: true, layout: true }
     backend.state.modelReady = true
-    backend.state.tokens = 1
+    backend.state.tokens = [{}]
     backend.state.installed = ['kickside/first-run', CRM]
     backend.state.uninstallFails = true
     await open()
@@ -274,7 +301,7 @@ describe('setup wizard', () => {
   it('offers Skip when model setup cannot load and records the skip', async () => {
     backend.state.appearance.title = true
     window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding']))
-    backend.state.modelSetupFails = true
+    backend.state.failingTags = [MODEL_SETUP]
     await open()
     expect(heading()).toBe('Connect an AI model')
     expect(wrapper!.text()).toContain('Model setup could not load')
@@ -283,39 +310,16 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Choose your modules')
   })
 
-  it('chooses the layout with native radios and shows the upload limits Appearance reports', async () => {
-    backend.state.appearance.title = true
+  it('offers Skip when the module picker cannot load', async () => {
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    includeCrm()
+    backend.state.failingTags = [MODULES]
     await open()
-    expect(heading()).toBe('Add your logo and choose a layout')
-    const radios = wrapper!.findAll<HTMLInputElement>('input[type="radio"]')
-    expect(radios.map(r => r.element.value)).toEqual(['vertical', 'horizontal'])
-    expect(new Set(radios.map(r => r.attributes('name'))).size).toBe(1)
-    expect(radios[0].element.checked).toBe(true)
-    await radios[1].setValue(true)
-    expect(radios[1].element.checked).toBe(true)
-    expect(wrapper!.text()).toContain('PNG, JPG · up to 2 MB.')
-    expect(wrapper!.get('input[type="file"]').attributes('accept')).toBe('image/png,.png,image/jpeg,.jpg,.jpeg')
-    await click('[data-primary]')
-    expect(backend.calls).toContainEqual({ method: 'PUT', url: '/api/v1/nav/config', body: { layout: 'horizontal' } })
-    expect(heading()).toBe('Connect an AI model')
-    expect(railState('Logo and layout')).toContain('done')
-  })
-
-  it('checks a chosen logo against the limits Appearance reports before uploading', async () => {
-    backend.state.appearance.title = true
-    backend.state.logoUpload = { ...backend.state.logoUpload, max_bytes: 1024 * 1024 }
-    await open()
-    const input = wrapper!.get<HTMLInputElement>('input[type="file"]')
-    const choose = async (file: File) => {
-      Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
-      await input.trigger('change')
-      await settle()
-    }
-    await choose(new File([new Uint8Array(1024 * 1024 + 1)], 'logo.png', { type: 'image/png' }))
-    expect(wrapper!.text()).toContain('Choose an image up to 1 MB.')
-    await choose(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }))
-    expect(wrapper!.text()).toContain('Choose a PNG, JPG image.')
-    expect(backend.calls.some(c => c.url === '/api/v1/nav/logo')).toBe(false)
+    expect(wrapper!.text()).toContain('The module picker could not load')
+    await clickText('Skip for now')
+    expect(heading()).toBe('Connect an external agent')
+    expect(storedSkips()).toEqual(['instruments'])
   })
 
   it('opens the workspace in the same tab on Finish later', async () => {
@@ -338,5 +342,44 @@ describe('setup wizard', () => {
     backend.state.notOwner = true
     await open()
     expect(heading()).toBe('Setup belongs to the workspace owner')
+  })
+
+  it('shows a later read\'s refusal as that read\'s error, not as the owner refusal', async () => {
+    backend.state.forbidden = ['/api/v1/keeper/mcp/tokens']
+    await open()
+    expect(heading()).toBe('Setup could not load')
+    expect(wrapper!.text()).toContain('/api/v1/keeper/mcp/tokens is not allowed for this account.')
+  })
+
+  it('sends an owner still on the generated password to the password step on resume', async () => {
+    backend.state.me.current_password_required = false
+    await open()
+    expect(backend.navigations).toEqual(['page:/setup'])
+    expect(wrapper!.text()).toContain('Set your password first')
+    expect(backend.calls.some(c => c.url === '/api/v1/keeper/hub/dependencies')).toBe(false)
+  })
+
+  it('shows an error instead of completing the modules step when a profile cannot be read', async () => {
+    includeCrm()
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    backend.state.unreadableProfiles = ['base']
+    await open()
+    expect(heading()).toBe('Setup could not load')
+    expect(wrapper!.text()).toContain('The registry could not read the entry.')
+  })
+
+  it('derives the included modules from every required profile, past one page and any display limit', async () => {
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    backend.state.profiles = Array.from({ length: 130 }, (_, i) => ({
+      id: `profile-${String(i).padStart(3, '0')}`, title: `Profile ${i}`, required: i === 129, packages: i === 129 ? [CRM] : [],
+    }))
+    await open()
+    expect(heading()).toBe('Choose your modules')
+    expect(backend.calls.filter(c => c.url === '/api/v1/keeper/registry/entries')).toHaveLength(2)
+    backend.state.installed = [CRM]
+    await reload()
+    expect(heading()).toBe('Connect an external agent')
   })
 })

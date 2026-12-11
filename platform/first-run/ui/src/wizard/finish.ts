@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Enter workspace removes first-run through Keeper. Keeper's inventory decides
 // the outcome, so a lost uninstall response still ends in the right state.
-import type { keeperHub } from '@hub/keeper-hub.ts'
+import type { FactApi } from './facts.ts'
 
 export interface FinishDeps {
   uninstall: () => Promise<unknown>
@@ -24,13 +24,21 @@ export async function finishSetup(deps: FinishDeps): Promise<void> {
   if (await deps.stillInstalled()) throw new StillInstalledError(uninstallError)
 }
 
-export function keeperFinishDeps(hub: ReturnType<typeof keeperHub>, component: string): FinishDeps {
-  const key = component.toLowerCase()
+interface KeeperApi extends FactApi {
+  post: <T = unknown>(url: string, body?: unknown) => Promise<{ data: T }>
+}
+
+export function keeperFinishDeps(api: KeeperApi, component: string): FinishDeps {
   return {
-    uninstall: () => hub.uninstall({ component }),
+    async uninstall() {
+      const { data } = await api.post<{ success?: boolean; error?: string }>('/api/v1/keeper/hub/dependencies/uninstall', { component })
+      if (data?.success === false) throw new Error(data.error || 'Setup could not remove itself.')
+    },
     async stillInstalled() {
-      const inventory = await hub.listDependencies({ component, includeEntries: false, includeMigrations: false })
-      return (inventory.dependencies || []).some(dependency => String(dependency.component || '').toLowerCase() === key)
+      const { data } = await api.get<{ success?: boolean; error?: string; dependencies?: { component?: unknown }[] }>(
+        '/api/v1/keeper/hub/dependencies', { params: { component, entries: '0', migrations: '0', modules: '0' } })
+      if (!data || data.success === false) throw new Error(data?.error || 'The installed modules could not be read.')
+      return (data.dependencies || []).some(dependency => String(dependency.component || '').toLowerCase() === component.toLowerCase())
     },
   }
 }

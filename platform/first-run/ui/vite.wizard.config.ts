@@ -2,7 +2,6 @@
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import { aliases } from './vite.config.ts'
 
 // The setup wizard as a workspace page (`kickside.first-run:wizard_page`). The
 // workspace host injects its import map, so Vue, Iconify and the host proxy
@@ -11,7 +10,6 @@ export default defineConfig({
   root: resolve(__dirname, 'wizard-page'),
   base: './',
   plugins: [vue()],
-  resolve: { alias: aliases },
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {
     target: 'es2022',
