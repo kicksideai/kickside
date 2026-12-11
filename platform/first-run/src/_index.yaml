@@ -15,7 +15,7 @@ entries:
     component: kickside/users
     version: '*'
     meta:
-      comment: Owns the first-administrator bootstrap and its session.
+      comment: Owns the first-administrator bootstrap, its account endpoint and its session.
 
   - name: dep.kickside.hub
     kind: ns.dependency
@@ -65,11 +65,9 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: http.router
-      description: Router that serves the /setup page and its account endpoint.
+      description: Router that serves the /setup page.
     targets:
       - entry: kickside.first-run.api:page.endpoint
-        path: .meta.router
-      - entry: kickside.first-run.api:account.endpoint
         path: .meta.router
 
   - name: api_router
@@ -98,26 +96,13 @@ entries:
       comment: Boundary shapes of first-run.
     source: file://types.lua
 
-  - name: bootstrap
-    kind: library.lua
-    meta:
-      comment: First-admin contract access and the configured public URL.
-    source: file://bootstrap.lua
-    modules: [contract, env]
-
-  - name: local_request
-    kind: library.lua
-    meta:
-      comment: Decides whether a request proves it comes from the machine that runs a loopback-bound instance.
-    source: file://local_request.lua
-
   - name: console
     kind: library.lua
     meta:
       comment: Console lines for each bootstrap state.
     source: file://console.lua
     imports:
-      local_request: kickside.first-run:local_request
+      local_request: kickside.users:local_request
 
   # ─── Boot ─────────────────────────────────────────────────
 
@@ -130,13 +115,14 @@ entries:
       comment: Prints the setup address on a pending loopback instance, or how to set up an exposed one.
     source: file://ready_line.lua
     method: run
+    modules: [funcs]
     imports:
-      bootstrap: kickside.first-run:bootstrap
       console: kickside.first-run:console
+      local_request: kickside.users:local_request
     security:
       actor: {id: kickside.first-run:setup}
       policies:
-        - kickside.users.security:first_admin_state
+        - kickside.users.security:bootstrap_read
         - kickside.first-run.security:public_url_read
 
   # Finish setup: a splash ordered before other splashes (higher priority), so

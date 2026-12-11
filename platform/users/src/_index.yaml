@@ -125,6 +125,10 @@ entries:
         path: .meta.router
       - entry: kickside.users.api:handoff.endpoint
         path: .meta.router
+      - entry: kickside.users.api:setup_account.endpoint
+        path: .meta.router
+      - entry: kickside.users.api:bootstrap.endpoint
+        path: .meta.router
 
   - name: api_router
     kind: ns.requirement
@@ -411,46 +415,54 @@ entries:
       value_kind: http.service
       description: HTTP server whose configured bind address controls local first-administrator setup.
     targets:
-      - entry: kickside.users.first_admin:config
+      - entry: kickside.users:setup_config
         path: .meta.server
-      - entry: kickside.users.security:first_admin_server_read
+      - entry: kickside.users.security:setup_server_read
         path: ".policy.resources +="
 
-  # ─── First administrator (kickside.users:first_admin) ───────────────
-  # Private bootstrap seam; the implementation lives in the
-  # kickside.users.first_admin child namespace. Callers hold
-  # kickside.users.security:first_admin_state or :first_admin_create.
+  # ─── First administrator ─────────────────────────────────────────────
+  # The account entry (kickside.users.api:setup_account) and the bootstrap read
+  # (kickside.users.api:bootstrap) are the public HTTP surface; boot code reads
+  # bootstrap_status under kickside.users.security:bootstrap_read.
 
-  - name: first_admin
-    kind: contract.definition
+  - name: setup_config
+    kind: registry.entry
     meta:
       private: true
-      comment: Creates the single bootstrap administrator and reports the bootstrap state.
-    methods:
-      - name: state
-        description: Return the bootstrap state and whether the setup server binds to loopback.
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["state","loopback_setup"],"additionalProperties":false,
-               "properties":{"state":{"enum":["pending","sealed"]},"loopback_setup":{"type":"boolean"}}}
-      - name: create
-        description: Create the administrator, seal bootstrap and return the new user ID with a session for that administrator.
-        input_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["email","full_name","password","proof"],
-               "properties":{"email":{"type":"string","maxLength":255},"full_name":{"type":"string","maxLength":200},
-                 "password":{"type":"string","maxLength":128},"proof":{"type":"object","required":["kind"],"properties":{"kind":{"const":"local"}}},
-                 "client":{"type":"object","properties":{"ip_address":{"type":"string","maxLength":300},"user_agent":{"type":"string","maxLength":300}}}}}
-        output_schemas:
-          - format: application/schema+json
-            definition: |
-              {"type":"object","required":["user_id","session"],"additionalProperties":false,
-               "properties":{"user_id":{"type":"string"},
-                 "session":{"type":"object","required":["token","expiration","scope","is_admin"],"additionalProperties":false,
-                   "properties":{"token":{"type":"string"},"expiration":{"type":"string","description":"Session lifetime as a duration, such as 24h."},
-                     "scope":{"type":"string"},"is_admin":{"type":"boolean"}}}}}
+      server: ""
+
+  - name: local_request
+    kind: library.lua
+    meta:
+      comment: Decides whether a request comes straight from the machine that runs a loopback-bound instance, and writes canonical origins.
+    source: file://local_request.lua
+    modules: [env]
+
+  - name: bootstrap
+    kind: library.lua
+    meta:
+      comment: Bootstrap state, the setup server bind and the creation of the first administrator with its session.
+    source: file://bootstrap.lua
+    modules: &bootstrap_modules [env, registry]
+    imports: &bootstrap_imports
+      bootstrap_repo: kickside.users.persist:bootstrap_repo
+      consts: kickside.users:consts
+      session: kickside.users:session
+      user_groups_repo: kickside.users.persist:user_groups_repo
+
+  - name: bootstrap_status
+    kind: function.lua
+    meta:
+      comment: Returns the bootstrap state and whether the setup server binds to loopback.
+    source: file://bootstrap.lua
+    method: status
+    modules: *bootstrap_modules
+    imports: *bootstrap_imports
+    security:
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+        - kickside.users.security:setup_server_read
 
   - name: ui_fs
     kind: fs.directory

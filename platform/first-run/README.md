@@ -44,18 +44,15 @@ stays in that browser's storage, where nothing reads it any more.
 
 ## Who may continue
 
-The account endpoint creates the administrator only while the instance has
-none and only for a direct request from this machine: the setup server and
-`PUBLIC_API_URL` are loopback, the peer address is loopback, no `Forwarded`,
-`X-Forwarded-*`, `X-Real-IP`, `CF-Connecting-IP` or `Via` header is present,
-the body is `application/json`, and `Host` and `Origin` name the loopback
-origin of `PUBLIC_API_URL` exactly. Opening `/setup` through another loopback
-name or port redirects to that origin first, because the application's session
-lives there. The response signs the new administrator in: Users issues the
-session in the same call that creates the account. When the account is created
-but no session can be issued, the page says the account exists and offers
-sign-in.
-Users creates the account, its membership and the seal in one transaction.
+The page asks Users (`GET /api/public/user/bootstrap`) whether the instance
+is set up and whether this browser may create the administrator, and creates
+it through Users' `POST /api/public/user/setup/account`. Users accepts only a
+direct request from this machine to a loopback-bound instance with a loopback
+`PUBLIC_API_URL`; see the Users README for the exact checks. Opening `/setup`
+through another loopback name or port continues at the origin of
+`PUBLIC_API_URL` first, because the application's session lives there. The
+response signs the new administrator in. When the account is created but no
+session can be issued, the page says the account exists and offers sign-in.
 
 After the account exists, setup continues for any caller the endpoint policies
 admit: the recommendation endpoint's `setup_access` capability, which the
@@ -73,17 +70,17 @@ create the administrator, and restore the original network settings.
 
 | Requirement | Kind | Purpose |
 | --- | --- | --- |
-| `kickside.first-run:web_router` | `http.router` | Serves `GET /setup` and `POST /setup/account`. |
+| `kickside.first-run:web_router` | `http.router` | Serves `GET /setup`. |
 | `kickside.first-run:api_router` | `http.router` | Authenticated recommendation endpoint `<prefix>/first-run/recommendations`. |
 | `kickside.first-run:ui_server` | `http.service` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. First-run needs the `kickside/users` release
-with the first-administrator contract. The Models step loads
+with the first-administrator endpoints. The Models step loads
 the `kickside-model-setup` element when Models is installed and offers Skip when
 it is not; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
-prints how to configure it and the account form stays closed.
+prints how to configure it and Users keeps the account form closed.
 
 ## Development
 

@@ -1,23 +1,25 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local env = require("env")
 local funcs = require("funcs")
-local sql = require("sql")
+local http_client = require("http_client")
+local json = require("json")
 local registry = require("registry")
 local security = require("security")
+local sql = require("sql")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
-local CALL = "kickside.users:first_admin_call"
-local STATE_ONLY = "kickside.users:first_admin_state_call"
-local CREATE_ONLY = "kickside.users:first_admin_create_call"
-local MEMBER = "kickside.users:first_admin_member_call"
-local MODULE_ACCESS = "kickside.users:first_admin_module_access_call"
-local UNRESTRICTED = "kickside.users:first_admin_unrestricted_call"
-local CONFIG = "kickside.users.first_admin:config"
 local LISTENER = "app:setup_listener"
+local CONFIG = "kickside.users:setup_config"
+-- Wippy Views declares PUBLIC_API_URL in the host env store, as in the application.
+local PUBLIC_API_URL = "wippy.views:public_api_url"
+local ACCOUNT = "/api/public/user/setup/account"
+local BOOTSTRAP = "/api/public/user/bootstrap"
 local ADMIN = "app.security:admin"
 local OWNER = "first-admin@example.test"
 local SECOND = "second-admin@example.test"
+local PASSWORD = "strong-test-password"
 local EMAILS = {OWNER, SECOND, "third-admin@example.test", "fourth-admin@example.test", "fifth-admin@example.test"}
 local MIGRATION = "kickside.users.migrations:19_app_bootstrap"
 
@@ -43,61 +45,75 @@ local function set_state(state)
     execute("UPDATE app_bootstrap SET state = $1 WHERE id = 1", {state})
 end
 
+local function update(id, change)
+    local entry = assert(registry.get(id))
+    change(entry)
+    local changes = assert(registry.snapshot()):changes()
+    changes:update({id = id, kind = entry.kind, meta = entry.meta, data = entry.data})
+    assert(changes:apply())
+end
+
 local function bind(addr)
-    local entry = assert(registry.get(LISTENER))
-    local changes = assert(registry.snapshot()):changes()
-    entry.data.addr = addr
-    changes:update({id = LISTENER, kind = entry.kind, meta = entry.meta, data = entry.data})
-    assert(changes:apply())
+    update(LISTENER, function(entry) entry.data.addr = addr end)
 end
 
-local function unbind_setup_server()
-    local entry = assert(registry.get(CONFIG))
-    local changes = assert(registry.snapshot()):changes()
-    entry.meta.server = ""
-    changes:update({id = CONFIG, kind = entry.kind, meta = entry.meta, data = entry.data})
-    assert(changes:apply())
+local function port()
+    return assert(tostring(assert(registry.get("app:gateway")).data.addr):match(":(%d+)$"))
 end
 
-local function call(method, input)
-    return funcs.call(CALL, {method = method, input = input})
+local function base()
+    return "http://127.0.0.1:" .. port()
 end
 
-local function success(method, input)
-    local result, err = call(method, input)
-    return assert(result, tostring(err))
+local function header(response, name)
+    for key, value in pairs(response.headers or {}) do
+        if key:lower() == name:lower() then
+            return type(value) == "table" and table.concat(value, "\n") or value
+        end
+    end
+    return nil
 end
 
-local function code(err)
-    local details = err and err:details()
-    return type(details) == "table" and details.code or nil
+local function json_headers(extra)
+    local headers = {["Content-Type"] = "application/json", ["Origin"] = base()}
+    for key, value in pairs(extra or {}) do headers[key] = value end
+    return headers
 end
 
-local function refused(reason, method, input)
-    local result, err = call(method, input)
-    test.is_nil(result)
-    test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
-    test.eq(code(err), reason)
+local function details(email)
+    return {email = email or OWNER, full_name = "First administrator", password = PASSWORD}
 end
 
--- via starts the caller from an empty scope, so it holds only its declared policies.
-local function via(caller, method, input, direct)
-    return funcs.new():with_scope(security.new_scope({}))
-        :call(caller, {method = method, input = input, direct = direct})
+local function decode(response)
+    return response.body and response.body ~= "" and json.decode(response.body) or {}
 end
 
-local LOCAL = {kind = "local"}
-
-local function details(proof, email)
-    return {
-        proof = proof, email = email or OWNER, full_name = "First administrator", password = "strong-test-password",
-        client = {ip_address = "127.0.0.1", user_agent = "setup-test"},
-    }
+-- account posts an account request; at is the address the browser requests,
+-- so its Host, and defaults to the gateway at 127.0.0.1.
+local function account(input, headers, at)
+    local response, err = http_client.post((at or base()) .. ACCOUNT, {
+        headers = headers or json_headers(),
+        body = type(input) == "string" and input or json.encode(input or details()),
+        timeout = "10s",
+    })
+    assert(response, tostring(err))
+    return response, decode(response)
 end
 
-local function denied(result, err)
-    test.is_nil(result)
-    test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+local function read_bootstrap(at)
+    local response, err = http_client.get((at or base()) .. BOOTSTRAP, {timeout = "10s"})
+    assert(response, tostring(err))
+    return response, decode(response)
+end
+
+local function code(body)
+    return type(body.details) == "table" and body.details.code or nil
+end
+
+local function refused(response, body, reason, label)
+    test.eq(response.status_code, 403, label .. " " .. tostring(response.body))
+    test.is_false(body.success, label)
+    test.eq(code(body), reason, label)
 end
 
 local function test_users()
@@ -112,58 +128,83 @@ local function sessions(user_id)
     return #query("SELECT token_key FROM kickside_user_sessions WHERE user_id = $1", {user_id})
 end
 
--- race starts one create per input at once and returns the single created
--- result with the refusal code of every other call.
-local function race(inputs)
-    local executor = funcs.new()
-    local futures = {}
-    for i, input in ipairs(inputs) do
-        futures[i] = assert(executor:async(CALL, {method = "create", input = input}))
-    end
-    local created, reasons = {}, {}
-    for _, future in ipairs(futures) do
-        assert(select(2, future:response():receive()))
-        local result, err = future:result()
-        if err then
-            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
-            reasons[#reasons + 1] = code(err)
-        else
-            created[#created + 1] = result:data()
-        end
-    end
-    test.eq(#created, 1)
-    test.eq(#reasons, #inputs - 1)
-    return created[1], reasons
+local function created(response, body, label)
+    label = label or ""
+    test.eq(response.status_code, 200, label .. " " .. tostring(response.body))
+    test.is_true(body.success, label)
+    test.is_true(type(body.token) == "string" and body.token ~= "", label)
+    return body
 end
 
 local function check_sealed()
     test.eq(row().state, "sealed")
 end
 
+local function validated_id(token)
+    local store = assert(security.token_store("kickside.users.security:tokens"))
+    local actor, _, err = store:validate(token)
+    test.is_nil(err)
+    return actor:id()
+end
+
+-- race starts one account request per input at once and returns the single
+-- created body with the refusal code of every other request.
+local function race(inputs)
+    local executor = funcs.new()
+    local futures = {}
+    for i, input in ipairs(inputs) do
+        futures[i] = assert(executor:async("kickside.users:setup_account_post", {
+            url = base() .. ACCOUNT, headers = json_headers(), body = json.encode(input),
+        }))
+    end
+    local winners, reasons = {}, {}
+    for _, future in ipairs(futures) do
+        assert(select(2, future:response():receive()))
+        local result = assert(future:result()):data()
+        if result.status == 200 then
+            winners[#winners + 1] = result.body
+        else
+            test.eq(result.status, 403, json.encode(result.body))
+            reasons[#reasons + 1] = code(result.body)
+        end
+    end
+    test.eq(#winners, 1)
+    test.eq(#reasons, #inputs - 1)
+    return winners[1], reasons
+end
+
+local function reseal_through_migration()
+    execute("DROP TABLE app_bootstrap")
+    execute("DELETE FROM _migrations WHERE id = $1", {MIGRATION})
+    local result = assert(funcs.call(MIGRATION, {database_id = "app:db", id = MIGRATION, direction = "up"}))
+    test.eq(result.failed, 0)
+end
+
 -- Each case seals bootstrap one way an instance comes to hold an
 -- administrator, and returns that administrator's user ID.
 local SEALED_WITH_ADMIN = {
     {name = "the administrator setup created", seal = function()
-        return success("create", details(LOCAL)).user_id
+        local response, body = account()
+        return validated_id(created(response, body).token)
     end},
     {name = "an administrator present when the migration seals", seal = function()
         local admin = assert(admin_repo.create(details(), {ADMIN}))
-        execute("DROP TABLE app_bootstrap")
-        execute("DELETE FROM _migrations WHERE id = $1", {MIGRATION})
-        local result = assert(funcs.call(MIGRATION, {database_id = "app:db", id = MIGRATION, direction = "up"}))
-        test.eq(result.failed, 0)
+        reseal_through_migration()
         return admin.user_id
     end},
 }
 
 return {run = test.run_cases(function()
-    test.describe("first administrator contract", function()
-        local original
+    test.describe("first administrator setup", function()
+        local original, original_url
         local teardown = {}
+
         test.before_each(function()
             original = assert(registry.current_version())
+            original_url = env.get(PUBLIC_API_URL)
             set_state("pending")
             bind("127.0.0.1:19115")
+            assert(env.set(PUBLIC_API_URL, base()))
         end)
 
         test.after_each(function()
@@ -172,115 +213,27 @@ return {run = test.run_cases(function()
             if registry.current_version() ~= original then assert(registry.apply_version(original)) end
             for _, user in ipairs(test_users()) do assert(user_lifecycle_repo.delete_if_exists(user.user_id)) end
             set_state("pending")
+            assert(env.set(PUBLIC_API_URL, original_url or ""))
         end)
 
-        test.it("refuses callers that hold only the ordinary Users grants", function()
-            for _, method in ipairs({"state", "create"}) do
-                for _, direct in ipairs({false, true}) do
-                    denied(via(MEMBER, method, details(LOCAL), direct))
-                end
-            end
-            test.eq(row().state, "pending")
-            test.eq(owners(), 0)
-        end)
-
-        test.it("refuses a pending create from a service holding the Users module management bundle", function()
-            for _, direct in ipairs({false, true}) do
-                denied(via(MODULE_ACCESS, "create", details(LOCAL), direct))
-            end
-            test.eq(row().state, "pending")
-            test.eq(owners(), 0)
-        end)
-
-        test.it("lets a state policy holder read state but never create", function()
-            local state, state_err = via(STATE_ONLY, "state")
-            test.is_nil(state_err)
-            test.eq(state.state, "pending")
-            denied(via(STATE_ONLY, "create", details(LOCAL)))
-            denied(via(STATE_ONLY, "create", details(LOCAL), true))
-            test.eq(row().state, "pending")
-            test.eq(owners(), 0)
-        end)
-
-        test.it("lets a create policy holder create but never read state", function()
-            denied(via(CREATE_ONLY, "state"))
-            denied(via(CREATE_ONLY, "state", nil, true))
-            local created, create_err = via(CREATE_ONLY, "create", details(LOCAL))
-            test.is_nil(create_err)
-            test.not_nil(created.user_id)
+        test.it("creates the administrator from a local request and returns its session", function()
+            local response, body = account()
+            created(response, body)
+            test.eq(header(response, "Cache-Control"), "no-store")
+            test.eq(header(response, "Referrer-Policy"), "no-referrer")
+            test.is_nil(header(response, "Set-Cookie"))
+            local fields = {}
+            for field in pairs(body) do fields[#fields + 1] = field end
+            table.sort(fields)
+            test.eq(table.concat(fields, ","), "expiration,security,success,token")
+            test.is_true(body.security.is_admin)
+            test.eq(type(body.security.scope), "string")
+            local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1]
+            test.eq(validated_id(body.token), stored.user_id)
             check_sealed()
         end)
 
-        test.it("grants each policy exactly its method, contract and binding", function()
-            local actor = security.new_actor("app:first_admin_service")
-            local grants = {
-                ["kickside.users.security:first_admin_state"] = "state",
-                ["kickside.users.security:first_admin_create"] = "create",
-            }
-            for id, method in pairs(grants) do
-                local policy = assert(security.policy(id))
-                local other = method == "state" and "create" or "state"
-                local allowed = {
-                    {"contract.get", "kickside.users:first_admin"},
-                    {"contract.open", "kickside.users.first_admin:binding"},
-                    {"contract.call", method},
-                }
-                for _, pair in ipairs(allowed) do
-                    test.eq(policy:evaluate(actor, pair[1], pair[2]), "allow", id .. " " .. pair[1] .. " " .. pair[2])
-                end
-                local refused_pairs = {
-                    {"contract.call", other},
-                    {"contract.call", "kickside.users:first_admin"},
-                    {"contract.call", "kickside.users.first_admin:binding"},
-                    {"contract.get", method},
-                    {"contract.get", "kickside.users.first_admin:binding"},
-                    {"contract.open", method},
-                    {"contract.open", "kickside.users:first_admin"},
-                    {"funcs.call", "kickside.users.first_admin:" .. method},
-                    {"funcs.call", method},
-                    {"contract.get", "kickside.settings:settings"},
-                    {"contract.open", "kickside.users:binding"},
-                }
-                for _, pair in ipairs(refused_pairs) do
-                    test.is_true(policy:evaluate(actor, pair[1], pair[2]) ~= "allow", id .. " " .. pair[1] .. " " .. pair[2])
-                end
-            end
-        end)
-
-        test.it("answers state with only the bootstrap state and local setup flag", function()
-            for _, expected in ipairs({"pending", "sealed"}) do
-                set_state(expected)
-                local state = success("state")
-                local fields = {}
-                for field in pairs(state) do fields[#fields + 1] = field end
-                table.sort(fields)
-                test.eq(table.concat(fields, ","), "loopback_setup,state")
-                test.eq(state.state, expected)
-                test.is_true(state.loopback_setup)
-            end
-        end)
-
-        test.it("refuses every create once sealed with already_set_up and creates nothing", function()
-            success("create", details(LOCAL))
-            check_sealed()
-            local cases = {
-                {name = "setup caller, new account", caller = CALL, input = details(LOCAL, SECOND)},
-                {name = "unrestricted caller, contract", caller = UNRESTRICTED, input = details(LOCAL, SECOND)},
-                {name = "unrestricted caller, direct function", caller = UNRESTRICTED, input = details(LOCAL, SECOND), direct = true},
-                {name = "setup caller, existing account", caller = CALL, input = details(LOCAL)},
-            }
-            for _, case in ipairs(cases) do
-                local result, err = via(case.caller, "create", case.input, case.direct)
-                test.is_nil(result, case.name)
-                test.is_true(errors.is(err, errors.PERMISSION_DENIED), case.name .. ": " .. tostring(err))
-                test.eq(code(err), "already_set_up", case.name)
-            end
-            test.eq(owners(), 1)
-            test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {SECOND}), 0)
-            check_sealed()
-        end)
-
-        test.it("refuses local setup with invalid_proof unless the setup server binds to loopback", function()
+        test.it("refuses with invalid_proof unless the setup server binds to loopback", function()
             local cases = {
                 {name = "all interfaces", addr = "0.0.0.0:19115"},
                 {name = "empty host", addr = ":19115"},
@@ -289,69 +242,141 @@ return {run = test.run_cases(function()
                 {name = "unbound setup server", unbound = true},
             }
             for _, case in ipairs(cases) do
-                if case.unbound then unbind_setup_server() else bind(case.addr) end
-                local state = success("state")
+                if case.unbound then
+                    update(CONFIG, function(entry) entry.meta.server = "" end)
+                else
+                    bind(case.addr)
+                end
+                local response, body = account()
+                refused(response, body, "invalid_proof", case.name)
+                local _, state = read_bootstrap()
                 test.eq(state.state, "pending", case.name)
-                test.is_false(state.loopback_setup, case.name)
-                local result, err = call("create", details(LOCAL))
-                test.is_nil(result, case.name)
-                test.is_true(errors.is(err, errors.PERMISSION_DENIED), case.name .. ": " .. tostring(err))
-                test.eq(code(err), "invalid_proof", case.name)
+                test.is_false(state.local_setup, case.name)
                 test.eq(row().state, "pending", case.name)
                 test.eq(owners(), 0, case.name)
             end
         end)
 
-        test.it("allows local setup on every loopback bind address", function()
+        test.it("accepts every loopback bind address of the setup server", function()
             for _, addr in ipairs({"127.0.0.1:19115", "[::1]:19115", "localhost:19115"}) do
                 bind(addr)
-                test.is_true(success("state").loopback_setup, addr)
+                local _, state = read_bootstrap()
+                test.is_true(state.local_setup, addr)
             end
-            test.eq(owners(), 0)
-            local owner = success("create", details(LOCAL))
-            test.eq(query("SELECT email FROM app_users WHERE user_id = $1", {owner.user_id})[1].email, OWNER)
+            created(account())
             check_sealed()
         end)
 
-        test.it("refuses any proof other than local without updating the singleton", function()
-            for _, proof in ipairs({{}, {kind = "setup", secret = string.rep("a", 43)}, {kind = "unknown"}}) do
-                local result, err = call("create", details(proof))
-                test.is_nil(result)
-                test.not_nil(err)
+        test.it("refuses a request when PUBLIC_API_URL is unset or not loopback", function()
+            for _, url in ipairs({"", "http://kickside.example.com"}) do
+                assert(env.set(PUBLIC_API_URL, url))
+                local response, body = account()
+                refused(response, body, "invalid_proof", url)
             end
-            local result, err = call("create", details())
-            test.is_nil(result)
-            test.not_nil(err)
+            test.eq(owners(), 0)
+        end)
+
+        test.it("refuses a request that carries any proxy header, in any case and with any value", function()
+            for _, name in ipairs({"Forwarded", "forwarded", "Via", "VIA", "X-Forwarded-For", "x-forwarded-host",
+                "X-FORWARDED-PROTO", "X-Forwarded-Port", "X-Real-IP", "x-real-ip", "CF-Connecting-IP", "cf-connecting-ip"}) do
+                for _, value in ipairs({"127.0.0.1", ""}) do
+                    local response, body = account(nil, json_headers({[name] = value}))
+                    refused(response, body, "invalid_proof", name .. "=" .. value)
+                end
+            end
             test.eq(row().state, "pending")
+            test.eq(owners(), 0)
+        end)
+
+        test.it("refuses a request that is not application/json", function()
+            for _, value in ipairs({"text/plain", "application/x-www-form-urlencoded", "multipart/form-data",
+                "application/json; charset=utf-8", "text/json"}) do
+                local response, body = account(nil, json_headers({["Content-Type"] = value}))
+                refused(response, body, "invalid_proof", value)
+            end
+            test.eq(owners(), 0)
+        end)
+
+        test.it("refuses a request whose Origin is missing or different", function()
+            for _, origin in ipairs({"null", "http://localhost:" .. port(), "https://127.0.0.1:" .. port(),
+                "http://127.0.0.1", "http://127.0.0.1.:" .. port(), base() .. "/", "http://attacker.example"}) do
+                local response, body = account(nil, json_headers({["Origin"] = origin}))
+                refused(response, body, "invalid_proof", origin)
+            end
+            local response, body = account(nil, {["Content-Type"] = "application/json"})
+            refused(response, body, "invalid_proof", "no origin")
+            test.eq(owners(), 0)
+        end)
+
+        test.it("admits Host and Origin only when they equal the configured origin after normalization", function()
+            local p = port()
+            -- Each case: PUBLIC_API_URL, the address the browser requests (its
+            -- Host; the gateway at 127.0.0.1 by default), its Origin, and
+            -- whether creation succeeds.
+            for _, case in ipairs({
+                {url = "HTTP://127.0.0.1:" .. p .. "/", origin = "http://127.0.0.1:" .. p, created = true},
+                {url = "http://127.0.0.1:" .. p, origin = "HTTP://127.0.0.1:" .. p, created = true},
+                {url = "http://LocalHost:" .. p, at = "http://localhost:" .. p, origin = "http://localhost:" .. p, created = true},
+                {url = "http://localhost:" .. p, at = "http://localhost.:" .. p, origin = "http://localhost.:" .. p, created = true},
+                {url = "http://localhost.:" .. p, at = "http://localhost:" .. p, origin = "http://localhost:" .. p, created = true},
+                {url = "http://localhost:" .. p, origin = "http://localhost:" .. p},
+                {url = "http://localhost:" .. p, at = "http://localhost:" .. p, origin = "http://127.0.0.1:" .. p},
+                {url = "http://127.0.0.1", origin = "http://127.0.0.1"},
+                {url = "http://127.0.0.1:80", origin = "http://127.0.0.1"},
+                {url = "http://127.0.0.1.:" .. p, origin = "http://127.0.0.1:" .. p},
+                {url = "http://[::1]:" .. p, origin = "http://[::1]:" .. p},
+            }) do
+                assert(env.set(PUBLIC_API_URL, case.url))
+                local label = case.url .. " " .. tostring(case.at) .. " " .. case.origin
+                local response, body = account(nil, json_headers({["Origin"] = case.origin}), case.at)
+                if case.created then
+                    created(response, body, label)
+                    test.eq(owners(), 1, label)
+                    for _, user in ipairs(test_users()) do assert(user_lifecycle_repo.delete_if_exists(user.user_id)) end
+                    set_state("pending")
+                else
+                    refused(response, body, "invalid_proof", label)
+                    test.eq(owners(), 0, label)
+                end
+            end
+        end)
+
+        test.it("answers a malformed body as an invalid request", function()
+            local response, body = account("[1,")
+            test.eq(response.status_code, 400, response.body)
+            test.is_false(body.success)
+            test.eq(body.kind, errors.INVALID)
+            test.eq(code(body), "invalid_request")
             test.eq(owners(), 0)
         end)
 
         test.it("bounds account fields before creation", function()
             for _, field in ipairs({"email", "full_name", "password"}) do
-                local data = details(LOCAL)
-                data[field] = string.rep("a", 4096)
-                local result, err = call("create", data)
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+                local input = details()
+                input[field] = string.rep("a", 1000)
+                local response, body = account(input)
+                test.eq(response.status_code, 400, field .. " " .. tostring(response.body))
+                test.eq(body.kind, errors.INVALID, field)
             end
+            local response = account({email = OWNER, full_name = string.rep("a", 4096), password = PASSWORD})
+            test.eq(response.status_code, 400, response.body)
             test.eq(row().state, "pending")
             test.eq(owners(), 0)
         end)
 
-        test.it("issues a session only for the administrator the same call creates", function()
-            local created = success("create", details(LOCAL))
-            local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1]
-            test.eq(created.user_id, stored.user_id)
-            test.eq(type(created.session.token), "string")
-            test.is_true(created.session.is_admin)
-            test.not_nil(created.session.expiration)
-            local store = assert(security.token_store("kickside.users.security:tokens"))
-            local actor, _, validate_err = store:validate(created.session.token)
-            test.is_nil(validate_err)
-            test.eq(actor:id(), stored.user_id)
-            local result, err = call("create", details(LOCAL, SECOND))
-            test.is_nil(result)
-            test.eq(code(err), "already_set_up")
+        test.it("refuses every request once sealed with already_set_up and creates nothing", function()
+            created(account())
+            check_sealed()
+            for _, email in ipairs({SECOND, OWNER}) do
+                local response, body = account(details(email))
+                refused(response, body, "already_set_up", email)
+            end
+            test.eq(owners(), 1)
+            test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {SECOND}), 0)
+            bind("0.0.0.0:19115")
+            local response, body = account(details(SECOND))
+            refused(response, body, "invalid_proof", "exposed")
+            check_sealed()
         end)
 
         for _, case in ipairs(SEALED_WITH_ADMIN) do
@@ -359,21 +384,28 @@ return {run = test.run_cases(function()
                 local admin_id = case.seal()
                 check_sealed()
                 local before = sessions(admin_id)
-                local result, err = call("create", details(LOCAL))
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
-                test.eq(code(err), "already_set_up")
+                local response, body = account()
+                refused(response, body, "already_set_up", case.name)
+                test.is_nil(body.token)
                 test.eq(sessions(admin_id), before)
                 test.eq(owners(), 1)
             end)
         end
 
         test.it("issues no session for an existing administrator's credentials while pending", function()
-            local admin = assert(admin_repo.create(details(nil, SECOND), {ADMIN}))
-            local result, err = call("create", details(LOCAL, SECOND))
-            test.is_nil(result)
-            test.eq(code(err), "admin_exists")
+            local admin = assert(admin_repo.create(details(SECOND), {ADMIN}))
+            local response, body = account(details(SECOND))
+            refused(response, body, "admin_exists", "pending")
+            test.is_nil(body.token)
             test.eq(sessions(admin.user_id), 0)
+            test.eq(row().state, "pending")
+        end)
+
+        test.it("refuses creation with admin_exists when an administrator already exists", function()
+            assert(admin_repo.create(details(SECOND), {ADMIN}))
+            local response, body = account()
+            refused(response, body, "admin_exists", "existing administrator")
+            test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {OWNER}), 0)
             test.eq(row().state, "pending")
         end)
 
@@ -382,43 +414,31 @@ return {run = test.run_cases(function()
             -- account and the seal commit.
             execute("ALTER TABLE kickside_user_sessions RENAME TO kickside_user_sessions_held")
             teardown[#teardown + 1] = "ALTER TABLE kickside_user_sessions_held RENAME TO kickside_user_sessions"
-            local result, err = call("create", details(LOCAL))
-            test.is_nil(result)
-            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
-            test.eq(code(err), "account_created")
+            local response, body = account()
+            test.eq(response.status_code, 201, response.body)
+            test.is_false(body.success)
+            test.eq(code(body), "account_created")
+            test.is_nil(body.token)
             local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})
             test.eq(#stored, 1)
-            test.eq(err:details().user_id, stored[1].user_id)
-            test.eq(row().state, "sealed")
-        end)
-
-        test.it("refuses creation when an administrator already exists", function()
-            assert(admin_repo.create(details(nil, SECOND), {ADMIN}))
-            refused("admin_exists", "create", details(LOCAL))
-            test.eq(row().state, "pending")
+            test.eq(body.details.user_id, stored[1].user_id)
+            check_sealed()
         end)
 
         for _, n in ipairs({2, 5}) do
-            test.it("lets exactly one of " .. n .. " concurrent creates seal and refuses the rest", function()
+            test.it("lets exactly one of " .. n .. " concurrent requests create the administrator", function()
                 local inputs = {}
-                for i = 1, n do inputs[i] = details(LOCAL, EMAILS[i]) end
-                local owner, reasons = race(inputs)
+                for i = 1, n do inputs[i] = details(EMAILS[i]) end
+                local winner, reasons = race(inputs)
                 for _, reason in ipairs(reasons) do test.eq(reason, "already_set_up") end
                 test.eq(owners(), 1)
-                for field in pairs(owner) do
-                    test.is_true(field == "user_id" or field == "session", field)
-                end
-                local store = assert(security.token_store("kickside.users.security:tokens"))
-                test.eq(assert(store:validate(owner.session.token)):id(), owner.user_id)
-                local stored = query("SELECT email, password_hash FROM app_users WHERE user_id = $1", {owner.user_id})[1]
-                local known = false
-                for i = 1, n do known = known or stored.email == EMAILS[i] end
-                test.is_true(known, stored.email)
+                local stored = query("SELECT user_id, email, password_hash FROM app_users WHERE email IN ($1, $2, $3, $4, $5)", EMAILS)[1]
+                test.eq(validated_id(winner.token), stored.user_id)
                 test.is_true(stored.password_hash:match("^pbk2%$") ~= nil)
                 check_sealed()
-                refused("already_set_up", "create", details(LOCAL))
-                assert(user_lifecycle_repo.delete_if_exists(owner.user_id))
-                refused("already_set_up", "create", details(LOCAL))
+                assert(user_lifecycle_repo.delete_if_exists(stored.user_id))
+                local response, body = account()
+                refused(response, body, "already_set_up", "after removal")
             end)
         end
 
@@ -435,28 +455,126 @@ return {run = test.run_cases(function()
             end
             execute(inject)
             teardown[#teardown + 1] = remove
-            local user, err = call("create", details(LOCAL))
-            test.is_nil(user)
-            test.is_true(tostring(err):find("seal", 1, true) ~= nil, tostring(err))
+            local response, body = account()
+            test.eq(response.status_code, 500, response.body)
+            test.is_false(body.success, response.body)
+            test.is_nil(body.token)
+            test.eq(body.details and body.details.code, "seal_failed", response.body)
             test.eq(row().state, "pending")
             test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {OWNER}), 0)
             test.eq(#query("SELECT user_id FROM app_user_groups WHERE group_id = $1", {ADMIN}), 0)
             execute(remove)
             teardown[#teardown] = nil
-            success("create", details(LOCAL))
+            created(account())
             check_sealed()
         end)
 
         test.it("seals an established database and keeps its existing administrator", function()
             local owner = assert(admin_repo.create(details(), {ADMIN}))
-            execute("DROP TABLE app_bootstrap")
-            execute("DELETE FROM _migrations WHERE id = $1", {MIGRATION})
-            local result = assert(funcs.call(MIGRATION, {database_id = "app:db", id = MIGRATION, direction = "up"}))
-            test.eq(result.failed, 0)
+            reseal_through_migration()
             check_sealed()
-            test.eq(success("state").state, "sealed")
+            local _, state = read_bootstrap()
+            test.eq(state.state, "sealed")
             test.eq(query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1].user_id, owner.user_id)
-            refused("already_set_up", "create", details(LOCAL))
+            local response, body = account(details(SECOND))
+            refused(response, body, "already_set_up", "established")
+        end)
+
+        test.it("answers the bootstrap read with only its fields", function()
+            for _, expected in ipairs({"pending", "sealed"}) do
+                set_state(expected)
+                local response, body = read_bootstrap()
+                test.eq(response.status_code, 200, response.body)
+                test.eq(header(response, "Cache-Control"), "no-store")
+                local fields = {}
+                for field in pairs(body) do fields[#fields + 1] = field end
+                table.sort(fields)
+                test.eq(table.concat(fields, ","), "local_setup,state,success")
+                test.eq(body.state, expected)
+                -- Local setup is open only while pending.
+                test.eq(body.local_setup, expected == "pending")
+            end
+        end)
+
+        test.it("opens local setup only to a direct request at the configured origin of a loopback-bound instance", function()
+            local p = port()
+            for _, case in ipairs({
+                {name = "exposed bind", addr = "0.0.0.0:19115", url = base()},
+                {name = "public URL elsewhere", url = "http://kickside.example.com"},
+                {name = "no public URL", url = ""},
+                {name = "proxied", url = base(), headers = {["X-Forwarded-For"] = "10.0.0.5"}},
+            }) do
+                if case.addr then bind(case.addr) end
+                assert(env.set(PUBLIC_API_URL, case.url))
+                local response, err = http_client.get(base() .. BOOTSTRAP, {headers = case.headers, timeout = "10s"})
+                assert(response, tostring(err))
+                local body = decode(response)
+                test.eq(response.status_code, 200, case.name .. " " .. response.body)
+                test.is_false(body.local_setup, case.name)
+                test.is_nil(body.setup_origin, case.name)
+                bind("127.0.0.1:19115")
+            end
+            assert(env.set(PUBLIC_API_URL, "http://localhost:" .. p))
+            local _, body = read_bootstrap("http://localhost:" .. p)
+            test.is_true(body.local_setup)
+            test.is_nil(body.setup_origin)
+        end)
+
+        test.it("names the configured origin to a local visit through another loopback name or port", function()
+            local p = port()
+            for _, case in ipairs({
+                {url = "http://localhost:" .. p, origin = "http://localhost:" .. p},
+                {url = "http://localhost:" .. (tonumber(p) + 1), origin = "http://localhost:" .. (tonumber(p) + 1)},
+                {url = "http://127.0.0.1:" .. (tonumber(p) + 1) .. "/", origin = "http://127.0.0.1:" .. (tonumber(p) + 1)},
+            }) do
+                assert(env.set(PUBLIC_API_URL, case.url))
+                set_state("pending")
+                local _, pending = read_bootstrap()
+                test.is_false(pending.local_setup, case.url)
+                test.eq(pending.setup_origin, case.origin, case.url)
+                set_state("sealed")
+                local _, sealed = read_bootstrap()
+                test.is_false(sealed.local_setup, case.url)
+                test.is_nil(sealed.setup_origin, case.url)
+                set_state("pending")
+                bind("0.0.0.0:19115")
+                local _, exposed = read_bootstrap()
+                test.is_false(exposed.local_setup, case.url)
+                test.is_nil(exposed.setup_origin, case.url)
+                bind("127.0.0.1:19115")
+                local response, body = account()
+                refused(response, body, "invalid_proof", case.url)
+            end
+            test.eq(owners(), 0)
+        end)
+
+        test.it("lets boot code read the bootstrap state under bootstrap_read alone", function()
+            local scope = security.new_scope({})
+            local state = assert(funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
+                "kickside.users:bootstrap_status"))
+            local fields = {}
+            for field in pairs(state) do fields[#fields + 1] = field end
+            table.sort(fields)
+            test.eq(table.concat(fields, ","), "loopback_setup,state")
+            test.eq(state.state, "pending")
+            test.is_true(state.loopback_setup)
+            bind("0.0.0.0:19115")
+            test.is_false(assert(funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
+                "kickside.users:bootstrap_status")).loopback_setup)
+            local result, err = funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
+                "kickside.users.persist:session_revoker")
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+            local actor = security.new_actor("app:boot_reader")
+            local policy = assert(security.policy("kickside.users.security:bootstrap_read"))
+            test.eq(policy:evaluate(actor, "funcs.call", "kickside.users:bootstrap_status"), "allow")
+            for _, pair in ipairs({
+                {"funcs.call", "kickside.users.api:setup_account"},
+                {"funcs.call", "kickside.users:bootstrap"},
+                {"registry.get", "kickside.users:bootstrap_status"},
+            }) do
+                test.is_true(policy:evaluate(actor, pair[1], pair[2]) ~= "allow", pair[1] .. " " .. pair[2])
+            end
         end)
     end)
 end)}

@@ -14,13 +14,18 @@ let replace: ReturnType<typeof vi.fn>
 let accountReply: { status: number; body: unknown }
 let passwordSaves: unknown[]
 let me: { status: number; body: unknown }
+let bootstrap: { status: number; body: unknown }
 
-function config(mode: SetupConfig['mode']): SetupConfig {
-  return { mode, accountApi: '/setup', wizardPath: '/setup/continue' }
+const CONFIG: SetupConfig = { wizardPath: '/setup/continue' }
+const BOOTSTRAP = {
+  local: { state: 'pending', local_setup: true },
+  exposed: { state: 'pending', local_setup: false },
+  sealed: { state: 'sealed', local_setup: false },
 }
 
-async function open(mode: SetupConfig['mode']) {
-  wrapper = mount(StandaloneApp, { props: { config: config(mode) }, attachTo: document.body })
+async function open(mode: keyof typeof BOOTSTRAP | Record<string, unknown>) {
+  bootstrap = { status: 200, body: typeof mode === 'string' ? { success: true, ...BOOTSTRAP[mode] } : mode }
+  wrapper = mount(StandaloneApp, { props: { config: CONFIG }, attachTo: document.body })
   // Boot first loads Users' served session helper.
   await vi.waitFor(() => { if (wrapper!.find('[role="status"]').exists() && !replace.mock.calls.length) throw new Error('loading') })
   for (let i = 0; i < 6; i++) await flushPromises()
@@ -33,7 +38,7 @@ beforeEach(() => {
   me = { status: 200, body: { user: { email: 'owner@example.com', current_password_required: true } } }
   accountReply = { status: 200, body: { success: true, token: 'new-session' } }
   passwordSaves = []
-  Object.defineProperty(window, 'location', { value: { ...window.location, replace, reload: vi.fn() }, writable: true })
+  Object.defineProperty(window, 'location', { value: { ...window.location, pathname: '/setup', replace, reload: vi.fn() }, writable: true })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/v1/user/me' && init?.method === 'PUT') {
       passwordSaves.push({ authorization: (init.headers as Record<string, string>).Authorization, body: JSON.parse(String(init.body)) })
@@ -41,7 +46,10 @@ beforeEach(() => {
     }
     if (url === '/api/v1/user/me') return { ok: me.status === 200, status: me.status, json: async () => me.body }
     if (url === '/api/public/user/token') return { ok: true, status: 200, json: async () => ({ success: true, token: 'fresh-session' }) }
-    if (url === '/setup/account') {
+    if (url === '/api/public/user/bootstrap') {
+      return { ok: bootstrap.status === 200, status: bootstrap.status, json: async () => bootstrap.body }
+    }
+    if (url === '/api/public/user/setup/account') {
       expect(JSON.parse(String(init?.body))).toEqual({ full_name: 'Owner', email: 'owner@example.com', password: 'owner-password' })
       return { ok: accountReply.status < 300, status: accountReply.status, json: async () => accountReply.body }
     }
@@ -54,6 +62,7 @@ describe('setup page', () => {
   it('creates the owner on a local instance and continues in the workspace wizard', async () => {
     await open('local')
     expect(heading()).toBe('Create your administrator account')
+    expect(wrapper!.text()).toContain('This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later.')
     await wrapper!.get('#fr-name').setValue('Owner')
     await wrapper!.get('#fr-email').setValue('owner@example.com')
     await wrapper!.get('#fr-password').setValue('owner-password')
@@ -112,6 +121,27 @@ describe('setup page', () => {
   it('puts focus on the first account field', async () => {
     await open('local')
     expect(document.activeElement?.id).toBe('fr-name')
+  })
+
+  it('explains host-only setup when Users does not open local setup to this browser', async () => {
+    await open('exposed')
+    expect(heading()).toBe('Set up KickSide from its own machine')
+    expect(wrapper!.find('#fr-name').exists()).toBe(false)
+  })
+
+  it('continues at the configured origin before reading any session', async () => {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: 'owner-session' }))
+    await open({ success: true, state: 'pending', local_setup: false, setup_origin: 'http://localhost:8085' })
+    expect(replace).toHaveBeenCalledWith('http://localhost:8085/setup')
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/public/user/bootstrap'])
+  })
+
+  it('offers a retry when the bootstrap state cannot be read', async () => {
+    bootstrap = { status: 503, body: {} }
+    wrapper = mount(StandaloneApp, { props: { config: CONFIG }, attachTo: document.body })
+    await vi.waitFor(() => { if (wrapper!.find('[role="status"]').exists()) throw new Error('loading') })
+    expect(heading()).toBe('Setup could not load')
   })
 
   it('sends an anonymous visitor of a set-up instance to sign in', async () => {

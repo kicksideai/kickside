@@ -93,9 +93,10 @@ local consts = {
 
         -- First-administrator bootstrap refusals
         ALREADY_SET_UP = "The first administrator is already set up",
-        INVALID_PROOF = "Local setup requires a loopback setup server",
+        INVALID_PROOF = "Local setup requires a direct request from this machine to a loopback-bound instance",
         ADMIN_EXISTS = "An administrator already exists",
-        ACCOUNT_CREATED = "The administrator account exists; sign in to continue"
+        ACCOUNT_CREATED = "The administrator account exists; sign in to continue",
+        SEAL_FAILED = "The first administrator could not be sealed"
     },
 
     ERROR_CODE = {
@@ -110,6 +111,7 @@ local consts = {
         INVALID_PROOF = "invalid_proof",
         ADMIN_EXISTS = "admin_exists",
         ACCOUNT_CREATED = "account_created",
+        SEAL_FAILED = "seal_failed",
     }
 }
 
@@ -126,6 +128,8 @@ local ERROR_SPEC = {
     admin_exists = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ADMIN_EXISTS },
     -- The account and the seal are committed but no session was issued.
     account_created = { kind = errors.UNAVAILABLE, retryable = false, message = consts.ERROR.ACCOUNT_CREATED },
+    -- The seal update failed; the transaction rolls back and nothing is created.
+    seal_failed = { kind = errors.INTERNAL, retryable = true, message = consts.ERROR.SEAL_FAILED },
 }
 
 function consts.new_error(code: string, options: any?): error

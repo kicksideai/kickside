@@ -6,8 +6,6 @@ local http_errors = require("http_errors")
 
 local M = {}
 
-M.MAX_BODY = 4096
-
 -- private marks every setup response as uncacheable and referrer-free; it runs
 -- before set_status, which commits the headers.
 function M.private(res)
@@ -22,13 +20,10 @@ function M.json(res, status: number, body: {[string]: unknown})
     res:write_json(body)
 end
 
--- fail answers err with the status its kind maps to. An account created
--- without a session answers 201: the account exists and the administrator
--- signs in. Internal failures return err for the runtime log.
+-- fail answers err with the status its kind maps to. Internal failures return
+-- err for the runtime log.
 function M.fail(res, err: error): (nil, error?)
     local status = http_errors.classify(err)
-    local details = err:details()
-    if type(details) == "table" and details.code == "account_created" then status = http.STATUS.CREATED end
     M.json(res, status, http_errors.response(err))
     if status >= 500 then return nil, err end
     return nil, nil

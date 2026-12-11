@@ -65,35 +65,48 @@ npm --prefix ui run test:browser
 | --- | --- |
 | [`kickside.users:user_provisioning`](src/_index.yaml) | `get_user`, `create_passwordless_user`, `assign_group`, `complete_passwordless_user`, `apply_sourced_groups`, `mint_session` |
 | [`kickside.users.profile:profile`](src/profile/_index.yaml) | `get`, `set`, `unset`, `list`, `get_namespace` |
-| [`kickside.users:first_admin`](src/_index.yaml) (private) | `state`, `create` |
 
-`kickside.users:first_admin` creates the single bootstrap administrator. It
-is private: the Users member and management grants never reach it. Its consumer
-is first-run ([`kickside/first-run`](https://hub.wippy.ai/kickside/first-run)), whose entries
-hold one of two exact policies:
+System identities holding `'*'` are root-equivalent: they can call Users'
+internal functions directly.
 
-| Policy | Grants |
-| --- | --- |
-| [`kickside.users.security:first_admin_state`](src/security/_index.yaml) | `state`: bootstrap state and whether local setup is open |
-| [`kickside.users.security:first_admin_create`](src/security/_index.yaml) | `create`: creates the administrator from local proof and seals bootstrap |
+### First administrator
 
-Each policy allows `contract.get` on the contract, `contract.open` on its
-binding and `contract.call` on its one method, and nothing else.
+Users creates the single bootstrap administrator from the browser of the
+machine that runs the instance. Both endpoints attach to `public_router`
+(served as `/api/public/...` in the application) and answer with `no-store`.
 
-`create` enforces bootstrap itself, so a caller with broader authority, such as
-an unrestricted administrator policy, passes the same checks. On a sealed bootstrap it refuses every call with `already_set_up` and creates
-nothing. On a pending bootstrap it requires local proof while the setup server
-binds to loopback (`invalid_proof` otherwise) and no existing administrator
-(`admin_exists`).
+`GET /user/bootstrap` answers
+`{success, state: "pending" | "sealed", local_setup, setup_origin?}`.
+`local_setup` is true when the setup server binds to loopback and this request
+comes straight from this machine at the origin of `PUBLIC_API_URL`.
+`setup_origin` is present only when the request comes straight from this
+machine through another loopback name or port; the page continues there,
+because the application's session lives at that origin.
 
-Refusals are `PERMISSION_DENIED` errors whose `details.code` is
-`already_set_up`, `invalid_proof` or `admin_exists`.
+`POST /user/setup/account` takes `{email, full_name, password}` (at most 4096
+bytes) and creates the administrator only for a direct request from this
+machine: the setup server and `PUBLIC_API_URL` are loopback, the peer address
+is loopback, no `Forwarded`, `X-Forwarded-*`, `X-Real-IP`, `CF-Connecting-IP`
+or `Via` header is present, the body is `application/json`, and `Host` and
+`Origin` name the loopback origin of `PUBLIC_API_URL` exactly. The account,
+its administrator membership and the bootstrap seal commit in one transaction,
+and the response signs the administrator in with the session password login
+issues: `{success, token, security: {scope, is_admin}, expiration}`.
 
-A successful `create` returns the new user ID and that administrator's session,
-issued by the same session minting password login uses. When the account and
-seal are committed but no session can be issued, `create` answers an
-`UNAVAILABLE` error with `details.code` `account_created`: the account exists
-and the administrator signs in with the password just set.
+Errors use the contract module's HTTP error envelope with a stable
+`details.code`:
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `invalid_proof` | 403 | Not a direct local request to a loopback-bound instance |
+| `already_set_up` | 403 | Bootstrap is sealed; nothing is created |
+| `admin_exists` | 403 | An administrator already exists |
+| `invalid_request` | 400 | The body is not a JSON object |
+| `account_created` | 201 | The account exists but no session was issued; sign in with the password just set |
+
+Boot code reads the bootstrap state with `kickside.users:bootstrap_status`,
+which returns `{state, loopback_setup}` to holders of
+[`kickside.users.security:bootstrap_read`](src/security/_index.yaml).
 
 ### Host requirements
 
@@ -115,10 +128,10 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 | [`kickside.users:setup_server`](src/_index.yaml) | Empty string |
 
 `setup_server` names the HTTP service whose bind address decides whether local
-first-administrator setup is allowed: `create` accepts local proof only while
-that service binds to a loopback address. The host binds it; with the empty
-default, `state` reports `loopback_setup` false and `create` refuses local proof
-with `invalid_proof`.
+first-administrator setup is allowed: the account endpoint creates the
+administrator only while that service binds to a loopback address. The host
+binds it; with the empty default, `loopback_setup` is false and the account
+endpoint answers `invalid_proof`.
 
 ## Links
 

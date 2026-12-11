@@ -12,24 +12,20 @@ entries:
     imports:
       http_errors: kickside.contract:http_errors
 
-  # ─── Account page and account creation ──────────────────────────────
+  # ─── Setup page ──────────────────────────────────────────────────────
 
   - name: page
     kind: function.lua
     meta:
-      comment: Serves the /setup page shell in the mode the bootstrap state allows.
+      comment: Serves the /setup page shell; the page reads the bootstrap state from Users.
     source: file://page.lua
     method: handler
     modules: [base64, crypto, http, templates]
     imports:
-      bootstrap: kickside.first-run:bootstrap
-      local_request: kickside.first-run:local_request
       setup_http: kickside.first-run.api:http
     security:
       actor: {id: kickside.first-run:setup}
       policies:
-        - kickside.users.security:first_admin_state
-        - kickside.first-run.security:public_url_read
         - kickside.first-run.security:template_read
 
   - name: page.endpoint
@@ -39,32 +35,6 @@ entries:
     method: GET
     func: page
     path: /setup
-
-  - name: account
-    kind: function.lua
-    meta:
-      comment: Creates the first administrator and returns an ordinary session for it.
-    source: file://account.lua
-    method: handler
-    modules: [http]
-    imports:
-      bootstrap: kickside.first-run:bootstrap
-      local_request: kickside.first-run:local_request
-      setup_http: kickside.first-run.api:http
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies:
-        - kickside.users.security:first_admin_state
-        - kickside.users.security:first_admin_create
-        - kickside.first-run.security:public_url_read
-
-  - name: account.endpoint
-    kind: http.endpoint
-    meta:
-      router: ""
-    method: POST
-    func: account
-    path: /setup/account
 
   # ─── Module recommendations ─────────────────────────────────────────
 

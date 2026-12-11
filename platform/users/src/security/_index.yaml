@@ -21,54 +21,35 @@ entries:
       actions: registry.get
       effect: allow
 
-  - name: first_admin_config_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: kickside.users.first_admin:config
-      effect: allow
-
   # setup_server appends the configured setup server.
-  - name: first_admin_server_read
+  - name: setup_server_read
     kind: security.policy
     meta: {private: true, service_only: true}
     policy:
       actions: registry.get
-      resources: []
+      resources: [kickside.users:setup_config]
       effect: allow
 
-  # Each policy pairs every action with one resource: contract.get on the
-  # contract, contract.open on its binding, and contract.call on the bare method
-  # name the runtime authorizes.
-  - name: first_admin_state
-    kind: security.policy.expr
+  - name: public_url_read
+    kind: security.policy
     meta:
       private: true
       service_only: true
-      comment: Reads the first-administrator bootstrap state.
+      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
     policy:
-      actions: [contract.get, contract.open, contract.call]
-      resources: [kickside.users:first_admin, kickside.users.first_admin:binding, state]
-      expression: >-
-        (action == "contract.get" && resource == "kickside.users:first_admin")
-        || (action == "contract.open" && resource == "kickside.users.first_admin:binding")
-        || (action == "contract.call" && resource == "state")
+      actions: env.get
+      resources: PUBLIC_API_URL
       effect: allow
 
-  - name: first_admin_create
-    kind: security.policy.expr
+  - name: bootstrap_read
+    kind: security.policy
     meta:
       private: true
       service_only: true
-      comment: Creates the first administrator and seals bootstrap.
+      comment: Reads the first-administrator bootstrap state and whether the setup server binds to loopback.
     policy:
-      actions: [contract.get, contract.open, contract.call]
-      resources: [kickside.users:first_admin, kickside.users.first_admin:binding, create]
-      expression: >-
-        (action == "contract.get" && resource == "kickside.users:first_admin")
-        || (action == "contract.open" && resource == "kickside.users.first_admin:binding")
-        || (action == "contract.call" && resource == "create")
+      actions: funcs.call
+      resources: kickside.users:bootstrap_status
       effect: allow
 
   - name: run_as_candidate_endpoint_access

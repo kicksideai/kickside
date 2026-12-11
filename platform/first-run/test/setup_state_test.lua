@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local env = require("env")
 local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
@@ -9,6 +10,7 @@ local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
 local LISTENER = "app:setup_listener"
+local PUBLIC_API_URL = "wippy.views:public_api_url"
 local ADMIN = "setup-admin@example.test"
 local MEMBER = "setup-member@example.test"
 local PASSWORD = "strong-owner-password"
@@ -65,7 +67,8 @@ end
 -- create_admin creates the first administrator through local setup.
 local function create_admin()
     bind("127.0.0.1:19131")
-    local status, body = request("POST", "/setup/account", nil,
+    assert(env.set(PUBLIC_API_URL, base()))
+    local status, body = request("POST", "/api/public/user/setup/account", nil,
         {email = ADMIN, full_name = "Setup Admin", password = PASSWORD})
     test.eq(status, 200, json.encode(body))
     return body.token
@@ -121,7 +124,7 @@ return {run = test.run_cases(function()
                 end
             end
             test.eq(table.concat(admitted, "\n"), "")
-            test.not_nil(registry.get("kickside.first-run.api:account.endpoint"))
+            test.not_nil(registry.get("kickside.first-run.api:page.endpoint"))
         end)
 
         test.it("admits any administrator to module recommendations and answers a malformed request with its code", function()

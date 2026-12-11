@@ -14,12 +14,17 @@ import { sequence, STEPS } from '../wizard/steps.ts'
 // continues in the workspace's setup wizard.
 type View = 'loading' | 'account' | 'accountReady' | 'password' | 'exposed' | 'signin' | 'error'
 
+// Users' bootstrap read: whether the instance is set up, whether this browser
+// may create the administrator here, and the origin where setup continues.
+interface Bootstrap { state: 'pending' | 'sealed'; local_setup: boolean; setup_origin?: string }
+
 const props = defineProps<{ config: SetupConfig }>()
 const view = ref<View>('loading')
 const email = ref('')
 const loadError = ref('')
 // Loaded by boot before any view that signs in or out renders.
 let session: UsersSession
+let bootstrap: Bootstrap
 
 const lead = computed(() => view.value === 'password' ? 'password' as const : 'account' as const)
 const steps = computed<ShellStep[]>(() => sequence(lead.value).map((id, index) => ({
@@ -32,12 +37,25 @@ function continueSetup() {
 
 function signedOut() {
   session.clearToken()
-  view.value = props.config.mode === 'local' ? 'account' : props.config.mode === 'exposed' ? 'exposed' : 'signin'
+  if (bootstrap.state === 'sealed') view.value = 'signin'
+  else view.value = bootstrap.local_setup ? 'account' : 'exposed'
+}
+
+async function readBootstrap(): Promise<Bootstrap> {
+  const response = await fetch('/api/public/user/bootstrap', { headers: { Accept: 'application/json' } })
+  if (!response.ok) throw new Error(String(response.status))
+  return await response.json() as Bootstrap
 }
 
 async function boot() {
   view.value = 'loading'
   try {
+    bootstrap = await readBootstrap()
+    // The application's session lives at its configured origin.
+    if (bootstrap.setup_origin) {
+      window.location.replace(bootstrap.setup_origin + window.location.pathname)
+      return
+    }
     session = await usersSession()
     const token = session.readToken()
     if (!token) return signedOut()
@@ -95,7 +113,6 @@ onMounted(boot)
   >
     <AccountStep
       v-if="view === 'account'"
-      :account-api="props.config.accountApi"
       :count="`Step 1 of ${steps.length}`"
       @created="accountCreated"
       @created-sign-in="view = 'accountReady'"

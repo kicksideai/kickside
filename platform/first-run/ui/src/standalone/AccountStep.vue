@@ -3,10 +3,12 @@
 import { reactive, ref } from 'vue'
 import StepFrame from '../components/StepFrame.vue'
 
-// Creates the owner on a fresh local instance. The server accepts the request
-// only from this machine while no administrator exists, and Users seals the
-// instance in the same transaction.
-const props = defineProps<{ accountApi: string; count: string }>()
+// Creates the owner on a fresh local instance. Users accepts the request only
+// from this machine while no administrator exists, and seals the instance in
+// the same transaction.
+const ACCOUNT_URL = '/api/public/user/setup/account'
+
+const props = defineProps<{ count: string }>()
 const emit = defineEmits<{ created: [token: string]; createdSignIn: []; sealed: []; exposed: [] }>()
 
 const form = reactive({ fullName: '', email: '', password: '', confirm: '' })
@@ -23,7 +25,7 @@ async function submit() {
   }
   busy.value = true
   try {
-    const response = await fetch(`${props.accountApi}/account`, {
+    const response = await fetch(ACCOUNT_URL, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -54,7 +56,7 @@ async function submit() {
   <StepFrame
     :count="props.count"
     title="Create your administrator account"
-    lead="This account owns the workspace. You sign in with it and can invite your team later."
+    lead="This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later."
     :error="error"
     primary="Create account"
     :primary-busy="busy"

@@ -14,7 +14,7 @@
     <script type="module" nonce="{{ nonce }}" src="/kickside-first-run/setup.js"></script>
   </head>
   <body>
-    <div id="setup-app" data-mode="{{ mode }}" data-api="{{ apiBase }}" data-wizard="{{ wizardPath }}"></div>
+    <div id="setup-app" data-wizard="{{ wizardPath }}"></div>
     <noscript>Setting up KickSide needs JavaScript. Enable it and reload this page.</noscript>
   </body>
 </html>

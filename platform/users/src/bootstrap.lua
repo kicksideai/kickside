@@ -1,4 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+-- The first-administrator bootstrap: its state, whether the setup server binds
+-- to loopback, and the creation of the administrator with its session.
 local env = require("env")
 local registry = require("registry")
 
@@ -8,7 +10,7 @@ local session = require("session")
 local user_groups_repo = require("user_groups_repo")
 
 local M = {}
-local CONFIG = "kickside.users.first_admin:config"
+local CONFIG = "kickside.users:setup_config"
 local LOOPBACK = {["127.0.0.1"] = true, ["::1"] = true, ["localhost"] = true}
 
 local function internal(message)
@@ -17,7 +19,7 @@ end
 
 -- loopback_setup reports whether the setup server binds to loopback; an
 -- unbound setup_server leaves local setup closed.
-local function loopback_setup(): (boolean?, error?)
+function M.loopback_setup(): (boolean?, error?)
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
     local id = config.meta and config.meta.server
@@ -43,8 +45,10 @@ local function admin_group()
     return group_id
 end
 
-function M.state()
-    local loopback, config_err = loopback_setup()
+-- status returns the bootstrap state and whether the setup server binds to
+-- loopback.
+function M.status()
+    local loopback, config_err = M.loopback_setup()
     if config_err then return nil, config_err end
     local status, err = bootstrap_repo.status()
     if err then return nil, err end
@@ -81,18 +85,12 @@ local function sign_in(user_id, client)
     return {token = minted.token, expiration = minted.expiration, scope = minted.scope_id, is_admin = minted.is_admin}, nil
 end
 
--- create accepts only the local proof: the caller has verified that the request
--- came straight from this machine, and the setup server must bind to loopback.
-function M.create(request)
+-- create creates the administrator, seals bootstrap and returns that
+-- administrator's session. The caller has verified that the request came
+-- straight from this machine to a loopback-bound setup server.
+function M.create(request, client)
     if not valid_details(request) then
         return nil, errors.new({kind = errors.INVALID, message = "Invalid administrator account details"})
-    end
-    local proof = request.proof
-    local loopback = false
-    if type(proof) == "table" and proof.kind == "local" then
-        local config_err
-        loopback, config_err = loopback_setup()
-        if config_err then return nil, config_err end
     end
     local group_id, group_err = admin_group()
     if group_err then return nil, group_err end
@@ -102,20 +100,18 @@ function M.create(request)
         full_name = request.full_name,
         password = request.password,
         status = consts.USER_STATUS.ACTIVE,
-    }, group_id, function()
-        if not loopback then return consts.new_error(consts.ERROR_CODE.INVALID_PROOF) end
-    end)
+    }, group_id)
     if err then return nil, err end
     -- The account and the seal are committed: a failed session is the
     -- distinct account_created outcome, carrying its cause, and the
     -- administrator signs in with the password just set.
-    local issued, session_err = sign_in(user_id, request.client)
+    local issued, session_err = sign_in(user_id, client)
     if session_err then
         return nil, consts.new_error(consts.ERROR_CODE.ACCOUNT_CREATED, {
             details = {user_id = user_id, cause = tostring(session_err)},
         })
     end
-    return {user_id = user_id, session = issued}
+    return issued
 end
 
 return M

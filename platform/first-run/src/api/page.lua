@@ -3,16 +3,9 @@ local base64 = require("base64")
 local crypto = require("crypto")
 local http = require("http")
 local templates = require("templates")
-local bootstrap = require("bootstrap")
-local local_request = require("local_request")
 local setup_http = require("setup_http")
 
 local TEMPLATE_SET = "kickside.first-run.setup:templates"
-local function mode(req, state, public_url)
-    if state.state == "sealed" then return "sealed" end
-    if state.loopback_setup and local_request.direct(req, public_url) then return "local" end
-    return "exposed"
-end
 
 local function nonce()
     local bytes, err = crypto.random.bytes(16)
@@ -44,32 +37,12 @@ local function handler()
         return nil, err
     end
 
-    local service, open_err = bootstrap.open()
-    if open_err then return failed(open_err) end
-    local state, state_err = service:state()
-    if state_err then return failed(state_err) end
-    local public_url, url_err = bootstrap.public_url()
-    if url_err then return failed(url_err) end
     local script_nonce, nonce_err = nonce()
     if nonce_err then return failed(nonce_err) end
 
-    -- The application's session lives at its configured origin, so a local
-    -- visit through another loopback name continues there.
-    local origin = state.state ~= "sealed" and state.loopback_setup and local_request.elsewhere(req, public_url) or nil
-    if origin then
-        setup_http.private(res)
-        res:set_header("Location", origin .. page_path)
-        res:set_status(http.STATUS.FOUND)
-        return
-    end
-
-    local page_mode = mode(req, state, public_url)
     local html, render_err = render({
-        mode = page_mode,
-        apiBase = page_path,
         wizardPath = page_path .. "/continue",
         nonce = script_nonce,
-        component = bootstrap.COMPONENT,
     })
     if render_err then return failed(render_err) end
 

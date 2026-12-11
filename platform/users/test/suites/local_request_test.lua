@@ -1,7 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local local_request = require("local_request")
-local console = require("console")
 
 local PUBLIC_URL = "http://localhost:8085"
 
@@ -177,7 +176,7 @@ return {run = test.run_cases(function()
                 allowed = false, reason = "public_url"},
         }
 
-        test.it("allows creation and picks the redirect from one canonical comparison", function()
+        test.it("allows creation, opens local setup and picks the setup origin from one canonical comparison", function()
             for _, case in ipairs(CASES) do
                 local peer = case.host:sub(1, 1) == "[" and "[::1]:50123" or "127.0.0.1:50123"
                 local req = request({host = case.host, remote = peer,
@@ -186,6 +185,10 @@ return {run = test.run_cases(function()
                 test.eq(allowed, case.allowed, case.url .. " " .. case.host)
                 if not case.allowed then test.eq(why, case.reason, case.url .. " " .. case.host) end
                 test.eq(local_request.elsewhere(req, case.url), case.continues, case.url .. " " .. case.host)
+                -- The bootstrap read opens local setup by the same Host rule, without
+                -- the JSON body and Origin a GET does not carry.
+                local at_origin = case.allowed or case.reason == "origin"
+                test.eq(local_request.at_origin(req, case.url), at_origin, case.url .. " " .. case.host)
             end
         end)
 
@@ -237,43 +240,6 @@ return {run = test.run_cases(function()
                 test.is_nil(local_request.loopback_origin(url), url)
                 test.is_false(local_request.is_loopback_url(url), url)
             end
-        end)
-
-        test.it("prints only the reconstructed origin", function()
-            local lines = console.lines({state = "pending", loopback_setup = true}, "http://LocalHost:8085/some/path")
-            test.eq(lines[1], "KickSide is ready: open http://localhost:8085/setup to create the administrator account")
-        end)
-    end)
-
-    test.describe("console lines", function()
-        test.it("names the setup page on a loopback-bound pending instance", function()
-            local lines = console.lines({state = "pending", loopback_setup = true}, PUBLIC_URL)
-            test.eq(#lines, 1)
-            test.eq(lines[1], "KickSide is ready: open http://localhost:8085/setup to create the administrator account")
-        end)
-
-        test.it("guides an exposed pending instance to local browser setup", function()
-            for _, case in ipairs({
-                {state = {state = "pending", loopback_setup = false}, url = "http://10.0.0.5:8085"},
-                {state = {state = "pending", loopback_setup = false}, url = PUBLIC_URL},
-                {state = {state = "pending", loopback_setup = true}, url = "https://ks.example.com"},
-            }) do
-                local lines = console.lines(case.state, case.url)
-                test.eq(#lines, 1)
-                test.eq(lines[1], "Browser setup requires a direct connection from this machine. Restart with the same data, "
-                    .. "a loopback-only bind and a loopback PUBLIC_API_URL. Open /setup on the host, then restore the original settings.")
-            end
-        end)
-
-        test.it("explains a missing PUBLIC_API_URL on a loopback-bound instance", function()
-            local lines = console.lines({state = "pending", loopback_setup = true}, nil)
-            test.eq(#lines, 1)
-            test.eq(lines[1], console.NO_URL)
-        end)
-
-        test.it("prints nothing on a sealed instance", function()
-            test.eq(#console.lines({state = "sealed", loopback_setup = true}, PUBLIC_URL), 0)
-            test.eq(#console.lines({state = "sealed", loopback_setup = false}, PUBLIC_URL), 0)
         end)
     end)
 end)}

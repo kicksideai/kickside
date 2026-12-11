@@ -5,6 +5,7 @@
 -- cannot send. Every origin here passes through one canonical form: lowercase
 -- scheme and host, a bracketed IPv6 host, and the port only when it differs
 -- from the scheme's default.
+local env = require("env")
 
 local M = {}
 
@@ -84,6 +85,18 @@ function M.configured(public_url: unknown): Origin?
     return nil
 end
 
+-- public_url returns the configured PUBLIC_API_URL, or nil when the host
+-- leaves it unset: the runtime answers an unset variable with NOT_FOUND.
+function M.public_url(): (string?, error?)
+    local value, err = env.get("PUBLIC_API_URL")
+    if err then
+        if errors.is(err, errors.NOT_FOUND) then return nil, nil end
+        return nil, err
+    end
+    if type(value) ~= "string" or value == "" then return nil, nil end
+    return value, nil
+end
+
 function M.loopback_origin(public_url: unknown): string?
     local origin = M.configured(public_url)
     return origin and M.text(origin) or nil
@@ -136,28 +149,33 @@ function M.direct(req, public_url: unknown): (boolean, string?)
     return true, nil
 end
 
+-- at_origin answers whether req comes straight from this machine at the origin
+-- the application serves.
+function M.at_origin(req, public_url: unknown): (boolean, string?)
+    local direct, reason = M.direct(req, public_url)
+    if not direct then return false, reason end
+    local configured = M.configured(public_url) :: Origin
+    if not M.same(requested(req, configured) :: Origin, configured) then return false, "host" end
+    return true, nil
+end
+
 -- elsewhere returns the configured origin when req comes straight from this
 -- machine through another loopback name or port than the one the application
 -- serves at, such as 127.0.0.1 for a localhost public URL. The application's
 -- session lives at that origin, so setup continues there.
 function M.elsewhere(req, public_url: unknown): string?
-    if not M.direct(req, public_url) then return nil end
-    local configured = M.configured(public_url) :: Origin
-    local addressed = requested(req, configured) :: Origin
-    if M.same(addressed, configured) then return nil end
-    return M.text(configured)
+    if not M.direct(req, public_url) or M.at_origin(req, public_url) then return nil end
+    return M.text(M.configured(public_url) :: Origin)
 end
 
 -- allows answers whether req is a same-origin JSON request from a local browser
 -- at the origin the application serves.
 function M.allows(req, public_url: unknown): (boolean, string?)
-    local direct, reason = M.direct(req, public_url)
-    if not direct then return false, reason end
-    local configured = M.configured(public_url) :: Origin
-    if not M.same(requested(req, configured) :: Origin, configured) then return false, "host" end
+    local at_origin, reason = M.at_origin(req, public_url)
+    if not at_origin then return false, reason end
     if not M.is_json(req) then return false, "content_type" end
     local origin = M.parse(req:header("Origin"), false)
-    if not origin or not M.same(origin, configured) then return false, "origin" end
+    if not origin or not M.same(origin, M.configured(public_url) :: Origin) then return false, "origin" end
     return true, nil
 end
 

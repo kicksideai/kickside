@@ -31,9 +31,8 @@ function M.status()
     return {state = row.state}
 end
 
-local function admissible(row, admit)
+local function admissible(row)
     if row.state == "sealed" then return consts.new_error(consts.ERROR_CODE.ALREADY_SET_UP) end
-    return admit()
 end
 
 local function without_members(tx, group_id)
@@ -59,7 +58,11 @@ local function create_and_seal(tx, account, group_id)
     local user, user_err = admin_repo.create_in(tx, account, {group_id})
     if user_err then return nil, user_err end
     local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
-    if seal_err then return nil, seal_err end
+    if seal_err then
+        -- Each engine reports the failed update in its own error kind; the
+        -- outcome is one declared code, with the engine's message as the cause.
+        return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED, {details = {cause = tostring(seal_err)}})
+    end
     if result.rows_affected ~= 1 then
         return nil, errors.new({kind = errors.INTERNAL, message = "Seal update failed"})
     end
@@ -67,21 +70,20 @@ local function create_and_seal(tx, account, group_id)
 end
 
 -- create_administrator creates the account as the only member of group_id and
--- seals bootstrap in one transaction. admit returns the refusal
--- for a pending bootstrap the caller may not complete, or nil.
-function M.create_administrator(account, group_id, admit)
+-- seals bootstrap in one transaction.
+function M.create_administrator(account, group_id)
     local db, db_err = open()
     if db_err then return nil, db_err end
 
     -- Check before taking a write lock, then check the current row under the lock.
     local row, err = read(db)
-    err = err or admissible(row, admit)
+    err = err or admissible(row)
     if err then db:release(); return nil, err end
 
     local tx, tx_err = db:begin()
     if tx_err then db:release(); return nil, tx_err end
     row, err = lock(db, tx)
-    err = err or admissible(row, admit)
+    err = err or admissible(row)
     local user_id
     if not err then user_id, err = create_and_seal(tx, account, group_id) end
     if err then

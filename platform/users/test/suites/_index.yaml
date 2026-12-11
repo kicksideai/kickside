@@ -825,85 +825,55 @@ entries:
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
 
-  - name: first_admin_test
+  - name: setup_account_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}
-    source: file://first_admin_test.lua
+    source: file://setup_account_test.lua
     method: run
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [funcs, registry, security, sql]
+    modules: [env, funcs, http_client, json, registry, security, sql]
     imports:
       test: wippy.test:test
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 
-  # Each caller runs under exactly the listed policies.
-  - name: first_admin_call
+  # Posts one account request and answers its status and decoded body; the
+  # race case starts several at once.
+  - name: setup_account_post
     kind: function.lua
-    source: file://first_admin_caller.lua
     method: run
-    modules: [contract, funcs]
-    security:
-      actor: {id: app:first_admin_service}
-      policies: [kickside.users.security:first_admin_state, kickside.users.security:first_admin_create]
+    modules: [http_client, json]
+    source: |
+      local http_client = require("http_client")
+      local json = require("json")
+      return {run = function(request)
+          local response, err = http_client.post(request.url, {
+              headers = request.headers, body = request.body, timeout = "10s",
+          })
+          if not response then return nil, err end
+          local body = response.body ~= "" and json.decode(response.body) or {}
+          return {status = response.status_code, body = body, headers = response.headers}
+      end}
 
-  - name: first_admin_state_call
+  # Boot code's read, under exactly the bootstrap_read policy.
+  - name: bootstrap_status_call
     kind: function.lua
-    source: file://first_admin_caller.lua
     method: run
-    modules: [contract, funcs]
+    modules: [funcs]
     security:
-      actor: {id: app:first_admin_service}
-      policies: [kickside.users.security:first_admin_state]
+      actor: {id: app:boot_reader}
+      policies: [kickside.users.security:bootstrap_read]
+    source: |
+      local funcs = require("funcs")
+      return {run = function(id) return funcs.call(id) end}
 
-  - name: first_admin_create_call
+  - name: local_request_test
     kind: function.lua
-    source: file://first_admin_caller.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://local_request_test.lua
     method: run
-    modules: [contract, funcs]
-    security:
-      actor: {id: app:first_admin_service}
-      policies: [kickside.users.security:first_admin_create]
-
-  - name: first_admin_unrestricted_call
-    kind: function.lua
-    source: file://first_admin_caller.lua
-    method: run
-    modules: [contract, funcs]
-    security:
-      actor: {id: app:first_admin_service}
-      policies: [app:test_runtime]
-
-  - name: first_admin_member_call
-    kind: function.lua
-    source: file://first_admin_caller.lua
-    method: run
-    modules: [contract, funcs]
-    security:
-      actor: {id: app:first_admin_service}
-      policies:
-        - kickside.users.security:module_runtime
-        - kickside.users.security:directory_access
-        - kickside.users.security:users_runtime_read
-
-  # The Users module management bundle with every policy it includes.
-  - name: first_admin_module_access_call
-    kind: function.lua
-    source: file://first_admin_caller.lua
-    method: run
-    modules: [contract, funcs]
-    security:
-      actor: {id: app:first_admin_service}
-      policies:
-        - kickside.users.security:module_access
-        - kickside.users.security:directory_access
-        - kickside.users.security:login_settings_read
-        - kickside.users.security:module_runtime
-        - kickside.users.security:users_runtime_read
-        - kickside.users.security:users_endpoint_access
-        - kickside.users.profile:profile_endpoint_access
-        - kickside.users.directory:directory_endpoint_access
-        - kickside.users.security:run_as_candidate_endpoint_access
-        - kickside.security.security:module_runtime
+    imports:
+      test: wippy.test:test
+      local_request: kickside.users:local_request
