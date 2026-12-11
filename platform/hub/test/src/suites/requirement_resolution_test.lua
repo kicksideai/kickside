@@ -1,5 +1,7 @@
 local test = require("test")
+local json = require("json")
 local resolver = require("resolver")
+local instruments_http = require("instruments_http")
 
 local function plan_fixture()
     return {
@@ -80,35 +82,13 @@ local function define_tests()
             test.eq(candidates[1], "app:api")
         end)
 
-        test.it("admits a caller by the endpoint's own access", function()
-            local function answer(can: (string, string) -> boolean): any
-                local captured: any = {}
-                local response = {
-                    set_content_type = function() end,
-                    set_header = function() end,
-                    set_status = function(_self: any, value: integer) captured.status = value end,
-                    write_json = function(_self: any, value: any) captured.body = value end,
-                }
-                local previous_http, previous_security = resolver._http, resolver._security
-                resolver._http = {
-                    CONTENT = {JSON = "application/json"},
-                    STATUS = {OK = 200, BAD_REQUEST = 400, UNAUTHORIZED = 401, FORBIDDEN = 403},
-                    request = function() return {body_json = function() return nil, "no body" end} end,
-                    response = function() return response end,
-                }
-                resolver._security = {actor = function() return {id = function() return "admin" end} end, can = can}
-                local ok, err = pcall(resolver.handler)
-                resolver._http, resolver._security = previous_http, previous_security
-                if not ok then error(err) end
-                return captured
-            end
-
-            test.eq(answer(function() return false end).status, 403)
-            local admitted = answer(function(_action: string, resource: string): boolean
-                return resource == "kickside.hub.instruments:requirement_resolution.endpoint"
-            end)
-            test.eq(admitted.status, 400)
-            test.eq(admitted.body.code, "BAD_REQUEST")
+        test.it("gates the requirement resolution route with Hub's composed administrator policy", function()
+            local member = assert(instruments_http.post("requirement-resolution", "{", "kickside.security.groups:members"))
+            test.eq(member.status_code, 403, member.body)
+            test.eq(assert(json.decode(member.body)).code, "FORBIDDEN")
+            local admin = assert(instruments_http.post("requirement-resolution", "{", "app:admin"))
+            test.eq(admin.status_code, 400, admin.body)
+            test.eq(assert(json.decode(admin.body)).code, "BAD_REQUEST")
         end)
     end)
 end
