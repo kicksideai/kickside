@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+// @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncManage from './SyncManage.vue'
@@ -67,16 +68,17 @@ describe('Data Sync source scope edits', () => {
 
   it.each([{ narrows_when: false }, { narrows_on_change: true }])(
     'asks before submitting a narrowing edit under %j', async (rule) => {
-    const wrapper = await openEditor(rule)
-    expect(wrapper.get('[data-test="scope-confirmation"]').text()).toContain('remove previously synced items')
-    expect(put).not.toHaveBeenCalled()
-    await wrapper.get('[data-test="scope-confirm-save"]').trigger('click')
-    expect(put).toHaveBeenCalledWith('/api/v1/automations/fixture-sync', {
-      input: { ...stored, trigger: { ...stored.trigger, config: { include_nested: false } }, confirm_scope_narrowing: true },
-      expected_revision: 7,
-    })
-    wrapper.unmount()
-  })
+      const wrapper = await openEditor(rule)
+      expect(wrapper.get('[data-test="scope-confirmation"]').text()).toContain('remove previously synced items')
+      expect(put).not.toHaveBeenCalled()
+      await wrapper.get('[data-test="scope-confirm-save"]').trigger('click')
+      expect(put).toHaveBeenCalledWith('/api/v1/automations/fixture-sync', {
+        input: { ...stored, trigger: { ...stored.trigger, config: { include_nested: false } }, confirm_scope_narrowing: true },
+        expected_revision: 7,
+      })
+      wrapper.unmount()
+    },
+  )
 
   it('saves immediately when the source does not declare a narrowing rule', async () => {
     const wrapper = await openEditor()

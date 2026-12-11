@@ -70,8 +70,8 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch",
-    "test": "vitest run --environment happy-dom"
+    "test": "vitest run",
+    "dev": "vite build --watch"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"
