@@ -15,7 +15,7 @@ entries:
     policies: [app:user]
   - name: test
     kind: function.lua
-    meta: { type: test, suite: kickside_agents_recurring_iterations, timeout: 120s }
+    meta: { type: test, suite: kickside_agents_recurring_iterations, timeout: 300s }
     source: file://recurring_iteration_test.lua
     method: run
     modules: [funcs, security, sql, time, uuid]

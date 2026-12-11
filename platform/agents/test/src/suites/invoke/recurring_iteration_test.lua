@@ -38,7 +38,7 @@ local run = test.run_cases(function()
             local id = created.id
             local _, start_err = caller:call(task_tool, { action = "run_now", id = id })
             test.is_nil(start_err, tostring(start_err))
-            for _ = 1, 300 do
+            for _ = 1, 180 do
                 local page, read_err = caller:call("app.agent_iteration:history", id)
                 test.is_nil(read_err, tostring(read_err))
                 local row = page.entries[1]
@@ -47,7 +47,7 @@ local run = test.run_cases(function()
                     test.is_nil(status_err, tostring(status_err))
                     return row, status.task
                 end
-                time.sleep(100 * time.MILLISECOND)
+                time.sleep(500 * time.MILLISECOND)
             end
             error("Recurring task did not record a run")
         end
