@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { apiMessage } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 import { finishSetup, StillInstalledError, type FinishDeps } from '../wizard/finish.ts'
@@ -10,7 +10,7 @@ import { finishSetup, StillInstalledError, type FinishDeps } from '../wizard/fin
 export interface SummaryRow { id: string; label: string; state: 'done' | 'skipped' | 'upcoming'; detail: string }
 
 const props = defineProps<{ count: string; rows: SummaryRow[]; finish: FinishDeps }>()
-const emit = defineEmits<{ back: []; finished: [] }>()
+const emit = defineEmits<{ back: []; finished: []; openWorkspace: [] }>()
 
 const busy = ref(false)
 const failure = ref('')
@@ -59,7 +59,7 @@ async function enter() {
       {{ failure }} Setup is still installed; you can retry or open the workspace and finish later.
       <template #actions>
         <button type="button" class="kx-btn kx-btn-primary" :disabled="busy" @click="enter">Retry</button>
-        <a class="kx-btn kx-btn-ghost" href="/">Open workspace</a>
+        <button type="button" class="kx-btn kx-btn-ghost" :disabled="busy" @click="emit('openWorkspace')">Open workspace</button>
       </template>
     </Alert>
   </StepFrame>

@@ -119,7 +119,7 @@ Lockfiles: `platform/first-run/ui/package-lock.json`
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 license.txt: [License text](#license-text-045ce74712fc613fdd74d1c55f5140a08d623836ff2aca44132b38d68fbc67ad)
 
@@ -136,14 +136,6 @@ license.txt: [License text](#license-text-a86793ac023162ce98b91899601c15f6712f44
 License: MIT
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
-
-license.txt: [License text](#license-text-7cef50a4477dcd1f0ea036d3c7031430851ea21228e65658c6c84a57754e1b65)
-
-### npm: @iconify/vue@5.0.6
-
-License: MIT
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
 
 license.txt: [License text](#license-text-7cef50a4477dcd1f0ea036d3c7031430851ea21228e65658c6c84a57754e1b65)
 
@@ -739,23 +731,11 @@ License: UNLICENSED
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
 
-### npm: @wippy-fe/layout@0.0.75
-
-License: UNLICENSED
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
-
 ### npm: @wippy-fe/proxy@0.0.71
 
 License: UNLICENSED
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
-
-### npm: @wippy-fe/proxy@0.0.75
-
-License: UNLICENSED
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
 
 ### npm: @wippy-fe/router@0.0.71
 
@@ -769,12 +749,6 @@ License: UNLICENSED
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
 
-### npm: @wippy-fe/shared@0.0.75
-
-License: UNLICENSED
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
-
 ### npm: @wippy-fe/theme@0.0.71
 
 License: UNLICENSED
@@ -786,12 +760,6 @@ Lockfiles: `app/frontend/applications/main/package-lock.json`, `app/templates/pl
 License: UNLICENSED
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
-
-### npm: @wippy-fe/vue-utils@0.0.75
-
-License: UNLICENSED
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
 
 ### npm: @wippy-fe/webcomponent-core@0.0.71
 
@@ -817,7 +785,7 @@ LICENSE: [License text](#license-text-c542ba7851b5d39a5face477e47a27cb7c00a9759e
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 ### npm: any-promise@1.3.0
 
@@ -855,7 +823,7 @@ LICENSE: [License text](#license-text-de4d1f2d2ad5ad0cfd1657a106476b31cb5db5ef9d
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-1953150d5d4b10c7542cee6f6e0c613b2682545233f069d75cfff1936386ce10)
 
@@ -864,14 +832,6 @@ LICENSE: [License text](#license-text-1953150d5d4b10c7542cee6f6e0c613b2682545233
 License: MIT
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
-
-LICENSE: [License text](#license-text-82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c)
-
-### npm: axios@1.22.0
-
-License: MIT
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
 
 LICENSE: [License text](#license-text-82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c)
 
@@ -903,7 +863,7 @@ LICENSE: [License text](#license-text-35bdd8a44339719441900fb50fbefc5e2dca1ca662
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292)
 
@@ -943,7 +903,7 @@ LICENSE: [License text](#license-text-279ce5f639ecd1767f96948f9fbe6f0aa8145cb280
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 License: [License text](#license-text-47eb8ca82c798246774946d1be0f9aa08f025fa8325ced0947aeeb4c05fe5547)
 
@@ -1345,7 +1305,7 @@ LICENSE: [License text](#license-text-5faab7526d055651be3aab769d58897be6bd91f3d3
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-3a61c6c96caf5c1d9b623fb9b04c822b783dfcb78aa7e49c76a3f643e6ed7f95)
 
@@ -1369,7 +1329,7 @@ LICENSE: [License text](#license-text-0b348fff56384b43dbb37593906904e56d0f9deb51
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 License: [License text](#license-text-47eb8ca82c798246774946d1be0f9aa08f025fa8325ced0947aeeb4c05fe5547)
 
@@ -1441,7 +1401,7 @@ LICENSE: [License text](#license-text-cb992345949ccd6e8394b2cd6c465f7b897c864f84
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-2b770a704c15de238c3f622b01b0044ddd60b49ee30608ea6991ebf19db7a7a1)
 
@@ -1457,7 +1417,7 @@ LICENSE: [License text](#license-text-cb992345949ccd6e8394b2cd6c465f7b897c864f84
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292)
 
@@ -1473,7 +1433,7 @@ LICENSE: [License text](#license-text-5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8e9ba63e32a320f67732292)
 
@@ -1481,7 +1441,7 @@ LICENSE: [License text](#license-text-5e325595b4ea8cfec3802f545b1def5d7b73e4a5b8
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-1a3aeb1f1398bd697d57c3c585faadf59d825aca6e3162cd7eeb72ff76eb2466)
 
@@ -1541,27 +1501,11 @@ Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-bfa8a54bb952ccda79f0f1889721d108f5b605babbb2b8a3705ffb52f4132eb7)
 
-### npm: follow-redirects@1.16.3
-
-License: MIT
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
-
-LICENSE: [License text](#license-text-bfa8a54bb952ccda79f0f1889721d108f5b605babbb2b8a3705ffb52f4132eb7)
-
 ### npm: form-data@4.0.6
 
 License: MIT
 
 Lockfiles: `app/frontend/applications/main/package-lock.json`
-
-License: [License text](#license-text-e5b780d4f38d1d3328e3e53186c4e62d3fa149ea6f2bacd5de5ad0c30ac85343)
-
-### npm: form-data@4.0.7
-
-License: MIT
-
-Lockfiles: `platform/first-run/ui/package-lock.json`
 
 License: [License text](#license-text-e5b780d4f38d1d3328e3e53186c4e62d3fa149ea6f2bacd5de5ad0c30ac85343)
 
@@ -1585,7 +1529,7 @@ LICENSE: [License text](#license-text-773e131a7684726005a7e4688a80b4620033bc0849
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-39c5ec504cf6bd5cd782a7c695828e09189df79f5d94840e4f08feb97b9fd416)
 
@@ -1593,7 +1537,7 @@ LICENSE: [License text](#license-text-39c5ec504cf6bd5cd782a7c695828e09189df79f5d
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-be46ce1e3b0479af9ce82d22b465a6d7d2ff084fca0aaf3d54172da2b5eb5781)
 
@@ -1617,7 +1561,7 @@ LICENSE: [License text](#license-text-fc68eb8f1c8e1d6b8be50f3c177927e24791cae7dc
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-d90bf0a089da4cf43d644ed240a0b3825dcdb705e64e38371d56995a4cc9e4c5)
 
@@ -1633,7 +1577,7 @@ LICENSE: [License text](#license-text-5e807b516a9be9229ed459880bf353a336e2d94786
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-206c1adcf206dc0031b11232f5b054ec5f1662407ab1ca415247921cab2068ab)
 
@@ -1641,7 +1585,7 @@ LICENSE: [License text](#license-text-206c1adcf206dc0031b11232f5b054ec5f1662407a
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-e2560e002e13281578c75c850061d9255c33d16d732939e8c2db64c2506642fa)
 
@@ -1681,7 +1625,7 @@ LICENSE: [License text](#license-text-204cfa747341660e4da64cd23e8c876c6b20279d24
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 ### npm: iconv-lite@0.6.3
 
@@ -1933,7 +1877,7 @@ LICENSE.md: [License text](#license-text-8e3a3f82f59a60958f56ca08f445647c32a4733
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-2b770a704c15de238c3f622b01b0044ddd60b49ee30608ea6991ebf19db7a7a1)
 
@@ -1973,7 +1917,7 @@ LICENSE: [License text](#license-text-35bdd8a44339719441900fb50fbefc5e2dca1ca662
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-cc1dfd4dafa27271e8212cd3b274eeb3f262e40a6fdab36ddc3f9696f706f58b)
 
@@ -1981,7 +1925,7 @@ LICENSE: [License text](#license-text-cc1dfd4dafa27271e8212cd3b274eeb3f262e40a6f
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-71f83c4c0621102a56d9853812777b85751bce7e9726f686f5b056c1f8a4b0e6)
 
@@ -1989,7 +1933,7 @@ LICENSE: [License text](#license-text-71f83c4c0621102a56d9853812777b85751bce7e97
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 license.md: [License text](#license-text-1662fae9b5314d11cf51284e2dcd1f006a354f7343f08712a730fcff9a359801)
 
@@ -2005,7 +1949,7 @@ LICENSE: [License text](#license-text-b54cad06af80663a692483d407ea7d3fbec77fc12f
 
 License: MIT
 
-Lockfiles: `app/frontend/applications/main/package-lock.json`, `platform/first-run/ui/package-lock.json`
+Lockfiles: `app/frontend/applications/main/package-lock.json`
 
 LICENSE: [License text](#license-text-f20adb7ae92bfb7fde52791839ff1714564b4ea60a4cd031d77208a521592a4e)
 

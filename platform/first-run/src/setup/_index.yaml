@@ -49,7 +49,6 @@ entries:
         - kickside.first-run:config_read
         - kickside.first-run:public_url_read
         - kickside.first-run:router_read
-        - kickside.first-run:api_router_read
         - kickside.first-run.setup:template_read
 
   - name: page.endpoint

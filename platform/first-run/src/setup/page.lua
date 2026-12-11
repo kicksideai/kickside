@@ -48,8 +48,8 @@ local function handler()
     if url_err then return failed(url_err) end
     local api_base, base_err = bootstrap.api_base()
     if base_err then return failed(base_err) end
-    local owner_api, owner_err = bootstrap.owner_api_base()
-    if owner_err then return failed(owner_err) end
+    local wizard_path, wizard_err = bootstrap.wizard_path()
+    if wizard_err then return failed(wizard_err) end
     local script_nonce, nonce_err = nonce()
     if nonce_err then return failed(nonce_err) end
 
@@ -57,7 +57,7 @@ local function handler()
     local html, render_err = render({
         mode = page_mode,
         apiBase = api_base,
-        ownerApi = owner_api,
+        wizardPath = wizard_path,
         nonce = script_nonce,
         component = bootstrap.COMPONENT,
     })

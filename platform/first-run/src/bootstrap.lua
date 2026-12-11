@@ -8,6 +8,7 @@ local M = {}
 M.COMPONENT = "kickside/first-run"
 local CONTRACT = "kickside.users:first_admin"
 local CONFIG = "kickside.first-run:config"
+local WIZARD_PAGE = "kickside.first-run:wizard_page"
 
 function M.open()
     local definition, get_err = contract.get(CONTRACT)
@@ -48,11 +49,17 @@ function M.api_base(): (string?, any?)
     return prefix .. "/setup", nil
 end
 
--- owner_api_base returns the path where the owner's setup endpoints are served.
-function M.owner_api_base(): (string?, any?)
-    local prefix, err = router_prefix("api_router")
+-- wizard_path returns the route the workspace host renders the setup wizard
+-- at, inside the page's /<literal>/:part(.*)* mount route.
+function M.wizard_path(): (string?, any?)
+    local page, err = registry.get(WIZARD_PAGE)
     if err then return nil, err end
-    return prefix .. "/first-run", nil
+    local route = page.meta and page.meta.mountRoute
+    local literal = type(route) == "string" and route:match("^/([%l%d%-]+)/:part%(%.%*%)%*$")
+    if not literal then
+        return nil, errors.new({kind = errors.INVALID, message = "Setup wizard page has no mount route"})
+    end
+    return "/" .. literal .. "/continue", nil
 end
 
 return M

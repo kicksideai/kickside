@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue'
 import { Icon } from '@iconify/vue'
-import { apiMessage } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import { useAppearanceBranding } from '@appearance/useAppearanceBranding.ts'
 import StepFrame from '../components/StepFrame.vue'
 import type { Identity, NavLayout } from '../wizard/identity.ts'

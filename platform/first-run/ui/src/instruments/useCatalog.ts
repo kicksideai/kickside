@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { computed, ref, type Ref } from 'vue'
-import { api, apiMessage } from '@wippy-fe/proxy'
+import { api } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import type { keeperHub, HubAuthStatus, HubDependency, HubListDependenciesResponse, HubModuleListItem, HubOrg } from '@hub/keeper-hub.ts'
 import { moduleComponent, moduleLabel } from '@hub/lib.ts'
 import { availableRecommendationModules, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from './recommendations.ts'

@@ -2,7 +2,11 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -14,17 +18,35 @@
     "strict": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "types": ["vite/client"],
+    "types": [
+      "vite/client",
+      "@wippy-fe/proxy"
+    ],
     "baseUrl": ".",
     "paths": {
-      "@hub/*": ["../../hub/ui/src/*"],
-      "@models/*": ["../../models/ui/src/*"],
-      "@appearance/*": ["../../ui/ui/src/app/*"],
-      "@wippy-fe/proxy": ["./src/host/proxy.ts"],
-      "vue": ["./node_modules/vue"],
-      "axios": ["./node_modules/axios"],
-      "@iconify/vue": ["./node_modules/@iconify/vue"]
+      "@hub/*": [
+        "../../hub/ui/src/*"
+      ],
+      "@models/*": [
+        "../../models/ui/src/*"
+      ],
+      "@appearance/*": [
+        "../../ui/ui/src/app/*"
+      ],
+      "vue": [
+        "./node_modules/vue"
+      ],
+      "@iconify/vue": [
+        "./node_modules/@iconify/vue"
+      ],
+      "@wippy-fe/proxy": [
+        "./node_modules/@wippy-fe/proxy"
+      ]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.d.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "src/**/*.d.ts"
+  ]
 }

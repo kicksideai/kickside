@@ -1,28 +1,35 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
-// The setup page is a standalone document, not a web component inside the
-// host. It bundles the owners' non-visual modules it reuses (Hub's Keeper
-// client and install helpers, Models' API store and readiness rules, the
-// Appearance logo upload) and supplies the authenticated API those modules
-// import from the host proxy.
+// The Tabler icon set, emitted once at a stable path both pages fetch.
+function tablerIcons(): Plugin {
+  return {
+    name: 'first-run-tabler-icons',
+    apply: 'build',
+    generateBundle() {
+      const file = createRequire(import.meta.url).resolve('@iconify-json/tabler/icons.json')
+      this.emitFile({ type: 'asset', fileName: 'icons/tabler.json', source: readFileSync(file) })
+    },
+  }
+}
+
+// The /setup page before the workspace opens. It is a standalone document
+// served by first-run, so it bundles Vue and its icon set.
+export const aliases = {
+  '@hub': resolve(__dirname, '../../hub/ui/src'),
+  '@models': resolve(__dirname, '../../models/ui/src'),
+  '@appearance': resolve(__dirname, '../../ui/ui/src/app'),
+}
+
 export default defineConfig({
   base: '/kickside-first-run/',
-  plugins: [vue()],
-  resolve: {
-    alias: {
-      '@hub': resolve(__dirname, '../../hub/ui/src'),
-      '@models': resolve(__dirname, '../../models/ui/src'),
-      '@appearance': resolve(__dirname, '../../ui/ui/src/app'),
-      '@wippy-fe/proxy': resolve(__dirname, 'src/host/proxy.ts'),
-    },
-    dedupe: ['vue', '@iconify/vue'],
-  },
-  define: {
-    'process.env.NODE_ENV': JSON.stringify('production'),
-  },
+  plugins: [vue(), tablerIcons()],
+  resolve: { alias: aliases, dedupe: ['vue', '@iconify/vue', '@wippy-fe/proxy'] },
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.spec.ts'],
@@ -35,7 +42,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     sourcemap: false,
     rollupOptions: {
-      input: { setup: resolve(__dirname, 'src/main.ts') },
+      input: { setup: resolve(__dirname, 'src/standalone/main.ts') },
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',

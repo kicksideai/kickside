@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { api, apiMessage } from '@wippy-fe/proxy'
+import { api } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 

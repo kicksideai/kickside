@@ -83,10 +83,6 @@ entries:
         path: .meta.router
       - entry: kickside.first-run.instruments:recommendations.endpoint
         path: .meta.router
-      - entry: kickside.first-run:config
-        path: .meta.api_router
-      - entry: kickside.first-run:api_router_read
-        path: .policy.resources
 
   - name: admin_security_scope
     kind: ns.requirement
@@ -115,7 +111,6 @@ entries:
     meta:
       private: true
       public_router: ""
-      api_router: ""
 
   # ─── Security ────────────────────────────────────────────────────────
 
@@ -124,7 +119,7 @@ entries:
     meta: {private: true, service_only: true}
     policy:
       actions: registry.get
-      resources: kickside.first-run:config
+      resources: [kickside.first-run:config, kickside.first-run:wizard_page]
       effect: allow
 
   - name: public_url_read
@@ -139,14 +134,6 @@ entries:
       effect: allow
 
   - name: router_read
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      actions: registry.get
-      resources: ""
-      effect: allow
-
-  - name: api_router_read
     kind: security.policy
     meta: {private: true, service_only: true}
     policy:
@@ -290,9 +277,35 @@ entries:
       title: Finish setup
       description: Continue setting up this workspace.
       icon: tabler:sparkles
-      href: /setup
+      href: /setup/continue
       order: 10
     access: kickside.first-run.api:state.endpoint
+
+  # The setup wizard after the account: a workspace page the host renders at
+  # its own route, with the host's API, component loading and navigation.
+  - name: wizard_page
+    kind: registry.entry
+    meta:
+      type: view.page
+      title: Set up
+      icon: tabler:sparkles
+      announced: true
+      secure: false
+      mountRoute: /setup/:part(.*)*
+      url: /kickside-first-run
+      base_path: wizard
+      entry_point: index.html
+    proxy:
+      enabled: true
+      css:
+        fonts: true
+        theme_config: true
+        iframe: true
+        prime_vue: true
+        custom_css: true
+        custom_variables: true
+      tailwind_config: false
+      iconify_icons: false
 
   - name: ui_fs
     kind: fs.directory

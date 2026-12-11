@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { api, apiMessage } from '@wippy-fe/proxy'
+import { api } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import { keeperHub } from '@hub/keeper-hub.ts'
 import { moduleComponent, moduleIcon, moduleIsPrivate, moduleLabel } from '@hub/lib.ts'
 import FirstBootStatus from '@hub/app/FirstBootStatus.vue'

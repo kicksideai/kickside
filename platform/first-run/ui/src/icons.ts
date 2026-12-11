@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Icons come from the bundled Tabler set, the one the application uses. The
-// set ships as its own asset and loads beside the page, never from the network.
+// Icons come from the Tabler set the application uses. The setup page bundle
+// ships it once as /kickside-first-run/icons/tabler.json; the setup page and
+// the wizard both register it from there, never from the network.
 import { addCollection, type IconifyJSON } from '@iconify/vue'
-import tablerUrl from '@iconify-json/tabler/icons.json?url'
+
+export const ICONS_URL = '/kickside-first-run/icons/tabler.json'
 
 export async function loadIcons(): Promise<void> {
-  const response = await fetch(tablerUrl)
+  const response = await fetch(ICONS_URL)
   if (response.ok) addCollection(await response.json() as IconifyJSON)
 }

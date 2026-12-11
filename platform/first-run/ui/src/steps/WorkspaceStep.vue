@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { apiMessage } from '@wippy-fe/proxy'
+import { apiMessage } from '../apiMessage.ts'
 import StepFrame from '../components/StepFrame.vue'
 import type { Identity } from '../wizard/identity.ts'
 

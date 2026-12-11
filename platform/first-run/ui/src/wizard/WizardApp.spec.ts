@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import type { SetupConfig } from './config.ts'
 
 // An in-memory instance behind the owner's session: Appearance settings, the
 // first-run checkpoint, Keeper inventory and the Hub catalog.
 const backend = vi.hoisted(() => ({
   state: {} as Record<string, any>,
   calls: [] as { method: string; url: string; body?: unknown }[],
+  navigations: [] as string[],
+  loaded: [] as string[],
 }))
 
 function reset() {
   backend.calls.length = 0
+  backend.navigations.length = 0
+  backend.loaded.length = 0
   backend.state = {
     me: { id: 'owner-1', email: 'owner@example.com', full_name: 'Owner', current_password_required: true },
     nav: { title: 'KickSide', logo_url: '', layout: 'vertical' },
@@ -30,6 +33,7 @@ vi.mock('@wippy-fe/proxy', () => {
     backend.calls.push({ method, url, body })
     const s = backend.state
     if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
+    if (url === '/api/v1/first-run/state' && s.notOwner) return Promise.reject(Object.assign(new Error('only the workspace owner continues setup'), { response: { status: 403, data: { code: 'NOT_OWNER' } } }))
     if (url === '/api/v1/first-run/state') return reply({ success: true, checkpoint: s.checkpoint, appearance: s.appearance })
     if (url === '/api/v1/first-run/checkpoint' && method === 'PUT') { s.checkpoint = body; return reply({ success: true, checkpoint: body }) }
     if (url === '/api/v1/first-run/checkpoint' && method === 'DELETE') { s.checkpoint = { skipped: [], roots: [], setups: [] }; return reply({ success: true }) }
@@ -40,8 +44,13 @@ vi.mock('@wippy-fe/proxy', () => {
       if (body.layout !== undefined) s.appearance.layout = true
       return reply({ success: true })
     }
-    if (url === '/api/v1/models/admin') return reply({ success: true, adapters: [], presets: [{ id: 'ollama', key: 'ollama', title: 'Ollama', provider_id: 'wippy.llm.openai_compat:provider' }], profiles: [], models: [] })
-    if (url === '/api/v1/models/classes') return reply({ success: true, classes: [] })
+    if (url === '/api/v1/models/admin') {
+      const ready = s.modelReady
+      return reply({ success: true, adapters: [], presets: [],
+        profiles: ready ? [{ id: 'p', provider_id: 'wippy.llm.openai_compat:provider', name: 'P', enabled: true, status: 'healthy' }] : [],
+        models: ready ? [{ name: 'm', provider_id: 'wippy.llm.openai_compat:provider', provider_profile_id: 'p', source: 'discovered', enabled: true, capabilities: ['generate'] }] : [] })
+    }
+    if (url === '/api/v1/models/classes') return reply({ success: true, classes: s.modelReady ? [{ name: 'fast', declared: true, capability: 'generate', models: [{ name: 'm' }] }] : [] })
     if (url === '/api/v1/keeper/hub/dependencies') return reply({ success: true, dependencies: s.installed.map((component: string) => ({ id: component, component, namespace: 'app.deps', name: component, version: '1.0.0', installed: true })), modules: [] })
     if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens, tokens: [] })
     if (url === '/api/v1/keeper/registry/entries') return reply({ success: true, entries: [] })
@@ -62,19 +71,18 @@ vi.mock('@wippy-fe/proxy', () => {
       put: (url: string, body?: unknown) => route('PUT', url, body),
       delete: (url: string) => route('DELETE', url),
     },
-    apiMessage: (cause: unknown, fallback: string) => cause instanceof Error ? cause.message : fallback,
+    host: { navigate: (path: string) => { backend.navigations.push(path) } },
+    loadByTagName: async (tag: string) => { backend.loaded.push(tag) },
   }
 })
 vi.mock('@iconify/vue', () => ({ Icon: { name: 'Icon', props: ['icon'], render: () => null }, addCollection: () => true }))
 
-const { default: App } = await import('./App.vue')
-const { TOKEN_KEY } = await import('./host/session.ts')
+const { default: App } = await import('./WizardApp.vue')
 
-const config: SetupConfig = { mode: 'sealed', accountApi: '/api/public/setup', ownerApi: '/api/v1/first-run', component: 'kickside/first-run' }
 let wrapper: VueWrapper | null = null
 
 async function open() {
-  wrapper = mount(App, { props: { config }, attachTo: document.body })
+  wrapper = mount(App, { attachTo: document.body })
   await settle()
   return wrapper
 }
@@ -89,12 +97,19 @@ async function clickText(text: string) {
   await settle()
 }
 
+// The Models element reports its outcome the way the real one does.
+async function modelSetupReports(configured: boolean) {
+  const element = wrapper!.element.querySelector('kickside-model-setup')
+  if (!element) throw new Error('model setup element is not mounted')
+  element.dispatchEvent(new CustomEvent('done', { detail: { status: configured ? 'completed' : 'skipped', model_configured: configured } }))
+  await settle()
+}
+
 beforeEach(() => {
   reset()
-  localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: 'owner-session' }))
   Object.defineProperty(window, 'scrollTo', { value: () => {}, writable: true })
 })
-afterEach(() => { wrapper?.unmount(); wrapper = null; localStorage.clear() })
+afterEach(() => { wrapper?.unmount(); wrapper = null })
 
 describe('setup wizard', () => {
   it('walks workspace, logo and layout, model, modules, agent and done in order', async () => {
@@ -108,7 +123,8 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Add your logo and choose a layout')
     await clickText('Skip for now')
     expect(heading()).toBe('Connect an AI model')
-    await clickText('Skip for now')
+    expect(backend.loaded).toEqual(['kickside-model-setup'])
+    await modelSetupReports(false)
     expect(heading()).toBe('Choose your modules')
     await clickText('Continue')
     expect(heading()).toBe('Connect an external agent')
@@ -142,15 +158,13 @@ describe('setup wizard', () => {
     backend.state.appearance.title = true
     backend.state.checkpoint = { skipped: ['branding', 'models', 'instruments', 'agent'], roots: [], setups: [] }
     backend.state.installed = ['kickside/first-run']
-    const replace = vi.fn()
-    Object.defineProperty(window, 'location', { value: { ...window.location, replace, assign: vi.fn() }, writable: true })
     await open()
     expect(heading()).toBe('Your workspace is ready')
     await clickText('Enter workspace')
     const urls = backend.calls.map(c => `${c.method} ${c.url}`)
     expect(urls.indexOf('DELETE /api/v1/first-run/checkpoint')).toBeLessThan(urls.indexOf('POST /api/v1/keeper/hub/dependencies/uninstall'))
     expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } })
-    expect(replace).toHaveBeenCalledWith('/')
+    expect(backend.navigations).toEqual(['/'])
   })
 
   it('offers Retry when the uninstall response is lost and first-run remains', async () => {
@@ -162,24 +176,31 @@ describe('setup wizard', () => {
     await clickText('Enter workspace')
     expect(wrapper!.text()).toContain('Setup is still installed')
     expect(wrapper!.findAll('button').some(b => b.text() === 'Retry')).toBe(true)
+    expect(backend.navigations).toEqual([])
     backend.state.uninstallFails = false
-    const replace = vi.fn()
-    Object.defineProperty(window, 'location', { value: { ...window.location, replace, assign: vi.fn() }, writable: true })
     await clickText('Retry')
-    expect(replace).toHaveBeenCalledWith('/')
+    expect(backend.navigations).toEqual(['/'])
   })
 
-  it('sends an anonymous visitor of a set-up instance to sign in', async () => {
-    localStorage.clear()
+  it('opens the workspace in the same tab on Finish later', async () => {
     await open()
-    expect(heading()).toBe('This workspace is set up')
-    expect(wrapper!.get('a.kx-btn').attributes('href')).toBe('/login')
+    await wrapper!.get('.fr-rail-foot .fr-link').trigger('click')
+    expect(backend.navigations).toEqual(['/'])
   })
 
-  it('starts a hosted owner on the password step', async () => {
-    backend.state.me.current_password_required = false
+  it('completes the model step when Models reports a configured model', async () => {
+    backend.state.appearance.title = true
+    backend.state.checkpoint = { skipped: ['branding'], roots: [], setups: [] }
     await open()
-    expect(heading()).toBe('Set your password')
-    expect(wrapper!.findAll('.fr-step-label')[0].text()).toBe('Your password')
+    expect(heading()).toBe('Connect an AI model')
+    backend.state.modelReady = true
+    await modelSetupReports(true)
+    expect(heading()).toBe('Choose your modules')
+  })
+
+  it('tells another administrator that setup belongs to the owner', async () => {
+    backend.state.notOwner = true
+    await open()
+    expect(heading()).toBe('Setup belongs to the workspace owner')
   })
 })

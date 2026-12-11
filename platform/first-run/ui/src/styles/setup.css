@@ -310,3 +310,4 @@ pre.fr-code { white-space: pre; margin: 0; line-height: 1.5; }
 .km-i.spin { animation: kx-spin 1s linear infinite; }
 .fr-fill { min-height: 100vh; min-height: 100dvh; }
 a.kx-btn { text-decoration: none; }
+.fr-component:empty { display: none; }

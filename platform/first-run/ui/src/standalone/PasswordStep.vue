@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import StepFrame from '../components/StepFrame.vue'
-import { setInitialPassword } from '../host/passwordSetup.ts'
-import { readToken } from '../host/session.ts'
+import { setInitialPassword } from './passwordSetup.ts'
+import { readToken } from './session.ts'
 
 // A hosted owner arrives signed in through the platform's handoff link with a
 // generated password and sets their own first.
