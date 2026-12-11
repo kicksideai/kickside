@@ -1,0 +1,138 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
+import type { QueueLedgerItem } from './useOnboardingInstallQueue.ts'
+import type { ComponentAvailability } from './useOnboardingCatalog.ts'
+
+export interface ReviewRow {
+  component: string
+  label: string
+  availability: ComponentAvailability
+}
+
+export interface ReviewAction {
+  label: string
+  icon: string
+  disabled: boolean
+}
+
+const props = defineProps<{
+  included: string[]
+  rows: ReviewRow[]
+  checking: boolean
+  notice: string
+  running: boolean
+  ledger: QueueLedgerItem[]
+  completed: number
+  total: number
+  action: ReviewAction
+}>()
+const emit = defineEmits<{ action: [] }>()
+
+const expanded = ref(false)
+const installable = computed(() => props.rows.filter(row => row.availability !== 'unavailable'))
+const missing = computed(() => props.rows.filter(row => row.availability === 'unavailable'))
+const percent = computed(() => props.total ? Math.round((props.completed / props.total) * 100) : 0)
+const summary = computed(() => {
+  if (props.running || props.total) return `${props.completed} of ${props.total} installed`
+  if (!installable.value.length) return 'Nothing new to install'
+  return `${installable.value.length} package${installable.value.length === 1 ? '' : 's'} will install`
+})
+const statusIcon: Record<QueueLedgerItem['status'], string> = {
+  pending: 'tabler:clock',
+  installing: 'tabler:loader-2',
+  installed: 'tabler:circle-check-filled',
+  failed: 'tabler:alert-circle',
+}
+const statusLabel: Record<QueueLedgerItem['status'], string> = {
+  pending: 'Waiting',
+  installing: 'Installing',
+  installed: 'Installed',
+  failed: 'Failed',
+}
+</script>
+
+<template>
+  <aside class="obm-review" :class="{ 'is-expanded': expanded }" aria-labelledby="obm-review-title">
+    <div class="obm-review-head">
+      <h2 id="obm-review-title">Your setup</h2>
+      <span class="obm-review-summary" aria-live="polite">{{ summary }}</span>
+      <button
+        type="button"
+        class="obm-review-toggle kx-iconbtn sm"
+        :aria-expanded="expanded"
+        aria-controls="obm-review-details"
+        :aria-label="expanded ? 'Hide setup details' : 'Show setup details'"
+        @click="expanded = !expanded"
+      >
+        <Icon :icon="expanded ? 'tabler:chevron-down' : 'tabler:chevron-up'" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div
+      v-if="running || total"
+      class="obm-review-progress"
+      role="progressbar"
+      aria-label="Package installation progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="percent"
+    >
+      <span :style="{ width: `${percent}%` }" />
+    </div>
+
+    <div id="obm-review-details" class="obm-review-details">
+      <section v-if="included.length" class="obm-review-block" aria-label="Already included">
+        <h3>Already included</h3>
+        <p class="obm-review-included">{{ included.join(', ') }}</p>
+      </section>
+
+      <section v-if="ledger.length" class="obm-review-block" aria-label="Install progress">
+        <h3>{{ running ? 'Installing' : 'Install results' }}</h3>
+        <ul class="obm-review-list">
+          <li v-for="item in ledger" :key="item.component" :class="`is-${item.status}`">
+            <Icon :icon="statusIcon[item.status]" :class="{ spin: item.status === 'installing' }" aria-hidden="true" />
+            <span class="obm-review-name">
+              {{ item.label }}
+              <small v-if="item.message" class="obm-review-error">{{ item.message }}</small>
+            </span>
+            <em>{{ statusLabel[item.status] }}</em>
+          </li>
+        </ul>
+      </section>
+
+      <section v-else class="obm-review-block" aria-label="Packages that will install">
+        <h3>Will install</h3>
+        <ul v-if="installable.length" class="obm-review-list">
+          <li v-for="row in installable" :key="row.component">
+            <Icon icon="tabler:package" aria-hidden="true" />
+            <span class="obm-review-name">{{ row.label }}</span>
+          </li>
+        </ul>
+        <p v-else class="obm-review-empty">Pick an offer, an app or a package.</p>
+      </section>
+
+      <section v-if="missing.length" class="obm-review-block is-missing" aria-label="Not available">
+        <h3>Not found in the Hub catalog</h3>
+        <ul class="obm-review-list">
+          <li v-for="row in missing" :key="row.component">
+            <Icon icon="tabler:alert-triangle" aria-hidden="true" />
+            <span class="obm-review-name">{{ row.label }}<small>{{ row.component }} will not install</small></span>
+          </li>
+        </ul>
+      </section>
+
+      <p v-if="checking" class="obm-review-note">
+        <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Checking the Hub catalog
+      </p>
+      <p v-if="notice" class="obm-review-note is-warn" role="status">{{ notice }}</p>
+    </div>
+
+    <button type="button" class="obm-review-action kx-btn kx-btn-primary" :disabled="action.disabled" @click="emit('action')">
+      <Icon :icon="action.icon" :class="{ spin: running }" aria-hidden="true" />
+      {{ action.label }}
+    </button>
+    <p v-if="installable.length && !total" class="obm-review-foot">Nothing installs until you confirm.</p>
+  </aside>
+</template>

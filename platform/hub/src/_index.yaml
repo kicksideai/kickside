@@ -116,11 +116,14 @@ entries:
       name: onboard_view
       title: Choose workspace modules
       description: >-
-        Hub-owned onboarding package menu (tag kickside-onboard-modules). Loads
-        registry-declared capability bundles, supports multi-selection, shows
-        the de-duplicated package queue before one explicit sequential install,
-        accepts optional grounded model-assisted additions from the app host,
-        and emits done and back to drive the host wizard.
+        Hub-owned setup Modules step (tag kickside-onboard-modules). Renders
+        registry-declared onboarding profiles at once as offers with add-ons
+        and provider choices, connectable apps, and a catalog browser; reads
+        the installed graph and the Hub catalog in the background; keeps the
+        de-duplicated install list in view and installs it only after an
+        explicit confirmation. Asks the app host for model capabilities and
+        optional grounded recommendations, and emits done and back to drive
+        the host wizard.
       announced: true
       auto_register: false
       tag_name: kickside-onboard-modules
@@ -134,8 +137,8 @@ entries:
       splash: welcome
       id: modules
       order: 20
-      title: Pick your instruments
-      subtitle: Choose capability bundles, review the combined package list, then install them together.
+      title: Choose your modules
+      subtitle: Pick what this workspace should do. Nothing installs until you confirm.
       component_tag: kickside-onboard-modules
       optional: true
 

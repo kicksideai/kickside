@@ -39,7 +39,7 @@
     "vue": "^3.5.0"
   },
   "wippy": {
-    "description": "Ships two admin web components. kickside-hub is the Modules settings surface for catalog details and Keeper-backed install, update, and uninstall plans. kickside-onboard-modules is the standalone workspace setup menu: it loads registry-declared capability bundles, allows several bundles to be selected together, de-duplicates their packages, and installs the reviewed queue sequentially only after an explicit confirmation. Choose your own can add grounded AI recommendations or manually browsed catalog packages to the same review list. Hub has no Agents dependency. Both use the authenticated Wippy proxy API; successful lifecycle changes dispatch kickside:modules-changed for host refresh.",
+    "description": "Ships two admin web components. kickside-hub is the Modules settings surface for catalog details and Keeper-backed install, update, and uninstall plans. kickside-onboard-modules is the setup Modules step: it renders registry-declared onboarding profiles at once as offers with add-ons and provider choices, connectable apps, and a catalog browser with grounded AI recommendations, checks the installed graph and catalog in the background, and installs the reviewed list sequentially only after an explicit confirmation. Hub has no Agents dependency. Both use the authenticated Wippy proxy API; successful lifecycle changes dispatch kickside:modules-changed for host refresh.",
     "tagName": "kickside-hub",
     "type": "component",
     "props": {
