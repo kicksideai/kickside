@@ -85,7 +85,6 @@ local function policy_index(): (any?, error?)
     local entries, read_err = registry.find({ [".kind"] = consts.POLICY_KIND })
     if read_err then return nil, read_err end
     local by_id: { [string]: stypes.PolicySummary } = {}
-    local list: { stypes.PolicySummary } = {}
     local group_policies, native_groups, permissions = {}, {}, {}
     for _, entry in ipairs(entries :: { any }) do
         local summary = policy_summary(entry)
@@ -100,10 +99,8 @@ local function policy_index(): (any?, error?)
         end
         if is_permission(entry) then permissions[summary.id] = true end
         by_id[summary.id] = summary
-        list[#list + 1] = summary
     end
-    table.sort(list, by_policy_id)
-    return {by_id = by_id, list = list, entries = entries, groups = group_policies, native_groups = native_groups, permissions = permissions}, nil
+    return {by_id = by_id, entries = entries, groups = group_policies, native_groups = native_groups, permissions = permissions}, nil
 end
 
 function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
