@@ -17,13 +17,17 @@ composing it into a role in Security.
 
 Three mechanisms exist. Each has one job:
 
-| Mechanism | Decides | Who sets it |
-|---|---|---|
-| Security policy | Whether a person may use a capability of the module | The module publishes it; an administrator composes it into roles |
-| Scope requirement (`*_security_scope`) | Nothing by itself. It attaches the module's policies to an existing group at install so an administrator need not edit roles after every install | Resolved by convention at install; the default is the platform Members scope |
-| Component access (READ, WRITE, DELETE, ADMIN on one component) | Which individual boards, catalogs, libraries or records a person can reach | The owner of that component, by sharing it |
+- **Security policy.** Decides whether a person may use a capability of the
+  module. The module publishes it; an administrator composes it into roles.
+- **Scope requirement (`*_security_scope`).** Decides nothing by itself. It
+  attaches the module's policies to an existing group at install so an
+  administrator need not edit roles after every install. It is resolved by
+  convention at install; the default is the platform Members scope.
+- **Component access (READ, WRITE, DELETE, ADMIN on one component).** Decides
+  which individual boards, catalogs, libraries or records a person can reach.
+  The owner of that component sets it by sharing.
 
-Read the table as two questions asked in order. May this person use the
+Read the list as two questions asked in order. May this person use the
 capability at all? The policy answers. May this person touch this particular
 component? Its access list answers. A person without the policy gains nothing
 from a shared component. A person with the policy sees only the components
