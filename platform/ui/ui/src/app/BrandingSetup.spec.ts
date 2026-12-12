@@ -69,7 +69,8 @@ describe('branding form element', () => {
     ['shows the API error', Object.assign(new Error('Request failed'), {
       response: { status: 422, data: { error: 'Choose a different navigation layout.' } },
     }), 'Choose a different navigation layout.'],
-    ['shows the fallback after a transport failure', new Error('Connection reset by peer'),
+    ['shows the exception message', new Error('Connection reset by peer'), 'Connection reset by peer'],
+    ['shows the fallback when there is no message', { response: { status: 422, data: {} } },
       'The logo and layout could not be saved. Try again.'],
   ])('%s when saving the layout', async (_scenario, cause, message) => {
     vi.mocked(api.put).mockRejectedValueOnce(cause)
@@ -78,6 +79,19 @@ describe('branding form element', () => {
     await wrapper.get('[data-primary]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toBe(message)
+  })
+
+  it.each([
+    ['Choose a different navigation layout.', 'Choose a different navigation layout.'],
+    [undefined, 'The logo and layout could not be saved. Try again.'],
+  ])('shows the failed save response with error %s', async (error, message) => {
+    vi.mocked(api.put).mockResolvedValueOnce({ status: 200, data: { success: false, error } })
+    const wrapper = await open()
+    await wrapper.findAll('input[type="radio"]')[1].setValue(true)
+    await wrapper.get('[data-primary]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe(message)
+    expect(emitted.some(event => event.event === 'done')).toBe(false)
   })
 
   it('reports no change without writing when nothing changed', async () => {

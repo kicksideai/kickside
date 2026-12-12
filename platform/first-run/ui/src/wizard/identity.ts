@@ -3,7 +3,6 @@
 // The setup page reads it once and the rail shows each edit as it happens.
 import { reactive } from 'vue'
 import { api } from '@wippy-fe/proxy'
-import { ApiResponseError } from '../../../../ui/ui/src/apiMessage.ts'
 
 export type NavLayout = 'vertical' | 'horizontal'
 
@@ -35,8 +34,8 @@ export function useIdentity() {
 
   // save writes only the given Appearance settings.
   async function save(fields: { title?: string; logo_url?: string; layout?: NavLayout }) {
-    const response = await api.put<{ success?: boolean }>('/api/v1/nav/config', fields)
-    if (!response.data?.success) throw new ApiResponseError(response, 'The workspace settings could not be saved.')
+    const { data } = await api.put<{ success?: boolean; error?: string }>('/api/v1/nav/config', fields)
+    if (!data?.success) throw new Error(data?.error || 'The workspace settings could not be saved.')
     if (fields.title !== undefined) identity.saved.name = fields.title
     if (fields.logo_url !== undefined) identity.saved.logoUrl = fields.logo_url
     if (fields.layout !== undefined) identity.saved.layout = fields.layout

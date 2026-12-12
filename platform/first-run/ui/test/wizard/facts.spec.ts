@@ -33,8 +33,12 @@ describe('setup facts', () => {
     ])
   })
 
-  it('rejects a refused required setup read', async () => {
-    await expect(readPendingSetups(api({ '/api/v1/hub/required-setups': { success: false, error: 'Hub is unavailable.' } }))).rejects.toThrow('Hub is unavailable.')
+  it.each([
+    ['Hub is unavailable.', 'Hub is unavailable.'],
+    [undefined, 'The required setup status could not be read.'],
+  ])('rejects a refused required setup read with error %s', async (error, message) => {
+    const answers = { '/api/v1/hub/required-setups': { success: false, error } }
+    await expect(readPendingSetups(api(answers))).rejects.toThrow(message)
   })
 
   it('lists the packages of the profiles placed as included in every workspace', async () => {

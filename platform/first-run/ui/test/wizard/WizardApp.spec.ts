@@ -101,10 +101,11 @@ describe('setup wizard', () => {
   })
 
   it.each([
-    ['shows the API message', Object.assign(new Error('Request failed'), {
-      response: { status: 422, data: { message: 'Choose a different workspace name.' } },
+    ['shows the API error', Object.assign(new Error('Request failed'), {
+      response: { status: 422, data: { error: { message: 'Choose a different workspace name.' } } },
     }), 'Choose a different workspace name.'],
-    ['shows the fallback after a transport failure', new Error('Connection reset by peer'),
+    ['shows the exception message', new Error('Connection reset by peer'), 'Connection reset by peer'],
+    ['shows the fallback when there is no message', { response: { status: 422, data: {} } },
       'The workspace name could not be saved. Try again.'],
   ])('%s when saving the workspace name', async (_scenario, cause, message) => {
     await open()
@@ -396,11 +397,11 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Choose your modules')
   })
 
-  it('says administrator access is needed when the setup state read is refused', async () => {
+  it('shows the request message and stops when the setup state read is refused', async () => {
     backend.state.forbidden = ['/api/v1/first-run/setup']
     await open()
     expect(heading()).toBe('Setup could not load')
-    expect(wrapper!.text()).toContain('You need administrator access to continue setup.')
+    expect(wrapper!.text()).toContain('Request failed with status code 403')
     expect(backend.calls.some(c => c.url === '/api/v1/keeper/hub/dependencies')).toBe(false)
   })
 

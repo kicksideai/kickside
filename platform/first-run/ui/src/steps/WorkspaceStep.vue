@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import StepFrame from '../components/StepFrame.vue'
 import type { Identity } from '../wizard/identity.ts'
 
@@ -24,7 +24,7 @@ async function submit() {
     await props.save({ title })
     emit('done')
   } catch (cause) {
-    error.value = apiMessage(cause, 'The workspace name could not be saved. Try again.')
+    error.value = errMsg(cause, 'The workspace name could not be saved. Try again.')
   } finally {
     busy.value = false
   }

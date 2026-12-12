@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
-import { apiMessage } from '../apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import { useBrandingEvents } from '../constants.ts'
 import { useAppearanceBranding } from './useAppearanceBranding.ts'
 import { logoUploadAccept, logoUploadHint, type LogoUploadLimits } from './logoUpload.ts'
@@ -29,11 +29,10 @@ const saved = ref<{ logoUrl: string; layout: Layout }>({ logoUrl: '', layout: 'v
 const limits = ref<LogoUploadLimits | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-function apiError(cause: unknown, fallback: string): string {
-  return apiMessage(cause, `The logo ${fallback}. Try again or choose another image.`)
-}
-
-const { uploadingLogo, uploadLogo, removeLogo } = useAppearanceBranding({ logoUrl, limits, error, apiError })
+const { uploadingLogo, uploadLogo, removeLogo } = useAppearanceBranding({
+  logoUrl, limits, error, apiError: errMsg,
+  uploadFallback: 'The logo upload failed. Try again or choose another image.',
+})
 const accept = computed(() => logoUploadAccept(limits.value))
 const hint = computed(() => `${logoUploadHint(limits.value)} A square image works best.`.trim())
 
@@ -71,7 +70,7 @@ async function load() {
     saved.value = { logoUrl: logoUrl.value, layout: layout.value }
     limits.value = data.logo_upload || null
   } catch (cause) {
-    error.value = apiMessage(cause, 'The workspace settings could not be read. Try again.')
+    error.value = errMsg(cause, 'The workspace settings could not be read. Try again.')
   } finally {
     loading.value = false
   }
@@ -86,15 +85,15 @@ async function submit() {
   if (!Object.keys(fields).length) { emit('done', { changed: false }); return }
   busy.value = true
   try {
-    const response = await api.put<{ success?: boolean }>('/api/v1/nav/config', fields)
-    if (!response.data?.success) {
-      error.value = apiMessage({ response }, 'The logo and layout could not be saved. Try again.')
+    const { data } = await api.put<{ success?: boolean; error?: string }>('/api/v1/nav/config', fields)
+    if (!data?.success) {
+      error.value = data?.error || 'The logo and layout could not be saved. Try again.'
       return
     }
     saved.value = { logoUrl: logoUrl.value, layout: layout.value }
     emit('done', { changed: true })
   } catch (cause) {
-    error.value = apiMessage(cause, 'The logo and layout could not be saved. Try again.')
+    error.value = errMsg(cause, 'The logo and layout could not be saved. Try again.')
   } finally {
     busy.value = false
   }

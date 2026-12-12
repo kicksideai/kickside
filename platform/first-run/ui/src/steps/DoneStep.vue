@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 import { finishSetup, StillInstalledError, type FinishDeps } from '../wizard/finish.ts'
@@ -24,7 +24,7 @@ async function enter() {
   } catch (cause) {
     const reason = cause instanceof StillInstalledError ? cause.cause : cause
     failure.value = reason
-      ? apiMessage(reason, 'Setup could not remove itself.')
+      ? errMsg(reason, 'Setup could not remove itself.')
       : 'Setup is still installed.'
   } finally {
     busy.value = false
