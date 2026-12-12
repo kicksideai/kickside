@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.69](https://github.com/kicksideai/kickside/compare/core-v0.3.68...core-v0.3.69) (2026-12-12)
+
+
+### Bug Fixes
+
+* **core:** encrypt the freshness key at rest ([#1172](https://github.com/kicksideai/kickside/issues/1172)) ([475fb1b](https://github.com/kicksideai/kickside/commit/475fb1b2c3bfde9cc44fe06f6ee89a3995297329))
+* replay retained history for thread-event automations ([#1165](https://github.com/kicksideai/kickside/issues/1165)) ([186b100](https://github.com/kicksideai/kickside/commit/186b10083d55a917ec1c5fb9fa08aec6ee6eaf0f))
+
 ## [0.3.68](https://github.com/kicksideai/kickside/compare/core-v0.3.67...core-v0.3.68) (2026-12-09)
 
 

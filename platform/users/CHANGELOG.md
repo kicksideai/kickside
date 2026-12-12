@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.42](https://github.com/kicksideai/kickside/compare/users-v0.2.41...users-v0.2.42) (2026-12-12)
+
+
+### Features
+
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+
 ## [0.2.41](https://github.com/kicksideai/kickside/compare/users-v0.2.40...users-v0.2.41) (2026-12-10)
 
 

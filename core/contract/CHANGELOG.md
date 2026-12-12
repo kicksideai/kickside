@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.16](https://github.com/kicksideai/kickside/compare/contract-v0.3.15...contract-v0.3.16) (2026-12-12)
+
+
+### Bug Fixes
+
+* keep credentials out of platform reports and model snapshots ([#1169](https://github.com/kicksideai/kickside/issues/1169)) ([3d65017](https://github.com/kicksideai/kickside/commit/3d6501756558f8c88d3b3a300134da2643fe9342))
+
 ## [0.3.15](https://github.com/kicksideai/kickside/compare/contract-v0.3.14...contract-v0.3.15) (2026-12-09)
 
 

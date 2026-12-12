@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.55](https://github.com/kicksideai/kickside/compare/automation-v0.2.54...automation-v0.2.55) (2026-12-12)
+
+
+### Bug Fixes
+
+* **automation:** discover outcome readers and link delivery sources ([#1155](https://github.com/kicksideai/kickside/issues/1155)) ([65ded6b](https://github.com/kicksideai/kickside/commit/65ded6ba1c3836a538c86e1c8ec9222c6a4f1065))
+* honor agent turn limits in scheduled tasks ([#1163](https://github.com/kicksideai/kickside/issues/1163)) ([136fd30](https://github.com/kicksideai/kickside/commit/136fd306018f91f6b8d3cddadea538dd0569252c))
+* replay retained history for thread-event automations ([#1165](https://github.com/kicksideai/kickside/issues/1165)) ([186b100](https://github.com/kicksideai/kickside/commit/186b10083d55a917ec1c5fb9fa08aec6ee6eaf0f))
+
 ## [0.2.54](https://github.com/kicksideai/kickside/compare/automation-v0.2.53...automation-v0.2.54) (2026-12-09)
 
 

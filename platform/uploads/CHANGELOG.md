@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.51](https://github.com/kicksideai/kickside/compare/uploads-v0.3.50...uploads-v0.3.51) (2026-12-12)
+
+
+### Bug Fixes
+
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+
 ## [0.3.50](https://github.com/kicksideai/kickside/compare/uploads-v0.3.49...uploads-v0.3.50) (2026-12-09)
 
 

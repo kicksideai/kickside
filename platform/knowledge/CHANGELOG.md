@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.119](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.118...knowledge-v0.1.119) (2026-12-12)
+
+
+### Bug Fixes
+
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+
 ## [0.1.118](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.117...knowledge-v0.1.118) (2026-12-11)
 
 

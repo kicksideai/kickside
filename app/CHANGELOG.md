@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.87](https://github.com/kicksideai/kickside/compare/kickside-v0.2.86...kickside-v0.2.87) (2026-12-12)
+
+
+### Features
+
+* **app:** set up a fresh installation through first-run ([#1184](https://github.com/kicksideai/kickside/issues/1184)) ([bca492b](https://github.com/kicksideai/kickside/commit/bca492baff530fb2d293c1d48b27b48809c83452))
+* **hub:** reorganize the setup Modules step into offers ([#1183](https://github.com/kicksideai/kickside/issues/1183)) ([5408db1](https://github.com/kicksideai/kickside/commit/5408db13c317ceeb3f6ea5f98e200e56b0fc1c69))
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+* refresh public onboarding bundles and gate Self Reflection ([#1181](https://github.com/kicksideai/kickside/issues/1181)) ([b8827ba](https://github.com/kicksideai/kickside/commit/b8827ba367a61ceffa3a0de60046013caa00f0e7))
+
+
+### Bug Fixes
+
+* **app:** remove the Landing Pages onboarding bundle ([#1180](https://github.com/kicksideai/kickside/issues/1180)) ([959f673](https://github.com/kicksideai/kickside/commit/959f673ae046219d8bb21ee45dc70a1dd8862a96))
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+* keep credentials out of platform reports and model snapshots ([#1169](https://github.com/kicksideai/kickside/issues/1169)) ([3d65017](https://github.com/kicksideai/kickside/commit/3d6501756558f8c88d3b3a300134da2643fe9342))
+
 ## [0.2.86](https://github.com/kicksideai/kickside/compare/kickside-v0.2.85...kickside-v0.2.86) (2026-12-10)
 
 

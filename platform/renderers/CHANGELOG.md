@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.46](https://github.com/kicksideai/kickside/compare/renderers-v0.1.45...renderers-v0.1.46) (2026-12-12)
+
+
+### Bug Fixes
+
+* **renderers:** render Markdown tables in place with a pager only when they span pages ([#1182](https://github.com/kicksideai/kickside/issues/1182)) ([352bbc3](https://github.com/kicksideai/kickside/commit/352bbc3ae5e0b910672da8ca852d46498c44d380))
+
 ## [0.1.45](https://github.com/kicksideai/kickside/compare/renderers-v0.1.44...renderers-v0.1.45) (2026-12-09)
 
 
