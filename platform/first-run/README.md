@@ -63,6 +63,15 @@ host's administrator authority covers. Errors use the contract module's HTTP
 error envelope, with a stable `details.code`. On a sealed instance `/setup`
 sends an anonymous visitor to sign in and resumes for a signed-in caller.
 
+Setup continues only on an instance that sets up its own administrator: while
+Users' bootstrap is pending, and after Users created the administrator through
+local setup or first-boot provisioning (Users' bootstrap `claim`). An
+established instance keeps no claim, so first-run stays inert there after an
+upgrade: `kickside.first-run:setup_open` is false, the Finish setup splash is
+not offered, `/setup` and the wizard open the workspace, and System, Modules
+removes the package like any other. `GET <prefix>/first-run/setup` answers
+`{success, open}` to callers with `setup_access`.
+
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
 `KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD`, or restart a pending instance with a
@@ -71,17 +80,17 @@ create the administrator, and restore the original network settings.
 
 ## Host bindings
 
-| Requirement | Kind | Purpose |
-| --- | --- | --- |
-| `kickside.first-run:web_router` | `http.router` | Serves `GET /setup`. |
-| `kickside.first-run:api_router` | `http.router` | Authenticated recommendation endpoint `<prefix>/first-run/recommendations`. |
-| `kickside.first-run:ui_server` | `http.service` | Serves the page bundle at `/kickside-first-run`. |
+| Requirement | Kind | Default | Purpose |
+| --- | --- | --- | --- |
+| `kickside.first-run:web_router` | `http.router` | `app:web` | Serves `GET /setup`. |
+| `kickside.first-run:api_router` | `http.router` | `app:api` | Authenticated endpoints `<prefix>/first-run/setup` and `<prefix>/first-run/recommendations`. |
+| `kickside.first-run:ui_server` | `http.service` | `app:gateway` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. First-run needs the `kickside/users` release
 with the first-administrator endpoints. The Models step loads
 the `kickside-model-setup` element when Models is installed and offers Skip when
-it is not; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
+it is not, and the wizard starts without Models' readiness route; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
 prints how to configure it and Users keeps the account form closed.
 

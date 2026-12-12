@@ -108,9 +108,16 @@ export async function readAgentTokens(api: FactApi): Promise<number> {
 }
 
 // readModelReady asks Models whether `class:fast` resolves to a model that can
-// run.
+// run. Models is optional: where it is not installed no route answers, and no
+// model can run.
 export async function readModelReady(api: FactApi): Promise<boolean> {
-  const { data } = await api.get<Refusal & { ready?: boolean }>('/api/v1/models/readiness')
+  let data: Refusal & { ready?: boolean }
+  try {
+    data = (await api.get<Refusal & { ready?: boolean }>('/api/v1/models/readiness')).data
+  } catch (cause) {
+    if ((cause as { response?: { status?: number } }).response?.status === 404) return false
+    throw cause
+  }
   const answer = answered(data, 'The model setup')
   if (typeof answer.ready !== 'boolean') throw new Error('The model setup returned no readiness.')
   return answer.ready

@@ -53,6 +53,13 @@ describe('setup facts', () => {
     expect(await readModelReady(api({ '/api/v1/models/readiness': { success: true, ready: false } }))).toBe(false)
   })
 
+  it('reports no ready model when Models is not installed', async () => {
+    const absent = { get: async () => { throw Object.assign(new Error('Request failed with status code 404'), { response: { status: 404, data: { success: false } } }) } }
+    expect(await readModelReady(absent)).toBe(false)
+    const failing = { get: async () => { throw Object.assign(new Error('Request failed with status code 500'), { response: { status: 500, data: { success: false } } }) } }
+    await expect(readModelReady(failing)).rejects.toThrow('500')
+  })
+
   it('rejects a readiness answer that is refused or carries no readiness', async () => {
     await expect(readModelReady(api({ '/api/v1/models/readiness': { success: false, error: 'Models is unavailable.' } }))).rejects.toThrow('Models is unavailable.')
     await expect(readModelReady(api({ '/api/v1/models/readiness': { success: true } }))).rejects.toThrow('no readiness')

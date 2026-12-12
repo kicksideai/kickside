@@ -18,6 +18,7 @@ local PASSWORD = "strong-owner-password"
 -- policy to this group.
 local MEMBER_GROUP = "app.security:setup_member"
 local RECOMMENDATIONS = "/api/v1/first-run/recommendations"
+local SETUP = "/api/v1/first-run/setup"
 local KEEPER_INSTALL = "/api/v1/keeper/hub/dependencies/install"
 local KEEPER_UNINSTALL = "/api/v1/keeper/hub/dependencies/uninstall"
 
@@ -89,7 +90,7 @@ return {run = test.run_cases(function()
 
         test.before_each(function()
             original = assert(registry.current_version())
-            execute("UPDATE app_bootstrap SET state = 'pending' WHERE id = 1")
+            execute("UPDATE app_bootstrap SET state = 'pending', claim = NULL WHERE id = 1")
         end)
 
         test.after_each(function()
@@ -99,7 +100,25 @@ return {run = test.run_cases(function()
                     assert(user_lifecycle_repo.delete_if_exists(user.user_id))
                 end
             end
-            execute("UPDATE app_bootstrap SET state = 'pending' WHERE id = 1")
+            execute("UPDATE app_bootstrap SET state = 'pending', claim = NULL WHERE id = 1")
+        end)
+
+        test.it("tells an administrator whether setup continues on this instance", function()
+            local token = create_admin()
+            local status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.success)
+            test.is_true(body.open)
+            -- An established instance: Users keeps no claim for its administrator.
+            execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_false(body.open)
+            local member = create_member()
+            for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                local denied_status = request("GET", SETUP, caller.token)
+                test.is_true(denied(denied_status), caller.label .. " " .. tostring(denied_status))
+            end
         end)
 
         test.it("refuses module recommendations to anonymous callers and members without administrator authority", function()
@@ -143,8 +162,9 @@ return {run = test.run_cases(function()
             local policy = assert(registry.get("kickside.first-run.security:setup_access"))
             test.eq(policy.kind, "security.policy")
             test.eq(#policy.data.groups, 0)
-            test.eq(policy.data.policy.resources, "kickside.first-run.api:recommendations.endpoint")
-            test.eq(policy.data.policy.actions, "access")
+            test.eq(table.concat(policy.data.policy.resources, ","),
+                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run:setup_open")
+            test.eq(table.concat(policy.data.policy.actions, ","), "access,funcs.call")
         end)
     end)
 end)}

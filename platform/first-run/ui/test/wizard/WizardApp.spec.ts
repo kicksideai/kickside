@@ -363,8 +363,26 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Name your workspace')
   })
 
-  it('says administrator access is needed when the workspace settings read is refused', async () => {
-    backend.state.forbidden = ['/api/v1/nav/list']
+  it('sends an administrator of an established instance to the workspace', async () => {
+    backend.state.setupOpen = false
+    await open()
+    expect(backend.navigations).toEqual(['/'])
+    expect(backend.calls.some(c => c.url === '/api/v1/keeper/hub/dependencies')).toBe(false)
+    expect(backend.calls.some(c => c.url === '/api/v1/ui/splash/first_run_setup/seen')).toBe(false)
+  })
+
+  it('starts without the Models module and lets the owner skip the model step', async () => {
+    backend.state.absent = ['/api/v1/models/readiness']
+    backend.state.failingTags = ['kickside-model-setup']
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    await open()
+    expect(heading()).toBe('Connect an AI model')
+    await clickText('Skip for now')
+    expect(heading()).toBe('Choose your modules')
+  })
+
+  it('says administrator access is needed when the setup state read is refused', async () => {
+    backend.state.forbidden = ['/api/v1/first-run/setup']
     await open()
     expect(heading()).toBe('Setup could not load')
     expect(wrapper!.text()).toContain('You need administrator access to continue setup.')

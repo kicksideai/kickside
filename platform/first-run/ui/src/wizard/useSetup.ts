@@ -13,7 +13,8 @@ import {
   type Facts, type OptionalStep, type StepId, type WizardStep,
 } from './steps.ts'
 
-export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished'
+// closed: setup does not continue on this instance; the workspace takes over.
+export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished' | 'closed'
 
 // The setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
@@ -116,13 +117,20 @@ export function useSetup() {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
       facts.passwordPending = me.user?.current_password_required === false
-      // The first setup read: a refusal means the account lacks setup access.
+      // The first setup read: the setup endpoint policy refuses an account
+      // without setup access, and an established instance has no setup to continue.
+      let state: { open?: boolean }
       try {
-        await refreshAppearance()
+        state = (await api.get<{ open?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
         if ((cause as { response?: { status?: number } }).response?.status === 403) throw new Error('You need administrator access to continue setup.')
         throw cause
       }
+      if (state.open !== true) {
+        view.value = 'closed'
+        return
+      }
+      await refreshAppearance()
       // An owner still on the generated password sets one on the setup page,
       // which returns here afterwards.
       if (facts.passwordPending) {

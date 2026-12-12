@@ -3,19 +3,31 @@ version: "1.0"
 namespace: kickside.first-run.security
 
 entries:
-  # Administrator capability for setup: module recommendations. The host's
-  # administrator authority covers it; Security can also assign it.
+  # Administrator capability for setup: whether setup continues here and
+  # module recommendations. The host's administrator authority covers it;
+  # Security can also assign it.
   - name: setup_access
     kind: security.policy
     meta:
       title: First-run setup
       surface: kickside.first-run
       intent: module_management
-      comment: Reach the module recommendation endpoint of workspace setup.
+      comment: Reach the setup state and module recommendation endpoints of workspace setup.
     groups: []
     policy:
-      actions: access
-      resources: kickside.first-run.api:recommendations.endpoint
+      actions: [access, funcs.call]
+      resources:
+        - kickside.first-run.api:recommendations.endpoint
+        - kickside.first-run.api:setup.endpoint
+        - kickside.first-run:setup_open
+      effect: allow
+
+  - name: setup_open_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: funcs.call
+      resources: kickside.first-run:setup_open
       effect: allow
 
   - name: public_url_read

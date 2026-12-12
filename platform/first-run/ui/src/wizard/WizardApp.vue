@@ -35,6 +35,7 @@ const identityRead = ref(false)
 
 async function start() {
   await setup.boot()
+  if (setup.view.value === 'closed') return openWorkspace()
   if (setup.view.value !== 'wizard') return
   try {
     await loadIdentity()

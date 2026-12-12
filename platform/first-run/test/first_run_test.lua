@@ -34,7 +34,12 @@ local function row()
 end
 
 local function set_state(state)
-    execute("UPDATE app_bootstrap SET state = $1 WHERE id = 1", {state})
+    execute("UPDATE app_bootstrap SET state = $1, claim = NULL WHERE id = 1", {state})
+end
+
+-- claim records how Users set up the administrator on this instance.
+local function claim(how)
+    execute("UPDATE app_bootstrap SET claim = $1 WHERE id = 1", {how})
 end
 
 local function port()
@@ -64,6 +69,12 @@ local function header(response, name)
 end
 
 
+local function setup_open()
+    local open, err = funcs.call("kickside.first-run:setup_open")
+    test.is_nil(err)
+    return open
+end
+
 local function page()
     return assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
 end
@@ -89,9 +100,11 @@ return {run = test.run_cases(function()
                 {state = "pending", addr = "127.0.0.1:19131", url = base()},
                 {state = "pending", addr = "0.0.0.0:19131", url = base()},
                 {state = "pending", addr = "127.0.0.1:19131", url = "http://localhost:" .. port()},
-                {state = "sealed", addr = "127.0.0.1:19131", url = base()},
+                {state = "sealed", claim = "local", addr = "127.0.0.1:19131", url = base()},
+                {state = "sealed", claim = "provisioned", addr = "0.0.0.0:19131", url = base()},
             }) do
                 set_state(case.state)
+                if case.claim then claim(case.claim) end
                 bind(case.addr)
                 assert(env.set(PUBLIC_API_URL, case.url))
                 local label = case.state .. " " .. case.addr .. " " .. case.url
@@ -105,6 +118,31 @@ return {run = test.run_cases(function()
                 test.is_true(header(response, "Content-Security-Policy"):find("script-src 'self' 'nonce-", 1, true) ~= nil)
             end
             test.eq(row().state, "sealed")
+        end)
+
+        test.it("sends a visit to an established instance's setup page to the workspace", function()
+            -- Users keeps no claim for a database that already held its
+            -- administrator: first-run is inert there.
+            set_state("sealed")
+            local response = page()
+            test.eq(response.status_code, 200, response.body)
+            test.is_nil(response.body:find('id="setup-app"', 1, true))
+            test.is_false(setup_open())
+            claim("local")
+            test.is_true(setup_open())
+            test.is_true(page().body:find('id="setup-app"', 1, true) ~= nil)
+            set_state("pending")
+            test.is_true(setup_open())
+        end)
+
+        test.it("binds its host requirements to the application's routers and server by default", function()
+            for id, default in pairs({
+                ["kickside.first-run:web_router"] = "app:web",
+                ["kickside.first-run:api_router"] = "app:api",
+                ["kickside.first-run:ui_server"] = "app:gateway",
+            }) do
+                test.eq(assert(registry.get(id)).data.default, default, id)
+            end
         end)
 
         test.it("exposes account creation through Users' endpoint alone", function()
@@ -190,6 +228,7 @@ return {run = test.run_cases(function()
             test.eq(splash.meta.presentation, "dialog")
             test.eq(splash.meta.priority, 100)
             test.eq(splash.meta.required_access[1], "kickside.first-run.api:recommendations.endpoint")
+            test.eq(splash.meta.eligibility, "kickside.first-run:setup_open")
             local step = assert(registry.get("kickside.first-run:splash.setup.step.resume"))
             test.eq(step.meta.type, "ui.splash.step")
             test.eq(step.meta.splash, "first_run_setup")

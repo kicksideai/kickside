@@ -1,11 +1,13 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local base64 = require("base64")
 local crypto = require("crypto")
+local funcs = require("funcs")
 local http = require("http")
 local templates = require("templates")
 local setup_http = require("setup_http")
 
 local TEMPLATE_SET = "kickside.first-run.setup:templates"
+local FOUND = 302
 
 local function nonce()
     local bytes, err = crypto.random.bytes(16)
@@ -35,6 +37,17 @@ local function handler()
         res:set_status(http.STATUS.INTERNAL_ERROR)
         res:write("Setup is unavailable")
         return nil, err
+    end
+
+    -- An established instance has no setup to continue: the workspace answers
+    -- a signed-in visit and sign-in answers any other.
+    local open, open_err = funcs.call("kickside.first-run:setup_open")
+    if open_err then return failed(open_err) end
+    if not open then
+        setup_http.private(res)
+        res:set_header("Location", "/")
+        res:set_status(FOUND)
+        return nil, nil
     end
 
     local script_nonce, nonce_err = nonce()

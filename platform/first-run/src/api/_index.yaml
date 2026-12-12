@@ -17,16 +17,17 @@ entries:
   - name: page
     kind: function.lua
     meta:
-      comment: Serves the /setup page shell; the page reads the bootstrap state from Users.
+      comment: Serves the /setup page shell where setup continues, and sends an established instance's visit to the workspace.
     source: file://page.lua
     method: handler
-    modules: [base64, crypto, http, templates]
+    modules: [base64, crypto, http, templates, funcs]
     imports:
       setup_http: kickside.first-run.api:http
     security:
       actor: {id: kickside.first-run:setup}
       policies:
         - kickside.first-run.security:template_read
+        - kickside.first-run.security:setup_open_call
 
   - name: page.endpoint
     kind: http.endpoint
@@ -35,6 +36,26 @@ entries:
     method: GET
     func: page
     path: /setup
+
+  # ─── Setup state ─────────────────────────────────────────────────────
+
+  - name: setup
+    kind: function.lua
+    meta:
+      comment: Answers whether setup continues on this instance.
+    source: file://setup.lua
+    method: handler
+    modules: [http, funcs]
+    imports:
+      setup_http: kickside.first-run.api:http
+
+  - name: setup.endpoint
+    kind: http.endpoint
+    meta:
+      router: ""
+    method: GET
+    func: setup
+    path: /first-run/setup
 
   # ─── Module recommendations ─────────────────────────────────────────
 

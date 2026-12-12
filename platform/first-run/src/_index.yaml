@@ -63,6 +63,7 @@ entries:
 
   - name: web_router
     kind: ns.requirement
+    default: app:web
     meta:
       value_kind: http.router
       description: Router that serves the /setup page.
@@ -72,15 +73,19 @@ entries:
 
   - name: api_router
     kind: ns.requirement
+    default: app:api
     meta:
       value_kind: http.router
-      description: Authenticated router for module recommendations.
+      description: Authenticated router for the setup state and module recommendations.
     targets:
       - entry: kickside.first-run.api:recommendations.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:setup.endpoint
         path: .meta.router
 
   - name: ui_server
     kind: ns.requirement
+    default: app:gateway
     meta:
       value_kind: http.service
       description: HTTP server the setup page bundle is served from.
@@ -125,6 +130,17 @@ entries:
         - kickside.users.security:bootstrap_read
         - kickside.first-run.security:public_url_read
 
+  - name: setup_open
+    kind: function.lua
+    meta:
+      comment: Whether setup continues on this instance; an established instance keeps first-run inert.
+    source: file://setup_open.lua
+    method: open
+    modules: [funcs]
+    security:
+      policies:
+        - kickside.users.security:bootstrap_read
+
   # Finish setup: a splash ordered before other splashes (higher priority), so
   # the workspace offers to continue setup first. Its element sends the
   # administrator to the wizard; the splash leaves with first-run.
@@ -141,6 +157,7 @@ entries:
       priority: 100
       required_access:
         - kickside.first-run.api:recommendations.endpoint
+      eligibility: kickside.first-run:setup_open
 
   - name: splash.setup.step.resume
     kind: registry.entry
