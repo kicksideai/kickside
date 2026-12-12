@@ -486,19 +486,21 @@ entries:
     - name: kickside.blocks:process_host
       value: app:processes
 
-  - name: dep.kickside.atlassian
+  - name: dep.kickside.connection
     kind: ns.dependency
-    component: kickside/atlassian
+    component: kickside/connection
     version: '*'
     parameters:
-    - name: kickside.atlassian:env_storage
-      value: app:env_storage
-    - name: kickside.atlassian:ui_server
-      value: app:gateway
     - name: kickside.connection:api_router
       value: app:api
     - name: kickside.connection:ui_server
       value: app:gateway
+
+  - name: dep.kickside.oauth
+    kind: ns.dependency
+    component: kickside/oauth
+    version: '*'
+    parameters:
     - name: kickside.oauth:target_db
       value: app:db
     - name: kickside.oauth:api_router

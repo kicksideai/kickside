@@ -145,7 +145,7 @@ entries:
       kb_render: kickside.knowledge.traits:kb_render
 
   # Shared presentation/resolution helpers for the KB agent tools — both the generic
-  # knowledge tools (find/search/ask) and the kb10 node tools import this: id/label/line
+  # knowledge tools (find/search/ask) and engine node tools import this: id/label/line
   # rendering, limit normalization, kb_id resolution from ctx, and the read gate.
   - name: kb_render
     kind: library.lua

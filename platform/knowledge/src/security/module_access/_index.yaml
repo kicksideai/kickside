@@ -14,12 +14,9 @@ entries:
   policy:
     resources:
     - kickside.knowledge.api:ask.endpoint
-    - kickside.knowledge.api:browse_drive_folders.endpoint
-    - kickside.knowledge.api:resolve_drive_item.endpoint
     - kickside.knowledge.api:create_kb.endpoint
     - kickside.knowledge.api:delete_content.endpoint
     - kickside.knowledge.api:delete_kb.endpoint
-    - kickside.knowledge.api:drive_folder_availability.endpoint
     - kickside.knowledge.api:get_kb.endpoint
     - kickside.knowledge.api:ingest_content.endpoint
     - kickside.knowledge.api:ingest_existing_upload.endpoint

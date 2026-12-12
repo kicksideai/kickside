@@ -15,7 +15,7 @@ export default defineConfig({
     // PickerSelect is compiled from the shared widgets source tree. Resolve
     // its bare PrimeVue imports from this package's declared dependency
     // instead of walking upward from platform/widgets.
-    dedupe: ['@iconify/vue', 'primevue'],
+    dedupe: ['@iconify/vue', 'primevue', '@wippy-fe/proxy', 'vue'],
   },
   plugins: [
     vue({ template: { compilerOptions: { isCustomElement: (t) => t.startsWith('wc-') || t.startsWith('kickside-') } } }),

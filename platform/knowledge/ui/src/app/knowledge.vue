@@ -9,7 +9,6 @@ import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import KbDialog from './KbDialog.vue'
 import KnowledgeStats from './KnowledgeStats.vue'
-import DriveFolderSource from './DriveFolderSource.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
 import { errMsg } from '@kickside/ui-kit/errMsg'
@@ -393,7 +392,6 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
         </div>
 
         <template v-else>
-          <DriveFolderSource v-if="allows(detail, WRITE)" :key="detail.id" :kb-id="detail.id" />
           <template v-if="!detailManageTag">
             <div class="kx-detail-meta">
               <div v-if="detail.description" class="kx-detail-desc">{{ detail.description }}</div>

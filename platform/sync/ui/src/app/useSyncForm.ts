@@ -2,32 +2,13 @@ import { computed, ref, watch } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { parseSchema, primaryPicker, schemaFormFields, schemaHasProps, type PickerItem } from '@widgets/app/ports'
-import { buildSyncInput, type SinkRow, type SyncInput, type SyncTransform } from './syncInput'
+import { buildSyncInput, type SinkRow, type SourceRow, type SyncInput, type SyncTransform } from './syncInput'
 
 // The Data Sync pipeline form state shared by the create view and the manage
 // view: Source (the embedded trigger editor's spec), Transform, Destination and
 // the reconciliation opt-in, with the catalog the stages read and the one
 // validation gate. In a managed (installed) sync the destination and the
 // reconcile declaration belong to the installed automation and stay locked.
-
-// A source is a collection or events port descriptor. The trigger WC owns picking
-// and configuring it; this form only reads the catalog rows back by the spec's
-// port id for the UI hints that live OUTSIDE the trigger: output_schema (the
-// transform assist's input shape) and the reconcile capability block.
-export interface SourceRow {
-  id: string
-  binding?: string
-  surface?: string
-  class?: string
-  title?: string
-  name?: string
-  icon?: string
-  description?: string
-  provider?: string
-  group?: string
-  output_schema?: unknown
-  reconcile?: { pull_keys?: string }
-}
 
 const COMPONENT_PICKER_TAG = 'wc-component-picker'
 const SCHEMA_FORM_TAG = 'wc-schema-form'

@@ -29,6 +29,7 @@ local time = require("time")
 type ComponentReader = {
     ACCESS: { READ: integer },
     get_context_snapshot: ((string, integer?, boolean?) -> (component_types.AccessContextResult?, error?))?,
+    check_snapshot_revision: (integer?, integer) -> error?,
 }
 type ReconfigureOptions = { expected_revision: integer? }
 
@@ -42,8 +43,53 @@ type Map = { [string]: any }
 
 local trim = require("text_trim").trim
 
-local DRIVE_FOLDER_SOURCE = "kickside.google.source:drive_folder"
-local KNOWLEDGE_SINK = "kickside.knowledge.sink:kb_upload"
+local canonical_json = require("canonical_json")
+local port_schema = require("port_schema")
+
+local function equal_value(left: any, right: any): boolean
+    if left == right then return true end
+    if type(left) ~= "table" or type(right) ~= "table" then return false end
+    local encoded = canonical_json.encode(left)
+    return encoded ~= nil and encoded == canonical_json.encode(right)
+end
+
+local function config_value(source: Map, schema: Map, field: string): any
+    local config = type(source.config) == "table" and (source.config :: Map) or {}
+    local value = config[field]
+    if field == "connection_id" or field == "thread_id" then value = source[field] end
+    if value ~= nil then return value end
+    local definition = schema[field]
+    if type(definition) == "table" then return (definition :: Map).default end
+    return nil
+end
+
+local function scope_fields(endpoint: Map, current: Map, proposed: Map): (boolean, boolean, error?)
+    local scope = type(endpoint.scope_narrowing) == "table" and (endpoint.scope_narrowing :: Map) or {}
+    if type(scope.fields) ~= "table" or next(scope.fields :: Map) == nil then return false, false, nil end
+    local schema = type(endpoint.config_schema) == "table" and (endpoint.config_schema :: Map) or {}
+    local replacing = current.port ~= proposed.port
+    local narrows = false
+    for field, raw in pairs(scope.fields :: Map) do
+        local rule = type(raw) == "table" and (raw :: Map) or {}
+        local target = rule.narrows_when
+        local on_change = rule.narrows_on_change == true
+        if on_change or target ~= nil then
+            local before = config_value(current, schema, field)
+            local after = config_value(proposed, schema, field)
+            if replacing or not equal_value(before, after) then
+                local definition = schema[field]
+                if not replacing and type(definition) == "table" then
+                    local validation_err = port_schema.validate_port_config({[field] = definition}, {[field] = after})
+                    if validation_err then return true, false, validation_err end
+                end
+                if on_change or (not equal_value(before, target) and (replacing or equal_value(after, target))) then
+                    narrows = true
+                end
+            end
+        end
+    end
+    return true, narrows, nil
+end
 
 local function copy(value: any): Map
     local out: Map = {}
@@ -160,9 +206,25 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
         local since, since_err = backfill_since(trigger.backfill, now)
         if since_err then return nil, since_err end
         local config = copy((state.source :: Map).config)
+        local scope = endpoint.scope_narrowing
+        local fields = type(scope) == "table" and scope.fields or nil
+        -- Keep existing cursors for legacy inputs until an operator selects a new scope.
+        local schema = type(endpoint.config_schema) == "table" and endpoint.config_schema or {}
+        local identity: Map = {}
+        for field, rule in pairs(type(fields) == "table" and fields or {}) do
+            if schema[field] and type(rule) == "table" and rule.narrows_on_change == true then
+                identity[field] = config_value(state.source, schema, field)
+            end
+        end
+        local scope_identity
+        if next(identity) ~= nil then
+            local encode_err
+            scope_identity, encode_err = canonical_json.encode(identity)
+            if encode_err then return nil, encode_err end
+        end
         if (state.source :: Map).connection_id then config.connection_id = (state.source :: Map).connection_id end
         if since then config.backfill_since = since end
-        source = { source_kind = "collection", source_ref = port, config = config,
+        source = { source_kind = "collection", source_ref = port, config = config, scope_identity = scope_identity,
             schedule = { type = schedule.type, expression = schedule.expression } }
         if state.reconcile then
             local reconcile = type(endpoint.reconcile) == "table" and (endpoint.reconcile :: Map) or {}
@@ -266,10 +328,9 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     if trim(input.component_id) ~= "" and trim(input.component_id) ~= id then
         return nil, invalid("component_id does not match scope")
     end
-    -- The destination cannot change. Only Knowledge declarations need the
-    -- revision read with the source state used by the confirmation guard.
-    local knowledge = trim(input.sink_port) == KNOWLEDGE_SINK
-    local read_snapshot = knowledge and component.get_context_snapshot or nil
+    -- Read state and its revision together before planning. The write must
+    -- still see that revision, even if this edit appeared to retain scope.
+    local read_snapshot = component.get_context_snapshot
     local current: unknown
     local revision: integer? = nil
     if read_snapshot then
@@ -292,34 +353,37 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}
     if cur_sink.port ~= (s.sink :: Map).port then return nil, invalid("destination changes require reinstalling the data sync") end
     local cur_source = type(cur.source) == "table" and (cur.source :: Map) or {}
-    local cur_config = type(cur_source.config) == "table" and (cur_source.config :: Map) or {}
     local next_source = s.source :: Map
-    local next_config = next_source.config :: Map
-    local recursive = next_source.port == DRIVE_FOLDER_SOURCE and next_config.include_subfolders == true
-    local confirmed = input.confirm_remove_subfolders == true
-    if knowledge and cur_source.port == DRIVE_FOLDER_SOURCE and cur_config.include_subfolders == true
-        and not recursive and not confirmed then
-        return nil, invalid("Confirm removal of files from sub-folders before turning off sub-folder sync", "confirm_remove_subfolders")
+    local endpoint = p.source_endpoint :: Map
+    if cur_source.port ~= next_source.port and trim(cur_source.port) ~= "" then
+        local previous, resolve_err = automations_lib.resolve_source(tostring(cur_source.port))
+        if resolve_err and not errors.is(resolve_err, errors.INVALID) then return nil, resolve_err end
+        endpoint = previous or {}
     end
+
+    local guarded, narrows, scope_err = scope_fields(endpoint, cur_source, next_source)
+    if scope_err then return nil, scope_err end
     local expected: integer? = options and options.expected_revision
-    if knowledge then
-        if revision == nil and recursive then
-            -- Without the snapshot, keep normal legacy edits and confirmed
-            -- removal available, but do not admit a new recursive write that
-            -- could race with an unconfirmed nonrecursive edit.
-            return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = false,
-                message = "Recursive Drive sync editing requires a component config revision"}) :: error)
-        end
-        if revision ~= nil and not recursive and not confirmed then
-            if expected ~= nil and expected ~= revision then
-                return nil, (errors.new({kind = errors.CONFLICT, retryable = false, message = "context subject version mismatch",
-                    details = {reason = "version_mismatch", subject = "context", version = revision, expected = expected}}) :: error)
-            end
-            expected = revision
-        end
+    if narrows and input.confirm_scope_narrowing ~= true then
+        return nil, invalid("Confirm removal of items that will fall outside the source scope", "confirm_scope_narrowing")
     end
+    if guarded and revision == nil then
+        return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = false,
+            message = "Editing this source requires a component config revision"}) :: error)
+    end
+    if narrows and expected == nil then
+        return nil, invalid("Supply the config revision inspected before confirming the scope change", "expected_revision")
+    end
+    if revision ~= nil then
+        if expected ~= nil then
+            local conflict = component.check_snapshot_revision(revision, expected)
+            if conflict then return nil, conflict end
+        end
+        expected = revision
+    end
+
     local declaration = copy(input)
-    declaration.confirm_remove_subfolders = nil
+    declaration.confirm_scope_narrowing = nil
     declaration.component_id = nil
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title

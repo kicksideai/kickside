@@ -2,7 +2,7 @@
 version: "1.0"
 namespace: app.fixture
 entries:
-  - name: drive_concurrent_automation
+  - name: scope_concurrent_automation
     kind: library.lua
     source: file://ordinary_edit.lua
     modules: [funcs]

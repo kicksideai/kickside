@@ -2,9 +2,6 @@ directories:
     modules: .wippy
     src: .
 modules:
-    - name: kickside/atlassian
-      version: 0.1.23
-      hash: cab43356d56a18862896b18e642cf71f01c9e112e858a14992800d3971de122b
     - name: kickside/automation
       version: 0.0.0
     - name: kickside/blocks

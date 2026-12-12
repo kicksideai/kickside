@@ -1,50 +1,50 @@
-import { openBlock as i, createElementBlock as g, mergeProps as s, createElementVNode as U, renderSlot as w, createTextVNode as q, toDisplayString as z, resolveComponent as N, resolveDirective as Q, withDirectives as X, createBlock as B, resolveDynamicComponent as Y, withCtx as tt, createCommentVNode as $, normalizeClass as M, defineComponent as nt, computed as ot, ref as k, onMounted as rt, watch as et, withModifiers as dt, createVNode as A, unref as T } from "vue";
-import { s as at, B as D, b as V, c as ut, d as K, f as P, R as it, u as lt, a as ct } from "./wc-runtime-B0OetHdg.js";
-import { loadByTagName as F, api as j } from "@wippy-fe/proxy";
-import { u as bt, _ as st, s as pt, e as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-wUVvfzFm.js";
-var G = {
+import { openBlock as i, createElementBlock as s, mergeProps as g, createElementVNode as A, renderSlot as C, createTextVNode as tt, toDisplayString as _, resolveComponent as F, resolveDirective as nt, withDirectives as K, createBlock as E, resolveDynamicComponent as ot, withCtx as rt, createCommentVNode as w, normalizeClass as L, defineComponent as et, computed as dt, ref as m, onMounted as at, watch as ut, withModifiers as it, createVNode as x, unref as S, vShow as lt } from "vue";
+import { s as ct, B as G, b as H, c as bt, d as J, f as T, R as st, u as pt, a as gt } from "./wc-runtime-B0OetHdg.js";
+import { loadByTagName as U, api as N } from "@wippy-fe/proxy";
+import { u as vt, _ as ft, s as ht, a as yt, e as D, n as mt } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-CerQ1ROy.js";
+var W = {
   name: "SpinnerIcon",
-  extends: at
+  extends: ct
 };
-function gt(t) {
-  return yt(t) || vt(t) || ht(t) || ft();
+function kt(t) {
+  return Ct(t) || St(t) || xt(t) || wt();
 }
-function ft() {
+function wt() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function ht(t, n) {
+function xt(t, n) {
   if (t) {
-    if (typeof t == "string") return E(t, n);
+    if (typeof t == "string") return O(t, n);
     var o = {}.toString.call(t).slice(8, -1);
-    return o === "Object" && t.constructor && (o = t.constructor.name), o === "Map" || o === "Set" ? Array.from(t) : o === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(o) ? E(t, n) : void 0;
+    return o === "Object" && t.constructor && (o = t.constructor.name), o === "Map" || o === "Set" ? Array.from(t) : o === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(o) ? O(t, n) : void 0;
   }
 }
-function vt(t) {
+function St(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function yt(t) {
-  if (Array.isArray(t)) return E(t);
+function Ct(t) {
+  if (Array.isArray(t)) return O(t);
 }
-function E(t, n) {
+function O(t, n) {
   (n == null || n > t.length) && (n = t.length);
   for (var o = 0, r = Array(n); o < n; o++) r[o] = t[o];
   return r;
 }
-function mt(t, n, o, r, f, a) {
-  return i(), g("svg", s({
+function $t(t, n, o, r, h, a) {
+  return i(), s("svg", g({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), gt(n[0] || (n[0] = [U("path", {
+  }, t.pti()), kt(n[0] || (n[0] = [A("path", {
     d: "M6.99701 14C5.85441 13.999 4.72939 13.7186 3.72012 13.1832C2.71084 12.6478 1.84795 11.8737 1.20673 10.9284C0.565504 9.98305 0.165424 8.89526 0.041387 7.75989C-0.0826496 6.62453 0.073125 5.47607 0.495122 4.4147C0.917119 3.35333 1.59252 2.4113 2.46241 1.67077C3.33229 0.930247 4.37024 0.413729 5.4857 0.166275C6.60117 -0.0811796 7.76026 -0.0520535 8.86188 0.251112C9.9635 0.554278 10.9742 1.12227 11.8057 1.90555C11.915 2.01493 11.9764 2.16319 11.9764 2.31778C11.9764 2.47236 11.915 2.62062 11.8057 2.73C11.7521 2.78503 11.688 2.82877 11.6171 2.85864C11.5463 2.8885 11.4702 2.90389 11.3933 2.90389C11.3165 2.90389 11.2404 2.8885 11.1695 2.85864C11.0987 2.82877 11.0346 2.78503 10.9809 2.73C9.9998 1.81273 8.73246 1.26138 7.39226 1.16876C6.05206 1.07615 4.72086 1.44794 3.62279 2.22152C2.52471 2.99511 1.72683 4.12325 1.36345 5.41602C1.00008 6.70879 1.09342 8.08723 1.62775 9.31926C2.16209 10.5513 3.10478 11.5617 4.29713 12.1803C5.48947 12.7989 6.85865 12.988 8.17414 12.7157C9.48963 12.4435 10.6711 11.7264 11.5196 10.6854C12.3681 9.64432 12.8319 8.34282 12.8328 7C12.8328 6.84529 12.8943 6.69692 13.0038 6.58752C13.1132 6.47812 13.2616 6.41667 13.4164 6.41667C13.5712 6.41667 13.7196 6.47812 13.8291 6.58752C13.9385 6.69692 14 6.84529 14 7C14 8.85651 13.2622 10.637 11.9489 11.9497C10.6356 13.2625 8.85432 14 6.99701 14Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-G.render = mt;
-var kt = `
+W.render = $t;
+var Pt = `
     .p-badge {
         display: inline-flex;
         border-radius: dt('badge.border.radius');
@@ -119,12 +119,12 @@ var kt = `
         min-width: dt('badge.xl.min.width');
         height: dt('badge.xl.height');
     }
-`, wt = {
+`, zt = {
   root: function(n) {
     var o = n.props, r = n.instance;
     return ["p-badge p-component", {
-      "p-badge-circle": ut(o.value) && String(o.value).length === 1,
-      "p-badge-dot": V(o.value) && !r.$slots.default,
+      "p-badge-circle": bt(o.value) && String(o.value).length === 1,
+      "p-badge-dot": H(o.value) && !r.$slots.default,
       "p-badge-sm": o.size === "small",
       "p-badge-lg": o.size === "large",
       "p-badge-xl": o.size === "xlarge",
@@ -136,13 +136,13 @@ var kt = `
       "p-badge-contrast": o.severity === "contrast"
     }];
   }
-}, xt = D.extend({
+}, It = G.extend({
   name: "badge",
-  style: kt,
-  classes: wt
-}), St = {
+  style: Pt,
+  classes: zt
+}), Bt = {
   name: "BaseBadge",
-  extends: K,
+  extends: J,
   props: {
     value: {
       type: [String, Number],
@@ -157,7 +157,7 @@ var kt = `
       default: null
     }
   },
-  style: xt,
+  style: It,
   provide: function() {
     return {
       $pcBadge: this,
@@ -165,54 +165,54 @@ var kt = `
     };
   }
 };
-function x(t) {
+function P(t) {
   "@babel/helpers - typeof";
-  return x = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return P = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, x(t);
+  }, P(t);
 }
-function R(t, n, o) {
-  return (n = Ct(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
+function V(t, n, o) {
+  return (n = At(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
 }
-function Ct(t) {
-  var n = $t(t, "string");
-  return x(n) == "symbol" ? n : n + "";
+function At(t) {
+  var n = Tt(t, "string");
+  return P(n) == "symbol" ? n : n + "";
 }
-function $t(t, n) {
-  if (x(t) != "object" || !t) return t;
+function Tt(t, n) {
+  if (P(t) != "object" || !t) return t;
   var o = t[Symbol.toPrimitive];
   if (o !== void 0) {
     var r = o.call(t, n);
-    if (x(r) != "object") return r;
+    if (P(r) != "object") return r;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var H = {
+var Z = {
   name: "Badge",
-  extends: St,
+  extends: Bt,
   inheritAttrs: !1,
   computed: {
     dataP: function() {
-      return P(R(R({
+      return T(V(V({
         circle: this.value != null && String(this.value).length === 1,
         empty: this.value == null && !this.$slots.default
       }, this.severity, this.severity), this.size, this.size));
     }
   }
-}, Pt = ["data-p"];
-function zt(t, n, o, r, f, a) {
-  return i(), g("span", s({
+}, _t = ["data-p"];
+function jt(t, n, o, r, h, a) {
+  return i(), s("span", g({
     class: t.cx("root"),
     "data-p": a.dataP
-  }, t.ptmi("root")), [w(t.$slots, "default", {}, function() {
-    return [q(z(t.value), 1)];
-  })], 16, Pt);
+  }, t.ptmi("root")), [C(t.$slots, "default", {}, function() {
+    return [tt(_(t.value), 1)];
+  })], 16, _t);
 }
-H.render = zt;
-var It = `
+Z.render = jt;
+var Et = `
     .p-button {
         display: inline-flex;
         cursor: pointer;
@@ -863,35 +863,35 @@ var It = `
         color: dt('button.link.active.color');
     }
 `;
-function S(t) {
+function z(t) {
   "@babel/helpers - typeof";
-  return S = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return z = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, S(t);
+  }, z(t);
 }
-function b(t, n, o) {
-  return (n = Bt(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
+function p(t, n, o) {
+  return (n = Nt(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
 }
-function Bt(t) {
-  var n = At(t, "string");
-  return S(n) == "symbol" ? n : n + "";
+function Nt(t) {
+  var n = Ot(t, "string");
+  return z(n) == "symbol" ? n : n + "";
 }
-function At(t, n) {
-  if (S(t) != "object" || !t) return t;
+function Ot(t, n) {
+  if (z(t) != "object" || !t) return t;
   var o = t[Symbol.toPrimitive];
   if (o !== void 0) {
     var r = o.call(t, n);
-    if (S(r) != "object") return r;
+    if (z(r) != "object") return r;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var Tt = {
+var Mt = {
   root: function(n) {
     var o = n.instance, r = n.props;
-    return ["p-button p-component", b(b(b(b(b(b(b(b(b({
+    return ["p-button p-component", p(p(p(p(p(p(p(p(p({
       "p-button-icon-only": o.hasIcon && !r.label && !r.badge,
       "p-button-vertical": (r.iconPos === "top" || r.iconPos === "bottom") && r.label,
       "p-button-loading": r.loading,
@@ -901,16 +901,16 @@ var Tt = {
   loadingIcon: "p-button-loading-icon",
   icon: function(n) {
     var o = n.props;
-    return ["p-button-icon", b({}, "p-button-icon-".concat(o.iconPos), o.label)];
+    return ["p-button-icon", p({}, "p-button-icon-".concat(o.iconPos), o.label)];
   },
   label: "p-button-label"
-}, jt = D.extend({
+}, Rt = G.extend({
   name: "button",
-  style: It,
-  classes: Tt
-}), Et = {
+  style: Et,
+  classes: Mt
+}), Ft = {
   name: "BaseButton",
-  extends: K,
+  extends: J,
   props: {
     label: {
       type: String,
@@ -997,7 +997,7 @@ var Tt = {
       default: null
     }
   },
-  style: jt,
+  style: Rt,
   provide: function() {
     return {
       $pcButton: this,
@@ -1005,34 +1005,34 @@ var Tt = {
     };
   }
 };
-function C(t) {
+function I(t) {
   "@babel/helpers - typeof";
-  return C = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return I = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, C(t);
+  }, I(t);
 }
 function u(t, n, o) {
-  return (n = Ot(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
+  return (n = Lt(n)) in t ? Object.defineProperty(t, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = o, t;
 }
-function Ot(t) {
-  var n = _t(t, "string");
-  return C(n) == "symbol" ? n : n + "";
+function Lt(t) {
+  var n = Ut(t, "string");
+  return I(n) == "symbol" ? n : n + "";
 }
-function _t(t, n) {
-  if (C(t) != "object" || !t) return t;
+function Ut(t, n) {
+  if (I(t) != "object" || !t) return t;
   var o = t[Symbol.toPrimitive];
   if (o !== void 0) {
     var r = o.call(t, n);
-    if (C(r) != "object") return r;
+    if (I(r) != "object") return r;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(t);
 }
-var O = {
+var $ = {
   name: "Button",
-  extends: Et,
+  extends: Ft,
   inheritAttrs: !1,
   inject: {
     $pcFluid: {
@@ -1060,7 +1060,7 @@ var O = {
       return this.icon || this.$slots.icon;
     },
     attrs: function() {
-      return s(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
+      return g(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -1077,213 +1077,260 @@ var O = {
       };
     },
     hasFluid: function() {
-      return V(this.fluid) ? !!this.$pcFluid : this.fluid;
+      return H(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
-      return P(u(u(u(u(u(u(u(u(u(u({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
+      return T(u(u(u(u(u(u(u(u(u(u({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
     },
     dataIconP: function() {
-      return P(u(u({}, this.iconPos, this.iconPos), this.size, this.size));
+      return T(u(u({}, this.iconPos, this.iconPos), this.size, this.size));
     },
     dataLabelP: function() {
-      return P(u(u({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
+      return T(u(u({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
     }
   },
   components: {
-    SpinnerIcon: G,
-    Badge: H
+    SpinnerIcon: W,
+    Badge: Z
   },
   directives: {
-    ripple: it
+    ripple: st
   }
-}, Nt = ["data-p"], Mt = ["data-p"];
-function Ft(t, n, o, r, f, a) {
-  var h = N("SpinnerIcon"), y = N("Badge"), v = Q("ripple");
-  return t.asChild ? w(t.$slots, "default", {
+}, Dt = ["data-p"], Vt = ["data-p"];
+function Kt(t, n, o, r, h, a) {
+  var y = F("SpinnerIcon"), k = F("Badge"), v = nt("ripple");
+  return t.asChild ? C(t.$slots, "default", {
     key: 1,
-    class: M(t.cx("root")),
+    class: L(t.cx("root")),
     a11yAttrs: a.a11yAttrs
-  }) : X((i(), B(Y(t.as), s({
+  }) : K((i(), E(ot(t.as), g({
     key: 0,
     class: t.cx("root"),
     "data-p": a.dataP
   }, a.attrs), {
-    default: tt(function() {
-      return [w(t.$slots, "default", {}, function() {
-        return [t.loading ? w(t.$slots, "loadingicon", s({
+    default: rt(function() {
+      return [C(t.$slots, "default", {}, function() {
+        return [t.loading ? C(t.$slots, "loadingicon", g({
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (i(), g("span", s({
+          return [t.loadingIcon ? (i(), s("span", g({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
-          }, t.ptm("loadingIcon")), null, 16)) : (i(), B(h, s({
+          }, t.ptm("loadingIcon")), null, 16)) : (i(), E(y, g({
             key: 1,
             class: [t.cx("loadingIcon"), t.cx("icon")],
             spin: ""
           }, t.ptm("loadingIcon")), null, 16, ["class"]))];
-        }) : w(t.$slots, "icon", s({
+        }) : C(t.$slots, "icon", g({
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (i(), g("span", s({
+          return [t.icon ? (i(), s("span", g({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": a.dataIconP
-          }, t.ptm("icon")), null, 16, Nt)) : $("", !0)];
-        }), t.label ? (i(), g("span", s({
+          }, t.ptm("icon")), null, 16, Dt)) : w("", !0)];
+        }), t.label ? (i(), s("span", g({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": a.dataLabelP
-        }), z(t.label), 17, Mt)) : $("", !0), t.badge ? (i(), B(y, {
+        }), _(t.label), 17, Vt)) : w("", !0), t.badge ? (i(), E(k, {
           key: 3,
           value: t.badge,
-          class: M(t.badgeClass),
+          class: L(t.badgeClass),
           severity: t.badgeSeverity,
           unstyled: t.unstyled,
           pt: t.ptm("pcBadge")
-        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : $("", !0)];
+        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : w("", !0)];
       })];
     }),
     _: 3
   }, 16, ["class", "data-p"])), [[v]]);
 }
-O.render = Ft;
-const Lt = {
+$.render = Kt;
+const Gt = {
   key: 0,
   class: "kx-2p-r-note"
-}, Rt = {
+}, Ht = {
   key: 1,
   class: "kx-alert",
   role: "alert",
   "data-test": "manage-error"
-}, Ut = {
+}, Jt = { class: "kx-pipe" }, Wt = {
   key: 0,
+  class: "kx-flow",
+  "data-test": "scope-confirmation"
+}, Zt = { class: "kx-actions" }, qt = {
+  key: 1,
   class: "kx-alert",
   role: "alert"
-}, Dt = { class: "kx-actions" }, Vt = "wc-schema-form", Kt = "kickside-transform-assist", Zt = /* @__PURE__ */ nt({
+}, Qt = {
+  key: 2,
+  class: "kx-actions"
+}, Xt = "wc-schema-form", Yt = "kickside-transform-assist", en = /* @__PURE__ */ et({
   __name: "SyncManage",
   setup(t) {
-    const n = lt(), o = ct();
-    function r(e) {
-      if (typeof e == "string")
+    const n = pt(), o = gt();
+    function r(d) {
+      if (typeof d == "string")
         try {
-          e = JSON.parse(e);
+          d = JSON.parse(d);
         } catch {
           return null;
         }
-      return e && typeof e == "object" && !Array.isArray(e) ? e : null;
+      return d && typeof d == "object" && !Array.isArray(d) ? d : null;
     }
-    const f = ot(() => {
-      for (const e of [n.value.config, n.value.value]) {
-        const d = r(e)?.id;
-        if (typeof d == "string" && d.trim()) return d.trim();
+    const h = dt(() => {
+      for (const d of [n.value.config, n.value.value]) {
+        const e = r(d)?.id;
+        if (typeof e == "string" && e.trim()) return e.trim();
       }
       return "";
-    }), a = bt({ managed: !0 }), h = k(!0), y = k(!1), v = k(!1), c = k(""), I = k("");
-    async function _() {
-      if (h.value = !0, y.value = !1, c.value = "", !f.value) {
-        c.value = "No data sync was given to manage.", h.value = !1;
+    }), a = vt({ managed: !0 }), y = m(!0), k = m(!1), v = m(!1), l = m(""), B = m(null), j = m(), f = m(null);
+    async function M() {
+      if (y.value = !0, k.value = !1, f.value = null, l.value = "", !h.value) {
+        l.value = "No data sync was given to manage.", y.value = !1;
         return;
       }
-      const e = await a.loadCatalog();
-      if (e) {
-        c.value = e, h.value = !1;
+      const d = await a.loadCatalog();
+      if (d) {
+        l.value = d, y.value = !1;
         return;
       }
       try {
-        const { data: d } = await j.get(
-          `/api/v1/automations/${encodeURIComponent(f.value)}/config`
+        const { data: e } = await N.get(
+          `/api/v1/automations/${encodeURIComponent(h.value)}/config`
         );
-        if (!d?.success) {
-          const p = typeof d?.error == "string" ? d.error : d?.error?.message;
-          throw new Error(p || "could not load the data sync configuration");
+        if (!e?.success) {
+          const b = typeof e?.error == "string" ? e.error : e?.error?.message;
+          throw new Error(b || "could not load the data sync configuration");
         }
-        const l = pt(d.config);
-        if (!l) throw new Error("this data sync has no stored configuration to edit");
-        a.seed(l), I.value = l.title, y.value = !0;
-      } catch (d) {
-        c.value = L(d, "could not load this data sync");
+        const c = ht(e.config);
+        if (!c) throw new Error("this data sync has no stored configuration to edit");
+        a.seed(c), B.value = c, j.value = yt(e.config), k.value = !0;
+      } catch (e) {
+        l.value = D(e, "could not load this data sync");
       } finally {
-        h.value = !1;
+        y.value = !1;
       }
     }
-    async function J() {
-      if (!y.value) return;
-      const e = a.validationError.value;
-      if (e) {
-        c.value = e;
+    function q() {
+      if (!k.value || !B.value || v.value || f.value) return;
+      const d = a.validationError.value;
+      if (d) {
+        l.value = d;
         return;
       }
-      v.value = !0, c.value = "";
+      const e = a.currentInput();
+      if (mt(a.selectedSource.value, B.value, e)) {
+        if (j.value === void 0) {
+          l.value = "Reload the sync configuration before narrowing the source scope.";
+          return;
+        }
+        l.value = "", f.value = e;
+        return;
+      }
+      R(e);
+    }
+    function Q() {
       const d = f.value;
+      !d || v.value || (f.value = null, R({ ...d, confirm_scope_narrowing: !0 }));
+    }
+    async function R(d) {
+      v.value = !0, l.value = "";
+      const e = h.value;
       try {
-        const l = a.currentInput(), { data: p } = await j.put(
-          `/api/v1/automations/${encodeURIComponent(d)}`,
-          { input: l }
+        const { data: c } = await N.put(
+          `/api/v1/automations/${encodeURIComponent(e)}`,
+          { input: d, expected_revision: j.value }
         );
-        if (!p?.success) {
-          const m = typeof p?.error == "string" ? p.error : p?.error?.message;
-          throw new Error(m || "save failed");
+        if (!c?.success) {
+          const b = typeof c?.error == "string" ? c.error : c?.error?.message;
+          throw new Error(b || "save failed");
         }
-        if (l.title !== I.value) {
-          const { data: m } = await j.patch(
-            `/api/v1/automations/${encodeURIComponent(d)}`,
-            { title: l.title }
+        if (d.title !== B.value?.title) {
+          const { data: b } = await N.patch(
+            `/api/v1/automations/${encodeURIComponent(e)}`,
+            { title: d.title }
           );
-          if (!m?.success) {
-            const Z = typeof m?.error == "string" ? m.error : m?.error?.message;
-            throw new Error(Z || "rename failed");
+          if (!b?.success) {
+            const Y = typeof b?.error == "string" ? b.error : b?.error?.message;
+            throw new Error(Y || "rename failed");
           }
-          I.value = l.title;
         }
-        o("change", { id: d }), o("close", {});
-      } catch (l) {
-        const p = L(l, "save failed");
-        c.value = p, o("error", { message: p, error: l });
+        o("change", { id: e }), o("close", {});
+      } catch (c) {
+        const b = D(c, "save failed");
+        l.value = b, o("error", { message: b, error: c });
       } finally {
         v.value = !1;
       }
     }
-    function W() {
+    function X() {
       o("close", {});
     }
-    return rt(() => {
-      F(Vt, { timeoutMs: 8e3 }).catch(() => {
-      }), F(Kt, { timeoutMs: 8e3 }).catch(() => {
-      }), _();
-    }), et(f, (e, d) => {
-      e !== d && _();
-    }), (e, d) => h.value ? (i(), g("div", Lt, "Loading this data sync…")) : y.value ? (i(), g("form", {
+    return at(() => {
+      U(Xt, { timeoutMs: 8e3 }).catch(() => {
+      }), U(Yt, { timeoutMs: 8e3 }).catch(() => {
+      }), M();
+    }), ut(h, (d, e) => {
+      d !== e && M();
+    }), (d, e) => y.value ? (i(), s("div", Gt, "Loading this data sync…")) : k.value ? (i(), s("form", {
       key: 2,
       class: "kx-flow",
       "data-test": "sync-manage",
-      onSubmit: dt(J, ["prevent"])
+      onSubmit: it(q, ["prevent"])
     }, [
-      A(st, { form: T(a) }, null, 8, ["form"]),
-      c.value ? (i(), g("p", Ut, z(c.value), 1)) : $("", !0),
-      U("div", Dt, [
-        A(T(O), {
+      K(A("div", Jt, [
+        x(ft, { form: S(a) }, null, 8, ["form"])
+      ], 512), [
+        [lt, !f.value]
+      ]),
+      f.value ? (i(), s("div", Wt, [
+        e[1] || (e[1] = A("p", {
+          class: "kx-alert",
+          role: "alert"
+        }, "Narrowing the source scope may remove previously synced items. Save this change?", -1)),
+        A("div", Zt, [
+          x(S($), {
+            type: "button",
+            label: "Back to editing",
+            severity: "secondary",
+            outlined: "",
+            onClick: e[0] || (e[0] = (c) => f.value = null)
+          }),
+          x(S($), {
+            type: "button",
+            label: "Confirm and save",
+            "data-test": "scope-confirm-save",
+            onClick: Q
+          })
+        ])
+      ])) : w("", !0),
+      l.value ? (i(), s("p", qt, _(l.value), 1)) : w("", !0),
+      f.value ? w("", !0) : (i(), s("div", Qt, [
+        x(S($), {
           type: "button",
           label: "Cancel",
           severity: "secondary",
           outlined: "",
           disabled: v.value,
-          onClick: W
+          onClick: X
         }, null, 8, ["disabled"]),
-        A(T(O), {
+        x(S($), {
           type: "submit",
           label: "Save",
           "data-test": "sync-manage-save",
           loading: v.value,
           disabled: v.value
         }, null, 8, ["loading", "disabled"])
-      ])
-    ], 32)) : (i(), g("div", Rt, z(c.value), 1));
+      ]))
+    ], 32)) : (i(), s("div", Ht, _(l.value), 1));
   }
 });
 export {
-  Zt as default
+  en as default
 };
-//# sourceMappingURL=SyncManage-Bi-edJC0.js.map
+//# sourceMappingURL=SyncManage-_HlMoc6q.js.map

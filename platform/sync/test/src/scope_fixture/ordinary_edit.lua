@@ -10,7 +10,7 @@ local function source_schema(port, config)
         if read_err then return nil, read_err end
         local winner = read.config._portable_input
         winner.title = "Concurrent recursive edit"
-        winner.trigger.config.include_subfolders = true
+        winner.trigger.config.include_nested = true
         local result, err = exec:call("kickside.automation.agent:automations_manage",
             {action = "reconfigure", id = id, input = winner})
         if err then return nil, err end

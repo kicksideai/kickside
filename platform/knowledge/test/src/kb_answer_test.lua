@@ -1,5 +1,5 @@
 -- Ask synthesis must produce its free-form answer through a plain generation,
--- not strict structured output: several OpenAI-compatible endpoints ignore
+-- not strict structured output: some model endpoints ignore
 -- response_format json_schema and return empty content, which surfaced as blank
 -- answers. These cases pin the generation path (and its guards) by injecting a
 -- fake llm seam, so the regression cannot return.
@@ -366,7 +366,7 @@ local function define_tests()
 
         test.it("does not invoke generation when Search analysis is off and Fast is unassigned", function()
             local models = require("models_repo")
-            local fixture_model = "app.models:gpt-4.1-mini"
+            local fixture_model = "app.models:fixture-fast"
             local disabled, disable_err = models.upsert_card({ name = fixture_model, enabled = false })
             test.is_nil(disable_err, tostring(disable_err))
             test.eq(disabled.enabled, false)

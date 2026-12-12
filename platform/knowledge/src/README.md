@@ -27,8 +27,7 @@ user-facing CRUD API.
 - **Engine seam** — the model-agnostic `kb_store_lifecycle` contract that the
   knowledge control plane uses to create/read/update/delete a KB engine's
   per-component store row. Node/edge/embedding/summary/graph operations never
-  cross this seam — they are the engine's own internal concern (kb10's
-  `node_store`). kb10 owns the `kb10_*` schema and binds the lifecycle contract.
+  cross this seam. The engine owns its storage schema and binds the lifecycle contract.
 - **Workers** — ingestion/injection (`injection`). Concept-graph enrichment,
   digest, and node/graph reading belong to the KB engine.
 - **Agent surface** — KB memory recall, query/ingest tools, a Knowledge Manager

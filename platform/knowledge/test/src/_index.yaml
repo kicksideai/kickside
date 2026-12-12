@@ -6,7 +6,7 @@ namespace: app
 # permissive actor scope) and supplies a test KB-engine descriptor plus
 # component/uploads/dataflow/llm/agent so the co-located *_test.lua suites run
 # in isolation. The fake engine is discovered through the same registry seam as
-# a production engine, without installing kickside/kb10.
+# an installed engine without loading any production engine module.
 # Harness-only; excluded from publish via the namespace exclude in wippy.yaml.
 
 entries:

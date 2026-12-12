@@ -60,7 +60,7 @@ local function upsert(kb_id: string, req: any, input: any, deps: any?): any
     local component_mod = deps and deps.component or component
     local ingestion = deps and deps.thread_ingest or thread_ingest
 
-    -- embeddable is a per-component binding (kb10 binds it with context_required
+    -- embeddable is a per-component binding (the engine can bind it with context_required
     -- component_id), so it is opened through the component module by KB id, not as
     -- a default contract binding.
     local inst, oerr = component_mod.open(kb_id, component.ACCESS.WRITE, EMBEDDABLE_CONTRACT)

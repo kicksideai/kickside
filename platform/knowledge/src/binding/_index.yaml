@@ -3,7 +3,7 @@ namespace: kickside.knowledge.binding
 
 entries:
   # Shared embeddable-reference handler. Every KB engine binding reuses this
-  # generic content-provider → embed_content dispatcher. Implements kb10's
+  # generic content-provider → embed_content dispatcher. Implements the engine's
   # embeddable.embed_reference contract method — not an HTTP handler.
   - name: embed_reference_func
     kind: function.lua

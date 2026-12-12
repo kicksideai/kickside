@@ -20,7 +20,7 @@ M.RECONCILE = "reconcile"
 function M.main_drive(source: Map?, start_seq: integer): Map
     local s: Map = source or { source_kind = "none" }
     local action: Map = {}
-    for _, field in ipairs({ "source_ref", "event_type", "config", "schedule", "round", "delivery" }) do
+    for _, field in ipairs({ "source_ref", "event_type", "config", "scope_identity", "schedule", "round", "delivery" }) do
         if s[field] ~= nil then action[field] = s[field] end
     end
     return { drive_key = M.MAIN, source_kind = s.source_kind, source_thread_id = s.source_thread_id,
