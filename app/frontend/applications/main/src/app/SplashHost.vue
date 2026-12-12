@@ -11,6 +11,7 @@ import {
   type InstrumentModelContext,
   type InstrumentRecommendationRequest,
 } from './instrumentRecommendations'
+import { handleModelCapabilityRequest, type ModelCapabilityRequest } from './modelCapabilities'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
@@ -161,6 +162,12 @@ function instrumentRecommendations(event: Event) {
   )
 }
 
+function instrumentModelCapabilities(event: Event) {
+  const detail = (event as CustomEvent<ModelCapabilityRequest>).detail
+  if (!detail) return
+  void handleModelCapabilityRequest(api, detail)
+}
+
 // Upload a chosen logo to the public branding fs; the returned URL is persisted
 // as kickside.ui:logo_url when the step advances.
 async function onLogoFile(e: Event) {
@@ -251,6 +258,7 @@ async function mountStep() {
     })
     el.addEventListener('back', () => back())
     el.addEventListener('instrumentRecommendations', instrumentRecommendations)
+    el.addEventListener('instrumentModelCapabilities', instrumentModelCapabilities)
     hostEl.value.replaceChildren(el)
     mountedEl = el
   } catch {

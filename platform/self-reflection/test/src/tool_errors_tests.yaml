@@ -9,10 +9,3 @@ entries:
     modules: [funcs, security]
     imports:
       test: wippy.test:test
-  - name: tool_errors_scope
-    kind: security.policy
-    groups: [tool_errors_scope]
-    policy:
-      resources: '*'
-      actions: '*'
-      effect: allow

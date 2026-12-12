@@ -123,6 +123,7 @@ entries:
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.profiles:model_list_call
 
   - name: discover_profile.endpoint
     kind: http.endpoint

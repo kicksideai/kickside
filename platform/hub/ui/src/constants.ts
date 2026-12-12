@@ -34,6 +34,14 @@ export interface Events {
     accept: () => void
     respond: (ids: unknown) => void
   }
+  // Asks the host which model capabilities (for example `vision`) a configured
+  // model provides. The host answers with a map of capability to boolean.
+  instrumentModelCapabilities: {
+    capabilities: string[]
+    signal: AbortSignal
+    accept: () => void
+    respond: (result: unknown) => void
+  }
   instrumentRequirementResolution: {
     component: string
     version?: string

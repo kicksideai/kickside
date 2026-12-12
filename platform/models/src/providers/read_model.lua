@@ -99,7 +99,7 @@ function M.adapters(presets: { any }?): { any }
             description = meta.comment or "",
             tags = meta.tags or {},
             driver_id = driver.id,
-            discoverable = discovery ~= nil,
+            discoverable = discovery ~= nil or models_types.provider_model_list(entry) ~= nil,
             -- A discovery adapter with a generation probe offers the billed check.
             generation_check = discovery ~= nil and discovery.test_generation ~= nil,
             curated_catalog = editor.curated_catalog == true,

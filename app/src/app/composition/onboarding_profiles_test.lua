@@ -1,333 +1,277 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 local test = require("test")
 local registry = require("registry")
 
 local PROFILE_TYPE = "kickside.hub:onboarding_profile"
+local PREFIX = "app.composition:onboarding_profile."
 
-local function value(entry: any, key: string): any
-    if type(entry) ~= "table" then return nil end
-    if entry[key] ~= nil then return entry[key] end
-    if type(entry.data) == "table" then return entry.data[key] end
-    return nil
-end
-
-local function get(id: string): any
-    local entry, err = registry.get(id)
+local function profile(id: string): any
+    local entry, err = registry.get(PREFIX .. id)
     test.is_nil(err)
-    test.not_nil(entry, id .. " is missing")
+    test.not_nil(entry, id)
     return entry
 end
 
-local function assert_packages(packages: any, expected: {string})
-    test.eq(type(packages), "table")
-    test.eq(#packages, #expected)
-    for index, package in ipairs(packages) do
-        test.eq(package.component, expected[index])
-        test.is_nil(package.version)
-    end
-end
-
-local function assert_parameters(package: any, expected: {{string}})
-    test.eq(type(package.parameters), "table")
-    test.eq(#package.parameters, #expected)
-    for index, pair in ipairs(expected) do
-        test.eq(package.parameters[index].name, pair[1])
-        test.eq(package.parameters[index].value, pair[2])
-    end
-end
-
-local function assert_package_owns_parameters(package: any)
-    local owner = string.gsub(string.gsub(package.component, "/", "."), "%-", "_")
-    for _, parameter in ipairs(package.parameters or {}) do
-        local name = tostring(parameter.name or "")
-        local owned = string.sub(name, 1, #owner + 1) == owner .. ":"
-            or string.sub(name, 1, #owner + 1) == owner .. "."
-        test.is_true(
-            owned,
-            string.format("%s cannot supply parameter owned by %s", package.component, name)
-        )
-    end
-end
-
-local function assert_profiles_own_parameters(profiles: {any})
-    for _, profile in ipairs(profiles) do
-        for _, package in ipairs(value(profile, "packages") or {}) do
-            assert_package_owns_parameters(package)
+local function components(rows: any, label: string): string
+    local actual = {}
+    for _, package in ipairs(rows or {}) do
+        actual[#actual + 1] = package.component
+        test.is_nil(package.version, package.component)
+        test.eq(type(package.title), "string", label .. " " .. package.component)
+        local seen = {}
+        for _, parameter in ipairs(package.parameters or {}) do
+            test.is_nil(seen[parameter.name], parameter.name)
+            test.not_nil(parameter.value, parameter.name)
+            seen[parameter.name] = true
         end
     end
+    return table.concat(actual, " ")
+end
+
+local function choices(entry: any): string
+    local groups = {}
+    for _, group in ipairs(entry.data.choose_one or {}) do
+        test.eq(type(group.id), "string", entry.id)
+        test.eq(type(group.title), "string", entry.id)
+        groups[#groups + 1] = group.id .. "=" .. components(group.options, entry.id)
+    end
+    return table.concat(groups, ";")
+end
+
+local function binding(rows: any, component: string, name: string): any
+    for _, package in ipairs(rows or {}) do
+        if package.component == component then
+            for _, parameter in ipairs(package.parameters or {}) do
+                if parameter.name == name then return parameter.value end
+            end
+        end
+    end
+    return nil
+end
+
+local function profile_binding(entry: any, component: string, name: string): any
+    local value = binding(entry.data.packages, component, name)
+    if value ~= nil then return value end
+    return binding(entry.data.addons, component, name)
 end
 
 local function define_tests()
     test.describe("app composition onboarding profiles", function()
-        test.it("owns coherent versionless onboarding bundles", function()
-            local mcp = get("app.composition:onboarding_profile.mcp")
-            local knowledge = get("app.composition:onboarding_profile.knowledge")
-            local workspace = get("app.composition:onboarding_profile.workspace")
-            local automation = get("app.composition:onboarding_profile.automation")
-            local sales = get("app.composition:onboarding_profile.sales")
-            local research = get("app.composition:onboarding_profile.research")
-            local gtm = get("app.composition:onboarding_profile.gtm")
-            local google_workspace = get("app.composition:onboarding_profile.google_workspace")
-            local connected_apps = get("app.composition:onboarding_profile.connected_apps")
-            local channels = get("app.composition:onboarding_profile.channels")
-            local developer = get("app.composition:onboarding_profile.developer")
-            local pages = get("app.composition:onboarding_profile.pages")
-
-            local profiles = { mcp, knowledge, workspace, automation, sales, research, gtm, google_workspace, connected_apps, channels, developer, pages }
-            local folded = get("app.composition:onboarding_profile.workflows")
-            test.is_nil(folded.meta.type)
-            for _, entry in ipairs(profiles) do
-                test.eq(entry.kind, "registry.entry")
-                test.eq(entry.meta.type, PROFILE_TYPE)
-            end
-
-            -- A root may configure only requirements it declares itself. Supplying
-            -- a transitive dependency's parameter makes planning look successful,
-            -- but leaves the dependency unresolved when the install is linked.
-            assert_profiles_own_parameters(profiles)
-
-            test.eq(value(mcp, "profile"), "mcp")
-            test.eq(value(mcp, "selected"), true)
-            test.is_nil(value(mcp, "required"))
-            assert_packages(value(mcp, "packages"), { "kickside/mcp" })
-            assert_parameters(value(mcp, "packages")[1], {
-                { "kickside.mcp:target_db", "app:db" },
-                { "kickside.mcp:api_router", "app:api" },
-                { "kickside.mcp:public_router", "app:api.public" },
-                { "kickside.mcp:ui_server", "app:gateway" },
-                { "kickside.mcp:credential_eligibility", "kickside.users.binding:credential_eligibility" },
-                { "kickside.mcp.security:user_security_scope", "kickside.security.groups:members" },
-            })
-
-            test.eq(value(knowledge, "profile"), "knowledge")
-            test.eq(value(knowledge, "required"), true)
-            assert_packages(value(knowledge, "packages"), {
-                "kickside/knowledge",
-                "kickside/kb10",
-                "kickside/llm-ocr",
-            })
-            assert_parameters(value(knowledge, "packages")[1], {
-                { "kickside.knowledge:api_router", "app:api" },
-                { "kickside.knowledge:ui_server", "app:gateway" },
-
-            })
-            assert_parameters(value(knowledge, "packages")[2], {
-                { "kickside.kb10:api_router", "app:api" },
-                { "kickside.kb10:ui_server", "app:gateway" },
-                { "kickside.kb10:target_db", "app:db" },
-                { "kickside.kb10:process_host", "app:processes" },
-            })
-
-            test.eq(value(workspace, "profile"), "workspace")
-            test.eq(value(workspace, "title"), "Workspace & Graphs")
-            assert_packages(value(workspace, "packages"), {
-                "chestor/workspace",
-                "chestor/graph",
-                "chestor/db-schema",
-            })
-            assert_parameters(value(workspace, "packages")[1], {
-                { "chestor.workspace:api_router", "app:api" },
-                { "chestor.workspace:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(workspace, "packages")[2], {
-                { "chestor.graph:target_db", "app:db" },
-                { "chestor.graph:api_router", "app:api" },
-                { "chestor.graph:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(workspace, "packages")[3], {
-                { "chestor.db_schema:target_db", "app:db" },
-                { "chestor.db_schema:api_router", "app:api" },
-                { "chestor.db_schema:ui_server", "app:gateway" },
-            })
-            test.eq(value(automation, "profile"), "automation")
-            test.eq(value(automation, "title"), "Automations")
-            assert_packages(value(automation, "packages"), {
-                "kickside/code-execution",
-                "kickside/webhooks",
-                "kickside/blocks",
-                "kickside/workflows",
-            })
-            assert_parameters(value(automation, "packages")[1], {
-                { "kickside.code_execution:api_router", "app:api" },
-                { "kickside.code_execution:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(automation, "packages")[2], {
-                { "kickside.webhooks:target_db", "app:db" },
-                { "kickside.webhooks:api_router", "app:api" },
-                { "kickside.webhooks:public_router", "app:api.public" },
-                { "kickside.webhooks:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(automation, "packages")[3], {
-                { "kickside.blocks:process_host", "app:processes" },
-            })
-            assert_parameters(value(automation, "packages")[4], {
-                { "kickside.workflows:target_db", "app:db" },
-                { "kickside.workflows:api_router", "app:api" },
-                { "kickside.workflows:ui_server", "app:gateway" },
-                { "kickside.workflows:process_host", "app:processes" },
-            })
-
-            test.eq(value(sales, "profile"), "sales")
-            assert_packages(value(sales, "packages"), { "kickside/crm" })
-            assert_parameters(value(sales, "packages")[1], {
-                { "kickside.crm:api_router", "app:api" },
-                { "kickside.crm:target_db", "app:db" },
-                { "kickside.crm:ui_server", "app:gateway" },
-            })
-
-            test.eq(value(pages, "profile"), "pages")
-            assert_packages(value(pages, "packages"), { "kickside/landingwizard" })
-            assert_parameters(value(pages, "packages")[1], {
-                { "kickside.landingwizard:api_router", "app:api" },
-                { "kickside.landingwizard:target_db", "app:db" },
-                { "kickside.landingwizard:ui_server", "app:gateway" },
-            })
-
-            test.eq(value(research, "profile"), "research")
-            test.eq(value(research, "title"), "Web Research")
-            assert_packages(value(research, "packages"), {
-                "kickside/webscout",
-            })
-            assert_parameters(value(research, "packages")[1], {
-                { "kickside.webscout:api_router", "app:api" },
-                { "kickside.webscout:ui_server", "app:gateway" },
-            })
-
-            test.eq(value(gtm, "profile"), "gtm")
-            assert_packages(value(gtm, "packages"), {
-                "kickside/hubspot",
-                "kickside/phantombuster",
-                "kickside/webscout",
-            })
-            assert_parameters(value(gtm, "packages")[1], {
-                { "kickside.hubspot:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(gtm, "packages")[3], {
-                { "kickside.webscout:api_router", "app:api" },
-                { "kickside.webscout:ui_server", "app:gateway" },
-            })
-
-            test.eq(value(google_workspace, "profile"), "google_workspace")
-            test.eq(value(google_workspace, "title"), "Google Workspace")
-            assert_packages(value(google_workspace, "packages"), {
-                "kickside/google",
-            })
-
-            test.eq(value(connected_apps, "profile"), "connected_apps")
-            assert_packages(value(connected_apps, "packages"), {
-                "kickside/notion", "kickside/linear", "kickside/airtable", "kickside/dropbox", "kickside/box",
-            })
-            for _, package in ipairs(value(connected_apps, "packages")) do
-                local provider = package.component:match("/([^/]+)$")
-                assert_parameters(package, {{"kickside." .. provider .. ":env_storage", "app.env:store"}})
-            end
-
-            test.eq(value(channels, "profile"), "channels")
-            assert_packages(value(channels, "packages"), {
-                "kickside/slack",
-                "kickside/discord",
-                "kickside/telegram",
-                "kickside/dm",
-            })
-
-            test.eq(value(developer, "profile"), "developer")
-            assert_packages(value(developer, "packages"), {
-                "kickside/github",
-                "kickside/atlassian",
-                "kickside/skills",
-                "kickside/self-reflection",
-                "kickside/transfer",
-            })
-            assert_parameters(value(developer, "packages")[2], {
-                { "kickside.atlassian:ui_server", "app:gateway" },
-            })
-            assert_parameters(value(developer, "packages")[3], {
-                { "kickside.skills:api_router", "app:api" },
-                { "kickside.skills:ui_server", "app:gateway" },
-                { "kickside.skills:upload_storage", "app:uploads" },
-            })
-            assert_parameters(value(developer, "packages")[4], {
-                { "kickside.self_reflection.security:admin_scope", "app.security:admin" },
-                { "kickside.self_reflection.security:forbid_scope", "app.security:user" },
-            })
-            assert_parameters(value(developer, "packages")[5], {
-
-                { "kickside.transfer:api_router", "app:api" },
-                { "kickside.transfer:ui_server", "app:gateway" },
-                { "kickside.transfer:scratch_storage", "app:tmp" },
-            })
-
-            for _, profile in ipairs(profiles) do
-                test.is_nil(value(profile, "capabilities"))
-            end
-        end)
-
-        test.it("resolves saved workflows profile references with their original package bindings", function()
-            local saved = { profile = "workflows" }
-            local profile = get("app.composition:onboarding_profile." .. saved.profile)
-            test.eq(value(profile, "profile"), saved.profile)
-            test.is_nil(value(profile, "journey"))
-            local packages = value(profile, "packages")
-            assert_packages(packages, { "kickside/code-execution", "kickside/blocks", "kickside/workflows" })
-            assert_parameters(packages[1], {
-                { "kickside.code_execution:api_router", "app:api" },
-                { "kickside.code_execution:ui_server", "app:gateway" },
-            })
-            assert_parameters(packages[2], {
-                { "kickside.blocks:process_host", "app:processes" },
-            })
-            assert_parameters(packages[3], {
-                { "kickside.workflows:target_db", "app:db" },
-                { "kickside.workflows:api_router", "app:api" },
-                { "kickside.workflows:ui_server", "app:gateway" },
-                { "kickside.workflows:process_host", "app:processes" },
-            })
-        end)
-
-        test.it("stays within the profile limit of the Hub menu", function()
-            local entries, err = registry.find({ [".kind"] = "registry.entry", ["meta.type"] = PROFILE_TYPE })
-            test.is_nil(err)
-            local count = 0
-            for _, entry in ipairs(entries or {}) do
-                if string.sub(entry.id, 1, #"app.composition:") == "app.composition:" then count = count + 1 end
-            end
-            test.eq(count, 12)
-        end)
-
-        test.it("marks the signup journey cards", function()
+        test.it("declares offers with their add-ons and provider choices", function()
             local expected = {
-                { "knowledge", "Knowledge base", 10, true, nil, nil },
-                { "mcp", "Claude connection", 20, true, nil, nil },
-                { "sales", "Run my sales pipeline", 30, nil, { "sales", "crm", "gtm" }, nil },
-                { "automation", "Automate repeat work", 40, nil, { "automation", "auto", "workflows" }, nil },
-                { "research", "Research companies and people", 50, nil, { "research" }, nil },
-                { "google_workspace", "Work from Gmail, Calendar and Docs", 60, nil,
-                    { "google", "google_workspace" }, "Sign in to Google after setup" },
-                { "connected_apps", "Connect Notion, Linear and Airtable", 70, nil,
-                    { "apps", "connected_apps", "integrations" }, "Connect accounts after setup" },
-                { "pages", "Build landing pages", 80, nil, { "pages", "landing" }, nil },
+                { id = "mcp", packages = "kickside/mcp" },
+                { id = "documents", packages = "kickside/kb10",
+                    addons = "kickside/llm-ocr kickside/docscout" },
+                { id = "work", packages = "kickside/work kickside/work-kanban",
+                    addons = "kickside/work-search kickside/work-planning kickside/work-time kickside/work-templates kickside/work-agent-queue" },
+                { id = "automation", packages = "kickside/workflows",
+                    addons = "kickside/webhooks kickside/code-execution" },
+                { id = "research", packages = "kickside/webscout", addons = "kickside/research",
+                    choose_one = "search_provider=kickside/webscout-brave kickside/webscout-tavily kickside/webscout-serper" },
+                { id = "sales", packages = "kickside/crm" },
+                { id = "mail", packages = "kickside/mail",
+                    choose_one = "delivery_service=kickside/mail-mailgun kickside/mail-ses kickside/mail-sendgrid kickside/mail-resend" },
+                { id = "workspace", packages = "chestor/workspace",
+                    addons = "chestor/graph chestor/roadmap chestor/db-schema chestor/journal" },
             }
-            for _, row in ipairs(expected) do
-                local journey = value(get("app.composition:onboarding_profile." .. row[1]), "journey")
-                test.eq(type(journey), "table", row[1])
-                test.eq(journey.title, row[2])
-                test.is_true(type(journey.description) == "string" and journey.description ~= "", row[1])
-                test.eq(journey.order, row[3])
-                test.eq(journey.included, row[4])
-                test.eq(journey.note, row[6])
-                if row[5] then
-                    test.eq(#journey.suggested_for, #row[5])
-                    for index, source in ipairs(row[5]) do test.eq(journey.suggested_for[index], source) end
+            for index, row in ipairs(expected) do
+                local entry = profile(row.id)
+                test.eq(entry.meta.type, PROFILE_TYPE)
+                test.eq(entry.data.profile, row.id)
+                test.eq(entry.data.placement, "offer", row.id)
+                test.eq(entry.data.public_only, true, row.id)
+                test.eq(entry.data.order, index * 10, row.id)
+                test.is_nil(entry.data.required, row.id)
+                test.eq(entry.data.selected == true, row.id == "mcp", row.id)
+                test.eq(components(entry.data.packages, row.id), row.packages, row.id)
+                test.eq(components(entry.data.addons, row.id), row.addons or "", row.id)
+                test.eq(choices(entry), row.choose_one or "", row.id)
+            end
+        end)
+
+        test.it("offers scan reading only as an add-on that needs a vision model", function()
+            local documents = profile("documents")
+            local found = false
+            for _, addon in ipairs(documents.data.addons) do
+                if addon.component == "kickside/llm-ocr" then
+                    found = true
+                    test.eq(addon.needs_model, "vision")
                 else
-                    test.is_nil(journey.suggested_for)
+                    test.is_nil(addon.needs_model, addon.component)
                 end
             end
-            for _, id in ipairs({ "workspace", "gtm", "channels", "developer" }) do
-                test.is_nil(value(get("app.composition:onboarding_profile." .. id), "journey"), id)
+            test.is_true(found)
+            local entries, err = registry.find({ [".ns"] = "app.composition", ["meta.type"] = PROFILE_TYPE })
+            test.is_nil(err)
+            for _, entry in ipairs(entries) do
+                for _, package in ipairs(entry.data.packages or {}) do
+                    test.is_true(package.component ~= "kickside/llm-ocr", entry.id)
+                end
             end
         end)
 
+        test.it("shows the base install as already included", function()
+            local expected = {
+                knowledge = "kickside/knowledge",
+                memory = "kickside/memory",
+                foundation = "kickside/agents kickside/inbox kickside/automation kickside/blocks",
+                sign_in = "kickside/sso kickside/sso-google",
+            }
+            for id, packages in pairs(expected) do
+                local entry = profile(id)
+                test.eq(entry.data.placement, "included", id)
+                test.is_nil(entry.data.selected, id)
+                test.is_nil(entry.data.addons, id)
+                test.eq(components(entry.data.packages, id), packages, id)
+            end
+        end)
+
+        test.it("groups account-bound apps as connections that are never preselected", function()
+            local expected = {
+                { id = "channels", group = "Team chat",
+                    packages = "kickside/slack kickside/discord kickside/telegram" },
+                { id = "google_workspace", group = "Work apps", packages = "kickside/google" },
+                { id = "connected_apps", group = "Work apps",
+                    packages = "kickside/notion kickside/linear kickside/airtable kickside/dropbox kickside/box" },
+                { id = "gtm", group = "Sales tools", packages = "kickside/hubspot kickside/phantombuster" },
+                { id = "meetings_finance", group = "Meetings and finance",
+                    packages = "kickside/fireflies kickside/simplefin" },
+                { id = "developer", group = "Code and tickets",
+                    packages = "kickside/github kickside/gitlab kickside/bitbucket kickside/atlassian" },
+            }
+            for _, row in ipairs(expected) do
+                local entry = profile(row.id)
+                test.eq(entry.data.placement, "connection", row.id)
+                test.eq(entry.data.needs_account, true, row.id)
+                test.eq(entry.data.group, row.group, row.id)
+                test.is_nil(entry.data.selected, row.id)
+                test.eq(components(entry.data.packages, row.id), row.packages, row.id)
+                for _, package in ipairs(entry.data.packages) do
+                    test.eq(type(package.description), "string", package.component)
+                end
+            end
+        end)
+
+        test.it("maps the web search journey onto the research provider choice", function()
+            local web_search = profile("web_search")
+            test.eq(web_search.data.within, "research")
+            test.is_nil(web_search.data.placement)
+            local research = profile("research")
+            test.eq("search_provider=" .. components(web_search.data.packages, "web_search"), choices(research))
+        end)
+
+        test.it("keeps administrator settings out of setup", function()
+            local entry = profile("administrator")
+            test.eq(entry.data.placement, "administrator")
+            test.eq(components(entry.data.packages, "administrator"), "kickside/self-reflection")
+        end)
+
+        test.it("preserves the copy, order, and suggestions for each signup journey card", function()
+            local expected = {
+                { id = "knowledge", order = 10, included = true, title = "Knowledge base",
+                    description = "Search your documents, images, and scans." },
+                { id = "mcp", order = 20, included = true, title = "Claude connection",
+                    description = "Use this workspace from Claude and other MCP clients." },
+                { id = "sales", order = 30, title = "Run my sales pipeline",
+                    description = "Deals, contacts and follow-ups in one board.",
+                    suggested_for = { "sales", "crm", "gtm" } },
+                { id = "automation", order = 40, title = "Automate repeat work",
+                    description = "Run steps on a schedule, on a webhook, or as a visual workflow.",
+                    suggested_for = { "automation", "auto", "workflows" } },
+                { id = "research", order = 50, title = "Research companies and people",
+                    description = "Search the web with sources for every answer.",
+                    suggested_for = { "research" } },
+                { id = "google_workspace", order = 60, title = "Work from Gmail, Calendar and Docs",
+                    description = "Read and draft email, and use your calendar and files.",
+                    note = "Sign in to Google after setup", suggested_for = { "google", "google_workspace" } },
+                { id = "connected_apps", order = 70, title = "Connect Notion, Linear and Airtable",
+                    description = "Use Notion, Linear, Airtable, Dropbox, and Box from one place.",
+                    note = "Connect accounts after setup", suggested_for = { "apps", "connected_apps", "integrations" } },
+                { id = "work", order = 90, title = "Plan and track work",
+                    description = "Track issues on Kanban boards, plan sprints, log time, and let agents claim tasks.",
+                    suggested_for = { "work", "projects", "planning" } },
+                { id = "mail", order = 100, title = "Send email from templates",
+                    description = "Set up email templates and delivery, then choose a transport when you are ready to send.",
+                    note = "Choose one delivery provider after setup", suggested_for = { "mail", "email" } },
+                { id = "memory", order = 110, title = "Let agents remember",
+                    description = "Give agents a place to save and recall what they learn across conversations.",
+                    suggested_for = { "memory" } },
+                { id = "workspace", order = 120, title = "Map and plan shared work",
+                    description = "Keep project materials together and map roadmaps, relationships, and database schemas.",
+                    suggested_for = { "workspace", "roadmap" } },
+                { id = "gtm", order = 130, title = "Bring in contacts and prospect research",
+                    description = "Bring contacts and prospect research in from HubSpot and PhantomBuster.",
+                    note = "Connect accounts after setup" },
+                { id = "channels", order = 140, title = "Let agents reply in team channels",
+                    description = "Let agents reply in Slack, Discord, and Telegram channels and direct messages.",
+                    note = "Connect accounts after setup" },
+                { id = "developer", order = 150, title = "Connect my development tools",
+                    description = "Connect GitHub, GitLab, Jira, Confluence, or Bitbucket and move reusable skills between workspaces.",
+                    note = "Connect accounts after setup" },
+                { id = "sign_in", order = 160, title = "Let my team sign in with existing accounts",
+                    description = "Let people sign in through Google, GitHub, Microsoft, or your own identity provider.",
+                    note = "Connect sign-in providers after setup" },
+                { id = "web_search", order = 170, title = "Search the web in Research",
+                    description = "Enable web search in Research with a key from Brave, Tavily, or Serper.",
+                    note = "Add a search provider key after setup" },
+            }
+            local entries, err = registry.find({ [".ns"] = "app.composition", ["meta.type"] = PROFILE_TYPE })
+            test.is_nil(err)
+            local journeys = 0
+            for _, entry in ipairs(entries) do
+                if entry.data.journey ~= nil then journeys = journeys + 1 end
+            end
+            test.eq(journeys, #expected)
+            for _, row in ipairs(expected) do
+                local journey = profile(row.id).data.journey
+                test.eq(type(journey), "table", row.id)
+                test.eq(journey.title, row.title, row.id)
+                test.eq(journey.description, row.description, row.id)
+                test.eq(journey.order, row.order, row.id)
+                test.eq(journey.included, row.included, row.id)
+                test.eq(journey.note, row.note, row.id)
+                if row.suggested_for then
+                    test.eq(type(journey.suggested_for), "table", row.id)
+                    test.eq(#journey.suggested_for, #row.suggested_for, row.id)
+                    for index, source in ipairs(row.suggested_for) do
+                        test.eq(journey.suggested_for[index], source, row.id)
+                    end
+                else
+                    test.is_nil(journey.suggested_for, row.id)
+                end
+            end
+        end)
+
+        test.it("binds Work and Mail administrator grants as objects", function()
+            local work = profile_binding(profile("work"), "kickside/work", "kickside.work:registry_admin_grant")
+            local mail = profile_binding(profile("mail"), "kickside/mail", "kickside.mail:library_editor_grant")
+            test.not_nil(work)
+            test.not_nil(mail)
+            for _, grant in ipairs({ work, mail }) do
+                test.eq(grant.subject_id, "app.security:admin")
+                test.eq(grant.subject_type, "group")
+                test.eq(grant.access_mask, 3)
+            end
+        end)
+
+        test.it("preserves saved workflows profile references", function()
+            local saved = profile("workflows")
+            test.is_nil(saved.meta.type)
+            test.is_nil(saved.data.journey)
+            test.eq(components(saved.data.packages, "workflows"), "kickside/code-execution kickside/blocks kickside/workflows")
+            local owners = { profile("automation"), profile("foundation") }
+            for _, package in ipairs(saved.data.packages) do
+                for _, parameter in ipairs(package.parameters or {}) do
+                    local value = nil
+                    for _, owner in ipairs(owners) do
+                        value = value or profile_binding(owner, package.component, parameter.name)
+                    end
+                    test.eq(value, parameter.value, parameter.name)
+                end
+            end
+        end)
     end)
 end
 
-local run_cases = test.run_cases(define_tests)
-return { run = function(options) return run_cases(options) end }
+return { run = test.run_cases(define_tests) }
