@@ -1,3 +1,4 @@
+local redaction = require("credential_redaction")
 local token_request = require("token_request")
 local ctx = require("ctx")
 local http_client = require("http_client")
@@ -28,14 +29,16 @@ local function handle(request_dto)
 
     -- Check for OAuth errors first
     if request_dto.error then
+        local redact = redaction.new(request_dto.state, request_dto.code)
         local provider_code = provider_errors.safe_code(request_dto.error)
         logger:debug("OAuth provider error received", {
-            error = provider_code,
+            error = redact.value(provider_code),
             has_error_description = type(request_dto.error_description) == "string" and request_dto.error_description ~= ""
         })
         return {
             success = false,
-            error = provider_errors.provider_error(VALIDATION_ERRORS.OAUTH_ERROR, request_dto.error)
+            error = provider_errors.provider_error(VALIDATION_ERRORS.OAUTH_ERROR, redact.value(request_dto.error),
+                redact.text(request_dto.error_description or request_dto.error))
         }
     end
 
@@ -89,11 +92,9 @@ local function handle(request_dto)
     end
 
     logger:debug("OAuth callback processing started", {
-        token_endpoint = token_endpoint,
         has_client_secret = has_client_secret,
         use_pkce = use_pkce,
-        has_code_verifier = request_dto.stored_data.code_verifier ~= nil,
-        state = request_dto.state
+        has_code_verifier = request_dto.stored_data.code_verifier ~= nil
     })
 
     -- Prepare token exchange request
@@ -117,11 +118,13 @@ local function handle(request_dto)
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
+    local redact = redaction.request(token_endpoint :: string, options.headers.Authorization,
+        client_secret, request_dto.code, request_dto.state, request_dto.stored_data.code_verifier)
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
-    if err then
-        local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, err)
-        logger:debug("Token exchange HTTP request failed", { error = request_error or err })
+    if err or not token_response then
+        local message, request_error = provider_errors.request_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, err, redact)
+        logger:debug("Token exchange HTTP request failed", {code = "transport_failed", error = request_error})
         return { success = false, error = message, request_error = request_error }
     end
 
@@ -129,20 +132,19 @@ local function handle(request_dto)
         local provider_code = provider_errors.from_body(token_response.body)
         logger:debug("Token exchange failed", {
             status_code = token_response.status_code,
-            provider_error = provider_code,
+            provider_error = redact.value(provider_code),
             response_body_len = provider_errors.response_body_len(token_response)
         })
         return {
             success = false,
-            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, token_response.status_code, provider_code)
+            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body))
         }
     end
 
     -- Parse token response
     local token_data, err = json.decode(token_response.body or "")
-    if err then
+    if err or type(token_data) ~= "table" then
         logger:debug("Failed to parse token response", {
-            error = err,
             response_body_len = provider_errors.response_body_len(token_response)
         })
         return { success = false, error = "Failed to parse token response" }
@@ -152,12 +154,12 @@ local function handle(request_dto)
         if token_data.error then
             local provider_code = provider_errors.safe_code(token_data.error)
             logger:debug("OAuth provider returned error in token response", {
-                error = provider_code,
+                error = redact.value(provider_code),
                 has_error_description = type(token_data.error_description) == "string" and token_data.error_description ~= ""
             })
             return {
                 success = false,
-                error = provider_errors.provider_error("OAuth provider error", token_data.error)
+                error = provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error))
             }
         end
         return { success = false, error = "No access token in response" }
@@ -205,10 +207,7 @@ local function handle(request_dto)
     }
 
     logger:debug("Token exchange successful", {
-        token_type = token_data.token_type,
-        expires_in = token_data.expires_in,
         has_refresh_token = token_data.refresh_token ~= nil,
-        scope = token_data.scope,
         auth_method = has_client_secret and "client_secret" or "pkce"
     })
 
@@ -254,6 +253,7 @@ local function handle(request_dto)
             userinfo_url = userinfo_url .. "?access_token=" .. (form.url_encode(token_data.access_token) :: string)
         end
 
+        local redact_userinfo = redaction.url(userinfo_endpoint, token_data.access_token, token_data.refresh_token, client_secret)
         local userinfo_response, err
 
         if userinfo_method == "POST" then
@@ -266,27 +266,19 @@ local function handle(request_dto)
             })
         end
 
-        if err then
-            local message, request_error = provider_errors.request_failure("UserInfo failed", err)
-            logger:debug("Failed to retrieve user information", {
-                endpoint = userinfo_endpoint,
-                error = request_error or err
-            })
+        if err or not userinfo_response then
+            local message, request_error = provider_errors.request_failure("UserInfo failed", err, redact_userinfo)
+            logger:debug("Failed to retrieve user information", {code = "transport_failed", error = request_error})
             oauth_connection.userinfo_error = message
         elseif userinfo_response.status_code >= 400 then
-            logger:debug("User info request failed", {
-                endpoint = userinfo_endpoint,
-                status_code = userinfo_response.status_code,
-                response_body = userinfo_response.body
-            })
-            oauth_connection.userinfo_error = "HTTP " ..
-            userinfo_response.status_code .. ": " .. (userinfo_response.body or "")
+            local status = userinfo_response.status_code
+            logger:debug("User info request failed", {status_code = status})
+            oauth_connection.userinfo_error = "HTTP " .. tostring(status) .. ": " .. redact_userinfo.text(userinfo_response.body or "")
         else
-            -- Parse user info response
-            local userinfo_data, err = json.decode(userinfo_response.body or "")
-            if err then
-                logger:debug("Failed to parse user info response", { error = err })
-                oauth_connection.userinfo_error = "Failed to parse user info: " .. err
+            local userinfo_data, decode_err = json.decode(userinfo_response.body or "")
+            if decode_err or type(userinfo_data) ~= "table" then
+                logger:debug("Failed to parse user info response", {code = "invalid_response"})
+                oauth_connection.userinfo_error = "Failed to parse user info: " .. redact_userinfo.text(decode_err or "expected an object")
             else
                 -- Store raw provider user data
                 user_context.provider_data = userinfo_data
@@ -334,11 +326,7 @@ local function handle(request_dto)
                     user_context.locale = userinfo_data.locale
                 end
 
-                logger:debug("User information retrieved successfully", {
-                    provider_user_id = user_context.provider_user_id,
-                    email = user_context.email,
-                    display_name = user_context.display_name
-                })
+                logger:debug("User information retrieved successfully")
             end
         end
     end

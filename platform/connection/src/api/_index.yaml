@@ -51,8 +51,9 @@ entries:
   - name: create_connection
     kind: function.lua
     source: file://create_connection.lua
-    modules: [http, json, registry]
+    modules: [http, json, registry, base64]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       component: kickside.component:component
       conn_types: kickside.connection:types
       create_policy: kickside.connection.api:create_policy

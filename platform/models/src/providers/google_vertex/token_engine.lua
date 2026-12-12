@@ -1,3 +1,4 @@
+local redaction = require("credential_redaction")
 local trim = require("text_trim").trim
 local base64 = require("base64")
 local crypto = require("crypto")
@@ -21,7 +22,7 @@ local PROVIDER_ID = "wippy.llm.google.vertex:provider"
 local FAILURE_RETRY_SECONDS = 30
 local TOKEN_REFRESH_MARGIN_SECONDS = 60
 local TOKEN_CACHE_KEY = "google_oauth2_token"
-local DEFAULT_CACHE_ID = "kickside.models:cache"
+local TOKEN_CACHE_ID = "kickside.models.providers.google_vertex:token_cache"
 local DIRECT_TOKEN_TTL_SECONDS = 600
 local GRANT_TYPE = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 local SCOPE = "https://www.googleapis.com/auth/cloud-platform"
@@ -55,7 +56,7 @@ local function decode_credentials(raw: string): (any?, string?)
 
     local parsed, err = json.decode(decoded)
     if err or type(parsed) ~= "table" then
-        return nil, "Failed to parse Google service account credentials JSON: " .. tostring(err)
+        return nil, "Failed to parse Google service account credentials JSON: " .. redaction.new(raw, decoded).text(err)
     end
 
     return parsed
@@ -82,7 +83,7 @@ local function credential_fingerprint(kind: string, raw: any, fallback_salt: any
 end
 
 local function open_cache()
-    local cache, err = store.get(env.get("APP_CACHE") or DEFAULT_CACHE_ID)
+    local cache, err = store.get(TOKEN_CACHE_ID)
     if err then return nil, "Failed to access cache store: " .. tostring(err) end
     return cache
 end
@@ -102,20 +103,8 @@ local function cached_token(profile_id, auth_kind, context)
     if type(token) ~= "table" or type(token.access_token) ~= "string" or token.access_token == "" then
         return nil
     end
-    local shared_service_token = token.profile_id == nil and auth_kind == "service_account"
-    if token.profile_id ~= nil and token.profile_id ~= profile_id then
-        return nil
-    end
-    if shared_service_token then
-        local global_credentials = trim(env.get("GOOGLE_CREDENTIALS") or "")
-        local profile_credentials = trim(resolve_value(context, "google_credentials") or "")
-        if global_credentials == "" or profile_credentials == "" or global_credentials ~= profile_credentials then
-            return nil
-        end
-    elseif token.profile_id == nil then
-        return nil
-    end
-    if not shared_service_token and token.auth_key ~= auth_cache_key(profile_id, auth_kind, context) then
+    if token.profile_id ~= profile_id then return nil end
+    if token.auth_key ~= auth_cache_key(profile_id, auth_kind, context) then
         return nil, "cached token does not match the current profile credentials"
     end
     local expires_at = tonumber(token.expires_at)
@@ -160,13 +149,18 @@ local function store_token(profile_id: string, access_token: any, expires_in: an
     return token
 end
 
-local function fetch_service_account_token(context: any): (any?, string?)
+function M.fetch_service_account_token(context: any, dependencies: any?): (any?, string?)
+    local deps = dependencies or {}
+    local sign = deps.sign or crypto.jwt.encode
+    local exchange = deps.exchange or function(request)
+        return funcs.call("kickside.models.providers.google_vertex:exchange_token", request)
+    end
     local credentials, cerr = credentials_for_context(context)
     if not credentials then return nil, cerr end
 
     local token_uri = credentials.token_uri
     local time_now = time.now()
-    local signature, sign_err = crypto.jwt.encode({
+    local signature, sign_err = sign({
         iss = credentials.client_email,
         scope = SCOPE,
         aud = token_uri,
@@ -180,10 +174,11 @@ local function fetch_service_account_token(context: any): (any?, string?)
     }, tostring(credentials.private_key), "RS256")
 
     if sign_err then
-        return nil, "Failed to sign Google service account JWT: " .. tostring(sign_err)
+        return nil, "Failed to sign Google service account JWT: " .. redaction.new(tostring(credentials.private_key)).text(sign_err)
     end
 
-    local response, request_err = funcs.call("kickside.models.providers.google_vertex:exchange_token", {
+    local redact = redaction.url(tostring(token_uri), signature, tostring(credentials.private_key))
+    local response, request_err = exchange({
         url = tostring(token_uri),
         body = json.encode({
             grant_type = GRANT_TYPE,
@@ -191,16 +186,17 @@ local function fetch_service_account_token(context: any): (any?, string?)
         }),
     })
     if request_err then
-        return nil, "Failed to retrieve Google OAuth2 token: " .. tostring(request_err)
+        return nil, "Failed to retrieve Google OAuth2 token: " .. redact.text(request_err)
     end
     if not response or tonumber(response.status_code) ~= 200 then
-        return nil, "Google OAuth2 token endpoint returned status " ..
-            tostring(response and response.status_code or "unknown")
+        local detail = redact.body(response and response.body)
+        local message = "Google OAuth2 token endpoint returned status " .. tostring(response and response.status_code or "unknown")
+        return nil, detail ~= "" and (message .. ": " .. detail) or message
     end
 
     local parsed, parse_err = json.decode(response.body or "")
     if parse_err or type(parsed) ~= "table" then
-        return nil, "Failed to parse Google OAuth2 token response: " .. tostring(parse_err)
+        return nil, "Failed to parse Google OAuth2 token response: " .. redact.text(parse_err)
     end
     return parsed
 end
@@ -222,9 +218,25 @@ local function profile_auth_cache_key(profile): string?
     return auth_cache_key(profile and profile.id, kind, context)
 end
 
-local function refreshable_vertex_profiles(snapshot)
+local function vertex_profiles(): ({any}?, any?)
+    local snapshot, snapshot_err = models_repo.snapshot()
+    if snapshot_err then return nil, snapshot_err end
+    local profiles = {}
+    for _, ref in ipairs(snapshot.profiles or {}) do
+        if ref.provider_id == PROVIDER_ID and ref.enabled ~= false then
+            local profile, err = models_repo.get_profile(ref.id)
+            if err then return nil, err end
+            if profile and profile.enabled ~= false and profile.provider_id == PROVIDER_ID then
+                profiles[#profiles + 1] = profile
+            end
+        end
+    end
+    return profiles
+end
+
+local function refreshable_vertex_profiles(profiles)
     local out = {}
-    for _, profile in ipairs(snapshot.profiles or {}) do
+    for _, profile in ipairs(profiles) do
         if type(profile) == "table" and profile.provider_id == PROVIDER_ID and profile.enabled ~= false then
             local kind = profile_auth_kind(profile)
             if kind then
@@ -308,7 +320,7 @@ local function refresh_profile(profile: any, defer_reload: boolean?): (string?, 
         return "cached", tonumber(cached.expires_at)
     end
 
-    local response, refresh_err = fetch_service_account_token(context)
+    local response, refresh_err = M.fetch_service_account_token(context)
     if refresh_err then
         local _, status_err = models_repo.set_profile_status(profile_id, "unhealthy", "Vertex token refresh failed: " .. tostring(refresh_err), nil, defer_reload ~= true)
         if status_err then return nil, nil, status_err end
@@ -335,9 +347,9 @@ local function retry_at_for_status(status: string?, expires_at: number?): intege
 end
 
 function M.refresh_once()
-    local snapshot, snapshot_err = models_repo.snapshot()
-    if snapshot_err then return nil, snapshot_err end
-    local refreshable_profiles = refreshable_vertex_profiles(snapshot)
+    local profiles, profile_err = vertex_profiles()
+    if profile_err then return nil, profile_err end
+    local refreshable_profiles = refreshable_vertex_profiles(profiles)
     local unsafe, topology_err = skip_unsafe_cache_topology(refreshable_profiles, true)
     if topology_err then return nil, topology_err end
     if unsafe then
@@ -362,7 +374,7 @@ function M.refresh_once()
     local failed = 0
     local deadlines: { [string]: integer } = {}
 
-    for _, profile in ipairs(snapshot.profiles or {}) do
+    for _, profile in ipairs(profiles) do
         if type(profile) == "table" and profile.provider_id == PROVIDER_ID and profile.enabled ~= false then
             scanned = scanned + 1
             local status, expires_at, err = refresh_profile(profile, true)
@@ -432,10 +444,9 @@ function M.handle_profile_changed(data: any): (any?, any?)
 end
 
 function M.refresh_due(profile_ids: { string }): ({ [string]: integer }?, boolean?, any?)
-    local snapshot, snapshot_err = models_repo.snapshot()
-    if snapshot_err then return nil, nil, snapshot_err end
-    local profiles = refreshable_vertex_profiles(snapshot)
-    local unsafe, topology_err = skip_unsafe_cache_topology(profiles, false)
+    local profiles, profile_err = vertex_profiles()
+    if profile_err then return nil, nil, profile_err end
+    local unsafe, topology_err = skip_unsafe_cache_topology(refreshable_vertex_profiles(profiles), false)
     if topology_err then return nil, nil, topology_err end
     if unsafe then return {}, false end
 

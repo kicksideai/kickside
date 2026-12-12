@@ -104,6 +104,7 @@ entries:
       - ctx
       - logger
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
@@ -151,6 +152,7 @@ entries:
       - ctx
       - logger
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
