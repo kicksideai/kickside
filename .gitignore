@@ -70,3 +70,4 @@ app/static/public/previews/
 /scratchpad/**/promptmap/cache/
 
 .compat/
+wippy.lock.runtime.lock
