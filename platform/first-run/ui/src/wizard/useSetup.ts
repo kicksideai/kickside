@@ -20,8 +20,6 @@ export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished' | 'c
 export const OWNER_API = '/api/v1/first-run'
 // The splash first-run declares for Finish setup (kickside.first-run:splash.setup).
 export const SETUP_SPLASH = 'first_run_setup'
-// The package Enter workspace uninstalls.
-export const COMPONENT = 'kickside/first-run'
 
 export interface Owner {
   id: string

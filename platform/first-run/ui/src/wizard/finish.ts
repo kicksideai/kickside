@@ -1,44 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Enter workspace removes first-run through Keeper. Keeper's inventory decides
-// the outcome, so a lost uninstall response still ends in the right state.
-import type { FactApi } from './facts.ts'
+import type { api as hostApi } from '@wippy-fe/proxy'
 
-export interface FinishDeps {
-  uninstall: () => Promise<unknown>
-  stillInstalled: () => Promise<boolean>
-}
-
-export class StillInstalledError extends Error {
-  constructor(readonly cause?: unknown) {
-    super('Setup could not remove itself.')
-  }
-}
-
-export async function finishSetup(deps: FinishDeps): Promise<void> {
-  let uninstallError: unknown
+export async function finishSetup(api: Pick<typeof hostApi, 'get' | 'post'>): Promise<void> {
   try {
-    await deps.uninstall()
+    const { data } = await api.post<{ success?: boolean; error?: string }>('/api/v1/first-run/finish')
+    if (data?.success !== true) throw new Error(data?.error || 'Setup could not be completed.')
   } catch (cause) {
-    uninstallError = cause
-  }
-  if (await deps.stillInstalled()) throw new StillInstalledError(uninstallError)
-}
-
-interface KeeperApi extends FactApi {
-  post: <T = unknown>(url: string, body?: unknown) => Promise<{ data: T }>
-}
-
-export function keeperFinishDeps(api: KeeperApi, component: string): FinishDeps {
-  return {
-    async uninstall() {
-      const { data } = await api.post<{ success?: boolean; error?: string }>('/api/v1/keeper/hub/dependencies/uninstall', { component })
-      if (data?.success === false) throw new Error(data.error || 'Setup could not remove itself.')
-    },
-    async stillInstalled() {
-      const { data } = await api.get<{ success?: boolean; error?: string; dependencies?: { component?: unknown }[] }>(
-        '/api/v1/keeper/hub/dependencies', { params: { component, entries: '0', migrations: '0', modules: '0' } })
-      if (!data || data.success === false) throw new Error(data?.error || 'The installed modules could not be read.')
-      return (data.dependencies || []).some(dependency => String(dependency.component || '').toLowerCase() === component.toLowerCase())
-    },
+    // A concurrent finish or a lost response can leave setup closed.
+    const status = await api.get<{ open?: boolean }>('/api/v1/first-run/setup').catch(() => null)
+    if (status?.data.open !== false) throw cause
   }
 }

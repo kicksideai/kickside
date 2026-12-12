@@ -289,7 +289,7 @@ describe('setup wizard', () => {
     expect(models.attributes('disabled')).toBeDefined()
   })
 
-  it('removes first-run through Keeper on Enter workspace and opens the app', async () => {
+  it('closes setup on Enter workspace and opens the app', async () => {
     backend.state.appearance.title = true
     window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding', 'models', 'instruments', 'agent']))
     backend.state.installed = ['kickside/first-run']
@@ -298,36 +298,38 @@ describe('setup wizard', () => {
     backend.calls.length = 0
     await clickText('Enter workspace')
     expect(backend.calls.filter(c => c.method !== 'GET')).toEqual([
-      { method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } },
+      { method: 'POST', url: '/api/v1/first-run/finish', body: undefined },
     ])
+    expect(backend.state.setupOpen).toBe(false)
+    expect(backend.state.installed).toEqual(['kickside/first-run'])
     expect(backend.navigations).toEqual(['/'])
   })
 
-  it('offers Retry when the uninstall response is lost and first-run remains', async () => {
+  it('offers Retry when completion fails and setup is still open', async () => {
     backend.state.appearance.title = true
     window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding', 'models', 'instruments', 'agent']))
     backend.state.installed = ['kickside/first-run']
-    backend.state.uninstallFails = true
+    backend.state.finishFails = true
     await open()
     await clickText('Enter workspace')
-    expect(wrapper!.text()).toContain('Setup is still installed')
+    expect(wrapper!.text()).toContain('You can retry or open the workspace and finish later.')
     expect(wrapper!.findAll('button').some(b => b.text() === 'Retry')).toBe(true)
     expect(backend.navigations).toEqual([])
-    backend.state.uninstallFails = false
+    backend.state.finishFails = false
     await clickText('Retry')
     expect(backend.navigations).toEqual(['/'])
   })
 
-  it('resumes at Ready from facts when removal fails and the page reloads', async () => {
+  it('resumes at Ready from facts when completion fails and the page reloads', async () => {
     includeCrm()
     backend.state.appearance = { title: true, logo: true, layout: true }
     backend.state.modelReady = true
     backend.state.tokens = [{}]
     backend.state.installed = ['kickside/first-run', CRM]
-    backend.state.uninstallFails = true
+    backend.state.finishFails = true
     await open()
     await clickText('Enter workspace')
-    expect(wrapper!.text()).toContain('Setup is still installed')
+    expect(wrapper!.text()).toContain('You can retry or open the workspace and finish later.')
     await reload()
     expect(heading()).toBe('Your workspace is ready')
     expect(wrapper!.text()).toContain('1 included module installed')

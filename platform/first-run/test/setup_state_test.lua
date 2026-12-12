@@ -19,8 +19,8 @@ local PASSWORD = "strong-owner-password"
 local MEMBER_GROUP = "app.security:setup_member"
 local RECOMMENDATIONS = "/api/v1/first-run/recommendations"
 local SETUP = "/api/v1/first-run/setup"
+local FINISH = "/api/v1/first-run/finish"
 local KEEPER_INSTALL = "/api/v1/keeper/hub/dependencies/install"
-local KEEPER_UNINSTALL = "/api/v1/keeper/hub/dependencies/uninstall"
 
 local function query(statement, params)
     local db = assert(sql.get("app:db"))
@@ -121,28 +121,57 @@ return {run = test.run_cases(function()
             end
         end)
 
-        test.it("refuses module recommendations to anonymous callers and members without administrator authority", function()
+        test.it("finishes setup through Users and persists the closed state", function()
+            local token = create_admin()
+            local status, body = request("POST", FINISH, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.success)
+            local row = query("SELECT state, claim FROM app_bootstrap WHERE id = 1")[1]
+            test.eq(row.state, "sealed")
+            test.is_nil(row.claim)
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_false(body.open)
+        end)
+
+        for _, path in ipairs({RECOMMENDATIONS, FINISH}) do
+            test.it("refuses " .. path .. " when setup is closed", function()
+                local token = create_admin()
+                execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
+                local status, body = request("POST", path, token, {})
+                test.eq(status, 409, json.encode(body))
+                test.is_false(body.success)
+                test.eq(body.details.code, "setup_closed")
+            end)
+        end
+
+        test.it("refuses the account step after setup closes", function()
+            create_admin()
+            execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
+            local status, body = request("POST", "/api/public/user/setup/account", nil,
+                {email = MEMBER, full_name = "Another Admin", password = PASSWORD})
+            test.eq(status, 403, json.encode(body))
+            test.eq(body.details.code, "already_set_up")
+        end)
+
+        test.it("refuses recommendations and completion to anonymous callers and members without administrator authority", function()
             create_admin()
             local member = create_member()
             for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
-                local status, body = request("POST", RECOMMENDATIONS, caller.token, {need = "crm", candidates = {}})
-                test.is_true(denied(status), caller.label .. " " .. tostring(status) .. " " .. json.encode(body))
+                for _, path in ipairs({RECOMMENDATIONS, FINISH}) do
+                    local status, body = request("POST", path, caller.token, {})
+                    test.is_true(denied(status), path .. " " .. caller.label .. " " .. tostring(status) .. " " .. json.encode(body))
+                end
             end
         end)
 
-        test.it("refuses the Keeper install and uninstall calls of the wizard to the same callers", function()
+        test.it("refuses the module-step Keeper install to anonymous callers and members", function()
             create_admin()
             local member = create_member()
-            local admitted = {}
-            for _, path in ipairs({KEEPER_INSTALL, KEEPER_UNINSTALL}) do
-                for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
-                    local status, body = request("POST", path, caller.token, {component = "kickside/first-run"})
-                    if not denied(status) then
-                        admitted[#admitted + 1] = path .. " " .. caller.label .. " " .. tostring(status) .. " " .. json.encode(body)
-                    end
-                end
+            for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                local status, body = request("POST", KEEPER_INSTALL, caller.token, {component = "kickside/first-run"})
+                test.is_true(denied(status), caller.label .. " " .. tostring(status) .. " " .. json.encode(body))
             end
-            test.eq(table.concat(admitted, "\n"), "")
             test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
         end)
 
@@ -163,7 +192,7 @@ return {run = test.run_cases(function()
             test.eq(policy.kind, "security.policy")
             test.eq(#policy.data.groups, 0)
             test.eq(table.concat(policy.data.policy.resources, ","),
-                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run:setup_open")
+                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run.api:finish.endpoint,kickside.first-run:setup_open")
             test.eq(table.concat(policy.data.policy.actions, ","), "access,funcs.call")
         end)
     end)

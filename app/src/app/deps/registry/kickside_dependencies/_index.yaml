@@ -17,7 +17,7 @@ entries:
     name: kickside_first_run
     kind: ns.dependency
     meta:
-      comment: Browser setup from the administrator account to the workspace; uninstalls itself when the administrator enters the workspace.
+      comment: Browser setup from the administrator account until the workspace setup is complete.
     component: kickside/first-run
     parameters:
       - name: kickside.first-run:web_router

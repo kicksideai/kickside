@@ -1,8 +1,10 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Response headers for the setup endpoints and their error answers, encoded by
 -- the contract module's HTTP error mapping.
+local funcs = require("funcs")
 local http = require("http")
 local http_errors = require("http_errors")
+local user_consts = require("user_consts")
 
 local M = {}
 
@@ -27,6 +29,12 @@ function M.fail(res, err: error): (nil, error?)
     M.json(res, status, http_errors.response(err))
     if status >= 500 then return nil, err end
     return nil, nil
+end
+
+function M.require_open(): error?
+    local open, err = funcs.call("kickside.first-run:setup_open")
+    if err then return err end
+    if not open then return user_consts.new_error(user_consts.ERROR_CODE.SETUP_CLOSED) end
 end
 
 function M.body(req): {[string]: unknown}?

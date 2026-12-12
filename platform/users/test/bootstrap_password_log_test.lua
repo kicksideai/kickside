@@ -4,6 +4,7 @@ local sql = require("sql")
 local env = require("env")
 local funcs = require("funcs")
 local migration_registry = require("migration_registry")
+local bootstrap_repo = require("bootstrap_repo")
 
 local DB = "app:grant_migration_db"
 local SCHEMA = "kickside.users.migrations:01_create_app_user_tables"
@@ -88,6 +89,34 @@ local function define_tests()
             check_bootstrap(true, "provisioned")
             migrate(CLEAR, "up")
             check_bootstrap(true)
+        end)
+
+        test.it("commits the closed row and refuses any write that reopens it", function()
+            assert(env.set(ENABLED, "true"))
+            migrate(ADMIN, "up")
+            check_bootstrap(true, "provisioned")
+
+            assert(bootstrap_repo.write_in, "Users bootstrap write path is missing")
+            local db = assert(sql.get(DB))
+            local tx = assert(db:begin())
+            local closed, close_err = bootstrap_repo.write_in(tx, "sealed")
+            if close_err then tx:rollback(); db:release(); error(tostring(close_err)) end
+            test.is_true(closed)
+            assert(tx:commit())
+            db:release()
+            check_bootstrap(true)
+
+            for _, target in ipairs({{"pending"}, {"sealed", "local"}, {"sealed", "provisioned"}}) do
+                db = assert(sql.get(DB))
+                tx = assert(db:begin())
+                local changed, err = bootstrap_repo.write_in(tx, target[1], target[2])
+                assert(tx:commit())
+                db:release()
+                test.is_nil(changed)
+                test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+                test.eq(err:details().code, "setup_closed")
+                check_bootstrap(true)
+            end
         end)
 
         test.it("keeps a local claim on an established database", function()

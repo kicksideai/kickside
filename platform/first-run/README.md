@@ -2,7 +2,7 @@
 # kickside/first-run
 
 Sets up a fresh KickSide instance from the browser, from the administrator
-account to the workspace, then removes itself.
+account to the workspace.
 
 ## Setup page
 
@@ -24,9 +24,9 @@ account to the workspace, then removes itself.
 Every step after the account uses the administrator's session and the API that
 owns the data: Settings, Models, Keeper and Hub; each owner's policies decide
 access. Optional steps offer **Skip for now**, and **Finish later** opens the
-workspace at any point. While first-run is installed, the workspace offers
-**Finish setup** as a splash ordered before other splashes, shown to callers
-who reach the recommendation endpoint; it opens the wizard in the same tab.
+workspace at any point. While setup is open, the workspace offers **Finish
+setup** to callers who can reach the recommendation endpoint. The splash opens
+the wizard in the same tab.
 
 Progress derives from those owners' data and nothing else: the saved workspace
 name, logo and layout (Appearance), a usable model (Models), the installed
@@ -39,11 +39,10 @@ Known limitation: Keeper's token listing does not yet say which tokens are
 still active, so a revoked or expired token still completes the External agent
 step. wippyai/keeper#191 adds that state; first-run reads it once released.
 
-**Enter workspace** asks Keeper to uninstall `kickside/first-run` and confirms
-with Keeper's inventory that it is gone, so a lost response still ends in the
-right state. If the package remains, the page offers Retry. After removal no
-first-run registry entry or server-side record remains; the skipped-step note
-stays in that browser's storage, where nothing reads it any more.
+**Enter workspace** asks Users to close setup permanently by clearing the
+bootstrap claim. If the request fails and setup is still open, the page offers
+Retry. A lost response still leads to the workspace when Users reports that
+setup is closed.
 
 ## Who may continue
 
@@ -60,17 +59,17 @@ session can be issued, the page says the account exists and offers sign-in.
 After the account exists, setup continues for any caller the endpoint policies
 admit: the recommendation endpoint's `setup_access` capability, which the
 host's administrator authority covers. Errors use the contract module's HTTP
-error envelope, with a stable `details.code`. On a sealed instance `/setup`
-sends an anonymous visitor to sign in and resumes for a signed-in caller.
+error envelope, with a stable `details.code`. While the administrator's
+claim is active, `/setup` sends an anonymous visitor to sign in and resumes
+for a signed-in caller.
 
-Setup continues only on an instance that sets up its own administrator: while
-Users' bootstrap is pending, and after Users created the administrator through
-local setup or first-boot provisioning (Users' bootstrap `claim`). An
-established instance keeps no claim, so first-run stays inert there after an
-upgrade: `kickside.first-run:setup_open` is false, the Finish setup splash is
-not offered, `/setup` and the wizard open the workspace, and System, Modules
-removes the package like any other. `GET <prefix>/first-run/setup` answers
-`{success, open}` to callers with `setup_access`.
+Setup continues while Users' bootstrap is pending or carries a claim from
+local account creation or first-boot provisioning. Once sealed without a
+claim, the instance redirects `/setup` and `/setup/continue` home, and the
+workspace omits the Finish setup splash. `GET <prefix>/first-run/setup`
+returns `open: false` and `POST <prefix>/first-run/recommendations` and
+`POST <prefix>/first-run/finish` return `setup_closed`. KickSide requires
+First Run as a dependency, so it stays installed and inert after an upgrade.
 
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and
@@ -82,8 +81,8 @@ create the administrator, and restore the original network settings.
 
 | Requirement | Kind | Default | Purpose |
 | --- | --- | --- | --- |
-| `kickside.first-run:web_router` | `http.router` | `app:web` | Serves `GET /setup`. |
-| `kickside.first-run:api_router` | `http.router` | `app:api` | Authenticated endpoints `<prefix>/first-run/setup` and `<prefix>/first-run/recommendations`. |
+| `kickside.first-run:web_router` | `http.router` | `app:web` | Serves the setup pages. |
+| `kickside.first-run:api_router` | `http.router` | `app:api` | Authenticated setup state, recommendations and completion endpoints. |
 | `kickside.first-run:ui_server` | `http.service` | `app:gateway` | Serves the page bundle at `/kickside-first-run`. |
 
 The setup server whose bind address decides local setup is

@@ -12,6 +12,9 @@ local function handler(): (nil, error?)
     local res, res_err = http.response()
     if res_err then return nil, res_err end
 
+    local closed = setup_http.require_open()
+    if closed then return setup_http.fail(res, closed) end
+
     local body = setup_http.body(req)
     if not body then
         return setup_http.fail(res, errors.new({kind = errors.INVALID, message = "A JSON object body is required",

@@ -52,6 +52,14 @@ entries:
       resources: kickside.users:bootstrap_status
       effect: allow
 
+  - name: setup_complete_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: funcs.call
+      resources: kickside.users:setup_complete
+      effect: allow
+
   - name: run_as_candidate_endpoint_access
     kind: security.policy
     meta: {private: true}

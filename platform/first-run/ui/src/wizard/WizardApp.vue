@@ -12,9 +12,9 @@ import ModelsStep from '../steps/ModelsStep.vue'
 import InstrumentsStep from '../steps/InstrumentsStep.vue'
 import AgentStep from '../steps/AgentStep.vue'
 import DoneStep, { type SummaryRow } from '../steps/DoneStep.vue'
-import { COMPONENT, OWNER_API, useSetup } from './useSetup.ts'
+import { OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
-import { keeperFinishDeps } from './finish.ts'
+import { finishSetup } from './finish.ts'
 import { factComplete, type WizardStep } from './steps.ts'
 import type { NavLayout } from './identity.ts'
 
@@ -129,7 +129,7 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Wizard
   }
 }))
 
-const finishDeps = keeperFinishDeps(api, COMPONENT)
+const finish = () => finishSetup(api)
 
 function finished() {
   setup.view.value = 'finished'
@@ -222,7 +222,7 @@ onMounted(start)
           key="done"
           :count="count"
           :rows="summary"
-          :finish="finishDeps"
+          :finish="finish"
           @back="setup.back"
           @finished="finished"
           @open-workspace="openWorkspace"
