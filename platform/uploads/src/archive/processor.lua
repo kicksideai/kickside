@@ -19,7 +19,7 @@ local log = logger:named("uploads.archive")
 -- nested-zip recursion ceiling is deployment-tunable via consts.max_archive_depth()
 local MAX_MEMBERS = 10000                          -- members per archive
 local MAX_TOTAL_UNCOMP = 16 * 1024 * 1024 * 1024   -- declared expansion ceiling (bomb guard)
-local MAX_ENTRY_UNCOMP = 2 * 1024 * 1024 * 1024    -- per-member decompressed cap
+local MAX_INFLATED_BYTES = 128 * 1024 * 1024       -- maximum output per DEFLATE member
 local MAX_SKIPPED_ENTRY_DETAILS = 500
 -- The archive byte cap (whole file is read into memory) is deployment-configurable
 -- via the kickside.uploads:archive_max_zip_bytes requirement; consts reads it.
@@ -178,7 +178,7 @@ local function process(params: any): any
                 record_skip(e.name, e.encrypted and "encrypted" or "unsafe_path")
                 log:warn("skipped archive entry", { upload_id = upload_id, name = e.name, encrypted = e.encrypted })
             else
-                local member, ex_err = zip_reader.extract(bytes, e, MAX_ENTRY_UNCOMP)
+                local member, ex_err = zip_reader.extract(bytes, e, MAX_INFLATED_BYTES)
                 if not member then
                     record_skip(e.name, "extract_failed", ex_err)
                     log:warn("failed to extract archive entry", { upload_id = upload_id, name = e.name, error = ex_err })
