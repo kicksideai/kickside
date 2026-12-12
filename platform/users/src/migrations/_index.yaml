@@ -47,7 +47,7 @@ entries:
         - admin
         - bootstrap
       comment: Initialize admin user from explicit credentials on first boot
-      depends_on: [kickside.users.migrations:01_create_app_user_tables]
+      depends_on: [kickside.users.migrations:20_clear_legacy_bootstrap_claim]
       timestamp: "2025-01-13T11:00:00Z"
     source: file://02_init_admin_user.lua
     imports:
@@ -215,10 +215,24 @@ entries:
     meta:
       type: migration
       comment: Seal bootstrap on established Users databases.
-      depends_on: [kickside.users.migrations:18_generated_password]
-      timestamp: "2026-12-10T00:00:19Z"
+      depends_on: [kickside.users.migrations:01_create_app_user_tables]
+      timestamp: "2025-01-13T10:01:00Z"
     source: file://19_app_bootstrap.lua
     imports:
       migration: wippy.migration:migration
       bootstrap_schema: kickside.users.migrations:bootstrap_schema
+    method: migrate
+
+  - name: 20_clear_legacy_bootstrap_claim
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Clear the pre-first-run claim from provisioned administrators.
+      depends_on: [kickside.users.migrations:19_app_bootstrap]
+      # The migration runner sorts by timestamp. Normalize after the schema
+      # exists and before migration 02 provisions a fresh administrator.
+      timestamp: "2025-01-13T10:02:00Z"
+    source: file://20_clear_legacy_bootstrap_claim.lua
+    imports:
+      migration: wippy.migration:migration
     method: migrate

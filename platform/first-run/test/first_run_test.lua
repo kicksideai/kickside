@@ -8,6 +8,7 @@ local sql = require("sql")
 local system = require("system")
 
 local LISTENER = "app:setup_listener"
+local CLEAR_LEGACY_CLAIM = "kickside.users.migrations:20_clear_legacy_bootstrap_claim"
 -- Wippy Views declares PUBLIC_API_URL in the host env store, as in the application.
 local PUBLIC_API_URL = "wippy.views:public_api_url"
 local FIRST_RUN_NAMESPACES = {
@@ -108,6 +109,7 @@ return {run = test.run_cases(function()
                 bind(case.addr)
                 assert(env.set(PUBLIC_API_URL, case.url))
                 local label = case.state .. " " .. case.addr .. " " .. case.url
+                test.is_true(setup_open(), label)
                 local response = page()
                 test.eq(response.status_code, 200, label .. " " .. response.body)
                 test.is_true(response.body:find('<div id="setup-app" data-wizard="/setup/continue"></div>', 1, true) ~= nil, label)
@@ -133,6 +135,20 @@ return {run = test.run_cases(function()
             test.is_true(page().body:find('id="setup-app"', 1, true) ~= nil)
             set_state("pending")
             test.is_true(setup_open())
+        end)
+
+        test.it("closes setup after Users migrates a legacy provisioned claim", function()
+            set_state("sealed")
+            claim("provisioned")
+            test.is_true(setup_open())
+
+            local args = {database_id = "app:db", id = CLEAR_LEGACY_CLAIM, direction = "down"}
+            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
+            args.direction = "up"
+            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
+
+            test.is_false(setup_open())
+            test.is_nil((page().body:find('id="setup-app"', 1, true)))
         end)
 
         test.it("binds its host requirements to the application's routers and server by default", function()
