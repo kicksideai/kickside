@@ -29,12 +29,8 @@ RUN cd app/frontend/applications/main \
 FROM docker.io/ubuntu:24.04 AS wippy-dl
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl jq \
     && rm -rf /var/lib/apt/lists/*
-# 0.3.29a is the floor: `wippy artifacts materialize` does not exist before it,
-# and kickside/ui-kit ships its package as a build-time artifact. 0.3.26a would
-# still boot - older runtimes ignore `meta.artifact` rather than rejecting it -
-# but nothing in an image or pipeline could materialize the package.
-# The sha256 is fetched from the release metadata below, so only this changes.
-ARG WIPPY_VERSION=0.3.30a
+# Match the runtime used by CI, release packing, and app deployment.
+ARG WIPPY_VERSION=0.3.66a
 ARG WIPPY_CHANNEL=stable
 ARG WIPPY_HUB_URL=https://hub.prod.wippy.cloud
 RUN meta=$(curl --proto '=https' --tlsv1.2 -fsSL --retry 3 "$WIPPY_HUB_URL/api/v1/releases/$WIPPY_VERSION?channel=$WIPPY_CHANNEL") \
@@ -57,14 +53,9 @@ FROM app-validate AS app-install
 # The kickside/* hub modules are private: wippy install authenticates with a
 # hub token passed as a BuildKit secret (never written to a layer; login and
 # logout happen inside a single RUN).
-# wippy.lock is not committed, and 0.3.26a's `install` bootstraps the missing
-# lock with empty directories and then rejects the file it just wrote
-# ("directories.modules cannot be empty"). `init` writes the correct defaults,
-# and `update` performs the resolve `install` would have done. That resolve also
-# materializes build-time artifacts under /app/.wippy/npm, which the web-build
-# stage owns and the runtime image has no use for; leaving it behind also blocks
-# artifact activation, whose rename cannot replace a directory baked into a lower
-# image layer.
+# `update` also materializes build-time artifacts under /app/.wippy/npm. The
+# web-build stage owns these artifacts. Leaving the directory in the runtime
+# image blocks activation because rename cannot replace a lower-layer directory.
 RUN --mount=type=secret,id=wippy_token \
     wippy auth login --token "$(cat /run/secrets/wippy_token)" \
     && wippy init \

@@ -33,6 +33,22 @@ local function define_tests()
             test.eq(msg, "Failed: HTTP 400 (invalid_grant)")
             test.is_true(string.find(msg, "alice@example.com", 1, true) == nil)
         end)
+
+        test.it("uses the typed permission denial for the public HTTPS refusal", function()
+            local denied = errors.new({kind = errors.PERMISSION_DENIED, message = "egress denied"})
+            local message, cause = provider_errors.request_failure("Failed", denied)
+            test.eq(message, "Failed: OAuth provider must use a public HTTPS endpoint")
+            test.is_nil(cause)
+        end)
+
+        test.it("keeps the native transport failure behind the safe request message", function()
+            local failure = errors.new({kind = errors.TIMEOUT, message = "not allowed: timed out", retryable = true})
+            local message, cause = provider_errors.request_failure("Failed", failure)
+            test.eq(message, "Failed: request failed")
+            test.is_true(errors.is(cause, errors.TIMEOUT))
+            test.is_true(cause:retryable())
+            test.eq(cause:message(), failure:message())
+        end)
     end)
 end
 

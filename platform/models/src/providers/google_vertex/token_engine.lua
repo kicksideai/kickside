@@ -3,7 +3,7 @@ local base64 = require("base64")
 local crypto = require("crypto")
 local env = require("env")
 local hash = require("hash")
-local http = require("http_client")
+local funcs = require("funcs")
 local json = require("json")
 local logger = require("logger")
 local store = require("store")
@@ -25,7 +25,6 @@ local DEFAULT_CACHE_ID = "kickside.models:cache"
 local DIRECT_TOKEN_TTL_SECONDS = 600
 local GRANT_TYPE = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 local SCOPE = "https://www.googleapis.com/auth/cloud-platform"
-local TOKEN_TIMEOUT_SECONDS = 300
 
 local function resolve_value(context: any, key: string): string?
     context = type(context) == "table" and context or {}
@@ -184,13 +183,12 @@ local function fetch_service_account_token(context: any): (any?, string?)
         return nil, "Failed to sign Google service account JWT: " .. tostring(sign_err)
     end
 
-    local response, request_err = http.post(tostring(token_uri), {
-        headers = { ["Content-Type"] = "application/json" },
+    local response, request_err = funcs.call("kickside.models.providers.google_vertex:exchange_token", {
+        url = tostring(token_uri),
         body = json.encode({
             grant_type = GRANT_TYPE,
             assertion = signature,
         }),
-        timeout = TOKEN_TIMEOUT_SECONDS,
     })
     if request_err then
         return nil, "Failed to retrieve Google OAuth2 token: " .. tostring(request_err)

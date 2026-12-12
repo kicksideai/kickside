@@ -50,6 +50,14 @@ function M.http_failure(prefix: string, status_code: any, provider_code: string?
     return msg
 end
 
+function M.request_failure(prefix: string, err: any): (string, error?)
+    if errors.is(err, errors.PERMISSION_DENIED) then
+        return prefix .. ": OAuth provider must use a public HTTPS endpoint"
+    end
+    local message = prefix .. ": request failed"
+    return message, errors.wrap(err, message)
+end
+
 function M.provider_error(prefix: string, provider_code: any): string
     local safe = M.safe_code(provider_code)
     if safe then
