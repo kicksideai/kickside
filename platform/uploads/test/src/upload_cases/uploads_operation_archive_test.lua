@@ -269,7 +269,7 @@ local function define_tests()
             local bytes = "Northwind warehouse marker NW-AI-731"
             local original, original_err = upload_as(user_id, bytes, "handbook.txt", #bytes, "text/plain", "app:uploads", client_metadata("handbook.txt", {}))
             test.is_nil(original_err)
-            local zip = build_zip({ { name = "Northwind/handbook.txt", data = bytes } })
+            local zip = build_zip({ { name = "Northwind/handbook.txt", data = bytes, method = 8 } })
             local upload_id = uuid_v4()
             local storage = fs.get("app:uploads")
             local zip_path = upload_id .. ".zip"
