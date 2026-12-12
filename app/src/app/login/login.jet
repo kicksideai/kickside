@@ -23,6 +23,8 @@
         var token = params.get("sso_token");
         var err = params.get("sso_error");
         if (!handoff && !token && !err) return;
+        // The fragment decides this visit: the bootstrap check below leaves it alone.
+        document.documentElement.dataset.signinLeg = handoff ? "handoff" : "sso";
         history.replaceState(
           null,
           "",
@@ -260,11 +262,13 @@
     </style>
     <script>
       // A fresh installation has no account to sign in with: while Users
-      // reports bootstrap pending and local setup open from this browser, the
-      // page continues at /setup. Otherwise it signs in.
+      // reports bootstrap pending and local setup open from this browser, and
+      // the setup page is installed, the page continues at /setup. Otherwise,
+      // a handoff or SSO return leg included, the page signs in.
       (function () {
-        if (window.location.hash.length > 1) return;
+        var setupPage = {{ if setupPage }}true{{ else }}false{{ end }};
         var root = document.documentElement;
+        if (!setupPage || root.dataset.signinLeg || window.location.hash.length > 1) return;
         root.classList.add("bootstrap-pending");
         fetch("/api/public/user/bootstrap", { headers: { Accept: "application/json" } })
           .then(function (r) { return r.ok ? r.json() : null; })
