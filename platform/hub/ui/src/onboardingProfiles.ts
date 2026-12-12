@@ -1,13 +1,15 @@
+import type { HubParameterValue } from './keeper-hub.ts'
+
 export const ONBOARDING_PROFILE_TYPE = 'kickside.hub:onboarding_profile'
 
-const MAX_PROFILES = 12
+const MAX_PROFILES = 24
 const MAX_PACKAGES = 24
 const MAX_PARAMETERS = 24
 const COMPONENT_ID = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i
 
 export interface OnboardingProfileParameter {
   name: string
-  value: string | number | boolean
+  value: HubParameterValue
 }
 
 export interface OnboardingProfilePackage {
@@ -24,6 +26,7 @@ export interface OnboardingProfile {
   order: number
   required: boolean
   selected: boolean
+  publicOnly: boolean
   packages: OnboardingProfilePackage[]
 }
 
@@ -57,9 +60,11 @@ function profilePayload(entry: unknown): Record<string, unknown> {
 // A host option a profile binds carries its own type: a retention count is a
 // number and a switch is a boolean, and the install payload must keep them that
 // way. Only a blank string is nothing to bind.
-function parameterValue(value: unknown): string | number | boolean | null {
+function parameterValue(value: unknown): HubParameterValue | null {
   if (typeof value === 'boolean') return value
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (Array.isArray(value)) return value
+  if (value && typeof value === 'object') return record(value)
   const str = text(value, 500)
   return str ? str : null
 }
@@ -122,6 +127,7 @@ export function normalizeOnboardingProfiles(entries: unknown): OnboardingProfile
       order: Number.isFinite(Number(row.order)) ? Number(row.order) : 500,
       required: row.required === true,
       selected: row.selected === true,
+      publicOnly: row.public_only === true,
       packages: normalizePackages(row.packages),
     })
   }
@@ -136,6 +142,7 @@ export function normalizeOnboardingProfiles(entries: unknown): OnboardingProfile
       || compareText(left.icon, right.icon)
       || Number(right.required) - Number(left.required)
       || Number(right.selected) - Number(left.selected)
+      || Number(right.publicOnly) - Number(left.publicOnly)
       || compareText(
         left.packages.map(pkg => `${pkg.component}\u0000${pkg.title || ''}\u0000${JSON.stringify(pkg.parameters || [])}`).join('\u0001'),
         right.packages.map(pkg => `${pkg.component}\u0000${pkg.title || ''}\u0000${JSON.stringify(pkg.parameters || [])}`).join('\u0001'),

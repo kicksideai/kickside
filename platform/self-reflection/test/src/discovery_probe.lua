@@ -1,15 +1,29 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 local registry = require("registry")
-local function run(): (any?, any?)
-    local entries, find_err = registry.find({ ["meta.type"] = "agent.trait" })
-    if find_err then return nil, find_err end
-    local listed = false
+
+local function catalog_contains(meta_type: string, id: string): (boolean?, any?)
+    local entries, err = registry.find({ ["meta.type"] = meta_type })
+    if err then return nil, err end
     for _, entry in ipairs(entries) do
-        if entry.id:find("kickside.self_reflection", 1, true) == 1 then listed = true end
+        if entry.id == id then return true, nil end
     end
-    local visible, visible_err = registry.get("app:definition")
-    if visible_err then return nil, visible_err end
-    local trait, trait_err = registry.get("kickside.self_reflection.traits:self_reflection")
-    return { listed = listed, visible = visible ~= nil, trait = trait ~= nil,
-        denied = errors.is(trait_err, errors.PERMISSION_DENIED) }, nil
+    return false, nil
 end
+
+local function run(args: any): (any?, any?)
+    local has_trait, trait_err = catalog_contains("agent.trait", args.trait)
+    if trait_err then return nil, trait_err end
+    local has_tool, tool_err = catalog_contains("tool", args.tool)
+    if tool_err then return nil, tool_err end
+    local _, trait_get_err = registry.get(args.trait)
+    local _, tool_get_err = registry.get(args.tool)
+    return {
+        has_trait = has_trait,
+        has_tool = has_tool,
+        trait_denied = errors.is(trait_get_err, errors.PERMISSION_DENIED),
+        tool_denied = errors.is(tool_get_err, errors.PERMISSION_DENIED),
+    }, nil
+end
+
 return { run = run }

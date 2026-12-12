@@ -41,9 +41,10 @@ entries:
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: knowledge
-    title: Knowledge base
-    description: Add document and image knowledge, OCR transcription, and the KB10 graph engine to this workspace.
+    title: Knowledge
+    description: Search your documents, images, and scans in one place.
     icon: tabler:brain
     order: 10
     required: true
@@ -75,11 +76,12 @@ entries:
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: mcp
-    title: MCP access
-    description: Connect external MCP clients with scoped credentials and OAuth authorization.
+    title: Connect your AI tool
+    description: Use this workspace from Claude or another MCP client.
     icon: tabler:plug-connected
-    order: 15
+    order: 20
     selected: true
     journey:
       title: Claude connection
@@ -102,15 +104,270 @@ entries:
           - name: kickside.mcp.security:user_security_scope
             value: kickside.security.groups:members
 
+  - name: onboarding_profile.automation
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: automation
+    title: Team work
+    description: Build agents and workflows, automate repeat tasks, and review approvals in one inbox.
+    icon: tabler:users-group
+    order: 30
+    journey:
+      title: Automate repeat work
+      description: Run steps on a schedule, on a webhook, or as a visual workflow.
+      order: 40
+      suggested_for: [automation, auto, workflows]
+    packages:
+      - component: kickside/agents
+        parameters:
+          - name: kickside.agents:api_router
+            value: app:api
+          - name: kickside.agents:ui_server
+            value: app:gateway
+      - component: kickside/inbox
+        parameters:
+          - name: kickside.inbox:api_router
+            value: app:api
+          - name: kickside.inbox:ui_server
+            value: app:gateway
+      - component: kickside/automation
+        parameters:
+          - name: kickside.automation:api_router
+            value: app:api
+          - name: kickside.automation:target_db
+            value: app:db
+          - name: kickside.automation:ui_server
+            value: app:gateway
+      - &workflow_blocks
+        component: kickside/blocks
+        parameters:
+          - name: kickside.blocks:process_host
+            value: app:processes
+      - &code_execution
+        component: kickside/code-execution
+        parameters:
+          - name: kickside.code_execution:api_router
+            value: app:api
+          - name: kickside.code_execution:ui_server
+            value: app:gateway
+      - component: kickside/webhooks
+        parameters:
+          - name: kickside.webhooks:target_db
+            value: app:db
+          - name: kickside.webhooks:api_router
+            value: app:api
+          - name: kickside.webhooks:public_router
+            value: app:api.public
+          - name: kickside.webhooks:ui_server
+            value: app:gateway
+      - &workflows
+        component: kickside/workflows
+        parameters:
+          - name: kickside.workflows:target_db
+            value: app:db
+          - name: kickside.workflows:api_router
+            value: app:api
+          - name: kickside.workflows:ui_server
+            value: app:gateway
+          - name: kickside.workflows:process_host
+            value: app:processes
+
+  - name: onboarding_profile.work
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: work
+    title: Work tracking
+    description: Track issues on Kanban boards, plan sprints, log time, and let agents claim tasks.
+    icon: tabler:list-check
+    order: 40
+    journey:
+      title: Plan and track work
+      description: Track issues on Kanban boards, plan sprints, log time, and let agents claim tasks.
+      order: 90
+      suggested_for: [work, projects, planning]
+    packages:
+      - component: kickside/work
+        parameters:
+          - name: kickside.work:target_db
+            value: app:db
+          - name: kickside.work:api_router
+            value: app:api
+          - name: kickside.work:board_event_retention_days
+            value: 90
+          - name: kickside.work:registry_admin_grant
+            value: {subject_id: "app.security:admin", subject_type: group, access_mask: 3}
+      - component: kickside/work-kanban
+        parameters:
+          - name: kickside.work.kanban:ui_server
+            value: app:gateway
+      - component: kickside/work-planning
+        parameters:
+          - name: kickside.work.planning:api_router
+            value: app:api
+          - name: kickside.work.planning:target_db
+            value: app:db
+          - name: kickside.work.planning:ui_server
+            value: app:gateway
+      - component: kickside/work-time
+        parameters:
+          - name: kickside.work.time:api_router
+            value: app:api
+          - name: kickside.work.time:target_db
+            value: app:db
+      - component: kickside/work-templates
+        parameters:
+          - name: kickside.work.templates:api_router
+            value: app:api
+          - name: kickside.work.templates:target_db
+            value: app:db
+      - component: kickside/work-search
+        parameters:
+          - name: kickside.work.search:target_db
+            value: app:db
+          - name: kickside.work.search:ui_server
+            value: app:gateway
+      - component: kickside/work-agent-queue
+
+  - name: onboarding_profile.sales
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: sales
+    title: CRM
+    description: Keep deals, contacts, and follow-ups together in one CRM.
+    icon: tabler:chart-funnel
+    order: 50
+    journey:
+      title: Run my sales pipeline
+      description: Deals, contacts and follow-ups in one board.
+      order: 30
+      suggested_for: [sales, crm, gtm]
+    packages:
+      - component: kickside/crm
+        parameters:
+          - name: kickside.crm:api_router
+            value: app:api
+          - name: kickside.crm:target_db
+            value: app:db
+          - name: kickside.crm:ui_server
+            value: app:gateway
+          - name: kickside.crm:thread_event_retention_days
+            value: 365
+          - name: kickside.crm:write_origin_retention_days
+            value: 30
+          - name: kickside.crm:sink_receipt_retention_days
+            value: 30
+
+  - name: onboarding_profile.mail
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: mail
+    title: Mail
+    description: Set up email templates and delivery, then choose a transport when you are ready to send.
+    icon: tabler:mail
+    order: 60
+    journey:
+      title: Send email from templates
+      description: Set up email templates and delivery, then choose a transport when you are ready to send.
+      order: 100
+      suggested_for: [mail, email]
+      note: Choose one delivery provider after setup
+    packages:
+      - component: kickside/mail
+        parameters:
+          - name: kickside.mail:api_router
+            value: app:api
+          - name: kickside.mail:target_db
+            value: app:db
+          - name: kickside.mail:library_editor_grant
+            value: {subject_id: "app.security:admin", subject_type: group, access_mask: 3}
+
+  - name: onboarding_profile.memory
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: memory
+    title: Memory
+    description: Give agents a place to save and recall what they learn across conversations.
+    icon: tabler:brain
+    order: 70
+    journey:
+      title: Let agents remember
+      description: Give agents a place to save and recall what they learn across conversations.
+      order: 110
+      suggested_for: [memory]
+    packages:
+      - component: kickside/memory
+        parameters:
+          - name: kickside.memory:api_router
+            value: app:api
+          - name: kickside.memory:target_db
+            value: app:db
+          - name: kickside.memory:ui_server
+            value: app:gateway
+
+  - name: onboarding_profile.research
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: research
+    title: Research
+    description: Collect and review evidence from documents and websites, with web search providers available separately.
+    icon: tabler:world-search
+    order: 80
+    journey:
+      title: Research companies and people
+      description: Search the web with sources for every answer.
+      order: 50
+      suggested_for: [research]
+    packages:
+      - component: kickside/webscout
+        parameters:
+          - name: kickside.webscout:api_router
+            value: app:api
+          - name: kickside.webscout:ui_server
+            value: app:gateway
+      - component: kickside/docscout
+        parameters:
+          - name: kickside.docscout:api_router
+            value: app:api
+          - name: kickside.docscout:target_db
+            value: app:db
+          - name: kickside.docscout:ui_server
+            value: app:gateway
+      - component: kickside/research
+        parameters:
+          - name: kickside.research:api_router
+            value: app:api
+          - name: kickside.research:target_db
+            value: app:db
+          - name: kickside.research:ui_server
+            value: app:gateway
+
   - name: onboarding_profile.workspace
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: workspace
-    title: Workspace & Graphs
-    description: Organize files and links, explore connected records, and inspect database schemas.
+    title: Organize shared work
+    description: Keep project materials together and map roadmaps, relationships, and database schemas.
     icon: tabler:layout-sidebar
-    order: 20
+    order: 90
+    journey:
+      title: Map and plan shared work
+      description: Keep project materials together and map roadmaps, relationships, and database schemas.
+      order: 120
+      suggested_for: [workspace, roadmap]
     packages:
       - component: chestor/workspace
         parameters:
@@ -134,147 +391,25 @@ entries:
             value: app:api
           - name: chestor.db_schema:ui_server
             value: app:gateway
-
-  - name: onboarding_profile.automation
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: automation
-    title: Automations
-    description: Add code steps, secured webhook triggers, reusable business blocks, and the visual workflow composer.
-    icon: tabler:bolt
-    order: 30
-    journey:
-      title: Automate repeat work
-      description: Run steps on a schedule, on a webhook, or as a visual workflow.
-      order: 40
-      suggested_for: [automation, auto, workflows]
-    packages:
-      - &code_execution
-        component: kickside/code-execution
+      - component: chestor/roadmap
         parameters:
-          - name: kickside.code_execution:api_router
-            value: app:api
-          - name: kickside.code_execution:ui_server
-            value: app:gateway
-      - component: kickside/webhooks
-        parameters:
-          - name: kickside.webhooks:target_db
+          - name: chestor.roadmap:target_db
             value: app:db
-          - name: kickside.webhooks:api_router
+          - name: chestor.roadmap:api_router
             value: app:api
-          - name: kickside.webhooks:public_router
-            value: app:api.public
-          - name: kickside.webhooks:ui_server
-            value: app:gateway
-      - &workflow_blocks
-        component: kickside/blocks
-        parameters:
-          - name: kickside.blocks:process_host
-            value: app:processes
-      - &workflows
-        component: kickside/workflows
-        parameters:
-          - name: kickside.workflows:target_db
-            value: app:db
-          - name: kickside.workflows:api_router
-            value: app:api
-          - name: kickside.workflows:ui_server
-            value: app:gateway
-          - name: kickside.workflows:process_host
-            value: app:processes
-
-  # Saved workflows selections resolve by ID. The Hub menu discovers automation.
-  - name: onboarding_profile.workflows
-    kind: registry.entry
-    meta: {}
-    profile: workflows
-    title: Visual Workflows
-    description: Add tool-aware code steps, reusable business blocks, and the visual workflow composer as a separate capability.
-    icon: tabler:route
-    order: 40
-    packages:
-      - *code_execution
-      - *workflow_blocks
-      - *workflows
-
-  - name: onboarding_profile.sales
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: sales
-    title: Sales Pipeline
-    description: Track deals, contacts, and follow-ups in one CRM board.
-    icon: tabler:chart-funnel
-    order: 40
-    journey:
-      title: Run my sales pipeline
-      description: Deals, contacts and follow-ups in one board.
-      order: 30
-      suggested_for: [sales, crm, gtm]
-    packages:
-      - component: kickside/crm
-        parameters:
-          - name: kickside.crm:api_router
-            value: app:api
-          - name: kickside.crm:target_db
-            value: app:db
-          - name: kickside.crm:ui_server
-            value: app:gateway
-
-  - name: onboarding_profile.research
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: research
-    title: Web Research
-    description: Add grounded web search without installing specialized OCR, meeting, or research-task packages.
-    icon: tabler:world-search
-    order: 50
-    journey:
-      title: Research companies and people
-      description: Search the web with sources for every answer.
-      order: 50
-      suggested_for: [research]
-    packages:
-      - component: kickside/webscout
-        parameters:
-          - name: kickside.webscout:api_router
-            value: app:api
-          - name: kickside.webscout:ui_server
-            value: app:gateway
-
-  - name: onboarding_profile.gtm
-    kind: registry.entry
-    meta:
-      type: kickside.hub:onboarding_profile
-    profile: gtm
-    title: Sales & GTM
-    description: Connect HubSpot, enrich prospects with PhantomBuster, and add grounded web research for go-to-market work.
-    icon: tabler:target-arrow
-    order: 60
-    packages:
-      - component: kickside/hubspot
-        parameters:
-          - name: kickside.hubspot:ui_server
-            value: app:gateway
-      - component: kickside/phantombuster
-      - component: kickside/webscout
-        parameters:
-          - name: kickside.webscout:api_router
-            value: app:api
-          - name: kickside.webscout:ui_server
+          - name: chestor.roadmap:ui_server
             value: app:gateway
 
   - name: onboarding_profile.google_workspace
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: google_workspace
-    title: Google Workspace
-    description: Read and draft Gmail, and connect Drive, Calendar, Docs, Sheets, Slides, Contacts, and Analytics.
+    title: Google Workspace (needs an account)
+    description: Use Gmail, Drive, Calendar, Docs, and other Google apps after connecting your Google account.
     icon: tabler:brand-google
-    order: 55
+    order: 100
     journey:
       title: Work from Gmail, Calendar and Docs
       description: Read and draft email, and use your calendar and files.
@@ -283,16 +418,47 @@ entries:
       note: Sign in to Google after setup
     packages:
       - component: kickside/google
+        parameters:
+          - name: kickside.google:env_storage
+            value: app.env:store
+          - name: kickside.google:ui_server
+            value: app:gateway
+
+  - name: onboarding_profile.gtm
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: gtm
+    title: Sales tools (needs an account)
+    description: Bring contacts and prospect research in from HubSpot and PhantomBuster.
+    icon: tabler:target-arrow
+    order: 110
+    journey:
+      title: Bring in contacts and prospect research
+      description: Bring contacts and prospect research in from HubSpot and PhantomBuster.
+      order: 130
+      note: Connect accounts after setup
+    packages:
+      - component: kickside/hubspot
+        parameters:
+          - name: kickside.hubspot:ui_server
+            value: app:gateway
+      - component: kickside/phantombuster
+        parameters:
+          - name: kickside.phantombuster:ui_server
+            value: app:gateway
 
   - name: onboarding_profile.connected_apps
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: connected_apps
-    title: Connected Apps
-    description: Connect Notion, Linear, Airtable, Dropbox, and Box with OAuth and separate reader/writer capabilities.
+    title: Connected apps (needs an account)
+    description: Bring in files, records, meeting transcripts, and bank feeds from the apps your team uses.
     icon: tabler:apps
-    order: 56
+    order: 120
     journey:
       title: Connect Notion, Linear and Airtable
       description: Use Notion, Linear, Airtable, Dropbox, and Box from one place.
@@ -320,37 +486,80 @@ entries:
         parameters:
           - name: kickside.box:env_storage
             value: app.env:store
+      - component: kickside/fireflies
+      - component: kickside/simplefin
+        parameters:
+          - name: kickside.simplefin:api_router
+            value: app:api
+          - name: kickside.simplefin:ui_server
+            value: app:gateway
 
   - name: onboarding_profile.channels
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: channels
-    title: Team Channels
-    description: Work across Slack, Discord, Telegram, and direct-message conversations from one workspace.
+    title: Team channels (needs an account)
+    description: Let agents reply in Slack, Discord, and Telegram channels and direct messages.
     icon: tabler:messages
-    order: 70
+    order: 130
+    journey:
+      title: Let agents reply in team channels
+      description: Let agents reply in Slack, Discord, and Telegram channels and direct messages.
+      order: 140
+      note: Connect accounts after setup
     packages:
       - component: kickside/slack
+        parameters:
+          - name: kickside.slack.socket:process_host
+            value: app:processes
+          - name: kickside.slack.socket:target_db
+            value: app:db
       - component: kickside/discord
+        parameters:
+          - name: kickside.discord.gateway:process_host
+            value: app:processes
+          - name: kickside.discord.gateway:target_db
+            value: app:db
       - component: kickside/telegram
+        parameters:
+          - name: kickside.telegram.polling:process_host
+            value: app:processes
+          - name: kickside.telegram.polling:target_db
+            value: app:db
       - component: kickside/dm
 
   - name: onboarding_profile.developer
     kind: registry.entry
     meta:
       type: kickside.hub:onboarding_profile
+    public_only: true
     profile: developer
-    title: Developer Tools
-    description: Connect GitHub and Atlassian, add reusable skills, reflection, and managed file transfer for engineering agents.
+    title: Developer tools (needs an account)
+    description: Connect GitHub, GitLab, Jira, Confluence, or Bitbucket and move reusable skills between workspaces.
     icon: tabler:code
-    order: 80
+    order: 140
+    journey:
+      title: Connect my development tools
+      description: Connect GitHub, GitLab, Jira, Confluence, or Bitbucket and move reusable skills between workspaces.
+      order: 150
+      note: Connect accounts after setup
     packages:
       - component: kickside/github
+        parameters:
+          - name: kickside.github:env_storage
+            value: app.env:store
+          - name: kickside.github:ui_server
+            value: app:gateway
+      - component: kickside/gitlab
       - component: kickside/atlassian
         parameters:
+          - name: kickside.atlassian:env_storage
+            value: app.env:store
           - name: kickside.atlassian:ui_server
             value: app:gateway
+      - component: kickside/bitbucket
       - component: kickside/skills
         parameters:
           - name: kickside.skills:api_router
@@ -359,12 +568,6 @@ entries:
             value: app:gateway
           - name: kickside.skills:upload_storage
             value: app:uploads
-      - component: kickside/self-reflection
-        parameters:
-          - name: kickside.self_reflection.security:admin_scope
-            value: app.security:admin
-          - name: kickside.self_reflection.security:forbid_scope
-            value: app.security:user
       - component: kickside/transfer
         parameters:
           - name: kickside.transfer:api_router
@@ -373,6 +576,73 @@ entries:
             value: app:gateway
           - name: kickside.transfer:scratch_storage
             value: app:tmp
+
+  - name: onboarding_profile.sign_in
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: sign_in
+    title: Sign-in providers (needs an account)
+    description: Let people sign in through Google, GitHub, Microsoft, or your own identity provider.
+    icon: tabler:key
+    order: 150
+    journey:
+      title: Let my team sign in with existing accounts
+      description: Let people sign in through Google, GitHub, Microsoft, or your own identity provider.
+      order: 160
+      note: Connect sign-in providers after setup
+    packages:
+      - component: kickside/sso
+        parameters:
+          - name: kickside.sso:api_router
+            value: app:api
+          - name: kickside.sso:public_api_router
+            value: app:api.public
+          - name: kickside.sso:target_db
+            value: app:db
+          - name: kickside.sso:ui_server
+            value: app:gateway
+          - name: kickside.sso:credential_eligibility
+            value: kickside.users.binding:credential_eligibility
+      - component: kickside/sso-google
+      - component: kickside/sso-github
+      - component: kickside/sso-microsoft
+      - component: kickside/sso-oidc
+
+  - name: onboarding_profile.web_search
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: web_search
+    title: Web search providers (needs an account)
+    description: Enable web search in Research with a key from Brave, Tavily, or Serper.
+    icon: tabler:search
+    order: 160
+    journey:
+      title: Search the web in Research
+      description: Enable web search in Research with a key from Brave, Tavily, or Serper.
+      order: 170
+      note: Add a search provider key after setup
+    packages:
+      - component: kickside/webscout-brave
+      - component: kickside/webscout-tavily
+      - component: kickside/webscout-serper
+
+  # Saved workflows selections resolve by ID. Team work includes these same packages.
+  - name: onboarding_profile.workflows
+    kind: registry.entry
+    meta: {}
+    profile: workflows
+    title: Visual Workflows
+    description: Add tool-aware code steps, reusable business blocks, and the visual workflow composer as a separate capability.
+    icon: tabler:route
+    order: 40
+    packages:
+      - *code_execution
+      - *workflow_blocks
+      - *workflows
 
   - name: onboarding_profiles_test
     kind: function.lua

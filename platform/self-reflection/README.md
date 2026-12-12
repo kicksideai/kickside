@@ -44,7 +44,7 @@ variables in the harness configuration for your test server.
 
 ## Use
 
-Attach Self Reflection when an agent needs read-only inspection of installed registry and application surfaces. Discovery remains actor-scoped. The capability grants no registry mutation or broader access to the inspected resources.
+Administrators can attach Self Reflection to an agent for read-only inspection of the registry entries they can already access. After updating, the bound administrator scope keeps access. Member catalogs omit Self Reflection and saved member agents or MCP credentials can no longer use it.
 
 ## Reference
 
@@ -66,8 +66,8 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 | Requirement | Declared default |
 | --- | --- |
-| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | Host supplies the value |
-| [`kickside.self_reflection.security:forbid_scope`](src/security/_index.yaml) | Empty string |
+| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `app.security:admin` |
+| [`kickside.self_reflection.security:forbid_scope`](src/security/_index.yaml) | Empty string (legacy binding) |
 
 ## Links
 
