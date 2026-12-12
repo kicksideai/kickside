@@ -35,6 +35,10 @@ class ReleasePublication(unittest.TestCase):
         self.env = patch.dict(os.environ, {'RELEASE_TEST_STATE': str(self.state)})
         self.env.start()
         self.addCleanup(self.env.stop)
+        policy = self.root / '.git/fixture-policy.py'
+        gate = patch.dict(os.environ, {'COMPAT_PUBLISH_GATE': str(policy)})
+        gate.start()
+        self.addCleanup(gate.stop)
         (self.root / '.gitignore').write_text('registry/\nfixture-wippy\n')
         self.modules = {
             'platform/first': {'path': 'platform/first', 'organization': 'fixture', 'module': 'first',
@@ -67,6 +71,7 @@ class ReleasePublication(unittest.TestCase):
                     '\t@test -z "$$RELEASE_TEST_BUILD_INPUT" || test "$(notdir $(CURDIR))" != page '
                     '|| test -f "$$RELEASE_TEST_STATE/$$RELEASE_TEST_BUILD_INPUT"\n\t@echo built > built\n')
         self.git('init', '-q')
+        policy.write_text("import os, sys\nsys.exit(1 if os.getenv('RELEASE_TEST_GATE_FAIL') else 0)\n")
         self.tag_release()
 
     def tag_release(self):
@@ -139,6 +144,12 @@ class ReleasePublication(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Published artifact differs'):
             self.run_publication()
         self.assertEqual(occupied.read_bytes(), b'previously published bytes')
+        self.assertFalse(any(event['step'] == 'publish' for event in self.events()))
+
+    def test_compatibility_failure_prevents_upload(self):
+        with patch.dict(os.environ, {'RELEASE_TEST_GATE_FAIL': '1'}):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.run_publication(['platform/first'])
         self.assertFalse(any(event['step'] == 'publish' for event in self.events()))
 
     def test_build_failure_prevents_that_publication(self):
