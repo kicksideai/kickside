@@ -160,15 +160,14 @@ return {run = test.run_cases(function()
             bind("127.0.0.1:19131")
             local changes = assert(registry.snapshot()):changes()
             changes:delete("app:dep.kickside.first-run")
+            -- Detach harness consumers so the registry can remove their First Run imports.
+            changes:delete("app:recommendations_test")
+            changes:delete("app:console_test")
             local removed = 0
-            -- The harness suites import first-run libraries, which the registry
-            -- keeps while they have dependents; a library serves no request.
             for _, namespace in ipairs(FIRST_RUN_NAMESPACES) do
                 for _, entry in ipairs(assert(registry.find({[".ns"] = namespace}))) do
-                    if entry.kind ~= "library.lua" then
-                        changes:delete(entry.id)
-                        removed = removed + 1
-                    end
+                    changes:delete(entry.id)
+                    removed = removed + 1
                 end
             end
             test.is_true(removed > 0)

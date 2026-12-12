@@ -106,6 +106,53 @@ entries:
       - {name: target_db, value: app:db}
       - {name: process_host, value: app:processes}
 
+  # The host keeps these modules installed after First Run is removed.
+  - name: dep.kickside.users
+    kind: ns.dependency
+    component: kickside/users
+    version: '*'
+
+  - name: dep.kickside.hub
+    kind: ns.dependency
+    component: kickside/hub
+    version: '*'
+
+  - name: dep.kickside.ui
+    kind: ns.dependency
+    component: kickside/ui
+    version: '*'
+
+  - name: dep.kickside.contract
+    kind: ns.dependency
+    component: kickside/contract
+    version: '*'
+
+  - name: dep.kickside.settings
+    kind: ns.dependency
+    component: kickside/settings
+    version: '*'
+
+  - name: dep.kickside.agents
+    kind: ns.dependency
+    component: kickside/agents
+    version: '*'
+
+  - name: dep.kickside.component
+    kind: ns.dependency
+    component: kickside/component
+    version: '*'
+    parameters:
+      - {name: kickside.component:target_db, value: app:db}
+      - {name: kickside.component:api_router, value: app:api}
+      - {name: kickside.component:lifecycle_impl, value: kickside.core.lifecycle:component_lifecycle_impl}
+
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    component: wippy/migration
+    version: '*'
+    parameters:
+      - {name: wippy.migration:app_db, value: app:db}
+
   - name: dep.kickside.first-run
     kind: ns.dependency
     version: '*'
@@ -146,9 +193,6 @@ entries:
       - {name: kickside.settings:target_db, value: app:db}
       - {name: kickside.settings:api_router, value: app:api}
       - {name: kickside.settings:ui_server, value: app:gateway}
-      - {name: kickside.component:target_db, value: app:db}
-      - {name: kickside.component:api_router, value: app:api}
-      - {name: kickside.component:lifecycle_impl, value: kickside.core.lifecycle:component_lifecycle_impl}
       - {name: kickside.core:target_db, value: app:db}
       - {name: kickside.core.lifecycle:process_host, value: app:processes}
       - name: kickside.core.lifecycle:user_lifecycle_grant
@@ -166,7 +210,6 @@ entries:
       - {name: kickside.core.threads:user_security_scope, value: app.security:user}
       - {name: kickside.core.jobs:target_db, value: app:db}
       - {name: kickside.core.jobs:process_host, value: app:processes}
-      - {name: wippy.migration:app_db, value: app:db}
       - {name: kickside.connection:ui_server, value: app:gateway}
       - {name: kickside.connection:api_router, value: app:api}
       - {name: kickside.uploads:ui_server, value: app:gateway}
