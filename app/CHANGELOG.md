@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.88](https://github.com/kicksideai/kickside/compare/kickside-v0.2.87...kickside-v0.2.88) (2026-12-12)
+
+
+### Bug Fixes
+
+* **app:** adopt Session 0.9.3, agent 0.5.19 and llm 0.5.32 ([#1171](https://github.com/kicksideai/kickside/issues/1171)) ([3a16cf2](https://github.com/kicksideai/kickside/commit/3a16cf266a67e20267c6ff5259e4fc4205624633))
+* **app:** lock first-run and the released platform modules ([#1185](https://github.com/kicksideai/kickside/issues/1185)) ([4d2a3b7](https://github.com/kicksideai/kickside/commit/4d2a3b7955b75968dc99c8eb18c7d128b50c9d3f))
+* **onboarding:** drop install parameters Mail and Work no longer declare ([#1187](https://github.com/kicksideai/kickside/issues/1187)) ([d1fde74](https://github.com/kicksideai/kickside/commit/d1fde74cd033dfa1481a480f75a426978339e1f5))
+
 ## [0.2.87](https://github.com/kicksideai/kickside/compare/kickside-v0.2.86...kickside-v0.2.87) (2026-12-12)
 
 
