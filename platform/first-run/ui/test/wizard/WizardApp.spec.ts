@@ -61,7 +61,7 @@ async function modelSetupReports(configured: boolean) {
 }
 
 function includeCrm() {
-  backend.state.profiles = [{ id: 'base', title: 'Base', required: true, packages: [CRM] }]
+  backend.state.profiles = [{ id: 'base', title: 'Base', placement: 'included', packages: [CRM] }]
 }
 
 beforeEach(() => {
@@ -221,6 +221,20 @@ describe('setup wizard', () => {
     expect(accept).toHaveBeenCalled()
     expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/v1/first-run/recommendations', body: { need: 'Track leads', candidates: [{ component: CRM }], workspace_context: { configured_components: [] } } })
     expect(respond).toHaveBeenCalledWith({ success: true, component_ids: [CRM] })
+  })
+
+  it("answers the module picker's model capability request from Models' list read", async () => {
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    backend.state.modelCapabilities = ['vision']
+    includeCrm()
+    await open()
+    const respond = vi.fn()
+    const accept = vi.fn()
+    await elementReports(MODULES, 'instrumentModelCapabilities', { capabilities: ['vision', 'audio'], accept, respond })
+    expect(accept).toHaveBeenCalled()
+    expect(backend.calls).toContainEqual({ method: 'GET', url: '/api/v1/models/list', body: undefined })
+    expect(respond).toHaveBeenCalledWith({ vision: true, audio: false })
   })
 
   it('keeps an issued token when the owner goes Back and returns', async () => {
@@ -393,11 +407,11 @@ describe('setup wizard', () => {
     expect(wrapper!.text()).toContain('The registry could not read the entry.')
   })
 
-  it('derives the included modules from every required profile, past one page and any display limit', async () => {
+  it('derives the included modules from every included profile, past one page and any display limit', async () => {
     backend.state.appearance = { title: true, logo: false, layout: true }
     backend.state.modelReady = true
     backend.state.profiles = Array.from({ length: 130 }, (_, i) => ({
-      id: `profile-${String(i).padStart(3, '0')}`, title: `Profile ${i}`, required: i === 129, packages: i === 129 ? [CRM] : [],
+      id: `profile-${String(i).padStart(3, '0')}`, title: `Profile ${i}`, placement: i === 129 ? 'included' : 'offer', packages: i === 129 ? [CRM] : [],
     }))
     await open()
     expect(heading()).toBe('Choose your modules')

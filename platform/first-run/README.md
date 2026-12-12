@@ -13,9 +13,11 @@ account to the workspace, then removes itself.
 2. **Workspace**: the workspace name.
 3. **Logo and layout**: the logo and the navigation layout.
 4. **AI model**: connect a provider and choose a model for each capability.
-5. **Modules**: capability bundles, a described need or a catalog search fill
-   one review list; Keeper plans each module and the page installs the payload
-   Keeper returns, then runs the module's required setup.
+5. **Modules**: the Hub's picker offers jobs with add-ons, apps to connect and
+   the catalog in one review list; Keeper plans each module and the page
+   installs the payload Keeper returns, then runs the module's required setup.
+   The step answers the picker's model capability question from Models'
+   `GET /models/list?capability=` read.
 6. **External agent**: an administrator MCP token for an external AI client.
 7. **Ready**: a summary and **Enter workspace**.
 
@@ -28,7 +30,8 @@ who reach the recommendation endpoint; it opens the wizard in the same tab.
 
 Progress derives from those owners' data and nothing else: the saved workspace
 name, logo and layout (Appearance), a usable model (Models), the installed
-modules (Keeper) and their pending required setup (Hub), and issued agent
+modules (Keeper) against the profiles placed as included, their pending
+required setup (Hub), and issued agent
 tokens (Keeper). A reload or restart resumes on the first step those facts do
 not cover. Skipping an optional step is remembered only in that browser.
 

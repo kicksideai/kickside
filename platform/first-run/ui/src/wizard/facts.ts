@@ -40,11 +40,11 @@ async function profileIds(api: FactApi): Promise<string[]> {
   }
 }
 
-function requiredPackages(entry: unknown): string[] {
+function includedPackages(entry: unknown): string[] {
   const row = record(entry)
   const meta = record(row.meta)
   const payload = { ...record(row.data), ...row }
-  if (meta.type !== PROFILE_TYPE || meta.private === true || payload.enabled === false || payload.required !== true) return []
+  if (meta.type !== PROFILE_TYPE || meta.private === true || payload.enabled === false || payload.placement !== 'included') return []
   const packages = Array.isArray(payload.packages) ? payload.packages : []
   return packages.flatMap(raw => {
     const component = typeof raw === 'string' ? raw : record(raw).component
@@ -53,7 +53,7 @@ function requiredPackages(entry: unknown): string[] {
 }
 
 // readIncludedComponents lists the packages of every onboarding profile the
-// registry declares as included in every workspace, lower case.
+// registry places as included in every workspace, lower case.
 export async function readIncludedComponents(api: FactApi): Promise<string[]> {
   const entries = await Promise.all((await profileIds(api)).map(async id => {
     const { data } = await api.get<Refusal & { entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
@@ -61,7 +61,7 @@ export async function readIncludedComponents(api: FactApi): Promise<string[]> {
     if (!detail.entry) throw new Error(`The onboarding profile ${id} could not be read.`)
     return detail.entry
   }))
-  return [...new Set(entries.flatMap(requiredPackages))]
+  return [...new Set(entries.flatMap(includedPackages))]
 }
 
 interface Inventory extends Refusal {

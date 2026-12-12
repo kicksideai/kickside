@@ -1,9 +1,23 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { readAgentTokens, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
+import { readAgentTokens, readIncludedComponents, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
   return { get: async <T>(url: string) => ({ data: answers[url] as T }) }
+}
+
+const PROFILE = 'kickside.hub:onboarding_profile'
+
+function profiles(entries: Record<string, unknown>[]) {
+  return {
+    get: async <T>(url: string, config?: { params?: Record<string, unknown> }) => {
+      if (url === '/api/v1/keeper/registry/entries') {
+        return { data: { success: true, entries: entries.map(entry => ({ id: entry.id })), has_more: false } as T }
+      }
+      const entry = entries.find(row => row.id === config?.params?.id)
+      return { data: { success: true, entry } as T }
+    },
+  }
 }
 
 describe('setup facts', () => {
@@ -21,6 +35,17 @@ describe('setup facts', () => {
 
   it('rejects a refused required setup read', async () => {
     await expect(readPendingSetups(api({ '/api/v1/hub/required-setups': { success: false, error: 'Hub is unavailable.' } }))).rejects.toThrow('Hub is unavailable.')
+  })
+
+  it('lists the packages of the profiles placed as included in every workspace', async () => {
+    const included = await readIncludedComponents(profiles([
+      { id: 'app:base', meta: { type: PROFILE }, placement: 'included', packages: [{ component: 'Acme/Knowledge' }, 'acme/memory'] },
+      { id: 'app:crm', meta: { type: PROFILE }, placement: 'offer', selected: true, packages: [{ component: 'acme/crm' }] },
+      { id: 'app:chat', meta: { type: PROFILE }, placement: 'connection', packages: [{ component: 'acme/slack' }] },
+      { id: 'app:hidden', meta: { type: PROFILE, private: true }, placement: 'included', packages: [{ component: 'acme/secret' }] },
+      { id: 'app:off', meta: { type: PROFILE }, placement: 'included', enabled: false, packages: [{ component: 'acme/off' }] },
+    ]))
+    expect(included).toEqual(['acme/knowledge', 'acme/memory'])
   })
 
   it("reads Models' fast-model readiness", async () => {

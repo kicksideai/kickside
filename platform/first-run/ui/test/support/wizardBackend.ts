@@ -4,7 +4,7 @@
 // A spec mocks '@wippy-fe/proxy' with proxyModule() and drives `backend.state`.
 export const PROFILE_TYPE = 'kickside.hub:onboarding_profile'
 
-export interface Profile { id: string; title: string; required: boolean; packages: string[] }
+export interface Profile { id: string; title: string; placement: 'included' | 'offer' | 'connection'; packages: string[] }
 export interface Setup { title: string; ready: boolean }
 export interface Token { label?: string }
 
@@ -18,6 +18,8 @@ export interface BackendState {
   installed: string[]
   tokens: Token[]
   modelReady: boolean
+  // Model capabilities at least one model carries, as Models' list read filters them.
+  modelCapabilities: string[]
   // Reads that answer 403.
   forbidden: string[]
   // Profile entries whose detail read fails.
@@ -39,6 +41,7 @@ function initialState(): BackendState {
     installed: [],
     tokens: [],
     modelReady: false,
+    modelCapabilities: [],
     forbidden: [],
     unreadableProfiles: [],
     uninstallFails: false,
@@ -74,7 +77,7 @@ function refuse(message: string, status: number, data: unknown = {}): Promise<ne
 function profileEntry(profile: Profile) {
   return {
     id: profile.id, kind: 'registry.entry', meta: { type: PROFILE_TYPE },
-    data: { profile: profile.id, title: profile.title, required: profile.required, packages: profile.packages },
+    data: { profile: profile.id, title: profile.title, placement: profile.placement, packages: profile.packages },
   }
 }
 
@@ -119,6 +122,10 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     return reply({ success: true, token: { token: `token-${s.tokens.length}` } })
   }
   if (url === '/api/v1/models/readiness') return reply({ success: true, ready: s.modelReady })
+  if (url === '/api/v1/models/list') {
+    const count = s.modelCapabilities.includes(String(params.capability)) ? 1 : 0
+    return reply({ success: true, count, models: [] })
+  }
   if (url === '/api/v1/keeper/mcp/tokens') return reply({ success: true, count: s.tokens.length, tokens: s.tokens })
   if (url === '/api/v1/keeper/mcp/scopes') return reply({ success: true, config: { url: 'https://example.test/mcp' } })
   if (url === '/api/v1/keeper/registry/entries') {

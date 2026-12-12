@@ -5,11 +5,12 @@ import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 import { useMountedElement } from '../components/useMountedElement.ts'
 import { answerRecommendations, type RecommendationRequest } from '../instruments/recommendationHost.ts'
+import { handleModelCapabilityRequest, type ModelCapabilityRequest } from '../instruments/modelCapabilities.ts'
 
 // The Hub owns module choice: its picker element offers capability bundles, an
 // AI shortlist and the catalog, installs the reviewed list and runs installed
-// modules' required setup. The step mounts it, answers its recommendation
-// requests, and asks to leave when it reports done; the wizard then decides
+// modules' required setup. The step mounts it, answers its recommendation and
+// model capability requests, and asks to leave when it reports done; the wizard then decides
 // from Keeper's inventory and the Hub's setup status whether the step is
 // complete or skipped.
 const props = defineProps<{ count: string; recommendationsEndpoint: string; modelReady: boolean }>()
@@ -21,6 +22,10 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-onboard-m
   instrumentRecommendations: event => {
     const request = (event as CustomEvent<RecommendationRequest>).detail
     if (request) void answerRecommendations(api, props.recommendationsEndpoint, props.modelReady, request)
+  },
+  instrumentModelCapabilities: event => {
+    const request = (event as CustomEvent<ModelCapabilityRequest>).detail
+    if (request) void handleModelCapabilityRequest(api, request)
   },
 }, 'The module picker could not load. Check the connection and try again.')
 </script>
