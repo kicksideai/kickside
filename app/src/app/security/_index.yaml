@@ -228,7 +228,6 @@ entries:
       resources:
         - app:db
         - app:uploads
-        - kickside.models:cache
         - app:cache
       actions:
         - db.get
@@ -272,7 +271,6 @@ entries:
         - field: resource
           operator: nin
           value:
-            - kickside.hub.instruments:recommender
             - kickside.hub.instruments:requirement_resolver
 
   - name: user.documentation_tool

@@ -1,10 +1,11 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Retention pins (design v4 §4.9). A pin protects one consumer's events on one
 -- thread: the sweeper never deletes a sequence above the lowest pinned cursor.
 --
 -- Every operation locks in one order: the thread row, then the pin row, then the
 -- tombstone row. The thread lock is the same lock the sweeper takes before it
 -- reads pins, so a pin either protects its cursor before a prune reads it or
--- sees the boundary that prune advanced and is refused. Every refusal is decided
+-- sees the boundary that prune advanced. Every refusal is decided
 -- before the first write.
 --
 -- Fences:
@@ -168,6 +169,7 @@ local function check_row(thread_id: string, consumer_key: string, command_id: st
 end
 
 -- lower_tx installs or lowers a consumer's pin for one command.
+-- A retained-history start resolves its target while holding the prune lock.
 function pin.lower_tx(tx: sql.Transaction, request: any): (Receipt?, error?)
     local req = type(request) == "table" and request or {}
     local thread_id, e1 = text(req.thread_id, "thread_id")
@@ -195,6 +197,7 @@ function pin.lower_tx(tx: sql.Transaction, request: any): (Receipt?, error?)
         return nil, refused("source thread deletion is in progress", pin.REASON.STALE,
             { source_deleted = true })
     end
+    if req.retained_start == true then cursor = math.max(cursor, s.max_pruned_seq) end
 
     local tomb = s.tombstone
     if tomb and cgen <= (int_of(tomb.command_generation) or 0) then

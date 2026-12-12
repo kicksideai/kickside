@@ -37,8 +37,12 @@ export class PreviewProcessor {
         column: pageNumber(request.page.column, size.columns, COLUMNS_PER_PAGE),
       }
     }
-    if (this.markdown) return {
-      kind: 'markdown', tables: this.markdown.sizes, pages: this.markdown.pages, html: this.markdown.render(),
+    if (this.markdown) {
+      const markdown = this.markdown
+      return {
+        kind: 'markdown', tables: markdown.sizes, pages: markdown.pages, html: markdown.html,
+        tableHtml: markdown.sizes.map((_, index) => markdown.renderTable(index)),
+      }
     }
     const page = this.pages[this.active] || { row: 0, column: 0 }
     const firstColumn = page.column * COLUMNS_PER_PAGE

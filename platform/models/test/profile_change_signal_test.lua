@@ -12,6 +12,18 @@ local SUPERVISOR_SERVICE_ENTRY = "kickside.models.providers.google_vertex:vertex
 
 local function define_tests()
     test.describe("profile change signal", function()
+        test.it("scopes Vertex token exchange to public HTTPS destinations", function()
+            local actor = assert(security.new_actor("token-supervisor-test", {}))
+            local scope = assert(security.named_scope("wippy.security:process"))
+            test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "allow")
+            local entry = assert(registry.get("kickside.models.providers.google_vertex:exchange_token"))
+            for _, policy_id in ipairs(entry.data.security.policies) do
+                scope = scope:with(assert(security.policy(tostring(policy_id))))
+            end
+            test.eq(scope:evaluate(actor, "http_client.private_ip", "127.0.0.1"), "deny")
+            test.eq(scope:evaluate(actor, "http_client.request", "http://example.com/oauth"), "deny")
+            test.eq(scope:evaluate(actor, "http_client.request", "https://example.com/oauth"), "allow")
+        end)
         test.it("delivers a profile change without caller process messaging authority", function()
             local policy = assert(security.policy("app:profile_change_constrained"))
             local sent, err = funcs.new():with_actor(security.new_actor("principal:group:models", {}))

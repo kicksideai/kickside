@@ -592,7 +592,7 @@ local function define_tests()
                         for _, identifier in ipairs({ "cc-existing-card", "class:cc-existing-class" }) do
                             local resolved, resolve_err = model_catalog.resolve(identifier)
                             test.is_nil(resolve_err, tostring(resolve_err))
-                            test.eq(resolved.providers[1].context.api_key, "cc-existing-credential")
+                            test.is_nil(resolved.providers[1].context.api_key)
                         end
                         local after = stored_profile(profile.id)
                         for key, value in pairs(before) do test.eq(after[key], value, key) end

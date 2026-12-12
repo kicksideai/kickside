@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local json = require("json")
 local recommendations = require("recommendations")
 local registry = require("registry")
 local agent_invoke = require("agent_invoke")

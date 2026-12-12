@@ -2,6 +2,13 @@ version: "1.0"
 namespace: kickside.hub.test
 
 entries:
+  - name: instruments_http
+    kind: library.lua
+    source: file://instruments_http.lua
+    modules: [http_client, registry, security, system]
+    imports:
+      test: wippy.test:test
+
   - name: requirement_review_test
     kind: function.lua
     meta: {type: test, suite: kickside_hub}
@@ -24,6 +31,7 @@ entries:
     imports:
       test: wippy.test:test
       resolver: kickside.hub.instruments:requirement_resolution_runtime
+      instruments_http: kickside.hub.test:instruments_http
     method: run
 
   - name: requirement_evidence_test

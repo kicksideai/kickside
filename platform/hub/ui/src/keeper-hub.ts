@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Minimal shape of the authenticated axios client supplied by the `api` import
 // from @wippy-fe/proxy. The hub client only needs get/post/delete; typing it
 // locally keeps this module standalone (no SPA composables / app types).
@@ -360,6 +361,7 @@ export interface HubScanModule {
   module: string
   version?: string
   status: string
+  outcome_code?: 'TIMEOUT'
   summary?: string
   findings: HubScanFinding[]
 }

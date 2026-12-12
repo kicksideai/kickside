@@ -43,8 +43,11 @@ local function run(args)
     if args.action == "attachment" then
         local original = attachment_ingest.deps
         attachment_ingest.deps = {
-            registry = original.registry, funcs = original.funcs, uploads = original.uploads,
-            http = { get = function() return { status_code = 200, body = args.bytes }, nil end },
+            registry = original.registry, uploads = original.uploads,
+            funcs = { call = function(target_id)
+                if target_id ~= "kickside.uploads:download_attachment" then error("unexpected downloader " .. target_id) end
+                return args.bytes, nil
+            end },
         }
         local upload, err = attachment_ingest.ingest(args.attachment)
         attachment_ingest.deps = original

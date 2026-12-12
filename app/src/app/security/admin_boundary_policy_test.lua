@@ -13,8 +13,6 @@ local EVENTS_BUS = "keeper.events:bus"
 local KNOWLEDGE_TRAIT = "kickside.knowledge.traits:knowledge_manager"
 local KNOWLEDGE_TOOL = "kickside.knowledge.traits:knowledge_manager_tool"
 local SYSTEM_ONBOARDING = "kickside.ui:system_onboarding"
-local INSTRUMENT_RECOMMENDER = "kickside.hub.instruments:recommender"
-local INSTRUMENT_RECOMMENDATIONS_ENDPOINT = "kickside.hub.instruments:recommendations.endpoint"
 local REQUIREMENT_RESOLVER = "kickside.hub.instruments:requirement_resolver"
 local REQUIREMENT_RESOLUTION_ENDPOINT = "kickside.hub.instruments:requirement_resolution.endpoint"
 local DOCUMENTATION = "app:documentation"
@@ -234,15 +232,6 @@ local function define_tests()
             test.eq(decision(ADMIN_SCOPE, "access", SYSTEM_ONBOARDING), "allow")
         end)
 
-        test.it("keeps the onboarding recommender out of user discovery and start resolution", function()
-            -- list_agents uses registry.find under the caller scope; the resolver
-            -- then uses registry.get. Ordinary users have no app.* registry grant.
-            test.eq(decision(USER_SCOPE, "registry.find", INSTRUMENT_RECOMMENDER), "undefined")
-            test.eq(decision(USER_SCOPE, "registry.get", INSTRUMENT_RECOMMENDER), "undefined")
-            test.eq(decision(ADMIN_SCOPE, "registry.find", INSTRUMENT_RECOMMENDER), "allow")
-            test.eq(decision(ADMIN_SCOPE, "registry.get", INSTRUMENT_RECOMMENDER), "allow")
-        end)
-
         test.it("keeps the install requirement resolver and endpoint admin-only", function()
             test.eq(decision(USER_SCOPE, "registry.find", REQUIREMENT_RESOLVER), "undefined")
             test.eq(decision(USER_SCOPE, "registry.get", REQUIREMENT_RESOLVER), "undefined")
@@ -250,11 +239,6 @@ local function define_tests()
             test.eq(decision(ADMIN_SCOPE, "registry.find", REQUIREMENT_RESOLVER), "allow")
             test.eq(decision(ADMIN_SCOPE, "registry.get", REQUIREMENT_RESOLVER), "allow")
             test.eq(decision(ADMIN_SCOPE, "access", REQUIREMENT_RESOLUTION_ENDPOINT), "allow")
-        end)
-
-        test.it("reserves the one-shot onboarding recommendation endpoint for administrators", function()
-            test.eq(decision(USER_SCOPE, "access", INSTRUMENT_RECOMMENDATIONS_ENDPOINT), "undefined")
-            test.eq(decision(ADMIN_SCOPE, "access", INSTRUMENT_RECOMMENDATIONS_ENDPOINT), "allow")
         end)
 
         test.it("preserves the exact ordinary-user Keeper event bus capability", function()

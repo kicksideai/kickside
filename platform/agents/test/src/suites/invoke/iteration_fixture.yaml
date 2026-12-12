@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.agent_iteration
+entries:
+  - name: dep.kickside.automation
+    kind: ns.dependency
+    component: kickside/automation
+    version: '*'
+    parameters:
+      - {name: 'kickside.automation:target_db', value: 'app:db'}
+      - {name: 'kickside.automation:api_router', value: 'app:api'}
+      - {name: 'kickside.automation:ui_server', value: 'app:gateway'}
+  - name: scope
+    kind: security.scope
+    policies: [app:user]
+  - name: test
+    kind: function.lua
+    meta: { type: test, suite: kickside_agents_recurring_iterations, timeout: 300s }
+    source: file://recurring_iteration_test.lua
+    method: run
+    modules: [funcs, security, sql, time, uuid]
+    imports:
+      test: wippy.test:test
+      automation: kickside.automation:automation
+  - name: history
+    kind: function.lua
+    source: file://recurring_iteration_test.lua
+    method: history
+    modules: [funcs, security, sql, time, uuid]
+    imports:
+      test: wippy.test:test
+      automation: kickside.automation:automation
+  - name: generate
+    kind: function.lua
+    source: file://iteration_fixture.lua
+    method: generate
+    modules: [json]
+  - name: driver
+    kind: contract.binding
+    contracts:
+      - contract: wippy.llm:generator
+        methods: { generate: app.agent_iteration:generate }
+  - name: provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: iteration-fixture }
+    driver: { id: app.agent_iteration:driver }
+  - name: model
+    kind: registry.entry
+    meta: { type: llm.model, name: iteration-fixture-model, capabilities: [generate, tools] }
+    providers: [{ id: app.agent_iteration:provider, provider_model: iteration-fixture-model }]
+  - name: record
+    kind: function.lua
+    meta:
+      type: tool
+      llm_alias: RecordIteration
+      input_schema: '{"type":"object","properties":{"number":{"type":"integer"}},"required":["number"]}'
+    source: file://iteration_fixture.lua
+    method: tool
+    modules: [json]
+  - name: twelve
+    kind: registry.entry
+    meta: { type: agent.gen1, name: iteration-twelve, public: true }
+    model: iteration-fixture-model
+    prompt: Call RecordIteration until the requested turn, then finish.
+    tools: [app.agent_iteration:record]
+    agent_options: { loop: { max_iterations: 12 } }
+  - name: sixty
+    kind: registry.entry
+    meta: { type: agent.gen1, name: iteration-sixty, public: true }
+    model: iteration-fixture-model
+    prompt: Call RecordIteration until the requested turn, then finish.
+    tools: [app.agent_iteration:record]
+    agent_options: { loop: { max_iterations: 60 } }

@@ -1,5 +1,6 @@
 local test = require("test")
 local provider_errors = require("provider_errors")
+local redaction = require("credential_redaction")
 
 local function define_tests()
     test.describe("OAuth provider error redaction", function()
@@ -10,6 +11,7 @@ local function define_tests()
 
         test.it("rejects long or structured provider error values", function()
             test.is_nil(provider_errors.safe_code(string.rep("a", 129)))
+            test.eq(provider_errors.safe_code("custom-provider-code"), "custom-provider-code")
             test.is_nil(provider_errors.safe_code("invalid grant: account alice@example.com"))
             test.is_nil(provider_errors.safe_code({ code = "invalid_grant" }))
         end)
@@ -32,6 +34,27 @@ local function define_tests()
             local msg = provider_errors.http_failure("Failed", 400, "invalid_grant")
             test.eq(msg, "Failed: HTTP 400 (invalid_grant)")
             test.is_true(string.find(msg, "alice@example.com", 1, true) == nil)
+        end)
+
+        test.it("uses the typed permission denial for the public HTTPS refusal", function()
+            local denied = errors.new({kind = errors.PERMISSION_DENIED, message = "egress denied"})
+            local message, cause = provider_errors.request_failure("Failed", denied, redaction.new())
+            test.eq(message, "Failed: OAuth provider must use a public HTTPS endpoint")
+            test.is_nil(cause)
+        end)
+
+        test.it("keeps the native transport failure behind the safe request message", function()
+            local token = "oauth-token-fixture"
+            local failure = errors.new({kind = errors.TIMEOUT, message = "timed out",
+                retryable = true, details = {operation = "token exchange", endpoint = {query = token}}})
+            local wrapped = errors.wrap(failure, "sending " .. token)
+            local message, cause = provider_errors.request_failure("Failed", wrapped, redaction.new(token))
+            test.eq(message, "Failed: request failed: sending [redacted]: timed out")
+            test.is_true(errors.is(cause, errors.TIMEOUT))
+            test.is_true(cause:retryable())
+            test.eq(cause:message(), "sending [redacted]: timed out")
+            test.eq(cause:details().operation, "token exchange")
+            test.eq(cause:details().endpoint.query, "[redacted]")
         end)
     end)
 end

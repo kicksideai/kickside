@@ -79,7 +79,7 @@ async function load() {
     if (!data?.success) throw new Error(typeof data?.error === 'string' ? data.error : 'Settings sections could not be loaded.')
     blocks.value = Array.isArray(data.blocks) ? (data.blocks as Block[]) : []
     if (Array.isArray(data.diagnostics)) {
-      diagnostics.value = data.diagnostics.flatMap(diagnostic => {
+      diagnostics.value = data.diagnostics.flatMap((diagnostic: { message?: unknown; details?: { block_title?: unknown } } | null) => {
         if (typeof diagnostic?.message !== 'string' || !diagnostic.message.trim()) return []
         const title = diagnostic.details?.block_title
         return [{ message: diagnostic.message, title: typeof title === 'string' && title.trim() ? title : 'Settings block' }]

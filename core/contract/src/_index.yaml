@@ -36,6 +36,11 @@ entries:
       title: KickSide Contract
       comment: KickSide base contracts
 
+  - name: credential_redaction
+    kind: library.lua
+    source: file://credential_redaction.lua
+    modules: [base64, json]
+
   - name: http_errors
     kind: library.lua
     source: file://http_errors.lua

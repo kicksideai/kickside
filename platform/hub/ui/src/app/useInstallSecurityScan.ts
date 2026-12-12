@@ -64,12 +64,16 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent }: Instal
     } catch (e) {
       if (gen === scanGen) {
         let status: ScanResult['status'] = 'error'
+        let reason = errorMessage(e, 'The reviewer did not return a result.')
         if (e instanceof KeeperHubError) {
-          if (e.code === 'TIMEOUT' || e.status === 504) status = 'timed_out'
+          if (e.code === 'TIMEOUT' || e.status === 504) {
+            status = 'timed_out'
+            if (e.code !== 'TIMEOUT') reason = 'The reviewer did not respond before the deadline.'
+          }
           else if (e.code === 'UNAVAILABLE' || e.code === 'UNKNOWN' || e.code === 'NETWORK'
             || e.status === 404 || e.status === 503) status = 'unavailable'
         }
-        scan.value = { ...emptyScan(), status, total: graph.length, error: errorMessage(e, 'The reviewer did not return a result.') }
+        scan.value = { ...emptyScan(), status, total: graph.length, error: reason }
       }
     }
   }

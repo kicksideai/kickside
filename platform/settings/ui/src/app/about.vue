@@ -46,7 +46,14 @@ onMounted(() => {
     <template v-else-if="info">
       <dl class="ks-about-facts">
         <div><dt>KickSide version</dt><dd>{{ info.version || 'Development build' }}</dd></div>
-        <div><dt>Licence</dt><dd><a href="https://github.com/kicksideai/kickside/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">KickSide Community License</a></dd></div>
+        <div>
+          <dt>Licence</dt>
+          <dd>
+            <a href="https://kickside.ai/license/" target="_blank" rel="noopener noreferrer">KickSide Community License</a>
+            ·
+            <a href="https://github.com/kicksideai/kickside/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">Full text</a>
+          </dd>
+        </div>
       </dl>
       <p class="ks-about-runtime">Runs on the Wippy runtime (MPL-2.0) <span>{{ info.runtime_version }}</span></p>
       <section aria-labelledby="third-party-notices">
