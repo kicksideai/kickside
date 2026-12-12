@@ -10,7 +10,7 @@
   "platform/channel": "0.2.18",
   "platform/connection": "0.5.16",
   "platform/dm": "0.1.35",
-  "platform/first-run": "0.1.1",
+  "platform/first-run": "0.1.2",
   "platform/hub": "0.1.86",
   "platform/identity": "0.1.48",
   "platform/inbox": "0.1.85",
@@ -31,10 +31,10 @@
   "platform/transform": "0.1.57",
   "platform/ui": "0.2.23",
   "platform/ui-kit": "1.7.12",
-  "platform/uploads": "0.3.51",
-  "platform/users": "0.2.42",
+  "platform/uploads": "0.3.52",
+  "platform/users": "0.2.43",
   "platform/webhooks": "0.1.51",
   "platform/widgets": "0.1.79",
   "platform/workflows": "0.2.35",
-  "app": "0.2.88"
+  "app": "0.2.89"
 }

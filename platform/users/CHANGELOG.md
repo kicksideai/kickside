@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.43](https://github.com/kicksideai/kickside/compare/users-v0.2.42...users-v0.2.43) (2026-12-12)
+
+
+### Bug Fixes
+
+* **users:** clear obsolete bootstrap claims on upgrade ([#1188](https://github.com/kicksideai/kickside/issues/1188)) ([2d1d9c9](https://github.com/kicksideai/kickside/commit/2d1d9c957c9b6cbac6c59f24646c534272179992))
+
 ## [0.2.42](https://github.com/kicksideai/kickside/compare/users-v0.2.41...users-v0.2.42) (2026-12-12)
 
 
