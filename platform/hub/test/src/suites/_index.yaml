@@ -45,4 +45,3 @@ entries:
       test: wippy.test:test
       evidence: kickside.hub.instruments:requirement_evidence_runtime
     method: run
-
