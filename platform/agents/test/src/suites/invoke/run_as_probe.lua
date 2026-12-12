@@ -5,7 +5,7 @@ local function invoke(_args: any): any
     local observed: any = nil
     local result = agent_invoke.write({
         origin = "run-as-agent-invoke",
-        config = { agent_id = "agent-1" },
+        config = { agent_id = "agent-1", max_iterations = 2 },
         input = { content = "run" },
     }, {
         can_agent = function() return true end,
