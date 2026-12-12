@@ -143,7 +143,7 @@ return {run = test.run_cases(function()
                 end
             end
             test.eq(table.concat(admitted, "\n"), "")
-            test.not_nil(registry.get("kickside.first-run.api:page.endpoint"))
+            test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
         end)
 
         test.it("admits any administrator to module recommendations and answers a malformed request with its code", function()
