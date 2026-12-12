@@ -16,26 +16,37 @@ mkdir kickside && cd kickside
 wippy run kickside/kickside -c --profile quickstart
 ```
 
-Open <http://localhost:8085> and sign in:
+The console prints:
 
-- **Email:** `admin@kickside.local`
-- **Password:** `kickside-admin`
+```text
+KickSide is ready: open http://localhost:8085/setup to create the administrator account
+```
 
-These defaults exist only in the `quickstart` profile and apply only on the
-first boot of a fresh directory. Change the password after signing in
-(System → Users), or start with your own credentials instead:
+Open <http://localhost:8085> on the same machine and create the administrator
+account. Setup then continues on the same page: name the workspace, add a logo,
+connect an AI model, install modules and connect an external agent. Any step
+can wait: Finish later opens the workspace, which offers Finish setup
+until you return. Enter workspace removes the setup page; later visits show the
+normal sign-in page.
+
+`quickstart` is an explicit local-evaluation profile, not the default profile.
+It serves only on `127.0.0.1`, so only a browser on this machine can reach the
+fresh instance. The base configuration uses SQLite for application data and
+durable SQLite registry history; `quickstart` additionally selects the local
+address. No fixed administrator credentials exist.
+
+When the server is reachable from other machines (another bind address, a
+container port mapping, a proxy, or a non-loopback `PUBLIC_API_URL`), the
+browser form is not offered; the console and `/setup` say so. Start such an
+instance with an administrator email and password
+(`KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` / `KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD`,
+or the quickstart variables):
 
 ```sh
 wippy run kickside/kickside -c --profile quickstart \
   --set vars.quickstart_admin_email=you@example.com \
   --set vars.quickstart_admin_password="<your-password>"
 ```
-
-`quickstart` is an explicit local-evaluation profile, not the default profile.
-The base configuration uses SQLite for application data and durable SQLite
-registry history; `quickstart` additionally selects the local address and the
-documented development credentials. Without it, no fixed admin credentials are
-injected.
 
 To use another port:
 
@@ -85,7 +96,7 @@ install. Never edit the files under `./.wippy/` by hand.
 ## Production Configuration
 
 For deployment-managed environments, supply credentials and the key through the
-environment instead of the quickstart defaults:
+environment instead of browser setup:
 
 ```sh
 export ENCRYPTION_KEY="<64-hex-character-key>"          # openssl rand -hex 32
@@ -148,7 +159,7 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 
 ## Capability Bundles
 
-During onboarding (or later from System → Modules) an administrator picks
+During setup (or later from System → Modules) an administrator picks
 starter bundles: **Knowledge base**, **Workspace & Graphs**, **Automations**,
 **Visual Workflows**, **Web Research**, or hand-picked modules via **Choose
 your own**. Bundles are optional package roots resolved against the live Hub

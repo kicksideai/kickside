@@ -69,23 +69,6 @@ const {
   loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
 } = useSurfaces()
 
-const resettingSetup = ref(false)
-async function replaySetup() {
-  if (resettingSetup.value) return
-  resettingSetup.value = true
-  try {
-    const { data } = await api.delete('/api/v1/ui/splash/seen')
-    if (data?.success !== true) throw new Error(data?.error || 'Could not reopen workspace setup.')
-    await reloadNav()
-  } catch (cause: unknown) {
-    const response = (cause as { response?: { data?: { error?: string } } })?.response
-    host.toast({ severity: 'error', summary: 'Workspace setup',
-      detail: response?.data?.error || (cause instanceof Error ? cause.message : 'Could not reopen workspace setup.') })
-  } finally {
-    resettingSetup.value = false
-  }
-}
-
 const sessionWorkspace = useSessionWorkspace({
   route,
   router,
@@ -324,8 +307,15 @@ const unsubHubChanged = instance.on('keeper.hub', (msg: unknown) => {
   if (HUB_REFRESH_EVENTS.has(eventName(msg))) refreshFromHubLifecycle()
 })
 
+// A path the host owns, such as a module page, opens through the host; the
+// rest are this app's routes.
 function navigate(path: string) {
   mobileNavOpen.value = false
+  const link = host.classifyLink(path)
+  if (link.kind === 'host-nav') {
+    host.navigate(link.normalizedPath ?? path)
+    return Promise.resolve()
+  }
   return router.push(path)
 }
 
@@ -407,7 +397,6 @@ onUnmounted(() => {
       :collapsed-cats="collapsedCats"
       :current-user="currentUser"
       :account-items="accountItems"
-      :resetting-setup="resettingSetup"
       @new-chat="newSessionChat"
       @navigate="navigate"
       @toggle-collapsed="toggleCollapsed"
@@ -415,7 +404,6 @@ onUnmounted(() => {
       @toggle-cat="toggleCat"
       @open-profile="openProfile"
       @account-open="openComponentModal"
-      @replay-setup="replaySetup"
       @logout="logout"
     />
     </Teleport>

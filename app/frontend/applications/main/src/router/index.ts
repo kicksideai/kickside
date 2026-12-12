@@ -20,6 +20,10 @@ export const routes: RouteRecordRaw[] = [
   { path: '/system/:tab?/:sectionPath*', name: 'system', component: SurfaceHost },
   { path: '/connections', name: 'connections', component: SurfaceHost },
   { path: '/inbox', name: 'inbox', component: SurfaceHost },
+  // Setup routes belong to the setup module while it is installed; the host
+  // renders its page and the app never sees them. Once it is removed they
+  // lead home instead of to a surface that does not exist.
+  { path: '/setup/:part(.*)*', redirect: '/' },
   { path: '/:pathMatch(.*)*', name: 'surface', component: SurfaceHost },
 ]
 

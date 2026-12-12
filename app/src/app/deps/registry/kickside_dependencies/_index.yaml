@@ -12,6 +12,21 @@ entries:
       - name: ui_server
         value: app:gateway
 
+  # app.deps:kickside_first_run
+  - version: ">=0.1.0"
+    name: kickside_first_run
+    kind: ns.dependency
+    meta:
+      comment: Browser setup from the administrator account to the workspace; uninstalls itself when the administrator enters the workspace.
+    component: kickside/first-run
+    parameters:
+      - name: kickside.first-run:web_router
+        value: app:web
+      - name: kickside.first-run:api_router
+        value: app:api
+      - name: kickside.first-run:ui_server
+        value: app:gateway
+
   # app.deps:kickside_hub
   - version: ">=0.1.77"
     name: kickside_hub
@@ -240,6 +255,9 @@ entries:
       - name: api_router
         value: app:api
       - name: ui_server
+        value: app:gateway
+      # The server whose bind address decides whether local browser setup is open.
+      - name: setup_server
         value: app:gateway
       - name: target_db
         value: app:db

@@ -239,7 +239,7 @@ const error = ref<string | null>(null)
 // The once-only splash resolved by the backend on /nav/list (null
 // when none pending). "Seen" is recorded server-side via dismissSplash — never in
 // localStorage — once per user or once per instance, by the splash's scope.
-export interface SplashStep { id: string; order?: number; chip?: string; title?: string; subtitle?: string; icon?: string; component_tag?: string; optional?: boolean; field?: string; placeholder?: string }
+export interface SplashStep { id: string; order?: number; chip?: string; title?: string; subtitle?: string; icon?: string; component_tag?: string; optional?: boolean }
 export interface SplashInfo { id: string; presentation?: 'fullscreen' | 'dialog'; component_tag?: string; title?: string; icon?: string; steps?: SplashStep[] }
 const splash = ref<SplashInfo | null>(null)
 const splashError = ref('')
@@ -268,8 +268,13 @@ export function useSurfaces() {
           placement: data.new_chat?.placement === 'last' ? 'last' : 'first',
         }
         home.value = typeof data.home === 'string' ? data.home : ''
-        if (requestSplashRevision === splashRevision && !splash.value) {
-          splash.value = (data.splash && typeof data.splash.id === 'string') ? data.splash : null
+        // The server's answer decides the splash: a splash it no longer
+        // resolves (seen elsewhere, or its module removed) closes, and the one
+        // on screen stays as is while the server still resolves it.
+        if (requestSplashRevision === splashRevision) {
+          const next = (data.splash && typeof data.splash.id === 'string') ? data.splash as SplashInfo : null
+          if (!next) splash.value = null
+          else if (splash.value?.id !== next.id) splash.value = next
         }
         error.value = null
         for (const off of badgeUnsubs) off()

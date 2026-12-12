@@ -50,6 +50,24 @@ local function define_tests()
             test.is_false(templates.rendered.hasTheme)
             test.eq(templates.rendered.hostBase, "https://host.example/custom")
         end)
+        test.it("tells the page whether a setup page is installed for a fresh installation", function()
+            local failure = registry.failure
+            local values = registry.values
+            registry.failure = nil
+            registry.values = {["wippy.facade:theme_persist"] = "cookie", ["wippy.facade:theme_storage_key"] = "theme"}
+            templates.available = true
+            local ok, result, err = pcall(login.handler)
+            test.is_true(ok, tostring(result))
+            test.is_nil(err)
+            test.is_false(templates.rendered.setupPage)
+            registry.entries = {["kickside.first-run.api:page.endpoint"] = {kind = "http.endpoint", data = {path = "/setup"}}}
+            ok, result, err = pcall(login.handler)
+            registry.failure, registry.values, registry.entries = failure, values, {}
+            templates.available = nil
+            test.is_true(ok, tostring(result))
+            test.is_nil(err)
+            test.is_true(templates.rendered.setupPage)
+        end)
         test.it("preserves registry failure before reading the template", function()
             templates.calls = 0
             local value, err = login.handler()

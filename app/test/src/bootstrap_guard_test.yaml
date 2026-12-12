@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+  - name: bootstrap_guard_env
+    kind: library.lua
+    source: |
+      local env = {values = {}}
+      function env.get(name) return env.values[name] end
+      return env
+  - name: bootstrap_guard_funcs
+    kind: library.lua
+    source: |
+      -- status or failure answer Users' bootstrap read.
+      local funcs = {}
+      function funcs.call(id)
+        if id ~= "kickside.users:bootstrap_status" then error("unexpected call " .. tostring(id)) end
+        if funcs.failure then return nil, funcs.failure end
+        return funcs.status, nil
+      end
+      return funcs
+  - name: bootstrap_guard_subject
+    kind: library.lua
+    source: file://bootstrap_guard_subject.lua
+    modules: [logger]
+    imports:
+      env: app:bootstrap_guard_env
+      funcs: app:bootstrap_guard_funcs
+  - name: bootstrap_guard_test
+    kind: function.lua
+    meta: {type: test, suite: app_security}
+    source: file://bootstrap_guard_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      env: app:bootstrap_guard_env
+      funcs: app:bootstrap_guard_funcs
+      guard: app:bootstrap_guard_subject

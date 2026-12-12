@@ -164,8 +164,12 @@ entries:
     source: file://validate_encryption_key.lua
     modules:
       - env
+      - funcs
       - logger
     method: run
+    security:
+      policies:
+        - kickside.users.security:bootstrap_read
 
   - name: user.dataflow_state_view
     kind: security.policy

@@ -10,9 +10,8 @@
 --   user (default) -- seen once per user. The record lives in the caller's
 --     kickside.profile field kickside.ui:seen_splashes (a json list), so it
 --     follows the user across devices and survives a browser wipe.
---   instance -- completed once for the whole instance (e.g. the setup wizard,
---     whose steps configure instance branding, modules and providers). The
---     record lives in the admin-editable setting kickside.ui:completed_splashes,
+--   instance -- completed once for the whole instance, for splashes whose
+--     steps configure the instance itself. The record lives in the admin-editable setting kickside.ui:completed_splashes,
 --     so once any targeted caller completes it, it resolves for nobody. Writing
 --     it requires the splash's audience plus the settings write capability.
 --
@@ -33,7 +32,7 @@ local ADMIN_GATE = "kickside.ui:system_onboarding"
 -- DEV OVERRIDE: while true, every splash resolves on every load and dismissals
 -- are NOT stored -- so the page can be iterated on without re-clearing seen state.
 -- Production behavior: a splash shows until dismissed (per user or per instance,
--- by scope), then stays hidden; the app shell's "Workspace setup" clears it.
+-- by scope), then stays hidden; DELETE /ui/splash/seen clears it.
 local DEV_ALWAYS_SHOW = false
 
 local function always_show(): boolean
@@ -163,8 +162,6 @@ local function steps_for(splash_id: string): { any }
                 icon = meta.icon,
                 component_tag = meta.component_tag,
                 optional = meta.optional == true,
-                field = meta.field,
-                placeholder = meta.placeholder,
             }
         end
     end

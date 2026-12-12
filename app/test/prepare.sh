@@ -11,6 +11,7 @@ awk -v wanted="documentation" '
   END { if (found != 1) exit 1 }
 ' "$app_test_dir/../src/app/registry/documentation/_index.yaml" > "$app_test_dir/src/documentation_tool_fixture.yaml"
 cp "$app_test_dir/../src/app/login/login_jet.lua" "$app_test_dir/src/login_subject.lua"
+cp "$app_test_dir/../src/app/security/validate_encryption_key.lua" "$app_test_dir/src/bootstrap_guard_subject.lua"
 cp "$app_test_dir/../src/app/ui/_index.yaml" "$app_test_dir/src/navigation_fixture.yaml"
 
 cp "$app_test_dir/../src/app/api/websocket/ws_endpoint.lua" "$app_test_dir/src/ws_scope_subject.lua"
