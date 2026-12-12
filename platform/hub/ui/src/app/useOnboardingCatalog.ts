@@ -6,6 +6,9 @@ import { availableRecommendationModules, configuredComponentContext, groupRecomm
 import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, profileComponents, type OnboardingProfile } from '../onboardingProfiles.ts'
 import { administratorComponents, type InstalledState } from '../onboardingSelection.ts'
 
+// The registry list endpoint answers at most this many entries per page.
+const PROFILE_PAGE = 100
+
 interface OnboardingCatalogOptions {
   hub: ReturnType<typeof keeperHub>
   prompt: Ref<string>
@@ -136,26 +139,39 @@ async function loadInstalled() {
   installedKnown.value = true
 }
 
+// The registry list pages profile IDs; each full declaration comes from the
+// single-entry read.
+async function profileIds(): Promise<string[]> {
+  const ids: string[] = []
+  for (let offset = 0; ; offset += PROFILE_PAGE) {
+    const { data } = await api.get<{ entries?: unknown[]; has_more?: boolean }>('/api/v1/keeper/registry/entries', {
+      params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: PROFILE_PAGE, offset },
+    })
+    for (const raw of Array.isArray(data?.entries) ? data.entries : []) {
+      const id = raw && typeof raw === 'object' ? (raw as { id?: unknown }).id : undefined
+      if (typeof id === 'string' && id) ids.push(id)
+    }
+    if (data?.has_more !== true) return ids
+  }
+}
+
 async function loadProfiles() {
   try {
-    const { data } = await api.get<{ entries?: unknown[] }>('/api/v1/keeper/registry/entries', {
-      params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: 100 },
-    })
-    const summaries: unknown[] = Array.isArray(data?.entries) ? data.entries : []
-    const hydrated = await Promise.all(summaries.map(async raw => {
-      const id = raw && typeof raw === 'object' && typeof (raw as { id?: unknown }).id === 'string'
-        ? (raw as { id: string }).id
-        : ''
-      if (!id) return null
+    const ids = await profileIds()
+    const unreadable: string[] = []
+    const hydrated = await Promise.all(ids.map(async id => {
       try {
         const { data: detail } = await api.get<{ entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
-        return detail?.entry || null
+        if (detail?.entry) return detail.entry
       } catch {
-        return null
+        // Reported below with the other unreadable declarations.
       }
+      unreadable.push(id)
+      return null
     }))
     profiles.value = normalizeOnboardingProfiles(hydrated.filter(Boolean))
-    profileError.value = profiles.value.length ? '' : 'No setup offers are declared. You can still browse the catalog.'
+    if (unreadable.length) profileError.value = `Some setup offers could not be read: ${unreadable.sort().join(', ')}.`
+    else profileError.value = profiles.value.length ? '' : 'No setup offers are declared. You can still browse the catalog.'
   } catch (cause) {
     profiles.value = []
     profileError.value = apiMessage(cause, 'Setup offers could not be loaded. You can still browse the catalog.')

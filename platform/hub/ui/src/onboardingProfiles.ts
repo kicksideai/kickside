@@ -2,10 +2,6 @@ import type { HubParameterValue } from './keeper-hub.ts'
 
 export const ONBOARDING_PROFILE_TYPE = 'kickside.hub:onboarding_profile'
 
-const MAX_PROFILES = 32
-const MAX_PACKAGES = 24
-const MAX_PARAMETERS = 24
-const MAX_CHOICE_GROUPS = 4
 const COMPONENT_ID = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i
 const TOKEN = /^[a-z0-9][a-z0-9._-]*$/i
 
@@ -93,7 +89,7 @@ function normalizeParameters(value: unknown): OnboardingProfileParameter[] {
   if (!Array.isArray(value)) return []
   const out: OnboardingProfileParameter[] = []
   const seen = new Set<string>()
-  for (const raw of value.slice(0, MAX_PARAMETERS)) {
+  for (const raw of value) {
     const row = record(raw)
     const name = text(row.name, 200)
     const typed = parameterValue(row.value)
@@ -126,7 +122,7 @@ function normalizePackage(raw: unknown): OnboardingProfileAddon | null {
 function normalizePackages(value: unknown, seen: Set<string>): OnboardingProfileAddon[] {
   if (!Array.isArray(value)) return []
   const out: OnboardingProfileAddon[] = []
-  for (const raw of value.slice(0, MAX_PACKAGES)) {
+  for (const raw of value) {
     const pkg = normalizePackage(raw)
     const key = pkg?.component.toLowerCase()
     if (!pkg || !key || seen.has(key)) continue
@@ -144,7 +140,7 @@ function normalizeChoiceGroups(value: unknown, seen: Set<string>): OnboardingCho
   if (!Array.isArray(value)) return []
   const out: OnboardingChoiceGroup[] = []
   const ids = new Set<string>()
-  for (const raw of value.slice(0, MAX_CHOICE_GROUPS)) {
+  for (const raw of value) {
     const row = record(raw)
     const id = text(row.id, 80)
     const title = text(row.title, 100)
@@ -224,7 +220,6 @@ export function normalizeOnboardingProfiles(entries: unknown): OnboardingProfile
     .sort((left, right) => left.order - right.order
       || compareText(left.title, right.title)
       || compareText(left.id, right.id))
-    .slice(0, MAX_PROFILES)
 }
 
 // Every installable component a profile declares, in display order.
