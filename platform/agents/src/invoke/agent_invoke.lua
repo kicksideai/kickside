@@ -375,7 +375,7 @@ local function run_agent(req: any, deps: Deps?, options: Map?): (RunOk?, RunErr?
 
     local metadata = type(req.metadata) == "table" and (req.metadata :: Map) or {}
     local arena_context: Map = {}
-    for k, v in pairs(metadata) do arena_context[k] = v end
+    for k, v in pairs(options and options.arena_context or metadata) do arena_context[k] = v end
 
     local agent_cfg: Map = {
         arena = {
@@ -409,6 +409,31 @@ local function run_agent(req: any, deps: Deps?, options: Map?): (RunOk?, RunErr?
         metadata = metadata,
         run_result = run_result,
     }, nil
+end
+
+-- Submit the same single-agent Dataflow for durable activation and return its id.
+function M.start(agent_id: string, task: string, context: Map): (any?, error?)
+    local actor = security.actor()
+    if not actor then
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "An authenticated actor is required." })
+    end
+    local meta = actor:meta() or {}
+    local target = agent_ref.normalize(agent_id)
+    local run, err = run_agent({
+        config = { agent_id = target, max_iterations = context.max_iterations },
+        input = { content = task },
+        metadata = { detached_agent = { agent_id = target, credential_id = meta.credential_id } },
+    }, nil, { arena_context = context, execute = function(builder) return builder:start() end })
+    if err then
+        local kind = err.retriable and errors.UNAVAILABLE or errors.INVALID
+        if err.code == "permission_denied" then kind = errors.PERMISSION_DENIED end
+        if err.code == "not_found" then kind = errors.NOT_FOUND end
+        return nil, errors.new({ kind = kind, message = err.message, retryable = err.retriable })
+    end
+    if not run or type(run.run_result) ~= "string" or run.run_result == "" then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "Agent activation returned no run id." })
+    end
+    return { run_id = run.run_result, agent_id = target }, nil
 end
 
 local function full_content(value: any): string
