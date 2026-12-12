@@ -243,18 +243,6 @@ local function define_tests()
             end
         end)
 
-        test.it("binds Work and Mail administrator grants as objects", function()
-            local work = profile_binding(profile("work"), "kickside/work", "kickside.work:registry_admin_grant")
-            local mail = profile_binding(profile("mail"), "kickside/mail", "kickside.mail:library_editor_grant")
-            test.not_nil(work)
-            test.not_nil(mail)
-            for _, grant in ipairs({ work, mail }) do
-                test.eq(grant.subject_id, "app.security:admin")
-                test.eq(grant.subject_type, "group")
-                test.eq(grant.access_mask, 3)
-            end
-        end)
-
         test.it("preserves saved workflows profile references", function()
             local saved = profile("workflows")
             test.is_nil(saved.meta.type)

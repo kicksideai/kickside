@@ -142,8 +142,6 @@ entries:
             value: app:api
           - name: kickside.work:board_event_retention_days
             value: 90
-          - name: kickside.work:registry_admin_grant
-            value: {subject_id: "app.security:admin", subject_type: group, access_mask: 3}
       - component: kickside/work-kanban
         title: Kanban boards
         parameters:
@@ -346,8 +344,6 @@ entries:
             value: app:api
           - name: kickside.mail:target_db
             value: app:db
-          - name: kickside.mail:library_editor_grant
-            value: {subject_id: "app.security:admin", subject_type: group, access_mask: 3}
     choose_one:
       - id: delivery_service
         title: Delivery service
