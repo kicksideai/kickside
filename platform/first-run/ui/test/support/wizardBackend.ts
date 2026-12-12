@@ -92,6 +92,7 @@ const PAGE_LIMIT = 100
 function route(method: string, url: string, body?: unknown, params: Record<string, unknown> = {}): Promise<Reply> {
   backend.calls.push({ method, url, body })
   const s = backend.state
+  if (s.forbidden.includes(url) && url === '/api/v1/first-run/setup') return refuse('Request failed with status code 403', 403)
   if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (s.absent.includes(url)) return refuse('Request failed with status code 404', 404, { success: false, error: `No route matches ${url}` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })

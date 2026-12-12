@@ -2,7 +2,7 @@ import { s as Ke, a as ke, B as ge, b as Tt, O as Ft, Y as Ht, C as At, c as ft,
 import { defineComponent as nt, ref as R, onMounted as Et, watch as Ge, onBeforeUnmount as Rt, openBlock as c, createElementBlock as g, resolveComponent as oe, mergeProps as y, createCommentVNode as F, createVNode as S, withCtx as he, Transition as Kt, createElementVNode as r, computed as ee, renderSlot as K, Fragment as J, renderList as fe, resolveDirective as Ln, createTextVNode as A, toDisplayString as E, normalizeClass as te, createBlock as se, resolveDynamicComponent as vt, normalizeProps as xn, createSlots as $n, withDirectives as We, withModifiers as pe, useModel as Vn, unref as s, vModelText as mt } from "vue";
 import { Icon as z } from "@iconify/vue";
 import { loadByTagName as zn, host as Be, on as Mn, api as bt } from "@wippy-fe/proxy";
-import { l as Tn, a as Fn, u as Hn } from "./useAppearanceBranding-BYwFWy1C.js";
+import { l as Tn, a as Fn, u as Hn } from "./useAppearanceBranding-146YQv0n.js";
 import An from "markdown-it";
 const yt = /* @__PURE__ */ nt({
   __name: "IconField",
@@ -5281,4 +5281,4 @@ const xl = { class: "ap" }, $l = { class: "ap-body" }, Vl = { class: "ap-bar" },
 export {
   Er as mountConfig
 };
-//# sourceMappingURL=lazy-mount-BXLaVVdZ.js.map
+//# sourceMappingURL=lazy-mount-CVFjmKfL.js.map

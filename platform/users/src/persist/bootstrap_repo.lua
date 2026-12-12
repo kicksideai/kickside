@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local sql = require("sql")
+local logger = require("logger")
 local consts = require("user_consts")
 local admin_repo = require("admin_repo")
 
@@ -60,12 +61,14 @@ local function create_and_seal(tx, account, group_id)
     if user_err then return nil, user_err end
     local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed', claim = 'local' WHERE id = 1")
     if seal_err then
-        -- Each engine reports the failed update in its own error kind; the
-        -- outcome is one declared code, with the engine's message as the cause.
-        return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED, {details = {cause = tostring(seal_err)}})
+        logger:error("first administrator seal update failed", {error = tostring(seal_err)})
+        return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED)
     end
     if result.rows_affected ~= 1 then
-        return nil, errors.new({kind = errors.INTERNAL, message = "Seal update failed"})
+        logger:error("first administrator seal update affected an unexpected number of rows", {
+            rows_affected = result.rows_affected,
+        })
+        return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED)
     end
     return user.user_id
 end

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readAgentTokens, readIncludedComponents, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
-  return { get: async <T>(url: string) => ({ data: answers[url] as T }) }
+  return { get: async <T>(url: string) => ({ status: 200, data: answers[url] as T }) }
 }
 
 const PROFILE = 'kickside.hub:onboarding_profile'
@@ -12,10 +12,10 @@ function profiles(entries: Record<string, unknown>[]) {
   return {
     get: async <T>(url: string, config?: { params?: Record<string, unknown> }) => {
       if (url === '/api/v1/keeper/registry/entries') {
-        return { data: { success: true, entries: entries.map(entry => ({ id: entry.id })), has_more: false } as T }
+        return { status: 200, data: { success: true, entries: entries.map(entry => ({ id: entry.id })), has_more: false } as T }
       }
       const entry = entries.find(row => row.id === config?.params?.id)
-      return { data: { success: true, entry } as T }
+      return { status: 200, data: { success: true, entry } as T }
     },
   }
 }

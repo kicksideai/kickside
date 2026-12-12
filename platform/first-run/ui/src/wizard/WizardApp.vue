@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, host } from '@wippy-fe/proxy'
-import { apiMessage } from '../apiMessage.ts'
+import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
 import Alert from '../components/Alert.vue'
