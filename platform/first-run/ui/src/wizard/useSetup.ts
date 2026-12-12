@@ -4,7 +4,7 @@
 // facts say. Skips of optional steps are a per-browser convenience.
 import { computed, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
-import { apiErrorResponse, apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
 import { skippedStore, type SkippedStore } from './skipped.ts'
@@ -123,8 +123,9 @@ export function useSetup() {
       try {
         state = (await api.get<{ open?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
-        if (apiErrorResponse(cause)?.status === 403) {
-          loadError.value = apiMessage(cause, 'You need administrator access to continue setup.')
+        const status = (cause as { response?: { status?: number } } | null)?.response?.status
+        if (status === 403) {
+          loadError.value = errMsg(cause, 'You need administrator access to continue setup.')
           view.value = 'error'
           return
         }
@@ -151,7 +152,7 @@ export function useSetup() {
       current.value = resume.value
       view.value = 'wizard'
     } catch (cause) {
-      loadError.value = apiMessage(cause, 'Setup could not load. Check the connection and try again.')
+      loadError.value = errMsg(cause, 'Setup could not load. Check the connection and try again.')
       view.value = 'error'
     }
   }

@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
-import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 
@@ -33,13 +33,12 @@ async function issue() {
       serverUrl.value = data.config?.url || ''
     }
     const label = `${props.workspaceName.trim() || 'Workspace'} agent`
-    const response = await api.post<{ success?: boolean; token?: { token?: string } }>(
+    const { data } = await api.post<{ success?: boolean; error?: string; token?: { token?: string } }>(
       '/api/v1/keeper/mcp/tokens', { label, preset: 'root' })
-    const { data } = response
     if (data?.success && data.token?.token) token.value = data.token.token
-    else error.value = apiMessage({ response }, 'The token could not be issued.')
+    else error.value = data?.error || 'The token could not be issued.'
   } catch (cause) {
-    error.value = apiMessage(cause, 'The token could not be issued. Try again.')
+    error.value = errMsg(cause, 'The token could not be issued. Try again.')
   } finally {
     busy.value = false
   }

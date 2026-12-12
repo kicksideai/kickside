@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, host } from '@wippy-fe/proxy'
-import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
 import Alert from '../components/Alert.vue'
@@ -40,7 +40,7 @@ async function start() {
   try {
     await loadIdentity()
   } catch (cause) {
-    identityError.value = apiMessage(cause, 'The workspace settings could not be read. Reload the page to try again.')
+    identityError.value = errMsg(cause, 'The workspace settings could not be read. Reload the page to try again.')
   } finally {
     identityRead.value = true
   }
@@ -62,7 +62,7 @@ async function readFacts(read: () => Promise<unknown>, what: string): Promise<bo
     await read()
     return true
   } catch (cause) {
-    setup.stepError.value = apiMessage(cause, `${what} could not be read. Check the connection and try again.`)
+    setup.stepError.value = errMsg(cause, `${what} could not be read. Check the connection and try again.`)
     return false
   } finally {
     checking.value = false
