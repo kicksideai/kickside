@@ -763,6 +763,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--p-success-700); }
 .obm-review-list li.is-failed > svg, .obm-review-list li.is-failed em, .obm-review-error { color: var(--p-danger-700); }
 .obm-review-block.is-missing h3, .obm-review-block.is-missing li > svg { color: var(--p-warn-700); }
+.obm-review-setup { align-self: flex-start; }
 .obm-review-empty { margin: 0; color: var(--p-text-muted-color); font-size: 12.5px; }
 .obm-review-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--p-text-muted-color); font-size: 12px; }
 .obm-review-note.is-warn { color: var(--p-warn-700); }

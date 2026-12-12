@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+organization: kickside
+module: first-run
+type: plugin
+description: "KickSide first run: sets up a fresh instance from the browser, from the administrator account through workspace, model, modules and agent access, then uninstalls itself."
+license: LicenseRef-KickSide-Community-1.0
+repository: https://github.com/kicksideai/kickside
+homepage: https://wippy.ai
+keywords:
+  - kickside
+  - setup
+  - onboarding
+embed:
+  - kickside.first-run:ui_fs
+exclude_meta:
+  type:
+    - test
+    - test_helper
+    - test_support
+exclude:
+  - "ui/node_modules/**"
+  - "ui/node_modules:**"
+  - "ui/.wippy/**"
+  - "ui/coverage/**"
+  - "ui/src/**/*.spec.ts"
+  - "ui/test/**"
+  - "static/*.map"
+  - "static/**/*.map"
+  - "wippy.lock"
+  - "app:**"
+  - "app.env:**"
+  - "test/**"
+  - "test:**"
+  - ".wippy/**"
+  - ".wippy:**"
+  - "tests/**"
+  - "test-support/**"
+  - "app.**:**"

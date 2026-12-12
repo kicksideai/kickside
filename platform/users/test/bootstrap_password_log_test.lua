@@ -1,38 +1,128 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local admin_migration = require("admin_migration")
+local sql = require("sql")
+local env = require("env")
+local funcs = require("funcs")
+
+local DB = "app:grant_migration_db"
+local SCHEMA = "kickside.users.migrations:01_create_app_user_tables"
+local ADMIN = "kickside.users.migrations:02_init_admin_user"
+local UPGRADE = "kickside.users.migrations:19_app_bootstrap"
+local EMAIL = "kickside.users.env:default_admin_email"
+local PASSWORD = "kickside.users.env:default_admin_password"
+local ENABLED = "kickside.users.env:admin_init_enabled"
+
+local function migrate(id, direction)
+    local result = assert(funcs.call(id, {database_id = DB, id = id, direction = direction}))
+    test.eq(result.failed, 0, tostring(result.error))
+end
+
+local function check_bootstrap(expect_admin, claim)
+    local db = assert(sql.get(DB))
+    local state = assert(db:query("SELECT * FROM app_bootstrap"))
+    local admins = assert(db:query([[
+        SELECT u.email, u.password_hash FROM app_users u
+        JOIN app_user_groups g ON g.user_id = u.user_id WHERE g.group_id = 'app.security:admin'
+    ]]))
+    local users = assert(db:query("SELECT user_id FROM app_users"))
+    db:release()
+    test.eq(#state, 1)
+    test.eq(state[1].state, "sealed")
+    test.eq(state[1].claim, claim)
+    test.eq(#users, expect_admin and 1 or 0)
+    test.eq(#admins, #users)
+    if expect_admin then
+        test.eq(admins[1].email, "explicit-admin@example.test")
+        test.is_true(admins[1].password_hash:match("^pbk2%$210000%$%x+%$%x+$") ~= nil)
+    end
+end
 
 local function define_tests()
-    test.describe("bootstrap credential output", function()
-        test.it("omits the configured password from the credential summary", function()
-            local lines = admin_migration.credential_summary("admin@example.test", "admin@example.test",
-                "configured-password-fixture", "app.security:admin", true)
-            local output = table.concat(lines, "\n")
-            test.is_nil((output:find("configured-password-fixture", 1, true)))
-            test.is_nil((output:find("Password:", 1, true)))
-            test.eq(output, table.concat({
-                "    DEFAULT ADMIN USER CREATED - SAVE THESE CREDENTIALS!",
-                "    Username: admin@example.test",
-                "    Email:    admin@example.test",
-                "    Group:    app.security:admin",
-                "",
-                "    Login URL: /api/public/user/token",
-            }, "\n"))
+    test.describe("bootstrap migrations", function()
+        local previous = {}
+
+        test.before_each(function()
+            for _, key in ipairs({EMAIL, PASSWORD, ENABLED}) do previous[key] = env.get(key) or "" end
+            assert(env.set(EMAIL, "explicit-admin@example.test"))
+            assert(env.set(PASSWORD, "explicit-admin-password"))
+            migrate(SCHEMA, "up")
         end)
 
-        test.it("includes the generated password in the credential summary", function()
-            test.eq(table.concat(admin_migration.credential_summary("admin-generated", "admin-generated@localhost",
-                "generated-password-fixture", "app.security:admin", false), "\n"), table.concat({
-                "    GENERATED ADMIN USER CREATED - SAVE THESE CREDENTIALS!",
-                "    Username: admin-generated",
-                "    Email:    admin-generated@localhost",
-                "    Password: generated-password-fixture",
-                "    Group:    app.security:admin",
-                "",
-                "    Login URL: /api/public/user/token",
-            }, "\n"))
+        test.after_each(function()
+            for key, value in pairs(previous) do assert(env.set(key, value)) end
+            migrate(UPGRADE, "down")
+            migrate(ADMIN, "down")
+            migrate(SCHEMA, "down")
+        end)
+
+        test.it("seeds and seals a fresh database with an explicit pair", function()
+            assert(env.set(ENABLED, "true"))
+            migrate(ADMIN, "up")
+            migrate(UPGRADE, "up")
+            check_bootstrap(true, "provisioned")
+        end)
+
+        test.it("seals without creating a user when initialization is disabled", function()
+            assert(env.set(ENABLED, "false"))
+            migrate(ADMIN, "up")
+            migrate(UPGRADE, "up")
+            check_bootstrap(false)
+        end)
+
+        test.it("leaves a fresh database pending with a partial pair", function()
+            assert(env.set(ENABLED, "true"))
+            assert(env.set(PASSWORD, ""))
+            migrate(ADMIN, "up")
+            migrate(UPGRADE, "up")
+            local db = assert(sql.get(DB))
+            local state = assert(db:query("SELECT * FROM app_bootstrap"))[1]
+            local users = assert(db:query("SELECT user_id FROM app_users"))
+            db:release()
+            test.eq(state.state, "pending")
+            test.eq(#users, 0)
+        end)
+
+        for _, case in ipairs({
+            {name = "email", key = EMAIL, value = "not-an-address"},
+            {name = "password", key = PASSWORD, value = "short7!"},
+        }) do
+            test.it("refuses an invalid explicit " .. case.name .. " without revealing the credentials", function()
+                assert(env.set(ENABLED, "true"))
+                assert(env.set(case.key, case.value))
+                local result = assert(funcs.call(ADMIN, {database_id = DB, id = ADMIN, direction = "up"}))
+                test.eq(result.failed, 1)
+                local message = tostring(result.error)
+                test.is_true(message:find("Invalid explicit administrator " .. case.name, 1, true) ~= nil, message)
+                for _, secret in ipairs({case.value, "explicit-admin@example.test", "explicit-admin-password"}) do
+                    test.is_nil(message:find(secret, 1, true), message)
+                end
+                local db = assert(sql.get(DB))
+                local state = assert(db:query("SELECT * FROM app_bootstrap"))[1]
+                local users = assert(db:query("SELECT user_id FROM app_users"))
+                db:release()
+                test.eq(state.state, "pending")
+                test.eq(#users, 0)
+            end)
+        end
+
+        test.it("seals an established database even if it has no administrator", function()
+            local db = assert(sql.get(DB))
+            assert(db:execute("DROP TABLE app_bootstrap"))
+            db:release()
+            migrate(UPGRADE, "up")
+            migrate(ADMIN, "up")
+            check_bootstrap(false)
+        end)
+
+        test.it("seals when the initial schema predates the singleton and admin migration has not run", function()
+            local db = assert(sql.get(DB))
+            assert(db:execute("DROP TABLE app_bootstrap"))
+            db:release()
+            migrate(ADMIN, "up")
+            migrate(UPGRADE, "up")
+            check_bootstrap(false)
         end)
     end)
 end
 
-return { run = test.run_cases(define_tests) }
+return {run = test.run_cases(define_tests)}

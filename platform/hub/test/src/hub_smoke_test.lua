@@ -41,21 +41,6 @@ local function define_tests()
             local dep = get("kickside.hub:dep.keeper")
             test.eq(value(dep, "component"), "keeper/keeper")
         end)
-
-        test.it("discovers consumer-owned onboarding profiles without shipping concrete presets", function()
-            local entries, err = registry.find({
-                [".kind"] = "registry.entry",
-                ["meta.type"] = "kickside.hub:onboarding_profile",
-            })
-            test.is_nil(err)
-            test.eq(#entries, 1)
-
-            local fixture = get("app:onboarding_profile.fixture")
-            test.eq(meta(fixture).type, "kickside.hub:onboarding_profile")
-            test.eq(value(fixture, "profile"), "fixture")
-            test.eq(value(fixture, "packages")[1].component, "example/workspace")
-            test.is_nil(value(fixture, "packages")[1].version)
-        end)
     end)
 end
 

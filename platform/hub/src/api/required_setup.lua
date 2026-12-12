@@ -3,6 +3,7 @@ local http = require("http")
 local json = require("json")
 local registry = require("registry")
 local security = require("security")
+local binding = require("binding")
 
 local M = {}
 
@@ -119,6 +120,89 @@ function M.invoke(id: any, action: string, dependencies: any?): (any?, any?, unk
     return out, nil
 end
 
+type InstalledSetup = {
+    requirement: string,
+    module: string,
+    descriptor: string?,
+    title: string,
+    ready: boolean,
+    status: string,
+    code: string?,
+    error: string?,
+}
+
+local function requirement_name(entry: any): string
+    local data = type(entry.data) == "table" and entry.data or {}
+    if type(data.name) == "string" and data.name ~= "" then return data.name end
+    return tostring(entry.id or ""):match("^[^:]+:(.+)$") or ""
+end
+
+-- Values the deployment roots bind, by full requirement id. A root binds only
+-- what differs from the declared default.
+local function bound_values(roots: { any }): { [string]: any }
+    table.sort(roots, function(a, b) return tostring(a.id) < tostring(b.id) end)
+    local values: { [string]: any } = {}
+    for _, root in ipairs(roots) do
+        local data = type(root.data) == "table" and root.data or {}
+        for _, parameter in ipairs(type(data.parameters) == "table" and data.parameters or {}) do
+            if type(parameter) == "table" and type(parameter.name) == "string" and values[parameter.name] == nil then
+                values[parameter.name] = parameter.value
+            end
+        end
+    end
+    return values
+end
+
+-- installed lists the required setup each installed module binds through its
+-- `required_setup` requirement, selected the way the installer selects it, with
+-- the module's own status answer. A binding whose descriptor is invalid, absent
+-- or unable to answer is a setup that is not ready.
+function M.installed(dependencies: any?): ({ InstalledSetup }?, any?, unknown?)
+    local deps = dependencies or {}
+    local source = deps.registry or M._registry or registry
+    local requirements, requirements_err = source.find({ [".kind"] = "ns.requirement" })
+    if requirements_err then
+        return nil, { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }, requirements_err
+    end
+    local roots, roots_err = source.find({ [".kind"] = "ns.dependency" })
+    if roots_err then
+        return nil, { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }, roots_err
+    end
+    local values = bound_values(roots or {})
+    local rows: { InstalledSetup } = {}
+    for _, entry in ipairs(requirements or {}) do
+        if requirement_name(entry) == binding.REQUIREMENT then
+            local id = tostring(entry.id)
+            local data = type(entry.data) == "table" and entry.data or {}
+            local row: InstalledSetup = {
+                requirement = id, module = entry_namespace(id) or "", title = id, ready = false, status = "invalid",
+            }
+            local descriptor, invalid = binding.descriptor(values[id], data.default)
+            if not descriptor then
+                row.code = invalid
+                row.error = "required setup binding is not a descriptor reference"
+            else
+                row.descriptor = descriptor
+                row.title = descriptor
+                local status, status_err = M.invoke(descriptor, "status", deps)
+                if status then
+                    row.title = tostring(status.title or descriptor)
+                    row.status = tostring(status.status or "")
+                    row.ready = status.ready == true and status.status == "ready"
+                else
+                    local failure = status_err or {}
+                    row.code = tostring(failure.code or "SETUP_STATUS_UNAVAILABLE")
+                    row.error = tostring(failure.error or "required setup status is unavailable")
+                    row.status = row.code == "SETUP_DESCRIPTOR_NOT_FOUND" and "missing" or "unavailable"
+                end
+            end
+            rows[#rows + 1] = row
+        end
+    end
+    table.sort(rows, function(a, b) return a.requirement < b.requirement end)
+    return rows, nil
+end
+
 local function handler(action: string): (nil?, string?)
     local http_mod = M._http or http
     local json_mod = M._json or json
@@ -171,6 +255,27 @@ local function handler(action: string): (nil?, string?)
     end
 
     response(res, http_mod.STATUS.OK, result)
+end
+
+function M.list(): (nil?, string?)
+    local http_mod = M._http or http
+    local security_mod = M._security or security
+    local res = http_mod.response()
+    if not res then return nil, "HTTP context unavailable" end
+    res:set_content_type(http_mod.CONTENT.JSON)
+    if not security_mod.actor() then
+        response(res, http_mod.STATUS.UNAUTHORIZED, {
+            success = false, code = "UNAUTHORIZED", error = "authentication required",
+        })
+        return
+    end
+    local rows, list_err = M.installed()
+    if not rows then
+        local failure = list_err or { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }
+        response(res, http_mod.STATUS.INTERNAL_ERROR, { success = false, code = failure.code, error = failure.error })
+        return
+    end
+    response(res, http_mod.STATUS.OK, { success = true, setups = rows })
 end
 
 function M.status(): (nil?, string?) return handler("status") end

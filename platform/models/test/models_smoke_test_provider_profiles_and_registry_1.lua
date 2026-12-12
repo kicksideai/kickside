@@ -194,6 +194,23 @@ local function define_tests()
             test.eq(adapter_by_provider["wippy.llm.bedrock:provider"].profile_editor_tag, "kickside-model-provider-bedrock")
             test.eq(adapter_by_provider["wippy.llm.bedrock:provider"].discoverable, true)
 
+            -- Each provider declares its setup capabilities; the payload carries them.
+            local declared = {
+                ["wippy.llm.openai:provider"] = { generation_check = false, curated_catalog = true },
+                ["wippy.llm.openai_compat:provider"] = { generation_check = false, curated_catalog = false },
+                ["kickside.models:openai_compat_plain.provider"] = { generation_check = false, curated_catalog = false },
+                ["wippy.llm.claude:provider"] = { generation_check = true, curated_catalog = true },
+                ["wippy.llm.google.generative_ai:provider"] = { generation_check = true, curated_catalog = true },
+                ["wippy.llm.google.vertex:provider"] = { generation_check = false, curated_catalog = true },
+                ["wippy.llm.bedrock:provider"] = { generation_check = false, curated_catalog = true },
+            }
+            for provider_id, expected in pairs(declared) do
+                local adapter = adapter_by_provider[provider_id]
+                test.not_nil(adapter, provider_id)
+                test.eq(adapter.generation_check, expected.generation_check, provider_id .. " generation_check")
+                test.eq(adapter.curated_catalog, expected.curated_catalog, provider_id .. " curated_catalog")
+            end
+
             local editor_entries = registry.find({
                 [".kind"] = "registry.entry",
                 ["meta.type"] = "kickside.models:provider_profile_editor",

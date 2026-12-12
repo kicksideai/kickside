@@ -1,0 +1,170 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local test = require("test")
+local env = require("env")
+local http_client = require("http_client")
+local json = require("json")
+local registry = require("registry")
+local sql = require("sql")
+local system = require("system")
+local admin_repo = require("admin_repo")
+local user_lifecycle_repo = require("user_lifecycle_repo")
+
+local LISTENER = "app:setup_listener"
+local PUBLIC_API_URL = "wippy.views:public_api_url"
+local ADMIN = "setup-admin@example.test"
+local MEMBER = "setup-member@example.test"
+local PASSWORD = "strong-owner-password"
+-- A signed-in member outside the administrator group: the harness binds no
+-- policy to this group.
+local MEMBER_GROUP = "app.security:setup_member"
+local RECOMMENDATIONS = "/api/v1/first-run/recommendations"
+local SETUP = "/api/v1/first-run/setup"
+local KEEPER_INSTALL = "/api/v1/keeper/hub/dependencies/install"
+local KEEPER_UNINSTALL = "/api/v1/keeper/hub/dependencies/uninstall"
+
+local function query(statement, params)
+    local db = assert(sql.get("app:db"))
+    local rows, err = db:query(statement, params or {})
+    db:release()
+    return assert(rows, tostring(err))
+end
+
+local function execute(statement, params)
+    local db = assert(sql.get("app:db"))
+    local _, err = db:execute(statement, params or {})
+    db:release()
+    if err then error(tostring(err)) end
+end
+
+local function base()
+    local gateway = assert(system.supervisor.state("app:gateway"))
+    return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
+end
+
+local function bind(addr)
+    local entry = assert(registry.get(LISTENER))
+    local changes = assert(registry.snapshot()):changes()
+    entry.data.addr = addr
+    changes:update({id = LISTENER, kind = entry.kind, meta = entry.meta, data = entry.data})
+    assert(changes:apply())
+end
+
+local function request(method, path, token, body)
+    local options = {headers = {["Content-Type"] = "application/json", ["Origin"] = base()}, timeout = "10s"}
+    if token then options.headers.Authorization = "Bearer " .. token end
+    if body ~= nil then options.body = json.encode(body) end
+    local response, err = http_client.request(method, base() .. path, options)
+    assert(response, tostring(err))
+    local decoded = response.body and response.body ~= "" and json.decode(response.body) or {}
+    return response.status_code, decoded
+end
+
+local function sign_in(email)
+    local status, body = request("POST", "/api/public/user/token", nil, {email = email, password = PASSWORD})
+    test.eq(status, 200, json.encode(body))
+    return body.token
+end
+
+-- create_admin creates the first administrator through local setup.
+local function create_admin()
+    bind("127.0.0.1:19131")
+    assert(env.set(PUBLIC_API_URL, base()))
+    local status, body = request("POST", "/api/public/user/setup/account", nil,
+        {email = ADMIN, full_name = "Setup Admin", password = PASSWORD})
+    test.eq(status, 200, json.encode(body))
+    return body.token
+end
+
+local function create_member()
+    assert(admin_repo.create({email = MEMBER, full_name = "Member", password = PASSWORD}, {MEMBER_GROUP}))
+    return sign_in(MEMBER)
+end
+
+local function denied(status)
+    return status == 401 or status == 403
+end
+
+return {run = test.run_cases(function()
+    test.describe("setup authority", function()
+        local original
+
+        test.before_each(function()
+            original = assert(registry.current_version())
+            execute("UPDATE app_bootstrap SET state = 'pending', claim = NULL WHERE id = 1")
+        end)
+
+        test.after_each(function()
+            if registry.current_version() ~= original then assert(registry.apply_version(original)) end
+            for _, email in ipairs({ADMIN, MEMBER}) do
+                for _, user in ipairs(query("SELECT user_id FROM app_users WHERE email = $1", {email})) do
+                    assert(user_lifecycle_repo.delete_if_exists(user.user_id))
+                end
+            end
+            execute("UPDATE app_bootstrap SET state = 'pending', claim = NULL WHERE id = 1")
+        end)
+
+        test.it("tells an administrator whether setup continues on this instance", function()
+            local token = create_admin()
+            local status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.success)
+            test.is_true(body.open)
+            -- An established instance: Users keeps no claim for its administrator.
+            execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_false(body.open)
+            local member = create_member()
+            for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                local denied_status = request("GET", SETUP, caller.token)
+                test.is_true(denied(denied_status), caller.label .. " " .. tostring(denied_status))
+            end
+        end)
+
+        test.it("refuses module recommendations to anonymous callers and members without administrator authority", function()
+            create_admin()
+            local member = create_member()
+            for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                local status, body = request("POST", RECOMMENDATIONS, caller.token, {need = "crm", candidates = {}})
+                test.is_true(denied(status), caller.label .. " " .. tostring(status) .. " " .. json.encode(body))
+            end
+        end)
+
+        test.it("refuses the Keeper install and uninstall calls of the wizard to the same callers", function()
+            create_admin()
+            local member = create_member()
+            local admitted = {}
+            for _, path in ipairs({KEEPER_INSTALL, KEEPER_UNINSTALL}) do
+                for _, caller in ipairs({{label = "anonymous"}, {label = "member", token = member}}) do
+                    local status, body = request("POST", path, caller.token, {component = "kickside/first-run"})
+                    if not denied(status) then
+                        admitted[#admitted + 1] = path .. " " .. caller.label .. " " .. tostring(status) .. " " .. json.encode(body)
+                    end
+                end
+            end
+            test.eq(table.concat(admitted, "\n"), "")
+            test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
+        end)
+
+        test.it("admits any administrator to module recommendations and answers a malformed request with its code", function()
+            local token = create_admin()
+            local status, body = request("POST", RECOMMENDATIONS, token, {need = "crm", candidates = {}})
+            test.eq(status, 400, json.encode(body))
+            test.is_false(body.success)
+            test.eq(body.details.code, "BAD_REQUEST")
+            assert(admin_repo.create({email = MEMBER, full_name = "Second Admin", password = PASSWORD}, {"app.security:admin"}))
+            status, body = request("POST", RECOMMENDATIONS, sign_in(MEMBER), {need = "crm", candidates = {}})
+            test.eq(status, 400, json.encode(body))
+            test.eq(body.details.code, "BAD_REQUEST")
+        end)
+
+        test.it("grants module recommendations through the setup policy alone", function()
+            local policy = assert(registry.get("kickside.first-run.security:setup_access"))
+            test.eq(policy.kind, "security.policy")
+            test.eq(#policy.data.groups, 0)
+            test.eq(table.concat(policy.data.policy.resources, ","),
+                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run:setup_open")
+            test.eq(table.concat(policy.data.policy.actions, ","), "access,funcs.call")
+        end)
+    end)
+end)}

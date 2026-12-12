@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* The account page is served before sign-in, outside the host, so it carries
+   its own default theme and fonts; the instance's facade variables load after
+   it. The bundled variable fonts register as "Outfit Variable" and "Inter
+   Variable". */
+@import "@wippy-fe/theme/theme-config.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/outfit";
+@import "./setup.css";
+
+:root {
+  --fr-heading: 'Outfit Variable', var(--kx-font-heading);
+  --fr-body: 'Inter Variable', var(--kx-font-body);
+}

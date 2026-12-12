@@ -67,6 +67,8 @@ entries:
         path: .meta.router
       - entry: kickside.models.api.admin:admin.endpoint
         path: .meta.router
+      - entry: kickside.models.api.admin:readiness.endpoint
+        path: .meta.router
       - entry: kickside.models.api.admin:create_profile.endpoint
         path: .meta.router
       - entry: kickside.models.api.admin:update_profile.endpoint
@@ -224,24 +226,39 @@ entries:
     component_tag: kickside-models
     access: kickside.models.api.admin:admin.endpoint
 
-  # Onboarding-mode model setup: connect a provider and assign default models per
-  # class. Same bundle (entry_point index.js) as the full Models surface; a splash
-  # step mounts it by tag and listens for its done/back events.
+  # Focused model setup: connect a provider (built-in or provider-owned editor),
+  # assign the default model per class, or configure one imported model. Browser
+  # setup and agent onboarding mount it by tag and listen for done/back.
+  - name: model_setup_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: model_setup_view
+      title: Set up models
+      announced: true
+      tag_name: kickside-model-setup
+      base_path: kickside-models
+      entry_point: model_setup.js
 
+  # The same element under its earlier tag, for kickside/agent-onboarding
+  # releases that mount kickside-onboard-models. Remove it once the
+  # agent-onboarding release that mounts kickside-model-setup is published.
   - name: onboard_view
     kind: registry.entry
     meta:
       type: view.component
       name: onboard_view
-      title: Connect a model
+      title: Set up models
       announced: true
       tag_name: kickside-onboard-models
       base_path: kickside-models
-      entry_point: onboard.js
+      entry_point: model_setup.js
 
   # Provider-profile editors are declarative WCs. The main Models settings page
   # discovers the editor tag for the selected adapter and lets the provider WC
   # own validation/field semantics. Generic fallback exists in the same bundle.
+  # curated_catalog: true marks a provider whose own catalog is curated; setup
+  # picks default models from such providers before larger aggregated catalogs.
 
   - name: provider_editor.openai_compat
     kind: registry.entry
@@ -270,6 +287,7 @@ entries:
       comment: Profile editor for OpenAI's native provider.
     provider_id: wippy.llm.openai:provider
     tag_name: kickside-model-provider-openai
+    curated_catalog: true
     base_path: kickside-models
     entry_point: index.js
 
@@ -280,6 +298,7 @@ entries:
       comment: Profile editor for Anthropic's Claude provider.
     provider_id: wippy.llm.claude:provider
     tag_name: kickside-model-provider-anthropic
+    curated_catalog: true
     base_path: kickside-models
     entry_point: index.js
 
@@ -290,6 +309,7 @@ entries:
       comment: Profile editor for Google Gemini API provider.
     provider_id: wippy.llm.google.generative_ai:provider
     tag_name: kickside-model-provider-google-generative-ai
+    curated_catalog: true
     base_path: kickside-models
     entry_point: index.js
 
@@ -300,6 +320,7 @@ entries:
       comment: Profile editor for Google Vertex AI provider.
     provider_id: wippy.llm.google.vertex:provider
     tag_name: kickside-model-provider-google-vertex
+    curated_catalog: true
     base_path: kickside-models
     entry_point: index.js
     validate_func: kickside.models.providers.google_vertex:google_vertex.validate
@@ -312,6 +333,7 @@ entries:
       comment: Profile editor for AWS Bedrock provider.
     provider_id: wippy.llm.bedrock:provider
     tag_name: kickside-model-provider-bedrock
+    curated_catalog: true
     base_path: kickside-models
     entry_point: index.js
 

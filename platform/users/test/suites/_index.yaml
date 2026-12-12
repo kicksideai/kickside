@@ -824,3 +824,56 @@ entries:
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
+
+  - name: setup_account_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://setup_account_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [env, funcs, http_client, json, registry, security, sql]
+    imports:
+      test: wippy.test:test
+      admin_repo: kickside.users.persist:admin_repo
+      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
+
+  # Posts one account request and answers its status and decoded body; the
+  # race case starts several at once.
+  - name: setup_account_post
+    kind: function.lua
+    method: run
+    modules: [http_client, json]
+    source: |
+      local http_client = require("http_client")
+      local json = require("json")
+      return {run = function(request)
+          local response, err = http_client.post(request.url, {
+              headers = request.headers, body = request.body, timeout = "10s",
+          })
+          if not response then return nil, err end
+          local body = response.body ~= "" and json.decode(response.body) or {}
+          return {status = response.status_code, body = body, headers = response.headers}
+      end}
+
+  # Boot code's read, under exactly the bootstrap_read policy.
+  - name: bootstrap_status_call
+    kind: function.lua
+    method: run
+    modules: [funcs]
+    security:
+      actor: {id: app:boot_reader}
+      policies: [kickside.users.security:bootstrap_read]
+    source: |
+      local funcs = require("funcs")
+      return {run = function(id) return funcs.call(id) end}
+
+  - name: local_request_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://local_request_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      local_request: kickside.users:local_request

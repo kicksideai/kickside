@@ -22,8 +22,8 @@ Package and registry data comes from Keeper — the Hub API
 (`/api/v1/keeper/hub/*`), the registry-entry search
 (`/api/v1/keeper/registry/entries`), and `/api/v1/user/me`. This module ships no
 package-lifecycle backend: Keeper owns that boundary. Hub supplies its own
-Hub credential, required-setup, instrument-recommendation, and requirement-
-resolution endpoints, as well as the static bundle and System tab.
+Hub credential, required-setup and requirement-resolution endpoints, as well as
+the static bundle and System tab.
 
 The onboarding component (the setup Modules step) discovers profiles from
 `registry.entry` declarations with `meta.type: kickside.hub:onboarding_profile`.

@@ -9,6 +9,7 @@ import { DEFAULT_TONE_FALLBACK, buildToneCss, buildDefaultToneCss, evaluateTone 
 import type { Item, Category, Override } from './appearance.types.ts'
 import { useAppearanceNavigation } from './useAppearanceNavigation.ts'
 import { useAppearanceBranding } from './useAppearanceBranding.ts'
+import { logoUploadAccept, logoUploadHint, type LogoUploadLimits } from './logoUpload.ts'
 import ChatAppearance from './ChatAppearance.vue'
 import { chatAppearanceError, loadChatAppearance } from '@widgets/chatAppearance'
 
@@ -44,12 +45,10 @@ const showHidden = ref(false)
 // controls and saved through the same PUT /nav/config path.
 const title = ref('')
 const logoUrl = ref('')
-const logoUpload = ref<{ max_bytes: number, formats: { label: string, mime: string, extensions: string[] }[] }>()
-const logoAccept = computed(() => logoUpload.value?.formats.flatMap(f => [f.mime, ...f.extensions.map(ext => `.${ext}`)]).join(','))
-const logoHint = computed(() => logoUpload.value
-  ? `${logoUpload.value.formats.map(f => f.label).join(', ')} · up to ${logoUpload.value.max_bytes / 1048576} MB.`
-  : '')
-const branding = useAppearanceBranding({ logoUrl, error, apiError })
+const logoUpload = ref<LogoUploadLimits>()
+const logoAccept = computed(() => logoUploadAccept(logoUpload.value))
+const logoHint = computed(() => logoUploadHint(logoUpload.value))
+const branding = useAppearanceBranding({ logoUrl, limits: logoUpload, error, apiError })
 const { uploadingLogo, uploadLogo, removeLogo } = branding
 
 // Base tone: the primary color, stored as a kickside.ui setting and applied by the

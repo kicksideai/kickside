@@ -6,11 +6,6 @@ import { isComponentTag, type SplashInfo } from '../composables/useSurfaces'
 import SplashWizardRail from './SplashWizardRail.vue'
 import type { SplashOutcome } from './splashTypes'
 import { cycleDialogTab } from './dialogFocus'
-import {
-  handleInstrumentRecommendationRequest,
-  type InstrumentModelContext,
-  type InstrumentRecommendationRequest,
-} from './instrumentRecommendations'
 import { handleModelCapabilityRequest, type ModelCapabilityRequest } from './modelCapabilities'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
@@ -40,7 +35,6 @@ let mountedEl: HTMLElement | null = null
 let mountAttempt = 0
 const componentLoading = ref(false)
 const componentLoadError = ref('')
-const configuredModel = ref<InstrumentModelContext | null>(null)
 
 const stepOutcomes = ref<Record<string, SplashOutcome>>({})
 
@@ -137,29 +131,15 @@ function skipStep() {
 type ComponentDoneDetail = {
   status?: 'completed' | 'skipped'
   model_configured?: boolean
-  model?: InstrumentModelContext
   [key: string]: unknown
 }
 function componentStepDone(event: Event) {
   const detail = (event as CustomEvent<ComponentDoneDetail>).detail || {}
-  if (step.value?.id === 'models') {
-    configuredModel.value = detail?.model_configured === true && detail.model ? detail.model : null
-  }
   const status = detail.status === 'skipped' || (step.value?.id === 'models' && detail.model_configured !== true)
     ? 'skipped'
     : 'completed'
   recordOutcome(status, detail)
   advance()
-}
-
-function instrumentRecommendations(event: Event) {
-  const detail = (event as CustomEvent<InstrumentRecommendationRequest>).detail
-  if (!detail) return
-  void handleInstrumentRecommendationRequest(
-    { api: api as any },
-    step.value?.id === 'modules' ? configuredModel.value : null,
-    detail,
-  )
 }
 
 function instrumentModelCapabilities(event: Event) {
@@ -257,7 +237,6 @@ async function mountStep() {
       emit('navigate', detail)
     })
     el.addEventListener('back', () => back())
-    el.addEventListener('instrumentRecommendations', instrumentRecommendations)
     el.addEventListener('instrumentModelCapabilities', instrumentModelCapabilities)
     hostEl.value.replaceChildren(el)
     mountedEl = el

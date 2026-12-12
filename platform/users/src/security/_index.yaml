@@ -21,6 +21,37 @@ entries:
       actions: registry.get
       effect: allow
 
+  # setup_server appends the configured setup server.
+  - name: setup_server_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: registry.get
+      resources: [kickside.users:setup_config]
+      effect: allow
+
+  - name: public_url_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: bootstrap_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the first-administrator bootstrap state and whether the setup server binds to loopback.
+    policy:
+      actions: funcs.call
+      resources: kickside.users:bootstrap_status
+      effect: allow
+
   - name: run_as_candidate_endpoint_access
     kind: security.policy
     meta: {private: true}
