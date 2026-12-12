@@ -2,9 +2,8 @@ version: "1.0"
 namespace: kickside.hub.instruments
 
 entries:
-  # Baseline endpoint reach for the Hub administrator instrument endpoints. The
-  # host application composes its administrator group in through
-  # admin_security_scope.
+  # The host grants administrators access through admin_security_scope.
+  # The requirement-resolution handler checks its own endpoint.
   - name: instruments_endpoint_access
     kind: security.policy
     meta:

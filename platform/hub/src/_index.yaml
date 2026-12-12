@@ -123,6 +123,18 @@ entries:
       base_path: kickside-hub
       entry_point: onboard.js
 
+  - name: splash.welcome.step.modules
+    kind: registry.entry
+    meta:
+      type: ui.splash.step
+      splash: welcome
+      id: modules
+      order: 20
+      title: Choose your modules
+      subtitle: Pick what this workspace should do. Nothing installs until you confirm.
+      component_tag: kickside-onboard-modules
+      optional: true
+
   - name: tab.modules
     kind: registry.entry
     meta:

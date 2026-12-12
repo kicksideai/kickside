@@ -124,7 +124,7 @@ local function build_card(row: any, profile: any?): (any?, any?)
         dimensions = models_types.positive_limit(row.dimensions),
     }
     local context, output, dimensions = mapper.model_limits(metadata.discovered)
-    local open_context = profile and not profile.error and policy.provider_context(profile) or nil
+    local open_context = profile and not profile.error and policy.public_config(profile.config) or nil
     local enabled = tonumber(row.enabled) ~= 0
 
     return {

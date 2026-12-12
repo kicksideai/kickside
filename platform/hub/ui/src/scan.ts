@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import type { HubScanModule } from './keeper-hub.ts'
+
 export type ScanSeverity = 'info' | 'warning' | 'critical'
 
 // One thing the scan flagged in a specific module's code.
@@ -28,6 +30,7 @@ export interface ModuleScanResult {
   module: string
   version?: string
   status: ScanStatus
+  outcomeCode?: HubScanModule['outcome_code']
   summary?: string
   findings: ScanFinding[]
 }
@@ -40,6 +43,7 @@ export interface ScanResult {
   scanned: number
   total: number
   error?: string
+  timeoutReason?: string
 }
 
 export function emptyScan(): ScanResult {
@@ -74,17 +78,27 @@ function normSeverity(s: unknown): ScanSeverity {
 }
 
 interface RawFinding { severity?: string; title?: string; detail?: string; location?: string }
-interface RawModule { module?: string; version?: string; status?: string; summary?: string; findings?: RawFinding[] }
+interface RawModule {
+  module?: string
+  version?: string
+  status?: string
+  outcome_code?: HubScanModule['outcome_code']
+  summary?: string
+  findings?: RawFinding[]
+}
 interface RawScan { overall_status?: string; overall_summary?: string; modules?: RawModule[]; scanned?: number; total?: number }
 
 export function parseScanResponse(data: unknown): ScanResult {
   const raw = (data && typeof data === 'object' ? data : {}) as RawScan
   const modules: ModuleScanResult[] = []
   const flat: ScanFinding[] = []
+  let timeoutReason: string | undefined
   for (const m of raw.modules || []) {
     const mod = String(m.module || '')
     const version = m.version ? String(m.version) : undefined
-    const findings: ScanFinding[] = (m.findings || []).map((f, i) => ({
+    const timedOut = m.outcome_code === 'TIMEOUT'
+    if (timedOut) timeoutReason ??= m.findings?.[0]?.detail || 'The reviewer reached the scan deadline.'
+    const findings: ScanFinding[] = (timedOut ? [] : m.findings || []).map((f, i) => ({
       id: `${mod}#${i}`,
       module: mod,
       version,
@@ -98,6 +112,7 @@ export function parseScanResponse(data: unknown): ScanResult {
       module: mod,
       version,
       status: normStatus(m.status),
+      outcomeCode: m.outcome_code,
       summary: m.summary ? String(m.summary) : undefined,
       findings,
     })
@@ -106,8 +121,9 @@ export function parseScanResponse(data: unknown): ScanResult {
   const scanned = typeof raw.scanned === 'number' ? raw.scanned : modules.length
   const status = raw.overall_status ? normStatus(raw.overall_status) : statusFromFindings(flat)
   return {
-    status,
+    status: timeoutReason && status !== 'critical' ? 'timed_out' : status,
     summary: raw.overall_summary ? String(raw.overall_summary) : undefined,
+    timeoutReason,
     modules,
     findings: flat,
     scanned,

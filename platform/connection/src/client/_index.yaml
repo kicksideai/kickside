@@ -15,6 +15,7 @@ entries:
     source: file://http.lua
     modules: [http_client, json, time, base64]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       component: kickside.component:component
       capacity_http: kickside.connection:capacity_http
       types: kickside.connection.client:types

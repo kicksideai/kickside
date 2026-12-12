@@ -1,5 +1,5 @@
 const d = 25, g = 20;
-function c(i, s, t) {
+function l(i, s, t) {
   return Math.max(0, Math.min(Number.isFinite(i) ? Math.floor(i) : 0, Math.max(0, Math.ceil(s / t) - 1)));
 }
 class w {
@@ -10,14 +10,14 @@ class w {
   active = 0;
   async handle(s) {
     if (s.action === "markdown") {
-      const { MarkdownPreview: e } = await import("./markdownPreview-BFRCpLPS.js");
+      const { MarkdownPreview: e } = await import("./markdownPreview-CcdcpMKG.js");
       this.markdown = new e(s.source), this.sheets = [];
     } else if (s.action === "workbook") {
       const e = await import("./xlsx-W52I8oHK.js"), n = e.read(s.bytes, { type: "array" });
-      this.markdown = null, this.sheets = n.SheetNames.map((r) => e.utils.sheet_to_json(n.Sheets[r], { header: 1, raw: !1, defval: "", blankrows: !0 }).map((o) => o.map((h) => String(h ?? "")))), this.sizes = n.SheetNames.map((r, o) => ({
-        name: r,
-        rows: this.sheets[o].length,
-        columns: this.sheets[o].reduce((h, m) => Math.max(h, m.length), 0)
+      this.markdown = null, this.sheets = n.SheetNames.map((o) => e.utils.sheet_to_json(n.Sheets[o], { header: 1, raw: !1, defval: "", blankrows: !0 }).map((r) => r.map((h) => String(h ?? "")))), this.sizes = n.SheetNames.map((o, r) => ({
+        name: o,
+        rows: this.sheets[r].length,
+        columns: this.sheets[r].reduce((h, m) => Math.max(h, m.length), 0)
       })), this.pages = this.sizes.map(() => ({ row: 0, column: 0 })), this.active = 0;
     } else if (this.markdown)
       this.markdown.setPage(s.table, s.page);
@@ -25,16 +25,20 @@ class w {
       const e = this.sizes[s.table];
       if (!e) throw new Error("Unknown sheet");
       this.active = s.table, this.pages[this.active] = {
-        row: c(s.page.row, e.rows, 25),
-        column: c(s.page.column, e.columns, 20)
+        row: l(s.page.row, e.rows, 25),
+        column: l(s.page.column, e.columns, 20)
       };
     }
-    if (this.markdown) return {
-      kind: "markdown",
-      tables: this.markdown.sizes,
-      pages: this.markdown.pages,
-      html: this.markdown.render()
-    };
+    if (this.markdown) {
+      const e = this.markdown;
+      return {
+        kind: "markdown",
+        tables: e.sizes,
+        pages: e.pages,
+        html: e.html,
+        tableHtml: e.sizes.map((n, o) => e.renderTable(o))
+      };
+    }
     const t = this.pages[this.active] || { row: 0, column: 0 }, a = t.column * 20;
     return {
       kind: "workbook",
@@ -46,9 +50,9 @@ class w {
   }
 }
 const p = new w();
-let l = Promise.resolve();
+let c = Promise.resolve();
 self.onmessage = (i) => {
-  l = l.then(async () => {
+  c = c.then(async () => {
     const s = i.data;
     let t;
     try {
@@ -62,6 +66,6 @@ self.onmessage = (i) => {
 export {
   g as C,
   d as R,
-  c as p
+  l as p
 };
-//# sourceMappingURL=preview.worker-D4Xg9bh0.js.map
+//# sourceMappingURL=preview.worker-Mk12iqSt.js.map

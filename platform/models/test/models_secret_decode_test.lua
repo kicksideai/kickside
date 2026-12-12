@@ -186,7 +186,7 @@ local function define_tests()
                 test.eq(found, true)
                 local card, card_err = model_catalog.resolve("valid-profile-fixture-card")
                 test.is_nil(card_err)
-                test.eq(card.providers[1].context.api_key, "good-profile-key")
+                test.is_nil(card.providers[1].context.api_key)
                 for _, read in ipairs({
                     function() return model_catalog.resolve("secret-decode-fixture-card") end,
                     function() return model_catalog.get_by_name("secret-decode-fixture-card") end,

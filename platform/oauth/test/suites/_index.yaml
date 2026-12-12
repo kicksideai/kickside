@@ -167,6 +167,7 @@ entries:
     imports:
       test: wippy.test:test
       provider_errors: kickside.oauth:provider_errors
+      credential_redaction: kickside.contract:credential_redaction
 
   - name: refresh_schedule_test
     kind: function.lua
@@ -573,6 +574,7 @@ entries:
     source: file://../src_link/binding/refresh_token_func.lua
     modules: [json, logger]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       token_request: kickside.oauth.client:token_request
       ctx: app:refresh_context_fixture
       http_client: app:refresh_http_fixture
@@ -630,7 +632,7 @@ entries:
     meta: { oauth_provider: http-refresh-test }
     data:
       connector_contract:
-        implementation_id: kickside.oauth:base_connector
+        implementation_id: app:local_refresh_connector
         context_values:
           oauth_token_endpoint: http://127.0.0.1:19145/public/test-token
           oauth_client_id_env: app:refresh_test_client
@@ -640,17 +642,26 @@ entries:
     meta: { oauth_provider: http-refresh-network-test }
     data:
       connector_contract:
-        implementation_id: kickside.oauth:base_connector
+        implementation_id: app:local_refresh_connector
         context_values:
           oauth_token_endpoint: https://127.0.0.1:19145/public/test-token
           oauth_client_id_env: app:refresh_test_client
+
+  - name: local_refresh_connector
+    kind: contract.binding
+    contracts:
+      - contract: kickside.oauth:connector
+        methods:
+          handle_callback: app:protocol_callback
+          init_oauth: app:protocol_init
+          refresh_token: app:protocol_refresh
 
   - name: refresh_endpoint_test
     kind: function.lua
     meta: { type: test, suite: kickside_oauth }
     source: file://refresh_endpoint_test.lua
     method: run
-    modules: [sql, uuid, time, json, contract, security]
+    modules: [sql, uuid, time, json, contract, security, registry]
     imports:
       test: wippy.test:test
       oauth_repo: kickside.oauth.persist:oauth_repo
@@ -684,7 +695,14 @@ entries:
   - name: protocol_creds
     kind: library.lua
     source: file://protocol_fixture.lua
-    modules: [http, json]
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
+  - name: protocol_logger
+    kind: library.lua
+    source: file://protocol_fixture.lua
+    modules: [http, json, store]
     imports:
       form: kickside.oauth:form
 
@@ -692,7 +710,7 @@ entries:
     kind: function.lua
     source: file://protocol_fixture.lua
     method: token
-    modules: [http, json]
+    modules: [http, json, store]
     imports:
       form: kickside.oauth:form
 
@@ -703,13 +721,41 @@ entries:
     path: /protocol-token
     func: app:protocol_token
 
+  - name: protocol_userinfo
+    kind: function.lua
+    source: file://protocol_fixture.lua
+    method: userinfo
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
+  - name: protocol_userinfo.endpoint
+    kind: http.endpoint
+    meta: {router: "app:public_api"}
+    method: GET
+    path: /protocol-userinfo
+    func: app:protocol_userinfo
+
+  - name: protocol_log_store
+    kind: store.memory
+
+  - name: protocol_logs
+    kind: function.lua
+    source: file://protocol_fixture.lua
+    method: logs
+    modules: [http, json, store]
+    imports:
+      form: kickside.oauth:form
+
   - name: protocol_callback
     kind: function.lua
     source: file://../src_link/binding/handle_callback_func.lua
     method: handle
-    modules: [ctx, time, http_client, json, logger]
+    modules: [ctx, time, http_client, json]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
+      logger: app:protocol_logger
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
       token_request: kickside.oauth.client:token_request
@@ -720,6 +766,7 @@ entries:
     method: handle
     modules: [ctx, http_client, json, logger]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
@@ -729,9 +776,10 @@ entries:
     kind: function.lua
     source: file://../src_link/binding/init_oauth_func.lua
     method: handle
-    modules: [ctx, time, hash, crypto, base64, logger]
+    modules: [ctx, time, hash, crypto, base64]
     imports:
       creds: app:protocol_creds
+      logger: app:protocol_logger
 
   - name: protocol_e2e_test
     kind: function.lua
@@ -741,7 +789,7 @@ entries:
       type: test
       suite: kickside_oauth
       token_endpoint: http://127.0.0.1:19145/public/protocol-token
-    modules: [funcs, registry]
+    modules: [funcs, registry, json]
     imports:
       test: wippy.test:test
 

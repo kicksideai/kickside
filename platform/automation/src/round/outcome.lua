@@ -141,12 +141,13 @@ function M.ledger_outcomes(items: { Map }, outcomes: Map, delivery: Map): ({ Map
         local failure = type(o.error) == "table" and failure_classification.classify(o.error) or M.classify(o.error)
         partial_effect(o,item,failure)
         local _, parks = M.failure_phase(failure)
+        local terminal_item = (failure :: Map).terminal == true and failure.scope == "item"
         if failure_classification.capacity_floor(failure) ~= nil then
             recorded[#recorded + 1] = { item = item, state = ledger.STATE.WAITING,
                 next_attempt_at = M.retry_at(failure, item.attempts + 1, delivery), error = failure }
         elseif (failure :: Map).kind == errors.PERMISSION_DENIED and parks then
             recorded[#recorded + 1] = {item=item,state=ledger.STATE.PARKED,error=failure,identity_parked=o.identity_parked == true}
-        elseif not parks then
+        elseif not parks and not terminal_item then
             recorded[#recorded + 1] = { item = item, state = ledger.STATE.RETRYING,
                 next_attempt_at = M.retry_at(failure, item.attempts + 1, delivery),
                 error = failure }

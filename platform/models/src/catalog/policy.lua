@@ -238,7 +238,7 @@ end
 
 local function public_profile(profile: any): any
     local config = public_config(profile.config)
-    local secret_fields = {}
+    local secret_fields = profile.secret_fields or {}
     if type(profile.secret_config) == "table" then
         for k, v in pairs(profile.secret_config) do
             local present = v ~= nil
@@ -263,7 +263,7 @@ local function public_profile(profile: any): any
         last_discovered_at = profile.last_discovered_at,
         created_at = profile.created_at,
         updated_at = profile.updated_at,
-        has_api_key = type(profile.secret_config) == "table" and type(profile.secret_config.api_key) == "string" and profile.secret_config.api_key ~= "",
+        has_api_key = profile.has_api_key == true or type(profile.secret_config) == "table" and type(profile.secret_config.api_key) == "string" and profile.secret_config.api_key ~= "",
         has_api_key_env = type(config.api_key_env) == "string" and config.api_key_env ~= "",
         secret_fields = secret_fields,
     }
@@ -581,6 +581,7 @@ M.public_profile = public_profile
 M.export_profile = export_profile
 M.same_value = same_value
 M.url_has_credentials = url_has_credentials
+M.public_config = public_config
 M.config_credential_error = config_credential_error
 M.clean_profile_input = clean_profile_input
 

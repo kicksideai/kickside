@@ -8,7 +8,7 @@ local evidence = require("evidence")
 local llm = require("llm")
 
 local M = {}
-local ADMIN_GATE = "kickside.ui:system_onboarding"
+local ENDPOINT = "kickside.hub.instruments:requirement_resolution.endpoint"
 
 M._http = nil
 M._security = nil
@@ -124,7 +124,7 @@ function M.handler()
     res:set_content_type(http_mod.CONTENT.JSON)
     res:set_header("Cache-Control", "no-store")
     if not security_mod.actor() then write(res, http_mod.STATUS.UNAUTHORIZED, {success = false, code = "UNAUTHORIZED", error = "authentication required"}); return nil end
-    if security_mod.can("access", ADMIN_GATE) ~= true then write(res, http_mod.STATUS.FORBIDDEN, {success = false, code = "FORBIDDEN", error = "administrator access required"}); return nil end
+    if security_mod.can("access", ENDPOINT) ~= true then write(res, http_mod.STATUS.FORBIDDEN, {success = false, code = "FORBIDDEN", error = "administrator access required"}); return nil end
     local body, body_err = req:body_json()
     if body_err then write(res, http_mod.STATUS.BAD_REQUEST, {success = false, code = "BAD_REQUEST", error = "valid JSON object body is required"}); return nil end
     local result, err = M.resolve(body)

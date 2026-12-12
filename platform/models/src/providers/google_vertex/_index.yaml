@@ -3,17 +3,62 @@ namespace: kickside.models.providers.google_vertex
 
 entries:
 
+  - name: token_cache
+    kind: store.memory
+    meta: {private: true}
+    lifecycle: {auto_start: true}
+
+  - name: token_cache_access
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: [kickside.models.providers.google_vertex:token_cache]
+      actions: [store.get, store.key.get, store.key.set]
+      effect: allow
+
   - name: token_engine
     kind: library.lua
     meta:
       comment: Refreshes Vertex credentials and derives each exact token refresh deadline.
     source: file://token_engine.lua
-    modules: [base64, crypto, env, hash, http_client, json, logger, store, time]
+    modules: [base64, crypto, env, funcs, hash, json, logger, store, time]
     imports:
+      credential_redaction: kickside.contract:credential_redaction
       text_trim: kickside.contract:text_trim
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
       models_types: kickside.models:models_types
+
+  - name: exchange_token
+    kind: function.lua
+    meta: {private: true}
+    source: file://exchange_token.lua
+    method: exchange
+    modules: [http_client]
+    security:
+      policies:
+        - kickside.models.providers.google_vertex:deny_private_token_endpoint
+        - kickside.models.providers.google_vertex:deny_plaintext_token_endpoint
+
+  - name: deny_private_token_endpoint
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.private_ip
+      effect: deny
+
+  - name: deny_plaintext_token_endpoint
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.request
+      effect: deny
+      conditions:
+        - field: resource
+          operator: matches
+          value: '(?i)^http://'
 
   - name: vertex_token_supervisor
     kind: process.lua
@@ -28,6 +73,10 @@ entries:
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
+        - kickside.models.catalog:catalog_read
+        - kickside.models.catalog:catalog_database
+        - kickside.models.providers.google_vertex:token_cache_access
 
   - name: vertex_token_supervisor.service
     kind: process.service

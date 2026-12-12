@@ -373,6 +373,7 @@ entries:
     security:
       policies:
         - kickside.uploads:token_call
+        - kickside.uploads.security:deny_private_url_fetch
 
   # kickside.uploads.traits:upload_file
 

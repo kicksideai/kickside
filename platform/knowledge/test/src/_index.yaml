@@ -431,7 +431,7 @@ entries:
       text_trim: kickside.contract:text_trim
       util: kickside.knowledge:util
       component: app:kb_fetch_url_component_stub
-      http_client: app:kb_fetch_url_http_stub
+      funcs: app:kb_fetch_url_http_stub
       upload_lib: kickside.uploads:uploads
       upload_tokens: kickside.uploads.persist:upload_tokens
       execution_identity: kickside.execution:execution_identity

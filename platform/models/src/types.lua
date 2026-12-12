@@ -4,7 +4,7 @@ local M = {}
 
 M.DB_CONFIG = "kickside.models:db_config"
 M.CACHE_ID = "kickside.models:cache"
-M.CACHE_KEY = "snapshot"
+M.CACHE_KEY = "snapshot.v2"
 
 M.PROVIDER_TYPE = "llm.provider"
 M.MODEL_TYPE = "llm.model"

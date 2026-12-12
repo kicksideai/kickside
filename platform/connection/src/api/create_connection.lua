@@ -1,5 +1,7 @@
+local redaction = require("credential_redaction")
 local http = require("http")
 local json = require("json")
+local base64 = require("base64")
 local registry = require("registry")
 local component = require("component")
 local conn_types = require("conn_types")
@@ -7,7 +9,7 @@ local create_policy = require("create_policy")
 
 -- Authn + endpoint authz are enforced by the router firewall; the new component
 -- is owned by the request's actor via the component service.
-local function handler()
+local function handle(http: any, registry: any, component: any)
     local res = http.response()
     local req = http.request()
     if not res or not req then
@@ -72,6 +74,13 @@ local function handler()
     -- reply) read the bot token at the system level; a DM runs as the linked user.
     local private_context = fields.private_context :: { [string]: any }
 
+    local secrets = create_policy.credential_values(binding_entry, private_context)
+    local auth_user = private_context.email or private_context.username
+    local auth_secret = private_context.api_token or private_context.password
+    local pair = type(auth_user) == "string" and type(auth_secret) == "string" and (auth_user .. ":" .. auth_secret) or nil
+    local redact = pair and redaction.authorization("Basic " .. base64.encode(pair), table.unpack(secrets))
+        or redaction.new(table.unpack(secrets))
+
     local result, err = service:register({
         impl_id = impl_id,
         private_context = private_context,
@@ -80,7 +89,8 @@ local function handler()
 
     if not result or not result.success then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = err or (result and result.error) or "creation failed" })
+        local failure = err or (result and result.error) or "creation failed"
+        res:write_json({ success = false, error = type(failure) == "userdata" and redact.failure(failure) or redact.value(failure) })
         return
     end
 
@@ -91,7 +101,7 @@ local function handler()
         if open_err or not instance then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "created connection could not be opened: " .. tostring(open_err) })
+            res:write_json({ success = false, error = "created connection could not be opened: " .. redact.text(open_err) })
             return
         end
 
@@ -100,7 +110,7 @@ local function handler()
         if failed then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "connection test failed: " .. tostring(test_err or (test_result and test_result.error) or "unknown") })
+            res:write_json({ success = false, error = "connection test failed: " .. redact.text(test_err or (test_result and test_result.error) or "unknown") })
             return
         end
     end
@@ -112,4 +122,13 @@ local function handler()
     })
 end
 
-return { handler = handler }
+local function new(dependencies: any?): any
+    local deps = dependencies or {}
+    return {handler = function()
+        return handle(deps.http or http, deps.registry or registry, deps.component or component)
+    end}
+end
+
+local default = new()
+default.new = new
+return default
