@@ -17,7 +17,7 @@ local function migrate(id, direction)
     test.eq(result.failed, 0, tostring(result.error))
 end
 
-local function check_bootstrap(expect_admin)
+local function check_bootstrap(expect_admin, claim)
     local db = assert(sql.get(DB))
     local state = assert(db:query("SELECT * FROM app_bootstrap"))
     local admins = assert(db:query([[
@@ -28,6 +28,7 @@ local function check_bootstrap(expect_admin)
     db:release()
     test.eq(#state, 1)
     test.eq(state[1].state, "sealed")
+    test.eq(state[1].claim, claim)
     test.eq(#users, expect_admin and 1 or 0)
     test.eq(#admins, #users)
     if expect_admin then
@@ -58,7 +59,7 @@ local function define_tests()
             assert(env.set(ENABLED, "true"))
             migrate(ADMIN, "up")
             migrate(UPGRADE, "up")
-            check_bootstrap(true)
+            check_bootstrap(true, "provisioned")
         end)
 
         test.it("seals without creating a user when initialization is disabled", function()

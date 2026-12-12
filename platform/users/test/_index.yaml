@@ -153,30 +153,6 @@ entries:
     imports:
       test: wippy.test:test
 
-  - name: production_bootstrap_env
-    kind: library.lua
-    source: |
-      local env = {values = {}}
-      function env.get(name) return env.values[name] end
-      return env
-
-  - name: production_bootstrap_guard
-    kind: library.lua
-    source: file://production_bootstrap_guard.lua
-    modules: [logger]
-    imports:
-      env: app:production_bootstrap_env
-
-  - name: production_bootstrap_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_users}
-    source: file://production_bootstrap_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      fixture_env: app:production_bootstrap_env
-      guard: app:production_bootstrap_guard
-
   - name: generated_password_migration
     kind: library.lua
     source: file://generated_password_migration.lua

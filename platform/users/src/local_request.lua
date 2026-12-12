@@ -2,9 +2,11 @@
 -- A cookieless account request is local only when every transport fact names
 -- this machine: loopback peer, a Host and Origin equal to the loopback origin
 -- of PUBLIC_API_URL, no proxy headers, and a JSON body that a cross-site form
--- cannot send. Every origin here passes through one canonical form: lowercase
--- scheme and host, a bracketed IPv6 host, and the port only when it differs
--- from the scheme's default.
+-- cannot send. The setup server serves one scheme, so a PUBLIC_API_URL with
+-- another scheme names no origin this server answers at. Origins compare as a
+-- browser compares them: lowercase scheme and host, a bracketed IPv6 host,
+-- the port only when it differs from the scheme's default, and a trailing dot
+-- kept as part of the host.
 local env = require("env")
 
 local M = {}
@@ -13,7 +15,9 @@ type Origin = {scheme: string, host: string, port: integer}
 M.Origin = Origin
 
 local DEFAULT_PORT: {[string]: integer} = {http = 80, https = 443}
-local LOOPBACK_HOSTS = {["localhost"] = true, ["127.0.0.1"] = true, ["[::1]"] = true}
+-- Loopback names: "localhost." is the fully qualified spelling of
+-- "localhost" and a distinct browser origin.
+local LOOPBACK_HOSTS = {["localhost"] = true, ["localhost."] = true, ["127.0.0.1"] = true, ["[::1]"] = true}
 local LOOPBACK_PEERS = {["127.0.0.1"] = true, ["::1"] = true}
 local PROXY_HEADERS = {["forwarded"] = true, ["via"] = true, ["x-real-ip"] = true, ["cf-connecting-ip"] = true}
 
@@ -25,15 +29,6 @@ local function port(digits: string): integer?
     return number
 end
 
--- name drops the one trailing dot of a fully qualified host name; an IPv4
--- literal or an empty label with a trailing dot is no host.
-local function name(host: string): string?
-    if host:sub(-1) ~= "." then return host end
-    local bare = host:sub(1, -2)
-    if bare == "" or bare:sub(-1) == "." or bare:match("^[%d%.]+$") then return nil end
-    return bare
-end
-
 -- authority parses "host[:port]" with a bracketed IPv6 host; an absent port is
 -- the scheme's default.
 local function authority(text: string, scheme: string): (string?, integer?)
@@ -41,7 +36,6 @@ local function authority(text: string, scheme: string): (string?, integer?)
     local host, suffix = lower:match("^(%[[%x:%.]+%])(.*)$")
     if not host then
         host, suffix = lower:match("^([%w%-%.]+)(.*)$")
-        host = host and name(host)
     end
     if not host then return nil, nil end
     if suffix == "" then return host, DEFAULT_PORT[scheme] end
@@ -78,10 +72,10 @@ function M.same(a: Origin, b: Origin): boolean
 end
 
 -- configured returns the canonical origin of PUBLIC_API_URL when it names this
--- machine.
-function M.configured(public_url: unknown): Origin?
+-- machine with the scheme the setup server serves.
+function M.configured(public_url: unknown, scheme: string): Origin?
     local origin = M.parse(public_url, true)
-    if origin and LOOPBACK_HOSTS[origin.host] then return origin end
+    if origin and LOOPBACK_HOSTS[origin.host] and origin.scheme == scheme then return origin end
     return nil
 end
 
@@ -97,13 +91,13 @@ function M.public_url(): (string?, error?)
     return value, nil
 end
 
-function M.loopback_origin(public_url: unknown): string?
-    local origin = M.configured(public_url)
+function M.loopback_origin(public_url: unknown, scheme: string): string?
+    local origin = M.configured(public_url, scheme)
     return origin and M.text(origin) or nil
 end
 
-function M.is_loopback_url(public_url: unknown): boolean
-    return M.configured(public_url) ~= nil
+function M.is_loopback_url(public_url: unknown, scheme: string): boolean
+    return M.configured(public_url, scheme) ~= nil
 end
 
 local function loopback_peer(remote_addr: unknown): boolean
@@ -126,9 +120,8 @@ function M.is_json(req): boolean
     return type(content_type) == "string" and content_type:lower() == "application/json"
 end
 
--- requested returns the origin the request addressed. The server sees no
--- scheme, so the Host reads with the configured scheme; the browser's Origin
--- header carries the scheme where it matters.
+-- requested returns the origin the request addressed: its Host under the
+-- scheme the server serves, which the configured origin carries.
 local function requested(req, configured: Origin): Origin?
     local host_header = req:host()
     if type(host_header) ~= "string" then return nil end
@@ -139,8 +132,8 @@ end
 
 -- direct answers whether req reached this server straight from this machine
 -- through a loopback name.
-function M.direct(req, public_url: unknown): (boolean, string?)
-    local configured = M.configured(public_url)
+function M.direct(req, public_url: unknown, scheme: string): (boolean, string?)
+    local configured = M.configured(public_url, scheme)
     if not configured then return false, "public_url" end
     if not loopback_peer(req:remote_addr()) then return false, "remote_addr" end
     if proxied(req:headers()) then return false, "forwarded" end
@@ -151,10 +144,10 @@ end
 
 -- at_origin answers whether req comes straight from this machine at the origin
 -- the application serves.
-function M.at_origin(req, public_url: unknown): (boolean, string?)
-    local direct, reason = M.direct(req, public_url)
+function M.at_origin(req, public_url: unknown, scheme: string): (boolean, string?)
+    local direct, reason = M.direct(req, public_url, scheme)
     if not direct then return false, reason end
-    local configured = M.configured(public_url) :: Origin
+    local configured = M.configured(public_url, scheme) :: Origin
     if not M.same(requested(req, configured) :: Origin, configured) then return false, "host" end
     return true, nil
 end
@@ -163,19 +156,19 @@ end
 -- machine through another loopback name or port than the one the application
 -- serves at, such as 127.0.0.1 for a localhost public URL. The application's
 -- session lives at that origin, so setup continues there.
-function M.elsewhere(req, public_url: unknown): string?
-    if not M.direct(req, public_url) or M.at_origin(req, public_url) then return nil end
-    return M.text(M.configured(public_url) :: Origin)
+function M.elsewhere(req, public_url: unknown, scheme: string): string?
+    if not M.direct(req, public_url, scheme) or M.at_origin(req, public_url, scheme) then return nil end
+    return M.text(M.configured(public_url, scheme) :: Origin)
 end
 
 -- allows answers whether req is a same-origin JSON request from a local browser
 -- at the origin the application serves.
-function M.allows(req, public_url: unknown): (boolean, string?)
-    local at_origin, reason = M.at_origin(req, public_url)
+function M.allows(req, public_url: unknown, scheme: string): (boolean, string?)
+    local at_origin, reason = M.at_origin(req, public_url, scheme)
     if not at_origin then return false, reason end
     if not M.is_json(req) then return false, "content_type" end
     local origin = M.parse(req:header("Origin"), false)
-    if not origin or not M.same(origin, M.configured(public_url) :: Origin) then return false, "origin" end
+    if not origin or not M.same(origin, M.configured(public_url, scheme) :: Origin) then return false, "origin" end
     return true, nil
 end
 

@@ -17,23 +17,26 @@ local function internal(message)
     return errors.new({kind = errors.INTERNAL, message = message})
 end
 
--- loopback_setup reports whether the setup server binds to loopback; an
--- unbound setup_server leaves local setup closed.
-function M.loopback_setup(): (boolean?, error?)
+-- setup_listener reports how the setup server listens: whether it binds to
+-- loopback and the scheme it serves (https under a TLS mode, http otherwise).
+-- An unbound setup_server leaves local setup closed.
+function M.setup_listener(): ({loopback: boolean, scheme: string}?, error?)
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
     local id = config.meta and config.meta.server
-    if id == "" then return false, nil end
+    if id == "" then return {loopback = false, scheme = "http"}, nil end
     if type(id) ~= "string" then return nil, internal("Setup server configuration is unavailable") end
     local server, server_err = registry.get(id)
     if server_err then return nil, server_err end
-    local addr = server.kind == "http.service" and server.data and server.data.addr
+    local data = server.kind == "http.service" and server.data or nil
+    local addr = data and data.addr
     if type(addr) ~= "string" then
         return nil, internal("Setup server " .. id .. " is not an HTTP service")
     end
 
     local host = addr:match("^%[([^%]]+)%]:%d+$") or addr:match("^([^:]+):%d+$") or addr
-    return LOOPBACK[host:lower()] == true, nil
+    local tls = type(data.tls) == "table" and data.tls.mode or ""
+    return {loopback = LOOPBACK[host:lower()] == true, scheme = (tls ~= nil and tls ~= "") and "https" or "http"}, nil
 end
 
 local function admin_group()
@@ -45,14 +48,15 @@ local function admin_group()
     return group_id
 end
 
--- status returns the bootstrap state and whether the setup server binds to
--- loopback.
+-- status returns the bootstrap state, how this instance set up its own
+-- administrator (claim, absent for an established database), whether the
+-- setup server binds to loopback and the scheme it serves.
 function M.status()
-    local loopback, config_err = M.loopback_setup()
+    local listener, config_err = M.setup_listener()
     if config_err then return nil, config_err end
     local status, err = bootstrap_repo.status()
     if err then return nil, err end
-    return {state = status.state, loopback_setup = loopback}
+    return {state = status.state, claim = status.claim, loopback_setup = listener.loopback, setup_scheme = listener.scheme}
 end
 
 local function valid_details(request)

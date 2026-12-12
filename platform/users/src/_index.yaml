@@ -453,7 +453,7 @@ entries:
   - name: bootstrap_status
     kind: function.lua
     meta:
-      comment: Returns the bootstrap state and whether the setup server binds to loopback.
+      comment: Returns the bootstrap state, how this instance set up its own administrator, and whether the setup server binds to loopback.
     source: file://bootstrap.lua
     method: status
     modules: *bootstrap_modules

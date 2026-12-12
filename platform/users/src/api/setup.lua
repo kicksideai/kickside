@@ -35,13 +35,13 @@ local function account(): (nil, error | string | nil)
     local res, res_err = http.response()
     if res_err then return nil, res_err end
 
-    local loopback, loopback_err = bootstrap.loopback_setup()
-    if loopback_err then return fail(res, loopback_err) end
+    local listener, listener_err = bootstrap.setup_listener()
+    if listener_err then return fail(res, listener_err) end
     local public_url, url_err = local_request.public_url()
     if url_err then return fail(res, url_err) end
     -- Only a direct same-origin request from this machine to a loopback-bound
     -- instance may create the administrator.
-    if not loopback or not local_request.allows(req, public_url) then
+    if not listener.loopback or not local_request.allows(req, public_url, listener.scheme) then
         return fail(res, consts.new_error(consts.ERROR_CODE.INVALID_PROOF))
     end
     local body, body_err = req:body_json()
@@ -84,8 +84,8 @@ local function read(): (nil, error | string | nil)
     json(res, http.STATUS.OK, {
         success = true,
         state = status.state,
-        local_setup = open and local_request.at_origin(req, public_url),
-        setup_origin = open and local_request.elsewhere(req, public_url) or nil,
+        local_setup = open and local_request.at_origin(req, public_url, status.setup_scheme),
+        setup_origin = open and local_request.elsewhere(req, public_url, status.setup_scheme) or nil,
     })
     return nil, nil
 end

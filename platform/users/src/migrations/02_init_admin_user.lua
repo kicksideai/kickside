@@ -4,8 +4,15 @@ local consts = require("consts")
 local support = require("user_repo_support")
 local bootstrap_schema = require("bootstrap_schema")
 
-local function seal(db)
-    local result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
+-- seal closes the first-administrator bootstrap; claim records 'provisioned'
+-- when this migration created the administrator.
+local function seal(db, claim)
+    local result, err
+    if claim then
+        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed', claim = $1 WHERE id = 1", {claim})
+    else
+        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
+    end
     if err then error(tostring(err)) end
     if result.rows_affected ~= 1 then error("Bootstrap row is missing") end
 end
@@ -44,7 +51,7 @@ local function create_admin_user(db)
         {email, group_id})
     if group_err then error(tostring(group_err)) end
 
-    seal(db)
+    seal(db, "provisioned")
 end
 
 return require("migration").define(function()

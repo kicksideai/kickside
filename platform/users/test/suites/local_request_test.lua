@@ -31,7 +31,7 @@ local function headers(extra)
 end
 
 local function refused(reason, req, public_url)
-    local allowed, why = local_request.allows(req, public_url or PUBLIC_URL)
+    local allowed, why = local_request.allows(req, public_url or PUBLIC_URL, "http")
     test.is_false(allowed)
     test.eq(why, reason)
 end
@@ -46,7 +46,7 @@ return {run = test.run_cases(function()
             }) do
                 local req = request({host = case.host, remote = case.remote,
                     headers = {["Content-Type"] = "application/json", ["Origin"] = "http://" .. case.host}})
-                test.is_true(local_request.allows(req, "http://" .. case.host), case.host)
+                test.is_true(local_request.allows(req, "http://" .. case.host, "http"), case.host)
             end
         end)
 
@@ -71,7 +71,7 @@ return {run = test.run_cases(function()
                 {remote = "localhost:50123"},
                 {remote = ""},
             }) do
-                local allowed, why = local_request.allows(request({remote = case.remote}), PUBLIC_URL)
+                local allowed, why = local_request.allows(request({remote = case.remote}), PUBLIC_URL, "http")
                 test.eq(allowed, case.allowed == true, case.remote)
                 if not case.allowed then test.eq(why, "remote_addr", case.remote) end
             end
@@ -102,7 +102,7 @@ return {run = test.run_cases(function()
                 {value = " application/json"},
                 {value = ""},
             }) do
-                local allowed, why = local_request.allows(request({headers = headers({["Content-Type"] = case.value})}), PUBLIC_URL)
+                local allowed, why = local_request.allows(request({headers = headers({["Content-Type"] = case.value})}), PUBLIC_URL, "http")
                 test.eq(allowed, case.allowed == true, case.value)
                 if not case.allowed then test.eq(why, "content_type", case.value) end
             end
@@ -127,22 +127,29 @@ return {run = test.run_cases(function()
 
     test.describe("canonical origins", function()
         -- Each case: configured PUBLIC_API_URL, the request's Host and Origin,
-        -- whether account creation is allowed, and where GET /setup continues.
+        -- the scheme the setup server serves (http unless given), whether account
+        -- creation is allowed, and where GET /setup continues.
         local CASES = {
             {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost:8085", allowed = true},
             {url = "http://localhost:8085", host = "LOCALHOST:8085", origin = "http://LocalHost:8085", allowed = true},
             {url = "http://localhost", host = "localhost", origin = "http://localhost", allowed = true},
             {url = "http://localhost:80", host = "localhost", origin = "http://localhost", allowed = true},
             {url = "http://localhost", host = "localhost:80", origin = "http://localhost:80", allowed = true},
-            {url = "https://[::1]:443", host = "[::1]", origin = "https://[::1]", allowed = true},
-            {url = "https://[::1]", host = "[::1]:443", origin = "https://[::1]:443", allowed = true},
+            {url = "https://[::1]:443", served = "https", host = "[::1]", origin = "https://[::1]", allowed = true},
+            {url = "https://[::1]", served = "https", host = "[::1]:443", origin = "https://[::1]:443", allowed = true},
             {url = "http://[::1]:9000/base", host = "[::1]:9000", origin = "http://[::1]:9000", allowed = true},
-            {url = "https://localhost", host = "localhost", origin = "http://localhost", allowed = false, reason = "origin"},
+            {url = "https://localhost", served = "https", host = "localhost", origin = "https://localhost", allowed = true},
+            -- A configured scheme the setup server does not serve names no origin
+            -- this server answers at.
+            {url = "https://localhost", host = "localhost", origin = "http://localhost", allowed = false, reason = "public_url"},
+            {url = "http://localhost:8085", served = "https", host = "localhost:8085", origin = "https://localhost:8085",
+                allowed = false, reason = "public_url"},
+            {url = "https://localhost", served = "https", host = "localhost", origin = "http://localhost", allowed = false, reason = "origin"},
             {url = "http://localhost:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1:8085",
                 allowed = false, reason = "host", continues = "http://localhost:8085"},
             {url = "http://localhost", host = "localhost:8085", origin = "http://localhost:8085",
                 allowed = false, reason = "host", continues = "http://localhost"},
-            {url = "https://[::1]:443", host = "[::1]:8443", origin = "https://[::1]:8443",
+            {url = "https://[::1]:443", served = "https", host = "[::1]:8443", origin = "https://[::1]:8443",
                 allowed = false, reason = "host", continues = "https://[::1]"},
             {url = "http://localhost:08085", host = "localhost:8085", origin = "http://localhost:8085",
                 allowed = false, reason = "public_url"},
@@ -155,19 +162,26 @@ return {run = test.run_cases(function()
                 allowed = false, reason = "origin"},
             {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost",
                 allowed = false, reason = "origin"},
-            -- A host name with one trailing dot names the same host.
-            {url = "http://localhost:8085", host = "localhost.:8085", origin = "http://localhost.:8085", allowed = true},
-            {url = "http://localhost:8085", host = "LocalHost.:8085", origin = "http://LOCALHOST.:8085", allowed = true},
-            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost.:8085", allowed = true},
-            {url = "http://localhost.:8085/", host = "localhost:8085", origin = "http://localhost:8085", allowed = true},
-            {url = "http://localhost", host = "localhost.", origin = "http://localhost.", allowed = true},
+            -- A trailing dot makes another browser origin: a visit through it
+            -- continues at the configured origin, and only that origin creates.
+            {url = "http://localhost:8085", host = "localhost.:8085", origin = "http://localhost.:8085",
+                allowed = false, reason = "host", continues = "http://localhost:8085"},
+            {url = "http://localhost:8085", host = "LocalHost.:8085", origin = "http://LOCALHOST.:8085",
+                allowed = false, reason = "host", continues = "http://localhost:8085"},
+            {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost.:8085",
+                allowed = false, reason = "origin"},
+            {url = "http://localhost.:8085/", host = "localhost:8085", origin = "http://localhost:8085",
+                allowed = false, reason = "host", continues = "http://localhost.:8085"},
+            {url = "http://localhost.:8085/", host = "localhost.:8085", origin = "http://localhost.:8085", allowed = true},
+            {url = "http://localhost", host = "localhost.", origin = "http://localhost.",
+                allowed = false, reason = "host", continues = "http://localhost"},
             {url = "http://localhost:8085", host = "localhost..:8085", origin = "http://localhost:8085",
                 allowed = false, reason = "host"},
             {url = "http://localhost:8085", host = "localhost:8085", origin = "http://localhost..:8085",
                 allowed = false, reason = "origin"},
             {url = "http://localhost:8085", host = ".:8085", origin = "http://localhost:8085",
                 allowed = false, reason = "host"},
-            -- An IP literal takes no trailing dot.
+            -- An IP literal with a trailing dot is no loopback name.
             {url = "http://127.0.0.1:8085", host = "127.0.0.1.:8085", origin = "http://127.0.0.1:8085",
                 allowed = false, reason = "host"},
             {url = "http://127.0.0.1:8085", host = "127.0.0.1:8085", origin = "http://127.0.0.1.:8085",
@@ -181,32 +195,34 @@ return {run = test.run_cases(function()
                 local peer = case.host:sub(1, 1) == "[" and "[::1]:50123" or "127.0.0.1:50123"
                 local req = request({host = case.host, remote = peer,
                     headers = {["Content-Type"] = "application/json", ["Origin"] = case.origin}})
-                local allowed, why = local_request.allows(req, case.url)
+                local served = case.served or "http"
+                local allowed, why = local_request.allows(req, case.url, served)
                 test.eq(allowed, case.allowed, case.url .. " " .. case.host)
                 if not case.allowed then test.eq(why, case.reason, case.url .. " " .. case.host) end
-                test.eq(local_request.elsewhere(req, case.url), case.continues, case.url .. " " .. case.host)
+                test.eq(local_request.elsewhere(req, case.url, served), case.continues, case.url .. " " .. case.host)
                 -- The bootstrap read opens local setup by the same Host rule, without
                 -- the JSON body and Origin a GET does not carry.
                 local at_origin = case.allowed or case.reason == "origin"
-                test.eq(local_request.at_origin(req, case.url), at_origin, case.url .. " " .. case.host)
+                test.eq(local_request.at_origin(req, case.url, served), at_origin, case.url .. " " .. case.host)
             end
         end)
 
         test.it("writes the console origin from the same canonical form", function()
-            test.eq(local_request.loopback_origin("http://localhost:80/"), "http://localhost")
-            test.eq(local_request.loopback_origin("https://[::1]:443"), "https://[::1]")
-            test.is_nil(local_request.loopback_origin("http://localhost:08085"))
-            test.eq(local_request.loopback_origin("http://LocalHost.:8085/"), "http://localhost:8085")
-            test.is_nil(local_request.loopback_origin("http://127.0.0.1.:8085"))
+            test.eq(local_request.loopback_origin("http://localhost:80/", "http"), "http://localhost")
+            test.eq(local_request.loopback_origin("https://[::1]:443", "https"), "https://[::1]")
+            test.is_nil(local_request.loopback_origin("https://[::1]:443", "http"))
+            test.is_nil(local_request.loopback_origin("http://localhost:08085", "http"))
+            test.eq(local_request.loopback_origin("http://LocalHost.:8085/", "http"), "http://localhost.:8085")
+            test.is_nil(local_request.loopback_origin("http://127.0.0.1.:8085", "http"))
         end)
     end)
 
     test.describe("configured origin", function()
         test.it("sends a local visit through another loopback name to the configured origin", function()
             local req = request({host = "127.0.0.1:8085", headers = headers({["Origin"] = "http://127.0.0.1:8085"})})
-            test.eq(local_request.elsewhere(req, PUBLIC_URL), "http://localhost:8085")
-            test.is_nil(local_request.elsewhere(request(), PUBLIC_URL))
-            test.is_nil(local_request.elsewhere(request({remote = "10.0.0.5:50123"}), PUBLIC_URL))
+            test.eq(local_request.elsewhere(req, PUBLIC_URL, "http"), "http://localhost:8085")
+            test.is_nil(local_request.elsewhere(request(), PUBLIC_URL, "http"))
+            test.is_nil(local_request.elsewhere(request({remote = "10.0.0.5:50123"}), PUBLIC_URL, "http"))
         end)
 
         test.it("refuses account creation from another loopback origin than the configured one", function()
@@ -217,9 +233,9 @@ return {run = test.run_cases(function()
 
     test.describe("public URL", function()
         test.it("reconstructs the origin of a loopback URL from its whole authority", function()
-            test.eq(local_request.loopback_origin("http://LOCALHOST:8085/"), "http://localhost:8085")
-            test.eq(local_request.loopback_origin("https://127.0.0.1"), "https://127.0.0.1")
-            test.eq(local_request.loopback_origin("http://[::1]:9000/base"), "http://[::1]:9000")
+            test.eq(local_request.loopback_origin("http://LOCALHOST:8085/", "http"), "http://localhost:8085")
+            test.eq(local_request.loopback_origin("https://127.0.0.1", "https"), "https://127.0.0.1")
+            test.eq(local_request.loopback_origin("http://[::1]:9000/base", "http"), "http://[::1]:9000")
         end)
 
         test.it("refuses userinfo, authority suffixes, invalid ports and other schemes", function()
@@ -237,8 +253,8 @@ return {run = test.run_cases(function()
                 "localhost:8085",
                 "http://evil.example",
             }) do
-                test.is_nil(local_request.loopback_origin(url), url)
-                test.is_false(local_request.is_loopback_url(url), url)
+                test.is_nil(local_request.loopback_origin(url, "http"), url)
+                test.is_false(local_request.is_loopback_url(url, "http"), url)
             end
         end)
     end)

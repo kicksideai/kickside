@@ -4,7 +4,7 @@ local consts = require("user_consts")
 local admin_repo = require("admin_repo")
 
 local M = {}
-local READ = "SELECT state FROM app_bootstrap WHERE id = 1"
+local READ = "SELECT state, claim FROM app_bootstrap WHERE id = 1"
 
 local function read(executor, statement)
     local rows, err = executor:query(statement or READ)
@@ -21,14 +21,15 @@ local function open()
     return db
 end
 
--- status returns the bootstrap state.
+-- status returns the bootstrap state and, once this instance set up its own
+-- administrator, how: 'local' or 'provisioned'.
 function M.status()
     local db, db_err = open()
     if db_err then return nil, db_err end
     local row, err = read(db)
     db:release()
     if err then return nil, err end
-    return {state = row.state}
+    return {state = row.state, claim = row.claim}
 end
 
 local function admissible(row)
@@ -57,7 +58,7 @@ local function create_and_seal(tx, account, group_id)
     if err then return nil, err end
     local user, user_err = admin_repo.create_in(tx, account, {group_id})
     if user_err then return nil, user_err end
-    local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
+    local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed', claim = 'local' WHERE id = 1")
     if seal_err then
         -- Each engine reports the failed update in its own error kind; the
         -- outcome is one declared code, with the engine's message as the cause.

@@ -77,8 +77,12 @@ machine that runs the instance. Both endpoints attach to `public_router`
 
 `GET /user/bootstrap` answers
 `{success, state: "pending" | "sealed", local_setup, setup_origin?}`.
-`local_setup` is true when the setup server binds to loopback and this request
-comes straight from this machine at the origin of `PUBLIC_API_URL`.
+`local_setup` is true when the setup server binds to loopback, `PUBLIC_API_URL`
+uses the scheme that server serves (https under a TLS mode, http otherwise) and
+this request comes straight from this machine at the origin of `PUBLIC_API_URL`.
+Origins compare as browsers compare them: `localhost.` and `localhost` are
+different origins with different storage, so a visit through one continues at
+the other through `setup_origin`.
 `setup_origin` is present only when the request comes straight from this
 machine through another loopback name or port; the page continues there,
 because the application's session lives at that origin.
@@ -105,8 +109,12 @@ Errors use the contract module's HTTP error envelope with a stable
 | `account_created` | 201 | The account exists but no session was issued; sign in with the password just set |
 
 Boot code reads the bootstrap state with `kickside.users:bootstrap_status`,
-which returns `{state, loopback_setup}` to holders of
-[`kickside.users.security:bootstrap_read`](src/security/_index.yaml).
+which returns `{state, claim?, loopback_setup, setup_scheme}` to holders of
+[`kickside.users.security:bootstrap_read`](src/security/_index.yaml). `claim`
+records how this instance set up its own administrator: `local` through
+`POST /user/setup/account`, `provisioned` from explicit first-boot credentials.
+A database that already held its administrator when the bootstrap row was added
+keeps no claim, so consumers tell an established instance from a new one.
 
 ### Host requirements
 

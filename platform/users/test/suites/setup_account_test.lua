@@ -42,7 +42,7 @@ local function row()
 end
 
 local function set_state(state)
-    execute("UPDATE app_bootstrap SET state = $1 WHERE id = 1", {state})
+    execute("UPDATE app_bootstrap SET state = $1, claim = NULL WHERE id = 1", {state})
 end
 
 local function update(id, change)
@@ -231,6 +231,8 @@ return {run = test.run_cases(function()
             local stored = query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1]
             test.eq(validated_id(body.token), stored.user_id)
             check_sealed()
+            -- The administrator was claimed through local setup.
+            test.eq(row().claim, "local")
         end)
 
         test.it("refuses with invalid_proof unless the setup server binds to loopback", function()
@@ -308,7 +310,7 @@ return {run = test.run_cases(function()
             test.eq(owners(), 0)
         end)
 
-        test.it("admits Host and Origin only when they equal the configured origin after normalization", function()
+        test.it("admits Host and Origin only when they equal the configured origin as a browser compares them", function()
             local p = port()
             -- Each case: PUBLIC_API_URL, the address the browser requests (its
             -- Host; the gateway at 127.0.0.1 by default), its Origin, and
@@ -317,8 +319,11 @@ return {run = test.run_cases(function()
                 {url = "HTTP://127.0.0.1:" .. p .. "/", origin = "http://127.0.0.1:" .. p, created = true},
                 {url = "http://127.0.0.1:" .. p, origin = "HTTP://127.0.0.1:" .. p, created = true},
                 {url = "http://LocalHost:" .. p, at = "http://localhost:" .. p, origin = "http://localhost:" .. p, created = true},
-                {url = "http://localhost:" .. p, at = "http://localhost.:" .. p, origin = "http://localhost.:" .. p, created = true},
-                {url = "http://localhost.:" .. p, at = "http://localhost:" .. p, origin = "http://localhost:" .. p, created = true},
+                {url = "http://localhost.:" .. p, at = "http://localhost.:" .. p, origin = "http://localhost.:" .. p, created = true},
+                -- A trailing dot is another browser origin with its own storage.
+                {url = "http://localhost:" .. p, at = "http://localhost.:" .. p, origin = "http://localhost.:" .. p},
+                {url = "http://localhost.:" .. p, at = "http://localhost:" .. p, origin = "http://localhost:" .. p},
+                {url = "http://localhost:" .. p, at = "http://localhost:" .. p, origin = "http://localhost.:" .. p},
                 {url = "http://localhost:" .. p, origin = "http://localhost:" .. p},
                 {url = "http://localhost:" .. p, at = "http://localhost:" .. p, origin = "http://127.0.0.1:" .. p},
                 {url = "http://127.0.0.1", origin = "http://127.0.0.1"},
@@ -473,6 +478,8 @@ return {run = test.run_cases(function()
             local owner = assert(admin_repo.create(details(), {ADMIN}))
             reseal_through_migration()
             check_sealed()
+            -- An established database was never claimed through setup.
+            test.is_nil(row().claim)
             local _, state = read_bootstrap()
             test.eq(state.state, "sealed")
             test.eq(query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1].user_id, owner.user_id)
@@ -503,6 +510,7 @@ return {run = test.run_cases(function()
                 {name = "public URL elsewhere", url = "http://kickside.example.com"},
                 {name = "no public URL", url = ""},
                 {name = "proxied", url = base(), headers = {["X-Forwarded-For"] = "10.0.0.5"}},
+                {name = "https public URL on a plain listener", url = "https://127.0.0.1:" .. p},
             }) do
                 if case.addr then bind(case.addr) end
                 assert(env.set(PUBLIC_API_URL, case.url))
@@ -555,12 +563,17 @@ return {run = test.run_cases(function()
             local fields = {}
             for field in pairs(state) do fields[#fields + 1] = field end
             table.sort(fields)
-            test.eq(table.concat(fields, ","), "loopback_setup,state")
+            test.eq(table.concat(fields, ","), "loopback_setup,setup_scheme,state")
+            test.eq(state.setup_scheme, "http")
             test.eq(state.state, "pending")
             test.is_true(state.loopback_setup)
             bind("0.0.0.0:19115")
             test.is_false(assert(funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
                 "kickside.users:bootstrap_status")).loopback_setup)
+            bind("127.0.0.1:19115")
+            created(account())
+            test.eq(assert(funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
+                "kickside.users:bootstrap_status")).claim, "local")
             local result, err = funcs.new():with_scope(scope):call("kickside.users:bootstrap_status_call",
                 "kickside.users.persist:session_revoker")
             test.is_nil(result)
