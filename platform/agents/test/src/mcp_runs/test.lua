@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local channel = require("channel")
+local dataflow_repo = require("dataflow_repo")
 local dispatcher = require("dispatcher")
 local funcs = require("funcs")
 local json = require("json")
@@ -61,7 +62,7 @@ end
 
 local function define_tests()
     test.describe("Detached agent delegation through MCP", function()
-        test.it("returns a run id before the call deadline and later reads the retained result", function()
+        test.it("returns a run id before the call deadline and reads the result as soon as Dataflow completes", function()
             local owner = member()
             local token = credential(owner)
             local other_token = credential(owner)
@@ -110,22 +111,25 @@ local function define_tests()
             test.is_true(pending.status == "pending" or pending.status == "running", json.encode(pending))
             test.is_nil(pending.result)
 
-            local deadline = time.now():add("18s")
-            repeat
+            -- The result must be visible once Dataflow commits completion.
+            -- The suite timeout bounds how long we wait for the fixture to finish.
+            while true do
+                local row, read_err = dataflow_repo.get_by_user(started.run_id, owner)
+                test.is_nil(read_err, tostring(read_err))
+                local run = test.not_nil(row)
+                if run.status == "completed" then break end
+                test.is_true(run.status == "pending" or run.status == "running", json.encode(run))
                 time.sleep("100ms")
-                pending = value(dispatch(tool_call(token, read, "poll")))
-                if pending.status == "completed" then
-                    test.eq(pending.result, "The slow agent finished.")
-                    for _, denied_token in ipairs({ other_token, stranger_token }) do
-                        local blocked = result(dispatch(tool_call(denied_token, read)))
-                        test.is_true(blocked.isError)
-                        test.eq(blocked.structuredContent.error.kind, errors.NOT_FOUND)
-                    end
-                    return
-                end
-                test.is_true(pending.status == "pending" or pending.status == "running", json.encode(pending))
-            until time.now():after(deadline)
-            error("Agent never completed")
+            end
+
+            local completed = value(dispatch(tool_call(token, read, "poll")))
+            test.eq(completed.status, "completed")
+            test.eq(completed.result, "The slow agent finished.")
+            for _, denied_token in ipairs({ other_token, stranger_token }) do
+                local blocked = result(dispatch(tool_call(denied_token, read)))
+                test.is_true(blocked.isError)
+                test.eq(blocked.structuredContent.error.kind, errors.NOT_FOUND)
+            end
         end)
     end)
 end

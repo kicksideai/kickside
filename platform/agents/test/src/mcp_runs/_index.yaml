@@ -24,6 +24,7 @@ entries:
     method: run
     modules: [channel, funcs, json, security, sql, time, uuid]
     imports:
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
       dispatcher: kickside.mcp:mcp_dispatcher
       test: wippy.test:test
 
@@ -33,6 +34,7 @@ entries:
     method: dispatch
     modules: [channel, funcs, json, security, sql, time, uuid]
     imports:
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
       dispatcher: kickside.mcp:mcp_dispatcher
       test: wippy.test:test
 

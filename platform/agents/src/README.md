@@ -33,10 +33,11 @@ task because the agent runs in isolation.
 
 Call `Agents` with `{"action":"run_result","run_id":"…"}` using the same credential.
 Each call returns the current `status`. Poll until `completed`, `failed`, `cancelled`,
-or `terminated`. A completed run returns its final `result`, and a failed run returns
-the recorded `error` when available. Polling works from another MCP session with
-the same credential while Dataflow retains the run. Omitting `detached` waits for
-the delegated agent's reply in the original call.
+or `terminated`. The run duration depends on the agent. As soon as Dataflow commits
+completion, the next poll returns the final `result` or the recorded `error` when
+available. Polling works from another MCP session with the same credential while
+Dataflow retains the run. Omitting `detached` waits for the delegated agent's reply
+in the original call.
 
 ## Requirements
 
