@@ -229,6 +229,30 @@
       "pg_database": "kickside_test_dm",
       "extra_tests": []
     },
+    "platform/first-run": {
+      "path": "platform/first-run",
+      "organization": "kickside",
+      "module": "first-run",
+      "type": "plugin",
+      "visibility": "public",
+      "embed": [
+        "kickside.first-run:ui_fs"
+      ],
+      "targets": [
+        "lint",
+        "test",
+        "test-postgres",
+        "test-ui",
+        "build-ui",
+        "publish"
+      ],
+      "harness": "test",
+      "profiles": [
+        "postgres"
+      ],
+      "pg_database": "kickside_test_first_run",
+      "extra_tests": []
+    },
     "platform/hub": {
       "path": "platform/hub",
       "organization": "kickside",

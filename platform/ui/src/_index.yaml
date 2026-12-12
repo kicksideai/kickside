@@ -124,6 +124,20 @@ entries:
       entry_point: index.js
       icon: tabler:palette
 
+  # The workspace logo and navigation layout as one form. Setup flows mount it
+  # by tag and listen for done (changed), skip, back and change.
+  - name: branding_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: branding_view
+      title: Logo and layout
+      announced: true
+      auto_register: false
+      tag_name: kickside-appearance-branding
+      base_path: kickside-appearance
+      entry_point: branding.js
+
   - name: tab.appearance
     kind: registry.entry
     meta:

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run.security
+
+entries:
+  # Administrator capability for setup: whether setup continues here and
+  # module recommendations. The host's administrator authority covers it;
+  # Security can also assign it.
+  - name: setup_access
+    kind: security.policy
+    meta:
+      title: First-run setup
+      surface: kickside.first-run
+      intent: module_management
+      comment: Reach the setup state and module recommendation endpoints of workspace setup.
+    groups: []
+    policy:
+      actions: [access, funcs.call]
+      resources:
+        - kickside.first-run.api:recommendations.endpoint
+        - kickside.first-run.api:setup.endpoint
+        - kickside.first-run:setup_open
+      effect: allow
+
+  - name: setup_open_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: funcs.call
+      resources: kickside.first-run:setup_open
+      effect: allow
+
+  - name: public_url_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: template_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: template.get
+      resources: kickside.first-run.setup:templates
+      effect: allow

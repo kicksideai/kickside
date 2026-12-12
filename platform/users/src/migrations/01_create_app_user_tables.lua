@@ -1,4 +1,7 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Fresh-install schema. Columns, constraints and indexes are declared at creation.
+
+local bootstrap_schema = require("bootstrap_schema")
 
 return require("migration").define(function()
     migration("01 create app user tables", function()
@@ -50,8 +53,11 @@ return require("migration").define(function()
                     CREATE INDEX idx_app_user_groups_group_id ON app_user_groups USING btree (group_id)
                 ]=])
                 if err then error(tostring(err)) end
+                bootstrap_schema.ensure(db, "pending")
             end)
             down(function(db)
+                local _, err = db:execute("DROP TABLE IF EXISTS app_bootstrap")
+                if err then error(tostring(err)) end
                 local _, err = db:execute("DROP TABLE app_user_groups")
                 if err then error(tostring(err)) end
                 local _, err = db:execute("DROP TABLE app_users")
@@ -103,8 +109,11 @@ return require("migration").define(function()
                     CREATE INDEX idx_app_user_groups_group_id ON app_user_groups(group_id)
                 ]=])
                 if err then error(tostring(err)) end
+                bootstrap_schema.ensure(db, "pending")
             end)
             down(function(db)
+                local _, err = db:execute("DROP TABLE IF EXISTS app_bootstrap")
+                if err then error(tostring(err)) end
                 local _, err = db:execute("DROP TABLE app_user_groups")
                 if err then error(tostring(err)) end
                 local _, err = db:execute("DROP TABLE app_users")

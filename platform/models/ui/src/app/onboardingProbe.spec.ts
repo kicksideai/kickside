@@ -2,8 +2,7 @@
 // @vitest-environment happy-dom
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import Onboard from './Onboard.vue'
-import { usableFastModelContext } from '../modelReadiness.ts'
+import ModelSetup from './ModelSetup.vue'
 import type { ModelCard } from '../types.ts'
 
 const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
@@ -16,18 +15,22 @@ vi.mock('./shared', () => ({
 vi.mock('./ModelEditor.vue', () => ({ default: { name: 'ModelEditor' } }))
 vi.mock('./ProviderProfileEditor.vue', () => ({ default: { name: 'ProviderProfileEditor' } }))
 vi.mock('./ExternalProviderEditor.vue', () => ({ default: { name: 'ExternalProviderEditor' } }))
-vi.mock('../constants.ts', () => ({ useComponentEvents: () => vi.fn() }))
+const emitted = vi.hoisted(() => vi.fn())
+vi.mock('../constants.ts', () => ({ useComponentEvents: () => emitted }))
 
 describe('onboarding provider checks', () => {
   it.each([false, true])('uses the creation check once with generation set to %s', async generation => {
     const provider = 'wippy.llm.claude:provider'
     const profile = { id: 'created', provider_id: provider, name: 'Claude', status: generation ? 'unhealthy' : 'healthy' }
-    get.mockResolvedValue({ data: { presets: [{ id: 'claude', title: 'Claude', provider_id: provider }] } })
+    get.mockResolvedValue({ data: {
+      adapters: [{ id: provider, title: 'Claude', generation_check: true }],
+      presets: [{ id: 'claude', title: 'Claude', provider_id: provider }],
+    } })
     post.mockReset().mockImplementation(async (path: string) => {
       if (path.endsWith('/discover')) return { data: { success: true } }
       return { data: { profile, connection_test: { success: !generation, error_type: generation ? 'rate_limited' : undefined } } }
     })
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     await wrapper.get('.ob-tile').trigger('click')
     if (generation) wrapper.getComponent({ name: 'Toggle' }).vm.$emit('update:modelValue', true)
@@ -63,7 +66,7 @@ describe('onboarding provider checks', () => {
     })
     put.mockReset().mockResolvedValue({ data: { success: true } })
 
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     await wrapper.get('.ob-tile').trigger('click')
     wrapper.getComponent({ name: 'ProviderProfileEditor' }).vm.$emit('save', { name: 'OpenAI', provider_id: provider })
@@ -91,6 +94,13 @@ describe('onboarding provider checks', () => {
     }
     const cards: ModelCard[] = [stale, replacement]
     get.mockReset().mockImplementation(async (path: string) => {
+      if (path === '/api/v1/models/readiness') {
+        // Models' readiness read: ready once a generation model backs fast.
+        const fast = cards.find(card => card.class?.includes('fast') && card.capabilities?.includes('generate'))
+        return { data: fast
+          ? { success: true, ready: true, fast: { class: 'fast', model: fast.name, title: fast.title, provider_id: provider } }
+          : { success: true, ready: false } }
+      }
       if (path === '/api/v1/models/classes') {
         const members = cards.filter(card => card.class?.includes('fast'))
         return { data: { classes: [{ name: 'fast', declared: true, capability: 'generate', models: members }] } }
@@ -102,7 +112,7 @@ describe('onboarding provider checks', () => {
       return { data: { success: true } }
     })
 
-    const wrapper = shallowMount(Onboard)
+    const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     expect(put).not.toHaveBeenCalled()
     expect(wrapper.text()).not.toContain('Continue')
@@ -122,11 +132,20 @@ describe('onboarding provider checks', () => {
     wrapper.unmount()
   })
 
-  it.each([undefined, []])('keeps a previously routed manual class:fast ready with %s capabilities', capabilities => {
+  it("finishes with the model Models' readiness read reports", async () => {
     const provider = 'wippy.llm.openai_compat:provider'
-    const profiles = [{ id: 'legacy', provider_id: provider, name: 'Manual provider', enabled: true, status: 'healthy' }]
-    const cards = [{ name: 'legacy-manual', provider_id: provider, provider_profile_id: 'legacy', source: 'manual', capabilities }]
-    const classes = [{ name: 'fast', declared: true, capability: 'generate', models: [{ name: 'legacy-manual' }] }]
-    expect(usableFastModelContext(profiles, cards, classes)?.model).toBe('legacy-manual')
+    const fast = { class: 'fast', model: 'legacy-manual', title: 'Legacy manual', provider_id: provider }
+    get.mockReset().mockImplementation(async (path: string) => {
+      if (path === '/api/v1/models/readiness') return { data: { success: true, ready: true, fast } }
+      if (path === '/api/v1/models/classes') return { data: { classes: [] } }
+      return { data: { profiles: [{ id: 'legacy', provider_id: provider, name: 'Manual provider', enabled: true, status: 'healthy' }], models: [] } }
+    })
+    const wrapper = shallowMount(ModelSetup)
+    await flushPromises()
+    expect(get).toHaveBeenCalledWith('/api/v1/models/readiness')
+    await wrapper.get('.ob-primary').trigger('click')
+    expect(emitted).toHaveBeenCalledWith('done', { status: 'completed', model_configured: true, model: fast })
+    wrapper.unmount()
   })
+
 })

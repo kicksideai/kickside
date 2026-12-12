@@ -28,6 +28,7 @@
 /* Keep page feedback within the allocated surface. */
 wippy-loading, wippy-error { height: 100%; }
 /* The loaded height, reserved while the implementation loads or fails. Width is never reserved. */
+:host(kickside-model-setup) > div:empty, :host(kickside-model-setup) > div:has(> [data-lazy-state]),
 :host(kickside-onboard-models) > div:empty, :host(kickside-onboard-models) > div:has(> [data-lazy-state]) { min-height: 1142px; }
 *, *::before, *::after { box-sizing: border-box; }
 .km {
@@ -989,7 +990,7 @@ wippy-loading, wippy-error { height: 100%; }
   .km-pool-head-top .km-search { width: 100%; }
 }
 
-/* ── Onboarding (kickside-onboard-models) ──────────────────────────────────
+/* ── Model setup (kickside-model-setup) ──────────────────────────────────
    A focused, spacious onboarding screen — NOT the admin surface. Provider tiles,
    one credential field, then per-class model selection. Tokenized on the host
    theme so it matches the wizard around it. */

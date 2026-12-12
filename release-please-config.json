@@ -128,6 +128,15 @@
         "platform/dm/tests"
       ]
     },
+    "platform/first-run": {
+      "component": "first-run",
+      "changelog-path": "CHANGELOG.md",
+      "exclude-paths": [
+        "platform/first-run/test",
+        "platform/first-run/test-support",
+        "platform/first-run/tests"
+      ]
+    },
     "platform/hub": {
       "component": "hub",
       "changelog-path": "CHANGELOG.md",

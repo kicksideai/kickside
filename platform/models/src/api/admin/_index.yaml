@@ -31,6 +31,27 @@ entries:
     func: admin
     path: /models/admin
 
+  - name: readiness
+    kind: function.lua
+    meta:
+      comment: GET /models/readiness — the model the fast class resolves to when it can run, else null.
+    source: file://readiness.lua
+    modules: [http]
+    imports:
+      readiness: kickside.models.catalog:readiness
+    method: handler
+    security:
+      policies:
+        - kickside.models:reload_profiles_call
+        - kickside.models.catalog:catalog_read
+
+  - name: readiness.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: readiness
+    path: /models/readiness
+
   - name: create_profile
     kind: function.lua
     source: file://create_profile.lua

@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
-import type { Adapter, ClassGroup, ImportReport, ModelCard, Preset, Profile } from '../types.ts'
+import type { Adapter, ClassGroup, ImportReport, ModelCard, Preset, Profile, Readiness } from '../types.ts'
 import { errorTypeOf, type ProviderErrorType } from '../providerBilling.ts'
 
 // Admin data store for the models surface. Owns the four admin collections, the
@@ -26,6 +26,9 @@ export function useModelsApi() {
   const profiles = ref<Profile[]>([])
   const models = ref<ModelCard[]>([])
   const classes = ref<ClassGroup[]>([])
+  // Whether class:fast resolves to a runnable model, as Models' readiness read
+  // reports it; null until read.
+  const readiness = ref<Readiness | null>(null)
   const loading = ref(true)
   const saving = ref(false)
   const discovering = ref('')
@@ -34,6 +37,21 @@ export function useModelsApi() {
 
   let loadSeq = 0
   let classesLoadSeq = 0
+  let readinessSeq = 0
+
+  async function loadReadiness(): Promise<void> {
+    const seq = ++readinessSeq
+    try {
+      const { data } = await api.get('/api/v1/models/readiness')
+      if (seq !== readinessSeq) return
+      if (typeof data?.ready !== 'boolean') throw new Error('model readiness returned no answer')
+      readiness.value = { ready: data.ready, ...(data.fast ? { fast: data.fast } : {}) }
+    } catch (e) {
+      if (seq !== readinessSeq) return
+      readiness.value = null
+      error.value = messageOf(e, 'failed to read model readiness')
+    }
+  }
 
   async function load(): Promise<void> {
     const seq = ++loadSeq
@@ -46,6 +64,7 @@ export function useModelsApi() {
       presets.value = data.presets ?? []
       profiles.value = data.profiles ?? []
       models.value = data.models ?? []
+      await loadReadiness()
     } catch (e) {
       if (seq === loadSeq) error.value = messageOf(e, 'failed to load models')
     } finally {
@@ -64,6 +83,8 @@ export function useModelsApi() {
     } catch {
       if (seq === classesLoadSeq) classes.value = []
     }
+    // A class assignment changes what class:fast resolves to.
+    await loadReadiness()
   }
 
   async function mutate(run: () => Promise<void>, fail: string): Promise<boolean> {
@@ -203,9 +224,9 @@ export function useModelsApi() {
   }
 
   return {
-    adapters, presets, profiles, models, classes,
+    adapters, presets, profiles, models, classes, readiness,
     loading, saving, discovering, probing, error,
-    load, loadClasses, createProfile, saveProfile, deleteProfile, saveCard, saveCards, deleteCard, discover, testProfile, testModel,
+    load, loadClasses, loadReadiness, createProfile, saveProfile, deleteProfile, saveCard, saveCards, deleteCard, discover, testProfile, testModel,
     exportSetup, importSetup,
   }
 }

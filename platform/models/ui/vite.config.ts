@@ -6,7 +6,7 @@ import { hostExternals, wcRuntimeChunk } from '../../widgets/ui/wc-build'
 
 export default defineConfig({
   resolve: { alias: { '@widgets': resolve(__dirname, '../../widgets/ui/src') } },
-  plugins: [vue(), wippyComponentPlugin({ required: true, lazyEntries: ['index', 'onboard'] })],
+  plugins: [vue(), wippyComponentPlugin({ required: true, lazyEntries: ['index', 'model_setup'] })],
   base: '',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
@@ -19,7 +19,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
-        onboard: resolve(__dirname, 'src/onboard.ts'),
+        model_setup: resolve(__dirname, 'src/model-setup.ts'),
       },
       name: 'KicksideModels',
       formats: ['es'],
@@ -28,7 +28,7 @@ export default defineConfig({
       preserveEntrySignatures: 'strict',
       input: {
         index: resolve(__dirname, 'src/index.ts'),
-        onboard: resolve(__dirname, 'src/onboard.ts'),
+        model_setup: resolve(__dirname, 'src/model-setup.ts'),
       },
       external: hostExternals,
       output: {

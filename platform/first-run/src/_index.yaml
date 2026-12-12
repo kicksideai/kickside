@@ -1,0 +1,218 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run
+
+entries:
+  - name: definition
+    kind: ns.definition
+    readme: file://README.md
+    meta:
+      title: KickSide First Run
+      comment: Sets up a fresh instance from the browser, from the administrator account to the workspace, then removes itself.
+
+  - name: dep.kickside.users
+    kind: ns.dependency
+    component: kickside/users
+    version: '*'
+    meta:
+      comment: Owns the first-administrator bootstrap, its account endpoint and its session.
+
+  - name: dep.kickside.hub
+    kind: ns.dependency
+    component: kickside/hub
+    version: '*'
+    meta:
+      comment: The wizard installs modules and removes first-run through Hub's Keeper client and Keeper's Hub API, which Hub depends on.
+
+  - name: dep.kickside.ui
+    kind: ns.dependency
+    component: kickside/ui
+    version: '*'
+    meta:
+      comment: Shows Finish setup through the workspace splash, ordered before other splashes.
+
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    component: wippy/migration
+    version: '*'
+    meta:
+      comment: The ready-line bootloader runs after migrations create the bootstrap row.
+
+  - name: dep.kickside.contract
+    kind: ns.dependency
+    component: kickside/contract
+    version: '*'
+    meta:
+      comment: Shared text helpers for the recommendation request.
+
+  - name: dep.kickside.settings
+    kind: ns.dependency
+    component: kickside/settings
+    version: '*'
+    meta:
+      comment: The wizard reads the workspace settings through Settings' API.
+
+  - name: dep.kickside.agents
+    kind: ns.dependency
+    component: kickside/agents
+    version: '*'
+    meta:
+      comment: Module recommendations run through the one-shot agent invoke runtime.
+
+  # ─── Host requirements ───────────────────────────────────────────────
+
+  - name: web_router
+    kind: ns.requirement
+    default: app:web
+    meta:
+      value_kind: http.router
+      description: Router that serves the /setup page.
+    targets:
+      - entry: kickside.first-run.api:page.endpoint
+        path: .meta.router
+
+  - name: api_router
+    kind: ns.requirement
+    default: app:api
+    meta:
+      value_kind: http.router
+      description: Authenticated router for the setup state and module recommendations.
+    targets:
+      - entry: kickside.first-run.api:recommendations.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:setup.endpoint
+        path: .meta.router
+
+  - name: ui_server
+    kind: ns.requirement
+    default: app:gateway
+    meta:
+      value_kind: http.service
+      description: HTTP server the setup page bundle is served from.
+    targets:
+      - entry: kickside.first-run:ui_static
+        path: .meta.server
+
+  # ─── Libraries ───────────────────────────────────────────────────────
+
+  - name: types
+    kind: library.lua
+    meta:
+      comment: Boundary shapes of first-run.
+    source: file://types.lua
+
+  - name: console
+    kind: library.lua
+    meta:
+      comment: Console lines for each bootstrap state.
+    source: file://console.lua
+    imports:
+      local_request: kickside.users:local_request
+
+  # ─── Boot ─────────────────────────────────────────────────
+
+  - name: ready_line
+    kind: function.lua
+    meta:
+      type: bootloader
+      order: 90
+      requires: [wippy.migration:migration_bootloader]
+      comment: Prints the setup address on a pending loopback instance, or how to set up an exposed one.
+    source: file://ready_line.lua
+    method: run
+    modules: [funcs]
+    imports:
+      console: kickside.first-run:console
+      local_request: kickside.users:local_request
+    security:
+      actor: {id: kickside.first-run:setup}
+      policies:
+        - kickside.users.security:bootstrap_read
+        - kickside.first-run.security:public_url_read
+
+  - name: setup_open
+    kind: function.lua
+    meta:
+      comment: Whether setup continues on this instance; an established instance keeps first-run inert.
+    source: file://setup_open.lua
+    method: open
+    modules: [funcs]
+    security:
+      policies:
+        - kickside.users.security:bootstrap_read
+
+  # Finish setup: a splash ordered before other splashes (higher priority), so
+  # the workspace offers to continue setup first. Its element sends the
+  # administrator to the wizard; the splash leaves with first-run.
+  - name: splash.setup
+    kind: registry.entry
+    meta:
+      type: ui.splash
+      id: first_run_setup
+      presentation: dialog
+      title: Finish setup
+      icon: tabler:sparkles
+      scope: user
+      audience: all
+      priority: 100
+      required_access:
+        - kickside.first-run.api:recommendations.endpoint
+      eligibility: kickside.first-run:setup_open
+
+  - name: splash.setup.step.resume
+    kind: registry.entry
+    meta:
+      type: ui.splash.step
+      splash: first_run_setup
+      id: resume
+      order: 10
+      component_tag: kickside-first-run-resume
+
+  - name: resume_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: resume_view
+      title: Finish setup
+      announced: true
+      tag_name: kickside-first-run-resume
+      base_path: kickside-first-run
+      entry_point: resume.js
+
+  - name: wizard_page
+    kind: registry.entry
+    meta:
+      type: view.page
+      title: Set up
+      icon: tabler:sparkles
+      announced: true
+      secure: false
+      mountRoute: /setup/:part(.*)*
+      url: /kickside-first-run
+      base_path: wizard
+      entry_point: index.html
+    proxy:
+      enabled: true
+      css:
+        fonts: true
+        theme_config: true
+        iframe: true
+        prime_vue: true
+        custom_css: true
+        custom_variables: true
+      tailwind_config: false
+      iconify_icons: false
+
+  - name: ui_fs
+    kind: fs.directory
+    meta:
+      comment: Built setup page bundle.
+    directory: ./static
+
+  - name: ui_static
+    kind: http.static
+    meta: {}
+    path: /kickside-first-run
+    fs: kickside.first-run:ui_fs
+    options:
+      cache: "no-cache"

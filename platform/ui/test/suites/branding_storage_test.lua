@@ -79,6 +79,20 @@ local function define_tests()
             test.eq(contract.formats[2].extensions[2], "jpeg")
         end)
 
+        test.it("reports which workspace settings an administrator has saved", function()
+            local token = admin_token()
+            local function overridden()
+                local response, err = http_client.get(base_url() .. "/api/auth/nav/list?manage=1", {
+                    timeout = 10, headers = { Authorization = "Bearer " .. token },
+                })
+                local saved = {}
+                for _, key in ipairs(decoded(response, err).overridden or {}) do saved[key] = true end
+                return saved
+            end
+            save_logo(token, "/kickside-branding/logo.webp")
+            test.is_true(overridden().logo_url)
+        end)
+
         local accepted = {
             { "png", "image/png" }, { "jpg", "image/jpeg" }, { "jpeg", "image/jpeg" },
             { "webp", "image/webp" }, { "gif", "image/gif" }, { "PNG", "image/png" },

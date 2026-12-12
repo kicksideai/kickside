@@ -14,6 +14,7 @@ import { useOnboardingInstallQueue } from './useOnboardingInstallQueue.ts'
 import { useOnboardingCatalog } from './useOnboardingCatalog.ts'
 import { useOnboardingRecommendationEngine } from './useOnboardingRecommendationEngine.ts'
 import { useModelCapabilities } from './useModelCapabilities.ts'
+import { useInstalledRequiredSetups } from './useInstalledRequiredSetups.ts'
 import OnboardOffer from './OnboardOffer.vue'
 import OnboardConnections from './OnboardConnections.vue'
 import OnboardBrowse from './OnboardBrowse.vue'
@@ -65,6 +66,8 @@ const installQueue = useOnboardingInstallQueue({
   apiMessage,
 })
 const { queue, advancing, queueCompleted, queueTotal, queueLedger, resetRunProgress, startQueue } = installQueue
+const requiredSetups = useInstalledRequiredSetups(hub, apiMessage)
+const { pending: pendingSetups, finishing: finishingSetups, setupError, runnable: runnableSetups, finishSetups } = requiredSetups
 
 const recommendationEngine = useOnboardingRecommendationEngine({
   hub, emit, prompt, tokens, catalogGroups, matchingGroups, workspaceComponents,
@@ -112,6 +115,7 @@ async function install() {
   await whenCatalogReady()
   if (!queueHasFailures.value) syncQueue()
   await startQueue()
+  await requiredSetups.refreshSetups()
 }
 
 function finish() {
@@ -141,7 +145,10 @@ async function start() {
   modelCapabilities.request(offers.value.flatMap(profile => profile.addons.flatMap(addon => addon.needsModel ? [addon.needsModel] : [])))
 }
 
-onMounted(start)
+onMounted(() => {
+  void start()
+  void requiredSetups.refreshSetups()
+})
 onBeforeUnmount(() => {
   recommendationEngine.abort()
   modelCapabilities.abort()
@@ -235,7 +242,12 @@ onBeforeUnmount(() => {
         :completed="queueCompleted"
         :total="queueTotal"
         :action="action"
+        :setups="pendingSetups"
+        :setup-error="setupError"
+        :finishing-setups="finishingSetups"
+        :can-finish-setups="runnableSetups.length > 0"
         @action="runAction"
+        @finish-setups="finishSetups"
       />
     </div>
   </div>

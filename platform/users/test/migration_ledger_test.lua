@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Runtime boot readiness releases suites only after every registered app:db
 -- migration is recorded in the ledger.
 local test = require("test")
@@ -31,6 +32,7 @@ local function define_tests()
             local orphan = "kickside.test.removed:01_schema"
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            db = assert(db)
             local _, insert_err = db:execute("INSERT INTO _migrations(id, description) VALUES ($1, $2)",
                 { orphan, "removed migration fixture" })
             test.is_nil(insert_err)
@@ -53,17 +55,14 @@ local function define_tests()
             test.eq(result.migrations_applied, 0)
         end)
 
-        test.it("seeds the initial admin with the canonical pbk2 password hash", function()
-            local db, db_err = sql.get("app:db")
-            test.is_nil(db_err)
-            local rows, read_err = db:query([[SELECT password_hash FROM app_users
-                WHERE user_id IN (SELECT user_id FROM app_user_groups WHERE group_id='app.security:admin')]])
+        test.it("records fresh bootstrap eligibility without seeding a user", function()
+            local db = assert(sql.get("app:db"))
+            local users = assert(db:query("SELECT user_id FROM app_users"))
+            local bootstrap = assert(db:query("SELECT state FROM app_bootstrap"))
             db:release()
-            test.is_nil(read_err)
-            test.is_true(#rows > 0)
-            for _, row in ipairs(rows) do
-                test.is_true(tostring(row.password_hash):match("^pbk2%$210000%$%x+%$%x+$") ~= nil)
-            end
+            test.eq(#users, 0)
+            test.eq(#bootstrap, 1)
+            test.eq(bootstrap[1].state, "pending")
         end)
 
         test.it("contains every registered migration before suites run", function()
@@ -88,8 +87,10 @@ local function define_tests()
             local registered = registered_migrations()
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            db = assert(db)
             local tx, tx_err = db:begin()
             test.is_nil(tx_err)
+            tx = assert(tx)
             local _, delete_err = tx:execute("DELETE FROM _migrations WHERE id = $1",
                 { "kickside.users.migrations:09_profile" })
             test.is_nil(delete_err)

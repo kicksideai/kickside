@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { QueueLedgerItem } from './useOnboardingInstallQueue.ts'
 import type { ComponentAvailability } from './useOnboardingCatalog.ts'
+import type { HubInstalledRequiredSetup } from '../keeper-hub.ts'
 
 export interface ReviewRow {
   component: string
@@ -27,8 +28,12 @@ const props = defineProps<{
   completed: number
   total: number
   action: ReviewAction
+  setups: HubInstalledRequiredSetup[]
+  setupError: string
+  finishingSetups: boolean
+  canFinishSetups: boolean
 }>()
-const emit = defineEmits<{ action: [] }>()
+const emit = defineEmits<{ action: []; finishSetups: [] }>()
 
 const expanded = ref(false)
 const installable = computed(() => props.rows.filter(row => row.availability !== 'unavailable'))
@@ -121,6 +126,27 @@ const statusLabel: Record<QueueLedgerItem['status'], string> = {
             <span class="obm-review-name">{{ row.label }}<small>{{ row.component }} will not install</small></span>
           </li>
         </ul>
+      </section>
+
+      <section v-if="setups.length || setupError" class="obm-review-block" aria-label="Required setup">
+        <h3>Required setup</h3>
+        <p v-if="setupError" class="obm-review-error" role="alert">{{ setupError }}</p>
+        <ul v-if="setups.length" class="obm-review-list">
+          <li v-for="setup in setups" :key="setup.requirement">
+            <Icon :icon="finishingSetups ? 'tabler:loader-2' : 'tabler:settings'" :class="{ spin: finishingSetups }" aria-hidden="true" />
+            <span class="obm-review-name">{{ setup.title }}<small>{{ setup.error || setup.descriptor || setup.requirement }}</small></span>
+          </li>
+        </ul>
+        <button
+          v-if="canFinishSetups"
+          type="button"
+          class="kx-btn kx-btn-secondary obm-review-setup"
+          :disabled="finishingSetups || running"
+          @click="emit('finishSetups')"
+        >
+          <Icon :icon="finishingSetups ? 'tabler:loader-2' : 'tabler:player-play'" :class="{ spin: finishingSetups }" aria-hidden="true" />
+          {{ finishingSetups ? 'Running setup' : 'Finish setup' }}
+        </button>
       </section>
 
       <p v-if="checking" class="obm-review-note">

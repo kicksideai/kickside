@@ -12,7 +12,7 @@ import ProviderPicker from './ProviderPicker.vue'
 import ModelEditor from './ModelEditor.vue'
 import ProviderProfileEditor from './ProviderProfileEditor.vue'
 import ExternalProviderEditor from './ExternalProviderEditor.vue'
-import { isBuiltInEditorTag, specKeyForTag } from '../providerSpecs.ts'
+import { editorTagFor, isBuiltInEditorTag, specKeyForTag } from '../providerSpecs.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { makeLookups } from './presenters.ts'
 
@@ -22,8 +22,6 @@ import { makeLookups } from './presenters.ts'
 // add / edit flows. Adding a provider runs a two-stage drawer (pick a provider,
 // then the spec-driven editor resolved from the provider's profile_editor_tag).
 // All data flows through the models admin API.
-const COMPAT_EDITOR = 'kickside-model-provider-openai-compatible'
-const COMPAT_PROVIDER = 'wippy.llm.openai_compat:provider'
 
 const store = useModelsApi()
 const { adapters, presets, profiles, models, classes, loading, saving, discovering, probing, error } = store
@@ -64,13 +62,8 @@ const classUniverse = computed(() => {
   return Array.from(set).sort()
 })
 
-const selectedProviderId = computed(
-  () => editingProfile.value?.provider_id || selectedPreset.value?.provider_id || COMPAT_PROVIDER,
-)
-const selectedAdapter = computed(() => lookups.adapterFor(selectedProviderId.value))
-const selectedEditorTag = computed(
-  () => selectedPreset.value?.profile_editor_tag || selectedAdapter.value?.profile_editor_tag || COMPAT_EDITOR,
-)
+const selectedAdapter = computed(() => lookups.adapterFor(editingProfile.value?.provider_id || selectedPreset.value?.provider_id))
+const selectedEditorTag = computed(() => editorTagFor(selectedPreset.value, selectedAdapter.value))
 const profileSpecKey = computed(() => specKeyForTag(selectedEditorTag.value))
 const useBuiltInEditor = computed(() => isBuiltInEditorTag(selectedEditorTag.value))
 

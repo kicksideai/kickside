@@ -24,13 +24,6 @@ entries:
     component: keeper/keeper
     version: ">=0.5.110"
 
-  - name: dep.kickside.agents
-    kind: ns.dependency
-    meta:
-      comment: Hub's onboarding instruments run one-shot recommendations through the agent invoke runtime.
-    component: kickside/agents
-    version: "*"
-
   - name: api_router
     kind: ns.requirement
     meta:
@@ -48,7 +41,7 @@ entries:
         path: .meta.router
       - entry: kickside.hub.api:required_setup_apply.endpoint
         path: .meta.router
-      - entry: kickside.hub.instruments:recommendations.endpoint
+      - entry: kickside.hub.api:required_setup_list.endpoint
         path: .meta.router
       - entry: kickside.hub.instruments:requirement_resolution.endpoint
         path: .meta.router
@@ -129,18 +122,6 @@ entries:
       tag_name: kickside-onboard-modules
       base_path: kickside-hub
       entry_point: onboard.js
-
-  - name: splash.welcome.step.modules
-    kind: registry.entry
-    meta:
-      type: ui.splash.step
-      splash: welcome
-      id: modules
-      order: 20
-      title: Choose your modules
-      subtitle: Pick what this workspace should do. Nothing installs until you confirm.
-      component_tag: kickside-onboard-modules
-      optional: true
 
   - name: tab.modules
     kind: registry.entry

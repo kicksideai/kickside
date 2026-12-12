@@ -125,6 +125,10 @@ entries:
         path: .meta.router
       - entry: kickside.users.api:handoff.endpoint
         path: .meta.router
+      - entry: kickside.users.api:setup_account.endpoint
+        path: .meta.router
+      - entry: kickside.users.api:bootstrap.endpoint
+        path: .meta.router
 
   - name: api_router
     kind: ns.requirement
@@ -185,6 +189,8 @@ entries:
       - entry: kickside.users.migrations:17_implicit_baseline_memberships
         path: .meta.target_db
       - entry: kickside.users.migrations:18_generated_password
+        path: .meta.target_db
+      - entry: kickside.users.migrations:19_app_bootstrap
         path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
         path: .meta.target_db
@@ -400,6 +406,63 @@ entries:
     targets:
       - entry: kickside.users:ui_static
         path: .meta.server
+
+  # The host binds this; the empty default leaves local setup closed.
+  - name: setup_server
+    kind: ns.requirement
+    default: ""
+    meta:
+      value_kind: http.service
+      description: HTTP server whose configured bind address controls local first-administrator setup.
+    targets:
+      - entry: kickside.users:setup_config
+        path: .meta.server
+      - entry: kickside.users.security:setup_server_read
+        path: ".policy.resources +="
+
+  # ─── First administrator ─────────────────────────────────────────────
+  # The account entry (kickside.users.api:setup_account) and the bootstrap read
+  # (kickside.users.api:bootstrap) are the public HTTP surface; boot code reads
+  # bootstrap_status under kickside.users.security:bootstrap_read.
+
+  - name: setup_config
+    kind: registry.entry
+    meta:
+      private: true
+      server: ""
+
+  - name: local_request
+    kind: library.lua
+    meta:
+      comment: Decides whether a request comes straight from the machine that runs a loopback-bound instance, and writes canonical origins.
+    source: file://local_request.lua
+    modules: [env]
+
+  - name: bootstrap
+    kind: library.lua
+    meta:
+      comment: Bootstrap state, the setup server bind and the creation of the first administrator with its session.
+    source: file://bootstrap.lua
+    modules: &bootstrap_modules [env, registry]
+    imports: &bootstrap_imports
+      bootstrap_repo: kickside.users.persist:bootstrap_repo
+      consts: kickside.users:consts
+      session: kickside.users:session
+      user_groups_repo: kickside.users.persist:user_groups_repo
+
+  - name: bootstrap_status
+    kind: function.lua
+    meta:
+      comment: Returns the bootstrap state, how this instance set up its own administrator, and whether the setup server binds to loopback.
+    source: file://bootstrap.lua
+    method: status
+    modules: *bootstrap_modules
+    imports: *bootstrap_imports
+    security:
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+        - kickside.users.security:setup_server_read
 
   - name: ui_fs
     kind: fs.directory

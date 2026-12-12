@@ -1,12 +1,12 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local failure = require("failure")
+local binding = require("binding")
 local logger = require("logger")
 local time = require("time")
 
 local M = {}
 
 M.MAX_MODULES = 20
-local SETUP_PREFIX = "registry:v1:"
 local SETUP_VISIBILITY_SECONDS = 30
 local SETUP_BUILD_SECONDS = 600
 
@@ -111,10 +111,6 @@ function M.parse(raw: unknown): ({ string }?, string?)
     return out, nil
 end
 
-local function valid_descriptor(value: string): boolean
-    return value:match("^[%w_.%-]+:[%w_.%-]+$") ~= nil
-end
-
 local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?)
     if type(plan) ~= "table" or type(plan.requirements) ~= "table"
         or (plan.missing_requirements ~= nil and type(plan.missing_requirements) ~= "table") then
@@ -147,13 +143,9 @@ local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?)
         if type(requirement) ~= "table" then return nil, "INSTALL_PLAN_INVALID" end
         if requirement.missing or requirement.invalid then
             block(requirement.full_id or requirement.parameter_name or requirement.name)
-        elseif requirement.name == "required_setup" or requirement.short_name == "required_setup" then
-            local value = trim(requirement.value)
-            if value == "" then value = trim(requirement.default) end
-            local descriptor = value:sub(#SETUP_PREFIX + 1)
-            if value:sub(1, #SETUP_PREFIX) ~= SETUP_PREFIX or not valid_descriptor(descriptor) then
-                return nil, "INVALID_SETUP_DESCRIPTOR"
-            end
+        elseif requirement.name == binding.REQUIREMENT or requirement.short_name == binding.REQUIREMENT then
+            local descriptor, invalid = binding.descriptor(requirement.value, requirement.default)
+            if not descriptor then return nil, invalid end
             if not seen[descriptor] then
                 descriptors[#descriptors + 1] = descriptor
                 seen[descriptor] = true
@@ -411,7 +403,7 @@ local function observe_setup(deps: Dependencies, state: Run, item: Item): boolea
     local index = item.setup_index or 1
     local descriptor = descriptors and descriptors[index]
     if not item.operation_id or not descriptors or type(descriptor) ~= "string"
-        or not valid_descriptor(descriptor) then return false end
+        or not binding.valid(descriptor) then return false end
     local started = step_started(item, "setup_status", descriptor)
     local status, err = deps.setup(descriptor, "status")
     step_finished(item, "setup_status", started, err, descriptor)
@@ -427,7 +419,7 @@ end
 
 local function can_observe_setup(item: Item): boolean
     local descriptor = item.descriptors and item.descriptors[item.setup_index or 1]
-    return item.operation_id ~= nil and type(descriptor) == "string" and valid_descriptor(descriptor)
+    return item.operation_id ~= nil and type(descriptor) == "string" and binding.valid(descriptor)
 end
 
 function M.needs_review(state: Run): boolean
@@ -451,7 +443,7 @@ local function finish_setup(deps: Dependencies, state: Run, item: Item): unknown
         local stop_err = cancelled(deps)
         if stop_err then return stop_err end
         local descriptor = descriptors[index]
-        if type(descriptor) ~= "string" or not valid_descriptor(descriptor) then
+        if type(descriptor) ~= "string" or not binding.valid(descriptor) then
             problem(item, "failed", "INVALID_SETUP_DESCRIPTOR", "Check the applied required setup descriptor.")
             return nil
         end
