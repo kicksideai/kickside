@@ -8,6 +8,7 @@ local sql = require("sql")
 local system = require("system")
 
 local LISTENER = "app:setup_listener"
+local CLEAR_LEGACY_CLAIM = "kickside.users.migrations:20_clear_legacy_bootstrap_claim"
 -- Wippy Views declares PUBLIC_API_URL in the host env store, as in the application.
 local PUBLIC_API_URL = "wippy.views:public_api_url"
 local FIRST_RUN_NAMESPACES = {
@@ -75,8 +76,17 @@ local function setup_open()
     return open
 end
 
-local function page()
-    return assert(http_client.get(base() .. "/setup", {timeout = "10s"}))
+local function page(path)
+    return assert(http_client.get(base() .. (path or "/setup"), {timeout = "10s"}))
+end
+
+local function check_redirects_home()
+    for _, path in ipairs({"/setup", "/setup/continue", "/kickside-first-run/wizard/index.html", "/kickside-first-run/wizard/"}) do
+        local response = page(path)
+        test.eq(response.url, base() .. "/", path)
+        test.eq(response.status_code, 200, path)
+        test.is_nil((response.body:find('id="setup-app"', 1, true)), path)
+    end
 end
 
 return {run = test.run_cases(function()
@@ -108,6 +118,7 @@ return {run = test.run_cases(function()
                 bind(case.addr)
                 assert(env.set(PUBLIC_API_URL, case.url))
                 local label = case.state .. " " .. case.addr .. " " .. case.url
+                test.is_true(setup_open(), label)
                 local response = page()
                 test.eq(response.status_code, 200, label .. " " .. response.body)
                 test.is_true(response.body:find('<div id="setup-app" data-wizard="/setup/continue"></div>', 1, true) ~= nil, label)
@@ -120,19 +131,39 @@ return {run = test.run_cases(function()
             test.eq(row().state, "sealed")
         end)
 
-        test.it("sends a visit to an established instance's setup page to the workspace", function()
+        test.it("redirects every setup document home on an established instance", function()
             -- Users keeps no claim for a database that already held its
             -- administrator: first-run is inert there.
             set_state("sealed")
-            local response = page()
-            test.eq(response.status_code, 200, response.body)
-            test.is_nil((response.body:find('id="setup-app"', 1, true)))
+            check_redirects_home()
             test.is_false(setup_open())
             claim("local")
             test.is_true(setup_open())
             test.is_true(page().body:find('id="setup-app"', 1, true) ~= nil)
+            local continuation = page("/setup/continue")
+            test.eq(continuation.url, base() .. "/setup/continue")
+            test.eq(continuation.status_code, 200, continuation.body)
+            test.not_nil(continuation.body)
+            local document = page("/kickside-first-run/wizard/index.html")
+            test.eq(document.url, base() .. "/kickside-first-run/wizard/index.html")
+            test.eq(document.status_code, 200, document.body)
+            test.not_nil(document.body)
             set_state("pending")
             test.is_true(setup_open())
+        end)
+
+        test.it("closes setup after Users migrates a legacy provisioned claim", function()
+            set_state("sealed")
+            claim("provisioned")
+            test.is_true(setup_open())
+
+            local args = {database_id = "app:db", id = CLEAR_LEGACY_CLAIM, direction = "down"}
+            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
+            args.direction = "up"
+            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
+
+            test.is_false(setup_open())
+            test.is_nil((page().body:find('id="setup-app"', 1, true)))
         end)
 
         test.it("binds its host requirements to the application's routers and server by default", function()
@@ -156,8 +187,10 @@ return {run = test.run_cases(function()
             test.eq(table.concat(found, ","), "kickside.users.api:setup_account.endpoint")
         end)
 
-        test.it("serves no setup page once first-run is removed", function()
+        test.it("keeps setup inert when first-run is re-added to a closed instance", function()
             bind("127.0.0.1:19131")
+            set_state("sealed")
+            local installed = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
             changes:delete("app:dep.kickside.first-run")
             -- Detach harness consumers so the registry can remove their First Run imports.
@@ -176,7 +209,16 @@ return {run = test.run_cases(function()
             -- No first-run handler answers: the host's facade shell takes
             -- every route no endpoint owns.
             test.is_nil((page().body:find('id="setup-app"', 1, true)))
-            test.eq(row().state, "pending")
+            assert(registry.apply_version(installed))
+            test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
+            local splash = assert(registry.get("kickside.first-run:splash.setup"))
+            test.eq(assert(funcs.call("kickside.first-run:ready_line")).message, "first administrator exists")
+            local eligible, err = funcs.call(splash.meta.eligibility)
+            test.is_nil(err)
+            test.is_false(eligible)
+            test.eq(row().state, "sealed")
+            test.is_nil(row().claim)
+            check_redirects_home()
         end)
 
         test.it("runs the boot step for every state without changing the bootstrap row", function()

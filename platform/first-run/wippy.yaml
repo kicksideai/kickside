@@ -2,7 +2,7 @@
 organization: kickside
 module: first-run
 type: plugin
-description: "KickSide first run: sets up a fresh instance from the browser, from the administrator account through workspace, model, modules and agent access, then uninstalls itself."
+description: "KickSide first run: sets up a fresh instance from the browser, from the administrator account through workspace, model, modules and agent access."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

@@ -3,11 +3,14 @@ local test = require("test")
 local sql = require("sql")
 local env = require("env")
 local funcs = require("funcs")
+local migration_registry = require("migration_registry")
+local bootstrap_repo = require("bootstrap_repo")
 
 local DB = "app:grant_migration_db"
 local SCHEMA = "kickside.users.migrations:01_create_app_user_tables"
 local ADMIN = "kickside.users.migrations:02_init_admin_user"
 local UPGRADE = "kickside.users.migrations:19_app_bootstrap"
+local CLEAR = "kickside.users.migrations:20_clear_legacy_bootstrap_claim"
 local EMAIL = "kickside.users.env:default_admin_email"
 local PASSWORD = "kickside.users.env:default_admin_password"
 local ENABLED = "kickside.users.env:admin_init_enabled"
@@ -50,6 +53,7 @@ local function define_tests()
 
         test.after_each(function()
             for key, value in pairs(previous) do assert(env.set(key, value)) end
+            migrate(CLEAR, "down")
             migrate(UPGRADE, "down")
             migrate(ADMIN, "down")
             migrate(SCHEMA, "down")
@@ -57,9 +61,70 @@ local function define_tests()
 
         test.it("seeds and seals a fresh database with an explicit pair", function()
             assert(env.set(ENABLED, "true"))
+            -- Use the same timestamp ordering as the boot runner.
+            local cleared = false
+            for _, entry in ipairs(assert(migration_registry.find({target_db = "app:db"}))) do
+                if entry.id == UPGRADE or entry.id == CLEAR or entry.id == ADMIN then
+                    migrate(entry.id, "up")
+                    if entry.id == CLEAR then
+                        cleared = true
+                        local db = assert(sql.get(DB))
+                        local state = assert(db:query("SELECT state, claim FROM app_bootstrap"))[1]
+                        local users = assert(db:query("SELECT user_id FROM app_users"))
+                        db:release()
+                        test.eq(state.state, "pending")
+                        test.is_nil(state.claim)
+                        test.eq(#users, 0)
+                    end
+                end
+            end
+            test.is_true(cleared)
+            check_bootstrap(true, "provisioned")
+        end)
+
+        test.it("clears a provisioned claim from an established database and keeps its administrator", function()
+            assert(env.set(ENABLED, "true"))
             migrate(ADMIN, "up")
             migrate(UPGRADE, "up")
             check_bootstrap(true, "provisioned")
+            migrate(CLEAR, "up")
+            check_bootstrap(true)
+        end)
+
+        test.it("commits the closed row and refuses any write that reopens it", function()
+            assert(env.set(ENABLED, "true"))
+            migrate(ADMIN, "up")
+            check_bootstrap(true, "provisioned")
+
+            assert(bootstrap_repo.write_in, "Users bootstrap write path is missing")
+            local db = assert(sql.get(DB))
+            local tx = assert(db:begin())
+            local closed, close_err = bootstrap_repo.write_in(tx, "sealed")
+            if close_err then tx:rollback(); db:release(); error(tostring(close_err)) end
+            test.is_true(closed)
+            assert(tx:commit())
+            db:release()
+            check_bootstrap(true)
+
+            for _, target in ipairs({{"pending"}, {"sealed", "local"}, {"sealed", "provisioned"}}) do
+                db = assert(sql.get(DB))
+                tx = assert(db:begin())
+                local changed, err = bootstrap_repo.write_in(tx, target[1], target[2])
+                assert(tx:commit())
+                db:release()
+                test.is_nil(changed)
+                test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+                test.eq(err:details().code, "setup_closed")
+                check_bootstrap(true)
+            end
+        end)
+
+        test.it("keeps a local claim on an established database", function()
+            local db = assert(sql.get(DB))
+            assert(db:execute("UPDATE app_bootstrap SET state = 'sealed', claim = 'local' WHERE id = 1"))
+            db:release()
+            migrate(CLEAR, "up")
+            check_bootstrap(false, "local")
         end)
 
         test.it("seals without creating a user when initialization is disabled", function()

@@ -190,6 +190,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.users.migrations:18_generated_password
         path: .meta.target_db
+      - entry: kickside.users.migrations:20_clear_legacy_bootstrap_claim
+        path: .meta.target_db
       - entry: kickside.users.migrations:19_app_bootstrap
         path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
@@ -463,6 +465,19 @@ entries:
         - kickside.users.security:login_db_access
         - kickside.users.security:login_env_read
         - kickside.users.security:setup_server_read
+
+  - name: setup_complete
+    kind: function.lua
+    meta:
+      comment: Permanently completes workspace setup by clearing the bootstrap claim.
+    source: file://bootstrap.lua
+    method: complete_setup
+    modules: *bootstrap_modules
+    imports: *bootstrap_imports
+    security:
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
 
   - name: ui_fs
     kind: fs.directory

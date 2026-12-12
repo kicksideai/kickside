@@ -54,23 +54,50 @@ local function lock(db, tx)
     return read(tx)
 end
 
+-- Every runtime write advances bootstrap to a seal or clears its claim.
+-- The predicate is part of the write so a stale caller cannot re-claim a seal.
+function M.write_in(tx, state: string, claim: string?): (boolean?, error?)
+    local result, err = tx:execute([[
+        UPDATE app_bootstrap SET state = $1, claim = $2
+        WHERE id = 1 AND $1 = 'sealed' AND (state = 'pending' OR CAST($2 AS TEXT) IS NULL)
+    ]], {state, claim or sql.NULL})
+    if err then return nil, err end
+    if result.rows_affected == 1 then return true end
+
+    local _, read_err = read(tx)
+    return nil, read_err or consts.new_error(consts.ERROR_CODE.SETUP_CLOSED)
+end
+
 local function create_and_seal(tx, account, group_id)
     local err = without_members(tx, group_id)
     if err then return nil, err end
     local user, user_err = admin_repo.create_in(tx, account, {group_id})
     if user_err then return nil, user_err end
-    local result, seal_err = tx:execute("UPDATE app_bootstrap SET state = 'sealed', claim = 'local' WHERE id = 1")
+    local _, seal_err = M.write_in(tx, "sealed", "local")
     if seal_err then
+        if consts.has_error_code(seal_err, consts.ERROR_CODE.SETUP_CLOSED) then return nil, seal_err end
         logger:error("first administrator seal update failed", {error = tostring(seal_err)})
         return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED)
     end
-    if result.rows_affected ~= 1 then
-        logger:error("first administrator seal update affected an unexpected number of rows", {
-            rows_affected = result.rows_affected,
-        })
-        return nil, consts.new_error(consts.ERROR_CODE.SEAL_FAILED)
-    end
     return user.user_id
+end
+
+local function with_locked_row(db, perform)
+    local tx, err = db:begin()
+    if err then db:release(); return nil, err end
+    local row, result
+    row, err = lock(db, tx)
+    if not err then result, err = perform(tx, row) end
+    if err then
+        tx:rollback()
+    else
+        local _, commit_err = tx:commit()
+        err = commit_err
+        if err then tx:rollback() end
+    end
+    db:release()
+    if err then return nil, err end
+    return result
 end
 
 -- create_administrator creates the account as the only member of group_id and
@@ -84,22 +111,21 @@ function M.create_administrator(account, group_id)
     err = err or admissible(row)
     if err then db:release(); return nil, err end
 
-    local tx, tx_err = db:begin()
-    if tx_err then db:release(); return nil, tx_err end
-    row, err = lock(db, tx)
-    err = err or admissible(row)
-    local user_id
-    if not err then user_id, err = create_and_seal(tx, account, group_id) end
-    if err then
-        tx:rollback()
-    else
-        local _, commit_err = tx:commit()
-        err = commit_err
-        if err then tx:rollback() end
-    end
-    db:release()
-    if err then return nil, err end
-    return user_id
+    return with_locked_row(db, function(tx, current)
+        local state_err = admissible(current)
+        if state_err then return nil, state_err end
+        return create_and_seal(tx, account, group_id)
+    end)
+end
+
+function M.complete_setup(): (boolean?, error?)
+    local db, db_err = open()
+    if db_err then return nil, db_err end
+    return with_locked_row(db, function(tx, row)
+        if row.state ~= "sealed" then return nil, consts.new_error(consts.ERROR_CODE.SETUP_PENDING) end
+        if not row.claim then return nil, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
+        return M.write_in(tx, "sealed")
+    end)
 end
 
 return M

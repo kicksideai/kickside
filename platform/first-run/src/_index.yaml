@@ -8,7 +8,7 @@ entries:
     readme: file://README.md
     meta:
       title: KickSide First Run
-      comment: Sets up a fresh instance from the browser, from the administrator account to the workspace, then removes itself.
+      comment: Sets up a fresh instance from the browser, from the administrator account to the workspace.
 
   - name: dep.kickside.users
     kind: ns.dependency
@@ -22,7 +22,7 @@ entries:
     component: kickside/hub
     version: '*'
     meta:
-      comment: The wizard installs modules and removes first-run through Hub's Keeper client and Keeper's Hub API, which Hub depends on.
+      comment: The wizard installs modules through Hub and Keeper.
 
   - name: dep.kickside.ui
     kind: ns.dependency
@@ -66,9 +66,15 @@ entries:
     default: app:web
     meta:
       value_kind: http.router
-      description: Router that serves the /setup page.
+      description: Router that serves setup pages.
     targets:
       - entry: kickside.first-run.api:page.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:continue_page.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:wizard_document.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:wizard_directory.endpoint
         path: .meta.router
 
   - name: api_router
@@ -76,11 +82,13 @@ entries:
     default: app:api
     meta:
       value_kind: http.router
-      description: Authenticated router for the setup state and module recommendations.
+      description: Authenticated router for setup state, completion and module recommendations.
     targets:
       - entry: kickside.first-run.api:recommendations.endpoint
         path: .meta.router
       - entry: kickside.first-run.api:setup.endpoint
+        path: .meta.router
+      - entry: kickside.first-run.api:finish.endpoint
         path: .meta.router
 
   - name: ui_server
@@ -143,7 +151,7 @@ entries:
 
   # Finish setup: a splash ordered before other splashes (higher priority), so
   # the workspace offers to continue setup first. Its element sends the
-  # administrator to the wizard; the splash leaves with first-run.
+  # administrator to the wizard while Users reports setup is open.
   - name: splash.setup
     kind: registry.entry
     meta:

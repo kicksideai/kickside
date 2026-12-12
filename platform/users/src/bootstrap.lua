@@ -118,4 +118,9 @@ function M.create(request, client)
     return issued
 end
 
+-- complete_setup consumes the claim after the workspace wizard.
+function M.complete_setup(): (boolean?, error?)
+    return bootstrap_repo.complete_setup()
+end
+
 return M

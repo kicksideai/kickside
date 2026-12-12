@@ -28,7 +28,7 @@ export interface BackendState {
   setupOpen: boolean
   // Profile entries whose detail read fails.
   unreadableProfiles: string[]
-  uninstallFails: boolean
+  finishFails: boolean
   // Element tags that cannot load.
   failingTags: string[]
 }
@@ -50,7 +50,7 @@ function initialState(): BackendState {
     absent: [],
     setupOpen: true,
     unreadableProfiles: [],
-    uninstallFails: false,
+    finishFails: false,
     failingTags: [],
   }
 }
@@ -154,9 +154,9 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     })) })
   }
   if (url === '/api/v1/first-run/recommendations') return reply({ success: true, component_ids: ['example/crm'] })
-  if (url === '/api/v1/keeper/hub/dependencies/uninstall') {
-    if (s.uninstallFails) return Promise.reject(new Error('Network Error'))
-    s.installed = s.installed.filter(component => component !== 'kickside/first-run')
+  if (url === '/api/v1/first-run/finish') {
+    if (s.finishFails) return Promise.reject(new Error('Network Error'))
+    s.setupOpen = false
     return reply({ success: true })
   }
   return refuse(`unexpected ${method} ${url}`, 404)

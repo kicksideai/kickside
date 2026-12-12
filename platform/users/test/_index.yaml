@@ -152,6 +152,8 @@ entries:
       policies: [app:test_runtime]
     imports:
       test: wippy.test:test
+      migration_registry: wippy.migration:registry
+      bootstrap_repo: kickside.users.persist:bootstrap_repo
 
   - name: generated_password_migration
     kind: library.lua

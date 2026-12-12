@@ -9,13 +9,13 @@ workspace.
 - `GET /setup` serves the page shell and its bundle from `/kickside-first-run`.
   The page reads Users' `GET /api/public/user/bootstrap` and creates the
   administrator through Users' `POST /api/public/user/setup/account`.
-- `kickside.first-run.api` holds every HTTP endpoint: the page and module
-  recommendations.
+- `kickside.first-run.api` serves the setup pages, state, recommendations
+  and completion. Completion clears the claim through Users.
   `kickside.first-run.instruments` holds the `recommender` agent and the
   recommendation library; `kickside.first-run.security` holds the policies.
 - `splash.setup` offers Finish setup through the workspace splash; its element
   `kickside-first-run-resume` opens the wizard.
-- Progress is not stored: each step reads its owner's API.
+- Wizard steps read progress from the APIs that own their data.
 
 The ready line runs as the `kickside.first-run:setup` service actor, which
 reads the bootstrap state through `kickside.users:bootstrap_status` under

@@ -9,12 +9,12 @@ local bootstrap_schema = require("bootstrap_schema")
 local function seal(db, claim)
     local result, err
     if claim then
-        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed', claim = $1 WHERE id = 1", {claim})
+        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed', claim = $1 WHERE id = 1 AND state = 'pending'", {claim})
     else
-        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1")
+        result, err = db:execute("UPDATE app_bootstrap SET state = 'sealed' WHERE id = 1 AND state = 'pending'")
     end
     if err then error(tostring(err)) end
-    if result.rows_affected ~= 1 then error("Bootstrap row is missing") end
+    if result.rows_affected ~= 1 then error(tostring(consts.new_error(consts.ERROR_CODE.SETUP_CLOSED))) end
 end
 
 local function create_admin_user(db)

@@ -5,11 +5,10 @@ import { Icon } from '@iconify/vue'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
-import { finishSetup, StillInstalledError, type FinishDeps } from '../wizard/finish.ts'
 
 export interface SummaryRow { id: string; label: string; state: 'done' | 'skipped' | 'upcoming'; detail: string }
 
-const props = defineProps<{ count: string; rows: SummaryRow[]; finish: FinishDeps }>()
+const props = defineProps<{ count: string; rows: SummaryRow[]; finish: () => Promise<void> }>()
 const emit = defineEmits<{ back: []; finished: []; openWorkspace: [] }>()
 
 const busy = ref(false)
@@ -19,13 +18,10 @@ async function enter() {
   busy.value = true
   failure.value = ''
   try {
-    await finishSetup(props.finish)
+    await props.finish()
     emit('finished')
   } catch (cause) {
-    const reason = cause instanceof StillInstalledError ? cause.cause : cause
-    failure.value = reason
-      ? errMsg(reason, 'Setup could not remove itself.')
-      : 'Setup is still installed.'
+    failure.value = errMsg(cause, 'Setup could not be completed.')
   } finally {
     busy.value = false
   }
@@ -36,7 +32,7 @@ async function enter() {
   <StepFrame
     :count="props.count"
     title="Your workspace is ready"
-    lead="Here is what you set up. Everything stays editable in Settings. Entering the workspace removes this setup page."
+    lead="Here is what you set up. Everything stays editable in Settings. Entering the workspace completes setup."
     primary="Enter workspace"
     :primary-busy="busy"
     can-back
@@ -56,7 +52,7 @@ async function enter() {
       </li>
     </ul>
     <Alert v-if="failure">
-      {{ failure }} Setup is still installed; you can retry or open the workspace and finish later.
+      {{ failure }} You can retry or open the workspace and finish later.
       <template #actions>
         <button type="button" class="kx-btn kx-btn-primary" :disabled="busy" @click="enter">Retry</button>
         <button type="button" class="kx-btn kx-btn-ghost" :disabled="busy" @click="emit('openWorkspace')">Open workspace</button>
