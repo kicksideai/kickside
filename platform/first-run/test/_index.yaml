@@ -121,6 +121,7 @@ entries:
       - {name: kickside.ui.security:user_security_scope, value: app.security:user}
       - {name: kickside.hub:api_router, value: app:api}
       - {name: kickside.hub:ui_server, value: app:gateway}
+      - {name: kickside.hub.instruments:admin_security_scope, value: app.security:admin}
       - {name: keeper:api_router, value: app:api.authenticated}
       - {name: keeper:app_db, value: app:db}
       - {name: keeper:admin_scope, value: app.security:admin}

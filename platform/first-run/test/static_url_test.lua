@@ -30,7 +30,7 @@ return {run = test.run_cases(function()
             -- Setup continues at the configured origin, where the session lives.
             local response = assert(http_client.get(base() .. "/api/public/user/bootstrap", {timeout = "10s"}))
             test.eq(response.status_code, 200, response.body)
-            local bootstrap = json.decode(response.body)
+            local bootstrap = json.decode(assert(response.body))
             test.eq(bootstrap.setup_origin, STATIC_URL)
             test.is_false(bootstrap.local_setup)
             test.eq(assert(funcs.call("app:app_public_url")), STATIC_URL)

@@ -126,7 +126,7 @@ return {run = test.run_cases(function()
             set_state("sealed")
             local response = page()
             test.eq(response.status_code, 200, response.body)
-            test.is_nil(response.body:find('id="setup-app"', 1, true))
+            test.is_nil((response.body:find('id="setup-app"', 1, true)))
             test.is_false(setup_open())
             claim("local")
             test.is_true(setup_open())
@@ -159,6 +159,7 @@ return {run = test.run_cases(function()
         test.it("serves no setup page once first-run is removed", function()
             bind("127.0.0.1:19131")
             local changes = assert(registry.snapshot()):changes()
+            changes:delete("app:dep.kickside.first-run")
             local removed = 0
             -- The harness suites import first-run libraries, which the registry
             -- keeps while they have dependents; a library serves no request.
@@ -172,10 +173,10 @@ return {run = test.run_cases(function()
             end
             test.is_true(removed > 0)
             assert(changes:apply())
-            test.is_nil(registry.get("kickside.first-run.api:page.endpoint"))
+            test.is_nil((registry.get("kickside.first-run.api:page.endpoint")))
             -- No first-run handler answers: the host's facade shell takes
             -- every route no endpoint owns.
-            test.is_nil(page().body:find('id="setup-app"', 1, true))
+            test.is_nil((page().body:find('id="setup-app"', 1, true)))
             test.eq(row().state, "pending")
         end)
 

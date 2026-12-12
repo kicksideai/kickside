@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local json = require("json")
 local recommendations = require("recommendations")
 local registry = require("registry")
 local agent_invoke = require("agent_invoke")
@@ -62,12 +63,12 @@ local function define_tests()
 
         test.it("keeps only exact candidate ids, in model order, with a five-item ceiling", function()
             local candidates = {
-                { component = "acme/One" },
-                { component = "acme/two" },
-                { component = "acme/three" },
-                { component = "acme/four" },
-                { component = "acme/five" },
-                { component = "acme/six" },
+                candidate("acme/One"),
+                candidate("acme/two"),
+                candidate("acme/three"),
+                candidate("acme/four"),
+                candidate("acme/five"),
+                candidate("acme/six"),
             }
             local ids = recommendations.intersect_ids({
                 "acme/one", "acme/One", "invented/module", "acme/two", "acme/One",
@@ -147,7 +148,9 @@ local function define_tests()
         end)
 
         test.it("distinguishes unavailable invocation from invalid model output", function()
-            local unavailable, unavailable_err = recommendations.recommend(request_body(), { invoke = function(): (any?, string?) return nil, "model unavailable" end })
+            local unavailable, unavailable_err = recommendations.recommend(request_body(), {
+                invoke = function() return nil, errors.new({kind = errors.UNAVAILABLE, message = "model unavailable"}) end,
+            })
             test.is_nil(unavailable)
             test.is_true(errors.is(unavailable_err, errors.UNAVAILABLE))
             test.eq(code(unavailable_err), "RECOMMENDER_UNAVAILABLE")
