@@ -20,12 +20,16 @@ local function define_tests()
             test.is_nil((result.error:find("adapter-refresh", 1, true)))
         end)
         test.it("keeps the transport diagnostic and removes the URL-encoded grant", function()
-            http.failure = errors.new({kind = errors.TIMEOUT, message = "dial https://oauth.invalid/test-token?key=adapter%2Brefresh%26%3D: timeout"})
+            http.failure = errors.new({kind = errors.TIMEOUT, retryable = true,
+                message = "dial https://oauth.invalid/test-token?key=adapter%2Brefresh%26%3D: timeout"})
             local result = connector.handle({refresh_token = "adapter+refresh&="})
             http.failure = nil
             test.is_false(result.response_received)
             test.contains(result.error, "dial https://oauth.invalid/test-token?key=[redacted]: timeout")
             test.is_nil((result.error:find("adapter%2Brefresh%26%3D", 1, true)))
+            test.is_true(errors.is(result.request_error, errors.TIMEOUT))
+            test.is_true(result.request_error:retryable())
+            test.contains(result.request_error:message(), "key=[redacted]: timeout")
         end)
         test.it("does not request reconnection for invalid JSON or a malformed success response", function()
             for _, body in ipairs({ "not json", "{}" }) do

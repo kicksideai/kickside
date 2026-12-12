@@ -45,13 +45,14 @@ local function define_tests()
 
         test.it("keeps the native transport failure behind the safe request message", function()
             local token = "oauth-token-fixture"
-            local failure = errors.new({kind = errors.TIMEOUT, message = "timed out for " .. token,
+            local failure = errors.new({kind = errors.TIMEOUT, message = "timed out",
                 retryable = true, details = {operation = "token exchange", endpoint = {query = token}}})
-            local message, cause = provider_errors.request_failure("Failed", failure, redaction.new(token))
-            test.eq(message, "Failed: request failed: timed out for [redacted]")
+            local wrapped = errors.wrap(failure, "sending " .. token)
+            local message, cause = provider_errors.request_failure("Failed", wrapped, redaction.new(token))
+            test.eq(message, "Failed: request failed: sending [redacted]: timed out")
             test.is_true(errors.is(cause, errors.TIMEOUT))
             test.is_true(cause:retryable())
-            test.eq(cause:message(), "timed out for [redacted]")
+            test.eq(cause:message(), "sending [redacted]: timed out")
             test.eq(cause:details().operation, "token exchange")
             test.eq(cause:details().endpoint.query, "[redacted]")
         end)

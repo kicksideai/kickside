@@ -92,7 +92,8 @@ local function handle(request_dto)
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
-    local redact = redaction.authorization(options.headers.Authorization, client_secret, request_dto.refresh_token)
+    local redact = redaction.request(token_endpoint :: string, options.headers.Authorization,
+        client_secret, request_dto.refresh_token)
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
     if err or not token_response then

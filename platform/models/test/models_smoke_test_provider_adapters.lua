@@ -179,17 +179,18 @@ local function define_tests()
             local signature = "fixture/assertion"
             local context = {google_credentials = '{"token_uri":"https://oauth.example.test/token","private_key":"fixture-key"}'}
             local sign = function() return signature, nil end
-            local value, rejected = vertex_token_engine.fetch_service_account_token(context, {sign = sign, http = {
-                post = function(_, options)
-                    test.contains(options.body, signature)
+            local value, rejected = vertex_token_engine.fetch_service_account_token(context, {sign = sign,
+                exchange = function(request)
+                    test.contains(request.body, signature)
                     return {status_code = 400, body = '{"error_description":"JWT audience mismatch for ' .. signature .. '"}'}
                 end,
-            }})
-            local missing, failed = vertex_token_engine.fetch_service_account_token(context, {sign = sign, http = {
-                post = function(url)
-                    return nil, errors.new({kind = errors.TIMEOUT, message = "dial " .. url .. "?key=fixture%2Fassertion: timeout"})
+            })
+            local missing, failed = vertex_token_engine.fetch_service_account_token(context, {sign = sign,
+                exchange = function(request)
+                    return nil, errors.new({kind = errors.TIMEOUT,
+                        message = "dial " .. request.url .. "?key=fixture%2Fassertion: timeout"})
                 end,
-            }})
+            })
             test.is_nil(value)
             test.eq(rejected, "Google OAuth2 token endpoint returned status 400: JWT audience mismatch for [redacted]")
             test.is_nil(missing)

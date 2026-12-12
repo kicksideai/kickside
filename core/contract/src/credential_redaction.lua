@@ -65,12 +65,14 @@ function M.new(...: any): any
     end
 
     local function failure(err: any): error | string
-        local message = text(err)
-        if type(err) == "string" then return message end
+        if type(err) == "string" then return text(err) end
+        -- Wrapping exposes the native diagnostic, including any existing context.
+        local diagnostic = errors.wrap(err, ""):message()
+        local message = text(diagnostic)
         local details = err:details()
         local safe_details = clean(details)
         local cause = err
-        if message ~= tostring(err) or safe_details ~= details then
+        if message ~= diagnostic or safe_details ~= details then
             -- The runtime cannot edit a native error. Rebuild only a leaking
             -- cause, preserving the metadata exposed by the error contract.
             cause = errors.new({message = message, kind = err:kind(), retryable = err:retryable(), details = safe_details})
@@ -96,19 +98,24 @@ function M.new(...: any): any
     return {text = text, value = clean, wrap = wrap, failure = failure, body = body}
 end
 
-function M.authorization(header: string?, ...: any): any
+local function authorization_values(header: string?): (string?, string?, string?)
     local scheme, credential = (header or ""):match("^(%S+)%s+(.+)$")
-    if not credential then return M.new(header, ...) end
+    if not credential then return header end
     if scheme:lower() == "basic" then
         local pair = base64.decode(credential)
         local password = pair and pair:match("^[^:]*:(.*)$")
-        return M.new(credential, pair, password, ...)
+        return credential, pair, password
     end
-    return M.new(credential, ...)
+    return credential
+end
+
+function M.authorization(header: string?, ...: any): any
+    local credential, pair, password = authorization_values(header)
+    return M.new(credential, pair, password, ...)
 end
 
 function M.url(url: string, ...: any): any
-    local userinfo = url:match("^https?://([^/?#]+)@")
+    local userinfo = url:match("^[Hh][Tt][Tt][Pp][Ss]?://([^/?#]+)@")
     if not userinfo then return M.new(...) end
     local decoded = userinfo:gsub("%%(%x%x)", function(hex)
         return string.char(tonumber(hex, 16) :: integer)
@@ -116,6 +123,11 @@ function M.url(url: string, ...: any): any
     local raw_password = userinfo:match("^[^:]*:(.*)$")
     local password = decoded:match("^[^:]*:(.*)$")
     return M.new(userinfo, decoded, raw_password, password, base64.encode(decoded), ...)
+end
+
+function M.request(url: string, header: string?, ...: any): any
+    local credential, pair, password = authorization_values(header)
+    return M.url(url, credential, pair, password, ...)
 end
 
 return M

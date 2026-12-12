@@ -118,7 +118,8 @@ local function handle(request_dto)
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
-    local redact = redaction.authorization(options.headers.Authorization, client_secret, request_dto.code, request_dto.state, request_dto.stored_data.code_verifier)
+    local redact = redaction.request(token_endpoint :: string, options.headers.Authorization,
+        client_secret, request_dto.code, request_dto.state, request_dto.stored_data.code_verifier)
     local token_response, err = http_client.post(token_endpoint :: string, options)
 
     if err or not token_response then
@@ -252,7 +253,7 @@ local function handle(request_dto)
             userinfo_url = userinfo_url .. "?access_token=" .. (form.url_encode(token_data.access_token) :: string)
         end
 
-        local redact_userinfo = redaction.new(token_data.access_token)
+        local redact_userinfo = redaction.url(userinfo_endpoint, token_data.access_token, token_data.refresh_token, client_secret)
         local userinfo_response, err
 
         if userinfo_method == "POST" then

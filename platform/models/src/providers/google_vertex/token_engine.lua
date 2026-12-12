@@ -151,8 +151,10 @@ end
 
 function M.fetch_service_account_token(context: any, dependencies: any?): (any?, string?)
     local deps = dependencies or {}
-    local client = deps.http or http
     local sign = deps.sign or crypto.jwt.encode
+    local exchange = deps.exchange or function(request)
+        return funcs.call("kickside.models.providers.google_vertex:exchange_token", request)
+    end
     local credentials, cerr = credentials_for_context(context)
     if not credentials then return nil, cerr end
 
@@ -175,8 +177,8 @@ function M.fetch_service_account_token(context: any, dependencies: any?): (any?,
         return nil, "Failed to sign Google service account JWT: " .. redaction.new(tostring(credentials.private_key)).text(sign_err)
     end
 
-    local redact = redaction.new(signature, tostring(credentials.private_key))
-    local response, request_err = funcs.call("kickside.models.providers.google_vertex:exchange_token", {
+    local redact = redaction.url(tostring(token_uri), signature, tostring(credentials.private_key))
+    local response, request_err = exchange({
         url = tostring(token_uri),
         body = json.encode({
             grant_type = GRANT_TYPE,
