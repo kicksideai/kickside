@@ -1629,6 +1629,7 @@ entries:
       component_types: kickside.component:types
       access_policy: kickside.component:access_policy
       component_ops: kickside.component.persist:component_ops
+      context_ops: kickside.component.persist:context_ops
       teardown: app:system_delete_teardown
       meta_service: kickside.component:meta_service
       autoinit: kickside.component:autoinit
@@ -1681,6 +1682,7 @@ entries:
       component_types: kickside.component:types
       access_policy: kickside.component:access_policy
       component_ops: kickside.component.persist:component_ops
+      context_ops: kickside.component.persist:context_ops
       teardown: kickside.component.persist:teardown
       meta_service: kickside.component:meta_service
       autoinit: kickside.component:autoinit
