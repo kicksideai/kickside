@@ -4,7 +4,7 @@ namespace: kickside.hub.instruments
 entries:
   # Baseline endpoint reach for the onboarding instrument endpoints. The host
   # application composes its administrator group in through admin_security_scope;
-  # the handlers additionally gate on the kickside.ui:system_onboarding surface.
+  # each handler also checks access to its own endpoint.
   - name: instruments_endpoint_access
     kind: security.policy
     meta:

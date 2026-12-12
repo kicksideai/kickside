@@ -3,6 +3,7 @@ local json = require("json")
 local recommendations = require("recommendations")
 local registry = require("registry")
 local agent_invoke = require("agent_invoke")
+local instruments_http = require("instruments_http")
 
 local function candidate(component: string): any
     return {
@@ -54,24 +55,23 @@ local function fake_http(body: any, captured: any): any
     }
 end
 
-local function call_handler(body: any, security_mod: any, invoke_mod: any): any
+local function call_handler(body, invoke_mod)
     local captured = { headers = {} }
-    local previous_http = recommendations._http
-    local previous_security = recommendations._security
-    local previous_invoke = recommendations._agent_invoke
     recommendations._http = fake_http(body, captured)
-    recommendations._security = security_mod
     recommendations._agent_invoke = invoke_mod
-    local ok, err = pcall(recommendations.handler)
-    recommendations._http = previous_http
-    recommendations._security = previous_security
-    recommendations._agent_invoke = previous_invoke
-    if not ok then error(err) end
+    local _, err = recommendations.handler()
+    test.is_nil(err)
     return captured
 end
 
 local function define_tests()
     test.describe("App onboarding module recommendations", function()
+        test.after_each(function()
+            recommendations._http = nil
+            recommendations._security = nil
+            recommendations._agent_invoke = nil
+        end)
+
         test.it("bounds grounded prompt data and drops malformed or duplicate rows", function()
             local body = request_body()
             body.need = ("N"):rep(1300)
@@ -239,7 +239,16 @@ local function define_tests()
             test.eq(unknown_err.code, "INVALID_RECOMMENDER_RESPONSE")
         end)
 
-        test.it("enforces the admin gate and exposes explicit HTTP semantics", function()
+        test.it("gates the module recommendations route with Hub's composed administrator policy", function()
+            local member = assert(instruments_http.post("module-recommendations", "{", "kickside.security.groups:members"))
+            test.eq(member.status_code, 403, member.body)
+            test.eq(assert(json.decode(member.body)).code, "FORBIDDEN")
+            local admin = assert(instruments_http.post("module-recommendations", "{", "app:admin"))
+            test.eq(admin.status_code, 400, admin.body)
+            test.eq(assert(json.decode(admin.body)).code, "BAD_REQUEST")
+        end)
+
+        test.it("requires authentication and returns an uncached recommendation after a single invocation", function()
             local invoked = 0
             local invoke_mod = {
                 invoke = function(): (any, any?)
@@ -247,26 +256,14 @@ local function define_tests()
                     return { content = '["acme/alpha"]' }, nil
                 end,
             }
-            local unauthorized = call_handler(request_body(), {
-                actor = function() return nil end,
-                can = function() return false end,
-            }, invoke_mod)
+            recommendations._security = { actor = function() return nil end }
+            local unauthorized = call_handler(request_body(), invoke_mod)
             test.eq(unauthorized.status, 401)
             test.eq(unauthorized.body.code, "UNAUTHORIZED")
+            test.eq(invoked, 0)
 
-            local forbidden = call_handler(request_body(), {
-                actor = function() return { id = function() return "user" end } end,
-                can = function() return false end,
-            }, invoke_mod)
-            test.eq(forbidden.status, 403)
-            test.eq(forbidden.body.code, "FORBIDDEN")
-
-            local success = call_handler(request_body(), {
-                actor = function() return { id = function() return "admin" end } end,
-                can = function(_action: string, resource: string): boolean
-                    return resource == "kickside.ui:system_onboarding"
-                end,
-            }, invoke_mod)
+            recommendations._security = nil
+            local success = call_handler(request_body(), invoke_mod)
             test.eq(success.status, 200)
             test.eq(success.body.success, true)
             test.eq(success.body.available, true)
@@ -277,9 +274,6 @@ local function define_tests()
 
         test.it("maps an unavailable recommender to a retryable service response", function()
             local unavailable = call_handler(request_body(), {
-                actor = function() return { id = function() return "admin" end } end,
-                can = function() return true end,
-            }, {
                 invoke = function(): (any?, string?) return nil, "provider unavailable" end,
             })
             test.eq(unavailable.status, 503)

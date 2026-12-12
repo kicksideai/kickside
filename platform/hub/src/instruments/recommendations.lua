@@ -6,7 +6,7 @@ local agent_invoke = require("agent_invoke")
 local M = {}
 
 local RECOMMENDER_ID = "kickside.hub.instruments:recommender"
-local ADMIN_GATE = "kickside.ui:system_onboarding"
+local ENDPOINT = "kickside.hub.instruments:recommendations.endpoint"
 local MAX_NEED = 1200
 local MAX_CANDIDATES = 60
 local MAX_COMPONENT = 200
@@ -271,7 +271,7 @@ function M.handler(): (nil?, string?)
         })
         return nil
     end
-    if security_mod.can("access", ADMIN_GATE) ~= true then
+    if security_mod.can("access", ENDPOINT) ~= true then
         write_response(res, http_mod.STATUS.FORBIDDEN, {
             success = false,
             code = "FORBIDDEN",
