@@ -2,3 +2,4 @@
 /src/login_subject.lua
 /src/navigation_fixture.yaml
 /src/bootstrap_guard_subject.lua
+/src/ws_scope_subject.lua
