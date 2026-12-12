@@ -667,8 +667,9 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-addon .p-toggleswitch { flex: none; }
 /* A locked switch (installing, or gated on a model) keeps the look of its state, dimmed. */
 .obm-addon .p-toggleswitch.p-disabled { opacity: .6; }
-.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-slider { background: var(--p-toggleswitch-background); border-color: var(--p-toggleswitch-border-color); }
-.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-handle { background: var(--p-toggleswitch-handle-background); }
+/* The theme's off state, which its disabled rule replaces. */
+.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-slider { @apply bg-surface-300 dark:bg-surface-700; }
+.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-handle { @apply bg-surface-0 dark:bg-surface-400; }
 .obm-addon .p-toggleswitch.p-toggleswitch-checked.p-disabled .p-toggleswitch-slider { background: var(--p-primary-color); border-color: var(--p-primary-color); }
 .obm-addon .p-toggleswitch.p-toggleswitch-checked.p-disabled .p-toggleswitch-handle { background: var(--p-primary-contrast-color); }
 .obm-tag { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; flex: none; border-radius: var(--kx-radius-tag); padding: 2px 7px; white-space: nowrap; }
