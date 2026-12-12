@@ -213,7 +213,35 @@ local function define_tests()
         end)
 
         -- Rule 4
-        test.it("rejects more than one picker field in config_schema", function()
+        test.it("accepts two editor fields on a source and a sink alongside a legacy selector", function()
+            local config_schema = {
+                instance_id = { picker = "wc-fixture-instance", required = true },
+                resource_id = { picker = "wc-fixture-resource", role = "editor" },
+                category = { picker = "wc-fixture-category", role = "editor" },
+                include_nested = { picker = "wc-schema-form", role = "editor", type = "boolean" },
+            }
+            local failures = binding_validation.validate_bindings({
+                pullable_binding("ns:source"),
+                writable_binding("ns:sink"),
+                port({ id = "ns:from", binding = "ns:source", output_schema = { type = "object" },
+                    config_schema = config_schema }),
+                port({ id = "ns:to", binding = "ns:sink", operations = { upsert = {} },
+                    input_schema = { type = "object" }, config_schema = config_schema }),
+            })
+            test.eq(#failures, 0, table.concat(failures, "; "))
+        end)
+
+        test.it("requires a picker tag for an editor field", function()
+            local failures = binding_validation.validate_bindings({
+                pullable_binding("ns:b"),
+                port({ binding = "ns:b", output_schema = { type = "object" }, config_schema = {
+                    missing = { role = "editor" },
+                } }),
+            })
+            test.is_true(has(failures, "role:editor field missing has no picker"))
+        end)
+
+        test.it("rejects more than one legacy selector field in config_schema", function()
             local failures = binding_validation.validate_bindings({
                 pullable_binding("ns:b"),
                 port({ id = "ns:p", binding = "ns:b", output_schema = { type = "object" },

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import WcMount from '@widgets/app/WcMount.vue'
 import type { GroupedSource } from '../spec'
 import {
-  SCHEMA_FORM_TAG, hasOptions, instanceValue, optionsSchemaOf, pickerMetaOf, primaryField,
+  instanceValue, optionsSchemaOf, pickerMetaOf, primaryField,
 } from '../source-instance'
 
 // Which instance of the selected source this trigger binds to, plus whatever else
@@ -13,15 +13,13 @@ const props = defineProps<{
   source: GroupedSource
   config: Record<string, unknown>
   locked?: boolean
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ change: [unknown] }>()
 
 const primary = computed(() => primaryField(props.source))
-const instanceTag = computed(() => primary.value?.tag || SCHEMA_FORM_TAG)
-const instanceSchema = computed(() => primary.value?.schema)
 const pickerMeta = computed(() => pickerMetaOf(props.source, primary.value))
 const optionsSchema = computed(() => optionsSchemaOf(props.source))
-const showOptions = computed(() => hasOptions(props.source, primary.value))
 const detailTag = computed(() => primary.value?.detail || '')
 const detailConfig = computed(() => {
   const key = primary.value?.key || ''
@@ -31,24 +29,27 @@ const detailConfig = computed(() => {
 </script>
 
 <template>
-  <div v-if="primary || showOptions" class="kx-tc-field" data-test="tc-instance" :class="locked && 'kx-tc-locked'">
-    <span v-if="primary?.title" class="kx-tc-lbl">{{ primary.title }}</span>
-    <WcMount
-      v-if="primary"
-      :tag="instanceTag"
-      :schema="instanceSchema"
-      :config="config"
-      :meta="pickerMeta"
-      :provider="source.provider"
-      @change="emit('change', $event)"
-    />
-    <div v-if="showOptions" class="kx-tc-opts">
-      <span class="kx-tc-lbl">Options</span>
+  <div v-if="primary || optionsSchema" class="kx-tc-field" data-test="tc-instance">
+    <div v-if="primary" class="kx-tc-field" :class="locked && 'kx-tc-locked'" :inert="locked || undefined">
+      <span v-if="primary.title" class="kx-tc-lbl">{{ primary.title }}</span>
+      <WcMount
+        :tag="primary.tag"
+        :schema="primary.schema"
+        :config="config"
+        :meta="pickerMeta"
+        :provider="source.provider"
+        @change="!locked && emit('change', $event)"
+      />
+    </div>
+    <div v-if="optionsSchema" :class="primary && 'kx-tc-opts'">
+      <span v-if="primary" class="kx-tc-lbl">Options</span>
       <WcMount
         tag="wc-schema-form"
         :schema="optionsSchema"
         :config="config"
-        @change="emit('change', $event)"
+        :provider="source.provider"
+        :attrs="{ disabled: disabled || null, 'lock-standard-fields': locked || null }"
+        @change="!disabled && emit('change', $event)"
       />
     </div>
   </div>

@@ -19,6 +19,8 @@ interface P {
   allowUnset?: boolean
   choices?: Record<string, SchemaChoice[]> | string | null
   disabled?: boolean
+  lockStandardFields?: boolean
+  provider?: string
 }
 interface E {
   'config-changed': Record<string, unknown>
@@ -118,6 +120,7 @@ onMounted(() => {
 })
 
 function set(key: string, value: unknown) {
+  if (fieldLocked(parsed.value.properties?.[key])) return
   if (props.value.allowUnset && value === '') value = undefined
   if (jsonEqual(values.value[key], value)) return
   const next = { ...values.value, [key]: value }
@@ -227,21 +230,37 @@ function pickerMeta(f: SchemaField): Record<string, unknown> {
     ...(f.title ? { title: f.title } : {}),
   }
 }
+function fieldLocked(f?: SchemaField): boolean {
+  return !!(props.value.disabled || (props.value.lockStandardFields && f?.role !== 'editor'))
+}
 function pickerProvider(f: SchemaField): string {
-  return typeof f.provider === 'string' ? f.provider.trim() : ''
+  const provider = typeof f.provider === 'string' ? f.provider.trim() : ''
+  return provider || (f.role === 'editor' ? props.value.provider || '' : '')
 }
 // The label is the field's own title; a connection picker with neither falls back
 // to the provider's registered name.
 function pickerLabel(f: SchemaField): string {
   return typeof f.title === 'string' ? f.title.trim() : ''
 }
-function pickerConfig(key: string): Record<string, unknown> {
+function pickerConfig(key: string, field: SchemaField): Record<string, unknown> {
+  if (field.role === 'editor') return values.value
   // wc-component-picker's stable value convention is {thread_id}; adapting it
   // here keeps schemas free to name their own config field (flow_ref,
   // voice_kb_ref, and so on).
-  const field = parsed.value.properties?.[key]
-  return field?.value_field ? { [key]: values.value[key] } : { thread_id: values.value[key] ?? '' }
+  return field.value_field ? { [key]: values.value[key] } : { thread_id: values.value[key] ?? '' }
 }
+function onPickerChange(key: string, field: SchemaField, detail: unknown) {
+  if (field.role === 'editor') {
+    if (detail !== null && typeof detail === 'object') {
+      if (Object.hasOwn(detail, key)) set(key, (detail as Record<string, unknown>)[key])
+    } else if (detail !== undefined) {
+      set(key, detail)
+    }
+    return
+  }
+  set(key, pickerValue(key, detail))
+}
+
 function pickerValue(key: string, detail: unknown): unknown {
   if (detail && typeof detail === 'object') {
     const selection = detail as Record<string, unknown>
@@ -259,13 +278,14 @@ function pickerValue(key: string, detail: unknown): unknown {
       <summary v-if="group.advanced" class="sf-advanced-summary">Advanced</summary>
       <legend v-else-if="group.title" class="sf-group-title">{{ group.title }}</legend>
       <div :class="group.advanced ? 'sf-advanced-body' : group.title ? 'sf-group-body' : 'sf-primary'">
-        <div v-for="[key, f] in group.fields" :key="key" class="sf-field">
+        <div v-for="[key, f] in group.fields" :key="key" class="sf-field"
+          :class="fieldLocked(f) && 'sf-field-locked'" :inert="fieldLocked(f) || undefined">
           <component :is="pickerTag(f) || optionList(f) ? 'span' : 'label'" :id="controlId(key) + '-label'" :for="pickerTag(f) || optionList(f) ? undefined : controlId(key)" class="sf-lbl">
             {{ f.title || key }}<span v-if="!props.allowUnset && isRequired(key, f)" class="sf-req" aria-hidden="true"> *</span>
           </component>
-          <WcMount v-if="pickerTag(f)" :tag="pickerTag(f)" :schema="pickerSchema(key, f)" :config="pickerConfig(key)" :meta="pickerMeta(f)" :provider="pickerProvider(f)" :label="pickerLabel(f)"
-            :attrs="{ ...controlAttrs(key, f), 'aria-labelledby': controlId(key) + '-label', role: 'group', inert: props.disabled || undefined }"
-            @change="set(key, pickerValue(key, $event))" />
+          <WcMount v-if="pickerTag(f)" :tag="pickerTag(f)" :schema="pickerSchema(key, f)" :config="pickerConfig(key, f)" :meta="pickerMeta(f)" :provider="pickerProvider(f)" :label="pickerLabel(f)"
+            :attrs="{ ...controlAttrs(key, f), 'aria-labelledby': controlId(key) + '-label', role: 'group', inert: fieldLocked(f) || undefined }"
+            @change="onPickerChange(key, f, $event)" />
           <select v-else-if="f.enum" v-bind="controlAttrs(key, f)" class="sf-input"
             :value="effectiveValue(key, f) ?? ''" @change="set(key, f.enum[($event.target as HTMLSelectElement).selectedIndex - (f.enum.includes('') ? 0 : 1)])">
             <option v-if="!f.enum.includes('')" value="">Choose a value</option>

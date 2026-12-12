@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { computed } from 'vue'
 import WcMount from '@widgets/app/WcMount.vue'
 import PickerSelect from '@widgets/app/PickerSelect.vue'
 import type { PickerItem } from '@widgets/app/ports'
 import type { SinkRow } from './syncInput'
 
-// The Destination stage: the sink picker plus its picker-mounted configuration
-// (and optional option fields). Editing an installed sync shows it locked — the
-// destination and its config are owned by the installed automation and cannot
-// change in place.
+// The installed destination selector stays locked. Declared field editors can
+// update the installed sink's options.
 
 const props = defineProps<{
   items: PickerItem[]
@@ -21,6 +20,7 @@ const props = defineProps<{
   config: Record<string, unknown>
   hasOptions: boolean
   optionsSchema: unknown
+  editorsSchema: unknown
   lockedHint: string
   sourceContext?: Record<string, unknown>
   sourceSchema?: string
@@ -30,6 +30,8 @@ const emit = defineEmits<{
   (e: 'update:config', cfg: Record<string, unknown>): void
   (e: 'binding', value: unknown): void
 }>()
+
+const fieldSchema = computed(() => props.editing ? props.editorsSchema : props.hasOptions ? props.optionsSchema : null)
 
 function onConfigChange(cfg: unknown) {
   if (cfg && typeof cfg === 'object') emit('update:config', cfg as Record<string, unknown>)
@@ -49,14 +51,12 @@ function onConfigChange(cfg: unknown) {
       placeholder="Pick a destination…"
       @update:model-value="(v: string) => emit('update:sinkId', v)"
     />
-    <!-- The destination and its configuration form the durable destination map
-         the backend refuses to move; the editor states that instead of offering
-         fields whose edits would be rejected. -->
     <p v-if="props.editing" class="kx-stage-desc">{{ props.lockedHint }}</p>
-    <template v-if="props.selectedSink && !props.editing">
-      <p v-if="props.selectedSink.description" class="kx-stage-desc">{{ props.selectedSink.description }}</p>
-      <div class="kx-stage-cfg">
+    <template v-if="props.selectedSink">
+      <p v-if="!props.editing && props.selectedSink.description" class="kx-stage-desc">{{ props.selectedSink.description }}</p>
+      <div v-if="!props.editing || fieldSchema" class="kx-stage-cfg">
         <WcMount
+          v-if="!props.editing"
           :tag="props.configTag"
           :schema="props.configSchema"
           :config="props.config"
@@ -66,12 +66,13 @@ function onConfigChange(cfg: unknown) {
           @change="onConfigChange"
           @select="emit('binding', $event)"
         />
-        <div v-if="props.hasOptions" class="kx-stage-opts">
+        <div v-if="fieldSchema" class="kx-stage-opts">
           <span class="kx-opts-lbl">Options</span>
           <WcMount
             tag="wc-schema-form"
-            :schema="props.optionsSchema"
+            :schema="fieldSchema"
             :config="props.config"
+            :provider="props.selectedSink.provider"
             @change="onConfigChange"
           />
         </div>

@@ -305,7 +305,7 @@ entries:
         reconfigure:
           type: boolean
           default: false
-          description: "Editing an installed trigger: structural fields (source, instance, options, filter, history) render locked; cadence stays editable."
+          description: "Editing an installed trigger. Source and instance selection, standard options, filter, and history are locked. Cadence and fields declaring role: editor remain editable."
 
   # Module-owned nav entry: installing this module adds the Automations surface
   # to the nav; uninstalling removes it. The host bundle renders route_name
