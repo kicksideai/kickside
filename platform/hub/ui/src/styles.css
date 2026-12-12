@@ -665,8 +665,10 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-addon-desc { font-size: 12px; line-height: 1.4; color: var(--p-text-muted-color); }
 .obm-addon:last-child { border-bottom: 0; padding-bottom: 0; }
 .obm-addon .p-toggleswitch { flex: none; }
-/* A switch locked while packages install keeps showing whether it is on. */
-.obm-addon .p-toggleswitch.p-toggleswitch-checked.p-disabled { opacity: .6; }
+/* A locked switch (installing, or gated on a model) keeps the look of its state, dimmed. */
+.obm-addon .p-toggleswitch.p-disabled { opacity: .6; }
+.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-slider { background: var(--p-toggleswitch-background); border-color: var(--p-toggleswitch-border-color); }
+.obm-addon .p-toggleswitch.p-disabled:not(.p-toggleswitch-checked) .p-toggleswitch-handle { background: var(--p-toggleswitch-handle-background); }
 .obm-addon .p-toggleswitch.p-toggleswitch-checked.p-disabled .p-toggleswitch-slider { background: var(--p-primary-color); border-color: var(--p-primary-color); }
 .obm-addon .p-toggleswitch.p-toggleswitch-checked.p-disabled .p-toggleswitch-handle { background: var(--p-primary-contrast-color); }
 .obm-tag { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; flex: none; border-radius: var(--kx-radius-tag); padding: 2px 7px; white-space: nowrap; }
