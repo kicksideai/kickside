@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { api } from '@wippy-fe/proxy'
 
 const calls: { method: string; url: string; body?: unknown }[] = []
 const emitted: { event: string; detail: unknown }[] = []
@@ -19,10 +20,10 @@ vi.mock('@wippy-fe/proxy', () => ({
       calls.push({ method: 'GET', url })
       return { data: { success: true, config: { ...nav }, logo_upload: limits } }
     },
-    put: async (url: string, body: unknown) => {
+    put: vi.fn(async (url: string, body: unknown) => {
       calls.push({ method: 'PUT', url, body })
-      return { data: { success: true } }
-    },
+      return { status: 200, data: { success: true } }
+    }),
     post: async (url: string) => {
       calls.push({ method: 'POST', url })
       return { data: { success: true, url: '/logo.png' } }
@@ -62,6 +63,21 @@ describe('branding form element', () => {
     await flushPromises()
     expect(calls).toContainEqual({ method: 'PUT', url: '/api/v1/nav/config', body: { layout: 'horizontal' } })
     expect(emitted).toContainEqual({ event: 'done', detail: { changed: true } })
+  })
+
+  it.each([
+    ['shows the API error', Object.assign(new Error('Request failed'), {
+      response: { status: 422, data: { error: 'Choose a different navigation layout.' } },
+    }), 'Choose a different navigation layout.'],
+    ['shows the fallback after a transport failure', new Error('Connection reset by peer'),
+      'The logo and layout could not be saved. Try again.'],
+  ])('%s when saving the layout', async (_scenario, cause, message) => {
+    vi.mocked(api.put).mockRejectedValueOnce(cause)
+    const wrapper = await open()
+    await wrapper.findAll('input[type="radio"]')[1].setValue(true)
+    await wrapper.get('[data-primary]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe(message)
   })
 
   it('reports no change without writing when nothing changed', async () => {

@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...p(() => import("./lazy-mount-BXLaVVdZ.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
+      ...p(() => import("./lazy-mount-CVFjmKfL.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

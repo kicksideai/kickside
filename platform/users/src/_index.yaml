@@ -443,7 +443,7 @@ entries:
     meta:
       comment: Bootstrap state, the setup server bind and the creation of the first administrator with its session.
     source: file://bootstrap.lua
-    modules: &bootstrap_modules [env, registry]
+    modules: &bootstrap_modules [env, logger, registry]
     imports: &bootstrap_imports
       bootstrap_repo: kickside.users.persist:bootstrap_repo
       consts: kickside.users:consts

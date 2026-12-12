@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { api } from '@wippy-fe/proxy'
 import { backend } from '../support/wizardBackend.ts'
 
 vi.mock('@wippy-fe/proxy', async () => (await import('../support/wizardBackend.ts')).proxyModule())
@@ -97,6 +98,20 @@ describe('setup wizard', () => {
     expect(backend.loaded).toEqual([BRANDING, MODEL_SETUP, MODULES])
     expect(storedSkips()).toEqual(['branding', 'models', 'agent'])
     expect(backend.calls.filter(c => c.url.startsWith('/api/v1/first-run/') && c.method !== 'GET')).toEqual([])
+  })
+
+  it.each([
+    ['shows the API message', Object.assign(new Error('Request failed'), {
+      response: { status: 422, data: { message: 'Choose a different workspace name.' } },
+    }), 'Choose a different workspace name.'],
+    ['shows the fallback after a transport failure', new Error('Connection reset by peer'),
+      'The workspace name could not be saved. Try again.'],
+  ])('%s when saving the workspace name', async (_scenario, cause, message) => {
+    await open()
+    vi.spyOn(api, 'put').mockRejectedValueOnce(cause)
+    await wrapper!.get('#fr-workspace').setValue('Rivera Studio')
+    await click('[data-primary]')
+    expect(wrapper!.get('[role="alert"]').text()).toContain(message)
   })
 
   it('opens the steps only after the workspace identity is read', async () => {

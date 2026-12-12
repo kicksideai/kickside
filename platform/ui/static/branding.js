@@ -10,7 +10,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./BrandingSetup-CTPRUgkN.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading…", failed: "Could not load the logo and layout settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./BrandingSetup-CDBOxUVI.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading…", failed: "Could not load the logo and layout settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function m() {

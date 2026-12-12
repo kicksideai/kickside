@@ -2,10 +2,13 @@
 // The facts setup progress derives from, each read from the HTTP API of the
 // module that owns it. A read that fails rejects: an unreadable fact is never
 // an empty or completed one.
+import { ApiResponseError, apiErrorResponse } from '../../../../ui/ui/src/apiMessage.ts'
 import type { PendingSetup } from './steps.ts'
 
+export interface FactResponse<T> { status: number; data: T }
+
 export interface FactApi {
-  get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: T }>
+  get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<FactResponse<T>>
 }
 
 // The Hub's onboarding profile declaration type.
@@ -14,11 +17,12 @@ export const PROFILE_TYPE = 'kickside.hub:onboarding_profile'
 const PAGE = 100
 const COMPONENT_ID = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i
 
-interface Refusal { success?: boolean; error?: string }
+interface Refusal { success?: boolean }
 
-function answered<T extends Refusal>(data: T | undefined, what: string): T {
+function answered<T extends Refusal>(response: FactResponse<T>, what: string): T {
+  const { data } = response
   if (!data || typeof data !== 'object') throw new Error(`${what} returned no answer.`)
-  if (data.success === false) throw new Error(data.error || `${what} could not be read.`)
+  if (data.success === false) throw new ApiResponseError(response, `${what} could not be read.`)
   return data
 }
 
@@ -29,10 +33,10 @@ function record(value: unknown): Record<string, unknown> {
 async function profileIds(api: FactApi): Promise<string[]> {
   const ids = new Set<string>()
   for (let offset = 0; ; offset += PAGE) {
-    const { data } = await api.get<Refusal & { entries?: { id?: unknown }[]; has_more?: boolean }>('/api/v1/keeper/registry/entries', {
+    const response = await api.get<Refusal & { entries?: { id?: unknown }[]; has_more?: boolean }>('/api/v1/keeper/registry/entries', {
       params: { kind: 'registry.entry', 'meta.type': PROFILE_TYPE, limit: PAGE, offset },
     })
-    const page = answered(data, 'The onboarding profile list')
+    const page = answered(response, 'The onboarding profile list')
     for (const entry of page.entries || []) {
       if (typeof entry.id === 'string' && entry.id) ids.add(entry.id)
     }
@@ -56,8 +60,8 @@ function includedPackages(entry: unknown): string[] {
 // registry places as included in every workspace, lower case.
 export async function readIncludedComponents(api: FactApi): Promise<string[]> {
   const entries = await Promise.all((await profileIds(api)).map(async id => {
-    const { data } = await api.get<Refusal & { entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
-    const detail = answered(data, `The onboarding profile ${id}`)
+    const response = await api.get<Refusal & { entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
+    const detail = answered(response, `The onboarding profile ${id}`)
     if (!detail.entry) throw new Error(`The onboarding profile ${id} could not be read.`)
     return detail.entry
   }))
@@ -72,8 +76,8 @@ interface Inventory extends Refusal {
 // readInstalled lists the components Keeper's inventory reports installed,
 // lower case.
 export async function readInstalled(api: FactApi): Promise<Set<string>> {
-  const { data } = await api.get<Inventory>('/api/v1/keeper/hub/dependencies', { params: { entries: '0', migrations: '0' } })
-  const inventory = answered(data, 'The installed modules')
+  const response = await api.get<Inventory>('/api/v1/keeper/hub/dependencies', { params: { entries: '0', migrations: '0' } })
+  const inventory = answered(response, 'The installed modules')
   const keys = new Set<string>()
   for (const dependency of inventory.dependencies || []) {
     if (dependency.installed !== false && typeof dependency.component === 'string') keys.add(dependency.component.toLowerCase())
@@ -89,8 +93,8 @@ interface InstalledSetup { requirement?: unknown; title?: unknown; ready?: unkno
 // readPendingSetups lists the required setup of installed modules that the Hub
 // reports as not ready.
 export async function readPendingSetups(api: FactApi): Promise<PendingSetup[]> {
-  const { data } = await api.get<Refusal & { setups?: InstalledSetup[] }>('/api/v1/hub/required-setups')
-  const answer = answered(data, 'The required setup status')
+  const response = await api.get<Refusal & { setups?: InstalledSetup[] }>('/api/v1/hub/required-setups')
+  const answer = answered(response, 'The required setup status')
   if (!Array.isArray(answer.setups)) throw new Error('The required setup status returned no list.')
   return answer.setups
     .filter(setup => setup.ready !== true)
@@ -101,8 +105,8 @@ export async function readPendingSetups(api: FactApi): Promise<PendingSetup[]> {
 // listing does not yet say which are still active (wippyai/keeper#191 adds
 // that), so a revoked or expired token still counts here.
 export async function readAgentTokens(api: FactApi): Promise<number> {
-  const { data } = await api.get<Refusal & { count?: number }>('/api/v1/keeper/mcp/tokens')
-  const answer = answered(data, 'The agent tokens')
+  const response = await api.get<Refusal & { count?: number }>('/api/v1/keeper/mcp/tokens')
+  const answer = answered(response, 'The agent tokens')
   if (typeof answer.count !== 'number') throw new Error('The agent tokens returned no count.')
   return answer.count
 }
@@ -111,14 +115,14 @@ export async function readAgentTokens(api: FactApi): Promise<number> {
 // run. Models is optional: where it is not installed no route answers, and no
 // model can run.
 export async function readModelReady(api: FactApi): Promise<boolean> {
-  let data: Refusal & { ready?: boolean }
+  let response: FactResponse<Refusal & { ready?: boolean }>
   try {
-    data = (await api.get<Refusal & { ready?: boolean }>('/api/v1/models/readiness')).data
+    response = await api.get<Refusal & { ready?: boolean }>('/api/v1/models/readiness')
   } catch (cause) {
-    if ((cause as { response?: { status?: number } }).response?.status === 404) return false
+    if (apiErrorResponse(cause)?.status === 404) return false
     throw cause
   }
-  const answer = answered(data, 'The model setup')
+  const answer = answered(response, 'The model setup')
   if (typeof answer.ready !== 'boolean') throw new Error('The model setup returned no readiness.')
   return answer.ready
 }

@@ -136,7 +136,7 @@ entries:
     meta:
       comment: First-administrator bootstrap state and the transaction that creates the administrator and seals it.
     source: file://bootstrap_repo.lua
-    modules: [sql]
+    modules: [logger, sql]
     imports:
       admin_repo: kickside.users.persist:admin_repo
       user_consts: kickside.users:consts

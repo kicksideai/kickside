@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
+import { ApiResponseError } from '../apiMessage.ts'
 import { logoUploadProblem, type LogoUploadLimits } from './logoUpload.ts'
 
 interface AppearanceBrandingOptions {
@@ -24,8 +25,9 @@ export function useAppearanceBranding({ logoUrl, limits, error, apiError }: Appe
     try {
       const form = new FormData()
       form.append('logo', file)
-      const { data } = await api.post('/api/v1/nav/logo', form, { headers: { 'Content-Type': 'multipart/form-data' } })
-      if (!data.success || !data.url) throw new Error(data.error || 'upload failed')
+      const response = await api.post('/api/v1/nav/logo', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+      const { data } = response
+      if (!data?.success || !data.url) throw new ApiResponseError(response, 'upload failed')
       logoUrl.value = data.url
     } catch (cause) {
       error.value = apiError(cause, 'upload failed')

@@ -2,6 +2,7 @@
 -- The first-administrator bootstrap: its state, whether the setup server binds
 -- to loopback, and the creation of the administrator with its session.
 local env = require("env")
+local logger = require("logger")
 local registry = require("registry")
 
 local bootstrap_repo = require("bootstrap_repo")
@@ -107,13 +108,12 @@ function M.create(request, client)
     }, group_id)
     if err then return nil, err end
     -- The account and the seal are committed: a failed session is the
-    -- distinct account_created outcome, carrying its cause, and the
-    -- administrator signs in with the password just set.
+    -- distinct account_created outcome. The administrator signs in with
+    -- the password just set.
     local issued, session_err = sign_in(user_id, client)
     if session_err then
-        return nil, consts.new_error(consts.ERROR_CODE.ACCOUNT_CREATED, {
-            details = {user_id = user_id, cause = tostring(session_err)},
-        })
+        logger:error("first administrator session could not be issued", {error = tostring(session_err)})
+        return nil, consts.new_error(consts.ERROR_CODE.ACCOUNT_CREATED)
     end
     return issued
 end

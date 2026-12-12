@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { apiMessage } from '../apiMessage.ts'
+import { apiMessage } from '../../../../ui/ui/src/apiMessage.ts'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 import { finishSetup, StillInstalledError, type FinishDeps } from '../wizard/finish.ts'

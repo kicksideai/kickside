@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Enter workspace removes first-run through Keeper. Keeper's inventory decides
 // the outcome, so a lost uninstall response still ends in the right state.
-import type { FactApi } from './facts.ts'
+import { ApiResponseError } from '../../../../ui/ui/src/apiMessage.ts'
+import type { FactApi, FactResponse } from './facts.ts'
 
 export interface FinishDeps {
   uninstall: () => Promise<unknown>
@@ -25,19 +26,20 @@ export async function finishSetup(deps: FinishDeps): Promise<void> {
 }
 
 interface KeeperApi extends FactApi {
-  post: <T = unknown>(url: string, body?: unknown) => Promise<{ data: T }>
+  post: <T = unknown>(url: string, body?: unknown) => Promise<FactResponse<T>>
 }
 
 export function keeperFinishDeps(api: KeeperApi, component: string): FinishDeps {
   return {
     async uninstall() {
-      const { data } = await api.post<{ success?: boolean; error?: string }>('/api/v1/keeper/hub/dependencies/uninstall', { component })
-      if (data?.success === false) throw new Error(data.error || 'Setup could not remove itself.')
+      const response = await api.post<{ success?: boolean }>('/api/v1/keeper/hub/dependencies/uninstall', { component })
+      if (response.data?.success === false) throw new ApiResponseError(response, 'Setup could not remove itself.')
     },
     async stillInstalled() {
-      const { data } = await api.get<{ success?: boolean; error?: string; dependencies?: { component?: unknown }[] }>(
+      const response = await api.get<{ success?: boolean; dependencies?: { component?: unknown }[] }>(
         '/api/v1/keeper/hub/dependencies', { params: { component, entries: '0', migrations: '0', modules: '0' } })
-      if (!data || data.success === false) throw new Error(data?.error || 'The installed modules could not be read.')
+      const { data } = response
+      if (!data || data.success === false) throw new ApiResponseError(response, 'The installed modules could not be read.')
       return (data.dependencies || []).some(dependency => String(dependency.component || '').toLowerCase() === component.toLowerCase())
     },
   }
