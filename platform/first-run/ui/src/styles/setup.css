@@ -71,6 +71,7 @@ a { color: var(--p-primary-color); }
   padding: clamp(32px, 9vh, 96px) var(--fr-gutter) 32px;
   display: flex; flex-direction: column;
 }
+.fr-main-inner:has(.fr-frame.is-wide) { --fr-measure: 960px; }
 
 /* The workspace as it takes shape: name, logo and layout update while the
    owner edits them. */

@@ -32,6 +32,7 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-onboard-m
 
 <template>
   <StepFrame
+    wide
     :count="props.count"
     title="Choose your modules"
     lead="Pick the capabilities this workspace needs. You review the full list before anything installs."

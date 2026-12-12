@@ -16,6 +16,8 @@ const props = defineProps<{
   canBack?: boolean
   skipLabel?: string
   busy?: boolean
+  // A step whose content brings its own side panel takes the wider measure.
+  wide?: boolean
 }>()
 const emit = defineEmits<{ primary: []; back: []; skip: [] }>()
 const heading = ref<HTMLElement | null>(null)
@@ -38,7 +40,7 @@ onActivated(focusStep)
 </script>
 
 <template>
-  <section ref="frame" class="fr-frame" aria-labelledby="fr-step-title">
+  <section ref="frame" class="fr-frame" :class="{ 'is-wide': props.wide }" aria-labelledby="fr-step-title">
     <p v-if="props.count" class="fr-step-count">{{ props.count }}</p>
     <h1 id="fr-step-title" ref="heading" class="fr-title" tabindex="-1">{{ props.title }}</h1>
     <p v-if="props.lead" class="fr-lead">{{ props.lead }}</p>
