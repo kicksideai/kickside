@@ -25,21 +25,38 @@ package-lifecycle backend: Keeper owns that boundary. Hub supplies its own
 Hub credential, required-setup, instrument-recommendation, and requirement-
 resolution endpoints, as well as the static bundle and System tab.
 
-The onboarding component discovers starter profiles from `registry.entry`
-declarations with `meta.type: kickside.hub:onboarding_profile`. Profile display
-fields and ordered package roots are entry data; source ownership is never
-inferred from `meta.module` or a hard-coded namespace. Declared roots are
-intersected with the live installable catalog before the shared Keeper review is
-opened. The Hub owns this consumer contract but deliberately ships no concrete
-profiles: the consuming application or another composition module declares the
-presets appropriate to that product. Profile roots are component identities,
-never version pins; Keeper resolves the current installable versions during
-review. Administrators can instead choose packages manually or ask the
-configured onboarding model to rank the same catalog allowlist.
+The onboarding component (the setup Modules step) discovers profiles from
+`registry.entry` declarations with `meta.type: kickside.hub:onboarding_profile`.
+Display fields and ordered package roots are entry data; source ownership is
+never inferred from `meta.module` or a hard-coded namespace. The Hub owns this
+consumer contract but ships no concrete profiles: the consuming application or
+another composition module declares them. Package roots are component
+identities, never version pins; Keeper resolves the current installable
+versions when each package is planned.
 
-Profiles with `required: true` stay selected. Optional profiles with
-`selected: true` start selected and can be deselected before installation.
-Omitting `selected` leaves optional profiles unselected.
+`placement` decides where a profile appears:
+
+- `offer` (the default): one job on the "What you want to do" tab. `packages`
+  install when it is picked, `addons` are optional switches inside it, and each
+  `choose_one` group (`id`, `title`, `description`, `options`) picks at most one
+  provider; choosing none defers the choice. `selected: true` preselects it. An
+  add-on with `needs_model: <capability>` stays disabled until the app host
+  reports a configured model with that capability through the
+  `instrumentModelCapabilities` event.
+- `included`: ships with the base install and is listed as already included.
+  A package the installed graph lacks joins the install list.
+- `connection`: an app that needs an outside account (`needs_account: true`),
+  grouped by `group` on the "Connect apps" tab and never preselected.
+- `administrator`: installed later from System → Modules; its packages are left
+  out of "Browse everything".
+
+A profile with `within: <offer>` carries a signup journey card whose packages
+are a choice inside that offer and is not rendered on its own.
+
+The step renders from the declarations alone. The installed graph, the Hub
+catalog and private organizations load in the background; the review marks a
+declared package the catalog cannot provide (or, for `public_only` profiles, a
+package without a public release) and leaves it out of the install.
 
 Discovery uses the filtered registry list endpoint for profile IDs, then reads
 each full registry entry from the single-entry endpoint. This is deliberate: the

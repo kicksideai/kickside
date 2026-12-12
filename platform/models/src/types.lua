@@ -35,6 +35,14 @@ function M.db_id(): string
     return entry.meta.db_id :: string
 end
 
+function M.provider_model_list(entry: any): string?
+    local meta = entry and entry.meta
+    if not meta or meta.type ~= M.PROVIDER_TYPE then return nil end
+    local fn = meta.model_list
+    if type(fn) == "string" and fn ~= "" then return fn end
+    return nil
+end
+
 function M.slug(value: any): string
     local s = tostring(value or ""):lower()
     s = s:gsub("[^%w%-_%.]+", "-")

@@ -37,7 +37,10 @@
 /* ── Responsive: stack the rail above the content on narrow viewports ───── */
 @media (max-width: 760px) {
   .sp-screen { flex-direction: column; }
-  .sp-main { padding: 32px 24px; align-items: flex-start; }
+  /* The bottom space sits inside the content so a step's sticky bottom bar
+     reaches the screen edge. */
+  .sp-main { padding: 32px 24px 0; align-items: flex-start; }
+  .sp-content { padding-bottom: 32px; }
 }
 
 .sp-dialog {

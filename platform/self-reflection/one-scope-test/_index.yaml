@@ -11,16 +11,19 @@ entries:
     version: '*'
     parameters:
       - name: kickside.self_reflection.security:admin_scope
-        value: app:admin
+        value: app.security:admin
   - name: admin
     kind: security.policy
-    groups: [app:admin]
-    policy: { resources: '*', actions: '*', effect: allow }
+    groups: [app.security:admin]
+    policy:
+      resources: ['app:definition', 'app:discovery_probe']
+      actions: [registry.get, registry.find, funcs.call, funcs.security]
+      effect: allow
   - name: reader
     kind: security.policy
     groups: [app:reader]
     policy:
-      resources: '*'
+      resources: ['app:definition', 'app:discovery_probe']
       actions: [registry.get, registry.find, funcs.call]
       effect: allow
   - name: compatibility_test

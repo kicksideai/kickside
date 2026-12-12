@@ -1,5 +1,5 @@
-import { W as o, l as i } from "./wc-runtime-Chhe4T5p.js";
-import { s as p } from "./styles-BaO-jR_2.js";
+import { W as o, l as i } from "./wc-runtime-D9o8nEJ7.js";
+import { s as p } from "./styles-CsJ3nvNw.js";
 import { define as s } from "@wippy-fe/proxy";
 const n = { props: { type: "object", properties: {} } }, r = {
   wippy: n
@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-DSBIVLrN.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Modules page. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-Ch-O8VXa.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Modules page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

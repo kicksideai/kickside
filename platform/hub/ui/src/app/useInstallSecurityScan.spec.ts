@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useInstallSecurityScan } from './useInstallSecurityScan.ts'
-import type { HubScanResponse, keeperHub } from '../keeper-hub.ts'
+import { KeeperHubError, type HubScanResponse, type keeperHub } from '../keeper-hub.ts'
 import type { InstallDialogProps } from './useInstallDialog.ts'
 
 function fixture(current = true) {
@@ -18,6 +18,19 @@ function fixture(current = true) {
 }
 
 describe('install security scans', () => {
+  it.each([
+    ['UNAVAILABLE', 503, 'unavailable', 'No security scan model matches class:fast.'],
+    ['TIMEOUT', 504, 'timed_out', 'Security scan timed out after 120 seconds.'],
+    ['INTERNAL', 500, 'error', 'Could not read module source.'],
+  ])('shows the scan outcome and reason for %s', async (code, httpStatus, status, message) => {
+    const f = fixture()
+    f.hub.scan.mockRejectedValueOnce(new KeeperHubError(code, message, httpStatus))
+
+    await f.runScanNow()
+
+    expect(f.scan.value).toMatchObject({ status, error: message })
+  })
+
   it('starts only for the current install plan', async () => {
     const f = fixture(false)
     await f.runScanNow()

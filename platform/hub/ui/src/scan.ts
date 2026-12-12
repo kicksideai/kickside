@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 export type ScanSeverity = 'info' | 'warning' | 'critical'
 
 // One thing the scan flagged in a specific module's code.
@@ -18,9 +19,10 @@ export interface ScanFinding {
 // warnings  — finished, only info/warning findings (soft-block, ignorable)
 // critical  — finished, at least one critical finding (hard-block)
 // error     — the scan itself failed after the backend accepted the request
+// timed_out — the reviewer reached its deadline
 // unavailable — endpoint/service is not available yet; install flow is non-blocking
 // skipped   — operator explicitly chose not to spend reviewer/LLM tokens
-export type ScanStatus = 'idle' | 'scanning' | 'clean' | 'warnings' | 'critical' | 'error' | 'unavailable' | 'skipped'
+export type ScanStatus = 'idle' | 'scanning' | 'clean' | 'warnings' | 'critical' | 'error' | 'timed_out' | 'unavailable' | 'skipped'
 
 export interface ModuleScanResult {
   module: string

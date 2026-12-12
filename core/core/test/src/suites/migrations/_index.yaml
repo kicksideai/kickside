@@ -2,6 +2,20 @@ version: "1.0"
 namespace: kickside.core.migration_tests
 
 entries:
+  - name: freshness_key_migration_test
+    kind: function.lua
+    meta: {type: test, suite: freshness_key_storage}
+    source: file://freshness_key_migration_test.lua
+    method: run
+    security:
+      actor: {id: "system:automation"}
+      policies: [app:test_scope_policy]
+    modules: [base64, funcs, sql, uuid]
+    imports:
+      test: wippy.test:test
+      migration_scratch: kickside.core.migration_tests:migration_scratch
+      freshness_token: kickside.core.threads:freshness_token
+
   - name: encoding_migration_test
     kind: function.lua
     meta: { type: test, suite: kickside_core }

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+
 local test = require("test")
 local security = require("security")
 local registry = require("registry")
@@ -6,56 +8,50 @@ local funcs = require("funcs")
 local TRAIT = "kickside.self_reflection.traits:self_reflection"
 local TOOL = "kickside.self_reflection.traits:self_reflection_tool"
 
--- A bundle grants its own policy plus the policies its meta.includes names, as the
--- security projection composes them into a group.
-local function bundle_scope(policy_id: string): any
-    local entry, entry_err = registry.get(policy_id)
-    test.is_nil(entry_err)
-    test.not_nil(entry)
-    local policies = {}
-    for _, id in ipairs({ policy_id, table.unpack((entry :: any).meta.includes or {}) }) do
-        local policy, policy_err = security.policy(id)
-        test.is_nil(policy_err)
-        policies[#policies + 1] = policy
-    end
-    return security.new_scope(policies)
+local function executor(group: string): any
+    local scope, err = security.named_scope(group)
+    test.is_nil(err)
+    test.not_nil(scope)
+    return funcs.new():with_actor(security.new_actor(group, {})):with_scope(scope)
 end
 
 return { run = test.run_cases(function()
-    test.describe("Self Reflection discovery", function()
-        test.it("keeps Self Reflection discoverable to an administrator who also holds the forbid scope", function()
-            local scope, scope_err = security.named_scope("app:restricted")
-            test.is_nil(scope_err)
-            local result, err = funcs.new():with_actor(security.new_actor("reflection-admin", {}))
-                :with_scope(scope):call("app:discovery_probe", {})
+    test.describe("Self Reflection administrator access", function()
+        test.it("uses the native administrator group for discovery and execution", function()
+            local declaration, err = registry.get("kickside.self_reflection.security:module_management")
             test.is_nil(err)
-            test.is_true(result.visible)
-            test.is_true(result.listed)
-            test.is_true(result.trait)
-            test.is_false(result.denied)
+            test.eq(declaration.meta.intent, "module_management")
+            test.eq(declaration.meta.assignable, false)
+            test.eq(declaration.data.groups[1], "app:discovery_admin")
+
+            local exec = executor("app:discovery_admin")
+            local catalog, catalog_err = exec:call("app:discovery_probe", { trait = TRAIT, tool = TOOL })
+            test.is_nil(catalog_err)
+            test.is_true(catalog.has_trait)
+            test.is_true(catalog.has_tool)
+            test.is_false(catalog.trait_denied)
+            test.is_false(catalog.tool_denied)
+
+            local result, call_err = exec:call(TOOL, { action = "overview" })
+            test.is_nil(call_err)
+            test.is_true(result.success)
         end)
 
-        test.it("grants members no Self Reflection discovery through the default module bundle", function()
-            local entry = registry.get("kickside.self_reflection.security:module_access")
-            test.eq((entry :: any).meta.intent, "module_access")
-            local scope = bundle_scope("kickside.self_reflection.security:module_access")
-            local actor = security.new_actor("reflection-member", {})
-            for _, action in ipairs({ "registry.get", "registry.find" }) do
-                test.eq(scope:evaluate(actor, action, TRAIT, {}), "undefined", action)
-            end
-            test.eq(scope:evaluate(actor, "funcs.call", TOOL, {}), "undefined")
-        end)
+        test.it("hides trait and tool registry entries and refuses direct member calls", function()
+            local exec = executor("app:restricted")
+            local catalog, catalog_err = exec:call("app:discovery_probe", { trait = TRAIT, tool = TOOL })
+            test.is_nil(catalog_err)
+            test.is_false(catalog.has_trait)
+            test.is_false(catalog.has_tool)
+            test.is_true(catalog.trait_denied)
+            test.is_true(catalog.tool_denied)
+            local result, call_err = exec:call(TOOL, { action = "overview" })
+            test.is_nil(result)
+            test.is_true(errors.is(call_err, errors.PERMISSION_DENIED))
 
-        test.it("grants discovery and execution through the optional tool policy", function()
-            local entry = registry.get("kickside.self_reflection.security:tool_access")
-            test.not_nil(entry)
-            test.eq((entry :: any).meta.intent, "tool_access")
-            test.is_true((entry :: any).meta.private ~= true)
-            local scope = bundle_scope("kickside.self_reflection.security:tool_access")
-            local actor = security.new_actor("reflection-operator", {})
-            test.eq(scope:evaluate(actor, "registry.get", TRAIT, {}), "allow")
-            test.eq(scope:evaluate(actor, "registry.find", TRAIT, {}), "allow")
-            test.eq(scope:evaluate(actor, "funcs.call", TOOL, {}), "allow")
+            -- Previously selected policy IDs no longer contribute to custom roles.
+            local legacy = registry.find({ [".ns"] = "kickside.self_reflection.security", ["meta.intent"] = "tool_access" })
+            test.eq(#legacy, 0)
         end)
     end)
 end) }

@@ -60,6 +60,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.core.migrations:24_workload_identity
         path: .meta.target_db
+      - entry: kickside.core.migrations:25_encrypt_thread_freshness_key
+        path: .meta.target_db
       - entry: kickside.core.threads:freshness_db_access
         path: .policy.resources
       - entry: kickside.core:db_config

@@ -30,6 +30,46 @@ local function unresolved(profile_id: string, profile: any, label: string, recor
     return message
 end
 
+-- The declared function takes { profile_id } and returns { models = { provider_model, ... } }.
+local function declared_list(profile_id: string, fn: string): ({ string }?, string?, common.ProbeDiagnostics?)
+    local answer, err = funcs.new():call(fn, { profile_id = profile_id })
+    if err then return nil, common.transport_error(err, "model list failed") end
+
+    local invalid = "provider returned an invalid model list"
+    local diagnostics = { kind = errors.INVALID, retryable = false }
+    if type(answer) ~= "table" or type(answer.models) ~= "table" then return nil, invalid, diagnostics end
+    local count, last = 0, 0
+    for index, model in pairs(answer.models) do
+        if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(model) ~= "string" or model == "" then
+            return nil, invalid, diagnostics
+        end
+        count = count + 1
+        last = math.max(last, index)
+    end
+    if last ~= count then return nil, invalid, diagnostics end
+    return answer.models
+end
+
+local function discovery_adapter(provider_id: string): any?
+    local adapter = M.adapter_for(provider_id)
+    if adapter and adapter.fetch then return adapter end
+
+    local fn = models_types.provider_model_list(registry.get(provider_id))
+    if not fn then return nil end
+    return {
+        fetch = function(profile: any): ({ any }?, string?, common.ProbeDiagnostics?)
+            local models, err, diagnostics = declared_list(profile.id, fn)
+            if not models then return nil, err, diagnostics end
+
+            local rows = {}
+            for _, model in ipairs(models) do
+                rows[#rows + 1] = { id = model }
+            end
+            return rows
+        end,
+    }
+end
+
 function M.discover(profile_id: string): (any?, any?, any?)
     local profile, profile_err = models_repo.get_profile(profile_id)
     if profile_err then return nil, profile_err end
@@ -39,8 +79,8 @@ function M.discover(profile_id: string): (any?, any?, any?)
     if refused_err then return nil, refused_err end
     if refused then return nil, refused end
 
-    local adapter = M.adapter_for(tostring(profile.provider_id or ""))
-    if not adapter or not adapter.fetch then
+    local adapter = discovery_adapter(tostring(profile.provider_id or ""))
+    if not adapter then
         return nil, "provider does not support model discovery yet"
     end
 
@@ -129,32 +169,6 @@ function M.discover(profile_id: string): (any?, any?, any?)
     }
 end
 
--- declared_list answers the model list the profile's provider declares (its llm.provider
--- entry's meta.model_list names a function called with { profile_id } and answering
--- { models = { provider_model, ... } }), or nil when it declares none.
-local function declared_list(profile_id: string, provider_id: string): ({ string }?, any?, boolean)
-    local entry = registry.get(provider_id)
-    local fn = entry and entry.meta and entry.meta.type == "llm.provider" and entry.meta.model_list
-    if type(fn) ~= "string" or fn == "" then return nil, nil, false end
-    local answer, err = funcs.new():call(fn, { profile_id = profile_id })
-    if err then
-        local message = common.transport_error(err, "model list failed")
-        return nil, message, true
-    end
-    local invalid = "provider returned an invalid model list"
-    if type(answer) ~= "table" or type(answer.models) ~= "table" then return nil, invalid, true end
-    local count, last = 0, 0
-    for index, model in pairs(answer.models) do
-        if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(model) ~= "string" or model == "" then
-            return nil, invalid, true
-        end
-        count = count + 1
-        last = math.max(last, index)
-    end
-    if last ~= count then return nil, invalid, true end
-    return answer.models, nil, true
-end
-
 -- served answers the provider models profile_id serves now, as the provider's model list
 -- answers them, in the list's order: through the profile's discovery adapter, else the model
 -- list the provider's entry declares (meta.model_list). It records nothing: neither cards nor
@@ -171,9 +185,12 @@ function M.served(profile_id: string): ({ string }?, any?, any?)
     local provider_id = tostring(profile.provider_id or "")
     local adapter = M.adapter_for(provider_id)
     if not adapter or not adapter.fetch then
-        local listed, list_err, declared = declared_list(profile_id, provider_id)
-        if declared then return listed, list_err end
-        return nil, "provider has no model list: it has no discovery adapter and declares no meta.model_list"
+        local fn = models_types.provider_model_list(registry.get(provider_id))
+        if not fn then
+            return nil, "provider has no model list: it has no discovery adapter and declares no meta.model_list"
+        end
+        local listed, list_err = declared_list(profile_id, fn)
+        return listed, list_err
     end
 
     local rows, err, diagnostics = adapter.fetch(profile, true)
