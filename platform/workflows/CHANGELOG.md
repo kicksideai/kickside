@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.35](https://github.com/kicksideai/kickside/compare/workflows-v0.2.34...workflows-v0.2.35) (2026-12-12)
+
+
+### Bug Fixes
+
+* **workflows:** grant catalog access to the flow trait build ([#1160](https://github.com/kicksideai/kickside/issues/1160)) ([a3a80c4](https://github.com/kicksideai/kickside/commit/a3a80c4b47dce50393ee8c2a5286392d44fb4b7f))
+
 ## [0.2.34](https://github.com/kicksideai/kickside/compare/workflows-v0.2.33...workflows-v0.2.34) (2026-12-09)
 
 

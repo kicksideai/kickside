@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.49](https://github.com/kicksideai/kickside/compare/oauth-v0.1.48...oauth-v0.1.49) (2026-12-12)
+
+
+### Bug Fixes
+
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+* keep credentials out of platform reports and model snapshots ([#1169](https://github.com/kicksideai/kickside/issues/1169)) ([3d65017](https://github.com/kicksideai/kickside/commit/3d6501756558f8c88d3b3a300134da2643fe9342))
+
 ## [0.1.48](https://github.com/kicksideai/kickside/compare/oauth-v0.1.47...oauth-v0.1.48) (2026-12-09)
 
 

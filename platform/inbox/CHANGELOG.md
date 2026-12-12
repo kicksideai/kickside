@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.85](https://github.com/kicksideai/kickside/compare/inbox-v0.1.84...inbox-v0.1.85) (2026-12-12)
+
+
+### Bug Fixes
+
+* **inbox:** delete an item whose creation event has left the history window ([#1162](https://github.com/kicksideai/kickside/issues/1162)) ([78c5309](https://github.com/kicksideai/kickside/commit/78c5309e066364b329c8a7b4971fb34220f3ef67))
+
 ## [0.1.84](https://github.com/kicksideai/kickside/compare/inbox-v0.1.83...inbox-v0.1.84) (2026-12-09)
 
 
