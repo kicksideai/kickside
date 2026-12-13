@@ -1,9 +1,9 @@
-import { defineComponent as ye, computed as l, openBlock as a, createElementBlock as s, Fragment as le, normalizeClass as $, toDisplayString as T, createCommentVNode as r, createVNode as d, ref as v, watch as Re, onMounted as je, unref as h, createElementVNode as n, createTextVNode as pe, createBlock as W, withDirectives as X, vModelText as Z } from "vue";
+import { defineComponent as ye, computed as l, openBlock as a, createElementBlock as s, Fragment as le, normalizeClass as $, toDisplayString as T, createCommentVNode as c, createVNode as d, ref as v, watch as Re, onMounted as je, unref as h, createElementVNode as n, createTextVNode as pe, createBlock as W, withDirectives as X, vModelText as Z } from "vue";
 import { Icon as b } from "@iconify/vue";
 import { loadByTagName as He, api as Ue } from "@wippy-fe/proxy";
 import { u as Le, a as Fe } from "./wc-runtime-CFU5M_Nd.js";
 import { _ as ee, e as We } from "./WcMount.vue_vue_type_script_setup_true_lang-DeFg3QZK.js";
-import { e as me, a as qe, o as Ke, i as ke, g as he, T as ze, h as te, S as Ge, _ as Je, d as Ye, r as Qe, C as Xe } from "./source-instance-DdNgfMsX.js";
+import { e as me, a as qe, o as Ke, i as ke, g as he, T as ze, h as te, S as Ge, _ as Je, d as Ye, r as Qe, C as Xe } from "./source-instance-vamGhcX7.js";
 import { b as Ze } from "./index-BSqkwqpC.js";
 const et = {
   key: 0,
@@ -29,32 +29,33 @@ const et = {
   },
   emits: ["change"],
   setup(f, { emit: B }) {
-    const S = f, I = B, c = l(() => me(S.source)), R = l(() => qe(S.source, c.value)), C = l(() => Ke(S.source)), j = l(() => c.value?.detail || ""), p = l(() => {
-      const E = c.value?.key || "", m = ke(c.value, S.config);
+    const S = f, I = B, r = l(() => me(S.source)), R = l(() => qe(S.source, r.value)), C = l(() => Ke(S.source)), j = l(() => r.value?.detail || ""), p = l(() => {
+      const E = r.value?.key || "", m = ke(r.value, S.config);
       return E && m ? { [E]: m } : null;
     });
     return (E, m) => (a(), s(le, null, [
-      c.value || C.value ? (a(), s("div", et, [
-        c.value ? (a(), s("div", {
+      r.value || C.value ? (a(), s("div", et, [
+        r.value ? (a(), s("div", {
           key: 0,
           class: $(["kx-tc-field", f.locked && "kx-tc-locked"]),
           inert: f.locked || void 0
         }, [
-          c.value.title ? (a(), s("span", lt, T(c.value.title), 1)) : r("", !0),
+          r.value.title ? (a(), s("span", lt, T(r.value.title), 1)) : c("", !0),
           d(ee, {
-            tag: c.value.tag,
-            schema: c.value.schema,
+            tag: r.value.tag,
+            schema: r.value.schema,
             config: f.config,
             meta: R.value,
             provider: f.source.provider,
+            attrs: { label: r.value.label },
             onChange: m[0] || (m[0] = (x) => !f.locked && I("change", x))
-          }, null, 8, ["tag", "schema", "config", "meta", "provider"])
-        ], 10, tt)) : r("", !0),
+          }, null, 8, ["tag", "schema", "config", "meta", "provider", "attrs"])
+        ], 10, tt)) : c("", !0),
         C.value ? (a(), s("div", {
           key: 1,
-          class: $(c.value && "kx-tc-opts")
+          class: $(r.value && "kx-tc-opts")
         }, [
-          c.value ? (a(), s("span", at, "Options")) : r("", !0),
+          r.value ? (a(), s("span", at, "Options")) : c("", !0),
           d(ee, {
             tag: "wc-schema-form",
             schema: C.value,
@@ -63,14 +64,14 @@ const et = {
             attrs: { disabled: f.disabled || null, "lock-standard-fields": f.locked || null },
             onChange: m[1] || (m[1] = (x) => !f.disabled && I("change", x))
           }, null, 8, ["schema", "config", "provider", "attrs"])
-        ], 2)) : r("", !0)
-      ])) : r("", !0),
+        ], 2)) : c("", !0)
+      ])) : c("", !0),
       j.value && p.value ? (a(), s("div", st, [
         d(ee, {
           tag: j.value,
           config: p.value
         }, null, 8, ["tag", "config"])
-      ])) : r("", !0)
+      ])) : c("", !0)
     ], 64));
   }
 }), ot = {
@@ -135,7 +136,7 @@ const et = {
     function I(e) {
       return B.value?.[e];
     }
-    function c(e) {
+    function r(e) {
       const t = I(e);
       return t === !0 || t === "true" || t === "";
     }
@@ -143,7 +144,7 @@ const et = {
       const t = I(e);
       return typeof t == "string" ? t.split(",").map((i) => i.trim()).filter(Boolean) : [];
     }
-    const C = l(() => c("disabled")), j = l(() => c("reconfigure")), p = l(() => C.value || j.value), E = l(() => {
+    const C = l(() => r("disabled")), j = l(() => r("reconfigure")), p = l(() => C.value || j.value), E = l(() => {
       const e = R("allowed");
       return e.length ? e : ["timer", "source"];
     }), m = l(() => E.value.includes("timer")), x = l(() => E.value.includes("source")), ge = l(() => R("sourceClasses")), H = v([]), N = v(!0), A = v(""), o = v(""), O = v({}), V = v(null), M = v(""), be = l(() => {
@@ -307,7 +308,7 @@ const et = {
             "aria-label": "When this runs",
             "onUpdate:modelValue": Ve
           }, null, 8, ["items", "model-value"])),
-          k.value?.description ? (a(), s("p", vt, T(k.value.description), 1)) : r("", !0)
+          k.value?.description ? (a(), s("p", vt, T(k.value.description), 1)) : c("", !0)
         ]),
         Se.value ? (a(), s("div", dt, [
           d(h(b), {
@@ -315,7 +316,7 @@ const et = {
             "aria-hidden": "true"
           }),
           t[6] || (t[6] = n("span", null, "No sources are available to trigger on yet.", -1))
-        ])) : r("", !0),
+        ])) : c("", !0),
         we.value ? (a(), s("div", ft, [
           d(h(b), {
             icon: "tabler:plug-x",
@@ -336,20 +337,20 @@ const et = {
             locked: p.value,
             disabled: C.value,
             onChange: Ee
-          }, null, 8, ["source", "config", "locked", "disabled"])) : r("", !0),
+          }, null, 8, ["source", "config", "locked", "disabled"])) : c("", !0),
           _.value === "watch" ? (a(), s("div", ht, [
             d(h(b), {
               icon: "tabler:bolt",
               "aria-hidden": "true"
             }),
             t[8] || (t[8] = n("span", null, "Runs on each incoming event — no schedule to set. Choose an explicit history boundary.", -1))
-          ])) : r("", !0),
+          ])) : c("", !0),
           se.value ? (a(), W(Ye, {
             key: 2,
             "model-value": V.value,
             disabled: C.value,
             "onUpdate:modelValue": Me
-          }, null, 8, ["model-value", "disabled"])) : r("", !0),
+          }, null, 8, ["model-value", "disabled"])) : c("", !0),
           Ce.value ? (a(), s("div", {
             key: 3,
             class: $(["kx-tc-field", p.value && "kx-tc-locked"]),
@@ -390,7 +391,7 @@ const et = {
                   { number: !0 }
                 ]
               ])
-            ])) : r("", !0),
+            ])) : c("", !0),
             u.value === "since" ? (a(), s("label", xt, [
               t[11] || (t[11] = n("span", { class: "kx-tc-lbl" }, "Since", -1)),
               X(n("input", {
@@ -403,8 +404,8 @@ const et = {
               }, null, 40, _t), [
                 [Z, P.value]
               ])
-            ])) : r("", !0)
-          ], 2)) : r("", !0),
+            ])) : c("", !0)
+          ], 2)) : c("", !0),
           Ae.value ? (a(), s("details", {
             key: 4,
             class: "kx-tc-adv",
@@ -439,7 +440,7 @@ const et = {
                 t[14] || (t[14] = n("span", { class: "kx-tc-hint" }, "An expression over each incoming item; items that don't match are skipped.", -1))
               ])
             ], 2)
-          ], 40, wt)) : r("", !0)
+          ], 40, wt)) : c("", !0)
         ], 64)),
         Y.value && !Y.value.valid ? (a(), s("div", At, [
           d(h(b), {
@@ -447,7 +448,7 @@ const et = {
             "aria-hidden": "true"
           }),
           n("span", null, T(Y.value.error), 1)
-        ])) : r("", !0)
+        ])) : c("", !0)
       ], 64))
     ], 2));
   }
@@ -455,4 +456,4 @@ const et = {
 export {
   Dt as default
 };
-//# sourceMappingURL=TriggerConfig-CEVY5ssf.js.map
+//# sourceMappingURL=TriggerConfig-vIAdJu1N.js.map

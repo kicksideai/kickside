@@ -38,6 +38,7 @@ const detailConfig = computed(() => {
         :config="config"
         :meta="pickerMeta"
         :provider="source.provider"
+        :attrs="{ label: primary.label }"
         @change="!locked && emit('change', $event)"
       />
     </div>

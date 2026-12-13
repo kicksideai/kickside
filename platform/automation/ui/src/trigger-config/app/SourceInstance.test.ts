@@ -18,7 +18,11 @@ function source(legacySelector: boolean) {
   return groupSources([{
     id: 'fixture:source', surface: 'collection', provider: 'fixture',
     config_schema: legacySelector
-      ? { connection_id: { picker: 'wc-fixture-connection' }, ...editors, note: { type: 'string' } }
+      ? {
+          connection_id: { picker: 'wc-fixture-connection', title: 'Fixture connection', label: 'Connection' },
+          ...editors,
+          note: { type: 'string' },
+        }
       : editors,
   }])[0]!
 }
@@ -42,6 +46,8 @@ describe('source config field editors', () => {
     await flushPromises()
     const selector = wrapper.get('wc-fixture-connection').element
     const form = wrapper.get('wc-schema-form')
+    expect(wrapper.text()).toContain('Fixture connection')
+    expect(selector.getAttribute('label')).toBe('Connection')
     expect(selector.closest('[inert]')).not.toBeNull()
     expect(form.attributes('lock-standard-fields')).toBe('true')
     expect(JSON.parse(form.attributes('config')!)).toEqual(config)

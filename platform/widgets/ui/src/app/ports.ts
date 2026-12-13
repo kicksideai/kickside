@@ -8,6 +8,7 @@ export interface IoFieldDef {
   role?: string
   class?: string
   title?: string
+  label?: string
   detail?: string
   delete_endpoint?: string
   required?: boolean
@@ -26,6 +27,7 @@ export interface PrimaryPickerField {
   threadClass?: string
   required: boolean
   title: string
+  label?: string
   schema: unknown
   detail: string
   deleteEndpoint: string
@@ -67,11 +69,15 @@ export function primaryPicker(row: PortRowLike | null, logTag = 'ports'): Primar
   const [key, def] = pickerFields[0]
   const threadClass = typeof def.class === 'string' ? def.class : ''
   const title = typeof def.title === 'string' ? def.title : ''
+  const label = typeof def.label === 'string' ? def.label : undefined
   const detail = typeof def.detail === 'string' ? def.detail : ''
   const deleteEndpoint = typeof def.delete_endpoint === 'string' ? def.delete_endpoint : ''
   // Wrapping into { properties } is only for handing the field to the
   // schema-form-shaped picker mount.
-  return { key, tag: def.picker ?? '', threadClass, required: def.required !== false, title, schema: { properties: { [key]: def } }, detail, deleteEndpoint }
+  return {
+    key, tag: def.picker ?? '', threadClass, required: def.required !== false, title,
+    label, schema: { properties: { [key]: def } }, detail, deleteEndpoint,
+  }
 }
 
 // Every field except the declared primary, as a schema-form object schema.

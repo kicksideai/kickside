@@ -1,4 +1,4 @@
-import { defineComponent as F, ref as _, onMounted as Ke, watch as N, onBeforeUnmount as me, openBlock as y, createElementBlock as b, createElementVNode as p, nextTick as J, createVNode as A, unref as s, Fragment as V, normalizeClass as ve, toDisplayString as H, createCommentVNode as T, createBlock as he, resolveDynamicComponent as We, normalizeStyle as Ue, renderSlot as Ge, useId as Je, computed as k, withCtx as Ye, withDirectives as ne, vModelText as ge, renderList as ue, createTextVNode as Qe, vModelCheckbox as Xe } from "vue";
+import { defineComponent as F, ref as _, onMounted as Ke, watch as N, onBeforeUnmount as me, openBlock as y, createElementBlock as b, createElementVNode as p, nextTick as J, createVNode as I, unref as s, Fragment as V, normalizeClass as ve, toDisplayString as H, createCommentVNode as T, createBlock as he, resolveDynamicComponent as We, normalizeStyle as Ue, renderSlot as Ge, useId as Je, computed as k, withCtx as Ye, withDirectives as ne, vModelText as ge, renderList as ue, createTextVNode as Qe, vModelCheckbox as Xe } from "vue";
 import { Icon as q } from "@iconify/vue";
 import { loadByTagName as Ze, api as ee } from "@wippy-fe/proxy";
 function te(t, l) {
@@ -34,20 +34,20 @@ const et = { class: "kx-wcmount" }, tt = {
     function S(a) {
       a.composedPath()[0] === o && (a.stopPropagation(), c("change", a.detail));
     }
-    function O(a) {
+    function A(a) {
       return a.composedPath()[0] !== o ? !1 : (a.stopPropagation(), !0);
     }
     function C(a) {
-      O(a) && c("select", a.detail);
+      A(a) && c("select", a.detail);
     }
-    function I(a) {
-      O(a) && c("created", a.detail);
+    function O(a) {
+      A(a) && c("created", a.detail);
     }
     function P(a) {
-      O(a) && c("close", a.detail);
+      A(a) && c("close", a.detail);
     }
     function M(a) {
-      O(a) && c("error", a.detail);
+      A(a) && c("error", a.detail);
     }
     function x(a) {
       if (typeof a == "string") return a;
@@ -79,7 +79,7 @@ const et = { class: "kx-wcmount" }, tt = {
       }
     }
     function g(a = o) {
-      a && (a.removeEventListener("config-changed", S), a.removeEventListener("change", S), a.removeEventListener("select", C), a.removeEventListener("created", I), a.removeEventListener("close", P), a.removeEventListener("error", M), a === o && (o = null), d.clear());
+      a && (a.removeEventListener("config-changed", S), a.removeEventListener("change", S), a.removeEventListener("select", C), a.removeEventListener("created", O), a.removeEventListener("close", P), a.removeEventListener("error", M), a === o && (o = null), d.clear());
     }
     async function E(a) {
       if (!customElements.get(a))
@@ -94,7 +94,7 @@ const et = { class: "kx-wcmount" }, tt = {
         try {
           if (await E(w), a !== f || r.value !== $ || e.tag !== w) return;
           const L = document.createElement(w);
-          L.classList.add("kx-wcmount-surface"), o = L, u(), L.addEventListener("config-changed", S), L.addEventListener("change", S), L.addEventListener("select", C), L.addEventListener("created", I), L.addEventListener("close", P), L.addEventListener("error", M), L.style.display = "block", $.appendChild(L), i.value = !customElements.get(w);
+          L.classList.add("kx-wcmount-surface"), o = L, u(), L.addEventListener("config-changed", S), L.addEventListener("change", S), L.addEventListener("select", C), L.addEventListener("created", O), L.addEventListener("close", P), L.addEventListener("error", M), L.style.display = "block", $.appendChild(L), i.value = !customElements.get(w);
         } catch {
           a === f && (i.value = !0);
         }
@@ -137,7 +137,7 @@ const et = { class: "kx-wcmount" }, tt = {
     return (i, o) => (y(), b("div", nt, [
       p("div", ot, [
         p("span", st, [
-          A(s(q), {
+          I(s(q), {
             icon: e.icon,
             "aria-hidden": "true"
           }, null, 8, ["icon"])
@@ -145,7 +145,7 @@ const et = { class: "kx-wcmount" }, tt = {
         o[0] || (o[0] = p("span", { class: "kx-stage-lbl" }, "Source", -1))
       ]),
       p("div", it, [
-        A(oe, {
+        I(oe, {
           tag: at,
           attrs: { allowed: "source", reconfigure: e.editing ? "true" : null, value: e.seed },
           onChange: r
@@ -185,7 +185,7 @@ const et = { class: "kx-wcmount" }, tt = {
     return (i, o) => (y(), b("div", lt, [
       p("div", ct, [
         p("span", ut, [
-          A(s(q), {
+          I(s(q), {
             icon: "tabler:transform",
             "aria-hidden": "true"
           })
@@ -197,7 +197,7 @@ const et = { class: "kx-wcmount" }, tt = {
           key: 0,
           class: ve(["kx-detect", e.detected.needed && "kx-detect-warn"])
         }, [
-          A(s(q), {
+          I(s(q), {
             icon: e.detected.needed ? "tabler:alert-triangle" : "tabler:circle-check",
             "aria-hidden": "true"
           }, null, 8, ["icon"]),
@@ -220,7 +220,7 @@ const et = { class: "kx-wcmount" }, tt = {
   }
 }), vt = 2e3;
 function de(t) {
-  const l = t.margin ?? 8, e = t.gap ?? 4, c = Math.max(0, t.viewportWidth), r = Math.max(0, t.viewportHeight), i = Math.max(0, c - l * 2), o = Math.min(Math.max(0, t.requestedWidth), i), f = t.align === "right" ? t.anchor.right - o : t.anchor.left, d = Math.max(l, Math.min(f, c - l - o)), S = Math.max(0, r - t.anchor.bottom - e - l), O = Math.max(0, t.anchor.top - e - l), C = S < t.requestedMaxHeight && O > S ? "above" : "below", I = C === "above" ? O : S, P = Math.round(Math.min(Math.max(0, t.requestedMaxHeight), I)), M = Math.min(Math.max(0, t.panelHeight ?? P), P), x = C === "above" ? t.anchor.top - e - M : t.anchor.bottom + e, u = t.containingBlockOrigin ?? { left: 0, top: 0 };
+  const l = t.margin ?? 8, e = t.gap ?? 4, c = Math.max(0, t.viewportWidth), r = Math.max(0, t.viewportHeight), i = Math.max(0, c - l * 2), o = Math.min(Math.max(0, t.requestedWidth), i), f = t.align === "right" ? t.anchor.right - o : t.anchor.left, d = Math.max(l, Math.min(f, c - l - o)), S = Math.max(0, r - t.anchor.bottom - e - l), A = Math.max(0, t.anchor.top - e - l), C = S < t.requestedMaxHeight && A > S ? "above" : "below", O = C === "above" ? A : S, P = Math.round(Math.min(Math.max(0, t.requestedMaxHeight), O)), M = Math.min(Math.max(0, t.panelHeight ?? P), P), x = C === "above" ? t.anchor.top - e - M : t.anchor.bottom + e, u = t.containingBlockOrigin ?? { left: 0, top: 0 };
   return {
     left: Math.round(d - u.left),
     width: Math.round(o),
@@ -289,16 +289,16 @@ const ht = /* @__PURE__ */ F({
         d = !1, e.open && o();
       }));
     }
-    function O() {
+    function A() {
       typeof ResizeObserver > "u" || (f = new ResizeObserver(S), r.value && f.observe(r.value), e.anchor && f.observe(e.anchor));
     }
     function C() {
       f?.disconnect(), f = null, d = !1;
     }
     N(() => e.open, async (x) => {
-      C(), x && (i.value = { position: "fixed", visibility: "hidden" }, await J(), o(), O());
+      C(), x && (i.value = { position: "fixed", visibility: "hidden" }, await J(), o(), A());
     }, { immediate: !0 });
-    function I(x) {
+    function O(x) {
       if (!e.open) return;
       const u = x.composedPath();
       r.value && u.includes(r.value) || e.anchor && u.includes(e.anchor) || c("update:open", !1);
@@ -309,8 +309,8 @@ const ht = /* @__PURE__ */ F({
     function M() {
       e.open && o();
     }
-    return document.addEventListener("click", I), document.addEventListener("keydown", P, !0), window.addEventListener("resize", M), window.addEventListener("scroll", M, !0), me(() => {
-      C(), document.removeEventListener("click", I), document.removeEventListener("keydown", P, !0), window.removeEventListener("resize", M), window.removeEventListener("scroll", M, !0);
+    return document.addEventListener("click", O), document.addEventListener("keydown", P, !0), window.addEventListener("resize", M), window.addEventListener("scroll", M, !0), me(() => {
+      C(), document.removeEventListener("click", O), document.removeEventListener("keydown", P, !0), window.removeEventListener("resize", M), window.removeEventListener("scroll", M, !0);
     }), (x, u) => t.open ? (y(), b("div", {
       key: 0,
       ref_key: "panel",
@@ -360,7 +360,7 @@ const ht = /* @__PURE__ */ F({
   },
   emits: ["update:modelValue", "search", "more"],
   setup(t, { emit: l }) {
-    const e = t, c = l, r = _(null), i = _(null), o = _(!1), f = _(""), d = _(0), S = Je(), O = k(() => {
+    const e = t, c = l, r = _(null), i = _(null), o = _(!1), f = _(""), d = _(0), S = Je(), A = k(() => {
       const u = f.value.trim().toLowerCase(), g = /* @__PURE__ */ new Map();
       for (const v of e.items) {
         if (!e.remote && u && ![v.title, v.subtitle, v.id, v.group].some(($) => $?.toLowerCase().includes(u))) continue;
@@ -369,7 +369,7 @@ const ht = /* @__PURE__ */ F({
       }
       let E = 0;
       return [...g.entries()].sort((v, h) => v[0].localeCompare(h[0])).map(([v, h]) => ({ group: v, items: h.map((a) => ({ item: a, index: E++ })) }));
-    }), C = k(() => O.value.flatMap((u) => u.items)), I = k(() => e.items.find((u) => u.id === e.modelValue)), P = k(() => C.value[d.value] ? `${S}-${d.value}` : void 0);
+    }), C = k(() => A.value.flatMap((u) => u.items)), O = k(() => e.items.find((u) => u.id === e.modelValue)), P = k(() => C.value[d.value] ? `${S}-${d.value}` : void 0);
     N(f, () => {
       d.value = 0;
     }), N([o, f], ([u, g]) => {
@@ -420,23 +420,23 @@ const ht = /* @__PURE__ */ F({
         onKeydown: x
       }, [
         p("span", kt, [
-          I.value ? (y(), b("span", yt, [
-            A(s(q), {
-              icon: I.value.icon || "tabler:point",
+          O.value ? (y(), b("span", yt, [
+            I(s(q), {
+              icon: O.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
-            p("span", bt, H(I.value.title), 1)
+            p("span", bt, H(O.value.title), 1)
           ])) : (y(), b("span", xt, H(t.placeholder || "Select…"), 1))
         ]),
         p("span", _t, [
-          A(s(q), {
+          I(s(q), {
             icon: "tabler:chevron-down",
             "aria-hidden": "true"
           })
         ])
       ], 40, gt),
-      A(ht, {
+      I(ht, {
         open: o.value,
         "onUpdate:open": g[3] || (g[3] = (E) => o.value = E),
         anchor: r.value
@@ -464,7 +464,7 @@ const ht = /* @__PURE__ */ F({
               role: "listbox",
               "aria-label": t.ariaLabel || t.placeholder || "Options"
             }, [
-              (y(!0), b(V, null, ue(O.value, (E) => (y(), b(V, {
+              (y(!0), b(V, null, ue(A.value, (E) => (y(), b(V, {
                 key: E.group
               }, [
                 p("li", $t, H(E.group), 1),
@@ -477,7 +477,7 @@ const ht = /* @__PURE__ */ F({
                   onClick: (a) => M(v),
                   onMousemove: (a) => d.value = h
                 }, [
-                  A(s(q), {
+                  I(s(q), {
                     icon: v.icon || "tabler:point",
                     class: "kx-ps-opt-ico",
                     "aria-hidden": "true"
@@ -544,14 +544,14 @@ const ht = /* @__PURE__ */ F({
     return (o, f) => (y(), b("div", Rt, [
       p("div", qt, [
         p("span", Nt, [
-          A(s(q), {
+          I(s(q), {
             icon: e.selectedSink?.icon || "tabler:database",
             "aria-hidden": "true"
           }, null, 8, ["icon"])
         ]),
         f[2] || (f[2] = p("span", { class: "kx-stage-lbl" }, "Destination", -1))
       ]),
-      A(Bt, {
+      I(Bt, {
         items: e.items,
         "model-value": e.sinkId,
         disabled: e.editing,
@@ -575,7 +575,7 @@ const ht = /* @__PURE__ */ F({
           }, null, 8, ["tag", "schema", "config", "meta", "provider", "attrs"])),
           r.value ? (y(), b("div", Ft, [
             f[3] || (f[3] = p("span", { class: "kx-opts-lbl" }, "Options", -1)),
-            A(oe, {
+            I(oe, {
               tag: "wc-schema-form",
               schema: r.value,
               config: e.config,
@@ -598,12 +598,22 @@ function ye(t, l = "ports") {
   const e = ke(t);
   if (!e) return null;
   const c = [];
-  for (const [O, C] of Object.entries(e))
-    Kt(C) && c.push([O, C]);
+  for (const [C, O] of Object.entries(e))
+    Kt(O) && c.push([C, O]);
   if (c.length === 0) return null;
-  c.length > 1 && console.error(`${l}: port schema declares multiple picker fields`, c.map(([O]) => O));
-  const [r, i] = c[0], o = typeof i.class == "string" ? i.class : "", f = typeof i.title == "string" ? i.title : "", d = typeof i.detail == "string" ? i.detail : "", S = typeof i.delete_endpoint == "string" ? i.delete_endpoint : "";
-  return { key: r, tag: i.picker ?? "", threadClass: o, required: i.required !== !1, title: f, schema: { properties: { [r]: i } }, detail: d, deleteEndpoint: S };
+  c.length > 1 && console.error(`${l}: port schema declares multiple picker fields`, c.map(([C]) => C));
+  const [r, i] = c[0], o = typeof i.class == "string" ? i.class : "", f = typeof i.title == "string" ? i.title : "", d = typeof i.label == "string" ? i.label : void 0, S = typeof i.detail == "string" ? i.detail : "", A = typeof i.delete_endpoint == "string" ? i.delete_endpoint : "";
+  return {
+    key: r,
+    tag: i.picker ?? "",
+    threadClass: o,
+    required: i.required !== !1,
+    title: f,
+    label: d,
+    schema: { properties: { [r]: i } },
+    detail: S,
+    deleteEndpoint: A
+  };
 }
 function pe(t, l = "ports", e = !1) {
   const c = ke(t);
@@ -665,11 +675,11 @@ function dn(t) {
 }
 const Yt = "wc-component-picker", Qt = "wc-schema-form", fe = "Locked after install — reinstall the data sync to change it.";
 function pn(t) {
-  const l = t.managed, e = _(""), c = _(""), r = _({}), i = _(), o = _(!1), f = _(!0), d = _({ v: 2 }), S = _(!1), O = k(() => S.value && d.value.source ? {
+  const l = t.managed, e = _(""), c = _(""), r = _({}), i = _(), o = _(!1), f = _(!0), d = _({ v: 2 }), S = _(!1), A = k(() => S.value && d.value.source ? {
     source: d.value.source,
     config: d.value.config || {},
     ...d.value.filter ? { filter: d.value.filter } : {}
-  } : void 0), C = _(""), I = _(void 0), P = _(""), M = _(null), x = _([]), u = _([]), g = k(() => {
+  } : void 0), C = _(""), O = _(void 0), P = _(""), M = _(null), x = _([]), u = _([]), g = k(() => {
     const n = d.value.source;
     return typeof n == "string" ? n : "";
   }), E = k(() => x.value.filter((n) => n.id === g.value)), v = k(() => E.value[0] || null), h = k(() => u.value.find((n) => n.id === c.value) || null);
@@ -683,7 +693,7 @@ function pn(t) {
     const m = n ?? {};
     if (!m.spec || typeof m.spec != "object" || Array.isArray(m.spec)) return;
     const z = g.value;
-    d.value = { ...m.spec }, S.value = m.valid === !0, C.value = typeof m.error == "string" ? m.error : "", m.output_schema !== void 0 && (I.value = m.output_schema), g.value !== z && a();
+    d.value = { ...m.spec }, S.value = m.valid === !0, C.value = typeof m.error == "string" ? m.error : "", m.output_schema !== void 0 && (O.value = m.output_schema), g.value !== z && a();
   }
   const L = _([]), j = _(void 0), Y = _(""), xe = k(() => S.value && g.value ? JSON.stringify({ source: g.value, config: d.value.config ?? {}, limit: 1 }) : "");
   N(xe, async (n, m, z) => {
@@ -786,7 +796,7 @@ function pn(t) {
     }
   }
   function De(n) {
-    e.value = n.title, P.value = n.trigger, d.value = n.trigger, I.value = n.output_schema, M.value = n.transform, c.value = n.sink_port, r.value = n.sink_config, o.value = n.reconcile != null, f.value = n.enabled;
+    e.value = n.title, P.value = n.trigger, d.value = n.trigger, O.value = n.output_schema, M.value = n.transform, c.value = n.sink_port, r.value = n.sink_config, o.value = n.reconcile != null, f.value = n.enabled;
   }
   function Ve() {
     return be({
@@ -797,14 +807,14 @@ function pn(t) {
       sinkPort: c.value,
       sinkConfig: r.value,
       transform: M.value,
-      outputSchema: I.value,
+      outputSchema: O.value,
       reconcile: (l || se.value) && o.value ? !0 : void 0,
       enabled: f.value
     });
   }
   return {
     managed: l,
-    sourceContext: O,
+    sourceContext: A,
     title: e,
     sinkId: c,
     sinkConfig: r,
@@ -874,19 +884,19 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
         ])
       ]),
       p("div", Zt, [
-        A(rt, {
+        I(rt, {
           icon: s(e).selectedSource.value?.icon || "tabler:plug",
           seed: s(e).triggerSeed.value,
           editing: s(e).managed,
           onChange: s(e).onTriggerChange
         }, null, 8, ["icon", "seed", "editing", "onChange"]),
         p("div", en, [
-          A(s(q), {
+          I(s(q), {
             icon: "tabler:arrow-down",
             "aria-hidden": "true"
           })
         ]),
-        A(mt, {
+        I(mt, {
           "can-assist": s(e).canAssist.value,
           detected: s(e).transformDetected.value,
           transform: s(e).transform.value,
@@ -901,12 +911,12 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
           onTransformConfirmed: s(e).onAssistConfirmed
         }, null, 8, ["can-assist", "detected", "transform", "samples", "sample-error", "source-schema", "sink-schema", "input-shape", "hint", "value", "generation-policy", "onTransformConfirmed"]),
         p("div", tn, [
-          A(s(q), {
+          I(s(q), {
             icon: "tabler:arrow-down",
             "aria-hidden": "true"
           })
         ]),
-        A(zt, {
+        I(zt, {
           items: s(e).sinkItems.value,
           "sink-id": s(e).sinkId.value,
           editing: s(e).managed || !!l.destinationLocked,
@@ -955,4 +965,4 @@ export {
   dn as s,
   pn as u
 };
-//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-CdK6_nsp.js.map
+//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-CHC0E7qY.js.map
