@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Threads and events
+    comment: Create and manage threads, read and post messages and events, and view job activity, and manage thread retention.
     surface: kickside.core
     intent: module_access
     includes:

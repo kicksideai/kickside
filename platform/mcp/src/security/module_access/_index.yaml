@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: MCP servers
+    comment: Browse available tools and manage credentials for connecting to MCP servers.
     surface: kickside.mcp
     intent: module_access
     includes:

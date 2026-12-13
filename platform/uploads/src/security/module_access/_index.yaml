@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Uploads
+    comment: Upload, download, and remove files, retry failed uploads, and browse generated files.
     surface: kickside.uploads
     intent: module_access
     includes:

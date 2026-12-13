@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Identity
+    comment: View linked accounts, generate a code to link an account, and remove account links.
     surface: kickside.identity
     intent: module_access
     includes:

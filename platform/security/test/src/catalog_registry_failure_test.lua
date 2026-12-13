@@ -7,7 +7,7 @@ local scopes = require("scopes")
 local function define_tests()
     test.describe("scope catalog registry boundaries", function()
         for _, operation in ipairs({"policies", "scopes"}) do
-            for _, stage in ipairs(operation == "policies" and {1} or {1, 2, 3}) do
+            for _, stage in ipairs(operation == "policies" and {1, 2} or {1, 2, 3}) do
                 test.it("propagates registry read failure from " .. operation .. " stage " .. stage, function()
                     local original_find, original_list = registry.find, scopes.list
                     local source = errors.new({kind = errors.UNAVAILABLE, retryable = true,

@@ -21,6 +21,8 @@ type PolicySummary = {
     id: string,
     title: string?,
     surface: string?,
+    module: string?,
+    grants: any?,
     intent: string?,
     comment: string?,
     effect: string?,

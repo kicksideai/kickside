@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Models
+    comment: Browse available models and model categories and select models for requests.
     surface: kickside.models
     intent: module_access
     includes:
@@ -141,9 +142,9 @@ entries:
   kind: security.policy
   meta:
     title: Model card tools
+    comment: Let agents view, create, update, retire, and delete model cards.
     surface: kickside.models
     intent: tool_access
-    comment: Grants the Model Card Manager trait and its tools, which list, read, save, retire and delete model cards through the kickside.models.cards:cards contract.
     includes:
     - kickside.models.security:card_tools_runtime
     - kickside.models.security:card_registrar
@@ -227,9 +228,9 @@ entries:
   kind: security.policy
   meta:
     title: Provider profile tools
+    comment: Let agents view, create, update, test, and delete model provider profiles.
     surface: kickside.models
     intent: tool_access
-    comment: Grants the Model Provider Profile Manager trait and its tools, which list, read, create, update and delete provider profiles through the kickside.models.profiles:profiles contract.
     includes:
     - kickside.models.security:profile_tools_runtime
     - kickside.models.security:profile_registrar

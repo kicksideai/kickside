@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: OAuth connections
+    comment: Discover OAuth providers, view connection details, and start or update authorized connections.
     surface: kickside.oauth
     intent: module_access
     includes:

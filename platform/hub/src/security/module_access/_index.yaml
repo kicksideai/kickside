@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Hub
+    comment: Discover module information and use the shared module catalog services.
     surface: kickside.hub
     intent: module_access
     includes:

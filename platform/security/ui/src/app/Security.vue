@@ -65,18 +65,27 @@ const filteredScopes = computed(() => {
 const selectedScope = computed(() => scopes.value.find(s => s.id === selectedId.value) || null)
 const readOnlyScope = computed(() => (selectedScope.value && selectedScope.value.source !== 'custom') ? selectedScope.value : null)
 const isOverlay = computed(() => !!draft.value?.target)
-const originalPolicies = computed(() => readOnlyScope.value?.policies ?? [])
+const originalPolicies = computed(() => (readOnlyScope.value?.policies ?? []).map(withGrantDetails))
 const basePolicies = computed(() => isOverlay.value ? originalPolicies.value : [])
 
 const assignableById = computed(() => new Map(assignablePolicies.value.map(policy => [policy.id, policy])))
 const surfaceTitles = computed(() => moduleTitles(assignablePolicies.value))
+const overlayPolicies = computed(() => (readOnlyScope.value?.overlay_policies ?? []).map(withGrantDetails))
+
+function withGrantDetails(policy: Policy): Policy {
+  if (policy.available === false) return policy
+  return assignableById.value.get(policy.id) ?? policy
+}
 const draftPolicies = computed(() => {
   const role = selectedScope.value
   const stored = isOverlay.value ? role?.overlay_policies : role?.policies
   return new Map((stored ?? []).map(policy => [policy.id, policy]))
 })
 const selectedPolicies = computed(() => (draft.value?.policyIds ?? [])
-  .map(id => draftPolicies.value.get(id) ?? assignableById.value.get(id) ?? { id, available: false }))
+  .map((id) => {
+    const stored = draftPolicies.value.get(id)
+    return stored ? withGrantDetails(stored) : assignableById.value.get(id) ?? { id, available: false }
+  }))
 
 function resetComposition() {
   selection++
@@ -123,7 +132,7 @@ const palettePolicies = computed<Policy[]>(() => {
   const chosen = new Set([...draft.value.policyIds, ...(isOverlay.value ? lockedPolicyIds.value : [])])
   const q = paletteSearch.value.trim().toLowerCase()
   return assignablePolicies.value.filter(p => !chosen.has(p.id)
-    && (!q || (p.title || '').toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.comment || '').toLowerCase().includes(q)))
+    && (!q || (p.title || '').toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.comment || '').toLowerCase().includes(q) || (p.module || '').toLowerCase().includes(q)))
 })
 
 function selectScope(s: Scope) {
@@ -436,7 +445,11 @@ function shortId(id: string): string {
           <Spinner v-if="composition?.loading" label="Loading technical policies…" />
           <p v-else-if="composition?.error" class="ks-view-note" role="alert">{{ composition.error }}. Reopen to try again.</p>
           <ul v-else-if="technicalPolicies.length" class="ks-technical-list">
-            <li v-for="p in technicalPolicies" :key="p.id"><code>{{ p.id }}</code></li>
+            <li v-for="p in technicalPolicies" :key="p.id">
+              <strong>{{ p.title && p.title !== p.id ? p.title : p.effect === 'deny' ? 'Access restriction' : 'Supporting policy' }}</strong>
+              <span v-if="p.comment"> · {{ p.comment }}</span>
+              <small><code>{{ p.id }}</code></small>
+            </li>
           </ul>
           <p v-else-if="composition" class="ks-view-note">No additional technical policies.</p>
         </details>
@@ -448,7 +461,7 @@ function shortId(id: string): string {
             <Pill severity="warn">{{ readOnlyScope.overlay_policies.length }}</Pill>
           </div>
           <div class="ks-pane-body ks-view-list">
-            <PolicyGroups :policies="readOnlyScope.overlay_policies" :titles="surfaceTitles" mode="locked" />
+            <PolicyGroups :policies="overlayPolicies" :titles="surfaceTitles" mode="locked" />
           </div>
         </div>
       </div>

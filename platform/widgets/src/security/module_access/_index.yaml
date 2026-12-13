@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Widgets
+    comment: Create a view resolver and use shared services for displaying widgets.
     surface: kickside.widgets
     intent: module_access
     includes:
