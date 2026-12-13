@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.88](https://github.com/kicksideai/kickside/compare/hub-v0.1.87...hub-v0.1.88) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.1.87](https://github.com/kicksideai/kickside/compare/hub-v0.1.86...hub-v0.1.87) (2026-12-13)
 
 

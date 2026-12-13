@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.54](https://github.com/kicksideai/kickside/compare/uploads-v0.3.53...uploads-v0.3.54) (2026-12-13)
+
+
+### Features
+
+* **uploads:** share component asset copying with durable workers ([#1200](https://github.com/kicksideai/kickside/issues/1200)) ([22a0020](https://github.com/kicksideai/kickside/commit/22a0020900945de7b9434609a49216fc2a603210))
+
 ## [0.3.53](https://github.com/kicksideai/kickside/compare/uploads-v0.3.52...uploads-v0.3.53) (2026-12-13)
 
 

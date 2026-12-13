@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.17](https://github.com/kicksideai/kickside/compare/contract-v0.3.16...contract-v0.3.17) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+
 ## [0.3.16](https://github.com/kicksideai/kickside/compare/contract-v0.3.15...contract-v0.3.16) (2026-12-12)
 
 

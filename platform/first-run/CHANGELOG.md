@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/kicksideai/kickside/compare/first-run-v0.1.3...first-run-v0.1.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+* persist and harden first-run setup state ([#1201](https://github.com/kicksideai/kickside/issues/1201)) ([a0fe82b](https://github.com/kicksideai/kickside/commit/a0fe82b578c090abb8d626c21114819373471adf))
+
 ## [0.1.3](https://github.com/kicksideai/kickside/compare/first-run-v0.1.2...first-run-v0.1.3) (2026-12-13)
 
 

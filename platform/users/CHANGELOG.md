@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.46](https://github.com/kicksideai/kickside/compare/users-v0.2.45...users-v0.2.46) (2026-12-13)
+
+
+### Bug Fixes
+
+* persist and harden first-run setup state ([#1201](https://github.com/kicksideai/kickside/issues/1201)) ([a0fe82b](https://github.com/kicksideai/kickside/commit/a0fe82b578c090abb8d626c21114819373471adf))
+
 ## [0.2.45](https://github.com/kicksideai/kickside/compare/users-v0.2.44...users-v0.2.45) (2026-12-13)
 
 

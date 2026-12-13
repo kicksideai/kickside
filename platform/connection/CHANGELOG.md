@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.18](https://github.com/kicksideai/kickside/compare/connection-v0.5.17...connection-v0.5.18) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+
 ## [0.5.17](https://github.com/kicksideai/kickside/compare/connection-v0.5.16...connection-v0.5.17) (2026-12-13)
 
 

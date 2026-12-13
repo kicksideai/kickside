@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.122](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.121...knowledge-v0.1.122) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.1.121](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.120...knowledge-v0.1.121) (2026-12-13)
 
 
