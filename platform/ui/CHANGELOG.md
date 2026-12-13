@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.24](https://github.com/kicksideai/kickside/compare/ui-v0.2.23...ui-v0.2.24) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.2.23](https://github.com/kicksideai/kickside/compare/ui-v0.2.22...ui-v0.2.23) (2026-12-12)
 
 
