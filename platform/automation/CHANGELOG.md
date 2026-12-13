@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.58](https://github.com/kicksideai/kickside/compare/automation-v0.2.57...automation-v0.2.58) (2026-12-13)
+
+
+### Bug Fixes
+
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.2.57](https://github.com/kicksideai/kickside/compare/automation-v0.2.56...automation-v0.2.57) (2026-12-13)
 
 

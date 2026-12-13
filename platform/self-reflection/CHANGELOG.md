@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.28](https://github.com/kicksideai/kickside/compare/self-reflection-v0.1.27...self-reflection-v0.1.28) (2026-12-13)
+
+
+### Bug Fixes
+
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.1.27](https://github.com/kicksideai/kickside/compare/self-reflection-v0.1.26...self-reflection-v0.1.27) (2026-12-12)
 
 

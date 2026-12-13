@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.106](https://github.com/kicksideai/kickside/compare/models-v0.1.105...models-v0.1.106) (2026-12-13)
+
+
+### Bug Fixes
+
+* address Models and Connection audit findings ([#1202](https://github.com/kicksideai/kickside/issues/1202)) ([2e90c90](https://github.com/kicksideai/kickside/commit/2e90c9060974407fa1f221ef84d60bba48139f70))
+* persist and harden first-run setup state ([#1201](https://github.com/kicksideai/kickside/issues/1201)) ([a0fe82b](https://github.com/kicksideai/kickside/commit/a0fe82b578c090abb8d626c21114819373471adf))
+
 ## [0.1.105](https://github.com/kicksideai/kickside/compare/models-v0.1.104...models-v0.1.105) (2026-12-13)
 
 

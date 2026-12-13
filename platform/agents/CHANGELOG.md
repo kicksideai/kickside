@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.31](https://github.com/kicksideai/kickside/compare/agents-v0.2.30...agents-v0.2.31) (2026-12-13)
+
+
+### Bug Fixes
+
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.2.30](https://github.com/kicksideai/kickside/compare/agents-v0.2.29...agents-v0.2.30) (2026-12-13)
 
 

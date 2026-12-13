@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.108](https://github.com/kicksideai/kickside/compare/sync-v0.1.107...sync-v0.1.108) (2026-12-13)
+
+
+### Bug Fixes
+
+* use authoritative agent and module setup contracts ([#1199](https://github.com/kicksideai/kickside/issues/1199)) ([c734920](https://github.com/kicksideai/kickside/commit/c7349200410550475c19352ddcb144e1f532e17c))
+
 ## [0.1.107](https://github.com/kicksideai/kickside/compare/sync-v0.1.106...sync-v0.1.107) (2026-12-13)
 
 
