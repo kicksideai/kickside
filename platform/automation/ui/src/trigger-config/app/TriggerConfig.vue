@@ -189,7 +189,7 @@ function evaluate(): { spec: Record<string, unknown>; valid: boolean; error?: st
   if (!when.value) return { spec, valid: false, error: 'Pick when this runs.' }
   const res = resolveSpec(spec, rows.value)
   if (res.error) return { spec, valid: false, error: res.error.message }
-  if (when.value !== TIMER_ID && primary.value && !instanceId.value) {
+  if (when.value !== TIMER_ID && primary.value?.required && !instanceId.value) {
     return { spec, valid: false, error: `${primary.value.title || 'Instance'} is required.` }
   }
   return { spec, valid: true }

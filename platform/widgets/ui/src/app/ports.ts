@@ -24,6 +24,7 @@ export interface PrimaryPickerField {
   key: string
   tag: string
   threadClass?: string
+  required: boolean
   title: string
   schema: unknown
   detail: string
@@ -70,7 +71,7 @@ export function primaryPicker(row: PortRowLike | null, logTag = 'ports'): Primar
   const deleteEndpoint = typeof def.delete_endpoint === 'string' ? def.delete_endpoint : ''
   // Wrapping into { properties } is only for handing the field to the
   // schema-form-shaped picker mount.
-  return { key, tag: def.picker ?? '', threadClass, title, schema: { properties: { [key]: def } }, detail, deleteEndpoint }
+  return { key, tag: def.picker ?? '', threadClass, required: def.required !== false, title, schema: { properties: { [key]: def } }, detail, deleteEndpoint }
 }
 
 // Every field except the declared primary, as a schema-form object schema.

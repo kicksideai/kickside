@@ -1,4 +1,4 @@
-import { defineComponent as q, reactive as te, watch as I, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as O, unref as k, createTextVNode as re, withDirectives as _, vModelText as A, Fragment as S, renderList as M, toDisplayString as $, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as T, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
+import { defineComponent as B, reactive as te, watch as I, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as O, unref as k, createTextVNode as re, withDirectives as _, vModelText as A, Fragment as S, renderList as M, toDisplayString as $, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as T, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
 import { Icon as N } from "@iconify/vue";
 import { _ as le } from "./AnchoredPanel.vue_vue_type_script_setup_true_lang-CU5LLZRq.js";
 const L = 2, ae = ["once", "interval", "ticker", "cron"], ce = /* @__PURE__ */ new Set(["v", "source", "config", "schedule", "backfill", "filter", "poll", "delivery"]), ue = /* @__PURE__ */ new Set(["expr"]);
@@ -223,7 +223,7 @@ function Te(e) {
   const [o, n, s, c, l] = r, i = G(o, n);
   return !i || c !== "*" ? { preset: "custom", time: "", custom: t } : s === "*" && l === "*" ? { preset: "daily", time: i } : s === "*" && l === "1-5" ? { preset: "weekdays", time: i } : s === "*" && /^[0-6]$/.test(l) ? { preset: "weekly", time: i, weekday: l } : l === "*" && /^(?:[1-9]|[12]\d|3[01])$/.test(s) ? { preset: "monthly", time: i, monthday: Number(s) } : { preset: "custom", time: "", custom: t };
 }
-function B(e, t = "custom") {
+function q(e, t = "custom") {
   if (!e || !e.expression)
     return {
       specificTimes: !0,
@@ -298,7 +298,7 @@ const we = {
 }, Ne = ["disabled"], Ue = ["value"], De = ["disabled"], He = ["value"], Fe = ["disabled"], Re = ["disabled"], Le = {
   key: 1,
   class: "kx-tc-sub"
-}, We = ["disabled"], xt = /* @__PURE__ */ q({
+}, We = ["disabled"], xt = /* @__PURE__ */ B({
   __name: "ScheduleForm",
   props: {
     modelValue: {},
@@ -307,10 +307,10 @@ const we = {
   },
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
-    const r = e, o = t, n = te(B(r.modelValue, r.defaultPreset));
+    const r = e, o = t, n = te(q(r.modelValue, r.defaultPreset));
     let s = w(r.modelValue);
     I(() => r.modelValue, (l) => {
-      w(l) !== s && (s = w(l), Object.assign(n, B(l, r.defaultPreset)));
+      w(l) !== s && (s = w(l), Object.assign(n, q(l, r.defaultPreset)));
     });
     function c() {
       const l = Ce(n);
@@ -449,7 +449,7 @@ const we = {
       ])) : T("", !0)
     ]));
   }
-}), ze = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Be = { class: "p-select-label" }, qe = {
+}), ze = ["aria-expanded", "aria-controls", "aria-label", "disabled"], qe = { class: "p-select-label" }, Be = {
   key: 0,
   class: "kx-ps-val"
 }, Ke = { class: "kx-ps-val-label" }, Ye = {
@@ -473,7 +473,7 @@ const we = {
   key: 0,
   class: "p-select-empty-message",
   role: "alert"
-}, at = ["disabled"], _t = /* @__PURE__ */ q({
+}, at = ["disabled"], _t = /* @__PURE__ */ B({
   __name: "PickerSelect",
   props: {
     items: {},
@@ -547,8 +547,8 @@ const we = {
         onClick: y[0] || (y[0] = (b) => c.value = !c.value),
         onKeydown: F
       }, [
-        m("span", Be, [
-          P.value ? (d(), p("span", qe, [
+        m("span", qe, [
+          P.value ? (d(), p("span", Be, [
             O(k(N), {
               icon: P.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
@@ -649,7 +649,7 @@ function X(e, t = "ports") {
   if (o.length === 0) return null;
   o.length > 1 && console.error(`${t}: port schema declares multiple picker fields`, o.map(([x]) => x));
   const [n, s] = o[0], c = typeof s.class == "string" ? s.class : "", l = typeof s.title == "string" ? s.title : "", i = typeof s.detail == "string" ? s.detail : "", a = typeof s.delete_endpoint == "string" ? s.delete_endpoint : "";
-  return { key: n, tag: s.picker ?? "", threadClass: c, title: l, schema: { properties: { [n]: s } }, detail: i, deleteEndpoint: a };
+  return { key: n, tag: s.picker ?? "", threadClass: c, required: s.required !== !1, title: l, schema: { properties: { [n]: s } }, detail: i, deleteEndpoint: a };
 }
 function ut(e, t = "ports", r = !1) {
   const o = Q(e);
@@ -716,4 +716,4 @@ export {
   ut as s,
   gt as t
 };
-//# sourceMappingURL=source-instance-C5HsH78p.js.map
+//# sourceMappingURL=source-instance-DdNgfMsX.js.map

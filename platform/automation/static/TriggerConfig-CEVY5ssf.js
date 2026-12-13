@@ -3,7 +3,7 @@ import { Icon as b } from "@iconify/vue";
 import { loadByTagName as He, api as Ue } from "@wippy-fe/proxy";
 import { u as Le, a as Fe } from "./wc-runtime-CFU5M_Nd.js";
 import { _ as ee, e as We } from "./WcMount.vue_vue_type_script_setup_true_lang-DeFg3QZK.js";
-import { e as me, a as Ke, o as qe, i as ke, g as he, T as ze, h as te, S as Ge, _ as Je, d as Ye, r as Qe, C as Xe } from "./source-instance-C5HsH78p.js";
+import { e as me, a as qe, o as Ke, i as ke, g as he, T as ze, h as te, S as Ge, _ as Je, d as Ye, r as Qe, C as Xe } from "./source-instance-DdNgfMsX.js";
 import { b as Ze } from "./index-BSqkwqpC.js";
 const et = {
   key: 0,
@@ -29,7 +29,7 @@ const et = {
   },
   emits: ["change"],
   setup(f, { emit: B }) {
-    const S = f, I = B, c = l(() => me(S.source)), R = l(() => Ke(S.source, c.value)), C = l(() => qe(S.source)), j = l(() => c.value?.detail || ""), p = l(() => {
+    const S = f, I = B, c = l(() => me(S.source)), R = l(() => qe(S.source, c.value)), C = l(() => Ke(S.source)), j = l(() => c.value?.detail || ""), p = l(() => {
       const E = c.value?.key || "", m = ke(c.value, S.config);
       return E && m ? { [E]: m } : null;
     });
@@ -149,7 +149,7 @@ const et = {
     }), m = l(() => E.value.includes("timer")), x = l(() => E.value.includes("source")), ge = l(() => R("sourceClasses")), H = v([]), N = v(!0), A = v(""), o = v(""), O = v({}), V = v(null), M = v(""), be = l(() => {
       const e = I("historyDefault");
       return e === "none" || e === "all" ? e : null;
-    }), u = v(null), U = v(null), P = v(""), K = v(!1), xe = l(() => x.value ? he(H.value, ge.value) : []), _e = l(() => he(H.value)), k = l(() => o.value && o.value !== y && _e.value.find((e) => e.id === o.value) || null), we = l(() => !!o.value && o.value !== y && !k.value && !N.value && !A.value), ae = l(() => {
+    }), u = v(null), U = v(null), P = v(""), q = v(!1), xe = l(() => x.value ? he(H.value, ge.value) : []), _e = l(() => he(H.value)), k = l(() => o.value && o.value !== y && _e.value.find((e) => e.id === o.value) || null), we = l(() => !!o.value && o.value !== y && !k.value && !N.value && !A.value), ae = l(() => {
       const e = [];
       m.value && e.push({ id: y, title: "On a schedule", icon: "tabler:clock", group: "Schedule", subtitle: "Run at times you choose" });
       for (const t of xe.value)
@@ -160,7 +160,7 @@ const et = {
       if (o.value === y) return "timer";
       const e = k.value;
       return e ? e.hasTrigger ? "watch" : e.hasPull ? "poll" : "unsupported" : "none";
-    }), se = l(() => _.value === "timer" || _.value === "poll"), Ce = l(() => _.value === "poll" || _.value === "watch"), ne = l(() => _.value === "watch"), q = l(() => be.value), Ae = l(() => !!k.value && _.value !== "unsupported"), oe = l(() => {
+    }), se = l(() => _.value === "timer" || _.value === "poll"), Ce = l(() => _.value === "poll" || _.value === "watch"), ne = l(() => _.value === "watch"), K = l(() => be.value), Ae = l(() => !!k.value && _.value !== "unsupported"), oe = l(() => {
       const e = [
         { label: "All", value: "all" },
         { label: "Only new", value: "none" }
@@ -190,7 +190,7 @@ const et = {
       const e = ue();
       if (!o.value) return { spec: e, valid: !1, error: "Pick when this runs." };
       const t = Qe(e, H.value);
-      return t.error ? { spec: e, valid: !1, error: t.error.message } : o.value !== y && z.value && !Ie.value ? { spec: e, valid: !1, error: `${z.value.title || "Instance"} is required.` } : { spec: e, valid: !0 };
+      return t.error ? { spec: e, valid: !1, error: t.error.message } : o.value !== y && z.value?.required && !Ie.value ? { spec: e, valid: !1, error: `${z.value.title || "Instance"} is required.` } : { spec: e, valid: !0 };
     }
     const Y = l(() => N.value ? null : ie()), re = l(() => o.value === y ? ze : k.value?.outputSchema);
     let Q = "";
@@ -225,21 +225,21 @@ const et = {
       const F = e.delivery;
       J.value = F && typeof F == "object" && !Array.isArray(F) ? F : null;
       const fe = e.filter;
-      M.value = typeof fe?.expr == "string" ? fe.expr : "", K.value = !!M.value;
+      M.value = typeof fe?.expr == "string" ? fe.expr : "", q.value = !!M.value;
       const D = e.backfill;
       if (D === "none") u.value = "none";
       else if (D === "all") u.value = "all";
       else if (D && typeof D == "object" && !Array.isArray(D)) {
         const g = D;
-        typeof g.last_days == "number" ? (u.value = "last_days", U.value = g.last_days) : typeof g.since == "string" ? (u.value = "since", P.value = g.since.slice(0, 10)) : u.value = q.value;
-      } else u.value = q.value;
+        typeof g.last_days == "number" ? (u.value = "last_days", U.value = g.last_days) : typeof g.since == "string" ? (u.value = "since", P.value = g.since.slice(0, 10)) : u.value = K.value;
+      } else u.value = K.value;
     }
     Re(() => B.value?.value, (e) => {
       const t = ce(e);
       t && te(t) !== Q && (ve(t), Q = te(ue()));
     });
     function Ve(e) {
-      e !== o.value && (o.value = e, O.value = {}, M.value = "", u.value = q.value, V.value = null, w());
+      e !== o.value && (o.value = e, O.value = {}, M.value = "", u.value = K.value, V.value = null, w());
     }
     function Me(e) {
       V.value = e, w();
@@ -408,8 +408,8 @@ const et = {
           Ae.value ? (a(), s("details", {
             key: 4,
             class: "kx-tc-adv",
-            open: K.value,
-            onToggle: t[3] || (t[3] = (i) => K.value = i.target.open)
+            open: q.value,
+            onToggle: t[3] || (t[3] = (i) => q.value = i.target.open)
           }, [
             n("summary", null, [
               d(h(b), {
@@ -455,4 +455,4 @@ const et = {
 export {
   Dt as default
 };
-//# sourceMappingURL=TriggerConfig-oRxIBpEi.js.map
+//# sourceMappingURL=TriggerConfig-CEVY5ssf.js.map

@@ -1,5 +1,5 @@
-import { defineComponent as F, ref as _, onMounted as Ke, watch as q, onBeforeUnmount as me, openBlock as y, createElementBlock as b, createElementVNode as p, nextTick as J, createVNode as A, unref as s, Fragment as V, normalizeClass as ve, toDisplayString as H, createCommentVNode as T, createBlock as he, resolveDynamicComponent as We, normalizeStyle as Ue, renderSlot as Ge, useId as Je, computed as k, withCtx as Ye, withDirectives as ne, vModelText as ge, renderList as ue, createTextVNode as Qe, vModelCheckbox as Xe } from "vue";
-import { Icon as N } from "@iconify/vue";
+import { defineComponent as F, ref as _, onMounted as Ke, watch as N, onBeforeUnmount as me, openBlock as y, createElementBlock as b, createElementVNode as p, nextTick as J, createVNode as A, unref as s, Fragment as V, normalizeClass as ve, toDisplayString as H, createCommentVNode as T, createBlock as he, resolveDynamicComponent as We, normalizeStyle as Ue, renderSlot as Ge, useId as Je, computed as k, withCtx as Ye, withDirectives as ne, vModelText as ge, renderList as ue, createTextVNode as Qe, vModelCheckbox as Xe } from "vue";
+import { Icon as q } from "@iconify/vue";
 import { loadByTagName as Ze, api as ee } from "@wippy-fe/proxy";
 function te(t, l) {
   if (t && typeof t == "object") {
@@ -28,39 +28,39 @@ const et = { class: "kx-wcmount" }, tt = {
   },
   emits: ["change", "select", "created", "close", "error"],
   setup(t, { emit: l }) {
-    const e = t, c = l, a = _(null), r = _(!1);
+    const e = t, c = l, r = _(null), i = _(!1);
     let o = null, f = 0;
     const d = /* @__PURE__ */ new Set();
-    function S(i) {
-      i.composedPath()[0] === o && (i.stopPropagation(), c("change", i.detail));
+    function S(a) {
+      a.composedPath()[0] === o && (a.stopPropagation(), c("change", a.detail));
     }
-    function O(i) {
-      return i.composedPath()[0] !== o ? !1 : (i.stopPropagation(), !0);
+    function O(a) {
+      return a.composedPath()[0] !== o ? !1 : (a.stopPropagation(), !0);
     }
-    function C(i) {
-      O(i) && c("select", i.detail);
+    function C(a) {
+      O(a) && c("select", a.detail);
     }
-    function I(i) {
-      O(i) && c("created", i.detail);
+    function I(a) {
+      O(a) && c("created", a.detail);
     }
-    function P(i) {
-      O(i) && c("close", i.detail);
+    function P(a) {
+      O(a) && c("close", a.detail);
     }
-    function M(i) {
-      O(i) && c("error", i.detail);
+    function M(a) {
+      O(a) && c("error", a.detail);
     }
-    function x(i) {
-      if (typeof i == "string") return i;
+    function x(a) {
+      if (typeof a == "string") return a;
       try {
-        return JSON.stringify(i ?? {});
+        return JSON.stringify(a ?? {});
       } catch {
         return null;
       }
     }
     function u() {
       if (!o) return;
-      const i = x(e.config);
-      if (i !== null && o.setAttribute("config", i), e.schema !== void 0 && e.schema !== null) {
+      const a = x(e.config);
+      if (a !== null && o.setAttribute("config", a), e.schema !== void 0 && e.schema !== null) {
         const w = x(e.schema);
         w !== null && o.setAttribute("schema", w);
       }
@@ -78,34 +78,34 @@ const et = { class: "kx-wcmount" }, tt = {
         j !== null && (o.setAttribute(w, j), d.add(w));
       }
     }
-    function g(i = o) {
-      i && (i.removeEventListener("config-changed", S), i.removeEventListener("change", S), i.removeEventListener("select", C), i.removeEventListener("created", I), i.removeEventListener("close", P), i.removeEventListener("error", M), i === o && (o = null), d.clear());
+    function g(a = o) {
+      a && (a.removeEventListener("config-changed", S), a.removeEventListener("change", S), a.removeEventListener("select", C), a.removeEventListener("created", I), a.removeEventListener("close", P), a.removeEventListener("error", M), a === o && (o = null), d.clear());
     }
-    async function E(i) {
-      if (!customElements.get(i))
+    async function E(a) {
+      if (!customElements.get(a))
         try {
-          await Ze(i, { timeoutMs: 8e3 });
+          await Ze(a, { timeoutMs: 8e3 });
         } catch {
         }
     }
     async function v() {
-      const i = ++f, $ = a.value, w = e.tag;
-      if (r.value = !1, !!$ && (g(), $.innerHTML = "", !!w))
+      const a = ++f, $ = r.value, w = e.tag;
+      if (i.value = !1, !!$ && (g(), $.innerHTML = "", !!w))
         try {
-          if (await E(w), i !== f || a.value !== $ || e.tag !== w) return;
+          if (await E(w), a !== f || r.value !== $ || e.tag !== w) return;
           const L = document.createElement(w);
-          L.classList.add("kx-wcmount-surface"), o = L, u(), L.addEventListener("config-changed", S), L.addEventListener("change", S), L.addEventListener("select", C), L.addEventListener("created", I), L.addEventListener("close", P), L.addEventListener("error", M), L.style.display = "block", $.appendChild(L), r.value = !customElements.get(w);
+          L.classList.add("kx-wcmount-surface"), o = L, u(), L.addEventListener("config-changed", S), L.addEventListener("change", S), L.addEventListener("select", C), L.addEventListener("created", I), L.addEventListener("close", P), L.addEventListener("error", M), L.style.display = "block", $.appendChild(L), i.value = !customElements.get(w);
         } catch {
-          i === f && (r.value = !0);
+          a === f && (i.value = !0);
         }
     }
     async function h() {
-      r.value = !1, await J(), await v();
+      i.value = !1, await J(), await v();
     }
-    return Ke(v), q(() => e.tag, v), q(() => [e.config, e.schema, e.meta, e.provider, e.label, e.attrs], u, { deep: !0 }), me(() => {
+    return Ke(v), N(() => e.tag, v), N(() => [e.config, e.schema, e.meta, e.provider, e.label, e.attrs], u, { deep: !0 }), me(() => {
       f += 1, g();
-    }), (i, $) => (y(), b("div", et, [
-      r.value ? (y(), b("div", tt, [
+    }), (a, $) => (y(), b("div", et, [
+      i.value ? (y(), b("div", tt, [
         $[0] || ($[0] = p("span", null, "This setup panel couldn’t load.", -1)),
         p("button", {
           type: "button",
@@ -114,7 +114,7 @@ const et = { class: "kx-wcmount" }, tt = {
       ])) : (y(), b("div", {
         key: 1,
         ref_key: "host",
-        ref: a
+        ref: r
       }, null, 512))
     ]));
   }
@@ -131,13 +131,13 @@ const et = { class: "kx-wcmount" }, tt = {
   emits: ["change"],
   setup(t, { emit: l }) {
     const e = t, c = l;
-    function a(r) {
-      c("change", r);
+    function r(i) {
+      c("change", i);
     }
-    return (r, o) => (y(), b("div", nt, [
+    return (i, o) => (y(), b("div", nt, [
       p("div", ot, [
         p("span", st, [
-          A(s(N), {
+          A(s(q), {
             icon: e.icon,
             "aria-hidden": "true"
           }, null, 8, ["icon"])
@@ -148,7 +148,7 @@ const et = { class: "kx-wcmount" }, tt = {
         A(oe, {
           tag: at,
           attrs: { allowed: "source", reconfigure: e.editing ? "true" : null, value: e.seed },
-          onChange: a
+          onChange: r
         }, null, 8, ["attrs"])
       ])
     ]));
@@ -179,13 +179,13 @@ const et = { class: "kx-wcmount" }, tt = {
   emits: ["transform-confirmed"],
   setup(t, { emit: l }) {
     const e = t, c = l;
-    function a(r) {
-      c("transform-confirmed", r);
+    function r(i) {
+      c("transform-confirmed", i);
     }
-    return (r, o) => (y(), b("div", lt, [
+    return (i, o) => (y(), b("div", lt, [
       p("div", ct, [
         p("span", ut, [
-          A(s(N), {
+          A(s(q), {
             icon: "tabler:transform",
             "aria-hidden": "true"
           })
@@ -197,7 +197,7 @@ const et = { class: "kx-wcmount" }, tt = {
           key: 0,
           class: ve(["kx-detect", e.detected.needed && "kx-detect-warn"])
         }, [
-          A(s(N), {
+          A(s(q), {
             icon: e.detected.needed ? "tabler:alert-triangle" : "tabler:circle-check",
             "aria-hidden": "true"
           }, null, 8, ["icon"]),
@@ -213,14 +213,14 @@ const et = { class: "kx-wcmount" }, tt = {
           hint: e.hint,
           value: e.value,
           "generation-policy": e.generationPolicy,
-          onTransformConfirmed: a
+          onTransformConfirmed: r
         }, null, 40, ["samples", "source-schema", "sink-schema", "input-shape", "hint", "value", "generation-policy"]))
       ], 64)) : (y(), b("p", dt, "Pick a source and destination to define the transform."))
     ]));
   }
 }), vt = 2e3;
 function de(t) {
-  const l = t.margin ?? 8, e = t.gap ?? 4, c = Math.max(0, t.viewportWidth), a = Math.max(0, t.viewportHeight), r = Math.max(0, c - l * 2), o = Math.min(Math.max(0, t.requestedWidth), r), f = t.align === "right" ? t.anchor.right - o : t.anchor.left, d = Math.max(l, Math.min(f, c - l - o)), S = Math.max(0, a - t.anchor.bottom - e - l), O = Math.max(0, t.anchor.top - e - l), C = S < t.requestedMaxHeight && O > S ? "above" : "below", I = C === "above" ? O : S, P = Math.round(Math.min(Math.max(0, t.requestedMaxHeight), I)), M = Math.min(Math.max(0, t.panelHeight ?? P), P), x = C === "above" ? t.anchor.top - e - M : t.anchor.bottom + e, u = t.containingBlockOrigin ?? { left: 0, top: 0 };
+  const l = t.margin ?? 8, e = t.gap ?? 4, c = Math.max(0, t.viewportWidth), r = Math.max(0, t.viewportHeight), i = Math.max(0, c - l * 2), o = Math.min(Math.max(0, t.requestedWidth), i), f = t.align === "right" ? t.anchor.right - o : t.anchor.left, d = Math.max(l, Math.min(f, c - l - o)), S = Math.max(0, r - t.anchor.bottom - e - l), O = Math.max(0, t.anchor.top - e - l), C = S < t.requestedMaxHeight && O > S ? "above" : "below", I = C === "above" ? O : S, P = Math.round(Math.min(Math.max(0, t.requestedMaxHeight), I)), M = Math.min(Math.max(0, t.panelHeight ?? P), P), x = C === "above" ? t.anchor.top - e - M : t.anchor.bottom + e, u = t.containingBlockOrigin ?? { left: 0, top: 0 };
   return {
     left: Math.round(d - u.left),
     width: Math.round(o),
@@ -243,9 +243,9 @@ const ht = /* @__PURE__ */ F({
   },
   emits: ["update:open"],
   setup(t, { emit: l }) {
-    const e = t, c = l, a = _(null), r = _({ position: "fixed", visibility: "hidden" });
+    const e = t, c = l, r = _(null), i = _({ position: "fixed", visibility: "hidden" });
     function o() {
-      const x = e.anchor, u = a.value;
+      const x = e.anchor, u = r.value;
       if (!x || !u) return;
       const g = x.getBoundingClientRect(), E = e.width === "anchor" ? Math.max(e.minWidth, g.width) : Math.max(e.minWidth, e.width), v = {
         anchor: g,
@@ -266,10 +266,10 @@ const ht = /* @__PURE__ */ F({
         maxHeight: `${h.maxHeight}px`,
         visibility: "hidden"
       });
-      const i = u.getBoundingClientRect(), $ = de({
+      const a = u.getBoundingClientRect(), $ = de({
         ...v,
-        containingBlockOrigin: { left: i.left, top: i.top },
-        panelHeight: i.height
+        containingBlockOrigin: { left: a.left, top: a.top },
+        panelHeight: a.height
       }), w = {
         position: "fixed",
         left: `${$.left}px`,
@@ -281,7 +281,7 @@ const ht = /* @__PURE__ */ F({
         zIndex: String(e.zIndex),
         visibility: "visible"
       };
-      r.value = w;
+      i.value = w;
     }
     let f = null, d = !1;
     function S() {
@@ -290,18 +290,18 @@ const ht = /* @__PURE__ */ F({
       }));
     }
     function O() {
-      typeof ResizeObserver > "u" || (f = new ResizeObserver(S), a.value && f.observe(a.value), e.anchor && f.observe(e.anchor));
+      typeof ResizeObserver > "u" || (f = new ResizeObserver(S), r.value && f.observe(r.value), e.anchor && f.observe(e.anchor));
     }
     function C() {
       f?.disconnect(), f = null, d = !1;
     }
-    q(() => e.open, async (x) => {
-      C(), x && (r.value = { position: "fixed", visibility: "hidden" }, await J(), o(), O());
+    N(() => e.open, async (x) => {
+      C(), x && (i.value = { position: "fixed", visibility: "hidden" }, await J(), o(), O());
     }, { immediate: !0 });
     function I(x) {
       if (!e.open) return;
       const u = x.composedPath();
-      a.value && u.includes(a.value) || e.anchor && u.includes(e.anchor) || c("update:open", !1);
+      r.value && u.includes(r.value) || e.anchor && u.includes(e.anchor) || c("update:open", !1);
     }
     function P(x) {
       !e.open || x.key !== "Escape" || (x.preventDefault(), x.stopImmediatePropagation(), c("update:open", !1));
@@ -314,9 +314,9 @@ const ht = /* @__PURE__ */ F({
     }), (x, u) => t.open ? (y(), b("div", {
       key: 0,
       ref_key: "panel",
-      ref: a,
+      ref: r,
       class: "anchored-panel",
-      style: Ue(r.value)
+      style: Ue(i.value)
     }, [
       Ge(x.$slots, "default")
     ], 4)) : T("", !0);
@@ -360,28 +360,28 @@ const ht = /* @__PURE__ */ F({
   },
   emits: ["update:modelValue", "search", "more"],
   setup(t, { emit: l }) {
-    const e = t, c = l, a = _(null), r = _(null), o = _(!1), f = _(""), d = _(0), S = Je(), O = k(() => {
+    const e = t, c = l, r = _(null), i = _(null), o = _(!1), f = _(""), d = _(0), S = Je(), O = k(() => {
       const u = f.value.trim().toLowerCase(), g = /* @__PURE__ */ new Map();
       for (const v of e.items) {
         if (!e.remote && u && ![v.title, v.subtitle, v.id, v.group].some(($) => $?.toLowerCase().includes(u))) continue;
-        const h = v.group || "Other", i = g.get(h);
-        i ? i.push(v) : g.set(h, [v]);
+        const h = v.group || "Other", a = g.get(h);
+        a ? a.push(v) : g.set(h, [v]);
       }
       let E = 0;
-      return [...g.entries()].sort((v, h) => v[0].localeCompare(h[0])).map(([v, h]) => ({ group: v, items: h.map((i) => ({ item: i, index: E++ })) }));
+      return [...g.entries()].sort((v, h) => v[0].localeCompare(h[0])).map(([v, h]) => ({ group: v, items: h.map((a) => ({ item: a, index: E++ })) }));
     }), C = k(() => O.value.flatMap((u) => u.items)), I = k(() => e.items.find((u) => u.id === e.modelValue)), P = k(() => C.value[d.value] ? `${S}-${d.value}` : void 0);
-    q(f, () => {
+    N(f, () => {
       d.value = 0;
-    }), q([o, f], ([u, g]) => {
+    }), N([o, f], ([u, g]) => {
       u && e.remote && c("search", g);
-    }), q(() => e.disabled, (u) => {
+    }), N(() => e.disabled, (u) => {
       u && (o.value = !1);
-    }), q(o, async (u) => {
+    }), N(o, async (u) => {
       if (!u) {
-        a.value?.focus();
+        r.value?.focus();
         return;
       }
-      f.value = "", d.value = Math.max(0, C.value.findIndex(({ item: g }) => g.id === e.modelValue)), await J(), r.value?.focus();
+      f.value = "", d.value = Math.max(0, C.value.findIndex(({ item: g }) => g.id === e.modelValue)), await J(), i.value?.focus();
     });
     function M(u) {
       e.disabled || e.loading || (c("update:modelValue", u.id), o.value = !1);
@@ -402,12 +402,12 @@ const ht = /* @__PURE__ */ F({
         return;
       }
       const g = C.value.length - 1;
-      d.value = u.key === "Home" ? 0 : u.key === "End" ? g : Math.max(0, Math.min(g, d.value + (u.key === "ArrowDown" ? 1 : -1))), await J(), a.value?.getRootNode()?.querySelector(`[id="${P.value}"]`)?.scrollIntoView({ block: "nearest" });
+      d.value = u.key === "Home" ? 0 : u.key === "End" ? g : Math.max(0, Math.min(g, d.value + (u.key === "ArrowDown" ? 1 : -1))), await J(), r.value?.getRootNode()?.querySelector(`[id="${P.value}"]`)?.scrollIntoView({ block: "nearest" });
     }
     return (u, g) => (y(), b(V, null, [
       p("button", {
         ref_key: "anchor",
-        ref: a,
+        ref: r,
         type: "button",
         class: "kx-ps p-select",
         role: "combobox",
@@ -421,7 +421,7 @@ const ht = /* @__PURE__ */ F({
       }, [
         p("span", kt, [
           I.value ? (y(), b("span", yt, [
-            A(s(N), {
+            A(s(q), {
               icon: I.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
               "aria-hidden": "true"
@@ -430,7 +430,7 @@ const ht = /* @__PURE__ */ F({
           ])) : (y(), b("span", xt, H(t.placeholder || "Select…"), 1))
         ]),
         p("span", _t, [
-          A(s(N), {
+          A(s(q), {
             icon: "tabler:chevron-down",
             "aria-hidden": "true"
           })
@@ -439,14 +439,14 @@ const ht = /* @__PURE__ */ F({
       A(ht, {
         open: o.value,
         "onUpdate:open": g[3] || (g[3] = (E) => o.value = E),
-        anchor: a.value
+        anchor: r.value
       }, {
         default: Ye(() => [
           p("div", St, [
             p("div", wt, [
               ne(p("input", {
                 ref_key: "search",
-                ref: r,
+                ref: i,
                 "onUpdate:modelValue": g[1] || (g[1] = (E) => f.value = E),
                 type: "search",
                 class: "p-inputtext p-select-filter",
@@ -474,10 +474,10 @@ const ht = /* @__PURE__ */ F({
                   class: ve(["p-select-option kx-ps-option", { "p-select-option-selected": v.id === t.modelValue, "p-focus": h === d.value }]),
                   role: "option",
                   "aria-selected": v.id === t.modelValue,
-                  onClick: (i) => M(v),
-                  onMousemove: (i) => d.value = h
+                  onClick: (a) => M(v),
+                  onMousemove: (a) => d.value = h
                 }, [
-                  A(s(N), {
+                  A(s(q), {
                     icon: v.icon || "tabler:point",
                     class: "kx-ps-opt-ico",
                     "aria-hidden": "true"
@@ -505,7 +505,7 @@ const ht = /* @__PURE__ */ F({
       }, 8, ["open", "anchor"])
     ], 64));
   }
-}), Rt = { class: "kx-stage" }, Nt = { class: "kx-stage-head" }, qt = { class: "kx-stage-ico" }, jt = {
+}), Rt = { class: "kx-stage" }, qt = { class: "kx-stage-head" }, Nt = { class: "kx-stage-ico" }, jt = {
   key: 0,
   class: "kx-stage-desc"
 }, Dt = {
@@ -537,14 +537,14 @@ const ht = /* @__PURE__ */ F({
   },
   emits: ["update:sinkId", "update:config", "binding"],
   setup(t, { emit: l }) {
-    const e = t, c = l, a = k(() => e.editing ? e.editorsSchema : e.hasOptions ? e.optionsSchema : null);
-    function r(o) {
+    const e = t, c = l, r = k(() => e.editing ? e.editorsSchema : e.hasOptions ? e.optionsSchema : null);
+    function i(o) {
       o && typeof o == "object" && c("update:config", o);
     }
     return (o, f) => (y(), b("div", Rt, [
-      p("div", Nt, [
-        p("span", qt, [
-          A(s(N), {
+      p("div", qt, [
+        p("span", Nt, [
+          A(s(q), {
             icon: e.selectedSink?.icon || "tabler:database",
             "aria-hidden": "true"
           }, null, 8, ["icon"])
@@ -561,7 +561,7 @@ const ht = /* @__PURE__ */ F({
       e.editing ? (y(), b("p", jt, H(e.lockedHint), 1)) : T("", !0),
       e.selectedSink ? (y(), b(V, { key: 1 }, [
         !e.editing && e.selectedSink.description ? (y(), b("p", Dt, H(e.selectedSink.description), 1)) : T("", !0),
-        !e.editing || a.value ? (y(), b("div", Vt, [
+        !e.editing || r.value ? (y(), b("div", Vt, [
           e.editing ? T("", !0) : (y(), he(oe, {
             key: 0,
             tag: e.configTag,
@@ -570,17 +570,17 @@ const ht = /* @__PURE__ */ F({
             meta: e.pickerMeta,
             provider: e.selectedSink.provider,
             attrs: { "source-context": e.sourceContext, "source-schema": e.sourceSchema, "return-route": "/automations" },
-            onChange: r,
+            onChange: i,
             onSelect: f[1] || (f[1] = (d) => c("binding", d))
           }, null, 8, ["tag", "schema", "config", "meta", "provider", "attrs"])),
-          a.value ? (y(), b("div", Ft, [
+          r.value ? (y(), b("div", Ft, [
             f[3] || (f[3] = p("span", { class: "kx-opts-lbl" }, "Options", -1)),
             A(oe, {
               tag: "wc-schema-form",
-              schema: a.value,
+              schema: r.value,
               config: e.config,
               provider: e.selectedSink.provider,
-              onChange: r
+              onChange: i
             }, null, 8, ["schema", "config", "provider"])
           ])) : T("", !0)
         ])) : T("", !0)
@@ -602,16 +602,16 @@ function ye(t, l = "ports") {
     Kt(C) && c.push([O, C]);
   if (c.length === 0) return null;
   c.length > 1 && console.error(`${l}: port schema declares multiple picker fields`, c.map(([O]) => O));
-  const [a, r] = c[0], o = typeof r.class == "string" ? r.class : "", f = typeof r.title == "string" ? r.title : "", d = typeof r.detail == "string" ? r.detail : "", S = typeof r.delete_endpoint == "string" ? r.delete_endpoint : "";
-  return { key: a, tag: r.picker ?? "", threadClass: o, title: f, schema: { properties: { [a]: r } }, detail: d, deleteEndpoint: S };
+  const [r, i] = c[0], o = typeof i.class == "string" ? i.class : "", f = typeof i.title == "string" ? i.title : "", d = typeof i.detail == "string" ? i.detail : "", S = typeof i.delete_endpoint == "string" ? i.delete_endpoint : "";
+  return { key: r, tag: i.picker ?? "", threadClass: o, required: i.required !== !1, title: f, schema: { properties: { [r]: i } }, detail: d, deleteEndpoint: S };
 }
 function pe(t, l = "ports", e = !1) {
   const c = ke(t);
   if (!c) return null;
-  const a = e ? void 0 : ye(t, l)?.key, r = {};
+  const r = e ? void 0 : ye(t, l)?.key, i = {};
   for (const [o, f] of Object.entries(c))
-    o !== a && (!e || f?.role === "editor") && (r[o] = f);
-  return Object.keys(r).length ? { type: "object", properties: r } : null;
+    o !== r && (!e || f?.role === "editor") && (i[o] = f);
+  return Object.keys(i).length ? { type: "object", properties: i } : null;
 }
 function G(t) {
   if (!t) return null;
@@ -651,13 +651,13 @@ function be(t) {
   return t.reconcile && (l.reconcile = t.reconcile), t.outputSchema !== void 0 && (l.output_schema = t.outputSchema), l;
 }
 function dn(t) {
-  const l = U(t), e = U(l?.[Ut]), c = U(e?.trigger), a = typeof e?.sink_port == "string" ? e.sink_port : "", r = Gt(e?.transform), o = l?.enabled;
-  return !e || !c || !a || !r || typeof o != "boolean" ? null : be({
+  const l = U(t), e = U(l?.[Ut]), c = U(e?.trigger), r = typeof e?.sink_port == "string" ? e.sink_port : "", i = Gt(e?.transform), o = l?.enabled;
+  return !e || !c || !r || !i || typeof o != "boolean" ? null : be({
     title: typeof e.title == "string" ? e.title : "",
     trigger: c,
-    sinkPort: a,
+    sinkPort: r,
     sinkConfig: U(e.sink_config) ?? {},
-    transform: r,
+    transform: i,
     outputSchema: e.output_schema,
     reconcile: Jt(e.reconcile),
     enabled: o
@@ -665,7 +665,7 @@ function dn(t) {
 }
 const Yt = "wc-component-picker", Qt = "wc-schema-form", fe = "Locked after install — reinstall the data sync to change it.";
 function pn(t) {
-  const l = t.managed, e = _(""), c = _(""), a = _({}), r = _(), o = _(!1), f = _(!0), d = _({ v: 2 }), S = _(!1), O = k(() => S.value && d.value.source ? {
+  const l = t.managed, e = _(""), c = _(""), r = _({}), i = _(), o = _(!1), f = _(!0), d = _({ v: 2 }), S = _(!1), O = k(() => S.value && d.value.source ? {
     source: d.value.source,
     config: d.value.config || {},
     ...d.value.filter ? { filter: d.value.filter } : {}
@@ -673,20 +673,20 @@ function pn(t) {
     const n = d.value.source;
     return typeof n == "string" ? n : "";
   }), E = k(() => x.value.filter((n) => n.id === g.value)), v = k(() => E.value[0] || null), h = k(() => u.value.find((n) => n.id === c.value) || null);
-  function i() {
+  function a() {
     l || (o.value = !1);
   }
   function $() {
-    a.value = {}, r.value = void 0, o.value = !1;
+    r.value = {}, i.value = void 0, o.value = !1;
   }
   function w(n) {
     const m = n ?? {};
     if (!m.spec || typeof m.spec != "object" || Array.isArray(m.spec)) return;
     const z = g.value;
-    d.value = { ...m.spec }, S.value = m.valid === !0, C.value = typeof m.error == "string" ? m.error : "", m.output_schema !== void 0 && (I.value = m.output_schema), g.value !== z && i();
+    d.value = { ...m.spec }, S.value = m.valid === !0, C.value = typeof m.error == "string" ? m.error : "", m.output_schema !== void 0 && (I.value = m.output_schema), g.value !== z && a();
   }
   const L = _([]), j = _(void 0), Y = _(""), xe = k(() => S.value && g.value ? JSON.stringify({ source: g.value, config: d.value.config ?? {}, limit: 1 }) : "");
-  q(xe, async (n, m, z) => {
+  N(xe, async (n, m, z) => {
     let K = !0;
     if (z(() => {
       K = !1;
@@ -724,7 +724,7 @@ function pn(t) {
     if (!h.value) return !1;
     const n = D.value;
     if (n && h.value.config_schema?.[n.key]?.required) {
-      const m = a.value[n.key];
+      const m = r.value[n.key];
       return m != null && m !== "" && (!Array.isArray(m) || m.length > 0);
     }
     return !0;
@@ -733,7 +733,7 @@ function pn(t) {
     for (const n of E.value)
       if (n.output_schema != null) return G(n.output_schema);
     return null;
-  }), ae = k(() => G(r.value ?? h.value?.input_schema) ?? (h.value ? { properties: { content: { type: "string" } }, required: ["content"] } : null)), Ae = k(() => {
+  }), ae = k(() => G(i.value ?? h.value?.input_schema) ?? (h.value ? { properties: { content: { type: "string" } }, required: ["content"] } : null)), Ae = k(() => {
     if (!g.value || !h.value) return null;
     const n = ae.value;
     if (!n || !n.properties) return { needed: !1, reason: "Destination accepts the item as-is — no transform needed." };
@@ -742,7 +742,7 @@ function pn(t) {
       const W = ze || {};
       if (typeof W.supplies != "string") continue;
       K.set(W.supplies, typeof W.title == "string" && W.title ? W.title : R);
-      const Z = a.value[R];
+      const Z = r.value[R];
       Z != null && Z !== "" && z.add(W.supplies);
     }
     const X = (n.required || []).filter((R) => !m.has(R) && !z.has(R));
@@ -761,12 +761,12 @@ function pn(t) {
     const m = n;
     m && typeof m.kind == "string" && (M.value = m);
   }
-  function Ne(n) {
+  function qe(n) {
     if (!n || typeof n != "object") return;
     const m = n;
-    r.value = m.input_schema, le(m.transform);
+    i.value = m.input_schema, le(m.transform);
   }
-  const qe = k(() => {
+  const Ne = k(() => {
     if (!e.value.trim()) return "Name is required.";
     if (!S.value) return C.value || "Source is required.";
     if (!c.value) return "Destination is required.";
@@ -786,7 +786,7 @@ function pn(t) {
     }
   }
   function De(n) {
-    e.value = n.title, P.value = n.trigger, d.value = n.trigger, I.value = n.output_schema, M.value = n.transform, c.value = n.sink_port, a.value = n.sink_config, o.value = n.reconcile != null, f.value = n.enabled;
+    e.value = n.title, P.value = n.trigger, d.value = n.trigger, I.value = n.output_schema, M.value = n.transform, c.value = n.sink_port, r.value = n.sink_config, o.value = n.reconcile != null, f.value = n.enabled;
   }
   function Ve() {
     return be({
@@ -795,7 +795,7 @@ function pn(t) {
       title: e.value,
       trigger: d.value,
       sinkPort: c.value,
-      sinkConfig: a.value,
+      sinkConfig: r.value,
       transform: M.value,
       outputSchema: I.value,
       reconcile: (l || se.value) && o.value ? !0 : void 0,
@@ -807,7 +807,7 @@ function pn(t) {
     sourceContext: O,
     title: e,
     sinkId: c,
-    sinkConfig: a,
+    sinkConfig: r,
     reconcileEnabled: o,
     triggerSeed: P,
     transform: M,
@@ -830,13 +830,13 @@ function pn(t) {
     assistInputShape: Te,
     assistHint: He,
     assistValue: Be,
-    validationError: qe,
+    validationError: Ne,
     assistSamples: _e,
     sampleError: Y,
     onTriggerChange: w,
     onAssistConfirmed: Re,
     onSinkChange: $,
-    onSinkBinding: Ne,
+    onSinkBinding: qe,
     loadCatalog: je,
     seed: De,
     currentInput: Ve
@@ -854,9 +854,9 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
   },
   setup(t) {
     const l = t, e = l.form;
-    return (c, a) => (y(), b(V, null, [
+    return (c, r) => (y(), b(V, null, [
       p("label", Xt, [
-        a[4] || (a[4] = p("span", { class: "kx-field-lbl" }, [
+        r[4] || (r[4] = p("span", { class: "kx-field-lbl" }, [
           Qe("Name "),
           p("span", {
             class: "kx-req",
@@ -864,7 +864,7 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
           }, "*")
         ], -1)),
         ne(p("input", {
-          "onUpdate:modelValue": a[0] || (a[0] = (r) => s(e).title.value = r),
+          "onUpdate:modelValue": r[0] || (r[0] = (i) => s(e).title.value = i),
           "data-test": "pl-title",
           class: "kx-input",
           type: "text",
@@ -881,7 +881,7 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
           onChange: s(e).onTriggerChange
         }, null, 8, ["icon", "seed", "editing", "onChange"]),
         p("div", en, [
-          A(s(N), {
+          A(s(q), {
             icon: "tabler:arrow-down",
             "aria-hidden": "true"
           })
@@ -901,7 +901,7 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
           onTransformConfirmed: s(e).onAssistConfirmed
         }, null, 8, ["can-assist", "detected", "transform", "samples", "sample-error", "source-schema", "sink-schema", "input-shape", "hint", "value", "generation-policy", "onTransformConfirmed"]),
         p("div", tn, [
-          A(s(N), {
+          A(s(q), {
             icon: "tabler:arrow-down",
             "aria-hidden": "true"
           })
@@ -921,11 +921,11 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
           "options-schema": s(e).sinkOptionsSchema.value,
           "editors-schema": s(e).managed && !l.destinationLocked ? s(e).sinkEditorsSchema.value : null,
           "locked-hint": l.destinationLocked ? "Selected by the owning component." : s(fe),
-          "onUpdate:sinkId": a[1] || (a[1] = (r) => {
-            s(e).sinkId.value = r, s(e).onSinkChange();
+          "onUpdate:sinkId": r[1] || (r[1] = (i) => {
+            s(e).sinkId.value = i, s(e).onSinkChange();
           }),
-          "onUpdate:config": a[2] || (a[2] = (r) => {
-            s(e).sinkConfig.value = { ...s(e).sinkConfig.value, ...r };
+          "onUpdate:config": r[2] || (r[2] = (i) => {
+            s(e).sinkConfig.value = { ...s(e).sinkConfig.value, ...i };
           }),
           onBinding: s(e).onSinkBinding
         }, null, 8, ["items", "sink-id", "editing", "selected-sink", "config-tag", "config-schema", "picker-meta", "config", "source-context", "source-schema", "has-options", "options-schema", "editors-schema", "locked-hint", "onBinding"])
@@ -934,14 +934,14 @@ const Xt = { class: "kx-field" }, Zt = { class: "kx-pipe" }, en = { class: "kx-p
         p("div", on, [
           p("label", sn, [
             ne(p("input", {
-              "onUpdate:modelValue": a[3] || (a[3] = (r) => s(e).reconcileEnabled.value = r),
+              "onUpdate:modelValue": r[3] || (r[3] = (i) => s(e).reconcileEnabled.value = i),
               class: "kx-check",
               type: "checkbox",
               disabled: s(e).managed
             }, null, 8, an), [
               [Xe, s(e).reconcileEnabled.value]
             ]),
-            a[5] || (a[5] = p("span", null, "Reconcile deleted source items", -1))
+            r[5] || (r[5] = p("span", null, "Reconcile deleted source items", -1))
           ]),
           p("span", rn, H(s(e).managed ? s(fe) : "Periodically compares source keys with this sync’s owned destinations and removes items that disappeared from the source."), 1)
         ])
@@ -955,4 +955,4 @@ export {
   dn as s,
   pn as u
 };
-//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-BBet4L4m.js.map
+//# sourceMappingURL=SyncPipeline.vue_vue_type_script_setup_true_lang-CdK6_nsp.js.map
