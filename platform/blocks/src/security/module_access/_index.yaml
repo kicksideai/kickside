@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Blocks
+    comment: Use workflow blocks and wait for their results.
     surface: kickside.blocks
     intent: module_access
     includes:

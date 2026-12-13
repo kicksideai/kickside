@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Background jobs
+    comment: Use background jobs to run tasks and check their status.
     surface: kickside.core.jobs
     intent: module_access
     includes:

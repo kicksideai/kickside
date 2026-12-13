@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Navigation and appearance
+    comment: Load navigation and appearance settings and mark introductory screens as seen or unseen.
     surface: kickside.ui
     intent: module_access
     includes:

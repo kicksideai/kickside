@@ -1,18 +1,25 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Policy } from '../types.ts'
 import Pill from './shared/Pill.vue'
-import { intentLabel } from './permissions.ts'
+import PolicyGrants from './PolicyGrants.vue'
+import { grantCounters, grantNote, intentLabel, policyTitle } from './permissions.ts'
 
-const props = defineProps<{ policy: Policy, mode: 'palette' | 'selected' | 'locked' }>()
+const props = defineProps<{ policy: Policy, mode: 'palette' | 'selected' | 'locked', moduleShown?: boolean }>()
 const emit = defineEmits<{ add: []; remove: [] }>()
 
-const title = computed(() => props.policy.title || props.policy.id)
+const panelId = useId()
+const open = ref(false)
+const title = computed(() => policyTitle(props.policy))
+const available = computed(() => props.policy.available !== false)
+const counters = computed(() => grantCounters(props.policy))
+const note = computed(() => grantNote(props.policy))
 const label = computed(() => intentLabel(props.policy))
 const severity = computed(() => {
   if (props.policy.effect === 'deny') return 'danger'
-  if (props.policy.intent === 'root_admin' || props.policy.intent === 'module_management') return 'warn'
+  if (props.policy.intent === 'root_admin' || props.policy.intent === 'module_management' || props.policy.grants?.administrative) return 'warn'
   if (props.policy.intent === 'tool_access') return 'info'
   return 'success'
 })
@@ -27,7 +34,7 @@ function onDragStart(e: DragEvent) {
 <template>
   <div
     class="kx-card ks-pcard"
-    :class="mode"
+    :class="[mode, { open }]"
     :draggable="mode !== 'locked'"
     @dragstart="onDragStart"
     @dblclick="mode === 'palette' && emit('add')"
@@ -37,11 +44,34 @@ function onDragStart(e: DragEvent) {
       <Icon v-else icon="tabler:grip-vertical" class="ks-pcard-grip" aria-hidden="true" />
       <div class="ks-pcard-body">
         <div class="ks-pcard-head">
-          <Pill v-if="policy.available !== false" :severity="severity">{{ label }}</Pill>
+          <Pill v-if="available" :severity="severity">{{ label }}</Pill>
           <span class="ks-pcard-title" :title="title">{{ title }}</span>
+          <span v-if="!moduleShown && policy.module && policy.module !== title" class="ks-pcard-module">{{ policy.module }}</span>
         </div>
-        <div v-if="policy.available === false" class="ks-pcard-comment">No longer available</div>
-        <div v-else-if="policy.comment" class="ks-pcard-comment">{{ policy.comment }}</div>
+        <div v-if="!available" class="ks-pcard-comment">No longer available</div>
+        <div v-else-if="policy.comment?.trim()" class="ks-pcard-comment">{{ policy.comment }}</div>
+        <div class="ks-pcard-facts">
+          <template v-if="available">
+            <span v-for="counter in counters" :key="counter.key" class="ks-count kx-tag-sm" :class="counter.key">
+              <Icon :icon="counter.icon" aria-hidden="true" />{{ counter.label }} <strong>{{ counter.count }}</strong>
+            </span>
+            <span v-if="note" class="ks-pcard-note">{{ note }}</span>
+          </template>
+          <button
+            type="button"
+            class="ks-pcard-more"
+            :aria-expanded="open"
+            :aria-controls="panelId"
+            :aria-label="`${open ? 'Hide' : 'Show'} details for ${title}`"
+            @click.stop="open = !open"
+            @dblclick.stop
+          >
+            Details<Icon icon="tabler:chevron-down" class="ks-pcard-chevron" aria-hidden="true" />
+          </button>
+        </div>
+        <div v-if="open" :id="panelId" class="ks-pcard-panel" @dblclick.stop>
+          <PolicyGrants :policy="policy" />
+        </div>
       </div>
       <button v-if="mode === 'palette'" class="ks-pcard-act add" :aria-label="`Add permission ${title}`" @click.stop="emit('add')">
         <Icon icon="tabler:plus" aria-hidden="true" />

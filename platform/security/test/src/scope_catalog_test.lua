@@ -1,5 +1,7 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local scope_catalog = require("scope_catalog")
+local policy_grants = require("policy_grants")
 
 -- The harness seeds policy fixtures: test_admin (group app.security:admin),
 -- user.app_shell_access + user.runtime_registry_read (group app.security:user),
@@ -114,6 +116,51 @@ local function define_tests()
             for _, p in ipairs(pub or {}) do
                 test.is_false(p.private == true)
             end
+        end)
+
+        test.it("expands direct and transitive grants, including endpoint patterns and restrictions", function()
+            local by_id: any = {}
+            for _, policy in ipairs(assert(scope_catalog.policies({assignable = true}))) do by_id[policy.id] = policy end
+            local policy = by_id["app:detail_permission"]
+            test.eq(policy.module, "Module access")
+            test.eq(policy.comment, "Views and manages sample records.")
+            local grants = policy.grants
+            test.is_true(grants.administrative)
+            test.is_false(grants.incomplete)
+            test.eq(table.concat(grants.included, ","), "app:detail_operations,app:detail_runtime,app:detail_restrictions")
+            test.eq(grants.counts.endpoints, 2)
+            test.eq(grants.counts.view, 1)
+            test.eq(grants.counts.change, 1)
+            test.eq(grants.counts.other, 3)
+            test.eq(grants.view[1].title, "View sample records")
+            test.is_nil(grants.view[1].comment)
+            test.eq(grants.change[1].comment, "Saves a sample record.")
+            test.eq(grants.view[1].method, "GET")
+            test.eq(grants.view[1].path, "/fixture/details")
+            test.is_false(grants.view[1].conditional)
+            test.is_true(grants.change[1].conditional)
+            test.eq(grants.change[1].method, "PATCH")
+            test.eq(grants.change[1].path, "/fixture/details/{id}")
+            test.eq(grants.restricted[1].method, "DELETE")
+            test.eq(grants.other[2].kind, "funcs")
+            test.eq(grants.other[2].resources[1].id, "app:fence_delegations")
+            test.is_false(by_id["app:sample_tool"].grants.administrative)
+        end)
+
+        test.it("keeps the dot in an endpoint wildcard prefix", function()
+            local id = "kickside.x:permission"
+            local policies = {
+                [id] = {data = {policy = {actions = "access", resources = "kickside.x.*", effect = "allow"}}},
+            }
+            local endpoints = {
+                ["kickside.x.child:get"] = {method = "GET", path = "/child"},
+                ["kickside.x:get"] = {method = "GET", path = "/parent"},
+                ["kickside.xy:get"] = {method = "GET", path = "/sibling"},
+            }
+
+            local grants = policy_grants.expand(id, policies, endpoints)
+            test.eq(grants.counts.endpoints, 1)
+            test.eq(grants.view[1].id, "kickside.x.child:get")
         end)
 
         test.it("offers only declared module and tool permissions by exact id", function()

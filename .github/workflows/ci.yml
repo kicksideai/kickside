@@ -55,10 +55,12 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
-    - name: Install selector dependency
-      run: python3 -m pip install PyYAML
+    - name: Install selector and policy test dependencies
+      run: python3 -m pip install PyYAML lupa
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
+    - name: Check assignable permission descriptions
+      run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
     - name: Select module gates
       id: select
       run: python3 scripts/ci_matrix.py

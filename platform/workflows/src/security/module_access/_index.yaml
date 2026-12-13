@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Workflows
+    comment: Create, edit, import, export, publish, run, and delete workflows and inspect their versions and runs.
     surface: kickside.workflows
     intent: module_access
     includes:

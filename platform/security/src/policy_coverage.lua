@@ -57,7 +57,7 @@ local function action_matches(pattern, action)
     if pattern:find("*", 1, true) then return true end
     return false
 end
-local function pattern_covers(candidate, value)
+function M.pattern_covers(candidate, value)
     if candidate == "*" or candidate == value then return true end
     if candidate:sub(-1) ~= "*" then return false end
     local prefix = candidate:sub(1, -2)
@@ -115,9 +115,9 @@ local function grants_pair(policy, profiles, previous, action, resource)
     if not (candidate.unrestricted or candidate.constraints == previous.constraints)
         or not permits(candidate, action, previous) then return false end
     for _, granted_action in ipairs(candidate.actions) do
-        if pattern_covers(granted_action, action) then
+        if M.pattern_covers(granted_action, action) then
             for _, granted_resource in ipairs(candidate.resources) do
-                if pattern_covers(granted_resource, resource) then return true end
+                if M.pattern_covers(granted_resource, resource) then return true end
             end
         end
     end

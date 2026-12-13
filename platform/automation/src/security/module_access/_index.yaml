@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Automation
+    comment: Browse, install, import, configure, run, and remove automations and view their status and history.
     surface: kickside.automation
     intent: module_access
     includes:

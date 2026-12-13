@@ -5,6 +5,7 @@ entries:
   kind: security.policy
   meta:
     title: Skills
+    comment: Browse and read skills and their versions, and create, refine, or delete skills.
     surface: kickside.skills
     intent: module_access
     includes:
