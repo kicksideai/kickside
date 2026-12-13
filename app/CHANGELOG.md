@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.90](https://github.com/kicksideai/kickside/compare/kickside-v0.2.89...kickside-v0.2.90) (2026-12-13)
+
+
+### Bug Fixes
+
+* **app:** lock the released Users and first-run setup fixes ([#1191](https://github.com/kicksideai/kickside/issues/1191)) ([fa5c460](https://github.com/kicksideai/kickside/commit/fa5c4604d0c286f6fa135e7321bd85a2ac04c062))
+
 ## [0.2.89](https://github.com/kicksideai/kickside/compare/kickside-v0.2.88...kickside-v0.2.89) (2026-12-12)
 
 
