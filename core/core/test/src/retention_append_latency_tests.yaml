@@ -16,4 +16,4 @@ entries:
       migration_scratch: kickside.core.migration_tests:migration_scratch
       sweeper: kickside.core.retention:sweeper
       append: kickside.core.threads.persist:append
-      prune: kickside.core.retention:prune
+      retention_policy: kickside.core:policy_config

@@ -4,7 +4,7 @@ local fixture = require("fixture")
 local scratch = require("migration_scratch")
 local sweeper = require("sweeper")
 local append = require("append")
-local prune = require("prune")
+local retention_policy = require("retention_policy")
 
 local DATABASE = "app:migration_db"
 local MIGRATIONS = {
@@ -21,7 +21,7 @@ local MIGRATIONS = {
 
 return {run = test.run_cases(function()
     test.describe("Retention and concurrent appends", function()
-        local db
+        local db: sql.DB?
 
         test.before_each(function()
             scratch.reset()
@@ -32,45 +32,40 @@ return {run = test.run_cases(function()
         end)
 
         test.after_each(function()
-            if db then db:release() end
+            if db then
+                db:release()
+                db = nil
+            end
             if scratch.postgres() then scratch.drop() else scratch.reset() end
         end)
 
         test.it("drains a synthetic backlog while the same thread accepts appends", function()
-            local count = prune.MAX_LOCK_BATCH + 1
+            local handle = assert(db)
+            local budget = assert(retention_policy.policy()).batch_events
+            local count = budget + 1
             local thread = fixture.make_thread(DATABASE)
             fixture.add_bulk_events(thread, count, 120, DATABASE)
 
-            local appended
-            local result, err = sweeper.run({
-                type = function() return db:type() end,
-                query = function(_, statement, params) return db:query(statement, params) end,
-                begin = function()
-                    if not appended then
-                        local boundary = fixture.boundary_of(thread, DATABASE)
-                        if boundary > 0 then
-                            -- The first prune batch is committed. Hold the sweep here, with
-                            -- expired events left, until a separate append transaction commits.
-                            test.eq(boundary, prune.MAX_LOCK_BATCH, "pruned too far before the next transaction")
-                            local tx = assert(db:begin())
-                            local write, write_err = append.append_events_tx(tx, thread,
-                                {{type = "test:load", body_json = "{}"}})
-                            if write_err then
-                                tx:rollback()
-                                error(tostring(write_err))
-                            end
-                            assert(tx:commit())
-                            appended = write
-                        end
-                    end
-                    return db:begin()
-                end,
-            }, {})
-            test.is_nil(err)
-            test.not_nil(appended, "no opportunity to append between prune batches")
+            local first = assert(sweeper.run(handle))
+            test.eq(first.events, budget)
+            test.is_true(first.needs_continue)
+            test.eq(fixture.boundary_of(thread, DATABASE), budget)
+
+            -- Commit a same-thread append while one expired event remains.
+            local tx = assert(handle:begin())
+            local write, write_err = append.append_events_tx(tx, thread,
+                {{type = "test:load", body_json = "{}"}})
+            if write_err then
+                tx:rollback()
+                error(tostring(write_err))
+            end
+            assert(tx:commit())
+            local appended = assert(write)
             test.eq(appended.inserted, 1)
             test.eq(appended.max_seq, count + 1)
-            test.eq(result.events, count)
+
+            local remaining = assert(sweeper.run(handle))
+            test.eq(remaining.events, 1)
             test.eq(fixture.boundary_of(thread, DATABASE), count)
             local seqs = fixture.seqs_of(thread, DATABASE)
             test.eq(#seqs, 1)
