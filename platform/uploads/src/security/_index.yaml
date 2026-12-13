@@ -18,6 +18,14 @@ entries:
       actions: [registry.get]
       effect: allow
 
+  - name: asset_db_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: app:db
+      actions: [db.get]
+      effect: allow
+
   - name: retention_db_access
     kind: security.policy
     meta:

@@ -126,6 +126,8 @@ entries:
     targets:
       - entry: kickside.uploads.env:database_resource
         path: .default
+      - entry: kickside.uploads.security:asset_db_access
+        path: .policy.resources
       - entry: kickside.uploads.migrations:01_create_uploads_table
         path: .meta.target_db
       - entry: kickside.uploads.migrations:02_create_upload_read_model

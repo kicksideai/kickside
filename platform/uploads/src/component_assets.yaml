@@ -2,21 +2,30 @@
 version: "1.0"
 namespace: kickside.uploads
 entries:
+  - name: component_assets
+    kind: library.lua
+    meta:
+      comment: Copies completed uploads under a component worker's durable source authorization.
+    source: file://component_assets.lua
+    modules: &asset_modules [security, uuid, time]
+    imports: &asset_imports
+      component: kickside.component:component
+      access_policy: kickside.component:access_policy
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+      uploads_resources: kickside.uploads.binding:uploads_resources
+      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
+      upload_lib: kickside.uploads:uploads
+      types: kickside.uploads:types
+
   - name: adopt_component_upload
     kind: function.lua
     meta:
       comment: Clone a completed personal upload into an immutable original owned by a writable component.
     source: file://component_assets.lua
     method: adopt
-    modules: [security, uuid, time]
-    imports:
-      component: kickside.component:component
-      access_policy: kickside.component:access_policy
-      upload_query_repo: kickside.uploads.persist:upload_query_repo
-      uploads_resources: kickside.uploads.binding:uploads_resources
-      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
-      upload_lib: kickside.uploads:uploads
-      types: kickside.uploads:types
+    modules: *asset_modules
+    imports: *asset_imports
 
   - name: reap_component_upload
     kind: function.lua
@@ -24,12 +33,5 @@ entries:
       comment: Collect one exact component-owned original under its owner's retention authority.
     source: file://component_assets.lua
     method: reap
-    modules: [security, uuid, time]
-    imports:
-      component: kickside.component:component
-      access_policy: kickside.component:access_policy
-      upload_query_repo: kickside.uploads.persist:upload_query_repo
-      uploads_resources: kickside.uploads.binding:uploads_resources
-      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
-      upload_lib: kickside.uploads:uploads
-      types: kickside.uploads:types
+    modules: *asset_modules
+    imports: *asset_imports

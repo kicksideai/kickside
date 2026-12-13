@@ -44,6 +44,16 @@ when available. The configured Uploads volume opens the exact staging address
 exclusively before the copy. The write uses that open handle. Collection fences
 future opens and unlinks the file before dropping its record.
 
+Trusted component workers with durable source authorization use
+`kickside.uploads:component_assets.copy_completed_upload(request, authorize)` to copy
+through the same reservation and checksum path after the uploader's access
+ends. The worker needs `uploads.asset.copy` on the destination component with
+the owner implementation in the policy context. It supplies the source upload
+ID, component ID, reserved version, implementation, lease deadline in
+milliseconds and byte limit. The predicate receives the filename, MIME type,
+public metadata and whether the upload has a root completion callback. A pending source
+returns a retryable conflict with code `upload_pending`.
+
 Consumers open `kickside.uploads:content_provider` with the version ID as
 `upload_id`. The raw descriptor includes the destination `source_ref.component_id`,
 SHA-256, MIME type and size. Metadata, content and the original download require
