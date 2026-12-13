@@ -42,8 +42,8 @@ modules:
       version: 0.2.14
       hash: b7e59f5c557736f44a527a3971909f5801c9f2a877924cc85a085b94665ebc2a
     - name: kickside/first-run
-      version: 0.1.1
-      hash: 22e448b0d91adcd1a9bcb3078e51eaec757e1517e1beadcc88f0e6ef510c39ea
+      version: 0.1.2
+      hash: 1e9d2376967faa883223d165e0123e96d52bf013cb632e2a0ec8aa77b4aa1f26
     - name: kickside/hub
       version: 0.1.86
       hash: fa893098823658f3089c27b0e230ca1fa09b9584b5f209c40981defaf302cc95
@@ -114,11 +114,11 @@ modules:
       version: 0.2.23
       hash: 6c99cb6fac422bcf7713270c36c42760e637f22ba5cc0cdc507ca3d51f9041b3
     - name: kickside/uploads
-      version: 0.3.51
-      hash: 4f0e9a92dba5da0e387e142454cbb62d207afd333880d03e8b4a20e5c181ff75
+      version: 0.3.52
+      hash: 20bba73c4fb1ac2e06fd5aa33f9c5296cfe41d0a46b3325ef5f47c9459635b4e
     - name: kickside/users
-      version: 0.2.42
-      hash: 65862a17931b3ce01f55522d081a2d860b8d219338dfa14f9127c906a7136a5e
+      version: 0.2.43
+      hash: ee0ffafc55ba177557eadd329ab30727f0378c8b1e8c25a669499ffbfbe9db6b
     - name: kickside/widgets
       version: 0.1.78
       hash: 19a69b7a51d186581ca9c6bf1a976a57d8d861235a90c6c806422e65f92aa0af
