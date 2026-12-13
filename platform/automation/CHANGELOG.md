@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.57](https://github.com/kicksideai/kickside/compare/automation-v0.2.56...automation-v0.2.57) (2026-12-13)
+
+
+### Features
+
+* **automation:** support per-field port config editors ([#1151](https://github.com/kicksideai/kickside/issues/1151)) ([ccaa92b](https://github.com/kicksideai/kickside/commit/ccaa92bb897a682a4ad437d5e3afd8a80ffb253f))
+
+
+### Bug Fixes
+
+* **sync:** guard source scope edits and remove provider coupling ([#1149](https://github.com/kicksideai/kickside/issues/1149)) ([4ed2146](https://github.com/kicksideai/kickside/commit/4ed21465638dcc95e208002f4f82e033804eede8))
+
 ## [0.2.56](https://github.com/kicksideai/kickside/compare/automation-v0.2.55...automation-v0.2.56) (2026-12-13)
 
 

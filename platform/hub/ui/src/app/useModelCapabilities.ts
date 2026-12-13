@@ -8,15 +8,17 @@ type Emit = (event: 'instrumentModelCapabilities', payload: Events['instrumentMo
 const TIMEOUT_MS = 8000
 
 // Hub never reads model providers itself. The app host owns the model read and
-// answers for each requested capability; a capability nobody answers for is
-// reported as unavailable.
+// answers for each requested capability. An unanswered check is recorded as null.
 export function useModelCapabilities(emit: Emit) {
   const capabilities = ref<ModelCapabilities>({})
   let controller: AbortController | null = null
 
   function settle(requested: string[], value: unknown) {
     const row = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
-    capabilities.value = Object.fromEntries(requested.map(name => [name, row[name] === true]))
+    capabilities.value = Object.fromEntries(requested.map(name => {
+      const result = Object.hasOwn(row, name) ? row[name] : null
+      return [name, typeof result === 'boolean' ? result : null]
+    }))
   }
 
   function request(requested: string[]) {
@@ -28,23 +30,23 @@ export function useModelCapabilities(emit: Emit) {
     let settled = false
     let accepted = false
     const finish = (value: unknown) => {
-      if (settled || controller !== current) return
+      if (settled || current.signal.aborted || controller !== current) return
       settled = true
       clearTimeout(timer)
       settle(names, value)
     }
     const timer = setTimeout(() => {
-      current.abort()
       finish({})
+      current.abort()
     }, TIMEOUT_MS)
+    current.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
     emit('instrumentModelCapabilities', {
       capabilities: [...names],
       signal: current.signal,
       accept: () => { if (!settled) accepted = true },
       respond: finish,
     })
-    // CustomEvent dispatch is synchronous: without a host listener nothing
-    // will answer, so the capabilities are unavailable now.
+    // CustomEvent dispatch is synchronous, so an unaccepted request has no host to answer it.
     if (!accepted) finish({})
   }
 

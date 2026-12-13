@@ -204,6 +204,7 @@ entries:
       records: kickside.uploads.persist:upload_record_repo
       artifacts: kickside.uploads.persist:artifact_content_repo
       types: kickside.uploads:types
+      component_assets: kickside.uploads:component_assets
 
   - name: dedup_migration_db
     kind: db.sql.sqlite

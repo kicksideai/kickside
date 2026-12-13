@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.81](https://github.com/kicksideai/kickside/compare/widgets-v0.1.80...widgets-v0.1.81) (2026-12-13)
+
+
+### Features
+
+* **automation:** support per-field port config editors ([#1151](https://github.com/kicksideai/kickside/issues/1151)) ([ccaa92b](https://github.com/kicksideai/kickside/commit/ccaa92bb897a682a4ad437d5e3afd8a80ffb253f))
+
 ## [0.1.80](https://github.com/kicksideai/kickside/compare/widgets-v0.1.79...widgets-v0.1.80) (2026-12-13)
 
 

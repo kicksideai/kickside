@@ -1,11 +1,36 @@
+local base64 = require("base64")
 local redaction = require("credential_redaction")
 local http = require("http")
 local json = require("json")
-local base64 = require("base64")
 local registry = require("registry")
 local component = require("component")
 local conn_types = require("conn_types")
 local create_policy = require("create_policy")
+
+local function failure_redactor(failure: any, secrets: {string}): any
+    local diagnostic = tostring(failure)
+    if type(failure) == "userdata" then
+        diagnostic = errors.wrap(failure, ""):message() .. " " .. (json.encode(failure:details()) or "")
+    elseif type(failure) == "table" then
+        diagnostic = json.encode(failure) or diagnostic
+    end
+    local values = {table.unpack(secrets)}
+    -- A response can echo a credential inside a larger encoded value.
+    for token in diagnostic:gmatch("[%w+/]+=?=?") do
+        if #token >= 4 and #token % 4 == 0 then
+            local decoded = base64.decode(token)
+            if decoded then
+                for _, secret in ipairs(secrets) do
+                    if secret ~= "" and decoded:find(secret, 1, true) then
+                        values[#values + 1] = token
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return redaction.new(table.unpack(values))
+end
 
 -- Authn + endpoint authz are enforced by the router firewall; the new component
 -- is owned by the request's actor via the component service.
@@ -69,17 +94,14 @@ local function handle(http: any, registry: any, component: any)
         return
     end
 
-    -- A connection stores only its credentials -- it is shared transport and owns
-    -- no execution identity. Background transports (the discord gateway, the DM
-    -- reply) read the bot token at the system level; a DM runs as the linked user.
     local private_context = fields.private_context :: { [string]: any }
-
-    local secrets = create_policy.credential_values(binding_entry, private_context)
-    local auth_user = private_context.email or private_context.username
-    local auth_secret = private_context.api_token or private_context.password
-    local pair = type(auth_user) == "string" and type(auth_secret) == "string" and (auth_user .. ":" .. auth_secret) or nil
-    local redact = pair and redaction.authorization("Basic " .. base64.encode(pair), table.unpack(secrets))
-        or redaction.new(table.unpack(secrets))
+    local secrets, secret_err = create_policy.credential_values(binding_entry, private_context)
+    if secret_err then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({ success = false, error = tostring(secret_err) })
+        return
+    end
+    local credentials = secrets :: {string}
 
     local result, err = service:register({
         impl_id = impl_id,
@@ -90,6 +112,7 @@ local function handle(http: any, registry: any, component: any)
     if not result or not result.success then
         res:set_status(http.STATUS.INTERNAL_ERROR)
         local failure = err or (result and result.error) or "creation failed"
+        local redact = failure_redactor(failure, credentials)
         res:write_json({ success = false, error = type(failure) == "userdata" and redact.failure(failure) or redact.value(failure) })
         return
     end
@@ -101,6 +124,7 @@ local function handle(http: any, registry: any, component: any)
         if open_err or not instance then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
+            local redact = failure_redactor(open_err, credentials)
             res:write_json({ success = false, error = "created connection could not be opened: " .. redact.text(open_err) })
             return
         end
@@ -110,7 +134,9 @@ local function handle(http: any, registry: any, component: any)
         if failed then
             service:delete({ component_id = component_id })
             res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "connection test failed: " .. redact.text(test_err or (test_result and test_result.error) or "unknown") })
+            local failure = test_err or (test_result and test_result.error) or "unknown"
+            local redact = failure_redactor(failure, credentials)
+            res:write_json({ success = false, error = "connection test failed: " .. redact.text(failure) })
             return
         end
     end

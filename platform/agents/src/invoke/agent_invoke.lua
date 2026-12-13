@@ -53,7 +53,7 @@ local function turn_limit(value: any): number?
     return nil
 end
 
-local function resolve_turn_limit(step_limit: number?, spec: Map?): number
+local function resolve_turn_limit(step_limit: number?, spec: Map?): (number?, RunErr?)
     local options = spec and spec.agent_options
     local loop = type(options) == "table" and options.loop or nil
     local limit = step_limit
@@ -61,8 +61,10 @@ local function resolve_turn_limit(step_limit: number?, spec: Map?): number
         or turn_limit(session_consts.get_config().max_turn_iterations)
         or session_consts.DEFAULTS.MAX_TURN_ITERATIONS
     -- Chat can disable its own guard with zero. Dataflow requires a positive budget.
-    if limit == 0 then return session_consts.DEFAULTS.MAX_TURN_ITERATIONS end
-    return limit
+    if limit == 0 then
+        return nil, { code = "invalid_request", message = "max_iterations must be positive", retriable = false }
+    end
+    return limit, nil
 end
 
 -- An exit schema is the agent runtime's canonical typed-completion contract:
@@ -373,13 +375,16 @@ local function run_agent(req: any, deps: Deps?, options: Map?): (RunOk?, RunErr?
         trait_agent_options, overrides, step_limit == nil, deps)
     if target_err then return nil, run_fail(target_err, false) end
 
+    local limit, limit_err = resolve_turn_limit(step_limit, agent_spec)
+    if limit_err then return nil, limit_err end
+
     local metadata = type(req.metadata) == "table" and (req.metadata :: Map) or {}
     local arena_context: Map = {}
     for k, v in pairs(options and options.arena_context or metadata) do arena_context[k] = v end
 
     local agent_cfg: Map = {
         arena = {
-            max_iterations = resolve_turn_limit(step_limit, agent_spec),
+            max_iterations = limit,
             -- A typed completion must be the run's only possible terminal
             -- result. The dataflow agent turns this into its built-in finish
             -- tool and returns its validated arguments as structured data.
@@ -411,6 +416,13 @@ local function run_agent(req: any, deps: Deps?, options: Map?): (RunOk?, RunErr?
     }, nil
 end
 
+local function invocation_error(err: RunErr): error
+    local kind = err.retriable and errors.UNAVAILABLE or errors.INVALID
+    if err.code == "permission_denied" then kind = errors.PERMISSION_DENIED end
+    if err.code == "not_found" then kind = errors.NOT_FOUND end
+    return errors.new({ kind = kind, message = err.message, retryable = err.retriable })
+end
+
 -- Submit the same single-agent Dataflow for durable activation and return its id.
 function M.start(agent_id: string, task: string, context: Map): (any?, error?)
     local actor = security.actor()
@@ -424,12 +436,7 @@ function M.start(agent_id: string, task: string, context: Map): (any?, error?)
         input = { content = task },
         metadata = { detached_agent = { agent_id = target, credential_id = meta.credential_id } },
     }, nil, { arena_context = context, execute = function(builder) return builder:start() end })
-    if err then
-        local kind = err.retriable and errors.UNAVAILABLE or errors.INVALID
-        if err.code == "permission_denied" then kind = errors.PERMISSION_DENIED end
-        if err.code == "not_found" then kind = errors.NOT_FOUND end
-        return nil, errors.new({ kind = kind, message = err.message, retryable = err.retriable })
-    end
+    if err then return nil, invocation_error(err) end
     if not run or type(run.run_result) ~= "string" or run.run_result == "" then
         return nil, errors.new({ kind = errors.INTERNAL, message = "Agent activation returned no run id." })
     end
@@ -465,7 +472,7 @@ end
 
 -- invoke(req) runs the configured agent once as a pipe transform and returns the full
 -- content with the structured output alongside it.
-function M.invoke(req: any, deps: Deps?): (any, any?)
+function M.invoke(req: any, deps: Deps?): (any, error?)
     local run, err = run_agent(req, deps)
     if err then
         -- The funcs boundary returns only the first value plus a call-level
@@ -476,7 +483,7 @@ function M.invoke(req: any, deps: Deps?): (any, any?)
         return {
             success = false,
             error = { code = e.code or "agent_invoke_error", message = e.message, retriable = e.retriable, scope = "sink" },
-        }, e.message
+        }, invocation_error(e)
     end
     return pipe_envelope(run :: RunOk), nil
 end

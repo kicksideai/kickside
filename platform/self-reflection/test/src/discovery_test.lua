@@ -22,6 +22,7 @@ return { run = test.run_cases(function()
             test.is_nil(err)
             test.eq(declaration.meta.intent, "module_management")
             test.eq(declaration.meta.assignable, false)
+            test.is_nil(declaration.meta.legacy_forbid_scope)
             test.eq(declaration.data.groups[1], "app:discovery_admin")
 
             local exec = executor("app:discovery_admin")

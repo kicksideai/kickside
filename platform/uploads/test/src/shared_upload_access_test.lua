@@ -14,6 +14,7 @@ local hash = require("hash")
 local time = require("time")
 local channel = require("channel")
 local artifacts_repo = require("artifacts")
+local component_assets = require("component_assets")
 
 local function run_as(id, target, upload_id, args)
     local actor = security.new_actor(id, { security_groups = { "app:uploads_test" } })
@@ -41,7 +42,8 @@ local function component_copy_fixture()
     local actor = security.new_actor(owner, {security_groups = {"app:uploads_test"}})
     local scope = security.named_scope("wippy.security:process")
     assert(provision.ensure_user(actor, scope, owner))
-    local source, component_id = uuid.v4(), types.component_id_for_owner(owner)
+    local source = uuid.v4()
+    local component_id = assert(types.component_id_for_owner(owner))
     local storage = assert(fs.get("app:uploads"))
     local digest = assert(hash.sha256("bytes"))
     assert(storage:writefile(source, "bytes"))
@@ -81,6 +83,40 @@ end
 
 return { run = test.run_cases(function()
     test.describe("Shared upload access", function()
+        test.it("copies a proven completed upload for a component independently of the uploader", function()
+            local fixture = component_copy_fixture()
+            local version = uuid.v4()
+            local request = {upload_id = fixture.source, component_id = fixture.component_id, version_id = version,
+                owner_impl = types.IMPL, lease_ms = time.now():unix_nano() // 1000000 + 60000, max_bytes = 5}
+            local unproven, unproven_err = component_assets.copy_completed_upload(request, nil)
+            test.is_nil(unproven)
+            test.eq(unproven_err:details().code, "invalid_asset_request")
+            local denied, denied_err = component_assets.copy_completed_upload(request, function() return false, nil end)
+            test.is_nil(denied)
+            test.eq(denied_err:details().code, "upload_source_denied")
+            local _, missing = query.get(version)
+            test.is_true(errors.is(missing, errors.NOT_FOUND))
+
+            local function proven(source)
+                test.eq(source.filename, "file.txt")
+                test.eq(source.mime_type, "text/plain")
+                test.is_nil(source.storage_path)
+                test.is_nil(source.bytes)
+                return true, nil
+            end
+            request.max_bytes = 4
+            local large, large_err = component_assets.copy_completed_upload(request, proven)
+            test.is_nil(large)
+            test.eq(large_err:details().code, "asset_too_large")
+            request.max_bytes = 5
+            local copied, err = component_assets.copy_completed_upload(request, proven)
+            test.is_nil(err, tostring(err))
+            test.eq(copied.upload_id, version)
+            local path = verify_copy(fixture, version)
+            test.eq(assert(component_assets.copy_completed_upload(request, proven)).upload_id, version)
+            test.eq(verify_copy(fixture, version), path)
+        end)
+
         test.it("re-adopts an expired stage at the same version and fences the stale writer", function()
             local fixture = component_copy_fixture()
             local active_ms = time.now():unix_nano() // 1000000 + 60000

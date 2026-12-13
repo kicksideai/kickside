@@ -67,7 +67,6 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 | Requirement | Declared default |
 | --- | --- |
 | [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `app.security:admin` |
-| [`kickside.self_reflection.security:forbid_scope`](src/security/_index.yaml) | Empty string (legacy binding) |
 
 ## Links
 

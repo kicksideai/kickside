@@ -248,7 +248,7 @@ entries:
       exportable: true
       reconfigurable: true
       component:
-        create: { view: kickside.sync:sync_create_view }
+        create: { view: kickside.sync:sync_create_view, preset: data-sync }
         manage: { view: kickside.sync:sync_manage_view }
       # status, resync, replay, pause and resume are the engine's generic
       # controls over the sync's drives.

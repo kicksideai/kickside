@@ -66,6 +66,17 @@ local function define_tests()
             test.eq(create_policy.validate_private_context(entry, { api_key = "k", region = "ap" }), "region must be one of the declared options")
         end)
 
+        test.it("collects schema passwords and declared secrets without guessing names", function()
+            local context = {api_key = "public", pin = "secret-pin", proof = "secret-proof"}
+            local values, err = create_policy.credential_values({meta = {
+                credential_schema = {fields = {{key = "api_key"}, {key = "pin", type = "password"}, {key = "proof"}}},
+                secret_fields = {{path = {"proof"}, type = "string"}},
+            }}, context)
+            test.is_nil(err)
+            test.eq(table.concat(values, ","), "secret-pin,secret-proof")
+            test.eq(#create_policy.credential_values({}, context), 0)
+        end)
+
         test.it("rejects malformed fields", function()
             local fields, err = create_policy.fields({ impl_id = "", name = "x" })
             test.is_nil(fields)

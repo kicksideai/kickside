@@ -69,6 +69,17 @@ function showSurfaceError(msg: string) {
   else error.value = msg
 }
 
+async function startSync(kb: KnowledgeBase) {
+  try {
+    const path = await syncCreatePath(kb.id)
+    if (detail.value?.id !== kb.id || !allows(detail.value, WRITE)) return
+    if (path) remit('navigate', path)
+    else showSurfaceError('Data Sync is unavailable.')
+  } catch (e) {
+    if (detail.value?.id === kb.id) showSurfaceError(errMsg(e, 'Could not open Data Sync.'))
+  }
+}
+
 // ─── create / edit dialog ────────────────────────────────────────────────
 const dialogOpen = ref(false)
 const dialogTarget = ref<DialogTarget | null>(null)
@@ -379,7 +390,7 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
           </Button>
-          <Button type="button" severity="secondary" outlined label="Sync from an app" @click="remit('navigate', syncCreatePath(detail.id))">
+          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Sync from an app" @click="startSync(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
           </Button>
           <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">

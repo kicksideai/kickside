@@ -4,6 +4,7 @@ local json = require("json")
 local registry = require("registry")
 local security = require("security")
 local binding = require("binding")
+local planner = require("planner")
 
 local M = {}
 
@@ -137,26 +138,8 @@ local function requirement_name(entry: any): string
     return tostring(entry.id or ""):match("^[^:]+:(.+)$") or ""
 end
 
--- Values the deployment roots bind, by full requirement id. A root binds only
--- what differs from the declared default.
-local function bound_values(roots: { any }): { [string]: any }
-    table.sort(roots, function(a, b) return tostring(a.id) < tostring(b.id) end)
-    local values: { [string]: any } = {}
-    for _, root in ipairs(roots) do
-        local data = type(root.data) == "table" and root.data or {}
-        for _, parameter in ipairs(type(data.parameters) == "table" and data.parameters or {}) do
-            if type(parameter) == "table" and type(parameter.name) == "string" and values[parameter.name] == nil then
-                values[parameter.name] = parameter.value
-            end
-        end
-    end
-    return values
-end
-
--- installed lists the required setup each installed module binds through its
--- `required_setup` requirement, selected the way the installer selects it, with
--- the module's own status answer. A binding whose descriptor is invalid, absent
--- or unable to answer is a setup that is not ready.
+-- The installed declarations supply the graph. Keeper selects the effective
+-- value with the same deployment binding and default rules as an install.
 function M.installed(dependencies: any?): ({ InstalledSetup }?, any?, unknown?)
     local deps = dependencies or {}
     local source = deps.registry or M._registry or registry
@@ -164,40 +147,52 @@ function M.installed(dependencies: any?): ({ InstalledSetup }?, any?, unknown?)
     if requirements_err then
         return nil, { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }, requirements_err
     end
-    local roots, roots_err = source.find({ [".kind"] = "ns.dependency" })
-    if roots_err then
-        return nil, { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }, roots_err
-    end
-    local values = bound_values(roots or {})
-    local rows: { InstalledSetup } = {}
+
+    local graph: { any } = {}
     for _, entry in ipairs(requirements or {}) do
-        if requirement_name(entry) == binding.REQUIREMENT then
-            local id = tostring(entry.id)
+        local namespace = entry_namespace(entry.id)
+        if namespace and requirement_name(entry) == binding.REQUIREMENT then
             local data = type(entry.data) == "table" and entry.data or {}
-            local row: InstalledSetup = {
-                requirement = id, module = entry_namespace(id) or "", title = id, ready = false, status = "invalid",
+            graph[#graph + 1] = {
+                namespace = namespace, depth = 0, direct = true,
+                requirements = { { name = binding.REQUIREMENT, default = data.default, meta = entry.meta } },
             }
-            local descriptor, invalid = binding.descriptor(values[id], data.default)
-            if not descriptor then
-                row.code = invalid
-                row.error = "required setup binding is not a descriptor reference"
-            else
-                row.descriptor = descriptor
-                row.title = descriptor
-                local status, status_err = M.invoke(descriptor, "status", deps)
-                if status then
-                    row.title = tostring(status.title or descriptor)
-                    row.status = tostring(status.status or "")
-                    row.ready = status.ready == true and status.status == "ready"
-                else
-                    local failure = status_err or {}
-                    row.code = tostring(failure.code or "SETUP_STATUS_UNAVAILABLE")
-                    row.error = tostring(failure.error or "required setup status is unavailable")
-                    row.status = row.code == "SETUP_DESCRIPTOR_NOT_FOUND" and "missing" or "unavailable"
-                end
-            end
-            rows[#rows + 1] = row
         end
+    end
+    if #graph == 0 then return {}, nil end
+
+    local resolver = planner.new({ registry = source }) :: any
+    local plan, plan_err = resolver:plan_requirements(graph, {})
+    if plan_err then
+        return nil, { code = "SETUP_LIST_UNAVAILABLE", error = "installed required setups cannot be read" }, plan_err
+    end
+
+    local rows: { InstalledSetup } = {}
+    for _, requirement in ipairs(plan.requirements) do
+        local id = requirement.full_id
+        local row: InstalledSetup = {
+            requirement = id, module = requirement.namespace, title = id, ready = false, status = "invalid",
+        }
+        local descriptor, invalid = binding.descriptor(requirement.value, nil)
+        if not descriptor then
+            row.code = invalid
+            row.error = "required setup binding is not a descriptor reference"
+        else
+            row.descriptor = descriptor
+            row.title = descriptor
+            local status, status_err = M.invoke(descriptor, "status", deps)
+            if status then
+                row.title = tostring(status.title or descriptor)
+                row.status = tostring(status.status or "")
+                row.ready = status.ready == true and status.status == "ready"
+            else
+                local failure = status_err or {}
+                row.code = tostring(failure.code or "SETUP_STATUS_UNAVAILABLE")
+                row.error = tostring(failure.error or "required setup status is unavailable")
+                row.status = row.code == "SETUP_DESCRIPTOR_NOT_FOUND" and "missing" or "unavailable"
+            end
+        end
+        rows[#rows + 1] = row
     end
     table.sort(rows, function(a, b) return a.requirement < b.requirement end)
     return rows, nil

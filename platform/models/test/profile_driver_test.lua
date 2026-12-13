@@ -22,7 +22,9 @@ local function define_tests()
                     max_tokens = 8192, output_tokens = 1024, enabled = true}))
                 local original_key = fixture.api_key
                 fixture.api_key = secret
+                local encoded_secret = "fixture-cache-secret.%25%2B%5Bvalue%5D%3F"
                 local message = "HTTP 401: " .. secret .. "; Bearer " .. secret .. "; " .. base64.encode(secret)
+                    .. "; " .. encoded_secret
                 local details = {status = 401, nested = {message = message, values = {secret, "Bearer " .. secret,
                     base64.encode(secret)}, [secret] = "credential key"}, retryable = false}
                 local failure = errors.new({kind = errors.PERMISSION_DENIED, message = message,
@@ -62,6 +64,7 @@ local function define_tests()
                             end
                         end
                         test.is_nil(diagnostic:find(secret, 1, true), "Caller receives injected secret")
+                        test.is_nil(diagnostic:find(encoded_secret, 1, true), "Caller receives URL-encoded secret")
                         test.is_nil(diagnostic:find(base64.encode(secret), 1, true), "Caller receives encoded secret")
                         test.not_nil(diagnostic:find("401", 1, true), "Non-secret diagnostics disappear")
                     end
