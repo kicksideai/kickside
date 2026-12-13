@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.107](https://github.com/kicksideai/kickside/compare/sync-v0.1.106...sync-v0.1.107) (2026-12-13)
+
+
+### Features
+
+* **automation:** support per-field port config editors ([#1151](https://github.com/kicksideai/kickside/issues/1151)) ([ccaa92b](https://github.com/kicksideai/kickside/commit/ccaa92bb897a682a4ad437d5e3afd8a80ffb253f))
+
+
+### Bug Fixes
+
+* **sync:** guard source scope edits and remove provider coupling ([#1149](https://github.com/kicksideai/kickside/issues/1149)) ([4ed2146](https://github.com/kicksideai/kickside/commit/4ed21465638dcc95e208002f4f82e033804eede8))
+
 ## [0.1.106](https://github.com/kicksideai/kickside/compare/sync-v0.1.105...sync-v0.1.106) (2026-12-13)
 
 
