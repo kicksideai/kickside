@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.41](https://github.com/kicksideai/kickside/compare/component-v0.3.40...component-v0.3.41) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.3.40](https://github.com/kicksideai/kickside/compare/component-v0.3.39...component-v0.3.40) (2026-12-09)
 
 

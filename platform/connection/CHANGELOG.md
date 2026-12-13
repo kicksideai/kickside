@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.17](https://github.com/kicksideai/kickside/compare/connection-v0.5.16...connection-v0.5.17) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.5.16](https://github.com/kicksideai/kickside/compare/connection-v0.5.15...connection-v0.5.16) (2026-12-12)
 
 
