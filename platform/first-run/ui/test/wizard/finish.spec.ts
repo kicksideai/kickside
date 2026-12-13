@@ -12,7 +12,11 @@ function backend() {
   const state = { open: true, installed: true }
   const api = {
     post: vi.fn(async (url: string, _body?: unknown) => {
-      if (url === FINISH) state.open = false
+      if (url === FINISH) {
+        const outcome = state.open ? 'completed' : 'already_closed'
+        state.open = false
+        return { data: { success: true, outcome } }
+      }
       if (url === UNINSTALL) state.installed = false
       return { data: { success: true } }
     }),
@@ -34,12 +38,15 @@ describe('enter workspace', () => {
     expect(state).toEqual({ open: false, installed: false })
   })
 
-  it('accepts a lost completion response when setup is already closed', async () => {
+  it('retries the same finish endpoint after a lost completion response', async () => {
     const { api, state } = backend()
     state.open = false
     api.post.mockRejectedValueOnce(new Error('Network Error'))
+    await expect(finishSetup(api as never)).rejects.toThrow('Network Error')
+    expect(api.get).not.toHaveBeenCalled()
+    expect(state.installed).toBe(true)
     await expect(finishSetup(api as never)).resolves.toBeUndefined()
-    expect(api.get).toHaveBeenCalledWith(SETUP)
+    expect(api.get).not.toHaveBeenCalledWith(SETUP)
     expect(state.installed).toBe(false)
   })
 
@@ -55,7 +62,7 @@ describe('enter workspace', () => {
     const { api, state } = backend()
     api.post.mockImplementationOnce(async () => {
       state.open = false
-      return { data: { success: true } }
+      return { data: { success: true, outcome: 'completed' } }
     }).mockImplementationOnce(async () => {
       state.installed = false
       throw new Error('Network Error')
@@ -67,11 +74,10 @@ describe('enter workspace', () => {
     const { api, state } = backend()
     api.post.mockImplementationOnce(async () => {
       state.open = false
-      return { data: { success: true } }
+      return { data: { success: true, outcome: 'completed' } }
     }).mockRejectedValueOnce(new Error('Network Error'))
     await expect(finishSetup(api as never)).rejects.toThrow('Setup could not remove itself.')
     expect(state.open).toBe(false)
-    api.post.mockRejectedValueOnce(new Error('Already closed'))
     await expect(finishSetup(api as never)).resolves.toBeUndefined()
     expect(state.installed).toBe(false)
   })

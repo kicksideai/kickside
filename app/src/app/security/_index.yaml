@@ -157,10 +157,11 @@ entries:
     kind: function.lua
     meta:
       type: bootloader
-      order: 20
+      order: 21
       comment: Validate ENCRYPTION_KEY before token-backed services are used.
       requires:
         - wippy.bootloader.bootloaders:encryption_key
+        - wippy.migration:migration_bootloader
     source: file://validate_encryption_key.lua
     modules:
       - env

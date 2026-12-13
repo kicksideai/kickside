@@ -54,6 +54,13 @@ local function allowed_class(name: string): boolean
 end
 
 local function define_tests()
+    test.describe("Model setup registration", function()
+        test.it("announces only the current model setup tag", function()
+            test.is_nil((registry.get("kickside.models:onboard_view")))
+            test.eq(assert(registry.get("kickside.models:model_setup_view")).meta.tag_name, "kickside-model-setup")
+        end)
+    end)
+
     test.describe("Registry model request options", function()
 
         test.it("publishes sanitized registry provider options without changing their types", function()

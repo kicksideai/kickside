@@ -18,7 +18,6 @@ local DEFAULT_PORT: {[string]: integer} = {http = 80, https = 443}
 -- Loopback names: "localhost." is the fully qualified spelling of
 -- "localhost" and a distinct browser origin.
 local LOOPBACK_HOSTS = {["localhost"] = true, ["localhost."] = true, ["127.0.0.1"] = true, ["[::1]"] = true}
-local LOOPBACK_PEERS = {["127.0.0.1"] = true, ["::1"] = true}
 local PROXY_HEADERS = {["forwarded"] = true, ["via"] = true, ["x-real-ip"] = true, ["cf-connecting-ip"] = true}
 
 -- port reads a decimal port without leading zeros in 1..65535.
@@ -31,16 +30,17 @@ end
 
 -- authority parses "host[:port]" with a bracketed IPv6 host; an absent port is
 -- the scheme's default.
-local function authority(text: string, scheme: string): (string?, integer?)
+local function authority(text: string, scheme: string?, allow_ephemeral: boolean?): (string?, integer?)
     local lower = text:lower()
     local host, suffix = lower:match("^(%[[%x:%.]+%])(.*)$")
     if not host then
         host, suffix = lower:match("^([%w%-%.]+)(.*)$")
     end
     if not host then return nil, nil end
-    if suffix == "" then return host, DEFAULT_PORT[scheme] end
+    if suffix == "" then return host, scheme and DEFAULT_PORT[scheme] or nil end
     local digits = tostring(suffix):match("^:(%d+)$")
     if not digits then return nil, nil end
+    if allow_ephemeral and digits == "0" then return host, 0 end
     local number = port(digits)
     if not number then return nil, nil end
     return host, number
@@ -100,10 +100,15 @@ function M.is_loopback_url(public_url: unknown, scheme: string): boolean
     return M.configured(public_url, scheme) ~= nil
 end
 
+function M.loopback_bind(addr: string): boolean
+    local host, number = authority(addr, nil, true)
+    return host ~= nil and number ~= nil and LOOPBACK_HOSTS[host] == true
+end
+
 local function loopback_peer(remote_addr: unknown): boolean
     if type(remote_addr) ~= "string" then return false end
-    local host = remote_addr:match("^%[([^%]]+)%]:%d+$") or remote_addr:match("^([^:]+):%d+$")
-    return host ~= nil and LOOPBACK_PEERS[host] == true
+    local host, number = authority(remote_addr)
+    return number ~= nil and (host == "127.0.0.1" or host == "[::1]")
 end
 
 local function proxied(headers: unknown): boolean

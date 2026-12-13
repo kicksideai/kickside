@@ -61,25 +61,6 @@ local function define_tests()
             test.eq(#normalized.workspace_context.configured_components, 80)
         end)
 
-        test.it("keeps only exact candidate ids, in model order, with a five-item ceiling", function()
-            local candidates = {
-                candidate("acme/One"),
-                candidate("acme/two"),
-                candidate("acme/three"),
-                candidate("acme/four"),
-                candidate("acme/five"),
-                candidate("acme/six"),
-            }
-            local ids = recommendations.intersect_ids({
-                "acme/one", "acme/One", "invented/module", "acme/two", "acme/One",
-                "acme/three", "acme/four", "acme/five", "acme/six",
-            }, candidates)
-            test.eq(#ids, 5)
-            test.eq(ids[1], "acme/One")
-            test.eq(ids[2], "acme/two")
-            test.eq(ids[5], "acme/five")
-        end)
-
         test.it("the declared recommender passes real agent invocation authorization", function()
             local flow = { create = function()
                 local builder = {}
@@ -117,7 +98,7 @@ local function define_tests()
             local result, err = recommendations.recommend(request_body(), {
                 invoke = function(req: any): (any, any?)
                     invoked = req
-                    return { content = '["acme/beta","invented/module","acme/alpha","acme/beta"]' }, nil
+                    return { structured = { component_ids = { "acme/beta", "acme/alpha", "acme/beta" } } }, nil
                 end,
             })
             test.is_nil(err)
@@ -159,6 +140,12 @@ local function define_tests()
             test.is_nil(invalid)
             test.is_true(errors.is(invalid_err, errors.INTERNAL))
             test.eq(code(invalid_err), "INVALID_RECOMMENDER_RESPONSE")
+
+            local text_only, text_only_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
+                return { content = '["acme/alpha"]' }, nil
+            end })
+            test.is_nil(text_only)
+            test.eq(code(text_only_err), "INVALID_RECOMMENDER_RESPONSE")
 
             local fenced, fenced_err = recommendations.recommend(request_body(), { invoke = function(): (any, any?)
                     return { content = "```json\n[\"acme/alpha\"]\n```" }, nil

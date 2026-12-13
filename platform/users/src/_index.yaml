@@ -194,6 +194,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.users.migrations:21_clear_provisioned_bootstrap_claim
         path: .meta.target_db
+      - entry: kickside.users.migrations:22_seal_pending_bootstrap
+        path: .meta.target_db
       - entry: kickside.users.migrations:19_app_bootstrap
         path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
@@ -451,6 +453,7 @@ entries:
     imports: &bootstrap_imports
       bootstrap_repo: kickside.users.persist:bootstrap_repo
       consts: kickside.users:consts
+      local_request: kickside.users:local_request
       session: kickside.users:session
       user_groups_repo: kickside.users.persist:user_groups_repo
 

@@ -131,21 +131,6 @@ local function candidate_ids(candidates: { types.Candidate }): { [string]: boole
     return allowed
 end
 
-function M.intersect_ids(value: unknown, candidates: { types.Candidate }): { string }
-    local allowed = candidate_ids(candidates)
-    local out: { string } = {}
-    local seen: { [string]: boolean } = {}
-    if type(value) ~= "table" then return out end
-    for _, raw in ipairs(value) do
-        if type(raw) == "string" and allowed[raw] and not seen[raw] then
-            seen[raw] = true
-            out[#out + 1] = raw
-            if #out >= MAX_RECOMMENDATIONS then break end
-        end
-    end
-    return out
-end
-
 local function recommendation_schema(candidates: { types.Candidate }): {[string]: unknown}
     local ids: { string } = {}
     for _, candidate in ipairs(candidates) do
@@ -176,20 +161,27 @@ local function strict_ids(value: unknown, allowed: { [string]: boolean }): { str
         if key > highest then highest = key end
     end
     if highest ~= count or count > MAX_RECOMMENDATIONS then return nil end
-    return out
+    local ids: { string } = {}
+    local seen: { [string]: boolean } = {}
+    for _, id in ipairs(out) do
+        if not seen[id] then
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+    end
+    return ids
 end
 
 -- `agent_invoke` puts a finish-tool result in `structured`. This is accepted
 -- only when it has exactly the schema Hub requested; text is deliberately not
 -- repaired or interpreted here.
-local function structured_ids(result: unknown, candidates: { types.Candidate }): ({ string }?, boolean)
-    if type(result) ~= "table" or result.structured == nil then return nil, false end
+local function structured_ids(result: unknown, candidates: { types.Candidate }): { string }?
+    if type(result) ~= "table" or type(result.structured) ~= "table" then return nil end
     local structured = result.structured
-    if type(structured) ~= "table" then return nil, true end
     for key, _ in pairs(structured) do
-        if key ~= "component_ids" then return nil, true end
+        if key ~= "component_ids" then return nil end
     end
-    return strict_ids(structured.component_ids, candidate_ids(candidates)), true
+    return strict_ids(structured.component_ids, candidate_ids(candidates))
 end
 
 -- recommend ranks the candidates of an untrusted request body through invoker,
@@ -213,32 +205,19 @@ function M.recommend(value: unknown, invoker: Invoker): (Recommendation?, error?
         input = { content = prompt_content },
         metadata = { surface = "system_onboarding" },
     })
-    if invoke_err or type(result) ~= "table" then
+    if invoke_err then
         return nil, failure(errors.UNAVAILABLE, "RECOMMENDER_UNAVAILABLE", "module recommendations are temporarily unavailable")
     end
 
-    local ids, has_structured = structured_ids(result, valid.candidates)
-    local decoded: unknown = ids
-    if has_structured then
-        if not ids then
-            return nil, failure(errors.INTERNAL, "INVALID_RECOMMENDER_RESPONSE", "module recommender returned an invalid structured response")
-        end
-    else
-        local content = trim(result.content)
-        if content:sub(1, 1) ~= "[" or content:sub(-1) ~= "]" then
-            return nil, failure(errors.INTERNAL, "INVALID_RECOMMENDER_RESPONSE", "module recommender returned an invalid response")
-        end
-        local parsed, decode_err = json.decode(content)
-        if decode_err or type(parsed) ~= "table" then
-            return nil, failure(errors.INTERNAL, "INVALID_RECOMMENDER_RESPONSE", "module recommender returned invalid JSON")
-        end
-        decoded = parsed
+    local ids = structured_ids(result, valid.candidates)
+    if not ids then
+        return nil, failure(errors.INTERNAL, "INVALID_RECOMMENDER_RESPONSE", "module recommender returned an invalid structured response")
     end
 
     return {
         success = true,
         available = true,
-        component_ids = M.intersect_ids(decoded, valid.candidates),
+        component_ids = ids,
     }, nil
 end
 

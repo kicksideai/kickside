@@ -6,19 +6,13 @@ type SetupApi = Pick<typeof hostApi, 'get' | 'post'>
 const FIRST_RUN = 'kickside/first-run'
 const DEPENDENCIES = '/api/v1/keeper/hub/dependencies'
 
-async function closeSetup(api: SetupApi): Promise<void> {
-  try {
-    const { data } = await api.post<{ success?: boolean; error?: string }>('/api/v1/first-run/finish')
-    if (data?.success !== true) throw new Error(data?.error || 'Setup could not be completed.')
-  } catch (cause) {
-    // A concurrent finish or a lost response can leave setup closed.
-    const status = await api.get<{ open?: boolean }>('/api/v1/first-run/setup').catch(() => null)
-    if (status?.data.open !== false) throw cause
-  }
-}
+type FinishResult =
+  | { success: true; outcome: 'completed' | 'already_closed' }
+  | { success: false; error: string }
 
 export async function finishSetup(api: SetupApi): Promise<void> {
-  await closeSetup(api)
+  const { data: finish } = await api.post<FinishResult>('/api/v1/first-run/finish')
+  if (finish?.success !== true) throw new Error(finish?.error || 'Setup could not be completed.')
 
   let uninstallError: unknown
   try {
