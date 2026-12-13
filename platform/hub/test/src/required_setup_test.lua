@@ -147,12 +147,15 @@ local function define_tests()
         end
 
         local function root(id: string, parameters: { any }): any
-            return { id = id, kind = "ns.dependency", meta = {}, data = { component = "app/root", parameters = parameters } }
+            return { id = id, kind = "ns.dependency", registry = { root = true }, data = { component = "app/root", parameters = parameters } }
         end
 
         local function deployment(requirements: { any }, roots: { any }, descriptors: { [string]: any }, ready: { [string]: boolean }): any
             return {
                 registry = {
+                    snapshot = function()
+                        return { state = function() return { entries = roots }, nil end }, nil
+                    end,
                     find = function(criteria: any)
                         if criteria[".kind"] == "ns.requirement" then return requirements, nil end
                         if criteria[".kind"] == "ns.dependency" then return roots, nil end
@@ -206,6 +209,24 @@ local function define_tests()
             test.eq(rows[1].status, "pending")
             test.eq(rows[2].descriptor, "beta.mail:setup")
             test.eq(rows[2].ready, true)
+        end)
+
+        test.it("reports conflicting deployment bindings rather than selecting the first root", function()
+            local id = "acme.crm:required_setup"
+            local rows, err = setup.installed(deployment(
+                { requirement(id, "registry:v1:acme.crm:default_setup") },
+                {
+                    root("app.deps:a", { { name = id, value = "registry:v1:acme.crm:setup_a" } }),
+                    root("app.deps:b", { { name = id, value = "registry:v1:acme.crm:setup_b" } }),
+                },
+                {},
+                {}
+            ))
+            test.is_nil(err)
+            if not rows then error("installed setups are not listed") end
+            test.eq(#rows, 1)
+            test.is_nil(rows[1].descriptor)
+            test.eq(rows[1].code, "INVALID_SETUP_DESCRIPTOR")
         end)
 
         test.it("reports a bound descriptor that is not registered as a setup that is not ready", function()

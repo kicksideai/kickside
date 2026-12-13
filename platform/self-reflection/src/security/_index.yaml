@@ -25,14 +25,3 @@ entries:
         path: ".groups +="
       - entry: kickside.self_reflection.security:module_management
         path: ".groups +="
-
-  - name: forbid_scope
-    kind: ns.requirement
-    default: ""
-    meta:
-      value_kind: security.scope
-      comment: Compatibility input for existing installs. Access is granted by admin_scope.
-      description: Legacy host scope binding retained for existing installs.
-    targets:
-      - entry: kickside.self_reflection.security:module_management
-        path: ".meta.legacy_forbid_scope"

@@ -82,8 +82,6 @@ local function define_tests()
             for _, case in ipairs({
                 { agent_limit = 60, expected = 60 },
                 { agent_limit = 60, override = 75, expected = 75 },
-                { agent_limit = 60, override = 0, expected = session_consts.DEFAULTS.MAX_TURN_ITERATIONS },
-                { agent_limit = 0, expected = session_consts.DEFAULTS.MAX_TURN_ITERATIONS },
             }) do
                 local calls = {}
                 local result = agent_invoke.write({ origin = ORIGIN,
@@ -97,6 +95,26 @@ local function define_tests()
                 })
                 test.is_true(result.success)
                 test.eq(agent_call(calls).cfg.arena.max_iterations, case.expected)
+            end
+        end)
+
+        test.it("rejects a zero step or agent turn limit before starting Dataflow", function()
+            for _, case in ipairs({ { override = 0, agent_limit = 60 }, { agent_limit = 0 } }) do
+                local calls = {}
+                local result, err = agent_invoke.invoke({
+                    config = { agent_id = "agent-1", max_iterations = case.override },
+                    input = { content = "Go." },
+                }, {
+                    can_agent = function() return true end,
+                    resolver = { resolve = function()
+                        return { id = "user_agent:agent-1", agent_options = { loop = { max_iterations = case.agent_limit } } }
+                    end },
+                    flow = make_flow(calls, "unused", nil),
+                })
+                test.is_false(result.success)
+                test.eq(result.error.code, "invalid_request")
+                test.is_true(errors.is(err, errors.INVALID))
+                test.eq(#calls, 0)
             end
         end)
 
