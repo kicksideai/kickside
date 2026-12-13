@@ -11,6 +11,7 @@ local SCHEMA = "kickside.users.migrations:01_create_app_user_tables"
 local ADMIN = "kickside.users.migrations:02_init_admin_user"
 local UPGRADE = "kickside.users.migrations:19_app_bootstrap"
 local CLEAR = "kickside.users.migrations:20_clear_legacy_bootstrap_claim"
+local CLEAR_PROVISIONED = "kickside.users.migrations:21_clear_provisioned_bootstrap_claim"
 local EMAIL = "kickside.users.env:default_admin_email"
 local PASSWORD = "kickside.users.env:default_admin_password"
 local ENABLED = "kickside.users.env:admin_init_enabled"
@@ -53,6 +54,7 @@ local function define_tests()
 
         test.after_each(function()
             for key, value in pairs(previous) do assert(env.set(key, value)) end
+            migrate(CLEAR_PROVISIONED, "down")
             migrate(CLEAR, "down")
             migrate(UPGRADE, "down")
             migrate(ADMIN, "down")
@@ -79,22 +81,26 @@ local function define_tests()
                 end
             end
             test.is_true(cleared)
-            check_bootstrap(true, "provisioned")
+            check_bootstrap(true)
         end)
 
-        test.it("clears a provisioned claim from an established database and keeps its administrator", function()
+        test.it("clears a provisioned claim written after migration 20 and keeps its administrator", function()
             assert(env.set(ENABLED, "true"))
-            migrate(ADMIN, "up")
             migrate(UPGRADE, "up")
-            check_bootstrap(true, "provisioned")
             migrate(CLEAR, "up")
+            migrate(ADMIN, "up")
+            local db = assert(sql.get(DB))
+            assert(db:execute("UPDATE app_bootstrap SET claim = 'provisioned' WHERE id = 1"))
+            db:release()
+            check_bootstrap(true, "provisioned")
+            migrate(CLEAR_PROVISIONED, "up")
             check_bootstrap(true)
         end)
 
         test.it("commits the closed row and refuses any write that reopens it", function()
             assert(env.set(ENABLED, "true"))
             migrate(ADMIN, "up")
-            check_bootstrap(true, "provisioned")
+            check_bootstrap(true)
 
             assert(bootstrap_repo.write_in, "Users bootstrap write path is missing")
             local db = assert(sql.get(DB))
@@ -124,6 +130,7 @@ local function define_tests()
             assert(db:execute("UPDATE app_bootstrap SET state = 'sealed', claim = 'local' WHERE id = 1"))
             db:release()
             migrate(CLEAR, "up")
+            migrate(CLEAR_PROVISIONED, "up")
             check_bootstrap(false, "local")
         end)
 

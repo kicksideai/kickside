@@ -154,6 +154,11 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     })) })
   }
   if (url === '/api/v1/first-run/recommendations') return reply({ success: true, component_ids: ['example/crm'] })
+  if (url === '/api/v1/keeper/hub/dependencies/uninstall') {
+    const { component } = body as { component: string }
+    s.installed = s.installed.filter(installed => installed !== component)
+    return reply({ success: true })
+  }
   if (url === '/api/v1/first-run/finish') {
     if (s.finishFails) return Promise.reject(new Error('Network Error'))
     s.setupOpen = false

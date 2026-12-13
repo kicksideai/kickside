@@ -289,7 +289,7 @@ describe('setup wizard', () => {
     expect(models.attributes('disabled')).toBeDefined()
   })
 
-  it('closes setup on Enter workspace and opens the app', async () => {
+  it('closes setup and uninstalls first-run through Keeper on Enter workspace', async () => {
     backend.state.appearance.title = true
     window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding', 'models', 'instruments', 'agent']))
     backend.state.installed = ['kickside/first-run']
@@ -299,9 +299,10 @@ describe('setup wizard', () => {
     await clickText('Enter workspace')
     expect(backend.calls.filter(c => c.method !== 'GET')).toEqual([
       { method: 'POST', url: '/api/v1/first-run/finish', body: undefined },
+      { method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } },
     ])
     expect(backend.state.setupOpen).toBe(false)
-    expect(backend.state.installed).toEqual(['kickside/first-run'])
+    expect(backend.state.installed).toEqual([])
     expect(backend.navigations).toEqual(['/'])
   })
 
@@ -312,7 +313,7 @@ describe('setup wizard', () => {
     backend.state.finishFails = true
     await open()
     await clickText('Enter workspace')
-    expect(wrapper!.text()).toContain('You can retry or open the workspace and finish later.')
+    expect(wrapper!.text()).toContain('You can retry or open the workspace.')
     expect(wrapper!.findAll('button').some(b => b.text() === 'Retry')).toBe(true)
     expect(backend.navigations).toEqual([])
     backend.state.finishFails = false
@@ -329,7 +330,7 @@ describe('setup wizard', () => {
     backend.state.finishFails = true
     await open()
     await clickText('Enter workspace')
-    expect(wrapper!.text()).toContain('You can retry or open the workspace and finish later.')
+    expect(wrapper!.text()).toContain('You can retry or open the workspace.')
     await reload()
     expect(heading()).toBe('Your workspace is ready')
     expect(wrapper!.text()).toContain('1 included module installed')

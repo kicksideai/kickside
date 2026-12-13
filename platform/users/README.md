@@ -103,18 +103,16 @@ Errors use the contract module's HTTP error envelope with a stable
 | Code | Status | Meaning |
 | --- | --- | --- |
 | `invalid_proof` | 403 | Not a direct local request to a loopback-bound instance |
-| `already_set_up` | 403 | Bootstrap is sealed; nothing is created |
-| `admin_exists` | 403 | An administrator already exists |
+| `setup_closed` | 409 | Bootstrap is sealed or an administrator already exists |
 | `invalid_request` | 400 | The body is not a JSON object |
 | `account_created` | 201 | The account exists but no session was issued; sign in with the password just set |
 
 Boot code reads the bootstrap state with `kickside.users:bootstrap_status`,
 which returns `{state, claim?, loopback_setup, setup_scheme}` to holders of
 [`kickside.users.security:bootstrap_read`](src/security/_index.yaml). `claim`
-records how this instance set up its own administrator: `local` through
-`POST /user/setup/account`, `provisioned` from explicit first-boot credentials.
-A database that already held its administrator when the bootstrap row was added
-keeps no claim, so consumers tell an established instance from a new one.
+is `local` when `POST /user/setup/account` created the administrator and
+the wizard is unfinished. Credential provisioning seals setup without a
+claim. Enter workspace clears the local claim permanently.
 
 ### Host requirements
 
