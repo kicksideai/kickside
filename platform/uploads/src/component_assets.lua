@@ -91,7 +91,7 @@ end
 -- A component worker authorizes the source using durable application state.
 -- The predicate receives upload facts before Uploads reads the blob.
 function M.copy_completed_upload(request: ComponentCopy,
-    authorize: (CopySource) -> (boolean, error?)): (CopyReceipt?, error?)
+    authorize: ((CopySource) -> (boolean, error?))?): (CopyReceipt?, error?)
     if type(authorize) ~= "function" then
         return nil, fail(errors.INVALID, "asset copy requires source authorization", "invalid_asset_request")
     end
