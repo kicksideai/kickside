@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/kicksideai/kickside/compare/first-run-v0.1.1...first-run-v0.1.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **users:** clear obsolete bootstrap claims on upgrade ([#1188](https://github.com/kicksideai/kickside/issues/1188)) ([2d1d9c9](https://github.com/kicksideai/kickside/commit/2d1d9c957c9b6cbac6c59f24646c534272179992))
+
 ## [0.1.1](https://github.com/kicksideai/kickside/compare/first-run-v0.1.0...first-run-v0.1.1) (2026-12-12)
 
 

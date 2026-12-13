@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.52](https://github.com/kicksideai/kickside/compare/uploads-v0.3.51...uploads-v0.3.52) (2026-12-12)
+
+
+### Bug Fixes
+
+* **uploads:** preserve the effective inflate limit for archive members ([#1189](https://github.com/kicksideai/kickside/issues/1189)) ([04f536e](https://github.com/kicksideai/kickside/commit/04f536e87fb1ec9d049b72139b44f4e793ece805))
+
 ## [0.3.51](https://github.com/kicksideai/kickside/compare/uploads-v0.3.50...uploads-v0.3.51) (2026-12-12)
 
 
