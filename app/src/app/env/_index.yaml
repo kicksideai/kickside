@@ -60,6 +60,27 @@ entries:
       - app.env:os
       - app.env:defaults
 
+  - name: kickside_env
+    kind: env.variable
+    meta: {private: true}
+    storage: app.env:store
+    variable: KICKSIDE_ENV
+    default: ""
+
+  - name: app_env
+    kind: env.variable
+    meta: {private: true}
+    storage: app.env:store
+    variable: APP_ENV
+    default: ""
+
+  - name: node_env
+    kind: env.variable
+    meta: {private: true}
+    storage: app.env:store
+    variable: NODE_ENV
+    default: ""
+
   # Postgres connection variables, referenced by the postgres* runtime profiles
   # via app:db:*_env. Declared here so the db manager can resolve them from the
   # env store (.wippy/.env / OS env). Unset by default; the app falls back to sqlite.

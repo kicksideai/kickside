@@ -161,8 +161,9 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   }
   if (url === '/api/v1/first-run/finish') {
     if (s.finishFails) return Promise.reject(new Error('Network Error'))
+    const outcome = s.setupOpen ? 'completed' : 'already_closed'
     s.setupOpen = false
-    return reply({ success: true })
+    return reply({ success: true, outcome })
   }
   return refuse(`unexpected ${method} ${url}`, 404)
 }

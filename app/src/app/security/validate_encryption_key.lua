@@ -13,20 +13,26 @@ local function is_production(): boolean
         or string.lower(env_string("NODE_ENV")) == "production"
 end
 
--- sealed answers whether Users already has its first administrator; explicit
--- credentials only initialize a database that has none. Before Users creates
--- its bootstrap row the read fails, and the credentials are still needed.
-local function sealed(): boolean
+local function sealed(): (boolean?, error?)
     local status, err = funcs.call("kickside.users:bootstrap_status")
     if err then
-        logger:info("bootstrap state unavailable; explicit credentials are required", {error = tostring(err)})
-        return false
+        if errors.is(err, errors.NOT_FOUND) then return false, nil end
+        return nil, err
     end
-    return type(status) == "table" and status.state == "sealed"
+    if type(status) ~= "table" then
+        return nil, errors.new({kind = errors.INTERNAL, message = "Bootstrap status is missing"})
+    end
+    return status.state == "sealed", nil
 end
 
 local function validate_production_bootstrap(): table?
-    if not is_production() or sealed() then return nil end
+    if not is_production() then return nil end
+    local is_sealed, err = sealed()
+    if err then
+        logger:error("production bootstrap status could not be read", {error = tostring(err)})
+        return {status = "error", message = "production bootstrap status could not be read"}
+    end
+    if is_sealed then return nil end
 
     if env_string("KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL") == ""
         or env_string("KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD") == "" then

@@ -5,15 +5,20 @@ local consts = require("user_consts")
 local admin_repo = require("admin_repo")
 
 local M = {}
+type Status = {state: string, claim: string?}
+type Completion = "completed" | "already_closed"
+M.Completion = Completion
+
 local READ = "SELECT state, claim FROM app_bootstrap WHERE id = 1"
 
-local function read(executor, statement)
+local function read(executor, statement): (Status?, error?)
     local rows, err = executor:query(statement or READ)
     if err then return nil, err end
-    if not rows[1] then
+    local row = rows[1]
+    if not row then
         return nil, errors.new({kind = errors.INTERNAL, message = "Bootstrap row is missing"})
     end
-    return rows[1]
+    return {state = row.state, claim = row.claim}, nil
 end
 
 local function open()
@@ -28,20 +33,12 @@ local function has_administrator(executor, group_id)
     return #admins > 0
 end
 
--- A pending row can coexist with an administrator created outside bootstrap.
--- Treat that instance as sealed for every setup reader.
-function M.status(group_id)
+function M.status(): (Status?, error?)
     local db, db_err = open()
     if db_err then return nil, db_err end
     local row, err = read(db)
-    local administrator_exists
-    if not err and row.state == "pending" then
-        administrator_exists, err = has_administrator(db, group_id)
-    end
     db:release()
-    if err then return nil, err end
-    if administrator_exists then return {state = "sealed"} end
-    return {state = row.state, claim = row.claim}
+    return row, err
 end
 
 local function admissible(row)
@@ -125,13 +122,15 @@ function M.create_administrator(account, group_id)
     end)
 end
 
-function M.complete_setup(): (boolean?, error?)
+function M.complete_setup(): (Completion?, error?)
     local db, db_err = open()
     if db_err then return nil, db_err end
     return with_locked_row(db, function(tx, row)
         if row.state ~= "sealed" then return nil, consts.new_error(consts.ERROR_CODE.SETUP_PENDING) end
-        if row.claim ~= "local" then return nil, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
-        return M.write_in(tx, "sealed")
+        if row.claim ~= "local" then return "already_closed", nil end
+        local _, err = M.write_in(tx, "sealed")
+        if err then return nil, err end
+        return "completed", nil
     end)
 end
 

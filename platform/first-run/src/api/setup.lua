@@ -18,9 +18,9 @@ local function finish(): (nil, error?)
     local res, res_err = http.response()
     if res_err then return nil, res_err end
 
-    local _, err = funcs.call("kickside.users:setup_complete")
+    local outcome, err = funcs.call("kickside.users:setup_complete")
     if err then return setup_http.fail(res, err) end
-    setup_http.json(res, http.STATUS.OK, {success = true})
+    setup_http.json(res, http.STATUS.OK, {success = true, outcome = outcome})
     return nil, nil
 end
 

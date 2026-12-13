@@ -9,6 +9,7 @@ local system = require("system")
 
 local LISTENER = "app:setup_listener"
 local ADMIN_MIGRATION = "kickside.users.migrations:02_init_admin_user"
+local SEAL_MIGRATION = "kickside.users.migrations:22_seal_pending_bootstrap"
 local ADMIN_ENV = {
     ["kickside.users.env:admin_init_enabled"] = "true",
     ["kickside.users.env:default_admin_email"] = "quickstart-admin@example.test",
@@ -188,7 +189,7 @@ return {run = test.run_cases(function()
             test.eq(table.concat(found, ","), "kickside.users.api:setup_account.endpoint")
         end)
 
-        test.it("keeps setup inert when first-run is added after credentials provision the administrator", function()
+        test.it("seals stored pending bootstrap when first-run is added to an established install", function()
             bind("127.0.0.1:19131")
             local installed = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
@@ -220,6 +221,17 @@ return {run = test.run_cases(function()
             test.eq(provision.failed, 0, tostring(provision.error))
             local admins = query("SELECT user_id FROM app_users WHERE email = $1", {ADMIN_ENV["kickside.users.env:default_admin_email"]})
             test.eq(#admins, 1)
+            test.eq(row().state, "sealed")
+            test.is_nil(row().claim)
+
+            -- Reproduce the persisted pending state left by earlier Users releases.
+            set_state("pending")
+            execute("DELETE FROM _migrations WHERE id = $1", {SEAL_MIGRATION})
+            local upgrade, upgrade_err = funcs.call(SEAL_MIGRATION, {database_id = "app:db", id = SEAL_MIGRATION, direction = "up"})
+            test.is_nil(upgrade_err)
+            test.eq(upgrade.failed, 0, tostring(upgrade.error))
+            test.eq(query("SELECT user_id FROM app_users WHERE email = $1",
+                {ADMIN_ENV["kickside.users.env:default_admin_email"]})[1].user_id, admins[1].user_id)
             assert(registry.apply_version(installed))
             test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
             local splash = assert(registry.get("kickside.first-run:splash.setup"))
@@ -249,6 +261,17 @@ return {run = test.run_cases(function()
             result = assert(funcs.call("kickside.first-run:ready_line"))
             test.eq(result.message, "first administrator exists")
             test.eq(row().state, "sealed")
+        end)
+
+        test.it("reports boot failure when bootstrap status cannot be read", function()
+            local entry = assert(registry.get("kickside.users:setup_config"))
+            local changes = assert(registry.snapshot()):changes()
+            entry.meta.server = "app:missing_setup_listener"
+            changes:update({id = entry.id, kind = entry.kind, meta = entry.meta})
+            assert(changes:apply())
+
+            local result = assert(funcs.call("kickside.first-run:ready_line"))
+            test.eq(result.status, "error")
         end)
 
         test.it("boots and serves setup without PUBLIC_API_URL", function()

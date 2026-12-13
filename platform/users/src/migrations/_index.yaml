@@ -248,3 +248,17 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 22_seal_pending_bootstrap
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Seal any stored pending bootstrap that already has an administrator.
+      depends_on: [kickside.users.migrations:02_init_admin_user]
+      timestamp: "2026-12-13T00:00:22Z"
+    source: file://22_seal_pending_bootstrap.lua
+    imports:
+      migration: wippy.migration:migration
+      consts: kickside.users:consts
+    method: migrate
+    modules: [env]

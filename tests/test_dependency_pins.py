@@ -31,6 +31,16 @@ class DependencyPinTest(unittest.TestCase):
         components = PINS.dependency_components(index)
         self.assert_allowed(components["wippy/facade"])
 
+    def test_agent_onboarding_uses_the_current_model_setup_tag(self):
+        app = SCRIPT.parents[1]
+        constraint = PINS.dependency_components(app / "src/app/deps/_index.yaml")["kickside/agent-onboarding"]
+        self.assertTrue(constraint.startswith(">="))
+        minimum = tuple(map(int, constraint[2:].split(".")))
+        lock = yaml.safe_load((app / "wippy.lock").read_text())
+        installed = next(module["version"] for module in lock["modules"] if module["name"] == "kickside/agent-onboarding")
+        self.assertGreaterEqual(minimum, (0, 1, 18))
+        self.assertGreaterEqual(tuple(map(int, installed.split("."))), minimum)
+
     def check_version(self, version: Any) -> list[str]:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

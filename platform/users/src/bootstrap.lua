@@ -7,12 +7,12 @@ local registry = require("registry")
 
 local bootstrap_repo = require("bootstrap_repo")
 local consts = require("consts")
+local local_request = require("local_request")
 local session = require("session")
 local user_groups_repo = require("user_groups_repo")
 
 local M = {}
 local CONFIG = "kickside.users:setup_config"
-local LOOPBACK = {["127.0.0.1"] = true, ["::1"] = true, ["localhost"] = true}
 
 local function internal(message)
     return errors.new({kind = errors.INTERNAL, message = message})
@@ -35,9 +35,8 @@ function M.setup_listener(): ({loopback: boolean, scheme: string}?, error?)
         return nil, internal("Setup server " .. id .. " is not an HTTP service")
     end
 
-    local host = addr:match("^%[([^%]]+)%]:%d+$") or addr:match("^([^:]+):%d+$") or addr
     local tls = type(data.tls) == "table" and data.tls.mode or ""
-    return {loopback = LOOPBACK[host:lower()] == true, scheme = (tls ~= nil and tls ~= "") and "https" or "http"}, nil
+    return {loopback = local_request.loopback_bind(addr), scheme = (tls ~= nil and tls ~= "") and "https" or "http"}, nil
 end
 
 local function admin_group()
@@ -50,9 +49,7 @@ local function admin_group()
 end
 
 function M.account_status()
-    local group_id, group_err = admin_group()
-    if group_err then return nil, group_err end
-    return bootstrap_repo.status(group_id)
+    return bootstrap_repo.status()
 end
 
 -- status includes the unfinished local claim and the setup listener details.
@@ -123,7 +120,7 @@ function M.create(request, client)
 end
 
 -- complete_setup consumes the claim after the workspace wizard.
-function M.complete_setup(): (boolean?, error?)
+function M.complete_setup(): (bootstrap_repo.Completion?, error?)
     return bootstrap_repo.complete_setup()
 end
 
