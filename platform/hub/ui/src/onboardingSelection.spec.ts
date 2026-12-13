@@ -73,8 +73,9 @@ describe('onboarding profile model', () => {
 
   it('holds back a vision add-on until a vision model is reported', () => {
     const ocr = profiles.find(profile => profile.id === 'docs')!.addons[0]
-    expect(addonGate(ocr, {})).toEqual({ available: false, capability: 'vision', checking: true })
-    expect(addonGate(ocr, { vision: false })).toEqual({ available: false, capability: 'vision', checking: false })
+    expect(addonGate(ocr, {})).toEqual({ available: false, capability: 'vision', reason: 'checking' })
+    expect(addonGate(ocr, { vision: false })).toEqual({ available: false, capability: 'vision', reason: 'missing' })
+    expect(addonGate(ocr, { vision: null })).toEqual({ available: false, capability: 'vision', reason: 'unchecked' })
     expect(addonGate(ocr, { vision: true })).toEqual({ available: true })
     const selection = toggleAddon(toggleOffer(initialSelection(profiles), 'docs'), 'docs', 'example/ocr')
     expect(components(plannedPackages(profiles, selection, unknown, { vision: false }))).not.toContain('example/ocr')

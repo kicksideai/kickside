@@ -41,7 +41,9 @@ const bodyId = computed(() => `obm-offer-${props.profile.id}`)
 function gateText(addon: OnboardingProfileAddon): string {
   const gate = addonGate(addon, props.capabilities)
   if (gate.available) return ''
-  return gate.checking ? `Checking for a ${gate.capability} model` : `Needs a ${gate.capability} model`
+  if (gate.reason === 'checking') return `Checking for a ${gate.capability} model`
+  if (gate.reason === 'unchecked') return `Could not check for a ${gate.capability} model`
+  return `Needs a ${gate.capability} model`
 }
 </script>
 

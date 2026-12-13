@@ -52,16 +52,23 @@ function M.new(...: any): any
         return table.concat(parts)
     end
 
-    local function clean(value: any): any
+    local function clean(value: any, copies: {[any]: any}, copy_error: ((any) -> any)?): any
         if type(value) == "string" then return text(value) end
+        if type(value) == "userdata" and copy_error then return copy_error(value) end
         if type(value) ~= "table" then return value end
-        local result, changed = {}, false
+        if copies[value] then return copies[value] end
+        local result, changed = {}, copy_error ~= nil
+        if next(value) == nil and changed and json.encode(value) == "{}" then
+            result = table.create(0, 1)
+        end
+        copies[value] = result
         for key, item in pairs(value) do
-            local safe_key, safe_item = clean(key), clean(item)
+            local safe_key, safe_item = clean(key, copies, copy_error), clean(item, copies, copy_error)
             result[safe_key] = safe_item
             changed = changed or safe_key ~= key or safe_item ~= item
         end
-        return changed and result or value
+        copies[value] = changed and result or value
+        return copies[value]
     end
 
     local function failure(err: any): error | string
@@ -70,7 +77,7 @@ function M.new(...: any): any
         local diagnostic = errors.wrap(err, ""):message()
         local message = text(diagnostic)
         local details = err:details()
-        local safe_details = clean(details)
+        local safe_details = clean(details, {}, nil)
         local cause = err
         if message ~= diagnostic or safe_details ~= details then
             -- The runtime cannot edit a native error. Rebuild only a leaking
@@ -78,6 +85,10 @@ function M.new(...: any): any
             cause = errors.new({message = message, kind = err:kind(), retryable = err:retryable(), details = safe_details})
         end
         return cause
+    end
+
+    local function value(input: any, copy: boolean?): any
+        return clean(input, {}, copy and failure or nil)
     end
 
     local function wrap(err: any, context: string): error
@@ -95,7 +106,7 @@ function M.new(...: any): any
         end
         return text(raw)
     end
-    return {text = text, value = clean, wrap = wrap, failure = failure, body = body}
+    return {text = text, value = value, wrap = wrap, failure = failure, body = body}
 end
 
 local function authorization_values(header: string?): (string?, string?, string?)

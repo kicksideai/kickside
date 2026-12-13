@@ -501,7 +501,7 @@ entries:
     component: kickside/component
 
   - name: dep.kickside.contract
-    version: '>=0.3.9'
+    version: '>=0.3.16'
     kind: ns.dependency
     meta:
       comment: Implements the shared component and deletable contracts.

@@ -71,6 +71,8 @@ entries:
     meta:
       comment: Validates generic connection create requests and implementation binding shape.
     source: file://create_policy.lua
+    imports:
+      secret_fields: kickside.component:secret_fields
 
   - name: discover_providers
     kind: function.lua

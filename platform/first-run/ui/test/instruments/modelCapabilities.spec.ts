@@ -14,9 +14,13 @@ describe('model capability requests', () => {
     expect(respond).toHaveBeenCalledWith({ vision: true, audio: false })
   })
 
-  it('reports a capability as unavailable when the read fails', async () => {
+  it('distinguishes a failed or malformed read from a successful zero count', async () => {
     const respond = vi.fn()
-    await handleModelCapabilityRequest({ get: vi.fn().mockRejectedValue(new Error('offline')) }, { capabilities: ['vision'], respond })
-    expect(respond).toHaveBeenCalledWith({ vision: false })
+    const get = vi.fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ data: { success: false } })
+      .mockResolvedValueOnce({ data: { count: 0 } })
+    await handleModelCapabilityRequest({ get }, { capabilities: ['vision', 'audio', 'text'], respond })
+    expect(respond).toHaveBeenCalledWith({ vision: null, audio: null, text: false })
   })
 })

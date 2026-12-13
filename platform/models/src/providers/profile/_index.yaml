@@ -6,9 +6,10 @@ entries:
     kind: function.lua
     source: file://driver.lua
     method: status
-    modules: [base64, crypto, ctx, json, registry]
+    modules: [base64, crypto, ctx, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: kickside.models.catalog:model_catalog
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
@@ -19,9 +20,10 @@ entries:
     kind: function.lua
     source: file://driver.lua
     method: generate
-    modules: [base64, crypto, ctx, json, registry]
+    modules: [base64, crypto, ctx, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: kickside.models.catalog:model_catalog
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
@@ -32,9 +34,10 @@ entries:
     kind: function.lua
     source: file://driver.lua
     method: embed
-    modules: [base64, crypto, ctx, json, registry]
+    modules: [base64, crypto, ctx, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: kickside.models.catalog:model_catalog
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
@@ -45,9 +48,10 @@ entries:
     kind: function.lua
     source: file://driver.lua
     method: structured_output
-    modules: [base64, crypto, ctx, json, registry]
+    modules: [base64, crypto, ctx, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: kickside.models.catalog:model_catalog
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
@@ -58,9 +62,10 @@ entries:
     kind: function.lua
     source: file://driver.lua
     method: evaluate
-    modules: [base64, crypto, ctx, json, registry]
+    modules: [base64, crypto, ctx, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: kickside.models.catalog:model_catalog
       models_repo: kickside.models.persist:repo
       catalog_policy: kickside.models.catalog:policy
