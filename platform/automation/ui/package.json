@@ -51,6 +51,7 @@
       "properties": {
         "route": {
           "type": "string",
+          "default": "",
           "description": "The shell route relative to Automations. create/<type-id> can take URL-encoded declared install inputs."
         },
         "mode": {
