@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local scope_catalog = require("scope_catalog")
+local policy_grants = require("policy_grants")
 
 -- The harness seeds policy fixtures: test_admin (group app.security:admin),
 -- user.app_shell_access + user.runtime_registry_read (group app.security:user),
@@ -144,6 +145,22 @@ local function define_tests()
             test.eq(grants.other[2].kind, "funcs")
             test.eq(grants.other[2].resources[1].id, "app:fence_delegations")
             test.is_false(by_id["app:sample_tool"].grants.administrative)
+        end)
+
+        test.it("keeps the dot in an endpoint wildcard prefix", function()
+            local id = "kickside.x:permission"
+            local policies = {
+                [id] = {data = {policy = {actions = "access", resources = "kickside.x.*", effect = "allow"}}},
+            }
+            local endpoints = {
+                ["kickside.x.child:get"] = {method = "GET", path = "/child"},
+                ["kickside.x:get"] = {method = "GET", path = "/parent"},
+                ["kickside.xy:get"] = {method = "GET", path = "/sibling"},
+            }
+
+            local grants = policy_grants.expand(id, policies, endpoints)
+            test.eq(grants.counts.endpoints, 1)
+            test.eq(grants.view[1].id, "kickside.x.child:get")
         end)
 
         test.it("offers only declared module and tool permissions by exact id", function()

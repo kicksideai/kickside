@@ -114,6 +114,11 @@ entries:
     source: file://policy_grants.lua
     imports:
       policy_composition: kickside.security:policy_composition
+      policy_coverage: kickside.security:policy_coverage
+
+  - name: policy_visibility
+    kind: library.lua
+    source: file://policy_visibility.lua
 
   - name: scope_catalog
     kind: library.lua
@@ -128,6 +133,7 @@ entries:
       security_types: kickside.security:security_types
       policy_composition: kickside.security:policy_composition
       policy_grants: kickside.security.api:policy_grants
+      policy_visibility: kickside.security.api:policy_visibility
 
   - name: list_scopes
     kind: function.lua

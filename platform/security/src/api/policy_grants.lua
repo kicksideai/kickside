@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 
 local composition = require("policy_composition")
+local coverage = require("policy_coverage")
 
 local M = {}
 local VIEW_METHODS = {GET = true, HEAD = true, OPTIONS = true, TRACE = true}
@@ -9,14 +10,6 @@ local function values(value: any): { string }
     if type(value) == "string" then return {value} end
     if type(value) == "table" then return value :: { string } end
     return {}
-end
-
--- Rule filters support exact matches and trailing * or .* prefixes.
-local function matches(pattern: string, value: string): boolean
-    if pattern == value or pattern == "*" then return true end
-    if pattern:sub(-1) ~= "*" then return false end
-    local prefix = pattern:sub(1, pattern:sub(-2) == ".*" and #pattern > 2 and -3 or -2)
-    return value:sub(1, #prefix) == prefix
 end
 
 local function sorted_keys(items: any): { string }
@@ -50,13 +43,15 @@ function M.expand(id: string, policy_entries: any, endpoints: any): any
                 local kind = action:match("^([^.]+)%.") or action
                 for _, resource in ipairs(values(rule.resources)) do
                     local exact_endpoint = endpoints[resource]
-                    if matches(action, "access") then
+                    if coverage.pattern_covers(action, "access") then
                         local matched = rule.effect == "allow" and endpoint_allows or endpoint_denies
                         if exact_endpoint then
                             mark(matched, resource, conditional)
                         elseif resource:sub(-1) == "*" then
                             for endpoint_id in pairs(endpoints) do
-                                if matches(resource, endpoint_id) then mark(matched, endpoint_id, conditional) end
+                                if coverage.pattern_covers(resource, endpoint_id) then
+                                    mark(matched, endpoint_id, conditional)
+                                end
                             end
                         end
                     end

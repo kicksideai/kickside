@@ -15,17 +15,12 @@ local stypes = require("security_types")
 local scope_key = require("scope_key")
 local composition = require("policy_composition")
 local grants = require("policy_grants")
+local visibility = require("policy_visibility")
 
 local M = {}
+local meta_of = visibility.meta_of
 
-local function meta_of(entry: any): { [string]: any }
-    return (type(entry) == "table" and type(entry.meta) == "table") and (entry.meta :: { [string]: any }) or {}
-end
-
-function M.is_restricted(entry: any): boolean
-    local meta = meta_of(entry)
-    return meta.internal == true or meta.private == true or meta.service_only == true
-end
+M.is_restricted = visibility.is_restricted
 
 local function description(meta: any): string?
     for _, field in ipairs({"comment", "description"}) do
@@ -61,26 +56,6 @@ local function by_label(a: stypes.CatalogScope, b: stypes.CatalogScope): boolean
     return a.id < b.id
 end
 
-local ASSIGNABLE_INTENTS = {module_access = true, module_management = true, tool_access = true}
--- A root_admin policy defines a role's full access. Roles show it as a
--- permission; custom roles cannot select it.
-local ROLE_INTENTS = {root_admin = true}
-
-local function is_titled_public(entry: any): boolean
-    local meta = meta_of(entry)
-    return meta.private ~= true and meta.internal ~= true and meta.service_only ~= true
-        and type(meta.title) == "string" and meta.title:find("%S") ~= nil and meta.title ~= tostring(entry.id)
-end
-
-local function is_assignable(entry: any): boolean
-    local meta = meta_of(entry)
-    return ASSIGNABLE_INTENTS[meta.intent] == true and meta.assignable ~= false and is_titled_public(entry)
-end
-
-local function is_permission(entry: any): boolean
-    return is_assignable(entry) or (ROLE_INTENTS[meta_of(entry).intent] == true and is_titled_public(entry))
-end
-
 local function policy_index(): (any?, error?)
     local entries, read_err = registry.find({ [".kind"] = consts.POLICY_KIND })
     if read_err then return nil, read_err end
@@ -97,7 +72,7 @@ local function policy_index(): (any?, error?)
                 native_groups[group][#native_groups[group] + 1] = summary.id
             end
         end
-        if is_permission(entry) then permissions[summary.id] = true end
+        if visibility.is_permission(entry) then permissions[summary.id] = true end
         by_id[summary.id] = summary
     end
     return {by_id = by_id, entries = entries, groups = group_policies, native_groups = native_groups, permissions = permissions}, nil
@@ -111,7 +86,7 @@ function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
     local by_id, assignable = {}, {}
     for _, entry in ipairs(entries or {}) do
         by_id[tostring(entry.id)] = entry
-        if is_assignable(entry) then assignable[#assignable + 1] = policy_summary(entry) end
+        if visibility.is_assignable(entry) then assignable[#assignable + 1] = policy_summary(entry) end
     end
     table.sort(assignable, by_policy_id)
 

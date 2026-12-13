@@ -324,6 +324,7 @@ entries:
     imports:
       test: wippy.test:test
       scope_catalog: kickside.security.api:scope_catalog
+      policy_grants: kickside.security.api:policy_grants
 
   - name: scope_projection_test
     kind: function.lua
@@ -862,6 +863,7 @@ entries:
     source: file://catalog_source.lua
     imports:
       policy_grants: kickside.security.api:policy_grants
+      policy_visibility: kickside.security.api:policy_visibility
       scope_key: kickside.security.projection:scope_key
       registry: app:security_dependency_fixture
       security_consts: kickside.security:security_consts
