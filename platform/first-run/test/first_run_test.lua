@@ -8,7 +8,12 @@ local sql = require("sql")
 local system = require("system")
 
 local LISTENER = "app:setup_listener"
-local CLEAR_LEGACY_CLAIM = "kickside.users.migrations:20_clear_legacy_bootstrap_claim"
+local ADMIN_MIGRATION = "kickside.users.migrations:02_init_admin_user"
+local ADMIN_ENV = {
+    ["kickside.users.env:admin_init_enabled"] = "true",
+    ["kickside.users.env:default_admin_email"] = "quickstart-admin@example.test",
+    ["kickside.users.env:default_admin_password"] = "strong-quickstart-password",
+}
 -- Wippy Views declares PUBLIC_API_URL in the host env store, as in the application.
 local PUBLIC_API_URL = "wippy.views:public_api_url"
 local FIRST_RUN_NAMESPACES = {
@@ -92,6 +97,7 @@ end
 return {run = test.run_cases(function()
     test.describe("first-run setup", function()
         local original
+        local admin_env = {}
 
         test.before_each(function()
             original = assert(registry.current_version())
@@ -101,6 +107,9 @@ return {run = test.run_cases(function()
 
         test.after_each(function()
             if registry.current_version() ~= original then assert(registry.apply_version(original)) end
+            for key, value in pairs(admin_env) do assert(env.set(key, value)) end
+            admin_env = {}
+            execute("DELETE FROM app_users WHERE email = $1", {ADMIN_ENV["kickside.users.env:default_admin_email"]})
             set_state("pending")
             assert(env.set(PUBLIC_API_URL, base()))
         end)
@@ -111,7 +120,6 @@ return {run = test.run_cases(function()
                 {state = "pending", addr = "0.0.0.0:19131", url = base()},
                 {state = "pending", addr = "127.0.0.1:19131", url = "http://localhost:" .. port()},
                 {state = "sealed", claim = "local", addr = "127.0.0.1:19131", url = base()},
-                {state = "sealed", claim = "provisioned", addr = "0.0.0.0:19131", url = base()},
             }) do
                 set_state(case.state)
                 if case.claim then claim(case.claim) end
@@ -152,18 +160,11 @@ return {run = test.run_cases(function()
             test.is_true(setup_open())
         end)
 
-        test.it("closes setup after Users migrates a legacy provisioned claim", function()
+        test.it("keeps setup closed even before a legacy provisioned claim is cleared", function()
             set_state("sealed")
             claim("provisioned")
-            test.is_true(setup_open())
-
-            local args = {database_id = "app:db", id = CLEAR_LEGACY_CLAIM, direction = "down"}
-            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
-            args.direction = "up"
-            test.eq(assert(funcs.call(CLEAR_LEGACY_CLAIM, args)).failed, 0)
-
             test.is_false(setup_open())
-            test.is_nil((page().body:find('id="setup-app"', 1, true)))
+            check_redirects_home()
         end)
 
         test.it("binds its host requirements to the application's routers and server by default", function()
@@ -187,9 +188,8 @@ return {run = test.run_cases(function()
             test.eq(table.concat(found, ","), "kickside.users.api:setup_account.endpoint")
         end)
 
-        test.it("keeps setup inert when first-run is re-added to a closed instance", function()
+        test.it("keeps setup inert when first-run is added after credentials provision the administrator", function()
             bind("127.0.0.1:19131")
-            set_state("sealed")
             local installed = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
             changes:delete("app:dep.kickside.first-run")
@@ -209,6 +209,17 @@ return {run = test.run_cases(function()
             -- No first-run handler answers: the host's facade shell takes
             -- every route no endpoint owns.
             test.is_nil((page().body:find('id="setup-app"', 1, true)))
+            -- Migration 20 is already recorded, as on a fresh 0.2.86 that
+            -- resolved Users 0.2.43 before the app acquired first-run.
+            for key, value in pairs(ADMIN_ENV) do
+                admin_env[key] = env.get(key) or ""
+                assert(env.set(key, value))
+            end
+            execute("DELETE FROM _migrations WHERE id = $1", {ADMIN_MIGRATION})
+            local provision = assert(funcs.call(ADMIN_MIGRATION, {database_id = "app:db", id = ADMIN_MIGRATION, direction = "up"}))
+            test.eq(provision.failed, 0, tostring(provision.error))
+            local admins = query("SELECT user_id FROM app_users WHERE email = $1", {ADMIN_ENV["kickside.users.env:default_admin_email"]})
+            test.eq(#admins, 1)
             assert(registry.apply_version(installed))
             test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
             local splash = assert(registry.get("kickside.first-run:splash.setup"))

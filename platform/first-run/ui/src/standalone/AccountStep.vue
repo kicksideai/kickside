@@ -39,6 +39,7 @@ async function submit() {
     switch (data.details?.code) {
       // The account exists but no session came with it: the owner signs in.
       case 'account_created': emit('createdSignIn'); return
+      case 'setup_closed':
       case 'already_set_up': emit('sealed'); return
       case 'invalid_proof': emit('exposed'); return
     }

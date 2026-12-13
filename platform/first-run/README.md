@@ -39,10 +39,9 @@ Known limitation: Keeper's token listing does not yet say which tokens are
 still active, so a revoked or expired token still completes the External agent
 step. wippyai/keeper#191 adds that state; first-run reads it once released.
 
-**Enter workspace** asks Users to close setup permanently by clearing the
-bootstrap claim. If the request fails and setup is still open, the page offers
-Retry. A lost response still leads to the workspace when Users reports that
-setup is closed.
+**Enter workspace** clears the local setup claim through Users and then
+uninstalls First Run through Keeper. The wizard checks Users and Keeper after
+a lost response and offers Retry if completion is still pending.
 
 ## Who may continue
 
@@ -63,13 +62,10 @@ error envelope, with a stable `details.code`. While the administrator's
 claim is active, `/setup` sends an anonymous visitor to sign in and resumes
 for a signed-in caller.
 
-Setup continues while Users' bootstrap is pending or carries a claim from
-local account creation or first-boot provisioning. Once sealed without a
-claim, the instance redirects `/setup` and `/setup/continue` home, and the
-workspace omits the Finish setup splash. `GET <prefix>/first-run/setup`
-returns `open: false` and `POST <prefix>/first-run/recommendations` and
-`POST <prefix>/first-run/finish` return `setup_closed`. KickSide requires
-First Run as a dependency, so it stays installed and inert after an upgrade.
+Setup continues while Users is waiting for the first administrator or that
+administrator has an unfinished local setup claim. Credential provisioning
+leaves setup closed. Closed setup redirects `/setup` and `/setup/continue`
+home and hides the Finish setup splash.
 
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and

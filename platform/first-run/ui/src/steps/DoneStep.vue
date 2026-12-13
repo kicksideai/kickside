@@ -52,7 +52,7 @@ async function enter() {
       </li>
     </ul>
     <Alert v-if="failure">
-      {{ failure }} You can retry or open the workspace and finish later.
+      {{ failure }} You can retry or open the workspace.
       <template #actions>
         <button type="button" class="kx-btn kx-btn-primary" :disabled="busy" @click="enter">Retry</button>
         <button type="button" class="kx-btn kx-btn-ghost" :disabled="busy" @click="emit('openWorkspace')">Open workspace</button>

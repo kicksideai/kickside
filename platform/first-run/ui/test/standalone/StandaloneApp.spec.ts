@@ -98,7 +98,7 @@ describe('setup page', () => {
   })
 
   it('sends a visitor to sign in when the instance was set up meanwhile', async () => {
-    accountReply = { status: 403, body: refusal('already_set_up', 'PERMISSION_DENIED') }
+    accountReply = { status: 409, body: refusal('setup_closed', 'CONFLICT') }
     await open('local')
     await submitAccount()
     expect(heading()).toBe('This workspace is set up')

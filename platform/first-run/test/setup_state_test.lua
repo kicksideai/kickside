@@ -150,8 +150,8 @@ return {run = test.run_cases(function()
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             local status, body = request("POST", "/api/public/user/setup/account", nil,
                 {email = MEMBER, full_name = "Another Admin", password = PASSWORD})
-            test.eq(status, 403, json.encode(body))
-            test.eq(body.details.code, "already_set_up")
+            test.eq(status, 409, json.encode(body))
+            test.eq(body.details.code, "setup_closed")
         end)
 
         test.it("refuses recommendations and completion to anonymous callers and members without administrator authority", function()
