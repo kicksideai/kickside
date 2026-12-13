@@ -54,6 +54,63 @@ async function input(control: HTMLInputElement, value: string) {
 
 afterEach(() => document.body.replaceChildren())
 
+describe('declared field editors', () => {
+  const properties = {
+    connection_id: { type: 'string', picker: 'test-schema-picker', role: 'editor' },
+    resource: { type: 'object', picker: 'test-schema-picker', role: 'editor', provider: 'fixture-override' },
+    note: { type: 'string' },
+  }
+
+  it('keeps sibling values current and applies only the emitting editor’s field', async () => {
+    const { element, control, changed } = await mount(properties, { note: 'keep me' }, { provider: 'fixture' })
+    const connection = control()
+    const resource = control(1)
+    expect(connection.getAttribute('provider')).toBe('fixture')
+    expect(resource.getAttribute('provider')).toBe('fixture-override')
+    expect(JSON.parse(resource.getAttribute('schema')!).properties).toEqual({ resource: properties.resource })
+    connection.dispatchEvent(new CustomEvent('change', { detail: { connection_id: 'selected' } }))
+    await nextTick()
+    expect(JSON.parse(resource.getAttribute('config')!)).toEqual({ connection_id: 'selected', note: 'keep me' })
+
+    const value = { id: 'item', path: ['one', 'two'] }
+    resource.dispatchEvent(new CustomEvent('config-changed', { detail: { resource: value, note: 'discard' } }))
+    resource.dispatchEvent(new CustomEvent('config-changed', { detail: { connection_id: 'discard' } }))
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(changed).toHaveBeenLastCalledWith({ connection_id: 'selected', resource: value, note: 'keep me' })
+
+    element.setAttribute('config', JSON.stringify({ connection_id: 'reseeded', resource: value }))
+    await nextTick()
+    expect(JSON.parse(resource.getAttribute('config')!)).toEqual({ connection_id: 'reseeded', resource: value })
+  })
+
+  it('edits an explicitly marked switch in an installed form', async () => {
+    const { control, changed } = await mount({
+      nested: { type: 'boolean', picker: 'wc-schema-form', role: 'editor' },
+    }, { nested: true }, { 'lock-standard-fields': 'true' })
+    const toggle = control() as HTMLInputElement
+    expect(toggle.closest('[inert]')).toBeNull()
+    toggle.checked = false
+    toggle.dispatchEvent(new Event('change'))
+    expect(changed).toHaveBeenCalledExactlyOnceWith({ nested: false })
+  })
+
+  it('locks standard controls on reconfigure and all editors when disabled', async () => {
+    const { control, changed, element } = await mount(properties, { note: 'stored' }, { 'lock-standard-fields': 'true' })
+    expect(control(2).closest('[inert]')).not.toBeNull()
+    await input(control(2), 'discard')
+    expect(changed).not.toHaveBeenCalled()
+
+    expect(control().closest('[inert]')).toBeNull()
+    control().dispatchEvent(new CustomEvent('change', { detail: 'updated' }))
+    expect(changed).toHaveBeenLastCalledWith({ connection_id: 'updated', note: 'stored' })
+
+    element.setAttribute('disabled', 'true')
+    await nextTick()
+    control().dispatchEvent(new CustomEvent('change', { detail: 'blocked' }))
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('schema form field validation', () => {
   it('associates independent names, help and field errors with every rendered control', async () => {
     const { root, fields, control, validity } = await mount({

@@ -97,7 +97,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if type(config_schema) == "table" then
             local enriched: Map = {}
             for field_key, field_value in pairs(config_schema :: Map) do
-                if type(field_value) == "table"
+                if type(field_value) == "table" and (field_value :: Map).role ~= "editor"
                     and tostring((field_value :: Map).picker or "") == "wc-component-picker" then
                     local field_copy: Map = {}
                     for k, v in pairs(field_value :: Map) do field_copy[k] = v end
@@ -325,7 +325,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return thread_id, nil
         end
         for _, field in pairs(type(endpoint.config_schema) == "table" and (endpoint.config_schema :: Map) or {}) do
-            local picker = type(field) == "table" and (field :: Map).picker or nil
+            local picker = type(field) == "table" and (field :: Map).role ~= "editor" and (field :: Map).picker or nil
             if type(picker) == "string" and picker ~= "" and picker ~= "wc-schema-form" then
                 return nil, errors.new({kind = errors.INVALID, retryable = false, message = "the events source " .. tostring(endpoint.id) .. " requires a selected thread_id", details = {code = "source_instance_required", field = "trigger.config.thread_id"}})
             end

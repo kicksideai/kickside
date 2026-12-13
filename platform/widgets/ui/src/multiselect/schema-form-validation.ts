@@ -21,6 +21,7 @@ export interface SchemaField {
   group?: string
   required?: boolean
   picker?: string
+  role?: string
   provider?: string
   class?: string
   source?: string

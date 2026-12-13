@@ -1,14 +1,14 @@
 // Shared port config-schema helpers. A port's `config_schema` is a FLAT field map
-// ({ thread_id: { picker, title, ... } }); the single field that declares a picker
-// drives instance selection (its picker web component renders the row, its key names
-// where the chosen instance is stored), and every other field renders through the
-// shared schema-form. One home for the convention — Data Sync, code execution, and
-// the trigger config all read port config schemas through these helpers.
+// ({ thread_id: { picker, title, ... } }). A picker without role:editor drives
+// instance selection. The shared schema form renders the other fields, including
+// their declared editors.
 
 export interface IoFieldDef {
   picker?: string
+  role?: string
   class?: string
   title?: string
+  label?: string
   detail?: string
   delete_endpoint?: string
   required?: boolean
@@ -25,7 +25,9 @@ export interface PrimaryPickerField {
   key: string
   tag: string
   threadClass?: string
+  required: boolean
   title: string
+  label?: string
   schema: unknown
   detail: string
   deleteEndpoint: string
@@ -41,7 +43,7 @@ export interface PickerItem {
 }
 
 function isSelectorPicker(def: IoFieldDef | undefined): boolean {
-  return !!(def && typeof def.picker === 'string' && def.picker && def.picker !== 'wc-schema-form')
+  return !!(def && def.role !== 'editor' && typeof def.picker === 'string' && def.picker && def.picker !== 'wc-schema-form')
 }
 
 export function ioFields(row: PortRowLike | null): IoSchema {
@@ -67,21 +69,25 @@ export function primaryPicker(row: PortRowLike | null, logTag = 'ports'): Primar
   const [key, def] = pickerFields[0]
   const threadClass = typeof def.class === 'string' ? def.class : ''
   const title = typeof def.title === 'string' ? def.title : ''
+  const label = typeof def.label === 'string' ? def.label : undefined
   const detail = typeof def.detail === 'string' ? def.detail : ''
   const deleteEndpoint = typeof def.delete_endpoint === 'string' ? def.delete_endpoint : ''
   // Wrapping into { properties } is only for handing the field to the
   // schema-form-shaped picker mount.
-  return { key, tag: def.picker ?? '', threadClass, title, schema: { properties: { [key]: def } }, detail, deleteEndpoint }
+  return {
+    key, tag: def.picker ?? '', threadClass, required: def.required !== false, title,
+    label, schema: { properties: { [key]: def } }, detail, deleteEndpoint,
+  }
 }
 
 // Every field except the declared primary, as a schema-form object schema.
-export function schemaFormFields(row: PortRowLike | null, logTag = 'ports'): unknown | null {
+export function schemaFormFields(row: PortRowLike | null, logTag = 'ports', editorsOnly = false): unknown | null {
   const fields = ioFields(row)
   if (!fields) return null
-  const primaryKey = primaryPicker(row, logTag)?.key
+  const primaryKey = editorsOnly ? undefined : primaryPicker(row, logTag)?.key
   const props: Record<string, unknown> = {}
   for (const [key, def] of Object.entries(fields)) {
-    if (key !== primaryKey) props[key] = def
+    if (key !== primaryKey && (!editorsOnly || def?.role === 'editor')) props[key] = def
   }
   return Object.keys(props).length ? { type: 'object', properties: props } : null
 }

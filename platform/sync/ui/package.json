@@ -70,6 +70,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "test": "vitest run",
     "dev": "vite build --watch"
   },
   "workspaces": [

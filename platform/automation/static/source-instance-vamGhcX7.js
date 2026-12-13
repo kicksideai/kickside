@@ -1,4 +1,4 @@
-import { defineComponent as q, reactive as te, watch as O, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as I, unref as k, createTextVNode as re, withDirectives as _, vModelText as A, Fragment as S, renderList as M, toDisplayString as $, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as T, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
+import { defineComponent as B, reactive as te, watch as I, openBlock as d, createElementBlock as p, createElementVNode as m, createVNode as O, unref as k, createTextVNode as re, withDirectives as x, vModelText as A, Fragment as S, renderList as M, toDisplayString as _, vModelSelect as U, vModelCheckbox as ne, createCommentVNode as C, ref as E, useId as oe, computed as V, nextTick as R, withCtx as se, normalizeClass as ie } from "vue";
 import { Icon as N } from "@iconify/vue";
 import { _ as le } from "./AnchoredPanel.vue_vue_type_script_setup_true_lang-CU5LLZRq.js";
 const L = 2, ae = ["once", "interval", "ticker", "cron"], ce = /* @__PURE__ */ new Set(["v", "source", "config", "schedule", "backfill", "filter", "poll", "delivery"]), ue = /* @__PURE__ */ new Set(["expr"]);
@@ -12,35 +12,35 @@ function g(e) {
   return { error: { code: "invalid_spec", message: e } };
 }
 function K(e, t) {
-  const n = [];
-  let o = !1, r = !1;
-  for (const s of t)
-    String(s.id || "") === e && (r = !0, s.surface === "events" && typeof s.event == "string" && s.event ? n.push(s.event) : s.surface === "collection" && (o = !0));
-  return r ? { source: e, triggerTypes: n, hasTrigger: n.length > 0, hasPull: o } : null;
+  const r = [];
+  let s = !1, n = !1;
+  for (const o of t)
+    String(o.id || "") === e && (n = !0, o.surface === "events" && typeof o.event == "string" && o.event ? r.push(o.event) : o.surface === "collection" && (s = !0));
+  return n ? { source: e, triggerTypes: r, hasTrigger: r.length > 0, hasPull: s } : null;
 }
-function kt(e, t = []) {
-  const n = /* @__PURE__ */ new Map();
-  for (const r of e) {
-    const s = String(r.id || "");
-    s && (n.has(s) || n.set(s, []), n.get(s).push(r));
+function bt(e, t = []) {
+  const r = /* @__PURE__ */ new Map();
+  for (const n of e) {
+    const o = String(n.id || "");
+    o && (r.has(o) || r.set(o, []), r.get(o).push(n));
   }
-  const o = [];
-  for (const [r, s] of n) {
-    if (t.length && !s.some((a) => t.includes(String(a.class || "")))) continue;
-    const c = K(r, s), l = s[0];
+  const s = [];
+  for (const [n, o] of r) {
+    if (t.length && !o.some((a) => t.includes(String(a.class || "")))) continue;
+    const c = K(n, o), l = o[0];
     let i;
-    for (const a of s) {
-      const x = a.config_schema;
-      if (x) {
+    for (const a of o) {
+      const T = a.config_schema;
+      if (T) {
         i || (i = {});
-        for (const [h, P] of Object.entries(x))
-          h in i || (i[h] = P);
+        for (const [b, $] of Object.entries(T))
+          b in i || (i[b] = $);
       }
     }
-    o.push({
+    s.push({
       ...c,
-      id: r,
-      title: l.title || l.name || r,
+      id: n,
+      title: l.title || l.name || n,
       icon: l.icon || "",
       group: l.group || "",
       description: l.description || "",
@@ -51,62 +51,62 @@ function kt(e, t = []) {
       fields: i
     });
   }
-  return o;
+  return s;
 }
 function pe(e) {
   if (e == null) return { out: null };
   if (typeof e != "object" || Array.isArray(e)) return { error: "How often must carry a schedule type and expression." };
-  const t = e, n = j(t.type);
-  if (!ae.includes(n))
+  const t = e, r = j(t.type);
+  if (!ae.includes(r))
     return { error: "How often must be one of: once, interval, ticker, cron." };
-  const o = j(t.expression);
-  if (!o) return { error: "How often needs an expression." };
-  for (const r of Object.keys(t))
-    if (r !== "type" && r !== "expression") return { error: `How often has an unknown field: ${r}.` };
-  return { out: { type: n, expression: o } };
+  const s = j(t.expression);
+  if (!s) return { error: "How often needs an expression." };
+  for (const n of Object.keys(t))
+    if (n !== "type" && n !== "expression") return { error: `How often has an unknown field: ${n}.` };
+  return { out: { type: r, expression: s } };
 }
 function fe(e) {
   if (e == null) return { out: null };
   if (e === "all" || e === "none") return { out: e };
   if (typeof e == "object" && !Array.isArray(e)) {
-    const t = e, n = j(t.since), o = t.last_days;
-    if (o != null && !de(o))
+    const t = e, r = j(t.since), s = t.last_days;
+    if (s != null && !de(s))
       return { error: 'History "last days" must be a positive whole number.' };
-    if (!n && o == null)
+    if (!r && s == null)
       return { error: "History must be all, only new, a number of days, or a start date." };
-    const r = {};
-    return n && (r.since = n), o != null && (r.last_days = o), { out: r };
+    const n = {};
+    return r && (n.since = r), s != null && (n.last_days = s), { out: n };
   }
   return { error: "History must be all, only new, a number of days, or a start date." };
 }
-function Y(e, t, n) {
-  return e == null ? {} : typeof e != "number" || !Number.isSafeInteger(e) || e < n ? { error: `${t} must be an integer of at least ${n}.` } : { value: e };
+function Y(e, t, r) {
+  return e == null ? {} : typeof e != "number" || !Number.isSafeInteger(e) || e < r ? { error: `${t} must be an integer of at least ${r}.` } : { value: e };
 }
 function me(e) {
   if (e == null) return { out: {} };
   if (typeof e != "object" || Array.isArray(e)) return { error: "Poll settings must be an object." };
-  const t = e, n = /* @__PURE__ */ new Set(["page_size", "max_pages_per_run", "max_items_per_run"]);
-  for (const r of Object.keys(t)) if (!n.has(r)) return { error: `Poll settings have an unknown field: ${r}.` };
-  const o = {};
-  for (const [r, s, c] of [
+  const t = e, r = /* @__PURE__ */ new Set(["page_size", "max_pages_per_run", "max_items_per_run"]);
+  for (const n of Object.keys(t)) if (!r.has(n)) return { error: `Poll settings have an unknown field: ${n}.` };
+  const s = {};
+  for (const [n, o, c] of [
     ["page_size", "Page size", 1],
     ["max_pages_per_run", "Pages per run", 1],
     ["max_items_per_run", "Items per run", 0]
   ]) {
-    const l = Y(t[r], s, c);
+    const l = Y(t[n], o, c);
     if (l.error) return { error: l.error };
-    l.value !== void 0 && (o[r] = l.value);
+    l.value !== void 0 && (s[n] = l.value);
   }
-  return { out: o };
+  return { out: s };
 }
 function ye(e) {
   if (e == null) return {};
   if (typeof e != "object" || Array.isArray(e)) return { error: "Delivery settings must be an object." };
   const t = e;
-  for (const o of Object.keys(t))
-    if (o !== "retry_after_ms") return { error: `Delivery settings have an unknown field: ${o}.` };
-  const n = Y(t.retry_after_ms, "Delivery retry delay", 1);
-  return n.error ? { error: n.error } : { out: n.value !== void 0 ? { retry_after_ms: n.value } : {} };
+  for (const s of Object.keys(t))
+    if (s !== "retry_after_ms") return { error: `Delivery settings have an unknown field: ${s}.` };
+  const r = Y(t.retry_after_ms, "Delivery retry delay", 1);
+  return r.error ? { error: r.error } : { out: r.value !== void 0 ? { retry_after_ms: r.value } : {} };
 }
 function be(e) {
   if (e == null || typeof e != "object" || Array.isArray(e))
@@ -115,18 +115,18 @@ function be(e) {
   if (t.v !== L) return { error: "Trigger settings require v = 2." };
   for (const i of Object.keys(t))
     if (!ce.has(i)) return { error: `Trigger settings have an unknown field: ${i}.` };
-  const n = t.filter;
-  if (n != null && (typeof n != "object" || Array.isArray(n)))
+  const r = t.filter;
+  if (r != null && (typeof r != "object" || Array.isArray(r)))
     return { error: "The event filter must be an object." };
-  const o = n ?? {};
-  for (const i of Object.keys(o))
+  const s = r ?? {};
+  for (const i of Object.keys(s))
     if (!ue.has(i)) return { error: `The event filter has an unknown field: ${i}.` };
-  if (o.expr != null && typeof o.expr != "string")
+  if (s.expr != null && typeof s.expr != "string")
     return { error: "The filter expression must be text." };
-  const r = pe(t.schedule);
-  if (r.error) return { error: r.error };
-  const s = fe(t.backfill);
-  if (s.error) return { error: s.error };
+  const n = pe(t.schedule);
+  if (n.error) return { error: n.error };
+  const o = fe(t.backfill);
+  if (o.error) return { error: o.error };
   const c = me(t.poll);
   if (c.error) return { error: c.error };
   const l = ye(t.delivery);
@@ -135,9 +135,9 @@ function be(e) {
       v: L,
       source: j(t.source),
       config: typeof t.config == "object" && t.config && !Array.isArray(t.config) ? { ...t.config } : {},
-      filter: { expr: j(o.expr) },
-      schedule: r.out,
-      backfill: s.out,
+      filter: { expr: j(s.expr) },
+      schedule: n.out,
+      backfill: o.out,
       poll: t.poll == null ? void 0 : c.out,
       delivery: l.out
     }
@@ -156,18 +156,18 @@ function ke(e) {
 function ve(e) {
   return e.backfill == null ? g("History is required for this source — choose all, only new, a number of days, or a start date.") : e.schedule ? { resolution: { mode: "poll", spec: e } } : g("How often is required for this source — pick a cadence.");
 }
-function vt(e, t) {
-  const n = be(e);
-  if (n.error || !n.spec) return { error: { code: "invalid_spec", message: n.error || "Invalid trigger settings." } };
-  const o = n.spec;
-  if (!o.source) return he(o);
-  const r = K(o.source, t);
-  return r ? r.hasTrigger ? ke(o) : r.hasPull ? ve(o) : g("This source announces no events and cannot be checked for items.") : { error: { code: "source_not_found", message: "This source is not available." } };
+function ht(e, t) {
+  const r = be(e);
+  if (r.error || !r.spec) return { error: { code: "invalid_spec", message: r.error || "Invalid trigger settings." } };
+  const s = r.spec;
+  if (!s.source) return he(s);
+  const n = K(s.source, t);
+  return n ? n.hasTrigger ? ke(s) : n.hasPull ? ve(s) : g("This source announces no events and cannot be checked for items.") : { error: { code: "source_not_found", message: "This source is not available." } };
 }
-function w(e) {
-  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(w).join(",")}]` : `{${Object.keys(e).sort().filter((o) => e[o] !== void 0).map((o) => `${JSON.stringify(o)}:${w(e[o])}`).join(",")}}`;
+function P(e) {
+  return e === null || typeof e != "object" ? JSON.stringify(e) ?? "null" : Array.isArray(e) ? `[${e.map(P).join(",")}]` : `{${Object.keys(e).sort().filter((s) => e[s] !== void 0).map((s) => `${JSON.stringify(s)}:${P(e[s])}`).join(",")}}`;
 }
-const J = "ticker", gt = {
+const J = "ticker", kt = {
   type: "object",
   properties: {
     fired_at: { type: "string", format: "date-time", title: "Fired at" },
@@ -214,16 +214,16 @@ function z(e) {
 }
 function G(e, t) {
   if (!/^\d+$/.test(e) || !/^\d+$/.test(t)) return null;
-  const n = Number(e), o = Number(t);
-  return n < 0 || n > 59 || o < 0 || o > 23 ? null : `${z(o)}:${z(n)}`;
+  const r = Number(e), s = Number(t);
+  return r < 0 || r > 59 || s < 0 || s > 23 ? null : `${z(s)}:${z(r)}`;
 }
 function Te(e) {
-  const t = typeof e == "string" ? e.trim() : "", n = t.split(/\s+/);
-  if (n.length !== 5) return t ? { preset: "custom", time: "", custom: t } : null;
-  const [o, r, s, c, l] = n, i = G(o, r);
-  return !i || c !== "*" ? { preset: "custom", time: "", custom: t } : s === "*" && l === "*" ? { preset: "daily", time: i } : s === "*" && l === "1-5" ? { preset: "weekdays", time: i } : s === "*" && /^[0-6]$/.test(l) ? { preset: "weekly", time: i, weekday: l } : l === "*" && /^(?:[1-9]|[12]\d|3[01])$/.test(s) ? { preset: "monthly", time: i, monthday: Number(s) } : { preset: "custom", time: "", custom: t };
+  const t = typeof e == "string" ? e.trim() : "", r = t.split(/\s+/);
+  if (r.length !== 5) return t ? { preset: "custom", time: "", custom: t } : null;
+  const [s, n, o, c, l] = r, i = G(s, n);
+  return !i || c !== "*" ? { preset: "custom", time: "", custom: t } : o === "*" && l === "*" ? { preset: "daily", time: i } : o === "*" && l === "1-5" ? { preset: "weekdays", time: i } : o === "*" && /^[0-6]$/.test(l) ? { preset: "weekly", time: i, weekday: l } : l === "*" && /^(?:[1-9]|[12]\d|3[01])$/.test(o) ? { preset: "monthly", time: i, monthday: Number(o) } : { preset: "custom", time: "", custom: t };
 }
-function B(e, t = "custom") {
+function q(e, t = "custom") {
   if (!e || !e.expression)
     return {
       specificTimes: !0,
@@ -235,70 +235,70 @@ function B(e, t = "custom") {
       cronMonthday: 0,
       customCron: ""
     };
-  const n = e.type, o = e.expression, r = Se(o);
-  if ((n === "interval" || n === "ticker") && r)
+  const r = e.type, s = e.expression, n = Se(s);
+  if ((r === "interval" || r === "ticker") && n)
     return {
       specificTimes: !1,
-      periodicEvery: r.n,
-      periodicUnit: r.unit,
+      periodicEvery: n.n,
+      periodicUnit: n.unit,
       cronPreset: "daily",
       cronTime: "",
       cronWeekday: "",
       cronMonthday: 0,
       customCron: ""
     };
-  const s = n === "cron" ? Te(o) : { preset: "custom", time: "", custom: o };
+  const o = r === "cron" ? Te(s) : { preset: "custom", time: "", custom: s };
   return {
     specificTimes: !0,
     periodicEvery: 0,
     periodicUnit: "m",
-    cronPreset: s?.preset || "custom",
-    cronTime: s?.time || "",
-    cronWeekday: s?.weekday || "",
-    cronMonthday: s?.monthday || 0,
-    customCron: s?.custom || (s?.preset === "custom" ? o : "")
+    cronPreset: o?.preset || "custom",
+    cronTime: o?.time || "",
+    cronWeekday: o?.weekday || "",
+    cronMonthday: o?.monthday || 0,
+    customCron: o?.custom || (o?.preset === "custom" ? s : "")
   };
 }
 function Ce(e) {
   if (!e.specificTimes) {
-    const s = W(e.periodicEvery);
-    return s == null ? null : {
+    const o = W(e.periodicEvery);
+    return o == null ? null : {
       type: J,
-      expression: `${s}${e.periodicUnit}`
+      expression: `${o}${e.periodicUnit}`
     };
   }
   if (e.cronPreset === "custom") {
-    const s = e.customCron.trim();
-    return s ? { type: "cron", expression: s } : null;
+    const o = e.customCron.trim();
+    return o ? { type: "cron", expression: o } : null;
   }
-  const [t, n] = e.cronTime.split(":");
-  if (!G(n, t)) return null;
-  const o = Math.min(23, Math.max(0, Number(t))), r = Math.min(59, Math.max(0, Number(n)));
-  if (e.cronPreset === "weekdays") return { type: "cron", expression: `${r} ${o} * * 1-5` };
+  const [t, r] = e.cronTime.split(":");
+  if (!G(r, t)) return null;
+  const s = Math.min(23, Math.max(0, Number(t))), n = Math.min(59, Math.max(0, Number(r)));
+  if (e.cronPreset === "weekdays") return { type: "cron", expression: `${n} ${s} * * 1-5` };
   if (e.cronPreset === "weekly")
-    return e.cronWeekday ? { type: "cron", expression: `${r} ${o} * * ${e.cronWeekday}` } : null;
+    return e.cronWeekday ? { type: "cron", expression: `${n} ${s} * * ${e.cronWeekday}` } : null;
   if (e.cronPreset === "monthly") {
-    const s = W(e.cronMonthday);
-    return s == null ? null : { type: "cron", expression: `${r} ${o} ${Math.min(31, s)} * *` };
+    const o = W(e.cronMonthday);
+    return o == null ? null : { type: "cron", expression: `${n} ${s} ${Math.min(31, o)} * *` };
   }
-  return { type: "cron", expression: `${r} ${o} * * *` };
+  return { type: "cron", expression: `${n} ${s} * * *` };
 }
-function xt(e) {
+function vt(e) {
   return e ? { type: e.type === "interval" ? J : "cron", expression: e.expression } : null;
 }
-function _t(e) {
+function gt(e) {
   return !e || e.type === "once" ? null : { type: e.type === "cron" ? "cron" : "interval", expression: e.expression };
 }
 const we = {
   class: "kx-tc-field",
   "data-test": "tc-schedule"
-}, Pe = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Oe = ["disabled"], Ie = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
+}, Pe = { class: "kx-tc-lbl" }, Ee = { class: "kx-tc-row" }, Ie = ["disabled"], Oe = ["disabled"], Ae = ["value"], Me = { class: "kx-tc-check" }, je = ["disabled"], Ve = {
   key: 0,
   class: "kx-tc-specific"
 }, Ne = ["disabled"], Ue = ["value"], De = ["disabled"], He = ["value"], Fe = ["disabled"], Re = ["disabled"], Le = {
   key: 1,
   class: "kx-tc-sub"
-}, We = ["disabled"], $t = /* @__PURE__ */ q({
+}, We = ["disabled"], xt = /* @__PURE__ */ B({
   __name: "ScheduleForm",
   props: {
     modelValue: {},
@@ -307,18 +307,18 @@ const we = {
   },
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
-    const n = e, o = t, r = te(B(n.modelValue, n.defaultPreset));
-    let s = w(n.modelValue);
-    O(() => n.modelValue, (l) => {
-      w(l) !== s && (s = w(l), Object.assign(r, B(l, n.defaultPreset)));
+    const r = e, s = t, n = te(q(r.modelValue, r.defaultPreset));
+    let o = P(r.modelValue);
+    I(() => r.modelValue, (l) => {
+      P(l) !== o && (o = P(l), Object.assign(n, q(l, r.defaultPreset)));
     });
     function c() {
-      const l = Ce(r);
-      s = w(l), o("update:modelValue", l);
+      const l = Ce(n);
+      o = P(l), s("update:modelValue", l);
     }
     return (l, i) => (d(), p("div", we, [
       m("span", Pe, [
-        I(k(N), {
+        O(k(N), {
           icon: "tabler:repeat",
           "aria-hidden": "true"
         }),
@@ -326,55 +326,55 @@ const we = {
       ]),
       m("label", Ee, [
         i[9] || (i[9] = m("span", null, "Runs every", -1)),
-        _(m("input", {
-          "onUpdate:modelValue": i[0] || (i[0] = (a) => r.periodicEvery = a),
+        x(m("input", {
+          "onUpdate:modelValue": i[0] || (i[0] = (a) => n.periodicEvery = a),
           class: "kx-tc-input kx-tc-num",
           "data-test": "tc-periodic-n",
           "aria-label": "Interval count",
           min: "1",
           step: "1",
           type: "number",
-          disabled: e.disabled || r.specificTimes,
+          disabled: e.disabled || n.specificTimes,
           onInput: c
-        }, null, 40, Oe), [
+        }, null, 40, Ie), [
           [
             A,
-            r.periodicEvery,
+            n.periodicEvery,
             void 0,
             { number: !0 }
           ]
         ]),
-        _(m("select", {
-          "onUpdate:modelValue": i[1] || (i[1] = (a) => r.periodicUnit = a),
+        x(m("select", {
+          "onUpdate:modelValue": i[1] || (i[1] = (a) => n.periodicUnit = a),
           class: "kx-tc-select kx-tc-unit",
           "data-test": "tc-periodic-unit",
           "aria-label": "Interval unit",
-          disabled: e.disabled || r.specificTimes,
+          disabled: e.disabled || n.specificTimes,
           onChange: c
         }, [
           (d(!0), p(S, null, M(k(_e), (a) => (d(), p("option", {
             key: a.value,
             value: a.value
-          }, $(a.label), 9, Ae))), 128))
-        ], 40, Ie), [
-          [U, r.periodicUnit]
+          }, _(a.label), 9, Ae))), 128))
+        ], 40, Oe), [
+          [U, n.periodicUnit]
         ])
       ]),
       m("label", Me, [
-        _(m("input", {
-          "onUpdate:modelValue": i[2] || (i[2] = (a) => r.specificTimes = a),
+        x(m("input", {
+          "onUpdate:modelValue": i[2] || (i[2] = (a) => n.specificTimes = a),
           "data-test": "tc-specific-toggle",
           type: "checkbox",
           disabled: e.disabled,
           onChange: c
         }, null, 40, je), [
-          [ne, r.specificTimes]
+          [ne, n.specificTimes]
         ]),
         i[10] || (i[10] = m("span", null, "At specific times", -1))
       ]),
-      r.specificTimes ? (d(), p("div", Ve, [
-        _(m("select", {
-          "onUpdate:modelValue": i[3] || (i[3] = (a) => r.cronPreset = a),
+      n.specificTimes ? (d(), p("div", Ve, [
+        x(m("select", {
+          "onUpdate:modelValue": i[3] || (i[3] = (a) => n.cronPreset = a),
           class: "kx-tc-select",
           "data-test": "tc-cron-preset",
           "aria-label": "Cadence",
@@ -384,14 +384,14 @@ const we = {
           (d(!0), p(S, null, M(k($e), (a) => (d(), p("option", {
             key: a.value,
             value: a.value
-          }, $(a.label), 9, Ue))), 128))
+          }, _(a.label), 9, Ue))), 128))
         ], 40, Ne), [
-          [U, r.cronPreset]
+          [U, n.cronPreset]
         ]),
-        r.cronPreset !== "custom" ? (d(), p(S, { key: 0 }, [
-          r.cronPreset === "weekly" ? _((d(), p("select", {
+        n.cronPreset !== "custom" ? (d(), p(S, { key: 0 }, [
+          n.cronPreset === "weekly" ? x((d(), p("select", {
             key: 0,
-            "onUpdate:modelValue": i[4] || (i[4] = (a) => r.cronWeekday = a),
+            "onUpdate:modelValue": i[4] || (i[4] = (a) => n.cronWeekday = a),
             class: "kx-tc-select",
             "data-test": "tc-cron-weekday",
             "aria-label": "Day of week",
@@ -401,13 +401,13 @@ const we = {
             (d(!0), p(S, null, M(k(xe), (a) => (d(), p("option", {
               key: a.value,
               value: a.value
-            }, $(a.label), 9, He))), 128))
+            }, _(a.label), 9, He))), 128))
           ], 40, De)), [
-            [U, r.cronWeekday]
-          ]) : T("", !0),
-          r.cronPreset === "monthly" ? _((d(), p("input", {
+            [U, n.cronWeekday]
+          ]) : C("", !0),
+          n.cronPreset === "monthly" ? x((d(), p("input", {
             key: 1,
-            "onUpdate:modelValue": i[5] || (i[5] = (a) => r.cronMonthday = a),
+            "onUpdate:modelValue": i[5] || (i[5] = (a) => n.cronMonthday = a),
             class: "kx-tc-input",
             "data-test": "tc-cron-monthday",
             type: "number",
@@ -416,13 +416,13 @@ const we = {
           }, null, 40, Fe)), [
             [
               A,
-              r.cronMonthday,
+              n.cronMonthday,
               void 0,
               { number: !0 }
             ]
-          ]) : T("", !0),
-          _(m("input", {
-            "onUpdate:modelValue": i[6] || (i[6] = (a) => r.cronTime = a),
+          ]) : C("", !0),
+          x(m("input", {
+            "onUpdate:modelValue": i[6] || (i[6] = (a) => n.cronTime = a),
             class: "kx-tc-input",
             "data-test": "tc-cron-time",
             "aria-label": "Time (UTC)",
@@ -430,12 +430,12 @@ const we = {
             disabled: e.disabled,
             onInput: c
           }, null, 40, Re), [
-            [A, r.cronTime]
+            [A, n.cronTime]
           ])
         ], 64)) : (d(), p("label", Le, [
           i[11] || (i[11] = m("span", { class: "kx-tc-lbl" }, "Custom cron expression", -1)),
-          _(m("input", {
-            "onUpdate:modelValue": i[7] || (i[7] = (a) => r.customCron = a),
+          x(m("input", {
+            "onUpdate:modelValue": i[7] || (i[7] = (a) => n.customCron = a),
             class: "kx-tc-input kx-tc-code",
             "data-test": "tc-custom-cron",
             "aria-label": "Custom cron expression",
@@ -443,13 +443,13 @@ const we = {
             disabled: e.disabled,
             onInput: c
           }, null, 40, We), [
-            [A, r.customCron]
+            [A, n.customCron]
           ])
         ]))
-      ])) : T("", !0)
+      ])) : C("", !0)
     ]));
   }
-}), ze = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Be = { class: "p-select-label" }, qe = {
+}), ze = ["aria-expanded", "aria-controls", "aria-label", "disabled"], qe = { class: "p-select-label" }, Be = {
   key: 0,
   class: "kx-ps-val"
 }, Ke = { class: "kx-ps-val-label" }, Ye = {
@@ -473,7 +473,7 @@ const we = {
   key: 0,
   class: "p-select-empty-message",
   role: "alert"
-}, at = ["disabled"], St = /* @__PURE__ */ q({
+}, at = ["disabled"], _t = /* @__PURE__ */ B({
   __name: "PickerSelect",
   props: {
     items: {},
@@ -488,31 +488,31 @@ const we = {
   },
   emits: ["update:modelValue", "search", "more"],
   setup(e, { emit: t }) {
-    const n = e, o = t, r = E(null), s = E(null), c = E(!1), l = E(""), i = E(0), a = oe(), x = V(() => {
+    const r = e, s = t, n = E(null), o = E(null), c = E(!1), l = E(""), i = E(0), a = oe(), T = V(() => {
       const u = l.value.trim().toLowerCase(), y = /* @__PURE__ */ new Map();
-      for (const f of n.items) {
-        if (!n.remote && u && ![f.title, f.subtitle, f.id, f.group].some((ee) => ee?.toLowerCase().includes(u))) continue;
-        const v = f.group || "Other", C = y.get(v);
-        C ? C.push(f) : y.set(v, [f]);
+      for (const f of r.items) {
+        if (!r.remote && u && ![f.title, f.subtitle, f.id, f.group].some((ee) => ee?.toLowerCase().includes(u))) continue;
+        const v = f.group || "Other", w = y.get(v);
+        w ? w.push(f) : y.set(v, [f]);
       }
-      let b = 0;
-      return [...y.entries()].sort((f, v) => f[0].localeCompare(v[0])).map(([f, v]) => ({ group: f, items: v.map((C) => ({ item: C, index: b++ })) }));
-    }), h = V(() => x.value.flatMap((u) => u.items)), P = V(() => n.items.find((u) => u.id === n.modelValue)), D = V(() => h.value[i.value] ? `${a}-${i.value}` : void 0);
-    O(l, () => {
+      let h = 0;
+      return [...y.entries()].sort((f, v) => f[0].localeCompare(v[0])).map(([f, v]) => ({ group: f, items: v.map((w) => ({ item: w, index: h++ })) }));
+    }), b = V(() => T.value.flatMap((u) => u.items)), $ = V(() => r.items.find((u) => u.id === r.modelValue)), D = V(() => b.value[i.value] ? `${a}-${i.value}` : void 0);
+    I(l, () => {
       i.value = 0;
-    }), O([c, l], ([u, y]) => {
-      u && n.remote && o("search", y);
-    }), O(() => n.disabled, (u) => {
+    }), I([c, l], ([u, y]) => {
+      u && r.remote && s("search", y);
+    }), I(() => r.disabled, (u) => {
       u && (c.value = !1);
-    }), O(c, async (u) => {
+    }), I(c, async (u) => {
       if (!u) {
-        r.value?.focus();
+        n.value?.focus();
         return;
       }
-      l.value = "", i.value = Math.max(0, h.value.findIndex(({ item: y }) => y.id === n.modelValue)), await R(), s.value?.focus();
+      l.value = "", i.value = Math.max(0, b.value.findIndex(({ item: y }) => y.id === r.modelValue)), await R(), o.value?.focus();
     });
     function H(u) {
-      n.disabled || n.loading || (o("update:modelValue", u.id), c.value = !1);
+      r.disabled || r.loading || (s("update:modelValue", u.id), c.value = !1);
     }
     async function F(u) {
       if (u.key === "Escape" && c.value) {
@@ -525,17 +525,17 @@ const we = {
         return;
       }
       if (u.key === "Enter") {
-        const f = h.value[i.value];
+        const f = b.value[i.value];
         f && H(f.item);
         return;
       }
-      const y = h.value.length - 1;
-      i.value = u.key === "Home" ? 0 : u.key === "End" ? y : Math.max(0, Math.min(y, i.value + (u.key === "ArrowDown" ? 1 : -1))), await R(), r.value?.getRootNode()?.querySelector(`[id="${D.value}"]`)?.scrollIntoView({ block: "nearest" });
+      const y = b.value.length - 1;
+      i.value = u.key === "Home" ? 0 : u.key === "End" ? y : Math.max(0, Math.min(y, i.value + (u.key === "ArrowDown" ? 1 : -1))), await R(), n.value?.getRootNode()?.querySelector(`[id="${D.value}"]`)?.scrollIntoView({ block: "nearest" });
     }
     return (u, y) => (d(), p(S, null, [
       m("button", {
         ref_key: "anchor",
-        ref: r,
+        ref: n,
         type: "button",
         class: "kx-ps p-select",
         role: "combobox",
@@ -544,38 +544,38 @@ const we = {
         "aria-controls": k(a),
         "aria-label": e.ariaLabel,
         disabled: e.disabled,
-        onClick: y[0] || (y[0] = (b) => c.value = !c.value),
+        onClick: y[0] || (y[0] = (h) => c.value = !c.value),
         onKeydown: F
       }, [
-        m("span", Be, [
-          P.value ? (d(), p("span", qe, [
-            I(k(N), {
-              icon: P.value.icon || "tabler:point",
+        m("span", qe, [
+          $.value ? (d(), p("span", Be, [
+            O(k(N), {
+              icon: $.value.icon || "tabler:point",
               class: "kx-ps-val-ico",
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
-            m("span", Ke, $(P.value.title), 1)
-          ])) : (d(), p("span", Ye, $(e.placeholder || "Select…"), 1))
+            m("span", Ke, _($.value.title), 1)
+          ])) : (d(), p("span", Ye, _(e.placeholder || "Select…"), 1))
         ]),
         m("span", Je, [
-          I(k(N), {
+          O(k(N), {
             icon: "tabler:chevron-down",
             "aria-hidden": "true"
           })
         ])
       ], 40, ze),
-      I(le, {
+      O(le, {
         open: c.value,
-        "onUpdate:open": y[3] || (y[3] = (b) => c.value = b),
-        anchor: r.value
+        "onUpdate:open": y[3] || (y[3] = (h) => c.value = h),
+        anchor: n.value
       }, {
         default: se(() => [
           m("div", Ge, [
             m("div", Qe, [
-              _(m("input", {
+              x(m("input", {
                 ref_key: "search",
-                ref: s,
-                "onUpdate:modelValue": y[1] || (y[1] = (b) => l.value = b),
+                ref: o,
+                "onUpdate:modelValue": y[1] || (y[1] = (h) => l.value = h),
                 type: "search",
                 class: "p-inputtext p-select-filter",
                 "aria-label": `Search ${e.ariaLabel || e.placeholder || "options"}`,
@@ -592,41 +592,41 @@ const we = {
               role: "listbox",
               "aria-label": e.ariaLabel || e.placeholder || "Options"
             }, [
-              (d(!0), p(S, null, M(x.value, (b) => (d(), p(S, {
-                key: b.group
+              (d(!0), p(S, null, M(T.value, (h) => (d(), p(S, {
+                key: h.group
               }, [
-                m("li", et, $(b.group), 1),
-                (d(!0), p(S, null, M(b.items, ({ item: f, index: v }) => (d(), p("li", {
+                m("li", et, _(h.group), 1),
+                (d(!0), p(S, null, M(h.items, ({ item: f, index: v }) => (d(), p("li", {
                   id: `${k(a)}-${v}`,
                   key: f.id,
                   class: ie(["p-select-option kx-ps-option", { "p-select-option-selected": f.id === e.modelValue, "p-focus": v === i.value }]),
                   role: "option",
                   "aria-selected": f.id === e.modelValue,
-                  onClick: (C) => H(f),
-                  onMousemove: (C) => i.value = v
+                  onClick: (w) => H(f),
+                  onMousemove: (w) => i.value = v
                 }, [
-                  I(k(N), {
+                  O(k(N), {
                     icon: f.icon || "tabler:point",
                     class: "kx-ps-opt-ico",
                     "aria-hidden": "true"
                   }, null, 8, ["icon"]),
                   m("span", rt, [
-                    m("span", nt, $(f.title), 1),
-                    f.subtitle ? (d(), p("span", ot, $(f.subtitle), 1)) : T("", !0)
+                    m("span", nt, _(f.title), 1),
+                    f.subtitle ? (d(), p("span", ot, _(f.subtitle), 1)) : C("", !0)
                   ])
                 ], 42, tt))), 128))
               ], 64))), 128)),
-              e.loading ? (d(), p("li", st, "Loading…")) : !h.value.length && !e.error ? (d(), p("li", it, "No matches")) : T("", !0)
+              e.loading ? (d(), p("li", st, "Loading…")) : !b.value.length && !e.error ? (d(), p("li", it, "No matches")) : C("", !0)
             ], 8, Ze),
-            e.error ? (d(), p("div", lt, $(e.error), 1)) : T("", !0),
+            e.error ? (d(), p("div", lt, _(e.error), 1)) : C("", !0),
             e.more ? (d(), p("button", {
               key: 1,
               type: "button",
               class: "p-button p-button-secondary",
               "data-testid": "picker-more",
               disabled: e.loading || e.disabled,
-              onClick: y[2] || (y[2] = (b) => o("more"))
-            }, "Load more", 8, at)) : T("", !0)
+              onClick: y[2] || (y[2] = (h) => s("more"))
+            }, "Load more", 8, at)) : C("", !0)
           ])
         ]),
         _: 1
@@ -635,29 +635,39 @@ const we = {
   }
 });
 function ct(e) {
-  return !!(e && typeof e.picker == "string" && e.picker && e.picker !== "wc-schema-form");
+  return !!(e && e.role !== "editor" && typeof e.picker == "string" && e.picker && e.picker !== "wc-schema-form");
 }
 function Q(e) {
   return e?.config_schema;
 }
 function X(e, t = "ports") {
-  const n = Q(e);
-  if (!n) return null;
-  const o = [];
-  for (const [x, h] of Object.entries(n))
-    ct(h) && o.push([x, h]);
-  if (o.length === 0) return null;
-  o.length > 1 && console.error(`${t}: port schema declares multiple picker fields`, o.map(([x]) => x));
-  const [r, s] = o[0], c = typeof s.class == "string" ? s.class : "", l = typeof s.title == "string" ? s.title : "", i = typeof s.detail == "string" ? s.detail : "", a = typeof s.delete_endpoint == "string" ? s.delete_endpoint : "";
-  return { key: r, tag: s.picker ?? "", threadClass: c, title: l, schema: { properties: { [r]: s } }, detail: i, deleteEndpoint: a };
+  const r = Q(e);
+  if (!r) return null;
+  const s = [];
+  for (const [b, $] of Object.entries(r))
+    ct($) && s.push([b, $]);
+  if (s.length === 0) return null;
+  s.length > 1 && console.error(`${t}: port schema declares multiple picker fields`, s.map(([b]) => b));
+  const [n, o] = s[0], c = typeof o.class == "string" ? o.class : "", l = typeof o.title == "string" ? o.title : "", i = typeof o.label == "string" ? o.label : void 0, a = typeof o.detail == "string" ? o.detail : "", T = typeof o.delete_endpoint == "string" ? o.delete_endpoint : "";
+  return {
+    key: n,
+    tag: o.picker ?? "",
+    threadClass: c,
+    required: o.required !== !1,
+    title: l,
+    label: i,
+    schema: { properties: { [n]: o } },
+    detail: a,
+    deleteEndpoint: T
+  };
 }
-function ut(e, t = "ports") {
-  const n = Q(e);
-  if (!n) return null;
-  const o = X(e, t)?.key, r = {};
-  for (const [s, c] of Object.entries(n))
-    s !== o && (r[s] = c);
-  return Object.keys(r).length ? { type: "object", properties: r } : null;
+function ut(e, t = "ports", r = !1) {
+  const s = Q(e);
+  if (!s) return null;
+  const n = r ? void 0 : X(e, t)?.key, o = {};
+  for (const [c, l] of Object.entries(s))
+    c !== n && (!r || l?.role === "editor") && (o[c] = l);
+  return Object.keys(o).length ? { type: "object", properties: o } : null;
 }
 function dt(e) {
   if (!e) return null;
@@ -669,31 +679,28 @@ function dt(e) {
     }
   return e;
 }
-function pt(e) {
+function $t(e) {
   const t = dt(e);
   return !!(t && t.properties && Object.keys(t.properties).length);
 }
-const Tt = "wc-schema-form", ft = "wc-component-picker", Z = "trigger-config";
-function Ct(e) {
+const St = "wc-schema-form", pt = "wc-component-picker", Z = "trigger-config";
+function Tt(e) {
   return e ? X({ config_schema: e.fields }, Z) : null;
 }
-function wt(e, t) {
-  const n = e?.key || "";
-  return n ? String(t[n] || "") : "";
+function Ct(e, t) {
+  const r = e?.key || "";
+  return r ? String(t[r] || "") : "";
 }
-function mt(e) {
+function wt(e) {
   return e ? ut({ config_schema: e.fields }, Z) : null;
 }
 function Pt(e, t) {
-  return !!t && pt(mt(e));
-}
-function Et(e, t) {
-  if (t?.tag !== ft) return;
-  const n = t.threadClass;
-  if (n)
+  if (t?.tag !== pt) return;
+  const r = t.threadClass;
+  if (r)
     return {
       type: "thread",
-      thread_class: n,
+      thread_class: r,
       title: t?.title ?? "",
       component: e?.component,
       delete_endpoint: t?.deleteEndpoint || ""
@@ -701,23 +708,22 @@ function Et(e, t) {
 }
 export {
   J as C,
-  Tt as S,
-  gt as T,
-  St as _,
-  Et as a,
-  pt as b,
+  St as S,
+  kt as T,
+  _t as _,
+  Pt as a,
+  $t as b,
   dt as c,
-  $t as d,
-  Ct as e,
-  xt as f,
-  kt as g,
-  Pt as h,
-  wt as i,
-  w as j,
-  mt as o,
+  xt as d,
+  Tt as e,
+  vt as f,
+  bt as g,
+  P as h,
+  Ct as i,
+  wt as o,
   X as p,
-  vt as r,
+  ht as r,
   ut as s,
-  _t as t
+  gt as t
 };
-//# sourceMappingURL=source-instance-D0VlTgSx.js.map
+//# sourceMappingURL=source-instance-vamGhcX7.js.map
