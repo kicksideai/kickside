@@ -155,6 +155,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         else
             return nil, tostring(typed_port.id) .. " declares no kind marker and its binding is not pullable"
         end
+        if desc.surface ~= "store" then desc.scope_narrowing = port_meta.scope_narrowing end
         return desc, nil
     end
 

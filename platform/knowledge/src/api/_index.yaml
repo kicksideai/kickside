@@ -100,77 +100,6 @@ entries:
     func: get_kb
     path: /knowledge/{id}
 
-  - name: drive_folder_access
-    kind: security.policy
-    meta: {private: true}
-    policy:
-      resources:
-        - kickside.google.source:browse_drive_folders
-        - kickside.google.source:resolve_drive_item
-        - kickside.google.source:drive_folder
-      actions: [registry.get]
-      effect: allow
-
-  - name: drive_folder_call
-    kind: security.policy
-    meta: {private: true}
-    policy:
-      resources: [kickside.google.source:browse_drive_folders, kickside.google.source:resolve_drive_item]
-      actions: [funcs.call, funcs.security]
-      effect: allow
-
-  - name: drive_folder_availability
-    kind: function.lua
-    security:
-      policies: [kickside.knowledge.api:drive_folder_access]
-    source: file://drive_folders.lua
-    modules: [http, security, registry, funcs]
-    imports: &drive_folder_imports
-      component: kickside.component:component
-      http_errors: kickside.contract:http_errors
-      engines: kickside.knowledge:engines
-      kb_access: kickside.knowledge:kb_access
-    method: availability
-
-  - name: drive_folder_availability.endpoint
-    kind: http.endpoint
-    meta: {}
-    method: GET
-    func: drive_folder_availability
-    path: /knowledge/{id}/drive-folders
-
-  - name: browse_drive_folders
-    kind: function.lua
-    security:
-      policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
-    source: file://drive_folders.lua
-    modules: [http, security, registry, funcs]
-    imports: *drive_folder_imports
-    method: browse
-
-  - name: browse_drive_folders.endpoint
-    kind: http.endpoint
-    meta: {}
-    method: POST
-    func: browse_drive_folders
-    path: /knowledge/{id}/drive-folders
-
-  - name: resolve_drive_item
-    kind: function.lua
-    security:
-      policies: [kickside.knowledge.api:drive_folder_access, kickside.knowledge.api:drive_folder_call]
-    source: file://drive_folders.lua
-    modules: [http, security, registry, funcs]
-    imports: *drive_folder_imports
-    method: resolve
-
-  - name: resolve_drive_item.endpoint
-    kind: http.endpoint
-    meta: {}
-    method: POST
-    func: resolve_drive_item
-    path: /knowledge/{id}/drive-items
-
   # Delete KB
 
   - name: delete_kb
@@ -221,10 +150,6 @@ entries:
     func: update_kb
     path: /knowledge/{id}
 
-  # run_treatment lives in the kb10 engine (kickside.kb10.api:run_treatment): graph
-  # treatment (concept dedup) is engine-specific. The /knowledge/{id}/treatment route
-  # is registered by kb10 on app:api.
-
   # Sharing and access listing for KB components go through the generic component
   # endpoints (/component-access/share/{id}, /component-access/grants/{id}); the KB FE mounts
   # the shared kickside-share widget against those. No KB-specific duplicate here.
@@ -253,10 +178,6 @@ entries:
     method: POST
     func: upload_token
     path: /knowledge/{id}/upload-token
-
-  # reembed lives in the kb10 engine (kickside.kb10.api:reembed): re-vectorizing
-  # kb10 nodes is engine-specific and writes through the kb10 store directly. The
-  # /knowledge/{id}/reembed route is registered by kb10 on app:api.
 
   # Ingest content
 

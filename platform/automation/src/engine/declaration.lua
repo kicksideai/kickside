@@ -21,7 +21,7 @@ local SOURCE_FIELDS: { [string]: { [string]: boolean } } = {
     event = { source_kind = true, source_ref = true, source_thread_id = true, wake_key = true, event_type = true, start = true,
         round = true, delivery = true },
     collection = { source_kind = true, source_ref = true, config = true, schedule = true, round = true, delivery = true,
-        reconcile = true },
+        reconcile = true, scope_identity = true },
     timer = { source_kind = true, source_ref = true, schedule = true, round = true, delivery = true },
     manual = { source_kind = true, round = true, delivery = true },
     none = { source_kind = true },
@@ -39,7 +39,7 @@ end
 
 -- validate_source checks the declared main source { source_kind, source_ref?,
 -- source_thread_id?, wake_key?, event_type?, config?, schedule?, round?,
--- delivery?, reconcile? } (round and delivery override the drive policy, §8;
+-- delivery?, reconcile?, scope_identity? } (round and delivery override the drive policy, §8;
 -- a collection's reconcile = { pull_keys } adds its reconcile drive, A33): each kind
 -- names exactly its fields; an event source names its port, source thread and
 -- start (A27: all or new; its wake key, when given, is the thread's); a collection names its port,
@@ -67,6 +67,9 @@ local function validate_source(raw: any): any
         end
     end
     if source.config ~= nil and type(source.config) ~= "table" then return source_error("config must be an object") end
+    if source.scope_identity ~= nil and not nonempty(source.scope_identity) then
+        return source_error("scope_identity must be a non-empty string")
+    end
     if source.reconcile ~= nil then
         local reconcile = source.reconcile
         if type(reconcile) ~= "table" or not nonempty((reconcile :: Map).pull_keys) then

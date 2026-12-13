@@ -1,4 +1,4 @@
--- The finalizer markers kb10 emits after source materialization must be declared
+-- The finalizer markers the engine emits after source materialization must be declared
 -- event types owned by the knowledge injection kind, so the injection thread accepts
 -- them and the digest projection can consume them.
 

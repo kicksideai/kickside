@@ -9,13 +9,13 @@ import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import KbDialog from './KbDialog.vue'
 import KnowledgeStats from './KnowledgeStats.vue'
-import DriveFolderSource from './DriveFolderSource.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
+import { syncCreatePath } from './syncLink'
 
 const formatCount = (n?: number): string => (n ?? 0).toLocaleString()
 
@@ -379,6 +379,9 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
           </Button>
+          <Button type="button" severity="secondary" outlined label="Sync from an app" @click="remit('navigate', syncCreatePath(detail.id))">
+            <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
+          </Button>
           <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" aria-hidden="true" /></template>
           </Button>
@@ -393,7 +396,6 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
         </div>
 
         <template v-else>
-          <DriveFolderSource v-if="allows(detail, WRITE)" :key="detail.id" :kb-id="detail.id" />
           <template v-if="!detailManageTag">
             <div class="kx-detail-meta">
               <div v-if="detail.description" class="kx-detail-desc">{{ detail.description }}</div>

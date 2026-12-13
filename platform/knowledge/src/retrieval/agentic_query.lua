@@ -18,7 +18,7 @@ local DEFAULT_MAX_ITERATIONS = 20
 
 -- The control plane offers only its engine-neutral retrieval tool. An installed
 -- engine may publish additional traits/tools, but Knowledge must not name one
--- here: kb10 depends on Knowledge, so a reverse dependency would form a package
+-- here: the engine depends on Knowledge, so a reverse dependency would form a package
 -- cycle and make an otherwise optional engine mandatory.
 local QUERY_PROMPT = [[You answer the user's question using a single knowledge base. One KB is already bound, so you never need a kb_id.
 

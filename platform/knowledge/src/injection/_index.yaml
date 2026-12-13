@@ -118,7 +118,7 @@ entries:
 
   # The entire materialization pipeline -- the source/digest/graph_meta WORKERS,
   # the materialization planner (source_materializer), and the content extractor --
-  # lives in the kb10 engine (kickside.kb10.injection). A KB provisions the workers
+  # belongs to the engine. A KB provisions the workers
   # on its primary thread from the engine binding's declared meta.projections. This
   # module keeps only the canonical event PRODUCER (thread_ingest); knowledge runs
   # no materialization.
@@ -194,5 +194,3 @@ entries:
         id: kickside.knowledge.injection:upload_complete_reply
       policies:
         - kickside.knowledge.injection:upload_complete_reply_transport
-
-  # content_extractor_test and chunk_text_test live in kickside.kb10.knowledge_tests.

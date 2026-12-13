@@ -55,21 +55,6 @@ commit regenerated tracked assets with the source.
 
 Create a knowledge base with an installed engine, ingest content, and inspect processing state before querying it. Select the base on an agent capability and share it with the execution principal. The engine owns document, graph, and embedding storage; Knowledge owns the base lifecycle and engine-neutral interfaces.
 
-### KB10 chunk enrichment budget
-
-During indexing, KB10 can ask a model to add context to chunks that lack a
-prefix. The default per-document budget is eight batches of 32 chunks, so up
-to 256 chunks can receive generated context. Chunks beyond the budget are
-still embedded and searchable. A chunk that already has a prefix keeps it
-without using the model budget.
-
-KB10 reads `chunk_enrichment_batch_size` (1–64) and
-`max_chunk_enrichment_batches` (0–100) from the knowledge base's engine
-configuration. A materialization worker can override these settings. With
-32 chunks per batch, 1,352 chunks without prefixes need 43 batches for full
-coverage. Increasing the budget permits more model calls during indexing.
-A model failure can still leave chunks without a generated prefix.
-
 ### Recover a document from its original upload
 
 After indexing resumes, compare the expected upload IDs with the documents in the
@@ -87,46 +72,6 @@ Re-ingestion requires the retained upload and its matching source event. A newer
 deletion, a superseding source version, or a changed artifact produces a conflict.
 If the upload never reached the knowledge base, the ordinary ingest request uses
 the same endpoint with `upload_id` and no `reingest` flag.
-
-### Link a Google Drive folder
-
-On an existing KickSide install, update the App to 0.2.49 or later before
-updating the Drive modules. On a custom host, upgrade Automation to 0.2.37 or
-later before installing Sync 0.1.101 or later. The Drive UI also requires Google
-0.1.34 or later and Knowledge 0.1.100 or later. The Drive import, search, and
-original-file link were verified with App 0.2.50, Uploads 0.3.31, and KB10 0.2.32.
-Pasting a Drive file or folder link or ID requires Google 0.1.37 or later,
-which provides `kickside.google.source:resolve_drive_item`.
-Including sub-folders requires Google 0.1.38 or later, which adds the
-`include_subfolders` option and relative paths to the Drive source catalog.
-Knowledge offers this option on bases whose engine can display those paths.
-On older Google versions, linked folders sync their direct children.
-
-1. Configure the Google OAuth application and connect an account with the
-   `https://www.googleapis.com/auth/drive.readonly` scope. Choose an account that
-   can read the folder and its files.
-2. Open **Knowledge**, edit the target knowledge base, and find **Google Drive
-   source**. Select the connection, choose **My Drive** or **Shared drives**,
-   and open the folder you want to import. Select **Link this folder**. This
-   requires write access to the knowledge base and read access to the connection.
-3. The link creates a Data Sync that imports and reconciles the folder. It polls
-   every 15 minutes. Newly linked folders propagate observed removals during polling;
-   older links use a separate reconciliation pass to remove missing files. That pass
-   also provides a fallback for new links and runs every 24 hours by default; host
-   configuration may change that cadence.
-   Select **Include sub-folders** when linking a folder to include descendants;
-   otherwise only direct children are read. Recursive sync is limited to 5,000
-   folders, 64 levels, and a bounded traversal cursor. An oversized or
-   unverifiable tree reports an error and is not used to remove documents.
-   Turning recursion off requires confirmation and starts reconciliation of
-   files no longer in scope. If a sub-folder moves out of the selected tree,
-   its documents can remain searchable until the next reconciliation pass.
-   Select **Sync now** to request an immediate collection, or
-   **Show failed files** to see failed deliveries and their reasons when you have
-   access to the sync history. Open **Automations** to manage the link.
-4. Open the KB10 knowledge base and search for text from an imported file. Open
-   the search result and choose **Source** in the reader to view the original in
-   Google Drive.
 
 ## Reference
 

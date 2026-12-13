@@ -13,12 +13,12 @@ entries:
     readme: file://README.md
     meta:
       title: KickSide Knowledge
-      comment: Knowledge bases — model-agnostic control plane. KB registry, the kb_store_lifecycle engine seam, ingestion/injection workers, a single query-dispatch facade, and a user-facing CRUD API. Node/edge/graph storage and concept-graph enrichment belong to the KB engine (kb10). Permission-agnostic; all auth is enforced by the host router and the component service.
+      comment: Knowledge bases — model-agnostic control plane. KB registry, the kb_store_lifecycle engine seam, ingestion/injection workers, a single query-dispatch facade, and a user-facing CRUD API. Node/edge/graph storage and concept-graph enrichment belong to the KB engine. Permission-agnostic; all auth is enforced by the host router and the component service.
 
   # Direct production dependencies. KB engines are intentionally absent: engines
   # discover this control-plane contract and depend on Knowledge, while Knowledge
-  # discovers installed engines through registry metadata. Adding kb10 here would
-  # both make an optional engine mandatory and create a dependency cycle.
+  # discovers installed engines through registry metadata. A direct engine dependency would
+  # make that engine mandatory and create a dependency cycle.
 
   - name: dep.kickside.component
     version: '>=0.3.39'
@@ -87,8 +87,7 @@ entries:
 
   # ─── Dependency interface (ns.requirement) ───────────────────────────
   # The consuming host wires this via ns.dependency. The module is control plane
-  # only — it owns no engine tables (the kb10_* schema lives in the
-  # kickside/kb10 engine module) and persists KBs as
+  # only. The engine owns its tables, and Knowledge persists KBs as
   # components through kickside.component. Its HTTP endpoints attach to
   # api_router, which must enforce auth + endpoint_firewall — the handlers do
   # no authentication of their own; per-KB access is enforced by the component
@@ -109,12 +108,6 @@ entries:
       - entry: kickside.knowledge.api:create_kb.endpoint
         path: .meta.router
       - entry: kickside.knowledge.api:get_kb.endpoint
-        path: .meta.router
-      - entry: kickside.knowledge.api:drive_folder_availability.endpoint
-        path: .meta.router
-      - entry: kickside.knowledge.api:browse_drive_folders.endpoint
-        path: .meta.router
-      - entry: kickside.knowledge.api:resolve_drive_item.endpoint
         path: .meta.router
       - entry: kickside.knowledge.api:delete_kb.endpoint
         path: .meta.router
@@ -319,8 +312,8 @@ entries:
   # plane: create/read/update/delete the per-component engine store row. Node,
   # edge, embedding, summary and graph operations are the engine's own internal
   # concern and NEVER cross this seam — the control plane never reads or writes an
-  # engine's data model. kb10 provides the default binding; future engines bind
-  # this contract shape and declare their binding ids in the kb_engine registry.
+  # engine's data model. Engines bind this contract and declare their binding ids
+  # in the kb_engine registry.
   # Every method takes a single DTO and returns (result, error).
 
   - name: kb_store_lifecycle

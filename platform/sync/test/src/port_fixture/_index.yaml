@@ -33,6 +33,9 @@ entries:
       comment: A pullable fixture collection.
     binding: app.fixture:records_source
     config_schema:
+      propagate:
+        type: boolean
+        default: true
       folder: { type: string, picker: wc-fixture-folder, role: editor }
       category: { type: string, picker: wc-fixture-category, role: editor }
 

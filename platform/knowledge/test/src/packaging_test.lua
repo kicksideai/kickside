@@ -48,8 +48,8 @@ end
 
 local function assert_no_engine_tools(id: string)
     for _, tool_id in ipairs(tools_of(id)) do
-        test.is_false(tool_id:sub(1, #"kickside.kb10.") == "kickside.kb10.",
-            id .. " must not make the optional kb10 engine mandatory")
+        test.eq(tool_id:sub(1, #"kickside.knowledge."), "kickside.knowledge.",
+            id .. " must use Knowledge-owned tools")
     end
 end
 
@@ -102,9 +102,7 @@ local function define_tests()
         end)
 
         test.it("keeps engines and optional integrations out of the dependency graph", function()
-            test.is_nil((registry.get("kickside.knowledge:dep.kickside.kb10")))
             test.is_nil((registry.get("kickside.knowledge:dep.kickside.agents")))
-            test.is_nil((registry.get("kickside.knowledge:dep.kickside.google")))
 
             assert_no_engine_tools("kickside.knowledge.traits:kb_reader")
             assert_no_engine_tools("kickside.knowledge.traits:kb_explorer")

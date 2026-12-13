@@ -4,7 +4,7 @@ local component = require("component")
 -- Shared presentation/resolution helpers for the KB agent tools: id/label
 -- rendering, limit normalization, kb_id resolution from args + tool context, and the
 -- access gate. Used by both the generic dispatch tools (kb_tools) and the node/graph
--- tools (kb10 node_tools) so every KB tool renders the same vocabulary and gates the
+-- engine node tools so every KB tool renders the same vocabulary and gates the
 -- same way.
 local M = {}
 

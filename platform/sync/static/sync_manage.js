@@ -18,7 +18,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./SyncManage-AE35cceT.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading data sync…", failed: "Could not load the data sync. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./SyncManage-JNG5ffgz.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading data sync…", failed: "Could not load the data sync. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

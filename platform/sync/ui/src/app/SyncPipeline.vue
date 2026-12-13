@@ -19,7 +19,7 @@ const f = props.form
 <template>
   <label class="kx-field">
     <span class="kx-field-lbl">Name <span class="kx-req" aria-hidden="true">*</span></span>
-    <input v-model="f.title.value" data-test="pl-title" class="kx-input" type="text" placeholder="Fireflies to Knowledge Base" />
+    <input v-model="f.title.value" data-test="pl-title" class="kx-input" type="text" placeholder="Source to destination" />
   </label>
 
   <div class="kx-pipe">

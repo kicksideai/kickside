@@ -71,7 +71,7 @@ it('honors the individual access bits on catalog cards and detail actions', asyn
   await wrapper.get('[aria-label="Open Shared library"]').trigger('click')
   await flushPromises()
   expect(wrapper.get('.kx-bar').text()).toContain('Read only')
-  expect(wrapper.find('.kx-bar-r button').exists()).toBe(false)
+  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).toEqual(['Sync from an app'])
 })
 
 it('clears a failed catalog read once a finished deletion is read back', async () => {

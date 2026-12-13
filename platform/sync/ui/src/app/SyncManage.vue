@@ -5,7 +5,7 @@ import { api, loadByTagName } from '@wippy-fe/proxy'
 import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import SyncPipeline from './SyncPipeline.vue'
-import { storedSyncInput } from './syncInput'
+import { narrowsScope, storedSyncInput, syncConfigRevision, type SyncInput } from './syncInput'
 import { useSyncForm } from './useSyncForm'
 
 // The settings view of an installed Data Sync, mounted by the automation manager
@@ -46,11 +46,14 @@ const loading = ref(true)
 const loaded = ref(false)
 const saving = ref(false)
 const error = ref('')
-const storedTitle = ref('')
+const storedInput = ref<SyncInput | null>(null)
+const storedRevision = ref<number>()
+const pendingInput = ref<SyncInput | null>(null)
 
 async function load() {
   loading.value = true
   loaded.value = false
+  pendingInput.value = null
   error.value = ''
   if (!automationId.value) {
     error.value = 'No data sync was given to manage.'
@@ -74,7 +77,8 @@ async function load() {
     const stored = storedSyncInput(data.config)
     if (!stored) throw new Error('this data sync has no stored configuration to edit')
     form.seed(stored)
-    storedTitle.value = stored.title
+    storedInput.value = stored
+    storedRevision.value = syncConfigRevision(data.config)
     loaded.value = true
   } catch (e) {
     error.value = errMsg(e, 'could not load this data sync')
@@ -83,23 +87,44 @@ async function load() {
   }
 }
 
-async function save() {
-  if (!loaded.value) return
+function save() {
+  if (!loaded.value || !storedInput.value || saving.value || pendingInput.value) return
   const invalid = form.validationError.value
   if (invalid) { error.value = invalid; return }
+
+  const input = form.currentInput()
+  if (narrowsScope(form.selectedSource.value, storedInput.value, input)) {
+    if (storedRevision.value === undefined) {
+      error.value = 'Reload the sync configuration before narrowing the source scope.'
+      return
+    }
+    error.value = ''
+    pendingInput.value = input
+    return
+  }
+  void submit(input)
+}
+
+function confirmScopeNarrowing() {
+  const input = pendingInput.value
+  if (!input || saving.value) return
+  pendingInput.value = null
+  void submit({ ...input, confirm_scope_narrowing: true })
+}
+
+async function submit(input: SyncInput) {
   saving.value = true
   error.value = ''
   const id = automationId.value
   try {
-    const input = form.currentInput()
     const { data } = await api.put<{ success?: boolean; error?: string | { message?: string } }>(
-      `/api/v1/automations/${encodeURIComponent(id)}`, { input },
+      `/api/v1/automations/${encodeURIComponent(id)}`, { input, expected_revision: storedRevision.value },
     )
     if (!data?.success) {
       const apiError = typeof data?.error === 'string' ? data.error : data?.error?.message
       throw new Error(apiError || 'save failed')
     }
-    if (input.title !== storedTitle.value) {
+    if (input.title !== storedInput.value?.title) {
       const { data: renamed } = await api.patch<{ success?: boolean; error?: string | { message?: string } }>(
         `/api/v1/automations/${encodeURIComponent(id)}`, { title: input.title },
       )
@@ -107,7 +132,6 @@ async function save() {
         const apiError = typeof renamed?.error === 'string' ? renamed.error : renamed?.error?.message
         throw new Error(apiError || 'rename failed')
       }
-      storedTitle.value = input.title
     }
     emit('change', { id })
     emit('close', {})
@@ -138,9 +162,18 @@ watch(automationId, (next, prev) => { if (next !== prev) void load() })
   <div v-else-if="!loaded" class="kx-alert" role="alert" data-test="manage-error">{{ error }}</div>
 
   <form v-else class="kx-flow" data-test="sync-manage" @submit.prevent="save">
-    <SyncPipeline :form="form" />
+    <div v-show="!pendingInput" class="kx-pipe">
+      <SyncPipeline :form="form" />
+    </div>
+    <div v-if="pendingInput" class="kx-flow" data-test="scope-confirmation">
+      <p class="kx-alert" role="alert">Narrowing the source scope may remove previously synced items. Save this change?</p>
+      <div class="kx-actions">
+        <Button type="button" label="Back to editing" severity="secondary" outlined @click="pendingInput = null" />
+        <Button type="button" label="Confirm and save" data-test="scope-confirm-save" @click="confirmScopeNarrowing" />
+      </div>
+    </div>
     <p v-if="error" class="kx-alert" role="alert">{{ error }}</p>
-    <div class="kx-actions">
+    <div v-if="!pendingInput" class="kx-actions">
       <Button type="button" label="Cancel" severity="secondary" outlined :disabled="saving" @click="cancel" />
       <Button type="submit" label="Save" data-test="sync-manage-save" :loading="saving" :disabled="saving" />
     </div>

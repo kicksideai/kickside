@@ -41,18 +41,7 @@ make test
 Create a dedicated PostgreSQL database before the profile run and drop it
 afterward. Set the `pg_host`, `pg_port`, `pg_username`, and `pg_password`
 variables in the harness configuration for your test server.
-The harness checks the Jira source payload schema against the inbox input
-schema. To validate an Atlassian source change alongside Sync, load its local
-module through the workspace replacement:
 
-```sh
-cd test
-wippy test --set "workspace.replacements.kickside/atlassian=$ATLASSIAN_SOURCE"
-wippy test --profile postgres --set vars.pg_database=kickside_readme_test \
-  --set "workspace.replacements.kickside/atlassian=$ATLASSIAN_SOURCE"
-```
-
-`ATLASSIAN_SOURCE` names the providers repository's `atlassian/` directory.
 Edit frontend source under `ui/` and run `make -C ../../ build MOD=sync` from this directory;
 commit regenerated tracked assets with the source.
 
@@ -104,3 +93,19 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 ## License
 
 [KickSide Community License 1.0](LICENSE). Vendored dependencies retain their own licenses.
+
+
+### Source scope changes
+
+A source port can declare `meta.scope_narrowing.fields` with
+`<config_field>: { narrows_when: <value> }` for a narrowing value, or
+`<config_field>: { narrows_on_change: true }` for a change of collection
+scope. A changed collection scope restarts the main pull from the configured
+history boundary. Reconciliation can remove previously synced items outside
+the new scope. The shared port form allows edits to fields declared
+`role: editor`.
+
+To confirm a narrowing edit through the API, send `input.confirm_scope_narrowing: true`
+and the top-level `expected_revision` from `config._context_revision` on
+`GET /api/v1/automations/{id}/config`. A concurrent change rejects the save,
+so reload and inspect the current configuration before confirming again.

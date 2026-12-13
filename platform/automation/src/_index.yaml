@@ -211,6 +211,10 @@ entries:
     props:
       type: object
       properties:
+        route:
+          type: string
+          default: ""
+          description: Relative Automations path with an optional create type and URL-encoded install input.
         mode:
           type: string
           default: ""

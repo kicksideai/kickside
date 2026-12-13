@@ -57,7 +57,7 @@ local UPLOAD_LINK_CONSUMER = "knowledge.content"
 -- This is deliberately one fence per Knowledge thread, not one subject per
 -- upload. Tombstones advance it; direct sources only check it. That fences an
 -- in-flight linked source against its deletion without serializing normal
--- uploads, and lets KB10's digest/treatment proceed independently. Subject
+-- uploads, and lets the engine's digest/treatment proceed independently. Subject
 -- rows live with their KB, so this cannot accumulate per-upload state.
 local UPLOAD_LINK_SUBJECT = "knowledge.upload-publication"
 

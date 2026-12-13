@@ -1,7 +1,7 @@
 local fixture_cleanup = require("fixture_cleanup")
 local fixtures: { string } = {}
 -- Redelivery identity of the kb_embed_sink writable. The poller carries a stable
--- idempotency_key (the source item's dedup key, e.g. fireflies:transcript:<id>) in
+-- idempotency_key (the source item's dedup key, e.g. fixture:record:<id>) in
 -- the writable envelope. The sink must project that key into the KB content event's
 -- external_id so that redelivering the same item -- even with changed content --
 -- reconciles to ONE document rather than minting a fresh random content:<uuid> id
@@ -11,7 +11,7 @@ local fixtures: { string } = {}
 -- documents is async. This asserts at the content-event boundary (kickside_event):
 -- both deliveries emit content.upserted events carrying the SAME external_id equal to
 -- the idempotency_key. The one-document reconcile-by-external_id over those events is
--- covered by kb10's canonical-reconcile fixtures (kb_ingest_test).
+-- covered by the engine's materialization tests.
 
 local test = require("test")
 local sql = require("sql")
@@ -37,7 +37,7 @@ local ENGINE_IMPL = "knowledge.fixture:test_engine_wiki"
 local CONTENT_UPSERTED = "kickside.knowledge.events:content.upserted"
 local CONTENT_DELETED = "kickside.knowledge.events:content.deleted"
 local DELIVERY_CLAIMED = "kickside.knowledge.events:delivery.claimed"
-local IDEMPOTENCY_KEY = "fireflies:transcript:t1"
+local IDEMPOTENCY_KEY = "fixture:record:t1"
 -- The writing automation every direct sink write names as its origin.
 local ORIGIN = "kb-embed-sink-test-automation"
 
@@ -448,7 +448,7 @@ local function define_tests()
         -- external_id from the idempotency_key and emits content.deleted on the same
         -- knowledge ingest thread. The projection worker (not driven here) reconciles
         -- that event into the document reap by external_id -- the subtree cleanup
-        -- (chunks + embeddings) is covered by kb10's kb10_test / source_worker_test
+        -- (chunks + embeddings) is covered by the engine's materialization tests
         -- delete_documents_by_external_id fixtures. This asserts at the event boundary.
         test.it("emits a content.deleted keyed by the idempotency_key so the document is reaped", function()
             local owner = "sink-delete-" .. uuid.v4()
@@ -504,11 +504,11 @@ local function define_tests()
             local exec = funcs.new():with_actor(actor):with_scope(scope)
 
             test.eq(0, #events_of_type(component_id, CONTENT_UPSERTED), "no document was embedded")
-            deliver_delete(exec, component_id, "fireflies:transcript:absent")
+            deliver_delete(exec, component_id, "fixture:record:absent")
 
             local deletes = events_of_type(component_id, CONTENT_DELETED)
             test.eq(1, #deletes, "delete of an absent key still queues one content.deleted event")
-            test.eq("fireflies:transcript:absent", deletes[1].external_id)
+            test.eq("fixture:record:absent", deletes[1].external_id)
 
             cleanup(component_id)
         end)

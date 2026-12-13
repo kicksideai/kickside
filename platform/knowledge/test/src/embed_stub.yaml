@@ -64,7 +64,7 @@ entries:
           embed_reference: test.kb:embed_reference
 
   # A deterministic maintenance binding lets the Knowledge manager harness prove
-  # engine-selected dispatch without making the optional kb10 engine a test dep.
+  # engine-selected dispatch without making the production engine a test dep.
   - name: schedule_resummarize
     kind: function.lua
     meta:

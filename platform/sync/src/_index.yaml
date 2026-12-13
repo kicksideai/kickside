@@ -148,6 +148,8 @@ entries:
       automations_lib: kickside.automation:automation
       component: kickside.component:component
       component_types: kickside.component:types
+      canonical_json: kickside.contract:canonical_json
+      port_schema: kickside.automation.engine:schema
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -163,6 +165,8 @@ entries:
       automations_lib: kickside.automation:automation
       component: kickside.component:component
       component_types: kickside.component:types
+      canonical_json: kickside.contract:canonical_json
+      port_schema: kickside.automation.engine:schema
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -178,6 +182,8 @@ entries:
       automations_lib: kickside.automation:automation
       component: kickside.component:component
       component_types: kickside.component:types
+      canonical_json: kickside.contract:canonical_json
+      port_schema: kickside.automation.engine:schema
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -193,6 +199,8 @@ entries:
       automations_lib: kickside.automation:automation
       component: kickside.component:component
       component_types: kickside.component:types
+      canonical_json: kickside.contract:canonical_json
+      port_schema: kickside.automation.engine:schema
       destination_map: kickside.sync:destination_map
       round_plan: kickside.sync:round_plan
       transform_gate: kickside.transform:generator
@@ -405,7 +413,7 @@ entries:
     version: '>=0.2.37'
     kind: ns.dependency
     meta:
-      comment: The Automation round must honor retry delays during reconcile key enumeration.
+      comment: The Automation source catalog exposes source scope narrowing declarations.
     component: kickside/automation
 
   - name: dep.kickside.component

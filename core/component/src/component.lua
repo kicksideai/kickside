@@ -12,6 +12,7 @@ local system_query = require("system_query")
 local component_types = require("component_types")
 local access_policy = require("access_policy")
 local ops = require("component_ops")
+local context_ops = require("context_ops")
 local teardown = require("teardown")
 local autoinit = require("autoinit")
 local envelope = require("envelope")
@@ -442,6 +443,7 @@ return {
         return funcs.call("kickside.component.binding:get_secrets_func", request)
     end,
     get_context_snapshot = resolve_access_context,
+    check_snapshot_revision = context_ops.check_snapshot_revision,
     get_context = get_context,
     get_context_by_meta = get_context_by_meta,
     get_private_context = get_private_context,

@@ -3,6 +3,7 @@
 export interface ComponentProps {
   'parent-id'?: string
   'component-id'?: string
+  route?: string
   input?: string
   'type-id'?: string
 }

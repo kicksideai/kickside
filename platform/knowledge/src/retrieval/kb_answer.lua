@@ -88,7 +88,7 @@ end
 
 -- The answer is free-form prose the UI renders verbatim, so it is produced with
 -- a plain generation. Strict structured output (response_format json_schema) is
--- avoided here: many OpenAI-compatible endpoints (vLLM-style gateways) silently
+-- avoided here: some model endpoints silently
 -- ignore it and return empty content. The prompt
 -- carries the grounding instruction, so no schema is needed.
 local function synthesize(query_text: string, items: any, model: any, extra_prompt: any): (string?, any)

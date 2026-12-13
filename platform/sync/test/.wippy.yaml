@@ -1,6 +1,6 @@
 version: '1.0'
 override:
-  kickside.sync:sync_reconfigure:imports.automations_lib: app.fixture:drive_concurrent_automation
+  kickside.sync:sync_reconfigure:imports.automations_lib: app.fixture:scope_concurrent_automation
   app:db:file: ${sqlite_path}
   kickside.users:scope_resolver_binding:data:
     contracts:
@@ -25,7 +25,6 @@ workspace:
     kickside/connection: ../../connection
     kickside/oauth: ../../oauth
     kickside/settings: ../../settings
-    kickside/atlassian: ../../../../providers/atlassian
 vars:
   sqlite_path: ':memory:'
   pg_host: localhost
