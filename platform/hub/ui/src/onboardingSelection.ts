@@ -18,13 +18,12 @@ export interface InstalledState {
   keys: ReadonlySet<string>
 }
 
-// Model capabilities reported by the host: true or false once answered, absent
-// while unknown.
-export type ModelCapabilities = Readonly<Record<string, boolean>>
+// Null means the capability could not be checked. An absent key is still pending.
+export type ModelCapabilities = Readonly<Partial<Record<string, boolean | null>>>
 
 export type AddonGate =
   | { available: true }
-  | { available: false; capability: string; checking: boolean }
+  | { available: false; capability: string; reason: 'checking' | 'missing' | 'unchecked' }
 
 export type PlannedSource = 'included' | 'offer' | 'addon' | 'choice' | 'connection' | 'extra'
 
@@ -106,7 +105,9 @@ export function addExtras(selection: OnboardingSelection, components: readonly s
 
 export function addonGate(addon: OnboardingProfileAddon, capabilities: ModelCapabilities): AddonGate {
   if (!addon.needsModel || capabilities[addon.needsModel] === true) return { available: true }
-  return { available: false, capability: addon.needsModel, checking: !(addon.needsModel in capabilities) }
+  const result = capabilities[addon.needsModel]
+  const reason = result === undefined ? 'checking' : result === null ? 'unchecked' : 'missing'
+  return { available: false, capability: addon.needsModel, reason }
 }
 
 export function addonOn(selection: OnboardingSelection, profileId: string, component: string): boolean {

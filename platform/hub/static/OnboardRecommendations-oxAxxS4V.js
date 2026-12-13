@@ -793,7 +793,9 @@ function eo(e, t) {
   return { ...e, extras: n };
 }
 function Bt(e, t) {
-  return !e.needsModel || t[e.needsModel] === !0 ? { available: !0 } : { available: !1, capability: e.needsModel, checking: !(e.needsModel in t) };
+  if (!e.needsModel || t[e.needsModel] === !0) return { available: !0 };
+  const n = t[e.needsModel], o = n === void 0 ? "checking" : n === null ? "unchecked" : "missing";
+  return { available: !1, capability: e.needsModel, reason: o };
 }
 function It(e, t, n) {
   return (e.addons[t] || []).includes(Q(n));
@@ -1511,7 +1513,10 @@ function _o(e) {
   let n = null;
   function o(i, l) {
     const r = l && typeof l == "object" && !Array.isArray(l) ? l : {};
-    t.value = Object.fromEntries(i.map((u) => [u, r[u] === !0]));
+    t.value = Object.fromEntries(i.map((u) => {
+      const p = Object.hasOwn(r, u) ? r[u] : null;
+      return [u, typeof p == "boolean" ? p : null];
+    }));
   }
   function a(i) {
     const l = Array.from(new Set(i.filter(Boolean)));
@@ -1521,11 +1526,11 @@ function _o(e) {
     n = r;
     let u = !1, p = !1;
     const g = (h) => {
-      u || n !== r || (u = !0, clearTimeout(m), o(l, h));
+      u || r.signal.aborted || n !== r || (u = !0, clearTimeout(m), o(l, h));
     }, m = setTimeout(() => {
-      r.abort(), g({});
+      g({}), r.abort();
     }, Po);
-    e("instrumentModelCapabilities", {
+    r.signal.addEventListener("abort", () => clearTimeout(m), { once: !0 }), e("instrumentModelCapabilities", {
       capabilities: [...l],
       signal: r.signal,
       accept: () => {
@@ -1863,7 +1868,7 @@ const Wo = ["aria-pressed", "aria-controls", "disabled"], Uo = { class: "obm-off
     ].join(" · ")), p = C(() => `obm-offer-${n.profile.id}`);
     function g(m) {
       const h = Bt(m, n.capabilities);
-      return h.available ? "" : h.checking ? `Checking for a ${h.capability} model` : `Needs a ${h.capability} model`;
+      return h.available ? "" : h.reason === "checking" ? `Checking for a ${h.capability} model` : h.reason === "unchecked" ? `Could not check for a ${h.capability} model` : `Needs a ${h.capability} model`;
     }
     return (m, h) => (d(), f("li", {
       class: oe(["obm-offer", [`is-${a.value}`, { "is-open": s.value }]])
@@ -2721,4 +2726,4 @@ const Wo = ["aria-pressed", "aria-controls", "disabled"], Uo = { class: "obm-off
 export {
   Rs as default
 };
-//# sourceMappingURL=OnboardRecommendations-NxkYVKYg.js.map
+//# sourceMappingURL=OnboardRecommendations-oxAxxS4V.js.map

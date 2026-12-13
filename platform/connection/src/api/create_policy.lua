@@ -1,3 +1,5 @@
+local secret_fields = require("secret_fields")
+
 local M = {}
 
 local function non_empty_string(value: any, field: string): (string?, string?)
@@ -148,22 +150,29 @@ function M.validate_private_context(entry: any, private_context: any): string?
     return nil
 end
 
-function M.credential_values(entry: any, context: any): {string}
+function M.credential_values(entry: any, context: any): ({string}?, error?)
     local secrets: {string} = {}
-    local fields = schema_fields(entry.meta and entry.meta.credential_schema)
-    if fields then
-        for _, field in ipairs(fields) do
-            local value = context[field.key]
-            if (field.type == "password" or field.secret == true) and type(value) == "string" then
-                secrets[#secrets + 1] = value
-            end
-        end
-    else
-        for _, key in ipairs({"api_key", "api_token", "token", "access_token", "refresh_token", "bot_token", "app_token", "password", "client_secret", "setup_token", "authorization"}) do
-            if type(context[key]) == "string" then secrets[#secrets + 1] = context[key] end
+    local meta = entry.meta or {}
+    local fields = schema_fields(meta.credential_schema)
+    for _, field in ipairs(fields or {}) do
+        local value = context[field.key]
+        if (field.type == "password" or field.secret == true) and type(value) == "string" then
+            secrets[#secrets + 1] = value
         end
     end
-    return secrets
+
+    if meta.secret_fields ~= nil then
+        local err = secret_fields.validate(meta.secret_fields, meta.credential_schema)
+        if err then return nil, err end
+        for _, field in ipairs(meta.secret_fields) do
+            local value = context
+            for _, part in ipairs(field.path) do
+                value = type(value) == "table" and value[part] or nil
+            end
+            if type(value) == "string" then secrets[#secrets + 1] = value end
+        end
+    end
+    return secrets, nil
 end
 
 return M

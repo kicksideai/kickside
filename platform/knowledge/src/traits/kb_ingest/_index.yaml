@@ -9,6 +9,8 @@ entries:
     source: file://fetch_public_url.lua
     method: fetch
     modules: [http_client]
+    imports:
+      net_safety: kickside.uploads:net_safety
     security:
       policies: [kickside.knowledge.security:deny_private_url_fetch]
 

@@ -42,12 +42,12 @@ end
 
 return test.run_cases(function()
     test.describe("Connection creation probe errors", function()
-        test.it("keeps Basic credentials out of the response and deletes the failed connection", function()
+        test.it("redacts declared credentials even inside encoded data and deletes the failed connection", function()
             local code, result, deleted
             local http_double = {
                 CONTENT = http.CONTENT, STATUS = http.STATUS,
                 request = function() return {body = function()
-                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"email":"fixture-user","api_token":"fixture/key"}}'
+                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"account":"fixture-user","credentials":{"passphrase":"fixture/key"}}}'
                 end} end,
                 response = function() return {
                     set_content_type = function() end,
@@ -57,6 +57,7 @@ return test.run_cases(function()
             }
             local registry = {get = function() return {
                 kind = "contract.binding", data = {contracts = {{contract = "kickside.connection:connection"}}},
+                meta = {secret_fields = {{path = {"credentials", "passphrase"}, type = "string"}}},
             } end}
             local service = {
                 register = function() return {success = true, component_id = "failed-fixture"} end,

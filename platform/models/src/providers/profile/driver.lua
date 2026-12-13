@@ -2,8 +2,8 @@
 local base64 = require("base64")
 local ctx = require("ctx")
 local canonical = require("canonical")
+local redaction = require("credential_redaction")
 local crypto = require("crypto")
-local json = require("json")
 local registry = require("registry")
 local model_catalog = require("model_catalog")
 local models_repo = require("models_repo")
@@ -50,48 +50,19 @@ local function driver_context(provider_id: string, profile: any, options: any): 
     return context, nil, driver
 end
 
-local function redact_returns(context: any): (any) -> any
-    local secrets = {}
+local function credential_values(context: any): {string}
+    local secrets: {string} = {}
     local function collect(value: any)
         if type(value) == "string" and value ~= "" then
-            secrets[value] = true
-            secrets[base64.encode(value)] = true
-            secrets["Bearer " .. value] = true
+            secrets[#secrets + 1] = value
+            secrets[#secrets + 1] = base64.encode(value)
         elseif type(value) == "table" then
             for _, child in pairs(value) do collect(child) end
         end
     end
     for key in pairs(policy.secret_keys) do collect(context[key]) end
     collect(context.headers)
-    local literals = {}
-    for secret in pairs(secrets) do literals[#literals + 1] = secret end
-    table.sort(literals, function(a, b) return #a > #b end)
-    local patterns = {}
-    for _, literal in ipairs(literals) do
-        patterns[#patterns + 1] = literal:gsub("(%W)", "%%%1")
-    end
-    local seen = {}
-    local function redact(value: any): any
-        if type(value) == "string" then
-            for _, pattern in ipairs(patterns) do value = value:gsub(pattern, "[redacted]") end
-        elseif type(value) == "table" then
-            if seen[value] then return seen[value] end
-            local out = {}
-            -- JSON objects can be empty after decoding null members. Keep their
-            -- map allocation so callers can still distinguish them from arrays.
-            if next(value) == nil and json.encode(value) == "{}" then
-                out = table.create(0, 1)
-            end
-            seen[value] = out
-            for key, child in pairs(value) do out[redact(key)] = redact(child) end
-            return out
-        elseif type(value) == "userdata" then
-            return errors.new({kind = value:kind(), retryable = value:retryable(),
-                message = redact(value:message()), details = redact(value:details())})
-        end
-        return value
-    end
-    return redact
+    return secrets
 end
 
 -- The route the resolved call pinned: the card's route its context names by provider,
@@ -128,31 +99,39 @@ local function call(method: string, input: any): (any?, any?)
     if profile.error then return nil, profile.error end
     local real_context, context_err, driver = driver_context(route.id, profile, route.options)
     if not real_context then return nil, context_err end
-    local redact = redact_returns(real_context)
+    local redact = redaction.new(table.unpack(credential_values(real_context)))
     local provider, err = providers.open(route.id, real_context)
-    if not provider then return nil, redact(err) end
+    if not provider then return nil, err and redact.failure(err) end
     local request = {}
     for key, value in pairs(input or {}) do request[key] = value end
     request.model = route.provider_model
     local result, call_err = provider[method](provider, request)
-    result = redact(result)
+    result = redact.value(result, true)
     if (method == "generate" or method == "embed") and type(result) == "table" then
-        -- Provider responses may carry arbitrary metadata. Only the managed
-        -- wrapper writes this field, after the actual attempted route succeeds.
-        if type(result.metadata) == "table" then result.metadata.managed_dispatch = nil end
+        local metadata = result.metadata
+        local dispatch
         if not call_err and result.success ~= false and profile.dispatch_seed
-            and (result.metadata == nil or type(result.metadata) == "table") then
+            and (metadata == nil or type(metadata) == "table") then
             local encoded = canonical.encode({"kickside.models/dispatch/v1", method, card.name,
                 route.id, route.provider_model, tostring(driver.id), driver.options or {}, route.options or {}})
             if encoded then
-                result.metadata = result.metadata or {}
-                local dispatch = redact({model = card.name, provider_id = route.id, provider_model = route.provider_model})
+                dispatch = redact.value({model = card.name, provider_id = route.id, provider_model = route.provider_model})
                 dispatch.revision = crypto.hmac.sha256(profile.dispatch_seed, encoded)
-                result.metadata.managed_dispatch = dispatch
             end
         end
+        -- Only this wrapper can report a managed dispatch. Copy the tables
+        -- this wrapper owns before changing any provider metadata.
+        if dispatch or (type(metadata) == "table" and metadata.managed_dispatch ~= nil) then
+            local reply = {}
+            local managed_metadata = {}
+            for key, value in pairs(result) do reply[key] = value end
+            for key, value in pairs(metadata or {}) do managed_metadata[key] = value end
+            managed_metadata.managed_dispatch = dispatch
+            reply.metadata = managed_metadata
+            result = reply
+        end
     end
-    return result, redact(call_err)
+    return result, call_err and redact.failure(call_err)
 end
 
 function M.status(input: any): (any?, any?) return call("status", input) end

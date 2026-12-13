@@ -472,9 +472,10 @@ entries:
   - name: profile_driver_fixture
     kind: library.lua
     source: file://fixtures/profile_driver.lua
-    modules: [base64, crypto, json, registry]
+    modules: [base64, crypto, registry]
     imports:
       canonical: kickside.contract:canonical_json
+      credential_redaction: kickside.contract:credential_redaction
       model_catalog: app:profile_catalog_fixture
       ctx: app:profile_context_fixture
       models_repo: app:profile_repo_fixture

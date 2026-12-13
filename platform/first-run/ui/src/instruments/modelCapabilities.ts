@@ -23,8 +23,8 @@ function requested(value: unknown): string[] {
 
 // The Hub's module picker asks its host which model capabilities exist with an
 // instrumentModelCapabilities event. Setup answers from the Models discovery
-// read: a capability is available when at least one model carries it. A failed
-// read reports the capability as unavailable.
+// read: a capability is available when at least one model carries it. A null
+// answer means the read could not establish availability.
 export async function handleModelCapabilityRequest(api: ApiLike, detail: ModelCapabilityRequest): Promise<void> {
   if (typeof detail.respond !== 'function') return
   const names = requested(detail.capabilities)
@@ -36,10 +36,12 @@ export async function handleModelCapabilityRequest(api: ApiLike, detail: ModelCa
   const rows = await Promise.all(names.map(async name => {
     try {
       const { data } = await api.get(MODELS_ENDPOINT, { params: { capability: name }, signal: detail.signal })
-      const count = (data as { count?: unknown } | undefined)?.count
-      return [name, typeof count === 'number' && count > 0] as const
+      const result = data as { success?: unknown; count?: unknown } | null | undefined
+      const count = result?.count
+      return [name, result?.success !== false && typeof count === 'number' && Number.isInteger(count) && count >= 0
+        ? count > 0 : null] as const
     } catch {
-      return [name, false] as const
+      return [name, null] as const
     }
   }))
   detail.respond(Object.fromEntries(rows))
