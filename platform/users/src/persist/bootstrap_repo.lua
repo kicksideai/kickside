@@ -22,25 +22,30 @@ local function open()
     return db
 end
 
--- status returns the bootstrap state and, once this instance set up its own
--- administrator, how: 'local' or 'provisioned'.
-function M.status()
+local function has_administrator(executor, group_id)
+    local admins, err = executor:query("SELECT 1 FROM app_user_groups WHERE group_id = $1 LIMIT 1", {group_id})
+    if err then return nil, err end
+    return #admins > 0
+end
+
+-- A pending row can coexist with an administrator created outside bootstrap.
+-- Treat that instance as sealed for every setup reader.
+function M.status(group_id)
     local db, db_err = open()
     if db_err then return nil, db_err end
     local row, err = read(db)
+    local administrator_exists
+    if not err and row.state == "pending" then
+        administrator_exists, err = has_administrator(db, group_id)
+    end
     db:release()
     if err then return nil, err end
+    if administrator_exists then return {state = "sealed"} end
     return {state = row.state, claim = row.claim}
 end
 
 local function admissible(row)
-    if row.state == "sealed" then return consts.new_error(consts.ERROR_CODE.ALREADY_SET_UP) end
-end
-
-local function without_members(tx, group_id)
-    local admins, err = tx:query("SELECT 1 FROM app_user_groups WHERE group_id = $1 LIMIT 1", {group_id})
-    if err then return err end
-    if #admins > 0 then return consts.new_error(consts.ERROR_CODE.ADMIN_EXISTS) end
+    if row.state == "sealed" then return consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
 end
 
 local function lock(db, tx)
@@ -59,7 +64,8 @@ end
 function M.write_in(tx, state: string, claim: string?): (boolean?, error?)
     local result, err = tx:execute([[
         UPDATE app_bootstrap SET state = $1, claim = $2
-        WHERE id = 1 AND $1 = 'sealed' AND (state = 'pending' OR CAST($2 AS TEXT) IS NULL)
+        WHERE id = 1 AND $1 = 'sealed'
+          AND (CAST($2 AS TEXT) IS NULL OR (state = 'pending' AND $2 = 'local'))
     ]], {state, claim or sql.NULL})
     if err then return nil, err end
     if result.rows_affected == 1 then return true end
@@ -69,8 +75,9 @@ function M.write_in(tx, state: string, claim: string?): (boolean?, error?)
 end
 
 local function create_and_seal(tx, account, group_id)
-    local err = without_members(tx, group_id)
+    local administrator_exists, err = has_administrator(tx, group_id)
     if err then return nil, err end
+    if administrator_exists then return nil, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
     local user, user_err = admin_repo.create_in(tx, account, {group_id})
     if user_err then return nil, user_err end
     local _, seal_err = M.write_in(tx, "sealed", "local")
@@ -123,7 +130,7 @@ function M.complete_setup(): (boolean?, error?)
     if db_err then return nil, db_err end
     return with_locked_row(db, function(tx, row)
         if row.state ~= "sealed" then return nil, consts.new_error(consts.ERROR_CODE.SETUP_PENDING) end
-        if not row.claim then return nil, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
+        if row.claim ~= "local" then return nil, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED) end
         return M.write_in(tx, "sealed")
     end)
 end

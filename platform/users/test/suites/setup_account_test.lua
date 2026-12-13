@@ -111,7 +111,7 @@ local function code(body)
 end
 
 local function refused(response, body, reason, label)
-    test.eq(response.status_code, 403, label .. " " .. tostring(response.body))
+    test.eq(response.status_code, reason == "setup_closed" and 409 or 403, label .. " " .. tostring(response.body))
     test.is_false(body.success, label)
     test.eq(code(body), reason, label)
 end
@@ -164,7 +164,7 @@ local function race(inputs)
         if result.status == 200 then
             winners[#winners + 1] = result.body
         else
-            test.eq(result.status, 403, json.encode(result.body))
+            test.eq(result.status, 409, json.encode(result.body))
             reasons[#reasons + 1] = code(result.body)
         end
     end
@@ -369,18 +369,19 @@ return {run = test.run_cases(function()
             test.eq(owners(), 0)
         end)
 
-        test.it("refuses every request once sealed with already_set_up and creates nothing", function()
+        test.it("refuses every request once sealed with setup_closed and creates nothing", function()
             created(account())
             check_sealed()
             for _, email in ipairs({SECOND, OWNER}) do
                 local response, body = account(details(email))
-                refused(response, body, "already_set_up", email)
+                refused(response, body, "setup_closed", email)
             end
             test.eq(owners(), 1)
             test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {SECOND}), 0)
             bind("0.0.0.0:19115")
             local response, body = account(details(SECOND))
-            refused(response, body, "invalid_proof", "exposed")
+            refused(response, body, "setup_closed", "exposed")
+            test.eq(body.kind, errors.CONFLICT)
             check_sealed()
         end)
 
@@ -390,7 +391,7 @@ return {run = test.run_cases(function()
                 check_sealed()
                 local before = sessions(admin_id)
                 local response, body = account()
-                refused(response, body, "already_set_up", case.name)
+                refused(response, body, "setup_closed", case.name)
                 test.is_nil(body.token)
                 test.eq(sessions(admin_id), before)
                 test.eq(owners(), 1)
@@ -400,16 +401,18 @@ return {run = test.run_cases(function()
         test.it("issues no session for an existing administrator's credentials while pending", function()
             local admin = assert(admin_repo.create(details(SECOND), {ADMIN}))
             local response, body = account(details(SECOND))
-            refused(response, body, "admin_exists", "pending")
+            refused(response, body, "setup_closed", "pending")
             test.is_nil(body.token)
             test.eq(sessions(admin.user_id), 0)
             test.eq(row().state, "pending")
         end)
 
-        test.it("refuses creation with admin_exists when an administrator already exists", function()
+        test.it("reports setup_closed before checking proof when a pending row already has an administrator", function()
             assert(admin_repo.create(details(SECOND), {ADMIN}))
+            bind("0.0.0.0:19115")
             local response, body = account()
-            refused(response, body, "admin_exists", "existing administrator")
+            refused(response, body, "setup_closed", "existing administrator")
+            test.eq(body.kind, errors.CONFLICT)
             test.eq(#query("SELECT user_id FROM app_users WHERE email = $1", {OWNER}), 0)
             test.eq(row().state, "pending")
         end)
@@ -438,7 +441,7 @@ return {run = test.run_cases(function()
                 local inputs = {}
                 for i = 1, n do inputs[i] = details(EMAILS[i]) end
                 local winner, reasons = race(inputs)
-                for _, reason in ipairs(reasons) do test.eq(reason, "already_set_up") end
+                for _, reason in ipairs(reasons) do test.eq(reason, "setup_closed") end
                 test.eq(owners(), 1)
                 local stored = query("SELECT user_id, email, password_hash FROM app_users WHERE email IN ($1, $2, $3, $4, $5)", EMAILS)[1]
                 test.eq(validated_id(winner.token), stored.user_id)
@@ -446,7 +449,7 @@ return {run = test.run_cases(function()
                 check_sealed()
                 assert(user_lifecycle_repo.delete_if_exists(stored.user_id))
                 local response, body = account()
-                refused(response, body, "already_set_up", "after removal")
+                refused(response, body, "setup_closed", "after removal")
             end)
         end
 
@@ -491,7 +494,7 @@ return {run = test.run_cases(function()
             test.eq(state.state, "sealed")
             test.eq(query("SELECT user_id FROM app_users WHERE email = $1", {OWNER})[1].user_id, owner.user_id)
             local response, body = account(details(SECOND))
-            refused(response, body, "already_set_up", "established")
+            refused(response, body, "setup_closed", "established")
         end)
 
         test.it("answers the bootstrap read with only its fields", function()

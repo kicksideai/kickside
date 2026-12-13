@@ -49,13 +49,17 @@ local function admin_group()
     return group_id
 end
 
--- status returns the bootstrap state, how this instance set up its own
--- administrator (claim, absent for an established database), whether the
--- setup server binds to loopback and the scheme it serves.
+function M.account_status()
+    local group_id, group_err = admin_group()
+    if group_err then return nil, group_err end
+    return bootstrap_repo.status(group_id)
+end
+
+-- status includes the unfinished local claim and the setup listener details.
 function M.status()
     local listener, config_err = M.setup_listener()
     if config_err then return nil, config_err end
-    local status, err = bootstrap_repo.status()
+    local status, err = M.account_status()
     if err then return nil, err end
     return {state = status.state, claim = status.claim, loopback_setup = listener.loopback, setup_scheme = listener.scheme}
 end

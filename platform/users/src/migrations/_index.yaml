@@ -236,3 +236,15 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 21_clear_provisioned_bootstrap_claim
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Clear credential provisioning claims written after migration 20.
+      depends_on: [kickside.users.migrations:02_init_admin_user, kickside.users.migrations:20_clear_legacy_bootstrap_claim]
+      timestamp: "2026-12-12T23:00:21Z"
+    source: file://21_clear_provisioned_bootstrap_claim.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate

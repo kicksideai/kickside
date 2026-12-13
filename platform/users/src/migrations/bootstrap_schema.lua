@@ -1,12 +1,8 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local M = {}
 
--- app_bootstrap holds one row: whether the first administrator may still be
--- created, and how it came to exist when this instance set it up itself:
--- 'local' through the setup account endpoint, 'provisioned' from explicit
--- first-boot credentials. A database that already held its administrator when
--- the row was added keeps no claim.
-
+-- A local claim keeps the wizard open after the setup endpoint creates the
+-- administrator. Migration 21 clears historical credential provisioning claims.
 function M.ensure(db, initial_state)
     local _, err = db:execute([[
         CREATE TABLE IF NOT EXISTS app_bootstrap (

@@ -35,6 +35,10 @@ local function account(): (nil, error | string | nil)
     local res, res_err = http.response()
     if res_err then return nil, res_err end
 
+    local status, status_err = bootstrap.account_status()
+    if status_err then return fail(res, status_err) end
+    if status.state ~= "pending" then return fail(res, consts.new_error(consts.ERROR_CODE.SETUP_CLOSED)) end
+
     local listener, listener_err = bootstrap.setup_listener()
     if listener_err then return fail(res, listener_err) end
     local public_url, url_err = local_request.public_url()

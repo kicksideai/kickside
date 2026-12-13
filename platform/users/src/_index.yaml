@@ -192,6 +192,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.users.migrations:20_clear_legacy_bootstrap_claim
         path: .meta.target_db
+      - entry: kickside.users.migrations:21_clear_provisioned_bootstrap_claim
+        path: .meta.target_db
       - entry: kickside.users.migrations:19_app_bootstrap
         path: .meta.target_db
       - entry: kickside.users.migrations:16_handoff_nonces
