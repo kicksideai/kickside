@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.44](https://github.com/kicksideai/kickside/compare/users-v0.2.43...users-v0.2.44) (2026-12-13)
+
+
+### Bug Fixes
+
+* keep setup closed after credential provisioning ([#1193](https://github.com/kicksideai/kickside/issues/1193)) ([49a2060](https://github.com/kicksideai/kickside/commit/49a20600aa30bb02f70e2ca1c43d123dbabf0cc7))
+
 ## [0.2.43](https://github.com/kicksideai/kickside/compare/users-v0.2.42...users-v0.2.43) (2026-12-12)
 
 

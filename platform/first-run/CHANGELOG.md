@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/kicksideai/kickside/compare/first-run-v0.1.2...first-run-v0.1.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* keep setup closed after credential provisioning ([#1193](https://github.com/kicksideai/kickside/issues/1193)) ([49a2060](https://github.com/kicksideai/kickside/commit/49a20600aa30bb02f70e2ca1c43d123dbabf0cc7))
+
 ## [0.1.2](https://github.com/kicksideai/kickside/compare/first-run-v0.1.1...first-run-v0.1.2) (2026-12-12)
 
 
