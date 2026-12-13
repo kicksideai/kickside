@@ -379,6 +379,9 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
           </Button>
+          <Button type="button" severity="secondary" outlined label="Sync from an app" @click="remit('navigate', syncCreatePath(detail.id))">
+            <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
+          </Button>
           <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" aria-hidden="true" /></template>
           </Button>
@@ -393,9 +396,6 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
         </div>
 
         <template v-else>
-          <div v-if="allows(detail, WRITE)" class="kx-sync-link">
-            <a :href="syncCreatePath(detail.id)" @click.prevent="remit('navigate', syncCreatePath(detail.id))">Sync files from a connected app</a>
-          </div>
           <template v-if="!detailManageTag">
             <div class="kx-detail-meta">
               <div v-if="detail.description" class="kx-detail-desc">{{ detail.description }}</div>
