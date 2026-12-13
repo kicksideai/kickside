@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.49](https://github.com/kicksideai/kickside/compare/identity-v0.1.48...identity-v0.1.49) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.1.48](https://github.com/kicksideai/kickside/compare/identity-v0.1.47...identity-v0.1.48) (2026-12-09)
 
 

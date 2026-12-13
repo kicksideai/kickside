@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.36](https://github.com/kicksideai/kickside/compare/dm-v0.1.35...dm-v0.1.36) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.1.35](https://github.com/kicksideai/kickside/compare/dm-v0.1.34...dm-v0.1.35) (2026-12-11)
 
 

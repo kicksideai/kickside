@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.34](https://github.com/kicksideai/kickside/compare/realtime-v0.1.33...realtime-v0.1.34) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.1.33](https://github.com/kicksideai/kickside/compare/realtime-v0.1.32...realtime-v0.1.33) (2026-12-09)
 
 

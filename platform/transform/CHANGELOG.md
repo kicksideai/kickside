@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.58](https://github.com/kicksideai/kickside/compare/transform-v0.1.57...transform-v0.1.58) (2026-12-13)
+
+
+### Features
+
+* show what assignable permissions grant ([#1156](https://github.com/kicksideai/kickside/issues/1156)) ([627d60a](https://github.com/kicksideai/kickside/commit/627d60a31304b1a918feeb98cfc2e752026140a6))
+
 ## [0.1.57](https://github.com/kicksideai/kickside/compare/transform-v0.1.56...transform-v0.1.57) (2026-12-09)
 
 
