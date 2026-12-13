@@ -290,6 +290,16 @@ local function define_tests()
             test.contains(tostring(err), "title")
         end)
 
+        test.it("sets declared source defaults on install and preserves explicit values", function()
+            local trigger: Map = { v = 2, source = "app.fixture:records",
+                schedule = { type = "interval", expression = "2h" }, backfill = "all" }
+            local installed = install_ok(declaration({trigger = trigger}))
+            test.eq((read_drive(installed.id, "main") :: Map).action.config.propagate, true)
+            trigger.config = {propagate = false}
+            local explicit = install_ok(declaration({trigger = trigger}))
+            test.eq((read_drive(explicit.id, "main") :: Map).action.config.propagate, false)
+        end)
+
         test.it("declares a collection main drive with its schedule, pull config and policy overrides", function()
             local input = declaration({
                 trigger = { v = 2, source = "app.fixture:records", config = { folder = "a" },

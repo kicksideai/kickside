@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -13,6 +13,7 @@ import { errMsg } from '@kickside/ui-kit/errMsg'
 import { relativeTime } from '@widgets/app/datetime'
 import { useParentId } from '@widgets/app/useParentId'
 import { inputPreset } from '@widgets/app/inputPreset'
+import { automationCreateRoute } from './createRoute'
 import InstallDialog from './InstallDialog.vue'
 import RowMetrics from './RowMetrics.vue'
 import ActionMenu from './ActionMenu.vue'
@@ -65,6 +66,7 @@ const { exportAutomation } = automationExport
 const hostProps = useProps<{
   input?: unknown
   mode?: string
+  route?: string
   parentId?: string
   componentId?: string
   'component-id'?: string
@@ -80,7 +82,8 @@ const componentMode = computed(() => hostProps.value?.mode === 'component')
 // WippyVueElement exposes host attributes camelCased (parent-id -> parentId).
 const parentId = useParentId(hostProps)
 const componentId = computed(() => String(hostProps.value?.componentId || '').trim())
-const preferredTypeId = computed(() => String(hostProps.value?.typeId || '').trim())
+const createRoute = computed(() => automationCreateRoute(hostProps.value?.route))
+const preferredTypeId = computed(() => createRoute.value?.typeId || String(hostProps.value?.typeId || '').trim())
 const effectiveParentId = computed(() => componentId.value || parentId.value)
 const data = useAutomationData({
   automations, types, loading, error,
@@ -97,11 +100,15 @@ const install = useInstallFlow({
   componentMode,
   effectiveParentId,
   preferredTypeId,
-  inputPreset: computed(() => inputPreset(hostProps.value?.input)),
+  inputPreset: computed(() => createRoute.value?.input ?? inputPreset(hostProps.value?.input)),
   emitHost: (name, detail) => hostEvents(name, detail as never),
   reload: () => reload(),
 })
 
+
+watch([createRoute, () => types.value.some(type => type.id === preferredTypeId.value)], ([route, available]) => {
+  if (route && available) install.openPreferredInstall()
+}, { immediate: true })
 
 // Uninstall flow state (in-component modal — sandboxed iframe ignores confirm).
 const confirmTarget = ref<Automation | null>(null)

@@ -402,3 +402,11 @@ wippy-loading, wippy-error { height: 100%; }
   outline: none;
   box-shadow: var(--p-focus-ring-shadow);
 }
+
+.kx-sync-link {
+  padding: 0.75rem 1rem;
+}
+
+.kx-sync-link a {
+  color: var(--p-primary-color);
+}

@@ -32,6 +32,10 @@ entries:
       title: Fixture Records
       comment: A pullable fixture collection.
     binding: app.fixture:records_source
+    config_schema:
+      propagate:
+        type: boolean
+        default: true
 
   - name: record_keys
     kind: function.lua

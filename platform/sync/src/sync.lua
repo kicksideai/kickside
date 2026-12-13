@@ -240,7 +240,7 @@ end
 
 -- plan(input) -> { state, source, source_endpoint } for a declaration, or its
 -- refusal.
-local function plan(input: Map): (Map?, error?)
+local function plan(input: Map, installing: boolean?): (Map?, error?)
     local state, normalize_err = normalize_input(input)
     if normalize_err then return nil, normalize_err end
     local s = state :: Map
@@ -248,6 +248,14 @@ local function plan(input: Map): (Map?, error?)
     if eerr then return nil, (errors.wrap(eerr, "source resolve") :: error) end
     if not endpoint then return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
         message = "source resolution returns no endpoint", details = {code = "sync_endpoint_missing", field = "trigger.source"}}) :: error) end
+    if installing and type(endpoint.config_schema) == "table" then
+        local source_config = (s.source :: Map).config :: Map
+        for key, definition in pairs(endpoint.config_schema :: Map) do
+            if type(definition) == "table" and source_config[key] == nil and key ~= "connection_id" and key ~= "thread_id" then
+                source_config[key] = (definition :: Map).default
+            end
+        end
+    end
     local sink_endpoint, serr = automations_lib.resolve_sink(tostring((s.sink :: Map).port))
     if serr then return nil, (errors.wrap(serr, "sink resolve") :: error) end
     if not sink_endpoint then return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
@@ -295,7 +303,7 @@ end
 
 function M.install(input: any): (any, any)
     local i = (type(input) == "table" and input or {}) :: Map
-    local p, err = plan(i)
+    local p, err = plan(i, true)
     if err or not p then return nil, err end
     local s = p.state :: Map
     local schedule = type((i.trigger :: Map).schedule) == "table" and ((i.trigger :: Map).schedule :: Map) or nil

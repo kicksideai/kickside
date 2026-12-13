@@ -15,6 +15,7 @@ import { errMsg } from '@kickside/ui-kit/errMsg'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
+import { syncCreatePath } from './syncLink'
 
 const formatCount = (n?: number): string => (n ?? 0).toLocaleString()
 
@@ -392,6 +393,9 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
         </div>
 
         <template v-else>
+          <div v-if="allows(detail, WRITE)" class="kx-sync-link">
+            <a :href="syncCreatePath(detail.id)" @click.prevent="remit('navigate', syncCreatePath(detail.id))">Sync files from a connected app</a>
+          </div>
           <template v-if="!detailManageTag">
             <div class="kx-detail-meta">
               <div v-if="detail.description" class="kx-detail-desc">{{ detail.description }}</div>
