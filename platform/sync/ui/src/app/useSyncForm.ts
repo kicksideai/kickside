@@ -7,8 +7,8 @@ import { buildSyncInput, type SinkRow, type SourceRow, type SyncInput, type Sync
 // The Data Sync pipeline form state shared by the create view and the manage
 // view: Source (the embedded trigger editor's spec), Transform, Destination and
 // the reconciliation opt-in, with the catalog the stages read and the one
-// validation gate. In a managed (installed) sync the destination and the
-// reconcile declaration belong to the installed automation and stay locked.
+// validation gate. Managed syncs lock the destination selector and reconcile
+// declaration.
 
 const COMPONENT_PICKER_TAG = 'wc-component-picker'
 const SCHEMA_FORM_TAG = 'wc-schema-form'
@@ -143,6 +143,7 @@ export function useSyncForm(options: { managed: boolean }) {
   const sinkOptionsSchema = computed(() => schemaFormFields(selectedSink.value, 'SyncForm'))
   const sinkConfigSchema = computed(() => sinkPrimary.value?.schema ?? sinkOptionsSchema.value)
   const sinkHasOptions = computed(() => !!sinkPrimary.value && schemaHasProps(sinkOptionsSchema.value))
+  const sinkEditorsSchema = computed(() => schemaFormFields(selectedSink.value, 'SyncForm', true))
   const sinkConfigured = computed(() => {
     if (!selectedSink.value) return false
     const primary = sinkPrimary.value
@@ -285,7 +286,7 @@ export function useSyncForm(options: { managed: boolean }) {
     sourceContext,
     title, sinkId, sinkConfig, reconcileEnabled, triggerSeed, transform,
     sources, sinks, selectedSource, selectedSink, supportsReconcile,
-    sinkItems, sinkPickerMeta, sinkConfigTag, sinkConfigSchema, sinkOptionsSchema, sinkHasOptions,
+    sinkItems, sinkPickerMeta, sinkConfigTag, sinkConfigSchema, sinkOptionsSchema, sinkHasOptions, sinkEditorsSchema,
     transformDetected, canAssist, assistSourceSchema, assistSinkSchema, assistInputShape, assistHint, assistValue,
     validationError, assistSamples, sampleError,
     onTriggerChange, onAssistConfirmed, onSinkChange, onSinkBinding, loadCatalog, seed, currentInput,

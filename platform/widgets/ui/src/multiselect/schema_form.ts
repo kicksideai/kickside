@@ -10,6 +10,8 @@ interface SchemaFormProps {
   allowUnset?: boolean
   choices?: Record<string, SchemaChoice[]>
   disabled?: boolean
+  lockStandardFields?: boolean
+  provider?: string
 }
 interface SchemaFormEvents {
   'config-changed': Record<string, unknown>
@@ -25,6 +27,8 @@ const PROPS_SCHEMA: WippyPropsSchema = {
     'allow-unset': { type: 'boolean', description: 'Allow missing overrides to inherit from the host.' },
     choices: { type: 'object', description: 'Named choice sets of {value, label} that fields select through x-choices.' },
     disabled: { type: 'boolean', description: 'Disable every control.' },
+    'lock-standard-fields': { type: 'boolean', description: 'Allow edits only on fields declaring role: editor.' },
+    provider: { type: 'string', description: 'Default provider for field editors.' },
   },
 }
 

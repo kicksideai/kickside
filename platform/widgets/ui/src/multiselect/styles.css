@@ -205,6 +205,8 @@
 }
 .sp-preset:disabled { opacity: .65; cursor: not-allowed; }
 
+.sf-field-locked { opacity: .6; }
+
 /* Generic schema-form (wc-schema-form). Inlined here because schema_form.ts
    shares this stylesheet; the SchemaForm.vue control classes (.sf-*) must live in
    the shadow CSS, not an SFC <style> block (which never reaches the shadow root). */

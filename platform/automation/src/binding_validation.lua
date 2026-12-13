@@ -310,18 +310,24 @@ local function validate_port(failures: FailureList, index: Map, port: any)
         failures[#failures + 1] = id .. " port declares reconcile but is not a collection port"
     end
 
-    -- Rule 4: config_schema may declare at most one picker field. That field is the
-    -- primary selector by implication. A role:primary marker is allowed only when it
-    -- names that picker; it is never a fallback selector.
+    -- Rule 4: a picker is an instance selector unless declared as a field editor.
+    -- A port can declare one selector and any number of editors.
     local config_schema = port_field(port, "config_schema")
     if type(config_schema) == "table" then
         local picker_count = 0
         local primary_count = 0
-        for _, def in pairs(config_schema :: Map) do
+        for key, def in pairs(config_schema :: Map) do
             if type(def) == "table" then
                 local field = def :: Map
                 local has_picker = type(field.picker) == "string" and field.picker ~= "" and field.picker ~= "wc-schema-form"
-                if has_picker then picker_count = picker_count + 1 end
+                if field.role == "editor" then
+                    local tag = type(field.picker) == "string" and (field.picker :: string):match("^%s*(.-)%s*$") or ""
+                    if tag == "" then
+                        failures[#failures + 1] = id .. " port config_schema role:editor field " .. tostring(key) .. " has no picker"
+                    end
+                elseif has_picker then
+                    picker_count = picker_count + 1
+                end
                 if field.role == "primary" then
                     primary_count = primary_count + 1
                     if not has_picker then

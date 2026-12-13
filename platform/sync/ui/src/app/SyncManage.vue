@@ -11,8 +11,8 @@ import { useSyncForm } from './useSyncForm'
 // The settings view of an installed Data Sync, mounted by the automation manager
 // with its config ({ id }). It loads the sync's stored install declaration, seeds
 // every stage, and saves through the reconfigure endpoint; a changed name also
-// renames the automation. Source selection, cadence, transform and name change
-// in place; the destination and the reconcile declaration are shown locked.
+// renames the automation. Declared config editors, cadence, transform and name
+// can be edited in place. Source, destination and reconcile selection stay locked.
 
 interface Props { config?: unknown; value?: unknown }
 const props = useProps<Props>()

@@ -41,7 +41,7 @@ const PROPS_SCHEMA: WippyPropsSchema = {
     reconfigure: {
       type: 'boolean',
       default: false,
-      description: 'Editing an installed trigger: structural fields (source, instance, options, filter, history) render locked; cadence stays editable.',
+      description: "Editing an installed trigger. Source and instance selection, standard options, filter, and history are locked. Cadence and fields declaring role: editor remain editable.",
     },
   },
 }
