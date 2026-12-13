@@ -1,0 +1,338 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+# Standalone harness for kickside/first-run. Supplies the host resources that
+# kickside/users and kickside/first-run require. Harness-only; excluded from publish.
+entries:
+  - name: dep.wippy.test
+    kind: ns.dependency
+    component: wippy/test
+    version: '*'
+
+  - name: db
+    kind: db.sql.sqlite
+    foreign_keys: true
+    file: "${sqlite_path}"
+
+  - name: env_storage
+    kind: env.storage.file
+    meta:
+      type: envstorage
+    file_path: ./.wippy/test.env
+    auto_create: true
+
+  - name: processes
+    kind: process.host
+    lifecycle:
+      auto_start: true
+
+  - name: uploads
+    kind: fs.directory
+    directory: ./.wippy/uploads
+    auto_init: true
+
+  # Never started; suites rewrite its address to switch Users between
+  # loopback-bound and exposed setup.
+  - name: setup_listener
+    kind: http.service
+    addr: "127.0.0.1:19131"
+
+  # An ephemeral loopback port: concurrent harness runs never collide.
+  - name: gateway
+    kind: http.service
+    addr: "127.0.0.1:0"
+    lifecycle:
+      depends_on: [wippy.bootloader:bootloader.service]
+      auto_start: true
+
+  - name: web
+    kind: http.router
+    meta: {server: gateway}
+
+  - name: api
+    kind: http.router
+    meta: {server: gateway}
+    prefix: /api
+
+  # Authenticated like the application's API router: bearer sessions and the
+  # endpoint firewall that applies endpoint access policies.
+  - name: api.authenticated
+    kind: http.router
+    meta: {server: gateway, credential_admission: host}
+    middleware: [token_auth]
+    post_middleware: [endpoint_firewall]
+    options: {token_store: "kickside.users.security:tokens"}
+    prefix: /api/v1
+
+  # The facade wiring kickside/ui extends, mirroring the application.
+  - name: facade_content_fs
+    kind: fs.directory
+    directory: ../../../app/static
+
+  - name: api.public
+    kind: http.router
+    meta: {server: gateway}
+    prefix: /api/public
+
+  - name: api.views
+    kind: http.router
+    meta: {server: gateway}
+    prefix: /views
+
+  - name: user
+    kind: security.policy
+    groups: [app.security:user]
+    policy: {resources: '*', actions: '*', effect: allow}
+
+  - name: admin
+    kind: security.policy
+    groups: [app.security:admin]
+    policy: {resources: '*', actions: '*', effect: allow}
+
+  - name: test_runtime
+    kind: security.policy
+    meta:
+      comment: Full capability policy scoped to the publish-excluded harness.
+    policy: {resources: '*', actions: '*', effect: allow}
+
+  - name: dep.kickside.security
+    kind: ns.dependency
+    version: '*'
+    component: kickside/security
+    parameters:
+      - {name: api_router, value: app:api}
+      - {name: ui_server, value: app:gateway}
+      - {name: target_db, value: app:db}
+      - {name: process_host, value: app:processes}
+
+  # The host keeps these modules installed after First Run is removed.
+  - name: dep.kickside.users
+    kind: ns.dependency
+    component: kickside/users
+    version: '*'
+
+  - name: dep.kickside.hub
+    kind: ns.dependency
+    component: kickside/hub
+    version: '*'
+
+  - name: dep.kickside.ui
+    kind: ns.dependency
+    component: kickside/ui
+    version: '*'
+
+  - name: dep.kickside.contract
+    kind: ns.dependency
+    component: kickside/contract
+    version: '*'
+
+  - name: dep.kickside.settings
+    kind: ns.dependency
+    component: kickside/settings
+    version: '*'
+
+  - name: dep.kickside.agents
+    kind: ns.dependency
+    component: kickside/agents
+    version: '*'
+
+  - name: dep.kickside.component
+    kind: ns.dependency
+    component: kickside/component
+    version: '*'
+    parameters:
+      - {name: kickside.component:target_db, value: app:db}
+      - {name: kickside.component:api_router, value: app:api}
+      - {name: kickside.component:lifecycle_impl, value: kickside.core.lifecycle:component_lifecycle_impl}
+
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    component: wippy/migration
+    version: '*'
+    parameters:
+      - {name: wippy.migration:app_db, value: app:db}
+
+  - name: dep.kickside.first-run
+    kind: ns.dependency
+    version: '*'
+    component: kickside/first-run
+    parameters:
+      - {name: kickside.first-run:web_router, value: app:web}
+      - {name: kickside.first-run:api_router, value: app:api.authenticated}
+      - {name: kickside.first-run:ui_server, value: app:gateway}
+      - {name: kickside.ui:api_router, value: app:api}
+      - {name: kickside.ui:public_api_router, value: app:api.public}
+      - {name: kickside.ui:ui_server, value: app:gateway}
+      - {name: kickside.ui.security:admin_scope, value: app.security:admin}
+      - {name: kickside.ui.security:user_security_scope, value: app.security:user}
+      - {name: kickside.hub:api_router, value: app:api}
+      - {name: kickside.hub:ui_server, value: app:gateway}
+      - {name: kickside.hub.instruments:admin_security_scope, value: app.security:admin}
+      - {name: keeper:api_router, value: app:api.authenticated}
+      - {name: keeper:app_db, value: app:db}
+      - {name: keeper:admin_scope, value: app.security:admin}
+      - {name: keeper:env_storage, value: app:env_storage}
+      - {name: keeper:public_gateway, value: app:gateway}
+      - {name: keeper:ui_server, value: app:gateway}
+      - {name: keeper:process_host, value: app:processes}
+      - {name: wippy.facade:server, value: app:gateway}
+      - {name: wippy.facade:router, value: app:api.public}
+      - {name: wippy.facade:content_fs, value: app:facade_content_fs}
+      - {name: wippy.facade:css_variables, value: "fs://css-variables.facade.json"}
+      - {name: kickside.users:env_storage, value: app.env:store}
+      - {name: kickside.users:public_router, value: app:api.public}
+      - {name: kickside.users:api_router, value: app:api}
+      - {name: kickside.users:setup_server, value: app:setup_listener}
+      - {name: kickside.users:ui_server, value: app:gateway}
+      - {name: kickside.users:target_db, value: app:db}
+      - {name: kickside.users:user_security_scope, value: app.security:user}
+      - {name: kickside.users:admin_security_scope, value: app.security:admin}
+      - {name: kickside.users:login_role_resource, value: 'app.security:*'}
+      - {name: kickside.settings:process_host, value: app:processes}
+      - {name: kickside.settings:target_db, value: app:db}
+      - {name: kickside.settings:api_router, value: app:api}
+      - {name: kickside.settings:ui_server, value: app:gateway}
+      - {name: kickside.core:target_db, value: app:db}
+      - {name: kickside.core.lifecycle:process_host, value: app:processes}
+      - name: kickside.core.lifecycle:user_lifecycle_grant
+        value: {subject_id: app.security:user, subject_type: group, access_mask: 2}
+      - name: kickside.core.lifecycle:admin_lifecycle_grant
+        value: {subject_id: app.security:admin, subject_type: group, access_mask: 3}
+      - {name: kickside.core.retention:process_host, value: app:processes}
+      - {name: kickside.core.threads:process_host, value: app:processes}
+      - {name: kickside.core.projections:process_host, value: app:processes}
+      - {name: kickside.core.retention:api_router, value: app:api}
+      - {name: kickside.core.threads:api_router, value: app:api}
+      - {name: kickside.core.projections:api_router, value: app:api}
+      - {name: kickside.core.projections:env_storage, value: app:env_storage}
+      - {name: kickside.core.retention:user_security_scope, value: app.security:user}
+      - {name: kickside.core.threads:user_security_scope, value: app.security:user}
+      - {name: kickside.core.jobs:target_db, value: app:db}
+      - {name: kickside.core.jobs:process_host, value: app:processes}
+      - {name: kickside.connection:ui_server, value: app:gateway}
+      - {name: kickside.connection:api_router, value: app:api}
+      - {name: kickside.uploads:ui_server, value: app:gateway}
+      - {name: kickside.uploads:api_router, value: app:api}
+      - {name: kickside.uploads:database_resource, value: app:db}
+      - {name: kickside.uploads:storage_id, value: app:uploads}
+      - {name: kickside.uploads:env_storage, value: app:env_storage}
+      - {name: kickside.uploads.security:user_security_scope, value: app.security:user}
+      - {name: kickside.models:target_db, value: app:db}
+      - {name: kickside.models:process_host, value: app:processes}
+      - {name: kickside.automation:target_db, value: app:db}
+      - {name: kickside.workflows:target_db, value: app:db}
+      - {name: kickside.workflows:process_host, value: app:processes}
+      - {name: kickside.workflows.security:user_security_scope, value: app.security:user}
+      - {name: kickside.transform:env_storage, value: app:env_storage}
+      - {name: kickside.transform.security:user_security_scope, value: app.security:user}
+      - {name: kickside.core.retention:env_storage, value: app:env_storage}
+      - {name: kickside.core.jobs:api_router, value: app:api}
+      - {name: kickside.core.scheduler:env_storage, value: app:env_storage}
+      - {name: kickside.core.scheduler:process_host, value: app:processes}
+      - {name: kickside.blocks:process_host, value: app:processes}
+      - {name: kickside.code_execution:api_router, value: app:api}
+      - {name: kickside.agents:api_router, value: app:api}
+      - {name: kickside.agents:ui_server, value: app:gateway}
+      - {name: wippy.llm:process_host, value: app:processes}
+      - {name: wippy.llm:env_storage, value: app:env_storage}
+      - {name: wippy.session:api_router, value: app:api}
+      - {name: wippy.session:database_resource, value: app:db}
+      - {name: wippy.session:default_host, value: app:processes}
+      - {name: wippy.session:delegation_func_id, value: userspace.dataflow.session:delegate}
+      - {name: wippy.session:env_storage, value: app:env_storage}
+      - {name: wippy.relay:user_security_scope, value: app.security:user}
+      - {name: wippy.relay:env_storage, value: app:env_storage}
+      - {name: wippy.relay:application_host, value: app:processes}
+      - {name: userspace.dataflow:target_db, value: app:db}
+      - {name: userspace.dataflow:process_host, value: app:processes}
+      - {name: userspace.dataflow:api_router, value: app:api}
+      - {name: wippy.views:api_router, value: app:api.views}
+      - {name: wippy.views:env_storage, value: app.env:store}
+      - {name: wippy.bootloader:application_host, value: app:processes}
+      - {name: wippy.bootloader:env_storage, value: app:env_storage}
+
+  - name: dep.wippy.bootloader
+    kind: ns.dependency
+    version: '*'
+    component: wippy/bootloader
+    parameters:
+      - {name: wippy.bootloader:application_host, value: app:processes}
+      - {name: wippy.bootloader:env_storage, value: app:env_storage}
+
+  - name: app_env_read
+    kind: security.policy
+    policy:
+      actions: env.get
+      resources: PUBLIC_API_URL
+      effect: allow
+
+  - name: app_public_url
+    kind: function.lua
+    meta: {comment: Reads PUBLIC_API_URL the way application code does.}
+    method: run
+    modules: [env]
+    security:
+      actor: {id: app:public_env}
+      policies: [app:app_env_read]
+    source: |
+      local env = require("env")
+      return {run = function() return env.get("PUBLIC_API_URL") end}
+
+  - name: static_url_test
+    kind: function.lua
+    meta: {type: test, suite: 00_first_run_static}
+    source: file://static_url_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [funcs, http_client, json, registry, system]
+    imports:
+      test: wippy.test:test
+
+  - name: first_run_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_first_run}
+    source: file://first_run_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [env, funcs, http_client, registry, sql, system]
+    imports:
+      test: wippy.test:test
+
+  - name: setup_state_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_first_run}
+    source: file://setup_state_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [env, http_client, json, registry, sql, system]
+    imports:
+      test: wippy.test:test
+      admin_repo: kickside.users.persist:admin_repo
+      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
+
+  - name: recommendations_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_first_run}
+    source: file://recommendations_test.lua
+    method: run
+    modules: [json, registry]
+    imports:
+      test: wippy.test:test
+      agent_invoke: kickside.agents.invoke:agent_invoke_runtime
+      recommendations: kickside.first-run.instruments:recommendations
+
+  - name: console_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_first_run}
+    source: file://console_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      console: kickside.first-run:console

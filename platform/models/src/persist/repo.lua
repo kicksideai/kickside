@@ -86,13 +86,20 @@ local function reload_snapshot(): (any?, any?)
         if lock_err then return fail(lock_err) end
     end
 
-    local snapshot, read_err, profiles_by_id = read_snapshot(tx)
+    local snapshot, read_err = read_snapshot(tx)
     if read_err then return fail(read_err) end
+    local public_profiles, public_by_id = {}, {}
+    for index, profile in ipairs(snapshot.profiles) do
+        local public = policy.public_profile(profile)
+        public_profiles[index] = public
+        public_by_id[public.id] = public
+    end
+    snapshot.profiles = public_profiles
     models_cache.replace(snapshot)
     local _, commit_err = tx:commit()
     dbh:release()
     if commit_err then return nil, commit_err end
-    snapshot.profiles_by_id = profiles_by_id
+    snapshot.profiles_by_id = public_by_id
     return snapshot
 end
 
@@ -116,25 +123,41 @@ end
 function M.list_profiles_public(): ({ any }?, any?)
     local snap, err = M.snapshot()
     if err then return nil, err end
-    local out = {}
-    for _, profile in ipairs(snap.profiles or {}) do
-        table.insert(out, policy.public_profile(profile))
-    end
-    return out
+    return snap.profiles
 end
 
+-- Resolve the profile reference on demand under the Models credential reader.
 function M.get_profile(id: string): (any?, any?)
+    local result, err = funcs.call("kickside.models.persist:load_profile", {id = id})
+    if err then return nil, err end
+    return result.profile, result.error
+end
+
+function M.load_profile(args: any): any
+    if type(args) ~= "table" or type(args.id) ~= "string" then return {} end
+    local handle, err = db()
+    if not handle then return {error = err} end
+    local rows, query_err = handle:query([[
+        SELECT id, name, provider_id, icon, config_json, secret_json, enabled, status, message,
+               last_discovered_at, created_at, updated_at
+        FROM kickside_model_provider_profiles WHERE id = $1
+    ]], {args.id})
+    handle:release()
+    if query_err then return {error = query_err} end
+    if not rows or #rows == 0 then return {} end
+    local profiles, decode_err = funcs.call("kickside.models.persist:decode_profiles", rows)
+    if decode_err then return {error = decode_err} end
+    local profile = profiles[1]
+    if profile.error then return {error = profile.error} end
+    return {profile = profile}
+end
+
+function M.get_profile_public(id: string): (any?, any?)
     local snap, err = M.snapshot()
     if err then return nil, err end
     local profile = snap.profiles_by_id[id]
     if profile and profile.error then return nil, profile.error end
     return profile
-end
-
-function M.get_profile_public(id: string): (any?, any?)
-    local profile, err = M.get_profile(id)
-    if err then return nil, err end
-    return profile and policy.public_profile(profile) or nil
 end
 
 -- Announce a committed profile write on the profile.changed topic. Provider-owned

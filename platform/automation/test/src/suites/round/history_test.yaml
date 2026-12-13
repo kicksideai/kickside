@@ -8,7 +8,7 @@ entries:
     meta:
       type: test
       suite: kickside_automation_history
-    modules: [json, time]
+    modules: [json, time, registry, uuid]
     imports:
       deletion_worker: app:deletion_test_worker
       drive: kickside.automation:drive
@@ -31,6 +31,24 @@ entries:
     kind: function.lua
     source: file://history_public_fixture.lua
     method: read_public_history
+    modules: [security]
+    imports:
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+      control_api: kickside.automation.api:control
+  - name: test_outcome_reader
+    kind: function.lua
+    source: file://history_public_fixture.lua
+    method: read_publication_outcomes
+    modules: [security]
+    imports:
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+      control_api: kickside.automation.api:control
+  - name: test_second_outcome_reader
+    kind: function.lua
+    source: file://history_public_fixture.lua
+    method: read_publication_outcomes
     modules: [security]
     imports:
       component: kickside.component:component

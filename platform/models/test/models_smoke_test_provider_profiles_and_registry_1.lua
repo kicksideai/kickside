@@ -1,5 +1,7 @@
 local test = require("test")
 local registry = require("registry")
+local store = require("store")
+local funcs = require("funcs")
 local models_repo = require("models_repo")
 local catalog_policy = require("catalog_policy")
 local catalog_card_policy = require("catalog_card_policy")
@@ -77,6 +79,45 @@ local function define_tests()
         test.before_all(remove_fixtures)
         test.after_each(remove_fixtures)
 
+        test.it("publishes profile references without credentials in the runtime store", function()
+            local secret = "profile-cache-credential-fixture"
+            local profile, err = models_repo.create_profile({
+                id = "profile-config-scrub-test", name = "Cache fixture",
+                provider_id = "wippy.llm.openai:provider", api_key = secret,
+            })
+            test.is_nil(err)
+            test.is_true(profile.has_api_key)
+            local cache = assert(store.get(models_types.CACHE_ID))
+            local raw = tostring(cache:get(models_types.CACHE_KEY))
+            cache:release()
+            test.contains(raw, profile.id)
+            test.is_nil(raw:find(secret, 1, true), "runtime snapshot contained the API key")
+            local resolved, resolve_err = models_repo.get_profile(profile.id)
+            test.is_nil(resolve_err)
+            test.eq(resolved.secret_config.api_key, secret)
+        end)
+
+        test.it("evicts an installed version's model snapshot and Vertex bearer at boot", function()
+            local cache = assert(store.get(models_types.CACHE_ID))
+            cache:set("snapshot", "legacy-credential-fixture", 0)
+            cache:set("google_oauth2_token", {access_token = "legacy-vertex-fixture"}, 0)
+            cache:release()
+            local result, err = funcs.call("kickside.models.service:cache_bootloader")
+            test.is_nil(err)
+            test.eq(result.status, "success")
+            cache = assert(store.get(models_types.CACHE_ID))
+            local snapshot, snapshot_err = cache:get("snapshot")
+            local legacy_token, token_err = cache:get("google_oauth2_token")
+            local current, current_err = cache:get(models_types.CACHE_KEY)
+            test.is_true(errors.is(snapshot_err, errors.NOT_FOUND))
+            test.is_true(errors.is(token_err, errors.NOT_FOUND))
+            test.is_nil(current_err)
+            test.is_nil(snapshot)
+            test.is_nil(legacy_token)
+            test.not_nil(current)
+            cache:release()
+        end)
+
         test.it("keeps shipped model classes compact", function()
             local entries, err = registry.find({ ["meta.type"] = "llm.model" })
             test.is_nil(err)
@@ -152,6 +193,23 @@ local function define_tests()
             test.eq(adapter_by_provider["wippy.llm.google.vertex:provider"].discoverable, false)
             test.eq(adapter_by_provider["wippy.llm.bedrock:provider"].profile_editor_tag, "kickside-model-provider-bedrock")
             test.eq(adapter_by_provider["wippy.llm.bedrock:provider"].discoverable, true)
+
+            -- Each provider declares its setup capabilities; the payload carries them.
+            local declared = {
+                ["wippy.llm.openai:provider"] = { generation_check = false, curated_catalog = true },
+                ["wippy.llm.openai_compat:provider"] = { generation_check = false, curated_catalog = false },
+                ["kickside.models:openai_compat_plain.provider"] = { generation_check = false, curated_catalog = false },
+                ["wippy.llm.claude:provider"] = { generation_check = true, curated_catalog = true },
+                ["wippy.llm.google.generative_ai:provider"] = { generation_check = true, curated_catalog = true },
+                ["wippy.llm.google.vertex:provider"] = { generation_check = false, curated_catalog = true },
+                ["wippy.llm.bedrock:provider"] = { generation_check = false, curated_catalog = true },
+            }
+            for provider_id, expected in pairs(declared) do
+                local adapter = adapter_by_provider[provider_id]
+                test.not_nil(adapter, provider_id)
+                test.eq(adapter.generation_check, expected.generation_check, provider_id .. " generation_check")
+                test.eq(adapter.curated_catalog, expected.curated_catalog, provider_id .. " curated_catalog")
+            end
 
             local editor_entries = registry.find({
                 [".kind"] = "registry.entry",

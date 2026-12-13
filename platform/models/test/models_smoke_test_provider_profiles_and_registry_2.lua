@@ -234,7 +234,7 @@ local function define_tests()
             test.eq(resolved.providers[1].context.retry.backoff_ms, 250)
             test.is_nil(resolved.providers[1].context.retry.ignored)
             test.eq(resolved.providers[1].context.api_version, "test-version")
-            test.eq(resolved.providers[1].context.api_key, "profile-secret")
+            test.is_nil(resolved.providers[1].context.api_key)
 
             local public = catalog_card_policy.public_card(resolved)
             test.eq(public.options.reasoning_model_request, true)

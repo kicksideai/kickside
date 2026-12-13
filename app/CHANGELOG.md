@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.2.91](https://github.com/kicksideai/kickside/compare/kickside-v0.2.90...kickside-v0.2.91) (2026-12-13)
+
+
+### Bug Fixes
+
+* **app:** lock the released Users and first-run setup fixes ([#1195](https://github.com/kicksideai/kickside/issues/1195)) ([68619ce](https://github.com/kicksideai/kickside/commit/68619cebf1e79cb717bead807c44d49ae8de9967))
+
+## [0.2.90](https://github.com/kicksideai/kickside/compare/kickside-v0.2.89...kickside-v0.2.90) (2026-12-13)
+
+
+### Bug Fixes
+
+* **app:** lock the released Users and first-run setup fixes ([#1191](https://github.com/kicksideai/kickside/issues/1191)) ([fa5c460](https://github.com/kicksideai/kickside/commit/fa5c4604d0c286f6fa135e7321bd85a2ac04c062))
+
+## [0.2.89](https://github.com/kicksideai/kickside/compare/kickside-v0.2.88...kickside-v0.2.89) (2026-12-12)
+
+
+### Bug Fixes
+
+* **users:** clear obsolete bootstrap claims on upgrade ([#1188](https://github.com/kicksideai/kickside/issues/1188)) ([2d1d9c9](https://github.com/kicksideai/kickside/commit/2d1d9c957c9b6cbac6c59f24646c534272179992))
+
+## [0.2.88](https://github.com/kicksideai/kickside/compare/kickside-v0.2.87...kickside-v0.2.88) (2026-12-12)
+
+
+### Bug Fixes
+
+* **app:** adopt Session 0.9.3, agent 0.5.19 and llm 0.5.32 ([#1171](https://github.com/kicksideai/kickside/issues/1171)) ([3a16cf2](https://github.com/kicksideai/kickside/commit/3a16cf266a67e20267c6ff5259e4fc4205624633))
+* **app:** lock first-run and the released platform modules ([#1185](https://github.com/kicksideai/kickside/issues/1185)) ([4d2a3b7](https://github.com/kicksideai/kickside/commit/4d2a3b7955b75968dc99c8eb18c7d128b50c9d3f))
+* **onboarding:** drop install parameters Mail and Work no longer declare ([#1187](https://github.com/kicksideai/kickside/issues/1187)) ([d1fde74](https://github.com/kicksideai/kickside/commit/d1fde74cd033dfa1481a480f75a426978339e1f5))
+
+## [0.2.87](https://github.com/kicksideai/kickside/compare/kickside-v0.2.86...kickside-v0.2.87) (2026-12-12)
+
+
+### Features
+
+* **app:** set up a fresh installation through first-run ([#1184](https://github.com/kicksideai/kickside/issues/1184)) ([bca492b](https://github.com/kicksideai/kickside/commit/bca492baff530fb2d293c1d48b27b48809c83452))
+* **hub:** reorganize the setup Modules step into offers ([#1183](https://github.com/kicksideai/kickside/issues/1183)) ([5408db1](https://github.com/kicksideai/kickside/commit/5408db13c317ceeb3f6ea5f98e200e56b0fc1c69))
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+* refresh public onboarding bundles and gate Self Reflection ([#1181](https://github.com/kicksideai/kickside/issues/1181)) ([b8827ba](https://github.com/kicksideai/kickside/commit/b8827ba367a61ceffa3a0de60046013caa00f0e7))
+
+
+### Bug Fixes
+
+* **app:** remove the Landing Pages onboarding bundle ([#1180](https://github.com/kicksideai/kickside/issues/1180)) ([959f673](https://github.com/kicksideai/kickside/commit/959f673ae046219d8bb21ee45dc70a1dd8862a96))
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+* keep credentials out of platform reports and model snapshots ([#1169](https://github.com/kicksideai/kickside/issues/1169)) ([3d65017](https://github.com/kicksideai/kickside/commit/3d6501756558f8c88d3b3a300134da2643fe9342))
+
 ## [0.2.86](https://github.com/kicksideai/kickside/compare/kickside-v0.2.85...kickside-v0.2.86) (2026-12-10)
 
 

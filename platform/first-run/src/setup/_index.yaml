@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run.setup
+
+entries:
+  - name: templates
+    kind: template.set
+    meta:
+      comment: First-run setup page templates.
+
+  - name: page
+    kind: template.jet
+    meta:
+      content_type: text/html
+      comment: Administrator account page in the sign-in page style.
+    source: file://page.jet
+    set: kickside.first-run.setup:templates

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local sql = require("sql")
 local consts = require("user_consts")
 local user_repo = require("user_repo")
@@ -56,24 +57,31 @@ local function finish(db, tx)
     return true, nil
 end
 
--- Create the account and its complete manual group set as one unit. The caller
--- validates assignable group ids before entering persistence.
-function M.create(user_data, groups)
+-- The caller validates assignable group IDs and owns the transaction.
+function M.create_in(tx, user_data, groups)
     if type(groups) ~= "table" then
         return nil, consts.new_error(consts.ERROR_CODE.INVALID_FIELD_VALUE, { message = consts.ERROR.INVALID_FIELD_VALUE .. "groups must be an array" })
     end
+
     local baseline = consts.implicit_baseline_group()
+    local user, create_err = user_repo.create_in(tx, user_data)
+    if create_err or not user then return nil, create_err or consts.new_error(consts.ERROR_CODE.DB_OPERATION_FAILED, { message = "user create failed" }) end
+    local group_result, group_err = user_group_sources_repo.replace_new_in(tx, user.user_id, groups, baseline)
+    if group_err then return nil, group_err end
+
+    user.security_groups = group_result.security_groups
+    return user, nil
+end
+
+function M.create(user_data, groups)
     local db, tx, begin_err = begin()
     if begin_err then return nil, begin_err end
 
-    local user, create_err = user_repo.create_in(tx, user_data)
-    if create_err or not user then return abort(db, tx, create_err or consts.new_error(consts.ERROR_CODE.DB_OPERATION_FAILED, { message = "user create failed" })) end
-    local group_result, group_err = user_group_sources_repo.replace_new_in(tx, user.user_id, groups, baseline)
-    if group_err then return abort(db, tx, group_err) end
+    local user, create_err = M.create_in(tx, user_data, groups)
+    if create_err then return abort(db, tx, create_err) end
 
     local ok, commit_err = finish(db, tx)
     if not ok then return nil, commit_err end
-    user.security_groups = group_result.security_groups
     return user, nil
 end
 

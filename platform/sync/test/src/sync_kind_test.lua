@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The Data Sync kind on the round (design v5 §3.2, §4, A22, A27, A33): its
 -- declaration, the drives a real install declares through the automation
 -- engine, reconfiguration through the declaration command, and the generic
@@ -434,6 +435,40 @@ local function define_tests()
             local main = read_drive(installed.id, "main") :: Map
             test.eq(main.enabled, false)
             test.eq(main.phase, drive.PHASE.PAUSED)
+        end)
+
+        test.it("installs backfill all at a pruned thread's boundary and replays retained events", function()
+            local threads = (contract.get("kickside.core:threads") :: any):with_actor(owner):with_scope(security.named_scope(PROCESS_SCOPE)):open()
+            local created, create_err = threads:upsert({ thread_class = "fixture", impl_id = "app.fixture:record_feed",
+                external_ref = "sync-backfill:" .. uuid.v4(), title = "Event source" })
+            test.is_nil(create_err, tostring(create_err))
+            local thread_id = tostring(created.thread_id)
+            local handle, db_err = sql.get(DB)
+            test.is_nil(db_err, tostring(db_err))
+            local db = handle :: sql.DB
+            -- Model a pruned sequence 1. Keep sequence 2 ahead of the sweeper's age cutoff.
+            local _, insert_err = db:execute([[INSERT INTO kickside_event (id, thread_id, type, body, seq, created_at)
+                VALUES ($1, $2, $3, $4, 2, $5)]],
+                { uuid.v7(), thread_id, "app.fixture.events:record.arrived", json.encode({ title = "Retained" }), "2099-01-01T00:00:00Z" })
+            local _, boundary_err = db:execute("UPDATE kickside_thread SET event_count = 2, max_pruned_seq = 1 WHERE id = $1", { thread_id })
+            db:release()
+            test.is_nil(insert_err, tostring(insert_err))
+            test.is_nil(boundary_err, tostring(boundary_err))
+
+            local installed = install_ok(declaration({ enabled = false, trigger = { v = 2, source = "app.fixture:record_arrived",
+                config = { thread_id = thread_id }, backfill = "all" } }))
+            local main = read_drive(installed.id, "main") :: Map
+            test.eq(main.event_seq, 1)
+            local page, pull_err = exec:call("kickside.automation:round_acquire", {
+                source_kind = main.source_kind, source_thread_id = main.source_thread_id, event_type = main.action.event_type,
+                event_seq = main.event_seq, limit = 1, idempotency_key = uuid.v4(),
+            })
+            test.is_nil(pull_err, tostring(pull_err))
+            test.is_true(page.success, tostring(page.error))
+            test.is_nil(page.source_gap)
+            test.eq(#page.items, 1)
+            test.eq(page.items[1].payload.title, "Retained")
+            test.eq(page.next_cursor, 2)
         end)
 
         test.it("declares an events source as an event drive on its thread from its history boundary", function()

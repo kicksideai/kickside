@@ -8,7 +8,6 @@
 -- downstream.
 
 local funcs = require("funcs")
-local http_client = require("http_client")
 local registry = require("registry")
 local canonical_json = require("canonical_json")
 local security = require("security")
@@ -23,7 +22,7 @@ local M = {}
 M.MAX_BYTES = 50 * 1024 * 1024
 local FETCHER_META = "attachment.fetcher"
 
-M.deps = { registry = registry, funcs = funcs, http = http_client, uploads = upload_lib }
+M.deps = { registry = registry, funcs = funcs, uploads = upload_lib }
 
 local function attachment_url(att: any): string
     if type(att.url) == "string" and att.url ~= "" then return att.url end
@@ -180,12 +179,9 @@ local function fetch_bytes(a: any): (string?, string?, any?)
     local bytes: string? = nil
     local fetched_result: any = nil
     if fetch == "" then
-        local resp, derr = M.deps.http.get(attachment_url(a), {})
+        local downloaded, derr = M.deps.funcs.call("kickside.uploads:download_attachment", attachment_url(a))
         if derr then return nil, "download failed: " .. tostring(derr) end
-        if not resp or resp.status_code ~= 200 or type(resp.body) ~= "string" or resp.body == "" then
-            return nil, "download status " .. tostring(resp and resp.status_code)
-        end
-        bytes = resp.body
+        bytes = downloaded
     else
         local result, ferr = M.deps.funcs.call(fetch :: string, { ref = a.ref, component_id = a.component_id })
         if ferr then return nil, "fetch failed: " .. tostring(ferr) end

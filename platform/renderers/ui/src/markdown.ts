@@ -131,7 +131,7 @@ const sanitizeOptions: IOptions = {
   },
   allowedClasses: {
     code: ['hljs', 'language-*'],
-    div: ['md-mermaid'],
+    div: ['md-mermaid', 'md-table'],
     p: ['katex-block', 'katex-error'],
     pre: ['hljs'],
     span: ['hljs-*', 'katex', 'katex-mathml', 'katex-error'],

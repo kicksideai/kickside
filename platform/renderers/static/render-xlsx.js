@@ -2,7 +2,7 @@ import { u as U, W as B } from "./wc-runtime-soyJW63L.js";
 import { defineComponent as R, ref as S, onBeforeUnmount as V, watch as z, openBlock as s, createElementBlock as a, unref as e, createVNode as v, createElementVNode as u, createCommentVNode as m, toDisplayString as y, Fragment as f, renderList as g, normalizeClass as N } from "vue";
 import { Icon as k } from "@iconify/vue";
 import { api as q, define as L } from "@wippy-fe/proxy";
-import { u as P, _ as T } from "./TablePager.vue_vue_type_script_setup_true_lang-j7ct7P2v.js";
+import { u as P, _ as T } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
 import { s as W } from "./styles-HTuIrRec.js";
 const X = { class: "xlsxv" }, $ = {
   key: 0,

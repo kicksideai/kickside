@@ -74,6 +74,30 @@ entries:
         - kickside.models.persist:publish_profile_cache
         - kickside.models.persist:decode_profiles_call
 
+  - name: load_profile
+    kind: function.lua
+    meta: {private: true}
+    source: file://repo.lua
+    method: load_profile
+    modules: [sql, uuid, funcs, process]
+    imports:
+      models_types: kickside.models:models_types
+      models_cache: kickside.models.service:models_cache
+      catalog_policy: kickside.models.catalog:policy
+      catalog_card_policy: kickside.models.catalog:card_policy
+    security:
+      policies:
+        - kickside.models.catalog:catalog_database
+        - kickside.models.persist:decode_profiles_call
+
+  - name: load_profile_call
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: [kickside.models.persist:load_profile]
+      actions: [funcs.call, funcs.security]
+      effect: allow
+
   - name: decode_profiles
     kind: function.lua
     meta: {private: true}

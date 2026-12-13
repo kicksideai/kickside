@@ -1,43 +1,74 @@
 import { computed, ref, type Ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { keeperHub, type HubAuthStatus, type HubDependency, type HubListDependenciesResponse, type HubModuleListItem, type HubOrg } from '../keeper-hub.ts'
-import { moduleComponent, moduleLabel } from '../lib.ts'
+import { isInstallableCatalogModule, moduleComponent, moduleIsPrivate, moduleLabel } from '../lib.ts'
 import { availableRecommendationModules, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from '../recommendations.ts'
-import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, selectProfilePackages, type OnboardingProfile } from '../onboardingProfiles.ts'
+import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, profileComponents, type OnboardingProfile } from '../onboardingProfiles.ts'
+import { administratorComponents, type InstalledState } from '../onboardingSelection.ts'
+
+// The registry list endpoint answers at most this many entries per page.
+const PROFILE_PAGE = 100
 
 interface OnboardingCatalogOptions {
   hub: ReturnType<typeof keeperHub>
   prompt: Ref<string>
   browseQuery: Ref<string>
-  initializeProfileSelection: () => void
 }
 
-export function useOnboardingCatalog({ hub, prompt, browseQuery, initializeProfileSelection }: OnboardingCatalogOptions) {
-  const loading = ref(true)
-  const error = ref('')
+export type ComponentAvailability = 'checking' | 'available' | 'unavailable'
+
+// The setup step renders from the declared profiles alone. The installed graph
+// and the Hub catalog load in the background; the review reads them to mark
+// what is installed and to flag a package the catalog cannot provide.
+export function useOnboardingCatalog({ hub, prompt, browseQuery }: OnboardingCatalogOptions) {
+  const profilesLoading = ref(true)
   const profileError = ref('')
+  const error = ref('')
+  const catalogReady = ref(false)
+  const catalogError = ref('')
+  const installedKnown = ref(false)
   const profiles = ref<OnboardingProfile[]>([])
-  const selectedProfileIds = ref(new Set<string>())
   const candidates = ref<HubModuleListItem[]>([])
   const installed = ref(new Set<string>())
   const installedDependencies = ref<HubListDependenciesResponse['dependencies']>([])
   const installedModules = ref<NonNullable<HubListDependenciesResponse['modules']>>([])
   const organizations = ref<HubOrg[]>([])
   const installedCount = ref(0)
+  let background: Promise<void> = Promise.resolve()
 
   const tokens = computed(() => searchTokens(prompt.value, new Set()))
   const browseTokens = computed(() => searchTokens(browseQuery.value, new Set()))
-  const available = computed(() => availableRecommendationModules(candidates.value, installed.value))
+  const excluded = computed(() => administratorComponents(profiles.value))
+  const declared = computed(() => {
+    const out = new Map<string, boolean>()
+    for (const profile of profiles.value) {
+      if (profile.placement === 'administrator') continue
+      for (const pkg of profileComponents(profile)) {
+        const key = pkg.component.toLowerCase()
+        out.set(key, (out.get(key) || false) || profile.publicOnly)
+      }
+    }
+    return out
+  })
+  const available = computed(() => availableRecommendationModules(candidates.value, installed.value)
+    .filter(module => !excluded.value.has(candidateKey(module))))
   const availableIds = computed(() => new Set(available.value.map(candidateKey)))
-  const declaredProfileComponentIds = computed(() => new Set(profiles.value.flatMap(profile =>
-    profile.packages.map(pkg => pkg.component.toLowerCase()))))
-  // Generic discovery excludes application catalog rows. A declarative profile is
-  // a separate, application-owned contract: its exact package roots remain
-  // selectable even when an older catalog row carries stale type metadata.
+  const publicComponentIds = computed(() => new Set(candidates.value
+    .filter(module => module.visibility === 'public' && !moduleIsPrivate(module)
+      && isInstallableCatalogModule(module) && (!module.status || module.status === 'published')
+      && !!module.latest_version)
+    .map(candidateKey)))
+  // Generic discovery excludes application catalog rows. A declared profile is
+  // an application-owned contract: its exact roots stay selectable even when a
+  // catalog row carries stale type metadata, but a public-only declaration
+  // needs a public release.
   const selectableCandidates = computed(() => candidates.value.filter(module => {
     const key = candidateKey(module)
-    return availableIds.value.has(key) || declaredProfileComponentIds.value.has(key)
+    if (excluded.value.has(key)) return false
+    if (declared.value.has(key)) return !declared.value.get(key) || publicComponentIds.value.has(key)
+    return availableIds.value.has(key)
   }))
+  const selectableIds = computed(() => new Set(selectableCandidates.value.map(candidateKey)))
   const catalogGroups = computed(() => groupRecommendations(available.value, [], organizations.value))
   const matchingGroups = computed(() => groupRecommendations(available.value, tokens.value, organizations.value))
   const browseGroups = computed(() => groupRecommendations(available.value, browseTokens.value, organizations.value))
@@ -47,11 +78,7 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery, initializeProfi
     installedModules.value,
     candidates.value,
   ))
-  const availableComponentIds = computed(() => new Set(selectableCandidates.value.map(candidateKey)))
-  const selectedProfiles = computed(() => profiles.value.filter(profile => selectedProfileIds.value.has(profile.id)))
-  const requiredProfiles = computed(() => profiles.value.filter(profile => profile.required))
-  const optionalProfiles = computed(() => profiles.value.filter(profile => !profile.required))
-  const optionalProfileCount = computed(() => optionalProfiles.value.filter(profile => selectedProfileIds.value.has(profile.id)).length)
+  const installedState = computed<InstalledState>(() => ({ known: installedKnown.value, keys: installed.value }))
 
 function apiMessage(cause: unknown, fallback: string): string {
   const body = (cause as { response?: { data?: { error?: unknown } } })?.response?.data
@@ -69,25 +96,27 @@ function candidateById(id: string): HubModuleListItem | null {
   return selectableCandidates.value.find(module => candidateKey(module) === key) || null
 }
 
-function queuedLabel(id: string): string {
-  const module = candidateById(id)
-  return module ? moduleLabel(module) : id
-}
-
-function profilePackageLabels(profile: OnboardingProfile): string {
-  return profile.packages.map(pkg => {
-    const module = candidateById(pkg.component)
-    return module ? moduleLabel(module) : pkg.component.split('/').pop() || pkg.component
-  }).join(' · ')
-}
-
-function profileParameters(id: string) {
+function declaredTitle(id: string): string {
   const key = id.toLowerCase()
-  for (const profile of selectedProfiles.value) {
-    const parameters = profile.packages.find(pkg => pkg.component.toLowerCase() === key)?.parameters
-    if (parameters?.length) return parameters
+  for (const profile of profiles.value) {
+    const pkg = profileComponents(profile).find(row => row.component.toLowerCase() === key)
+    if (pkg?.title) return pkg.title
   }
-  return undefined
+  return ''
+}
+
+function queuedLabel(id: string): string {
+  const title = declaredTitle(id)
+  if (title) return title
+  const module = candidateById(id)
+  return module ? moduleLabel(module) : id.split('/').pop() || id
+}
+
+function availability(id: string): ComponentAvailability {
+  const key = id.toLowerCase()
+  if (installedKnown.value && installed.value.has(key)) return 'available'
+  if (!catalogReady.value) return 'checking'
+  return selectableIds.value.has(key) ? 'available' : 'unavailable'
 }
 
 function mergeCandidates(rows: HubModuleListItem[]) {
@@ -107,6 +136,46 @@ async function loadInstalled() {
     (result.dependencies || []) as (HubDependency & { installed?: boolean })[],
     result.modules || [],
   )
+  installedKnown.value = true
+}
+
+// The registry list pages profile IDs; each full declaration comes from the
+// single-entry read.
+async function profileIds(): Promise<string[]> {
+  const ids: string[] = []
+  for (let offset = 0; ; offset += PROFILE_PAGE) {
+    const { data } = await api.get<{ entries?: unknown[]; has_more?: boolean }>('/api/v1/keeper/registry/entries', {
+      params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: PROFILE_PAGE, offset },
+    })
+    for (const raw of Array.isArray(data?.entries) ? data.entries : []) {
+      const id = raw && typeof raw === 'object' ? (raw as { id?: unknown }).id : undefined
+      if (typeof id === 'string' && id) ids.push(id)
+    }
+    if (data?.has_more !== true) return ids
+  }
+}
+
+async function loadProfiles() {
+  try {
+    const ids = await profileIds()
+    const unreadable: string[] = []
+    const hydrated = await Promise.all(ids.map(async id => {
+      try {
+        const { data: detail } = await api.get<{ entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
+        if (detail?.entry) return detail.entry
+      } catch {
+        // Reported below with the other unreadable declarations.
+      }
+      unreadable.push(id)
+      return null
+    }))
+    profiles.value = normalizeOnboardingProfiles(hydrated.filter(Boolean))
+    if (unreadable.length) profileError.value = `Some setup offers could not be read: ${unreadable.sort().join(', ')}.`
+    else profileError.value = profiles.value.length ? '' : 'No setup offers are declared. You can still browse the catalog.'
+  } catch (cause) {
+    profiles.value = []
+    profileError.value = apiMessage(cause, 'Setup offers could not be loaded. You can still browse the catalog.')
+  }
 }
 
 async function loadPrivateOrganizations(status: HubAuthStatus) {
@@ -118,93 +187,61 @@ async function loadPrivateOrganizations(status: HubAuthStatus) {
   for (const modules of rows) mergeCandidates(modules)
 }
 
-async function loadProfiles() {
-  try {
-    const { data } = await api.get<{ entries?: unknown[] }>('/api/v1/keeper/registry/entries', {
-      params: { kind: 'registry.entry', 'meta.type': ONBOARDING_PROFILE_TYPE, limit: 100 },
-    })
-    const summaries: unknown[] = Array.isArray(data?.entries) ? data.entries : []
-    const hydrated = await Promise.all(summaries.map(async raw => {
-      const id = raw && typeof raw === 'object' && typeof (raw as { id?: unknown }).id === 'string'
-        ? (raw as { id: string }).id
-        : ''
-      if (!id) return null
-      try {
-        const { data: detail } = await api.get<{ entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
-        return detail?.entry || null
-      } catch {
-        return null
-      }
-    }))
-    profiles.value = normalizeOnboardingProfiles(hydrated.filter(Boolean))
-    profileError.value = profiles.value.length ? '' : 'No capability bundles are declared. You can still choose packages yourself.'
-  } catch (cause) {
-    profiles.value = []
-    profileError.value = apiMessage(cause, 'Capability bundles could not be loaded. You can still choose packages yourself.')
-  }
-}
-
-// A profile may be contributed by a private or future module and can therefore
-// name a package outside the initial KickSide keyword browse. Resolve only the
-// missing declared identities, and still require an exact live-catalog match.
-async function loadProfileCandidates() {
+// Look up exact declared roots the keyword browse did not return. Public-only
+// declarations need a public catalog match even when a private row is known.
+async function loadDeclaredCandidates() {
   const known = new Set(candidates.value.map(candidateKey))
-  const missing = new Set<string>()
-  for (const profile of profiles.value) {
-    for (const pkg of profile.packages) {
-      const key = pkg.component.toLowerCase()
-      if (!known.has(key)) missing.add(pkg.component)
-    }
+  const missing: Array<[string, boolean]> = []
+  for (const [component, publicOnly] of declared.value) {
+    if (publicOnly ? !publicComponentIds.value.has(component) : !known.has(component)) missing.push([component, publicOnly])
   }
-  const rows = await Promise.all(Array.from(missing).map(component => {
+  const rows = await Promise.all(missing.map(([component, publicOnly]) => {
     const query = component.split('/').pop() || component
-    return hub.browseModules({ query, pageSize: 100 })
-      .then(result => (result.items || []).filter(module => candidateKey(module) === component.toLowerCase()))
+    return hub.browseModules({ query, pageSize: 100, ...(publicOnly ? { visibility: 'public' } : {}) })
+      .then(result => (result.items || []).filter(module => candidateKey(module) === component))
       .catch(() => [])
   }))
   for (const modules of rows) mergeCandidates(modules)
 }
 
+async function loadCatalog(official: Promise<HubModuleListItem[]>, auth: Promise<HubAuthStatus>) {
+  mergeCandidates(await official)
+  await loadPrivateOrganizations(await auth)
+  await loadDeclaredCandidates()
+}
+
+// Only the profile declarations are on the critical path. Everything the Hub
+// answers starts at the same time and settles after first paint.
 async function load() {
-  loading.value = true
-  error.value = ''
-  profileError.value = ''
-  try {
-    const [official] = await Promise.all([
-      hub.fetchAllByKeyword(['kickside', 'kickside-plugin']),
-      loadInstalled(),
-      loadProfiles(),
-    ])
-    candidates.value = []
-    mergeCandidates(official)
-    const auth = await hub.authStatus().catch(() => ({ success: true, authenticated: false } as HubAuthStatus))
-    await loadPrivateOrganizations(auth)
-    await loadProfileCandidates()
-    initializeProfileSelection()
-  } catch (cause) {
-    candidates.value = []
-    error.value = apiMessage(cause, 'Could not load module recommendations.')
-  } finally {
-    loading.value = false
-  }
+  profilesLoading.value = true
+  catalogReady.value = false
+  catalogError.value = ''
+  candidates.value = []
+  const official = hub.fetchAllByKeyword(['kickside', 'kickside-plugin'])
+  const auth = hub.authStatus().catch(() => ({ success: true, authenticated: false } as HubAuthStatus))
+  const installedLoad = loadInstalled().catch(cause => {
+    catalogError.value = apiMessage(cause, 'Installed modules could not be read.')
+  })
+  const profilesLoad = loadProfiles().finally(() => { profilesLoading.value = false })
+  background = Promise.all([profilesLoad, installedLoad])
+    .then(() => loadCatalog(official, auth))
+    .catch(cause => {
+      catalogError.value = apiMessage(cause, 'The Hub catalog could not be read.')
+    })
+    .finally(() => { catalogReady.value = true })
+  await profilesLoad
 }
 
-function profileSelection(profile: OnboardingProfile) {
-  return selectProfilePackages(profile, installed.value, availableComponentIds.value)
-}
-
-function profileUsable(profile: OnboardingProfile): boolean {
-  return profileSelection(profile).unavailable.length === 0
+function whenCatalogReady(): Promise<void> {
+  return background
 }
 
   return {
-    loading, error, profileError, prompt, browseQuery, profiles, selectedProfileIds, candidates,
-    installed, installedDependencies, installedModules, organizations, installedCount,
-    tokens, browseTokens, available, selectableCandidates, catalogGroups, matchingGroups,
-    browseGroups, browseResultCount, workspaceComponents, availableComponentIds,
-    selectedProfiles, requiredProfiles, optionalProfiles, optionalProfileCount,
-    apiMessage, candidateKey, candidateById, queuedLabel, profilePackageLabels, profileParameters,
-    mergeCandidates, loadInstalled, loadPrivateOrganizations, loadProfiles, loadProfileCandidates,
-    load, profileSelection, profileUsable,
+    profilesLoading, profileError, error, catalogReady, catalogError, installedKnown, profiles,
+    candidates, installed, installedState, installedDependencies, installedModules, organizations,
+    installedCount, tokens, browseTokens, available, selectableCandidates, catalogGroups,
+    matchingGroups, browseGroups, browseResultCount, workspaceComponents,
+    apiMessage, candidateKey, candidateById, queuedLabel, availability, mergeCandidates,
+    loadInstalled, load, whenCatalogReady,
   }
 }

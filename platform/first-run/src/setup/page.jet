@@ -1,0 +1,20 @@
+{* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 *}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <title>KickSide - Set up</title>
+    <script src="/api/public/facade/theme-persist.js"></script>
+    <link rel="stylesheet" href="/kickside-first-run/setup.css" />
+    <link rel="stylesheet" href="/api/public/facade/variables.css" />
+    <script type="module" nonce="{{ nonce }}" src="/kickside-first-run/setup.js"></script>
+  </head>
+  <body>
+    <div id="setup-app" data-wizard="{{ wizardPath }}"></div>
+    <noscript>Setting up KickSide needs JavaScript. Enable it and reload this page.</noscript>
+  </body>
+</html>

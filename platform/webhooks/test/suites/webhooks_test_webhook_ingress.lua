@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local hash = require("hash")
 local sql = require("sql")
@@ -404,23 +405,28 @@ local function define_tests()
             test.eq(policy_decision("kickside.webhooks.security:endpoint_session_scope_read", "security.policy_group.get", "kickside.core:threads"), "undefined")
         end)
 
-        test.it("the public endpoint verifies the secret then dispatches the inbound event", function()
+        test.it("the public endpoint verifies the secret and appends as the stored actor", function()
             local webhook_id = uuid.v4()
+            local actor_id = "webhook-owner-" .. uuid.v4()
             local secret = "public-secret"
-            seed_public_ingress(webhook_id, "public-owner", secret)
+            seed_public_ingress(webhook_id, actor_id, secret)
 
-            local response, request_err = http_client.post(gateway_url("/public/hooks/" .. webhook_id), {
-                headers = {
-                    ["Content-Type"] = "application/json",
-                    [consts.SECRET_HEADER] = secret,
-                },
-                body = json.encode({ event = "ping" }),
-            })
-            test.is_nil(request_err)
-            test.not_nil(response)
-            test.eq((response :: any).status_code, 202, "public ingress response: " .. tostring((response :: any).body))
+            local function deliver(): any
+                local response, request_err = http_client.post(gateway_url("/public/hooks/" .. webhook_id), {
+                    headers = {
+                        ["Content-Type"] = "application/json",
+                        [consts.SECRET_HEADER] = secret,
+                    },
+                    body = json.encode({ event = "ping" }),
+                })
+                test.is_nil(request_err)
+                return assert(response)
+            end
 
-            local body, body_err = json.decode((response :: any).body or "")
+            local response = deliver()
+            test.eq(response.status_code, 202, "public ingress response: " .. tostring(response.body))
+
+            local body, body_err = json.decode(response.body or "")
             test.is_nil(body_err)
             test.is_true((body :: any).success)
 
@@ -433,6 +439,18 @@ local function define_tests()
             local payload, payload_err = json.decode(tostring(event.body or ""))
             test.is_nil(payload_err)
             test.eq((payload :: any).event, "ping")
+
+            local db = assert(sql.get("app:db"))
+            local _, grant_err = db:execute(
+                "UPDATE kickside_component_access SET access_mask=1 WHERE component_id=$1 AND subject_id=$2",
+                {webhook_id, actor_id})
+            db:release()
+            test.is_nil(grant_err)
+
+            local denied = deliver()
+            test.eq(denied.status_code, 403, tostring(denied.body))
+            test.eq(#event_rows(webhook_id), 1)
+            test.eq(thread_event_count(webhook_id), 1)
         end)
 
         test.it("a direct caller cannot invoke the raw webhook append capability", function()

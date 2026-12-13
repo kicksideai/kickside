@@ -180,6 +180,18 @@ entries:
       priority: 10
       audience: all
 
+  # Harness-only instance splash: completed once for every administrator.
+  - name: splash.ui_test_setup
+    kind: registry.entry
+    meta:
+      type: ui.splash
+      id: ui_test_setup
+      title: UI Test Setup
+      icon: tabler:flask
+      priority: 100
+      audience: admin
+      scope: instance
+
   - name: branding_storage_test
     kind: function.lua
     meta:

@@ -27,7 +27,7 @@ endef
 # Modules that import @kickside/ui-kit. Their build materializes the package
 # first, because it is not in the repo and not on any npm registry - without it
 # the build dies on ENOENT for the import. Add a module here when it adopts.
-UI_KIT_CONSUMERS := app-main agents automation channel connection hub inbox knowledge mcp models renderers security sessions settings skills sync transform ui uploads users webhooks widgets workflows
+UI_KIT_CONSUMERS := app-main agents automation channel connection first-run hub inbox knowledge mcp models renderers security sessions settings skills sync transform ui uploads users webhooks widgets workflows
 UI_KIT_BUILD_INPUTS := build-inputs
 # These modules typecheck source imported from platform/widgets/ui via the
 # @widgets path alias. TypeScript resolves that source's bare imports from the

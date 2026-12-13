@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.104](https://github.com/kicksideai/kickside/compare/models-v0.1.103...models-v0.1.104) (2026-12-12)
+
+
+### Features
+
+* **models:** sync models from a provider's declared model list ([#1177](https://github.com/kicksideai/kickside/issues/1177)) ([6cc8aa8](https://github.com/kicksideai/kickside/commit/6cc8aa834c970a89569c199c0087dcb8b83dd847))
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+
+
+### Bug Fixes
+
+* deny private egress from public URL fetchers ([#1166](https://github.com/kicksideai/kickside/issues/1166)) ([42c8994](https://github.com/kicksideai/kickside/commit/42c899471428966c3156e5a45899955c7f064e94))
+* keep credentials out of platform reports and model snapshots ([#1169](https://github.com/kicksideai/kickside/issues/1169)) ([3d65017](https://github.com/kicksideai/kickside/commit/3d6501756558f8c88d3b3a300134da2643fe9342))
+
 ## [0.1.103](https://github.com/kicksideai/kickside/compare/models-v0.1.102...models-v0.1.103) (2026-12-09)
 
 

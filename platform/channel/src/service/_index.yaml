@@ -89,6 +89,7 @@ entries:
         - kickside.channel:thread_reply_publish
         - kickside.channel:thread_responder_session_publish
         - kickside.channel:upload_token_call
+        - kickside.channel:attachment_download_call
     imports:
       llm: wippy.llm:llm
       prompt: wippy.llm:prompt

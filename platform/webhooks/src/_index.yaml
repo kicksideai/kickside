@@ -247,6 +247,11 @@ entries:
       comment: Event-sourced on the core thread engine (thread upsert, event append, status).
     component: kickside/core
 
+  - name: dep.kickside.execution
+    version: '*'
+    kind: ns.dependency
+    component: kickside/execution
+
   - name: dep.wippy.migration
     version: '*'
     kind: ns.dependency

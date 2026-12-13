@@ -148,4 +148,22 @@ function M.validate_private_context(entry: any, private_context: any): string?
     return nil
 end
 
+function M.credential_values(entry: any, context: any): {string}
+    local secrets: {string} = {}
+    local fields = schema_fields(entry.meta and entry.meta.credential_schema)
+    if fields then
+        for _, field in ipairs(fields) do
+            local value = context[field.key]
+            if (field.type == "password" or field.secret == true) and type(value) == "string" then
+                secrets[#secrets + 1] = value
+            end
+        end
+    else
+        for _, key in ipairs({"api_key", "api_token", "token", "access_token", "refresh_token", "bot_token", "app_token", "password", "client_secret", "setup_token", "authorization"}) do
+            if type(context[key]) == "string" then secrets[#secrets + 1] = context[key] end
+        end
+    end
+    return secrets
+end
+
 return M

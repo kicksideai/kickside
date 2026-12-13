@@ -32,7 +32,7 @@ local function read_complete_membership(db, user_id)
         :order_by("created_at ASC, group_id ASC")
         :limit(MEMBERSHIP_CEILING + 1)
         :run_with(db):query()
-    if err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(err) end
+    if err then return nil, consts.propagate_error(err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED) end
     if #rows > MEMBERSHIP_CEILING then
         return nil, "Security group membership exceeds the supported maximum of " .. tostring(MEMBERSHIP_CEILING)
     end

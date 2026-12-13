@@ -1,3 +1,4 @@
+local redaction = require("credential_redaction")
 local component = require("component")
 local capacity_http = require("capacity_http")
 local http_client = require("http_client")
@@ -93,9 +94,9 @@ function M.new(dependencies: types.Object?): types.Client
                 local options: {headers: { [string]: string }, body: string?, timeout: string, max_response_body: number} = {
                     headers = headers, body = request.body, timeout = tostring(timeout) .. "s", max_response_body = 10485760}
                 local response, err = http.request(request.method, request.url, options)
-                -- A network error on a write has an unknown outcome. Never replay it.
-                if err then return nil, errors.new({kind = errors.UNAVAILABLE, retryable = false,
-                    message = "Provider request failed; its outcome may be unknown"}) end
+                local redact = redaction.new(credential)
+                -- A network error on a write has an unknown outcome. Never replay it here.
+                if err then return nil, redact.wrap(err, "Provider request failed; its outcome may be unknown") end
                 if not response or type(response.status_code) ~= "number" then
                     return nil, errors.new({kind = errors.INTERNAL, message = "Malformed provider HTTP response"})
                 end
@@ -113,7 +114,7 @@ function M.new(dependencies: types.Object?): types.Client
                         local data: unknown = nil
                         if response.body and response.body ~= "" then
                             local decoded, decode_err = json.decode(response.body)
-                            if decode_err then return nil, errors.new({kind = errors.INTERNAL, message = "Invalid provider JSON response"}) end
+                            if decode_err then return nil, errors.new({kind = errors.INTERNAL, message = "Invalid provider JSON response: " .. redact.text(decode_err)}) end
                             data = decoded
                         end
                         return {success = true, status_code = status, data = data,
@@ -121,9 +122,9 @@ function M.new(dependencies: types.Object?): types.Client
                                 and (response.headers["Retry-After"] or response.headers["retry-after"])
                                 and capacity.retry_after(response) or nil}
                     end
-                    -- Avoid returning raw errors: providers sometimes echo request
-                    -- headers or tokens. Keep classification and Retry-After.
-                    return {success = false, status_code = status, error = "Provider rejected request (HTTP " .. tostring(status) .. ")",
+                    local detail = redact.body(response.body)
+                    local message = "Provider rejected request (HTTP " .. tostring(status) .. ")"
+                    return {success = false, status_code = status, error = detail ~= "" and (message .. ": " .. detail) or message,
                         retry_after_ms = status == 429 and capacity.retry_after(response) or nil}
                 end
             end

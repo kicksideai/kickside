@@ -22,8 +22,8 @@ vars:
   local_sqlite_file: ./.wippy/app.db
   bootstrap_admin_email: ''
   bootstrap_admin_password: ''
-  quickstart_admin_email: admin@kickside.local
-  quickstart_admin_password: kickside-admin
+  quickstart_admin_email: ''
+  quickstart_admin_password: ''
   postgres_host: ''
   postgres_port: 5432
   postgres_database: ''
@@ -46,7 +46,7 @@ profiles:
   workspace: {}
   quickstart:
     override:
-      app:gateway:addr: :${local_port}
+      app:gateway:addr: 127.0.0.1:${local_port}
       app.env:defaults:values.PUBLIC_API_URL: ${local_public_api_url}
       app:db:kind: db.sql.sqlite
       app:db:file: ${local_sqlite_file}
@@ -167,6 +167,7 @@ workspace:
     kickside/sso-google: ../../providers/sso-google
     kickside/pdf2image: ../../converters/pdf2image
     kickside/dashboard: ../../components/dashboard
+    kickside/first-run: ../platform/first-run
     kickside/hub: ../platform/hub
     kickside/identity: ../platform/identity
     kickside/inbox: ../platform/inbox

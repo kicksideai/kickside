@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.23](https://github.com/kicksideai/kickside/compare/ui-v0.2.22...ui-v0.2.23) (2026-12-12)
+
+
+### Features
+
+* **app:** set up a fresh installation through first-run ([#1184](https://github.com/kicksideai/kickside/issues/1184)) ([bca492b](https://github.com/kicksideai/kickside/commit/bca492baff530fb2d293c1d48b27b48809c83452))
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+
 ## [0.2.22](https://github.com/kicksideai/kickside/compare/ui-v0.2.21...ui-v0.2.22) (2026-12-09)
 
 

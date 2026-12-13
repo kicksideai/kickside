@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Main drive sources and their retention pins (design v5 §4.9, §4.10;
 -- CONTRACTS §19 pin tombstone): the pins an install lowers before creating its
 -- component, the start position an event main drive takes (A27), a
@@ -31,7 +32,8 @@ local PIN_RELEASE = "release_pins"
 local function install_pins(automation_id: string, main_source: Map?, start_seq: integer): { Map }
     if type(main_source) ~= "table" or main_source.source_kind ~= "event" then return {} end
     return { { drive_key = drive_plan.MAIN, thread_id = main_source.source_thread_id,
-        consumer_key = "drive:" .. automation_id .. ":" .. drive_plan.MAIN, target = start_seq } }
+        consumer_key = "drive:" .. automation_id .. ":" .. drive_plan.MAIN, target = start_seq,
+        retained_start = main_source.start == "all" or nil } }
 end
 
 -- attach(M, dependencies, P) publishes P.install_pins, P.start_position,
@@ -54,8 +56,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     local in_automation_tx = (dependencies.automation_db :: any).in_tx
 
     -- start_position(main_source) -> the event sequence a new main event drive
-    -- starts after (A27): 0 for start = all, the source thread's head for start
-    -- = new, read through the core threads contract under the installer.
+    -- starts after (A27). An all-history install resolves its zero target when
+    -- lowering the pin. A new-only drive reads the thread's head here.
     local function start_position(main_source: Map?): (integer?, any)
         if type(main_source) ~= "table" or main_source.source_kind ~= "event" or main_source.start ~= "new" then return 0, nil end
         local def, def_err = (dependencies.contract :: any).get("kickside.core:threads")
@@ -94,9 +96,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     return nil, automation_error("core database unavailable", errors.UNAVAILABLE, core_err)
                 end
                 local method = fencing and (dependencies.retention_pin :: any).pin_fence or (dependencies.retention_pin :: any).pin_lower
+                local retained_start = pin_spec.retained_start == true and (p.kind == "install" or p.kind == "install_selected")
                 local receipt, pin_err = method(core, {
                     thread_id = pin_spec.thread_id, consumer_key = pin_spec.consumer_key,
                     command_id = p.request_id, command_generation = p.generation, target_cursor = pin_spec.target,
+                    retained_start = retained_start or nil,
                 })
                 core:release()
                 if pin_err then return nil, pin_err end
@@ -113,6 +117,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                             fields.pin_advance_cursor = (dependencies.sql :: any).NULL
                             fields.pin_next_at = (dependencies.sql :: any).NULL
                             fields.pin_error_json = (dependencies.sql :: any).NULL
+                            if retained_start then fields.event_seq = (receipt :: Map).target_cursor end
                         end
                         local changed, set_err = drive.update_cas_tx(tx, p.automation_id, tostring(pin_spec.drive_key),
                             {command_generation=p.generation,pending_command_id=p.request_id}, fields)

@@ -57,8 +57,6 @@ local function handle(request_dto)
     local response_type = ctx_or("oauth_response_type", "code")
 
     logger:debug("OAuth initialization started", {
-        authorization_endpoint = authorization_endpoint,
-        redirect_uri = request_dto.redirect_uri,
         scopes_count = #(request_dto.scopes or {}),
         use_pkce = use_pkce,
         pkce_method = pkce_method,
@@ -151,7 +149,6 @@ local function handle(request_dto)
     local authorization_url = authorization_endpoint .. "?" .. table.concat(url_params, "&")
 
     logger:debug("OAuth initialization completed", {
-        state_token = state_token,
         expires_in = 600
     })
 

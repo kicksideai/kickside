@@ -696,21 +696,18 @@ M.run = test.run_cases(function()
             local write = assert(owner:append_event({thread_id = id, type = "kickside.threads:message.created",
                 body = {text = "token lifetime"}}))
             local db = assert(sql.get("app:db"))
-            local key = assert(db:query("SELECT key_id, key_material FROM kickside_thread_freshness_key"))[1]
+            local key = assert(require("freshness_token").prepare(db))
             assert(db:release())
             local cipher = require("secret_cipher")
-            local base64 = require("base64")
             local domain = "kickside.core.threads.freshness:v2:"
-            local body = assert(cipher.open(write.token:sub(#key.key_id + 2), assert(base64.decode(key.key_material)),
-                domain .. key.key_id))
+            local body = assert(cipher.open(write.token:sub(#key.id + 2), key.key, domain .. key.id))
             local claim = assert(json.decode(body))
             claim.exp = time.now():unix() - 1
             local function payload(): string
                 local encoded = assert(json.encode(claim))
                 return encoded .. string.rep(" ", #body - #encoded)
             end
-            local expired = key.key_id .. ":" .. assert(cipher.seal(payload(),
-                assert(base64.decode(key.key_material)), domain .. key.key_id))
+            local expired = key.id .. ":" .. assert(cipher.seal(payload(), key.key, domain .. key.id))
             local foreign_id = uuid.v4()
             claim.kid, claim.exp = foreign_id, time.now():unix() + 86400
             local foreign = foreign_id .. ":" .. assert(cipher.seal(payload(),

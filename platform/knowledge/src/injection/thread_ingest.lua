@@ -453,11 +453,10 @@ function M.append_content(kb_id, params, reingest_key, expect_head)
         local link_head = math.tointeger(upload_link.expected_head)
         local link_subject_version = math.tointeger(upload_link.expected_subject_version)
         if link_head ~= nil then
-            if expect_head ~= nil and expect_head ~= link_head then
-                return nil, errors.new({kind = errors.CONFLICT, retryable = false,
-                    message = "upload link head does not match publication head"})
-            end
-            expect_head = link_head
+            -- The sink rechecks the retained claim, intent and tombstones at
+            -- each attempt's head. Use that head for Core's CAS and keep the
+            -- reservation's ID as the deletion proof across attempts.
+            expect_head = expect_head or link_head
         elseif link_subject_version ~= nil then
             if expect_head ~= nil then
                 return nil, errors.new({kind = errors.CONFLICT, retryable = false,

@@ -1,8 +1,8 @@
 version: "1.0"
 namespace: kickside.self_reflection.traits
 
-# Optional agent surface. Installing this package contributes the public trait/tool
-# registry ids that the agents module discovers by meta.type.
+# The agent and MCP catalogs discover these entries under the caller's scope.
+# The module_management policy grants registry access to the host admin group.
 entries:
   - name: self_reflection
     kind: registry.entry
@@ -31,6 +31,7 @@ entries:
     kind: function.lua
     meta:
       type: tool
+      public: true
       title: Self Reflection
       input_schema: |
         {

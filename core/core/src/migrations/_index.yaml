@@ -337,3 +337,21 @@ entries:
       retention_pin: kickside.core.retention:pin
       jobs_wake: kickside.core.jobs.persist:wake
     method: migrate
+
+  - name: 25_encrypt_thread_freshness_key
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: ""
+      depends_on:
+        - ns:wippy.migration
+        - kickside.core.migrations:23_thread_freshness_key
+        - kickside.component.system:seal_secrets
+      timestamp: "2026-12-11T00:00:25Z"
+    source: file://25_encrypt_thread_freshness_key.lua
+    method: migrate
+    imports:
+      migration: wippy.migration:migration
+      freshness_key_storage: kickside.core.threads:freshness_key_storage
+    security:
+      policies: [kickside.component:secrets_codec_access]

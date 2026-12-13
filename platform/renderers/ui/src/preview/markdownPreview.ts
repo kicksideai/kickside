@@ -1,4 +1,3 @@
-import type Token from 'markdown-it/lib/token.mjs'
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs'
 import { createMarkdownParser, sanitizeMarkdownHtml } from '../markdown'
 import { COLUMNS_PER_PAGE, ROWS_PER_PAGE, pageNumber, type TablePage, type TableSize } from './protocol'
@@ -31,10 +30,10 @@ function cells(source: string): string[] {
 // inline parsing: only the requested page is rendered, inside the worker.
 export class MarkdownPreview {
   private readonly md = createMarkdownParser()
-  private readonly tokens: Token[]
   private readonly tables: Table[] = []
   readonly sizes: TableSize[] = []
   readonly pages: TablePage[] = []
+  readonly html: string
 
   constructor(source: string) {
     this.md.block.ruler.at('table', (state, start, end, silent) => {
@@ -74,8 +73,8 @@ export class MarkdownPreview {
       state.line = next
       return true
     }, { alt: ['paragraph', 'reference'] })
-    this.md.renderer.rules.preview_table = (tokens, index) => this.renderTable(Number(tokens[index].content))
-    this.tokens = this.md.parse(source, {})
+    this.md.renderer.rules.preview_table = () => '<div class="md-table"></div>\n'
+    this.html = sanitizeMarkdownHtml(this.md.renderer.render(this.md.parse(source, {}), this.md.options, {}))
   }
 
   setPage(table: number, page: TablePage): void {
@@ -87,7 +86,7 @@ export class MarkdownPreview {
     }
   }
 
-  private renderTable(index: number): string {
+  renderTable(index: number): string {
     const table = this.tables[index]
     const page = this.pages[index]
     const first = page.column * COLUMNS_PER_PAGE
@@ -100,12 +99,8 @@ export class MarkdownPreview {
       }
       return html + '</tr>\n'
     }
-    return `<table aria-label="Table ${index + 1}"><thead>${rowHtml(table.header, 'th')}</thead><tbody>` +
+    return sanitizeMarkdownHtml(`<table aria-label="Table ${index + 1}"><thead>${rowHtml(table.header, 'th')}</thead><tbody>` +
       table.rows.slice(page.row * ROWS_PER_PAGE, (page.row + 1) * ROWS_PER_PAGE)
-        .map(row => rowHtml(row, 'td')).join('') + '</tbody></table>\n'
-  }
-
-  render(): string {
-    return sanitizeMarkdownHtml(this.md.renderer.render(this.tokens, this.md.options, {}))
+        .map(row => rowHtml(row, 'td')).join('') + '</tbody></table>\n')
   }
 }

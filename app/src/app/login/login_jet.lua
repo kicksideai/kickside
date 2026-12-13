@@ -5,6 +5,8 @@ local registry = require("registry")
 local templates = require("templates")
 
 local TEMPLATE_SET = "app.login:templates"
+-- The /setup page the first-run package serves while it is installed.
+local SETUP_PAGE = "kickside.first-run.api:page.endpoint"
 
 local function facade_requirement(name: string): (string?, any?)
     local entry, err = registry.get("wippy.facade:" .. name)
@@ -14,6 +16,15 @@ local function facade_requirement(name: string): (string?, any?)
         return nil, errors.new({kind = errors.INVALID, message = "facade " .. name .. " must be a nonempty string"})
     end
     return value, nil
+end
+
+-- setup_page answers whether the setup page is installed; a fresh
+-- installation continues there.
+local function setup_page(): (boolean, any?)
+    local _, err = registry.get(SETUP_PAGE)
+    if not err then return true, nil end
+    if errors.is(err, errors.NOT_FOUND) then return false, nil end
+    return false, err
 end
 
 local function cookie_value(header: string?, name: string): string?
@@ -38,6 +49,9 @@ local function handler()
     if persistence_err then return nil, persistence_err end
     local storage_key, key_err = facade_requirement("theme_storage_key")
     if key_err then return nil, key_err end
+
+    local has_setup_page, setup_err = setup_page()
+    if setup_err then return nil, setup_err end
 
     local host_url = funcs.call("wippy.facade:host_url")
     local host_base = ""
@@ -74,6 +88,7 @@ local function handler()
         themeClass = theme_class,
         colorScheme = color_scheme,
         hostBase = host_base,
+        setupPage = has_setup_page,
     })
     if render_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)

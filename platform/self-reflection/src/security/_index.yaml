@@ -15,12 +15,15 @@ entries:
 
   - name: admin_scope
     kind: ns.requirement
+    default: app.security:admin
     meta:
       value_kind: security.scope
-      comment: Application administrator security group allowed to execute the Self Reflection tool.
-      description: Application administrator security group allowed to execute the Self Reflection tool.
+      comment: Application administrator security group allowed to discover and use Self Reflection.
+      description: Application administrator security group allowed to discover and use Self Reflection.
     targets:
       - entry: kickside.self_reflection.security:self_reflection_access
+        path: ".groups +="
+      - entry: kickside.self_reflection.security:module_management
         path: ".groups +="
 
   - name: forbid_scope
@@ -28,8 +31,8 @@ entries:
     default: ""
     meta:
       value_kind: security.scope
-      comment: Host security scope without Self Reflection discovery. Discovery follows group grants; the optional tool policy records this scope as excluded and never grants it.
-      description: Host security scope without Self Reflection discovery.
+      comment: Compatibility input for existing installs. Access is granted by admin_scope.
+      description: Legacy host scope binding retained for existing installs.
     targets:
-      - entry: kickside.self_reflection.security:tool_access
-        path: ".meta.excluded_scope"
+      - entry: kickside.self_reflection.security:module_management
+        path: ".meta.legacy_forbid_scope"

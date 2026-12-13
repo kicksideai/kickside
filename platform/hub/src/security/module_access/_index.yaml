@@ -25,7 +25,6 @@ entries:
     - field: resource
       operator: nin
       value:
-      - kickside.hub.instruments:recommender
       - kickside.hub.instruments:requirement_resolver
 - name: module_runtime
   kind: security.policy
@@ -46,7 +45,6 @@ entries:
     - field: resource
       operator: nin
       value:
-      - kickside.hub.instruments:recommender
       - kickside.hub.instruments:requirement_resolver
 - name: module_calls
   kind: security.policy

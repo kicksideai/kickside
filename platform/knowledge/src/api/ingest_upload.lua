@@ -360,7 +360,7 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
     }
     -- Match the canonical producer's implicit version before reserving. The
     -- engine receives the opaque relation in metadata and append_content
-    -- revalidates every coordinate before it uses the stored CAS head.
+    -- revalidates every coordinate before applying the publication fence.
     external_version = thread_ingest_base.external_version_for(params, metadata, content)
     params.external_version = external_version
     metadata.external_version = external_version

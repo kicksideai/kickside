@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.86](https://github.com/kicksideai/kickside/compare/hub-v0.1.85...hub-v0.1.86) (2026-12-12)
+
+
+### Features
+
+* **app:** set up a fresh installation through first-run ([#1184](https://github.com/kicksideai/kickside/issues/1184)) ([bca492b](https://github.com/kicksideai/kickside/commit/bca492baff530fb2d293c1d48b27b48809c83452))
+* **hub:** reorganize the setup Modules step into offers ([#1183](https://github.com/kicksideai/kickside/issues/1183)) ([5408db1](https://github.com/kicksideai/kickside/commit/5408db13c317ceeb3f6ea5f98e200e56b0fc1c69))
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+* refresh public onboarding bundles and gate Self Reflection ([#1181](https://github.com/kicksideai/kickside/issues/1181)) ([b8827ba](https://github.com/kicksideai/kickside/commit/b8827ba367a61ceffa3a0de60046013caa00f0e7))
+
+
+### Bug Fixes
+
+* **hub:** explain pending and failed security scans ([#1161](https://github.com/kicksideai/kickside/issues/1161)) ([e036a38](https://github.com/kicksideai/kickside/commit/e036a385bc8983dac105981b6384769f5a4d59cc))
+* **hub:** explain security review timeouts ([#1174](https://github.com/kicksideai/kickside/issues/1174)) ([362eef9](https://github.com/kicksideai/kickside/commit/362eef97007dd36b38a28c51829e1e26bb5cc734))
+* **hub:** gate each onboarding instrument on its own endpoint ([#1168](https://github.com/kicksideai/kickside/issues/1168)) ([528b853](https://github.com/kicksideai/kickside/commit/528b8537deb9dda3814bc4bb60408c51b1123df9))
+
 ## [0.1.85](https://github.com/kicksideai/kickside/compare/hub-v0.1.84...hub-v0.1.85) (2026-12-10)
 
 
