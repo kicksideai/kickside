@@ -52,7 +52,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch"
+    "dev": "vite build --watch",
+    "type-check": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"

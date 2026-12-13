@@ -76,12 +76,12 @@ local function define_tests()
                     return { { data = { provider = "telegram", fetch_func = "provider:fetch" } } }, nil
                 end },
                 funcs = { call = function(id, payload)
+                    if id == "kickside.uploads:download_attachment" then
+                        calls.http_gets = calls.http_gets + 1
+                        return "from-url", nil
+                    end
                     calls.fetched[#calls.fetched + 1] = { id = id, payload = payload }
                     return { bytes = "OggS-bytes" }, nil
-                end },
-                http = { get = function()
-                    calls.http_gets = calls.http_gets + 1
-                    return { status_code = 200, body = "from-url" }, nil
                 end },
                 uploads = { upload_file = function(_actor, bytes)
                     calls.uploaded = calls.uploaded + 1

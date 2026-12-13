@@ -55,15 +55,19 @@ local function request(method: string, path: string, token: string?, body: any?)
     return response, assert(json.decode(response.body))
 end
 
-local function login(group_ids, metadata)
-    local id = account(group_ids)
+local function sign_in(id, metadata)
     local response, payload = request("POST", "/api/public/user/token", nil,
         {email = id .. "@test.local", password = PASSWORD, metadata = metadata})
     test.eq(response.status_code, 200, response.body)
     test.eq(payload.actor.id, id)
     test.eq(payload.actor.metadata.user_id, id)
     tokens[#tokens + 1] = payload.token
-    return payload.token, id
+    return payload.token
+end
+
+local function login(group_ids, metadata)
+    local id = account(group_ids)
+    return sign_in(id, metadata), id
 end
 
 local function args(extra)
@@ -323,6 +327,111 @@ return {run = test.run_cases(function()
             test.is_true(reduction_ok, tostring(reduced))
             test.eq(reduced.status_code, 200, reduced.body)
             test.eq(assert(registry.get(result.policy_id)).meta.active, false)
+        end)
+    end)
+
+    test.describe("authenticated custom role edits", function()
+        local admin, slugs
+        local scopes_path = "/api/security/scopes"
+        local first, second = "app:role_permission_first", "app:role_permission_second"
+        local default_role = "kickside.security.groups:members"
+
+        local function save_role(slug, label, policies, target_group)
+            local response, payload = request("POST", scopes_path, admin,
+                {slug = slug, label = label, policies = policies, target = target_group})
+            test.eq(response.status_code, 200, response.body)
+            test.eq(payload.scope.slug, slug)
+            test.eq(payload.scope.label, label)
+        end
+
+        local function new_role(policies, target_group)
+            local slug = "role-edit-" .. uuid.v4()
+            slugs[#slugs + 1] = slug
+            save_role(slug, "Original role", policies, target_group)
+            return slug, "kickside.security.scopes:" .. slug
+        end
+
+        local function delete_role(slug)
+            local response = request("DELETE", scopes_path .. "?slug=" .. slug, admin)
+            test.eq(response.status_code, 200, response.body)
+        end
+
+        local function create_member(group_ids)
+            local id = uuid.v4()
+            local response = request("POST", "/api/users", admin,
+                {user_id = id, email = id .. "@test.local", password = PASSWORD, groups = group_ids})
+            test.eq(response.status_code, 201, response.body)
+            accounts[#accounts + 1] = id
+            return id
+        end
+
+        local function check_groups(id, expected, step)
+            local response, payload = request("GET", "/api/users/" .. id .. "/groups", admin)
+            test.eq(response.status_code, 200, response.body)
+            local actual = payload.groups
+            table.sort(actual)
+            table.sort(expected)
+            test.eq(table.concat(actual, ","), table.concat(expected, ","), step)
+        end
+
+        local function check_access(token, first_status, second_status)
+            local response = request("GET", "/api/test/role-permission-first", token)
+            test.eq(response.status_code, first_status, response.body)
+            response = request("GET", "/api/test/role-permission-second", token)
+            test.eq(response.status_code, second_status, response.body)
+        end
+
+        test.before_each(function()
+            accounts, tokens, slugs = {}, {}, {}
+            admin = login({"app.security:admin"})
+        end)
+        test.after_each(function()
+            for _, slug in ipairs(slugs) do delete_role(slug) end
+            for _, token in ipairs(tokens) do test.not_nil((session_index.discard_minted(token))) end
+            for _, id in ipairs(accounts) do test.not_nil((lifecycle.delete(id))) end
+        end)
+
+        test.it("retains the assigned role and enforces each saved permission set on the same session", function()
+            local slug, role = new_role({first})
+            local id = create_member({role})
+            check_groups(id, {role}, "assigned custom role")
+            local token = sign_in(id)
+            check_access(token, 200, 403)
+
+            save_role(slug, "Original role", {first, second})
+            check_groups(id, {role}, "after adding a permission")
+            check_access(token, 200, 200)
+
+            save_role(slug, "Original role", {first})
+            check_groups(id, {role}, "after removing a permission")
+            check_access(token, 200, 403)
+
+            save_role(slug, "Renamed role", {first})
+            check_groups(id, {role}, "after renaming the role")
+            check_access(token, 200, 403)
+
+            save_role(slug, "Renamed role", {})
+            check_groups(id, {role}, "after saving with zero permissions")
+            check_access(token, 403, 403)
+        end)
+
+        test.it("removes only the deleted custom role and preserves an overlaid default role", function()
+            local _, keep_role = new_role({first})
+            local deleted_slug, deleted_role = new_role({second})
+            local overlay = new_role({}, default_role)
+            local id = create_member({keep_role, deleted_role, default_role})
+            check_groups(id, {keep_role, deleted_role, default_role}, "before deletion")
+            delete_role(deleted_slug)
+            check_groups(id, {keep_role, default_role}, "after deleting a different role")
+            local token = sign_in(id)
+            check_access(token, 200, 403)
+
+            save_role(overlay, "Default role overlay", {second}, default_role)
+            check_groups(id, {keep_role, default_role}, "after editing the default role overlay")
+            check_access(token, 200, 200)
+            delete_role(overlay)
+            check_groups(id, {keep_role, default_role}, "after deleting the default role overlay")
+            check_access(token, 200, 403)
         end)
     end)
 end)}

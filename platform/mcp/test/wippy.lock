@@ -19,6 +19,8 @@ modules:
       version: 0.0.0
     - name: kickside/realtime-dispatch
       version: 0.0.0
+    - name: kickside/self-reflection
+      version: 0.0.0
     - name: kickside/uploads
       version: 0.0.0
     - name: wippy/agent

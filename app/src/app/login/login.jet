@@ -23,6 +23,8 @@
         var token = params.get("sso_token");
         var err = params.get("sso_error");
         if (!handoff && !token && !err) return;
+        // The fragment decides this visit: the bootstrap check below leaves it alone.
+        document.documentElement.dataset.signinLeg = handoff ? "handoff" : "sso";
         history.replaceState(
           null,
           "",
@@ -256,7 +258,30 @@
           transition-duration: 0.01ms !important;
         }
       }
+      .bootstrap-pending .login-card { visibility: hidden; }
     </style>
+    <script>
+      // A fresh installation has no account to sign in with: while Users
+      // reports bootstrap pending and local setup open from this browser, and
+      // the setup page is installed, the page continues at /setup. Otherwise,
+      // a handoff or SSO return leg included, the page signs in.
+      (function () {
+        var setupPage = {{ if setupPage }}true{{ else }}false{{ end }};
+        var root = document.documentElement;
+        if (!setupPage || root.dataset.signinLeg || window.location.hash.length > 1) return;
+        root.classList.add("bootstrap-pending");
+        fetch("/api/public/user/bootstrap", { headers: { Accept: "application/json" } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.state === "pending" && (data.local_setup || data.setup_origin)) {
+              window.location.replace("/setup");
+              return;
+            }
+            root.classList.remove("bootstrap-pending");
+          })
+          .catch(function () { root.classList.remove("bootstrap-pending"); });
+      })();
+    </script>
   </head>
   <body>
     <main class="login-card p-card p-component">
@@ -409,8 +434,9 @@
     </script>
     <script>
       // After a handoff sign-in with the platform-generated password, the owner
-      // sets a password here without the current one. The change revokes the
-      // handoff session, so the page signs in again with the new password.
+      // sets a password here without the current one, through the Users helper
+      // that browser setup shares. The change revokes the handoff session, so
+      // the helper signs in again with the new password.
       function showPasswordSetup() {
         var setup = window.__passwordSetup;
         var passwordForm = document.querySelector("#password-form");
@@ -441,32 +467,17 @@
           passwordBtn.disabled = true;
           passwordBtn.textContent = "Saving...";
           try {
-            var res = await fetch("/api/v1/user/me", {
-              method: "PUT",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer " + setup.token,
-              },
-              body: JSON.stringify({ password: password }),
-            });
-            var data = await res.json().catch(function () { return {}; });
-            if (!res.ok || !data.success) {
-              fail(data.error || "The password could not be saved. Try again.");
+            var helper = await import("/kickside-users/password-setup.js");
+            var result = await helper.setInitialPassword({ token: setup.token, email: setup.email, password: password });
+            if (result.ok) {
+              window.location.replace("/");
               return;
             }
-            var login = await fetch("/api/public/user/token", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: setup.email, password: password }),
-            });
-            var session = await login.json().catch(function () { return {}; });
-            if (!login.ok || !session.success || !session.token) {
-              localStorage.removeItem("@wippy_token_info");
+            if (result.signedOut) {
               window.location.replace("/login");
               return;
             }
-            localStorage.setItem("@wippy_token_info", JSON.stringify({ token: session.token }));
-            window.location.replace("/");
+            fail(result.error);
           } catch {
             fail("Unable to connect. Check your connection and try again.");
           }

@@ -66,7 +66,7 @@ return {run = test.run_cases(function()
                     test.not_nil(source)
                     local value, err = codec.decode_table(raw, "fixture.payload", nullable)
                     test.is_nil(value)
-                    cause(assert(err), source)
+                    cause(assert(err), assert(source))
                 end)
             end
         end

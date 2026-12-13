@@ -8,11 +8,12 @@ import {
   type HubParameterValue, type HubPlanInstallArgs, type HubPlanRequirement,
 } from '../keeper-hub.ts'
 import { useInstallDialog, type InstallDialogProps } from './useInstallDialog.ts'
+import InstallDialog from './InstallDialog.vue'
 
 const hub = vi.hoisted(() => ({
-  listVersions: vi.fn(), getReadme: vi.fn(), listDependencies: vi.fn(), planInstall: vi.fn(), install: vi.fn(),
+  listVersions: vi.fn(), getReadme: vi.fn(), listDependencies: vi.fn(), planInstall: vi.fn(), install: vi.fn(), scan: vi.fn(),
 }))
-vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: {}, on: () => () => {} }))
+vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: {}, on: () => () => {}, loadByTagName: async () => {} }))
 vi.mock('../keeper-hub.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../keeper-hub.ts')>(), keeperHub: () => hub,
 }))
@@ -75,7 +76,7 @@ function keeperPlanner(declared: Declared[] = DECLARED) {
   }
 }
 
-function openDialog(plan = keeperPlanner(), props: Partial<InstallDialogProps> = {}) {
+function mockHub(plan: ReturnType<typeof keeperPlanner>) {
   hub.listVersions.mockResolvedValue({ items: [] })
   hub.getReadme.mockResolvedValue({ content: '' })
   hub.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:views', parameters: [{ name: 'example.views:server', value: 'app:gateway' }] }] })
@@ -84,6 +85,10 @@ function openDialog(plan = keeperPlanner(), props: Partial<InstallDialogProps> =
     if (!plan(payload).applicable) throw new KeeperHubError('REQUIREMENTS_MISSING', `Configure required bindings: ${SERVER} (literal)`)
     return { success: true }
   })
+}
+
+function openDialog(plan = keeperPlanner(), props: Partial<InstallDialogProps> = {}) {
+  mockHub(plan)
   let dialog!: ReturnType<typeof useInstallDialog>
   const wrapper = mount(defineComponent({
     setup() {
@@ -114,6 +119,85 @@ async function install(dialog: ReturnType<typeof useInstallDialog>) {
 afterEach(() => { vi.clearAllMocks() })
 
 describe('install dialog submits the plan Keeper made', () => {
+  it.each(['module results', 'HTTP 504'] as const)('shows the timeout and recovery actions for %s', async (shape) => {
+    mockHub(keeperPlanner([]))
+    const reason = 'The scan reached the configured time budget before reviewing this module.'
+    if (shape === 'module results') {
+      hub.scan.mockResolvedValueOnce({ success: true, overall_status: 'warnings', scanned: 0, total: 2,
+        modules: [[ROOT, '0.0.1'], ['example/charts', '0.3.0']].map(([module, version]) => ({
+          module, version, status: 'error', outcome_code: 'TIMEOUT',
+          findings: [{ severity: 'warning', title: 'Security review timed out', detail: reason }],
+        })),
+      })
+    } else {
+      hub.scan.mockRejectedValueOnce(new KeeperHubError('NETWORK', 'Request failed with status code 504', 504))
+    }
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode: 'install', component: ROOT, version: '0.0.1' },
+      global: { stubs: {
+        NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+        PickerSelect: true,
+        Icon: true,
+      } },
+    })
+    const button = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)!
+    await vi.waitFor(() => expect(button('Review scan choice').attributes('disabled')).toBeUndefined())
+    await button('Review scan choice').trigger('click')
+    await button('Run scan').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The security review timed out.'))
+    const explanation = shape === 'module results' ? reason : 'The reviewer did not respond before the deadline.'
+    expect(wrapper.text().split(explanation)).toHaveLength(2)
+    expect(wrapper.find('.km-finding').exists()).toBe(false)
+    expect(button('Retry').attributes('disabled')).toBeUndefined()
+    await button('Install anyway').trigger('click')
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+    wrapper.unmount()
+  })
+
+  it('keeps Skip scan visible in the footer while a scan is pending', async () => {
+    mockHub(keeperPlanner([]))
+    let completeScan!: (result: unknown) => void
+    hub.scan.mockImplementationOnce(() => new Promise(resolve => { completeScan = resolve }))
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode: 'install', component: ROOT, version: '0.0.1' },
+      global: { stubs: {
+        NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+        PickerSelect: true,
+        Icon: true,
+      } },
+    })
+    const button = (text: string) => wrapper.findAll('button').find(b => b.text().trim() === text)!
+    await vi.waitFor(() => expect(button('Review scan choice').attributes('disabled')).toBeUndefined())
+    await button('Review scan choice').trigger('click')
+    await button('Run scan').trigger('click')
+    expect(button('Waiting for security scan…').attributes('disabled')).toBeDefined()
+
+    await button('Skip scan').trigger('click')
+    await button('Install').trigger('click')
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+    completeScan({ success: true })
+    wrapper.unmount()
+  })
+
+  it('explains why Install is waiting and lets the operator skip an active scan', async () => {
+    let rejectScan!: (reason: Error) => void
+    hub.scan.mockImplementationOnce(() => new Promise((_, reject) => { rejectScan = reject }))
+    const { dialog, wrapper } = openDialog(keeperPlanner([]))
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    const pending = dialog.runScanNow()
+
+    expect(dialog.primaryDisabled.value).toBe(true)
+    expect(dialog.primaryLabel.value).toBe('Waiting for security scan…')
+    dialog.skipScan()
+    dialog.primaryAction()
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+
+    rejectScan(new KeeperHubError('TIMEOUT', 'Security scan timed out after 120 seconds.', 504))
+    await pending
+    expect(dialog.scan.value.status).toBe('skipped')
+    wrapper.unmount()
+  })
+
   it('shows an unedited missing transitive row as missing and blocks Install until it is bound', async () => {
     const { dialog, wrapper, row } = openDialog()
     await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))

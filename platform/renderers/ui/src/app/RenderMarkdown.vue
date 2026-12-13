@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, nextTick, watch, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
 import { usePreview } from '../preview/usePreview'
+import { needsPaging } from '../preview/protocol'
 import TablePager from './TablePager.vue'
 
 const props = useProps<{ source?: string; sourceUrl?: string }>()
@@ -70,15 +71,25 @@ async function drawDiagrams() {
   }
 }
 watch(html, drawDiagrams, { immediate: true })
+// Each table mounts into its own placeholder in the body, with a pager only when it
+// spans more than one page. Paging replaces that table alone; the body stays in place.
+const tableSlots = shallowRef<HTMLElement[]>([])
+watch(html, () => {
+  tableSlots.value = [...(body.value?.querySelectorAll<HTMLElement>('.md-table') ?? [])]
+}, { flush: 'post', immediate: true })
 </script>
 <template>
   <div>
     <div v-if="fetching || (loading && !result)" class="rv-state"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /><span>Loading…</span></div>
     <div v-if="error" class="rv-state err"><Icon icon="tabler:alert-circle" aria-hidden="true" /><span>{{ error }}</span></div>
     <template v-if="result?.kind === 'markdown'">
-      <TablePager v-for="(size, i) in result.tables" :key="i" :size="size" :page="result.pages[i]" :busy="loading" @change="preview.page(i, $event)" />
       <!-- eslint-disable-next-line vue/no-v-html -- worker renders html:false markdown then sanitizes -->
       <div ref="body" class="md markdown-body" :aria-busy="loading" v-html="result.html" />
+      <Teleport v-for="(slot, i) in tableSlots" :key="i" :to="slot">
+        <TablePager v-if="needsPaging(result.tables[i])" :size="result.tables[i]" :page="result.pages[i]" :busy="loading" @change="preview.page(i, $event)" />
+        <!-- eslint-disable-next-line vue/no-v-html -- worker renders html:false markdown then sanitizes -->
+        <div class="md-table-page" v-html="result.tableHtml[i]" />
+      </Teleport>
     </template>
   </div>
 </template>

@@ -39,7 +39,8 @@ local function call(handler: any, context: any, request: any, body: string): (an
     handler._ctx = { get = function(key: string) return context[key] end }
     client._ctx = { all = function() return context end }
     client._env = { get = function() return nil end }
-    client._http_client = { post = function(_url: string, options: any): (any, any)
+    client._http_client = { post = function(url: string, options: any): (any, any)
+        test.is_true(url:sub(1, #context.base_url) == context.base_url)
         sent = json.decode(tostring(options.body))
         return { status_code = 200, body = body, headers = {} }, nil
     end }
@@ -53,11 +54,11 @@ local function define_tests()
     test.describe("OpenAI-compatible plain chat provider", function()
         for _, method in ipairs({"generate", "structured_output"}) do
             local handler = method == "generate" and generate or structured_output
-            test.it("keeps the default parts format for a saved regular profile on " .. method, function()
+            test.it("keeps the default parts format for a saved loopback profile on " .. method, function()
                 local provider = "wippy.llm.openai_compat:provider"
                 local card = "saved-wire-" .. method
                 local profile = assert(repo.create_profile({id = card, name = card, provider_id = provider,
-                    base_url = "https://provider.example.test/v1", api_key = "fixture-key"}))
+                    base_url = "http://127.0.0.1:11434/v1", api_key = "fixture-key"}))
                 assert(repo.upsert_card({name = card, provider_profile_id = profile.id, provider_id = provider,
                     provider_model = "wire-model", capabilities = {"generate"}, enabled = true}))
                 local open, context = profile_execution.open, profile_context.context

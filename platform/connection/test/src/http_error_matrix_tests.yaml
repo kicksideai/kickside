@@ -15,6 +15,7 @@ entries:
     test: wippy.test:test
     canonical_json: kickside.contract:canonical_json
     adapter: kickside.connection.api:update_connection
+    create: kickside.connection.api:create_connection
     dependency: kickside.component:component
 - name: contract
   kind: ns.dependency

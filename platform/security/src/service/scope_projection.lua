@@ -292,8 +292,10 @@ end
 -- and overlays never own membership in the built-in group they extend.
 local function clear_deleted_memberships(slugs: {string}?): (boolean?, error?)
     if not slugs or #slugs == 0 then return true, nil end
-    local existing, read_err = store.selections(slugs)
-    if not existing then return nil, read_err end
+    local rows, read_err = store.selections(slugs)
+    if not rows then return nil, read_err end
+    local existing = {}
+    for _, row in ipairs(rows) do existing[row.slug] = true end
     local removed, seen = {}, {}
     for _, slug in ipairs(slugs) do
         if not existing[slug] and not seen[slug] then

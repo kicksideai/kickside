@@ -9,3 +9,6 @@ export const EDITOR_TAGS: Record<string, string> = {
   'kickside-model-provider-google-vertex': 'google_vertex',
   'kickside-model-provider-bedrock': 'bedrock',
 }
+
+// The generic endpoint editor, for a provider that declares no editor of its own.
+export const GENERIC_EDITOR_TAG = 'kickside-model-provider-openai-compatible'

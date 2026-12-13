@@ -21,7 +21,7 @@ cd my-kickside
 wippy run kickside/kickside -c --profile quickstart
 ```
 
-Open `http://localhost:8085` and follow the [installation guide](https://github.com/kicksideai/docs/blob/main/getting-started/index.md) for sign-in and setup.
+Open `http://localhost:8085` on the same machine, create the administrator account, and setup continues on the same page with the workspace, AI model and modules. The [installation guide](https://github.com/kicksideai/docs/blob/main/getting-started/index.md) covers the rest.
 
 ![KickSide with fictional demonstration data: an agent chat, the CRM pipeline, a visual workflow, and a knowledge base](https://raw.githubusercontent.com/kicksideai/docs/main/assets/readme/kickside-overview.webp)
 

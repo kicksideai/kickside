@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Drive controls (design v5 §4.7, §7.5; CONTRACTS §8, §19): pause, resume,
 -- run_now, replay and resync enter the automation's command stream through the
 -- automations_manage tool as the owner, change the drive and its ledger, and
@@ -446,14 +447,28 @@ local function define_tests(group: integer)
             test.eq(json.decode(rows[1].detail_json).directive, "after install")
         end)
 
-        test.it("refuses to install an event drive whose start lies below the thread's prune boundary", function()
-            h.exec("UPDATE kickside_thread SET max_pruned_seq = 1 WHERE id = $1", { env.thread_id })
-            local installed, installed_err = env.caller:call(MANAGE_TOOL, { action = "install", type = "kickside.automation.round.fixture:event_kind",
-                input = { thread_id = env.thread_id } })
-            h.exec("UPDATE kickside_thread SET max_pruned_seq = 0 WHERE id = $1", { env.thread_id })
-            test.is_nil(installed)
-            test.not_nil(installed_err)
-            test.contains(tostring(installed_err), "prune")
+        test.it("installs an all-history event drive at the prune boundary and delivers retained events", function()
+            local retained = h.setup("control_backfill")
+            retained.append("pruned")
+            retained.append("retained")
+            h.exec("DELETE FROM kickside_event WHERE thread_id = $1 AND seq = 1", { retained.thread_id })
+            h.exec("UPDATE kickside_thread SET max_pruned_seq = 1 WHERE id = $1", { retained.thread_id })
+            local installed, installed_err = retained.caller:call(MANAGE_TOOL, {
+                action = "install", type = "kickside.automation.round.fixture:event_kind",
+                input = { thread_id = retained.thread_id, start = "all" },
+            })
+            test.is_nil(installed_err, tostring(installed_err))
+            test.is_true(installed.success, tostring(installed.error))
+            test.eq(h.read_drive(installed.id, "main").event_seq, 1)
+            local pins = h.query("SELECT cursor_seq FROM kickside_retention_pin WHERE thread_id = $1 AND consumer_key = $2",
+                { retained.thread_id, "drive:" .. installed.id .. ":main" })
+            test.eq(tonumber(pins[1].cursor_seq), 1)
+
+            retained.run(installed.id, "main")
+            local rows = h.log_rows(installed.id, "main")
+            test.eq(#rows, 1)
+            test.eq(json.decode(rows[1].detail_json).directive, "retained")
+            test.eq(h.read_drive(installed.id, "main").event_seq, 2)
         end)
 
         end

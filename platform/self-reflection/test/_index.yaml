@@ -49,16 +49,24 @@ entries:
     version: "*"
     parameters:
       - name: kickside.self_reflection.security:admin_scope
-        value: app:test
+        value: app:discovery_admin
       - name: kickside.self_reflection.security:forbid_scope
         value: app:restricted
 
-  - name: restricted_base
+  - name: catalog_probe_access
     kind: security.policy
     groups: [app:restricted]
     policy:
-      resources: '*'
-      actions: '*'
+      resources: ['app:definition', 'app:discovery_probe']
+      actions: [registry.get, registry.find, funcs.call, funcs.security]
+      effect: allow
+
+  - name: discovery_admin
+    kind: security.policy
+    groups: [app:discovery_admin]
+    policy:
+      resources: ['app:definition', 'app:discovery_probe']
+      actions: [registry.get, registry.find, funcs.call, funcs.security]
       effect: allow
 
   - name: discovery_probe

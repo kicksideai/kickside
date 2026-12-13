@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.44](https://github.com/kicksideai/kickside/compare/users-v0.2.43...users-v0.2.44) (2026-12-13)
+
+
+### Bug Fixes
+
+* keep setup closed after credential provisioning ([#1193](https://github.com/kicksideai/kickside/issues/1193)) ([49a2060](https://github.com/kicksideai/kickside/commit/49a20600aa30bb02f70e2ca1c43d123dbabf0cc7))
+
+## [0.2.43](https://github.com/kicksideai/kickside/compare/users-v0.2.42...users-v0.2.43) (2026-12-12)
+
+
+### Bug Fixes
+
+* **users:** clear obsolete bootstrap claims on upgrade ([#1188](https://github.com/kicksideai/kickside/issues/1188)) ([2d1d9c9](https://github.com/kicksideai/kickside/commit/2d1d9c957c9b6cbac6c59f24646c534272179992))
+
+## [0.2.42](https://github.com/kicksideai/kickside/compare/users-v0.2.41...users-v0.2.42) (2026-12-12)
+
+
+### Features
+
+* one-page first-run setup from the account to the workspace ([#1146](https://github.com/kicksideai/kickside/issues/1146)) ([fbab783](https://github.com/kicksideai/kickside/commit/fbab783ff520ac913bbb2b3cb7bd990f017c6f39))
+
 ## [0.2.41](https://github.com/kicksideai/kickside/compare/users-v0.2.40...users-v0.2.41) (2026-12-10)
 
 

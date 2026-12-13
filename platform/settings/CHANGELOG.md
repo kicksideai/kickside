@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.24](https://github.com/kicksideai/kickside/compare/settings-v0.3.23...settings-v0.3.24) (2026-12-12)
+
+
+### Bug Fixes
+
+* **settings:** link About to the KickSide licence page ([#1173](https://github.com/kicksideai/kickside/issues/1173)) ([7f8b8f0](https://github.com/kicksideai/kickside/commit/7f8b8f071b07a0e07ec166859d14987f384372ef))
+
 ## [0.3.23](https://github.com/kicksideai/kickside/compare/settings-v0.3.22...settings-v0.3.23) (2026-12-10)
 
 

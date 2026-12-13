@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.27](https://github.com/kicksideai/kickside/compare/self-reflection-v0.1.26...self-reflection-v0.1.27) (2026-12-12)
+
+
+### Features
+
+* refresh public onboarding bundles and gate Self Reflection ([#1181](https://github.com/kicksideai/kickside/issues/1181)) ([b8827ba](https://github.com/kicksideai/kickside/commit/b8827ba367a61ceffa3a0de60046013caa00f0e7))
+
 ## [0.1.26](https://github.com/kicksideai/kickside/compare/self-reflection-v0.1.25...self-reflection-v0.1.26) (2026-12-09)
 
 

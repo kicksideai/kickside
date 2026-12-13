@@ -1,4 +1,5 @@
 local env = require("env")
+local funcs = require("funcs")
 local logger = require("logger"):named("app.security.encryption_key")
 
 local function env_string(name: string): string
@@ -12,8 +13,20 @@ local function is_production(): boolean
         or string.lower(env_string("NODE_ENV")) == "production"
 end
 
+-- sealed answers whether Users already has its first administrator; explicit
+-- credentials only initialize a database that has none. Before Users creates
+-- its bootstrap row the read fails, and the credentials are still needed.
+local function sealed(): boolean
+    local status, err = funcs.call("kickside.users:bootstrap_status")
+    if err then
+        logger:info("bootstrap state unavailable; explicit credentials are required", {error = tostring(err)})
+        return false
+    end
+    return type(status) == "table" and status.state == "sealed"
+end
+
 local function validate_production_bootstrap(): table?
-    if not is_production() then return nil end
+    if not is_production() or sealed() then return nil end
 
     if env_string("KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL") == ""
         or env_string("KICKSIDE_USERS_DEFAULT_ADMIN_PASSWORD") == "" then

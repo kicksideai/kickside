@@ -103,10 +103,10 @@ local function probe_url(url)
         headers = { Range = "bytes=0-0" },
     })
     if ranged_err then
-        return nil, "fetch failed: " .. tostring(ranged_err)
+        return nil, net_safety.fetch_error(ranged_err)
     end
     if not ranged or ranged.status_code < 200 or ranged.status_code >= 400 then
-        return nil, "HTTP " .. tostring(ranged and ranged.status_code or "unknown")
+        return nil, errors.new({message = "HTTP " .. tostring(ranged and ranged.status_code or "unknown"), kind = errors.INTERNAL})
     end
     return {
         content_type = header_value(ranged.headers, "content-type") or "",
@@ -219,7 +219,7 @@ local function handle(args)
     if args.check_only == true then
         local probe, probe_err = probe_url(url)
         if probe_err then
-            return nil, errors.new({ message = tostring(probe_err), kind = errors.INTERNAL })
+            return nil, probe_err
         end
         return {
             url = url,
@@ -232,7 +232,7 @@ local function handle(args)
 
     local resp, fetch_err = M.deps.http.get(url, { timeout = FETCH_TIMEOUT })
     if fetch_err then
-        return nil, errors.new({ message = tostring("fetch failed: " .. tostring(fetch_err)), kind = errors.INTERNAL })
+        return nil, net_safety.fetch_error(fetch_err)
     end
     if not resp or resp.status_code < 200 or resp.status_code >= 400 then
         return nil, errors.new({ message = tostring("HTTP " .. tostring(resp and resp.status_code or "unknown")), kind = errors.INTERNAL })

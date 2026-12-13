@@ -511,6 +511,15 @@ entries:
     modules: [crypto, base64, json, time, uuid, sql]
     imports:
       secret_cipher: kickside.contract:secret_cipher
+      freshness_key_storage: kickside.core.threads:freshness_key_storage
+
+  - name: freshness_key_storage
+    kind: library.lua
+    meta: {private: true}
+    source: file://freshness_key_storage.lua
+    modules: [base64]
+    imports:
+      secrets_document: kickside.component:secrets_document
 
   - name: contract_events
     kind: library.lua
@@ -855,7 +864,7 @@ entries:
     meta:
       comment: kickside.core:threads append_events — durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read, kickside.component:secrets_codec_access]
     source: file://contract/events.lua
     method: append_events
     modules: [sql, json, security, registry]
@@ -877,7 +886,7 @@ entries:
     meta:
       comment: kickside.core:threads append_event — single durable typed event append (WRITE-gated).
     security:
-      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read]
+      policies: [kickside.core.threads:cursor_commit_access, kickside.core.threads:event_policy_read, kickside.component:secrets_codec_access]
     source: file://contract/events.lua
     method: append_event
     modules: [sql, json, security, registry]
@@ -998,6 +1007,7 @@ entries:
       policies:
         - kickside.core.threads:freshness_db_access
         - kickside.core.threads:freshness_config_access
+        - kickside.component:secrets_codec_access
 
   - name: freshness_wait
     kind: library.lua
@@ -1020,6 +1030,7 @@ entries:
       policies:
         - kickside.core.threads:freshness_db_access
         - kickside.core.threads:freshness_config_access
+        - kickside.component:secrets_codec_access
         - kickside.core.threads:cursor_waiter_transport
         - kickside.core.threads:freshness_wait_access
         - kickside.core.threads:freshness_wake_access

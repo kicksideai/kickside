@@ -214,3 +214,14 @@ entries:
     imports:
       migration: wippy.migration:migration
       slot: kickside.automation:slot
+
+  - name: 26_delivery_history_source_url
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:12_delivery_history]
+      timestamp: "2026-12-10T00:00:26Z"
+    source: file://26_delivery_history_source_url.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration

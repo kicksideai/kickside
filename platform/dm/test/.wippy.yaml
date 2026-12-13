@@ -18,7 +18,7 @@ workspace:
     kickside/users: ../../users
     kickside/settings: ../../settings
     kickside/security: ../../security
-    kickside/dm-harness: .
+    kickside/dm: ..
 vars:
   sqlite_path: ":memory:"
   pg_host: localhost

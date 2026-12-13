@@ -10,8 +10,13 @@ function M.query(): (any, any?)
     return { { meta = { class = "knowledge_base" } } }, nil
 end
 
-function M.get(): (any?, string?)
+function M.get(_url: string?): (any?, any?)
     return nil, "fetch stub was not configured"
+end
+
+function M.call(target: string, url: string): (any?, any?)
+    assert(target == "kickside.knowledge.traits.kb_ingest:fetch_public_url")
+    return M.get(url)
 end
 
 function M.open(): (any?, string?)

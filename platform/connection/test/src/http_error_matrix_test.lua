@@ -1,5 +1,6 @@
 local test = require("test")
 local adapter = require("adapter")
+local create = require("create")
 local dependency = require("dependency")
 local canonical_json = require("canonical_json")
 local function encode(value: any): string
@@ -40,6 +41,42 @@ local function exercise(failure, expected_status, metadata)
 end
 
 return test.run_cases(function()
+    test.describe("Connection creation probe errors", function()
+        test.it("keeps Basic credentials out of the response and deletes the failed connection", function()
+            local code, result, deleted
+            local http_double = {
+                CONTENT = http.CONTENT, STATUS = http.STATUS,
+                request = function() return {body = function()
+                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"email":"fixture-user","api_token":"fixture/key"}}'
+                end} end,
+                response = function() return {
+                    set_content_type = function() end,
+                    set_status = function(_, value) code = value end,
+                    write_json = function(_, value) result = value end,
+                } end,
+            }
+            local registry = {get = function() return {
+                kind = "contract.binding", data = {contracts = {{contract = "kickside.connection:connection"}}},
+            } end}
+            local service = {
+                register = function() return {success = true, component_id = "failed-fixture"} end,
+                delete = function(_, args) deleted = args.component_id end,
+            }
+            local component = {
+                ACCESS = dependency.ACCESS,
+                get_service = function() return service end,
+                open = function() return {test_connection = function()
+                    return {success = false, error = "Invalid project for fixture/key (Basic Zml4dHVyZS11c2VyOmZpeHR1cmUva2V5)"}
+                end} end,
+            }
+            create.new({http = http_double, component = component, registry = registry}).handler()
+            test.eq(code, 400)
+            test.eq(deleted, "failed-fixture")
+            test.is_false(result.success)
+            test.eq(result.error, "connection test failed: Invalid project for [redacted] (Basic [redacted])")
+            test.is_nil(result.code)
+        end)
+    end)
     test.describe("HTTP adapter error matrix", function()
         for _, row in ipairs({ { errors.INVALID, 400 }, { errors.PERMISSION_DENIED, 403 }, { errors.NOT_FOUND, 404 },
             { errors.CONFLICT, 409 }, { errors.ALREADY_EXISTS, 409 }, { errors.UNAVAILABLE, 503 },

@@ -28,7 +28,7 @@ entries:
       title: Agent Roster
       public: true
       icon: tabler:users-group
-      comment: Sees the other agents it can reach, to delegate work to them or hand off the chat.
+      comment: Lists reachable agents, delegates work, launches and reads background agent runs from MCP, and hands off the chat.
       tags: [agents, master, routing]
       web_component: kickside-master-namespace-picker
       context_schema:
@@ -53,6 +53,8 @@ entries:
 
       Use the **Agents** tool: `list` to see who you can reach, `delegate` to offload a
       subtask, `redirect` to hand off. The reachable agents are listed below.
+      For long runs from MCP, set `detached: true` on `delegate` and poll
+      `run_result` with the returned `run_id`.
     tools:
       - kickside.agents.traits:agents_action
 

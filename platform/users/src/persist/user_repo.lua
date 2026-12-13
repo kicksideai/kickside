@@ -244,7 +244,7 @@ function user_repo.list(options, executor)
         query = query:where("user_id IN (SELECT user_id FROM app_user_groups WHERE group_id = ?)", options.group_id)
             :order_by("LOWER(COALESCE(NULLIF(full_name, ''), email)) ASC, user_id ASC")
     else
-        query = query:order_by("created_at DESC")
+        query = query:order_by("created_at DESC, user_id ASC")
     end
 
     if options.status then

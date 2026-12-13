@@ -32,7 +32,7 @@ function M.handle(): (any?, any?)
     end
     if token:find("revoked", 1, true) then
         res:set_status(400)
-        return res:write_json({ error = "invalid_grant", error_description = "private provider detail" })
+        return res:write_json({ error = "invalid_grant", error_description = "The authorization was revoked for " .. token })
     end
     if token:find("unavailable", 1, true) then
         res:set_status(503)

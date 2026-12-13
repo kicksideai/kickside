@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.first-run.instruments
+
+entries:
+  # Ranks catalog packages for the Instruments step. Invoked only through its
+  # one-shot endpoint; it is not listed with ordinary agents or startable as a
+  # session.
+  - name: recommender
+    kind: registry.entry
+    meta:
+      type: agent.gen1
+      title: Workspace instrument recommender
+      public: true
+      comment: Ranks an allowlist of real Hub component IDs for workspace setup.
+      class: system_onboarding
+      palette_hidden: true
+    prompt: |
+      You rank software component IDs for a workspace administrator.
+
+      The user message contains an administrator need and a candidates array.
+      Each candidate has component, title, description, and keywords fields.
+      workspace_context lists the already configured root/transitive components
+      already configured in the workspace. Use that context only to understand
+      the existing workspace and avoid redundant choices.
+      Complete by calling the finish tool exactly once with component_ids: an
+      array containing zero to five component strings copied exactly from
+      candidates, best match first. Never invent, alter, explain, install,
+      invoke or inspect a component. Do not infer or claim version, dependency,
+      or compatibility results; Keeper's install planner is authoritative for
+      those. Do not return markdown, prose, scores, or any values outside the
+      finish tool schema.
+    model: class:fast
+    temperature: 0
+    max_tokens: 300
+
+  - name: recommendations
+    kind: library.lua
+    meta:
+      comment: Validates a grounded module allowlist and invokes the recommender once.
+    source: file://recommendations.lua
+    modules: [json]
+    imports:
+      text_trim: kickside.contract:text_trim
+      first_run_types: kickside.first-run:types

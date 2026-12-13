@@ -140,6 +140,113 @@ local function define_tests()
             test.eq(err.code, "SETUP_CONTRACT_MISMATCH")
         end)
     end)
+
+    test.describe("Hub installed required setup", function()
+        local function requirement(id: string, default: string?): any
+            return { id = id, kind = "ns.requirement", meta = {}, data = { default = default } }
+        end
+
+        local function root(id: string, parameters: { any }): any
+            return { id = id, kind = "ns.dependency", meta = {}, data = { component = "app/root", parameters = parameters } }
+        end
+
+        local function deployment(requirements: { any }, roots: { any }, descriptors: { [string]: any }, ready: { [string]: boolean }): any
+            return {
+                registry = {
+                    find = function(criteria: any)
+                        if criteria[".kind"] == "ns.requirement" then return requirements, nil end
+                        if criteria[".kind"] == "ns.dependency" then return roots, nil end
+                        return {}, nil
+                    end,
+                    get = function(id: string)
+                        local entry = descriptors[id]
+                        if entry then return entry, nil end
+                        return nil, "entry not found"
+                    end,
+                },
+                funcs = { call = function(_target: string, args: any)
+                    local is_ready = ready[args.descriptor_id] == true
+                    return { contract = "example:v1", ready = is_ready, status = is_ready and "ready" or "pending" }, nil
+                end },
+            }
+        end
+
+        local function setup_descriptor(namespace: string, title: string): any
+            return descriptor({
+                meta = { type = "kickside.hub.required_setup", version = "1", title = title },
+                status_func = namespace .. ":required_setup_status",
+                apply_func = namespace .. ":required_setup_apply",
+            })
+        end
+
+        test.it("selects the descriptor each module binds, else its default, and reads its status", function()
+            local rows, err = setup.installed(deployment(
+                {
+                    requirement("acme.crm:required_setup", "registry:v1:acme.crm:default_setup"),
+                    requirement("acme.crm:api_router", nil),
+                    requirement("beta.mail:required_setup", " registry:v1:beta.mail:setup "),
+                },
+                { root("app.deps:crm", { { name = "acme.crm:required_setup", value = "registry:v1:acme.crm:bound_setup" } }) },
+                {
+                    ["acme.crm:bound_setup"] = setup_descriptor("acme.crm", "Connect the CRM"),
+                    ["acme.crm:default_setup"] = setup_descriptor("acme.crm", "Unused default"),
+                    ["beta.mail:setup"] = setup_descriptor("beta.mail", "Connect mail"),
+                    ["gamma.other:setup"] = setup_descriptor("gamma.other", "Registered but not bound"),
+                },
+                { ["beta.mail:setup"] = true }
+            ))
+            test.is_nil(err)
+            if not rows then error("installed setups are not listed") end
+            test.eq(#rows, 2)
+            test.eq(rows[1].requirement, "acme.crm:required_setup")
+            test.eq(rows[1].module, "acme.crm")
+            test.eq(rows[1].descriptor, "acme.crm:bound_setup")
+            test.eq(rows[1].title, "Connect the CRM")
+            test.eq(rows[1].ready, false)
+            test.eq(rows[1].status, "pending")
+            test.eq(rows[2].descriptor, "beta.mail:setup")
+            test.eq(rows[2].ready, true)
+        end)
+
+        test.it("reports a bound descriptor that is not registered as a setup that is not ready", function()
+            local rows, err = setup.installed(deployment(
+                { requirement("acme.crm:required_setup", "registry:v1:acme.crm:setup") },
+                {},
+                { ["gamma.other:setup"] = setup_descriptor("gamma.other", "Registered but not bound") },
+                {}
+            ))
+            test.is_nil(err)
+            if not rows then error("installed setups are not listed") end
+            test.eq(#rows, 1)
+            test.eq(rows[1].descriptor, "acme.crm:setup")
+            test.eq(rows[1].ready, false)
+            test.eq(rows[1].status, "missing")
+            test.eq(rows[1].code, "SETUP_DESCRIPTOR_NOT_FOUND")
+        end)
+
+        test.it("reports a binding that is not a descriptor reference as a setup that is not ready", function()
+            local rows, err = setup.installed(deployment(
+                { requirement("acme.crm:required_setup", "registry:v1:acme.crm:setup") },
+                { root("app.deps:crm", { { name = "acme.crm:required_setup", value = "https://example.test/setup" } }) },
+                { ["acme.crm:setup"] = setup_descriptor("acme.crm", "Connect the CRM") },
+                { ["acme.crm:setup"] = true }
+            ))
+            test.is_nil(err)
+            if not rows then error("installed setups are not listed") end
+            test.eq(#rows, 1)
+            test.is_nil(rows[1].descriptor)
+            test.eq(rows[1].ready, false)
+            test.eq(rows[1].code, "INVALID_SETUP_DESCRIPTOR")
+        end)
+
+        test.it("fails the read when the registry cannot list requirements", function()
+            local rows, err = setup.installed({
+                registry = { find = function() return nil, "registry unavailable" end },
+            })
+            test.is_nil(rows)
+            test.eq(err.code, "SETUP_LIST_UNAVAILABLE")
+        end)
+    end)
 end
 
 local run_cases = test.run_cases(define_tests)

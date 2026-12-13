@@ -31,6 +31,27 @@ entries:
     func: admin
     path: /models/admin
 
+  - name: readiness
+    kind: function.lua
+    meta:
+      comment: GET /models/readiness — the model the fast class resolves to when it can run, else null.
+    source: file://readiness.lua
+    modules: [http]
+    imports:
+      readiness: kickside.models.catalog:readiness
+    method: handler
+    security:
+      policies:
+        - kickside.models:reload_profiles_call
+        - kickside.models.catalog:catalog_read
+
+  - name: readiness.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: readiness
+    path: /models/readiness
+
   - name: create_profile
     kind: function.lua
     source: file://create_profile.lua
@@ -43,6 +64,7 @@ entries:
       policies:
         - kickside.models:secret_key_access
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
 
   - name: create_profile.endpoint
     kind: http.endpoint
@@ -63,6 +85,7 @@ entries:
       policies:
         - kickside.models:secret_key_access
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
 
   - name: update_profile.endpoint
     kind: http.endpoint
@@ -102,6 +125,8 @@ entries:
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.profiles:model_list_call
+        - kickside.models.persist:load_profile_call
 
   - name: discover_profile.endpoint
     kind: http.endpoint
@@ -120,6 +145,7 @@ entries:
     security:
       policies:
         - kickside.models:reload_profiles_call
+        - kickside.models.persist:load_profile_call
 
   - name: test_profile.endpoint
     kind: http.endpoint

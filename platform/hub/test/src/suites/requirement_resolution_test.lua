@@ -1,5 +1,7 @@
 local test = require("test")
+local json = require("json")
 local resolver = require("resolver")
+local instruments_http = require("instruments_http")
 
 local function plan_fixture()
     return {
@@ -78,6 +80,15 @@ local function define_tests()
             test.eq(evidence.version, "1.2.3")
             test.eq(#candidates, 2)
             test.eq(candidates[1], "app:api")
+        end)
+
+        test.it("gates the requirement resolution route with Hub's composed administrator policy", function()
+            local member = assert(instruments_http.post("requirement-resolution", "{", "kickside.security.groups:members"))
+            test.eq(member.status_code, 403, member.body)
+            test.eq(assert(json.decode(member.body)).code, "FORBIDDEN")
+            local admin = assert(instruments_http.post("requirement-resolution", "{", "app:admin"))
+            test.eq(admin.status_code, 400, admin.body)
+            test.eq(assert(json.decode(admin.body)).code, "BAD_REQUEST")
         end)
     end)
 end

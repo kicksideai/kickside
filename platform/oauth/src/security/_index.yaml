@@ -6,6 +6,26 @@ namespace: kickside.oauth.security
 # user_security_scope requirement (the app wires app.security:user), keeping the
 # slice app-agnostic. Per-user ownership is enforced behind the endpoints.
 entries:
+  - name: deny_private_provider
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.private_ip
+      effect: deny
+
+  - name: deny_plaintext_provider
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: http_client.request
+      effect: deny
+      conditions:
+        - field: resource
+          operator: matches
+          value: '(?i)^http://'
+
   - name: refresh_defer
     kind: security.policy
     policy:

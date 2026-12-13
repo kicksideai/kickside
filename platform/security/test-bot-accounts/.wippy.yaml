@@ -1,11 +1,6 @@
 version: '1.0'
 override:
   app:security_db:file: ${security_sqlite_path}
-  kickside.security.api:security_scopes_binding:contracts:
-  - contract: kickside.contract:security_scopes
-    default: false
-    methods:
-      list: kickside.security.binding:list_scopes_func
   app:db:file: ${sqlite_path}
   app:gateway:addr: :${http_port}
   kickside.users.security:tokens:data.token_key_env: ''

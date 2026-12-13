@@ -28,6 +28,15 @@ entries:
         - template.get
       effect: allow
 
+  - name: setup_page_read
+    kind: security.policy
+    meta:
+      comment: Allow the login renderer to see whether the first-run setup page is installed
+    policy:
+      resources: kickside.first-run.api:page.endpoint
+      actions: registry.get
+      effect: allow
+
   - name: host_url_read
     kind: security.policy
     policy:
@@ -51,6 +60,7 @@ entries:
         id: app.login:handler
       policies:
         - app.login:theme_read
+        - app.login:setup_page_read
         - app.login:host_url_read
 
   - name: endpoint
