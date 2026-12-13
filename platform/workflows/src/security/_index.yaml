@@ -7,6 +7,38 @@ namespace: kickside.workflows.security
 # component service inside each handler.
 
 entries:
+  - name: flow_catalog_contract
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.component:component_service
+      actions: contract.get
+      effect: allow
+
+  - name: flow_catalog_identity
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: security
+      actions: contract.security
+      effect: allow
+
+  - name: flow_catalog_binding
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: kickside.component.binding:component_service_impl
+      actions: contract.open
+      effect: allow
+
+  - name: flow_catalog_methods
+    kind: security.policy
+    meta: { private: true }
+    policy:
+      resources: [query, get_access_context]
+      actions: contract.call
+      effect: allow
+
   - name: maintenance_component_exists
     kind: security.policy
     policy:

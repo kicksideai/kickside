@@ -143,6 +143,68 @@ entries:
     func: handoff
     path: /user/handoff
 
+  # The first-administrator account: verified as a direct request from this
+  # machine, created and signed in within Users.
+  - name: setup_account
+    kind: function.lua
+    meta:
+      comment: Creates the first administrator from a direct local request and returns its session.
+    source: file://setup.lua
+    method: account
+    modules: [http]
+    imports: &setup_imports
+      bootstrap: kickside.users:bootstrap
+      local_request: kickside.users:local_request
+      http_errors: kickside.contract:http_errors
+      consts: kickside.users:consts
+    security:
+      actor: {id: kickside.users.api:setup_account}
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+        - kickside.users.security:membership_config_read
+        - kickside.users.security:setup_server_read
+        - kickside.users.security:public_url_read
+        - kickside.users.security:login_settings_read
+        - kickside.users.security:login_actor_create
+        - kickside.users.security:session_group_policy_read
+        - kickside.users.security:session_group_set_projection
+        - kickside.users.security:resolve_scope_groups
+        - kickside.users.security:login_role_resolve
+        - kickside.users.security:login_scope_compose
+        - kickside.users.security:login_token_mint
+
+  - name: setup_account.endpoint
+    kind: http.endpoint
+    meta:
+      router: public_router
+    method: POST
+    func: setup_account
+    path: /user/setup/account
+
+  - name: bootstrap
+    kind: function.lua
+    meta:
+      comment: Reports whether first-administrator setup is pending and open to this browser.
+    source: file://setup.lua
+    method: bootstrap
+    modules: [http]
+    imports: *setup_imports
+    security:
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+        - kickside.users.security:setup_server_read
+        - kickside.users.security:public_url_read
+
+  - name: bootstrap.endpoint
+    kind: http.endpoint
+    meta:
+      router: public_router
+    method: GET
+    func: bootstrap
+    path: /user/bootstrap
+
   # kickside.users.api:me
   - name: me
     kind: function.lua

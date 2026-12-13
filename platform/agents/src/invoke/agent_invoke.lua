@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- kickside.data:writable endpoint for running a user agent. The write IS the run:
 -- resolve the target agent, overlay any extra traits, run a single agent flow, and
 -- return the agent's output.
@@ -14,11 +15,11 @@ local capability_context = require("capability_context")
 local tool_visibility = require("tool_visibility")
 local writable_sink = require("writable_sink")
 local checkpoint_policy = require("checkpoint_policy")
+local session_consts = require("session_consts")
 
 local M = {}
 
 local AGENT_RESOLVER_CONTRACT = "wippy.agent:resolver"
-local MAX_ITERATIONS = 50
 local MAX_TOOLS = 40
 
 type Map = { [string]: any }
@@ -46,12 +47,22 @@ type RunErr = {
 
 local trim = require("text_trim").trim
 
-local function positive_int(value: any, default_value: integer, min_value: integer, max_value: integer): integer
-    local n = tonumber(value) or default_value
-    n = math.floor(n)
-    if n < min_value then return min_value end
-    if n > max_value then return max_value end
-    return n :: integer
+local function turn_limit(value: any): number?
+    local n = tonumber(value)
+    if n and n >= 0 and n < math.huge then return math.floor(n) end
+    return nil
+end
+
+local function resolve_turn_limit(step_limit: number?, spec: Map?): number
+    local options = spec and spec.agent_options
+    local loop = type(options) == "table" and options.loop or nil
+    local limit = step_limit
+        or (type(loop) == "table" and turn_limit(loop.max_iterations) or nil)
+        or turn_limit(session_consts.get_config().max_turn_iterations)
+        or session_consts.DEFAULTS.MAX_TURN_ITERATIONS
+    -- Chat can disable its own guard with zero. Dataflow requires a positive budget.
+    if limit == 0 then return session_consts.DEFAULTS.MAX_TURN_ITERATIONS end
+    return limit
 end
 
 -- An exit schema is the agent runtime's canonical typed-completion contract:
@@ -221,10 +232,11 @@ end
 -- configured shaping without mutating the stored agent. A tools override replaces the
 -- spec's top-level tool list; the compiler merges trait-contributed tools separately,
 -- so trait-granted tools remain with the run.
-local function build_agent_target(agent_ref: string, traits: { string }, trait_contexts: Map, trait_agent_options: Map, overrides: Map, deps: Deps?): (any, Map?, string?)
+local function build_agent_target(agent_ref: string, traits: { string }, trait_contexts: Map, trait_agent_options: Map,
+        overrides: Map, inherit_limit: boolean, deps: Deps?): (any, Map?, string?)
     local has_traits = type(traits) == "table" and #traits > 0
     local has_overrides = type(overrides) == "table" and next(overrides :: Map) ~= nil
-    if not has_traits and not has_overrides then
+    if not has_traits and not has_overrides and not inherit_limit then
         return agent_ref, nil, nil
     end
 
@@ -232,7 +244,10 @@ local function build_agent_target(agent_ref: string, traits: { string }, trait_c
     if not resolver then return nil, nil, rerr end
     local raw_spec, resolve_err = resolver:resolve({ agent_id = agent_ref })
     if resolve_err or type(raw_spec) ~= "table" then
-        return nil, nil, "agent could not be resolved for overlay: " .. tostring(resolve_err or "not found")
+        return nil, nil, "agent could not be resolved: " .. tostring(resolve_err or "not found")
+    end
+    if not has_traits and not has_overrides then
+        return agent_ref, raw_spec :: Map, nil
     end
 
     local spec: Map = {}
@@ -272,7 +287,7 @@ local function build_agent_target(agent_ref: string, traits: { string }, trait_c
         spec = applied
     end
 
-    return spec, nil, nil
+    return spec, spec, nil
 end
 
 -- output_of(value) is the agent's answer text when the run returns one,
@@ -297,7 +312,7 @@ local function run_fail(message: string, retriable: boolean, code: string?): Run
     return { message = tostring(message), retriable = retriable, code = code }
 end
 
-local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
+local function run_agent(req: any, deps: Deps?, options: Map?): (RunOk?, RunErr?)
     req = type(req) == "table" and req or {}
     local config = type(req.config) == "table" and req.config or {}
     local input = type(req.input) == "table" and req.input or {}
@@ -325,7 +340,7 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
     local trait_err, trait_read_err = check_trait_contexts(traits, trait_contexts, deps)
     if trait_read_err then return nil, authorization_failure("capability context", trait_read_err) end
     if trait_err then return nil, run_fail(trait_err, false) end
-    local max_iterations = positive_int(config.max_iterations, 8, 1, MAX_ITERATIONS)
+    local step_limit = turn_limit(config.max_iterations)
     local title = trim(config.title) ~= "" and trim(config.title) or resolved_agent_ref
     local exit_schema, schema_err = completion_schema(config.exit_schema)
     if schema_err then return nil, run_fail(schema_err, false) end
@@ -354,40 +369,71 @@ local function run_agent(req: any, deps: Deps?): (RunOk?, RunErr?)
         overrides.tools = tool_ids
     end
 
-    local agent_target, agent_metadata, target_err = build_agent_target(resolved_agent_ref, traits, trait_contexts, trait_agent_options, overrides, deps)
+    local agent_target, agent_spec, target_err = build_agent_target(resolved_agent_ref, traits, trait_contexts,
+        trait_agent_options, overrides, step_limit == nil, deps)
     if target_err then return nil, run_fail(target_err, false) end
 
     local metadata = type(req.metadata) == "table" and (req.metadata :: Map) or {}
     local arena_context: Map = {}
-    for k, v in pairs(metadata) do arena_context[k] = v end
+    for k, v in pairs(options and options.arena_context or metadata) do arena_context[k] = v end
 
     local agent_cfg: Map = {
         arena = {
-            max_iterations = max_iterations,
+            max_iterations = resolve_turn_limit(step_limit, agent_spec),
             -- A typed completion must be the run's only possible terminal
             -- result. The dataflow agent turns this into its built-in finish
             -- tool and returns its validated arguments as structured data.
             tool_calling = exit_schema and "any" or "auto",
             context = arena_context,
         },
-        metadata = agent_metadata or { title = title .. " agent" },
+        metadata = { title = title .. " agent" },
     }
     if exit_schema then
         (agent_cfg.arena :: Map).exit_schema = exit_schema
     end
-    local run_result, run_err = flow_mod(deps).create()
+    local builder = flow_mod(deps).create()
         :with_title("Agent run: " .. title)
         :with_metadata(metadata)
         :with_input({ message = message })
         :agent(agent_target, agent_cfg)
-        :run()
-    if run_err then return nil, run_fail(tostring(run_err), true) end
+    local execute = options and options.execute or builder.run
+    local run_result, run_err = execute(builder)
+    if run_err then
+        -- A writable invocation is at-most-once because the run may already have used tools.
+        local at_most_once = options and options.at_most_once == true
+        return nil, run_fail(tostring(run_err), not at_most_once, at_most_once and "provider_error" or nil)
+    end
 
     return {
         agent_id = resolved_agent_ref,
         metadata = metadata,
         run_result = run_result,
     }, nil
+end
+
+-- Submit the same single-agent Dataflow for durable activation and return its id.
+function M.start(agent_id: string, task: string, context: Map): (any?, error?)
+    local actor = security.actor()
+    if not actor then
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "An authenticated actor is required." })
+    end
+    local meta = actor:meta() or {}
+    local target = agent_ref.normalize(agent_id)
+    local run, err = run_agent({
+        config = { agent_id = target, max_iterations = context.max_iterations },
+        input = { content = task },
+        metadata = { detached_agent = { agent_id = target, credential_id = meta.credential_id } },
+    }, nil, { arena_context = context, execute = function(builder) return builder:start() end })
+    if err then
+        local kind = err.retriable and errors.UNAVAILABLE or errors.INVALID
+        if err.code == "permission_denied" then kind = errors.PERMISSION_DENIED end
+        if err.code == "not_found" then kind = errors.NOT_FOUND end
+        return nil, errors.new({ kind = kind, message = err.message, retryable = err.retriable })
+    end
+    if not run or type(run.run_result) ~= "string" or run.run_result == "" then
+        return nil, errors.new({ kind = errors.INTERNAL, message = "Agent activation returned no run id." })
+    end
+    return { run_id = run.run_result, agent_id = target }, nil
 end
 
 local function full_content(value: any): string
@@ -442,7 +488,7 @@ end
 function M.write(req: any, deps: Deps?): any
     local _, origin_failure = writable_sink.origin(req)
     if origin_failure then return origin_failure end
-    local run, err = run_agent(req, deps)
+    local run, err = run_agent(req, deps, { at_most_once = true })
     if err then return fail(err.message, err.retriable, err.code) end
     local r = run :: RunOk
     local output = output_of(r.run_result)

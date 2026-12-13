@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.29](https://github.com/kicksideai/kickside/compare/agents-v0.2.28...agents-v0.2.29) (2026-12-12)
+
+
+### Bug Fixes
+
+* **agents:** support detached delegation over MCP ([#1164](https://github.com/kicksideai/kickside/issues/1164)) ([8cfb41b](https://github.com/kicksideai/kickside/commit/8cfb41ba60ea22498f18e96cf42b6eeba6d6d425))
+* honor agent turn limits in scheduled tasks ([#1163](https://github.com/kicksideai/kickside/issues/1163)) ([136fd30](https://github.com/kicksideai/kickside/commit/136fd306018f91f6b8d3cddadea538dd0569252c))
+
 ## [0.2.28](https://github.com/kicksideai/kickside/compare/agents-v0.2.27...agents-v0.2.28) (2026-12-09)
 
 

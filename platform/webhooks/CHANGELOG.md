@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.50...webhooks-v0.1.51) (2026-12-11)
+
+
+### Bug Fixes
+
+* declare execution dependencies for DM and webhooks ([#1153](https://github.com/kicksideai/kickside/issues/1153)) ([88dec05](https://github.com/kicksideai/kickside/commit/88dec05b7a96402ddf09d2a52e78d2bc53acf9bf))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.49...webhooks-v0.1.50) (2026-12-09)
 
 

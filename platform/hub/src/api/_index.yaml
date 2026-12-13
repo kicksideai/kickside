@@ -52,12 +52,20 @@ entries:
     func: hub_auth_clear
     path: /hub/auth
 
+  - name: required_setup_binding
+    kind: library.lua
+    meta:
+      comment: Selects the setup descriptor a module's required_setup requirement binds.
+    source: file://required_setup_binding.lua
+
   - name: required_setup_runtime
     kind: library.lua
     meta:
       comment: Validates and dispatches versioned required setup descriptors without accepting arbitrary URLs or function ids.
     source: file://required_setup.lua
     modules: [funcs, http, json, registry, security]
+    imports:
+      binding: kickside.hub.api:required_setup_binding
 
   - name: required_setup_status
     kind: function.lua
@@ -66,6 +74,8 @@ entries:
     source: file://required_setup.lua
     method: status
     modules: [funcs, http, json, registry, security]
+    imports:
+      binding: kickside.hub.api:required_setup_binding
 
   - name: required_setup_status.endpoint
     kind: http.endpoint
@@ -82,6 +92,8 @@ entries:
     source: file://required_setup.lua
     method: apply
     modules: [funcs, http, json, registry, security]
+    imports:
+      binding: kickside.hub.api:required_setup_binding
 
   - name: required_setup_apply.endpoint
     kind: http.endpoint
@@ -90,3 +102,21 @@ entries:
     method: POST
     func: required_setup_apply
     path: /hub/required-setup
+
+  - name: required_setup_list
+    kind: function.lua
+    meta:
+      comment: List the required setup each installed module binds, with its status.
+    source: file://required_setup.lua
+    method: list
+    modules: [funcs, http, json, registry, security]
+    imports:
+      binding: kickside.hub.api:required_setup_binding
+
+  - name: required_setup_list.endpoint
+    kind: http.endpoint
+    meta:
+      comment: Admin-only list of installed modules' required setup and its status.
+    method: GET
+    func: required_setup_list
+    path: /hub/required-setups

@@ -5,6 +5,7 @@ local json = require("json")
 local time = require("time")
 local uuid = require("uuid")
 local cipher = require("secret_cipher")
+local key_storage = require("freshness_key_storage")
 local sql = require("sql")
 
 local M = {}
@@ -39,10 +40,11 @@ local function read_key(db: sql.DB, create: boolean, requested: string?): (table
     if not rows[1] and create then
         local bytes, random_err = crypto.random.bytes(32)
         if random_err then return nil, random_err end
-        local encoded, encode_err = base64.encode(bytes)
-        if encode_err then return nil, encode_err end
+        local id = uuid.v4()
+        local encrypted, encrypt_err = key_storage.seal(id, bytes)
+        if encrypt_err then return nil, encrypt_err end
         local _, insert_err = db:execute([[INSERT INTO kickside_thread_freshness_key(singleton,key_id,key_material)
-            VALUES(1,$1,$2) ON CONFLICT(singleton) DO NOTHING]], {uuid.v4(), encoded})
+            VALUES(1,$1,$2) ON CONFLICT(singleton) DO NOTHING]], {id, encrypted})
         if insert_err then return nil, errors.wrap(insert_err, "initialize Core freshness key") end
         rows, err = db:query(statement, {})
         if err then return nil, errors.wrap(err, "read initialized Core freshness key") end
@@ -52,10 +54,8 @@ local function read_key(db: sql.DB, create: boolean, requested: string?): (table
         if not create then return nil, M.invalid() end
         return nil, errors.new({kind = errors.INTERNAL, message = "Core freshness key initialization returned no key"})
     end
-    local key, decode_err = base64.decode(row.key_material)
-    if decode_err or type(key) ~= "string" or #key ~= 32 then
-        return nil, errors.new({kind = errors.INTERNAL, message = "Core freshness key is malformed"})
-    end
+    local key, open_err = key_storage.open(row.key_id, row.key_material)
+    if open_err then return nil, open_err end
     return {id = row.key_id, key = key}, nil
 end
 

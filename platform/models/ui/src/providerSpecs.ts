@@ -1,5 +1,5 @@
-import type { ProviderEditorSpec } from './types.ts'
-import { EDITOR_TAGS as editorTags } from './providerTags.ts'
+import type { Adapter, Preset, ProviderEditorSpec } from './types.ts'
+import { EDITOR_TAGS as editorTags, GENERIC_EDITOR_TAG } from './providerTags.ts'
 
 export const PROVIDER_SPECS: Record<string, ProviderEditorSpec> = {
   openai_compat: {
@@ -107,7 +107,13 @@ export const PROVIDER_SPECS: Record<string, ProviderEditorSpec> = {
 export const EDITOR_TAGS = editorTags as Record<string, keyof typeof PROVIDER_SPECS>
 
 export function specKeyForTag(tag?: string): keyof typeof PROVIDER_SPECS {
-  return (tag && EDITOR_TAGS[tag]) || 'openai_compat'
+  return (tag && EDITOR_TAGS[tag]) || EDITOR_TAGS[GENERIC_EDITOR_TAG]
+}
+
+// The editor a preset or its provider declares; a provider that declares none
+// uses the generic endpoint editor.
+export function editorTagFor(preset?: Preset | null, adapter?: Adapter | null): string {
+  return preset?.profile_editor_tag || adapter?.profile_editor_tag || GENERIC_EDITOR_TAG
 }
 
 export function isBuiltInEditorTag(tag?: string): boolean {

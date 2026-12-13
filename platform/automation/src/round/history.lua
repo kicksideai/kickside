@@ -43,8 +43,33 @@ local function publication_refs(receipts: {Map}?): Map
     return indexed
 end
 
+local function web_source_url(value: any): string?
+    if type(value) == "string" and not value:find("%c")
+        and value:lower():find("^https?://[^%s/]") then
+        return value
+    end
+    return nil
+end
+
+local function source_url(payload: any): string?
+    if type(payload) ~= "table" then return nil end
+    local url = web_source_url(payload.source_url)
+    if url then return url end
+    local attachment = payload.attachment
+    if type(attachment) == "table" and type(attachment.ref) == "table" then
+        return web_source_url(attachment.ref.source_url)
+    end
+    return nil
+end
+
 local function internal(message: string, cause: any): error
     return errors.new({kind=errors.INTERNAL,retryable=true,message=message .. ": " .. tostring(cause)})
+end
+
+local function check_row(row: Map, owner: string): error?
+    local encoded, err = json.encode(row)
+    if err then return internal("delivery history encoding fails",err) end
+    return row_limit.check(encoded,"delivery_history",owner)
 end
 
 function M.cutoff(): (string?,error?)
@@ -86,15 +111,20 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
                 item_key=outcome.item.item_key,identity_key=outcome.item.delivery_key,state=outcome.state,
                 execution_identity_json=outcome.execution_identity_json,error_json=error_json,
                 round_at=round.now,expires_at=round.history_expires_at or round.resolved_expires_at}
+            if delivered[outcome.item.delivery_key] then row.source_url=source_url(outcome.item.payload) end
             local publication = delivered[outcome.item.delivery_key] and publications[outcome.item.delivery_key] or nil
             if publication then
                 local encoded_publication, publication_err=json.encode(publication)
                 if publication_err then return internal("delivery history publication encoding fails",publication_err) end
                 row.publication_ref_json=encoded_publication
             end
-            local encoded,encode_err=json.encode(row)
-            if encode_err then return internal("delivery history encoding fails",encode_err) end
-            local bound_err=row_limit.check(encoded,"delivery_history",round.automation_id)
+            local owner = round.automation_id :: string
+            local bound_err = check_row(row, owner)
+            if bound_err and row.source_url then
+                -- An optional link must fit alongside the retained delivery facts.
+                row.source_url = nil
+                bound_err = check_row(row, owner)
+            end
             if bound_err then return bound_err end
             rows[#rows+1]=row
         end
@@ -111,14 +141,15 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
             local marks: {string}={}
             for _,value in ipairs({row.automation_id,row.drive_key,row.round_token,row.source_port,
                 row.item_key,row.identity_key,row.state,row.execution_identity_json or sql.NULL,
-                row.error_json or sql.NULL,row.publication_ref_json or sql.NULL,row.round_at,row.expires_at}) do
+                row.error_json or sql.NULL,row.publication_ref_json or sql.NULL,row.source_url or sql.NULL,row.round_at,row.expires_at}) do
                 params[#params+1]=value
                 marks[#marks+1]="$" .. tostring(#params)
             end
             values[#values+1]="(" .. table.concat(marks,",") .. ")"
         end
         local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY
-            .. ",state,execution_identity_json,error_json,publication_ref_json,round_at,expires_at) VALUES " .. table.concat(values,","),params)
+            .. ",state,execution_identity_json,error_json,publication_ref_json,source_url,round_at,expires_at) VALUES "
+            .. table.concat(values,","),params)
         if write_err then return internal("delivery history append fails",write_err) end
     end
     return nil

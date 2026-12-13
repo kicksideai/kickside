@@ -24,6 +24,21 @@ CRUD API.
 - **HTTP API** — `/user-agents` CRUD + `/agents/{list,traits,tools}` discovery.
 - **Chat discovery** — `GET /agents/details?agent=<id-or-name>` returns basic agent details and any declared start prompts. `GET /agents/by-name?agents=<ids-or-titles>` returns agent titles. Both are lookups by reference, not lists: they use component read access for user agents and the caller's registry read access for registry agents. `meta.public` controls only the agent lists, so an agent that is not listed but runs in a session still has its title and start prompts. `meta.private: true` hides a registry agent from both lookups. An unknown agent, or one the caller may not read, returns 404. A request with `nullable=true` gets 200 with `agent: null` for both cases instead. The Web Host chat composer sends that parameter when the app sets the facade `api_routes` value `agents.details` to `@/details?agent={agent}&nullable=true`. Other registry or component failures return 500 with a generic error. The server logs the lookup failure. Bad agent data is an error too: a user agent without a title, or start prompts that are not a list of strings. An empty start prompt is dropped. Create and update both reject an empty user agent title. `GET /tools/by-name?tools=<names>` returns titles for public tools by registry ID or unambiguous tool name.
 
+## Long-running agent delegation over MCP
+
+Grant the Agent Roster capability to the MCP credential and activate it for the
+session. Call the `Agents` tool with `{"action":"delegate","agent_id":"…","task":"…","detached":true}`.
+The tool returns a `run_id` as soon as Dataflow accepts the run. Use a self-contained
+task because the agent runs in isolation.
+
+Call `Agents` with `{"action":"run_result","run_id":"…"}` using the same credential.
+Each call returns the current `status`. Poll until `completed`, `failed`, `cancelled`,
+or `terminated`. The run duration depends on the agent. As soon as Dataflow commits
+completion, the next poll returns the final `result` or the recorded `error` when
+available. Polling works from another MCP session with the same credential while
+Dataflow retains the run. Omitting `detached` waits for the delegated agent's reply
+in the original call.
+
 ## Requirements
 
 - `api_router` (required `ns.requirement`) — a firewalled router the

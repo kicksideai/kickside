@@ -39,7 +39,7 @@
     "vue": "^3.5.0"
   },
   "wippy": {
-    "description": "Admin surface for LLM providers and the model catalog, mounted by the host as <kickside-models> with no props. A rail lists connected provider profiles, the main pane shows the searchable model pool and class catalog, and a right-docked drawer hosts provider and model editing through the models admin API. The same bundle registers declarative provider-profile editor tags. A separate onboard.js entry ships <kickside-onboard-models>; it connects a provider, assigns default models per class, and reports whether class:fast is backed by an enabled usable profile so later system setup may safely use optional model assistance.",
+    "description": "Admin surface for LLM providers and the model catalog, mounted by the host as <kickside-models> with no props. A rail lists connected provider profiles, the main pane shows the searchable model pool and class catalog, and a right-docked drawer hosts provider and model editing through the models admin API. The same bundle registers declarative provider-profile editor tags. A separate model_setup.js entry ships <kickside-model-setup>; it connects a provider, assigns default models per class or configures one imported model, and reports whether class:fast is backed by an enabled usable profile so later setup may safely use optional model assistance.",
     "tagName": "kickside-models",
     "type": "component",
     "props": {

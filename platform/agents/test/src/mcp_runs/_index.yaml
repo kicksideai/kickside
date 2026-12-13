@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.mcp_runs
+
+entries:
+  - name: member
+    kind: security.scope
+    policies: [app:user]
+
+  - name: mcp
+    kind: ns.dependency
+    component: kickside/mcp
+    version: '*'
+    parameters:
+      - { name: kickside.mcp:target_db, value: 'app:db' }
+      - { name: kickside.mcp:api_router, value: 'app:api' }
+      - { name: kickside.mcp:public_router, value: 'app:api_public' }
+      - { name: kickside.mcp:ui_server, value: 'app:gateway' }
+
+  - name: test
+    kind: function.lua
+    meta: { type: test, suite: agents_mcp_runs, timeout: 25s }
+    source: file://test.lua
+    method: run
+    modules: [channel, funcs, json, security, sql, time, uuid]
+    imports:
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
+      dispatcher: kickside.mcp:mcp_dispatcher
+      test: wippy.test:test
+
+  - name: dispatch
+    kind: function.lua
+    source: file://test.lua
+    method: dispatch
+    modules: [channel, funcs, json, security, sql, time, uuid]
+    imports:
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
+      dispatcher: kickside.mcp:mcp_dispatcher
+      test: wippy.test:test
+
+  - name: mint
+    kind: function.lua
+    source: file://mint.lua
+    method: handler
+    imports:
+      repo: kickside.mcp.persist:repo
+
+  - name: generate
+    kind: function.lua
+    source: file://generate.lua
+    method: handler
+    modules: [json, time]
+
+  - name: driver
+    kind: contract.binding
+    contracts:
+      - contract: wippy.llm:generator
+        methods: { generate: 'app.mcp_runs:generate' }
+
+  - name: provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: slow-delegation-test }
+    driver: { id: 'app.mcp_runs:driver' }
+
+  - name: model
+    kind: registry.entry
+    meta: { type: llm.model, name: slow-delegation-test }
+    max_tokens: 4096
+    output_tokens: 256
+    providers:
+      - { id: 'app.mcp_runs:provider', provider_model: test }
+
+  - name: agent
+    kind: registry.entry
+    meta: { type: agent.gen1, name: Slow delegation fixture, public: true }
+    model: slow-delegation-test
+    prompt: Reply with the result of the task.
+    tools: []
+    agent_options:
+      loop: { max_iterations: 60 }

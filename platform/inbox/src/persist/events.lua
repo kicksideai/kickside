@@ -369,6 +369,26 @@ function M._commit_resolution(id: string, status: string, meta: any?): (boolean,
     return true, nil, body
 end
 
+-- projected_item reads one item of the actor's inbox as the projection stores
+-- it. Deleting is the inbox owner's act on their own item, so the read applies
+-- no source-access filter, the same as the creation-event lookup.
+local function projected_item(id: string): (any?, any?)
+    local owner = actor_id()
+    if not owner then return nil, errors.new({ message = "authenticated actor required", kind = errors.PERMISSION_DENIED, retryable = false }) end
+    local thread_id, thread_err = find_thread(owner)
+    if thread_err then return nil, thread_err end
+    if not thread_id then return nil, nil end
+    local models, models_err = open_read_models()
+    if models_err then return nil, models_err end
+    if not models then return nil, errors.new({ message = "read-model contract did not open", kind = errors.UNAVAILABLE }) end
+    local res, err = models:get({ owner_id = thread_id, kind = PROJECTION_KIND, projection_key = "default" })
+    if err then return nil, err end
+    local body: any = type(res) == "table" and (res :: any).body or nil
+    local items = type(body) == "table" and (body :: any).items or nil
+    local item = type(items) == "table" and items[id] or nil
+    return type(item) == "table" and item or nil, nil
+end
+
 function M.delete(id: string, idempotency_key: string?): (boolean, any?)
     if not actor_id() then return false, errors.new({ message = "authenticated actor required", kind = errors.PERMISSION_DENIED }) end
     if type(id) ~= "string" or id == "" then return false, errors.new({ message = "item id is required", kind = errors.INVALID }) end
@@ -377,11 +397,19 @@ function M.delete(id: string, idempotency_key: string?): (boolean, any?)
         local claimed, claim_err = M.claim_delivery(key, "delete", id, {})
         if not claimed then return false, claim_err end
     end
+    -- The creation event names the item while the history window holds it;
+    -- the read model names it for as long as the item exists.
     local genesis, lookup_err = external_event(EV.CREATED, "item:" .. id)
     if lookup_err then return false, lookup_err end
-    if not genesis then return false, errors.new({ message = inbox_types.ERROR.NOT_FOUND, kind = errors.NOT_FOUND }) end
+    local origin = genesis
+    if not origin then
+        local item, read_err = projected_item(id)
+        if read_err then return false, read_err end
+        if not item then return false, errors.new({ message = inbox_types.ERROR.NOT_FOUND, kind = errors.NOT_FOUND }) end
+        origin = item
+    end
     local external_id = key ~= "" and ("delivery:" .. key) or ("delete:" .. id)
-    local _, err = append(EV.DELETED, { id = id }, external_id, copy_trace_context(genesis.trace_context))
+    local _, err = append(EV.DELETED, { id = id }, external_id, copy_trace_context(origin.trace_context))
     if err then return false, err end
     return true, nil
 end

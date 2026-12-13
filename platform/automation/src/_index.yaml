@@ -124,6 +124,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.automation.migrations:25_resume_identity_blocked_drives
         path: .meta.target_db
+      - entry: kickside.automation.migrations:26_delivery_history_source_url
+        path: .meta.target_db
       - entry: kickside.automation:db_config
         path: .meta.db_id
 

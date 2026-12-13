@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Minimal shape of the authenticated axios client supplied by the `api` import
 // from @wippy-fe/proxy. The hub client only needs get/post/delete; typing it
 // locally keeps this module standalone (no SPA composables / app types).
@@ -124,6 +125,25 @@ export interface HubRequiredSetupStatus {
   pending_label?: string
   ready_label?: string
   [k: string]: unknown
+}
+
+// One installed module's required setup, selected from its required_setup
+// binding the way the installer selects it. A binding without a usable
+// descriptor carries no descriptor and is not ready.
+export interface HubInstalledRequiredSetup {
+  requirement: string
+  module: string
+  descriptor?: string
+  title: string
+  ready: boolean
+  status: string
+  code?: string
+  error?: string
+}
+
+export interface HubInstalledRequiredSetups {
+  success: boolean
+  setups: HubInstalledRequiredSetup[]
 }
 
 export interface HubListDependenciesResponse {
@@ -341,6 +361,7 @@ export interface HubScanModule {
   module: string
   version?: string
   status: string
+  outcome_code?: 'TIMEOUT'
   summary?: string
   findings: HubScanFinding[]
 }
@@ -463,6 +484,12 @@ export function keeperHub(api: Api) {
 
     requiredSetupStatus(descriptor: string) {
       return unwrap<HubRequiredSetupStatus>(api.get('/api/v1/hub/required-setup', { params: { descriptor } }))
+    },
+
+    async installedRequiredSetups(): Promise<HubInstalledRequiredSetup[]> {
+      const body = await unwrap<HubInstalledRequiredSetups>(api.get('/api/v1/hub/required-setups'))
+      if (!Array.isArray(body.setups)) throw new KeeperHubError('UNKNOWN', 'The required setup list is malformed.')
+      return body.setups
     },
 
     firstBootStatus() {

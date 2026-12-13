@@ -4,7 +4,7 @@ local M = {}
 
 M.DB_CONFIG = "kickside.models:db_config"
 M.CACHE_ID = "kickside.models:cache"
-M.CACHE_KEY = "snapshot"
+M.CACHE_KEY = "snapshot.v2"
 
 M.PROVIDER_TYPE = "llm.provider"
 M.MODEL_TYPE = "llm.model"
@@ -33,6 +33,14 @@ M.VERTEX_TOKEN_SUPERVISOR_PROCESS = "kickside.models.providers.google_vertex:ver
 function M.db_id(): string
     local entry = select(1, registry.get(M.DB_CONFIG)) :: any
     return entry.meta.db_id :: string
+end
+
+function M.provider_model_list(entry: any): string?
+    local meta = entry and entry.meta
+    if not meta or meta.type ~= M.PROVIDER_TYPE then return nil end
+    local fn = meta.model_list
+    if type(fn) == "string" and fn ~= "" then return fn end
+    return nil
 end
 
 function M.slug(value: any): string

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.security
+
+# Harness-only groups. setup_member carries no policy: a signed-in member
+# without administrator authority.
+entries:
+  - name: setup_member
+    kind: security.scope
+    meta:
+      title: Setup member
+      comment: Test-only group that no policy names.
+    policies: []
+    groups: []

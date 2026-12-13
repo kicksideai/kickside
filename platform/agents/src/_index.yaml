@@ -519,6 +519,7 @@ entries:
     operations: { upsert: {} }
     config_schema:
       agent_id: { type: string, title: Agent, required: true, picker: wc-agent-picker }
+      max_iterations: { type: integer, minimum: 1, title: Turn limit }
 
   - name: agent_resolver
     kind: contract.binding

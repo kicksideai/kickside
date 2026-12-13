@@ -81,8 +81,7 @@ A `ui.splash` registry entry declares optional `meta.presentation`:
 | `dialog` | Compact centered modal over the running app, without a rail. |
 
 Unknown values are declaration errors: splash resolution returns a typed `Invalid` error and `/nav/list` answers 503 `nav_unavailable` with the cause logged. Presentation changes only rendering;
-`meta.scope` continues to determine whose completion record is written. The
-instance setup wizard keeps the default `fullscreen` presentation.
+`meta.scope` continues to determine whose completion record is written.
 
 ```yaml
 meta:

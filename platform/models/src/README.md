@@ -171,9 +171,13 @@ is granted through the `kickside.models.security:profile_registrar` policy.
 `served_models({ id })` answers the provider models a profile serves now, read
 from the provider's model list without recording anything; a module that only
 reads profiles and what they serve holds `kickside.models.security:profile_reader`.
-A provider without a discovery adapter answers its model list through the
-function its `llm.provider` entry names in `meta.model_list` (called with
-`{ profile_id }`, answering `{ models }`).
+A provider can declare a model list by naming a function in its `llm.provider`
+entry's `meta.model_list`. Models calls the function with `{ profile_id }` and
+expects `{ models = { provider_model, ... } }`, an ordered list of provider
+model IDs. Both `served_models` and **Sync** in System → Models use this list
+when the provider has no built-in discovery adapter. Sync records discovered
+cards and updates the profile's discovery status. A built-in adapter takes
+precedence when present.
 
 The `kickside.models.traits:profile_manager` trait carries `ModelProfilesRead`
 (`profiles_read`, MCP scope `state.read`: list, get, served) and `ModelProfilesManage`

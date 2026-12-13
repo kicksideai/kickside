@@ -150,7 +150,7 @@ local function define_tests()
             test.eq(decision("app.security:user", "registry.get", "app.composition:core_access"), "undefined")
         end)
         test.it("keeps host administration outside member admission", function()
-            for _, id in ipairs({"kickside.ui.api:set_config.endpoint", "kickside.users.api:list_users.endpoint", "kickside.core.projections.api:register_projection.endpoint", "kickside.security.api:list_roles.endpoint", "kickside.settings.api:list_settings.endpoint", "kickside.hub.instruments:recommendations.endpoint", "kickside.sso.api:list_admin_providers.endpoint", "kickside.crm.api:create.endpoint", "kickside.crm.api:schema.apply.endpoint"}) do
+            for _, id in ipairs({"kickside.ui.api:set_config.endpoint", "kickside.users.api:list_users.endpoint", "kickside.core.projections.api:register_projection.endpoint", "kickside.security.api:list_roles.endpoint", "kickside.settings.api:list_settings.endpoint", "kickside.hub.instruments:requirement_resolution.endpoint", "kickside.sso.api:list_admin_providers.endpoint", "kickside.crm.api:create.endpoint", "kickside.crm.api:schema.apply.endpoint"}) do
                 test.eq(decision("app.security:members", "access", id), "undefined", id)
                 test.eq(decision("app.security:admin", "access", id), "allow", id)
                 test.eq(decision("app.security:stranger", "access", id), "undefined", id)

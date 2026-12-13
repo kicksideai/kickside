@@ -21,10 +21,11 @@ entries:
     source: file://event_read_access_test.lua
     method: run
     meta: {type: test, suite: event_read_access}
-    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
+    modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports: &event_read_access_imports
       test: wippy.test:test
       secret_cipher: kickside.contract:secret_cipher
+      freshness_token: kickside.core.threads:freshness_token
       notify: kickside.core.threads:notify
       provision: kickside.core.threads:provision
       autoinit: kickside.component:autoinit
@@ -49,13 +50,13 @@ entries:
     source: file://event_read_access_test.lua
     method: run_load
     meta: {type: test, suite: event_read_freshness_load}
-    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
+    modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports: *event_read_access_imports
   - name: freshness_load_fold
     kind: function.lua
     source: file://event_read_access_test.lua
     method: load_fold
-    modules: [base64, uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
+    modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports: *event_read_access_imports
   - name: freshness_load_clients
     kind: process.lua

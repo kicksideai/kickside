@@ -3,6 +3,31 @@ function M.resolve(field)
     if field == "id" then return "protocol-client" end
     return "protocol-secret"
 end
+function M.named()
+    return {debug = function(_, message, fields)
+        local store = require("store")
+        local cache = assert(store.get("app:protocol_log_store"))
+        cache:set(message, fields or {}, 0)
+        cache:release()
+    end}
+end
+function M.logs(messages)
+    local store = require("store")
+    local cache = assert(store.get("app:protocol_log_store"))
+    local result = {}
+    for _, message in ipairs(messages) do
+        result[message] = cache:get(message)
+        cache:delete(message)
+    end
+    cache:release()
+    return result
+end
+function M.userinfo()
+    local http = require("http")
+    local req, res = http.request(), http.response()
+    res:set_status(401)
+    return res:write_json({error = "invalid_token", error_description = "UserInfo scope is required for " .. req:header("Authorization")})
+end
 function M.token()
     local http, json, form = require("http"), require("json"), require("form")
     local req, res = http.request(), http.response()
@@ -10,6 +35,11 @@ function M.token()
     if err then return nil, err end
     local is_json = req:header("Content-Type") == "application/json"
     local basic = req:header("Authorization") == "Basic cHJvdG9jb2wtY2xpZW50OnByb3RvY29sLXNlY3JldA=="
+    if raw:find("code=reporter%-rejection") or raw:find("refresh_token=reporter%-rejection") then
+        res:set_status(400)
+        return res:write_json({error = "invalid_grant", error_description = "Grant expired for " .. req:header("Authorization")
+            .. " and reporter-rejection"})
+    end
     local parsed = is_json and json.decode(raw) or nil
     local valid = false
     if is_json then

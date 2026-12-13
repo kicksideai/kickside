@@ -94,25 +94,27 @@ local function cases()
             local result, err = client.request(conn, request)
             test.is_nil(err); test.eq(result.success, false); test.eq(result.status_code, 401); test.eq(requests, 2)
         end)
-        test.it("does not replay a write after a network failure or disclose its error body", function()
+        test.it("preserves transport diagnostics without replaying a write", function()
             local requests = 0
             local client = transport.new({capacity = passthrough(), http = {request = function()
                 requests = requests + 1
-                return nil, errors.new({kind = errors.UNAVAILABLE, message = "Authorization: Bearer secret"})
+                return nil, errors.new({kind = errors.TIMEOUT, retryable = true, message = "dial https://api.example.test?key=fixture%2Fsecret",
+                    details = {phase = "dial", echo = "fixture/secret"}})
             end}})
-            local conn: types.Connection = {component_id = "token", access_token = "secret"}
+            local conn: types.Connection = {component_id = "token", access_token = "fixture/secret"}
             local result, err = client.request(conn, request)
-            test.is_nil(result); test.is_true(errors.is(err, errors.UNAVAILABLE)); test.eq(err:retryable(), false)
-            test.is_nil((err:message():find("secret", 1, true))); test.eq(requests, 1)
+            test.is_nil(result); test.is_true(errors.is(err, errors.TIMEOUT)); test.is_true(err:retryable())
+            test.eq(err:message(), "dial https://api.example.test?key=[redacted]"); test.eq(requests, 1)
+            test.eq(err:details().phase, "dial"); test.eq(err:details().echo, "[redacted]")
         end)
         test.it("preserves rate-limit classification while redacting an echoed credential", function()
             local client = transport.new({capacity = passthrough(), http = {request = function()
-                return {status_code = 429, body = "Authorization: Bearer secret", headers = {["Retry-After"] = "2"}}
+                return {status_code = 429, body = '{"message":"API quota reached for fixture/secret"}', headers = {["Retry-After"] = "2"}}
             end}})
-            local conn: types.Connection = {component_id = "token", access_token = "secret"}
+            local conn: types.Connection = {component_id = "token", access_token = "fixture/secret"}
             local result, err = client.request(conn, request)
             test.is_nil(err); test.eq(result.status_code, 429); test.eq(result.retry_after_ms, 2000)
-            test.is_nil((result.error:find("secret", 1, true))); test.is_nil(result.data)
+            test.eq(result.error, "Provider rejected request (HTTP 429): API quota reached for [redacted]"); test.is_nil(result.data)
         end)
         test.it("rejects an expired deadline before contacting the provider", function()
             local client = transport.new({capacity = passthrough(), http = {request = function() error("must not send") end}})

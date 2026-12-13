@@ -276,3 +276,14 @@ wippy-loading, wippy-error { height: 100%; }
   border-radius: var(--kx-radius-8);
   background: var(--kx-surface-1);
 }
+
+/* ── Branding form element (kickside-appearance-branding). */
+.apb { display: flex; flex-direction: column; gap: 18px; color: var(--p-text-color); font-size: 13px; }
+.apb-field { display: flex; flex-direction: column; gap: 8px; }
+.apb-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.apb-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--p-red-500, #ef4444) 12%, transparent); color: var(--p-text-color); }
+.apb-error svg { width: 16px; height: 16px; flex: none; }
+.apb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ap-lo:has(.apb-sr:focus-visible) { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+.apb-foot { display: flex; align-items: center; gap: 8px; }
+.apb-foot > span { flex: 1; }
