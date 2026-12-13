@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.121](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.120...knowledge-v0.1.121) (2026-12-13)
+
+
+### Bug Fixes
+
+* **sync:** guard source scope edits and remove provider coupling ([#1149](https://github.com/kicksideai/kickside/issues/1149)) ([4ed2146](https://github.com/kicksideai/kickside/commit/4ed21465638dcc95e208002f4f82e033804eede8))
+
 ## [0.1.120](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.119...knowledge-v0.1.120) (2026-12-13)
 
 
