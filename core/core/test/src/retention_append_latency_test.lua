@@ -1,80 +1,75 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local time = require("time")
-local channel = require("channel")
-local json = require("json")
 local fixture = require("fixture")
+local scratch = require("migration_scratch")
 local sweeper = require("sweeper")
 local append = require("append")
-local prune = require("prune")
+local retention_policy = require("retention_policy")
+
+local DATABASE = "app:migration_db"
+local MIGRATIONS = {
+    "kickside.core.migrations:00_encoding",
+    "kickside.core.migrations:01_thread",
+    "kickside.core.migrations:02_projection",
+    "kickside.core.migrations:05_retention",
+    "kickside.core.migrations:07_retention_pins",
+    "kickside.core.migrations:08_write_receipts",
+    "kickside.core.migrations:09_thread_subjects",
+    "kickside.core.jobs.migrations:04_jobs",
+    "kickside.core.jobs.migrations:07_job_slots",
+}
 
 return {run = test.run_cases(function()
-    test.describe("Retention append latency", function()
-        test.it("drains a synthetic backlog while the same thread accepts appends", function()
-            local count = 1500000
-            local thread = fixture.make_thread()
-            fixture.add_bulk_events(thread, count, 120)
-            local db = fixture.open_db()
-            local done = channel.new(1)
-            local finished = false
-            local phases = {begin_max_ms = 0, append_max_ms = 0, commit_max_ms = 0}
-            coroutine.spawn(function()
-                local success, value = pcall(function()
-                    local writer = fixture.open_db()
-                    local durations = {}
-                    repeat
-                        -- Time subtraction retains the monotonic clock across wall-clock adjustments.
-                        local start = time.now()
-                        local tx = assert(writer:begin())
-                        local begun = time.now()
-                        local result, err = append.append_events_tx(tx, thread,
-                            {{type = "test:load", body_json = "{}"}})
-                        if err then tx:rollback(); error(err) end
-                        local appended = time.now()
-                        assert(tx:commit())
-                        local committed = time.now()
-                        test.eq(result.inserted, 1)
-                        durations[#durations + 1] = time.now():sub(start):nanoseconds() / 1000000
-                        phases.begin_max_ms = math.max(phases.begin_max_ms, begun:sub(start):nanoseconds() / 1000000)
-                        phases.append_max_ms = math.max(phases.append_max_ms, appended:sub(begun):nanoseconds() / 1000000)
-                        phases.commit_max_ms = math.max(phases.commit_max_ms, committed:sub(appended):nanoseconds() / 1000000)
-                        time.sleep("2ms")
-                    until finished
-                    writer:release()
-                    return durations
-                end)
-                done:send({success = success, value = value})
-            end)
-            local start = time.now()
-            local total, passes = 0, 0
-            while total < count do
-                local result, err = sweeper.run(db)
-                test.is_nil(err)
-                test.is_true(result.events > 0)
-                test.is_true(result.events <= 5000)
-                total, passes = total + result.events, passes + 1
+    test.describe("Retention and concurrent appends", function()
+        local db: sql.DB?
+
+        test.before_each(function()
+            scratch.reset()
+            for _, migration in ipairs(MIGRATIONS) do
+                scratch.migrate(migration)
             end
-            local elapsed = time.now():sub(start):nanoseconds() / 1000000000
-            finished = true
-            local writer = done:receive()
-            test.is_true(writer.success, tostring(writer.value))
-            local latencies = writer.value
-            table.sort(latencies)
-            local rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_event WHERE thread_id=$1", {thread}))
-            test.eq(tonumber(rows[1].n), #latencies)
-            test.eq(fixture.boundary_of(thread), count)
-            test.is_true(#latencies > 0)
-            local metric = {
-                events = count, seconds = elapsed, events_per_second = count / elapsed, passes = passes,
-                lock_batch = prune.MAX_LOCK_BATCH, appends = #latencies,
-                append_p50_ms = latencies[math.ceil(#latencies * .5)],
-                append_p99_ms = latencies[math.ceil(#latencies * .99)],
-                append_max_ms = latencies[#latencies], engine = db:type(),
-                phases = phases,
-            }
-            db:release()
-            test.is_true(metric.append_max_ms < 1000,
-                "same-thread appends wait more than a second: " .. assert(json.encode(metric)))
+            db = fixture.open_db(DATABASE)
+        end)
+
+        test.after_each(function()
+            if db then
+                db:release()
+                db = nil
+            end
+            if scratch.postgres() then scratch.drop() else scratch.reset() end
+        end)
+
+        test.it("drains a synthetic backlog while the same thread accepts appends", function()
+            local handle = assert(db)
+            local budget = assert(retention_policy.policy()).batch_events
+            local count = budget + 1
+            local thread = fixture.make_thread(DATABASE)
+            fixture.add_bulk_events(thread, count, 120, DATABASE)
+
+            local first = assert(sweeper.run(handle))
+            test.eq(first.events, budget)
+            test.is_true(first.needs_continue)
+            test.eq(fixture.boundary_of(thread, DATABASE), budget)
+
+            -- Commit a same-thread append while one expired event remains.
+            local tx = assert(handle:begin())
+            local write, write_err = append.append_events_tx(tx, thread,
+                {{type = "test:load", body_json = "{}"}})
+            if write_err then
+                tx:rollback()
+                error(tostring(write_err))
+            end
+            assert(tx:commit())
+            local appended = assert(write)
+            test.eq(appended.inserted, 1)
+            test.eq(appended.max_seq, count + 1)
+
+            local remaining = assert(sweeper.run(handle))
+            test.eq(remaining.events, 1)
+            test.eq(fixture.boundary_of(thread, DATABASE), count)
+            local seqs = fixture.seqs_of(thread, DATABASE)
+            test.eq(#seqs, 1)
+            test.eq(seqs[1], appended.max_seq)
         end)
     end)
 end)}

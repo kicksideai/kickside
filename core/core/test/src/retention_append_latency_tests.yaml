@@ -6,11 +6,14 @@ entries:
     kind: function.lua
     source: file://retention_append_latency_test.lua
     method: run
-    meta: {type: test, suite: kickside_core, timeout: 600s}
-    modules: [time, channel, json]
+    meta: {type: test, suite: kickside_core, timeout: 60s}
+    security:
+      actor: {id: "system:automation"}
+      policies: [app:test_scope_policy]
     imports:
       test: wippy.test:test
       fixture: app:prune_scaffold
+      migration_scratch: kickside.core.migration_tests:migration_scratch
       sweeper: kickside.core.retention:sweeper
       append: kickside.core.threads.persist:append
-      prune: kickside.core.retention:prune
+      retention_policy: kickside.core:policy_config
