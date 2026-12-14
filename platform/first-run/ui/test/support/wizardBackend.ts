@@ -29,6 +29,7 @@ export interface BackendState {
   // Profile entries whose detail read fails.
   unreadableProfiles: string[]
   finishFails: boolean
+  keeperApplying: boolean
   // Element tags that cannot load.
   failingTags: string[]
 }
@@ -51,6 +52,7 @@ function initialState(): BackendState {
     setupOpen: true,
     unreadableProfiles: [],
     finishFails: false,
+    keeperApplying: false,
     failingTags: [],
   }
 }
@@ -155,6 +157,18 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   }
   if (url === '/api/v1/first-run/recommendations') return reply({ success: true, component_ids: ['example/crm'] })
   if (url === '/api/v1/keeper/hub/dependencies/uninstall') {
+    if (s.keeperApplying) return refuse('Request failed with status code 500', 500, {
+      success: false,
+      code: 'UNINSTALL_APPLY_FAILED',
+      error: 'dependency migrations were rolled back but registry uninstall failed',
+      details: {
+        apply_error: {
+          kind: 'Conflict',
+          code: 'CONFLICT',
+          message: 'registry publish failed: Operation already in progress: apply_changes\n\nAdditional Info: Please try again later',
+        },
+      },
+    })
     const { component } = body as { component: string }
     s.installed = s.installed.filter(installed => installed !== component)
     return reply({ success: true })
