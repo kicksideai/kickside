@@ -1,0 +1,12 @@
+version: "1.0"
+namespace: app.routes
+
+entries:
+  - name: dashboard_test
+    kind: function.lua
+    meta: { type: test, suite: dashboard_route }
+    source: file://dashboard_route_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
