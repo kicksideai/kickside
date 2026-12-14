@@ -222,11 +222,25 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     }
 
     setUpdateInfo(dep.component, { status: 'updating' })
-    await installPlanned(hub, planned)
+    const receipt = await installPlanned(hub, planned)
+    const dependency = receipt.dependency
+    const receiptVersion = dependency && resolvedDependencyVersion({
+      ...dependency,
+      // A tracking constraint only states the lower bound of the install.
+      version: /^[>=<~^*]/.test(dependency.version || '') ? '' : dependency.version,
+    })
+    if (receiptVersion) {
+      const row = installed.value.find(row => row.component === dep.component)
+      if (row) row.installedVersion = receiptVersion
+    } else if (!keeperUpdated) {
+      await refreshUpdateStatus()
+    }
+    const current = installed.value.find(row => row.component === dep.component)
+    const installedVersion = current ? resolvedDependencyVersion(current) : ''
     setUpdateInfo(dep.component, {
       status: 'updated',
-      currentVersion: info.latestVersion,
-      latestVersion: info.latestVersion,
+      currentVersion: installedVersion,
+      latestVersion: receiptVersion || info.latestVersion,
     })
     if (!keeperUpdated) notifyModulesChanged()
     return true
@@ -332,7 +346,7 @@ async function updateAllAvailable() {
       if (keeperFirst && dep.component === KEEPER_COMPONENT) {
         setUpdateInfo(dep.component, { status: 'available' })
       } else {
-        setUpdateInfo(dep.component, { status: 'failed', message })
+        setUpdateInfo(dep.component, { status: 'failed', message: keeperFirst ? undefined : message })
       }
     }
     updateAllError.value = {

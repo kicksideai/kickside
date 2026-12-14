@@ -253,9 +253,9 @@ export function dependencyUsedByLabel(dep: Partial<InstalledDependencyRow>): str
   return `used by ${count} root${count === 1 ? '' : 's'}`
 }
 
-// Resolved version: prefer the lock's resolved_modules entry, else strip a leading
-// range operator (>=, ^, ~, =, v) from the declared constraint.
-export function resolvedDependencyVersion(dep: HubDependency): string {
+// Prefer the active inventory version, then the lock or entry metadata.
+export function resolvedDependencyVersion(dep: HubDependency & { installedVersion?: string }): string {
+  if (dep.installedVersion) return dep.installedVersion
   const resolved = (dep.meta as { hub?: { resolved_modules?: { name?: string; version?: string }[] } } | undefined)
     ?.hub?.resolved_modules?.find(r => r.name === dep.component)?.version
   if (resolved) return String(resolved)

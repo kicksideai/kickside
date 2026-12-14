@@ -71,6 +71,7 @@ export interface HubOrg {
 export interface HubAuthStatus {
   success: boolean
   authenticated: boolean
+  auth_error?: string
   registry?: string
   username?: string
   user_id?: string

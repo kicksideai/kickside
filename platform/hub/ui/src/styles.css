@@ -2,6 +2,7 @@
 /* Shared PickerSelect (searchable grouped single-select) styles. */
 @import "@widgets/app/pickerselect.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/focus.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
@@ -803,8 +804,8 @@ wippy-loading, wippy-error { height: 100%; }
   .obm-search input { min-width: 60%; }
 }
 
-/* Focus canon: each of these draws a border at rest, so focus lights that
-   border and adds the halo - never an outline. See app/facade-src/README.md. */
+/* Use the shared halo for an explicit focus jump, including pointer activation. */
+.km-icon-btn[data-reveal-focus]:focus,
 .feat-card:focus-visible,
 .mod-card:focus-visible {
   border-color: var(--p-focus-ring-color);

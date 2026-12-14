@@ -20,7 +20,7 @@ const page = useModulesPage()
 const {
   LABEL, HUB_PORTAL, UNINSTALL_MIGRATION_OPTIONS,
   initialLoading, accessDenied, statusBanner,
-  hubConnected, hubStatus, hubToken, showTokenPanel, hubConnecting, hubError,
+  hubStatus, hubToken, showTokenPanel, hubConnecting, hubError,
   hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired, hubTokenIcon,
   hubTokenButtonLabel, hubExpiry, saveHubToken, clearHubToken,
   selected, selectedModule, detailReadme, detailLoading, detailTab, detailVersions,
@@ -57,7 +57,12 @@ async function focusKeeperUpdate() {
   }
   installedOpen.value = true
   await nextTick()
-  keeperUpdateButtons.value?.[0]?.focus()
+  const button = keeperUpdateButtons.value?.[0]
+  if (!button) return
+  button.scrollIntoView({ block: 'center', inline: 'nearest' })
+  button.setAttribute('data-reveal-focus', '')
+  button.focus({ preventScroll: true })
+  button.addEventListener('blur', () => button.removeAttribute('data-reveal-focus'), { once: true })
 }
 </script>
 
@@ -116,8 +121,8 @@ async function focusKeeperUpdate() {
               <div ref="anchorEl" class="km-hub-auth">
                 <Button
                   size="small"
-                  :severity="hubConnected ? 'secondary' : hubTokenExpired ? 'warn' : undefined"
-                  :outlined="hubConnected || hubTokenExpired"
+                  :severity="hubTokenExpired ? 'warn' : 'secondary'"
+                  outlined
                   :disabled="hubConnecting"
                   @click="showTokenPanel = !showTokenPanel"
                 >
@@ -186,9 +191,9 @@ async function focusKeeperUpdate() {
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
 
-          <div v-if="!hubConnected && hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
+          <div v-if="hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
 
-          <div v-if="catalogError" class="km-msg km-msg-err">{{ catalogError }}</div>
+          <div v-if="catalogError && !updateAllError?.message.includes(catalogError)" class="km-msg km-msg-err" role="alert">{{ catalogError }}</div>
 
           <div v-if="catalogLoading || installedLoading" class="km-loading km-center">
             <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
@@ -316,6 +321,7 @@ async function focusKeeperUpdate() {
                 :key="dep.id"
                 class="inst-row"
                 :style="{ '--accent': installedAccent(dep) }"
+                :aria-label="`Open details for ${dep.component}`"
                 @click="openDetail(dep)"
               >
                 <span class="inst-strip" aria-hidden="true" />
@@ -351,7 +357,7 @@ async function focusKeeperUpdate() {
                   <button
                     v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
                     :ref="dep.component === KEEPER_COMPONENT ? 'keeperUpdateButtons' : undefined"
-                    class="km-icon-btn"
+                    class="km-icon-btn kx-focus-halo"
                     :disabled="updateStatusBusy(dep) || updateAllRunning"
                     :aria-label="`Update ${dep.component}`"
                     @click.stop="updateInstalledDependency(dep)"

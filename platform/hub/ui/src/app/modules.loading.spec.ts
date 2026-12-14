@@ -2,13 +2,14 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import Button from 'primevue/button'
 import PrimeVue from 'primevue/config'
 import Modules from './modules.vue'
 import { KeeperHubError } from '../keeper-hub.ts'
 
 const fixture = vi.hoisted(() => ({
   get: vi.fn(), post: vi.fn(), authStatus: vi.fn(), listDependencies: vi.fn(), fetchAllByKeyword: vi.fn(),
-  listVersions: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
+  listVersions: vi.fn(), planInstall: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
 }))
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
@@ -35,6 +36,10 @@ function deferred<T>() {
 
 function render() {
   return mount(Modules, { global: { plugins: [[PrimeVue, { unstyled: true }]] } })
+}
+
+function toolbarButton(wrapper: ReturnType<typeof render>, name: string) {
+  return wrapper.findAll('button').find(button => button.text().startsWith(name))!
 }
 
 describe('Modules initial loading', () => {
@@ -189,10 +194,114 @@ describe('Modules initial loading', () => {
     if (keeperFirst) {
       expect(action.text()).toBe('Update Keeper first')
       await wrapper.get('[aria-label="Search installed modules"]').setValue('kickside')
+      await wrapper.get('.km-collapse-head').trigger('click')
+      const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
       await action.trigger('click')
       await flushPromises()
-      expect(document.activeElement).toBe(wrapper.get('[aria-label="Update keeper/keeper"]').element)
+      const keeperButton = wrapper.get('[aria-label="Update keeper/keeper"]')
+      expect.soft(document.activeElement).toBe(keeperButton.element)
+      expect.soft(scrollIntoView.mock.contexts).toContain(keeperButton.element)
+      expect.soft(keeperButton.classes()).toContain('kx-focus-halo')
+      expect.soft(keeperButton.attributes()).toHaveProperty('data-reveal-focus')
+      await keeperButton.trigger('blur')
+      expect.soft(keeperButton.attributes()).not.toHaveProperty('data-reveal-focus')
+      scrollIntoView.mockRestore()
     }
+    wrapper.unmount()
+  })
+
+  it.each(['install receipt', 'refreshed inventory'])('updates the Keeper version chip from the %s', async source => {
+    const keeper = { id: 'app.deps:keeper', component: 'keeper/keeper', version: '0.5.125', installed: true }
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({ dependencies: [keeper] })
+    fixture.listVersions.mockResolvedValue({ items: [{ version: '0.5.127' }] })
+    fixture.planInstall.mockResolvedValue({ applicable: true, install_payload: { component: keeper.component } })
+    const dependency = { ...keeper, version: '>=0.5.127' }
+    if (source === 'install receipt') {
+      fixture.install.mockResolvedValue({
+        success: true,
+        dependency: {
+          ...dependency, meta: { hub: { resolved_modules: [{ name: keeper.component, version: '0.5.128' }] } },
+        },
+      })
+    } else {
+      fixture.listDependencies.mockResolvedValueOnce({ dependencies: [keeper] }).mockResolvedValue({
+        dependencies: [dependency], modules: [{ name: keeper.component, version: '0.5.128', installed: true }],
+      })
+      fixture.install.mockResolvedValue({ success: true, dependency })
+    }
+    const wrapper = render()
+    await flushPromises()
+    await toolbarButton(wrapper, 'Scan updates').trigger('click')
+    await flushPromises()
+    await wrapper.get('[aria-label="Update keeper/keeper"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.inst-update').text()).toBe('updated')
+    expect(wrapper.get('.inst-ver').text()).toBe('0.5.128')
+    wrapper.unmount()
+  })
+
+  it('gives a failed row its own accessible name and keeps the Keeper instruction in the alert', async () => {
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({
+      dependencies: [
+        { id: 'app.deps:uploads', component: 'kickside/uploads', version: '1.0.0', installed: true },
+        { id: 'app.deps:keeper', component: 'keeper/keeper', version: '0.5.125', installed: true },
+      ],
+    })
+    fixture.listVersions.mockImplementation(async component => ({
+      items: [{ version: component === 'keeper/keeper' ? '0.5.127' : '1.1.0' }],
+    }))
+    fixture.planBatchInstall.mockRejectedValue(new KeeperHubError('Invalid', 'Declaration mismatch', 400, {
+      reason: 'materialized_declaration_mismatch',
+    }))
+    const wrapper = render()
+    await flushPromises()
+    await toolbarButton(wrapper, 'Scan updates').trigger('click')
+    await flushPromises()
+    await toolbarButton(wrapper, 'Update all').trigger('click')
+    await flushPromises()
+
+    const instruction = 'Keeper needs an update before the other modules can update. Update Keeper first, then run Update all.'
+    const row = wrapper.findAll('.inst-row').find(row => row.text().includes('kickside/uploads'))!
+    expect(wrapper.get('[role="alert"]').text()).toContain(instruction)
+    expect.soft(row.attributes('aria-label')).toBe('Open details for kickside/uploads')
+    expect.soft(row.text()).not.toContain(instruction)
+    wrapper.unmount()
+  })
+
+  it('shows one reachability banner when both the plan and catalog requests fail', async () => {
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.authStatus.mockResolvedValue({ authenticated: true })
+    fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',
+      component: 'kickside/uploads', version: '1.0.0', installed: true }] })
+    fixture.listVersions.mockResolvedValue({ items: [{ version: '1.1.0' }] })
+    const unreachable = 'unavailable: dial tcp: connect: connection refused'
+    fixture.planBatchInstall.mockRejectedValueOnce(new KeeperHubError('UNAVAILABLE', `cannot read declarations: ${unreachable}`, 503))
+    const wrapper = render()
+    await flushPromises()
+    await toolbarButton(wrapper, 'Scan updates').trigger('click')
+    await flushPromises()
+    fixture.fetchAllByKeyword.mockRejectedValue(new KeeperHubError('UNAVAILABLE', unreachable, 503))
+    await toolbarButton(wrapper, 'Update all').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('.km-msg-err')).toHaveLength(1)
+    expect(wrapper.get('[role="alert"]').text()).toContain('Could not plan updates.')
+    expect(wrapper.get('.km-hub-auth button').text()).toBe('Hub token set')
+    wrapper.unmount()
+  })
+
+  it('shows a neutral token control when the registry cannot report token state', async () => {
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.authStatus.mockResolvedValue({ authenticated: false, auth_error: 'Hub unreachable' })
+    const wrapper = render()
+    await flushPromises()
+
+    const token = wrapper.findAllComponents(Button).find(button => button.element.closest('.km-hub-auth'))!
+    expect.soft(token.text()).toBe('Hub token')
+    expect.soft(token.props('severity')).toBe('secondary')
     wrapper.unmount()
   })
 })

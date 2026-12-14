@@ -168,7 +168,7 @@ function K(e) {
 function x(e) {
   return e?.replace(/[^\s()]+/g, (t) => t.startsWith("LicenseRef-") ? t.slice(11).replace(/-/g, " ") : t) ?? "";
 }
-const q = {
+const V = {
   library: "tabler:book-2",
   service: "tabler:server",
   application: "tabler:apps",
@@ -183,9 +183,9 @@ function U(e) {
   return `hsl(${w[Math.abs(n) % w.length]} 70% 56%)`;
 }
 function z(e) {
-  return q[String(e.type || "").toLowerCase()] || "tabler:package";
+  return V[String(e.type || "").toLowerCase()] || "tabler:package";
 }
-function A(e) {
+function q(e) {
   const t = String(e?.type || "").toLowerCase();
   return t === "app" || t === "application";
 }
@@ -225,7 +225,7 @@ function Y(e, t) {
   return t === "name" ? n.sort((r, i) => String(r.display_name || r.name).localeCompare(String(i.display_name || i.name))) : t === "recent" ? n.sort((r, i) => String(i.update_time || "").localeCompare(String(r.update_time || ""))) : n.sort((r, i) => (i.total_downloads || 0) - (r.total_downloads || 0));
 }
 function C(e, t) {
-  return A(t(e.component)) ? 0 : String(e.component || "").startsWith("kickside/") ? 1 : 2;
+  return q(t(e.component)) ? 0 : String(e.component || "").startsWith("kickside/") ? 1 : 2;
 }
 function J(e, t) {
   return e.slice().sort((n, r) => {
@@ -233,17 +233,18 @@ function J(e, t) {
     return i !== 0 ? i : String(n.component || "").localeCompare(String(r.component || ""));
   });
 }
-function V(e) {
+function A(e) {
   return typeof e.is_root == "boolean" ? e.is_root : (e.used_by_count || 0) === 0 && (!e.used_by || e.used_by.length === 0);
 }
 function Q(e) {
-  return V(e) ? "root" : "transitive";
+  return A(e) ? "root" : "transitive";
 }
 function ee(e) {
   const t = (e.used_by || []).filter(Boolean), n = e.used_by_count ?? t.length;
   return n <= 0 ? "" : t.length > 0 ? `used by ${t.join(", ")}` : `used by ${n} root${n === 1 ? "" : "s"}`;
 }
 function te(e) {
+  if (e.installedVersion) return e.installedVersion;
   const t = e.meta?.hub?.resolved_modules?.find((i) => i.name === e.component)?.version;
   if (t) return String(t);
   const n = (e.entries || []).find((i) => i.module === e.component && i.module_version)?.module_version;
@@ -525,7 +526,7 @@ export {
   he as E,
   ie as F,
   ge as G,
-  A as H,
+  q as H,
   j as I,
   x as J,
   f as K,
@@ -546,7 +547,7 @@ export {
   Y as n,
   J as o,
   me as p,
-  V as q,
+  A as q,
   te as r,
   D as s,
   Q as t,
@@ -557,4 +558,4 @@ export {
   fe as y,
   H as z
 };
-//# sourceMappingURL=requiredSetup-C_TW_Maw.js.map
+//# sourceMappingURL=requiredSetup-DbKf9gJ3.js.map

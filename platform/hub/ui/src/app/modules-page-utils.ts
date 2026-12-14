@@ -62,6 +62,7 @@ export function normalizeDependencyRows(res: HubListDependenciesResponse): Insta
       byComponent.set(component, {
         ...existing,
         version: existing.version || mod.version || '',
+        installedVersion: mod.installed === false ? undefined : mod.version,
         is_root: existing.is_root ?? mod.is_root ?? !mod.transitive,
         used_by: existing.used_by || mod.used_by || [],
         used_by_count: existing.used_by_count ?? mod.used_by_count ?? 0,
