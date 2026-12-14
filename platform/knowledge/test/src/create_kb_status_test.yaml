@@ -9,10 +9,12 @@ entries:
   - name: fixture
     kind: library.lua
     source: file://create_kb_status_fixture.lua
+    imports: { llm: wippy.llm:llm }
 
   - name: refuse_config
     kind: function.lua
     source: file://create_kb_status_fixture.lua
+    imports: { llm: wippy.llm:llm }
     method: refuse_config
 
   - name: refusing_store

@@ -50,6 +50,21 @@ local function define_tests()
             users = {}
         end)
 
+        test.it("answers with a typed setup requirement when a model class is empty", function()
+            local response = create(user(), {
+                name = "Missing extraction model", kb_type = "config_refused", embedding_model = "class:embed",
+                config = { extraction_model = "class:knowledge-fixture-unassigned" },
+            })
+            test.eq(response.status_code, 400, response.body)
+            local body = assert(json.decode(response.body))
+            test.is_false(body.success)
+            test.eq(body.kind, errors.INVALID)
+            test.eq(body.details.code, "knowledge_model_required")
+            test.eq(body.details.model, "class:knowledge-fixture-unassigned")
+            test.contains(body.error, "A model is required")
+            test.contains(body.error, "System > Models")
+        end)
+
         test.it("answers 400 with the engine's validation error for an invalid config", function()
             local response = create(user(), {
                 name = "Refused config", kb_type = "config_refused", embedding_model = "fixture-embedding",

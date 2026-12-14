@@ -56,6 +56,23 @@ local function validate_enrichment_agent(svc: any, enrichment_agent_id: any): er
     return nil
 end
 
+local function create_store_error(err: error): error
+    if errors.is(err, errors.NOT_FOUND) then
+        local details = err:details() or {}
+        local model = details.model
+        local model_class = type(model) == "string" and model:match("^class:(.+)$") or nil
+        if details.error_type == "model_error" and model_class then
+            return errors.new({
+                kind = errors.INVALID,
+                message = "A model is required to create this knowledge base. Set up a model for the "
+                    .. model_class .. " class in System > Models.",
+                details = { code = kb_types.MODEL_REQUIRED, model = model },
+            })
+        end
+    end
+    return errors.wrap(err, "create_store")
+end
+
 local function open_component_service(): (any, error?)
     local svc, err = contract.get(COMPONENT_SERVICE)
     if err then return nil, errors.wrap(err, "component_service") end
@@ -190,7 +207,7 @@ function M.create(args: any): (kb_types.CreateResult?, error?)
     })
     if ex_err then
         svc:delete({ component_id = component_id })
-        return nil, errors.wrap(ex_err, "create_store")
+        return nil, create_store_error(ex_err)
     end
 
     local meta_ok, meta_err = component.set_meta(component_id, {
