@@ -99,15 +99,21 @@ entries:
     func: setup
     path: /first-run/setup
 
+  - name: governance
+    kind: library.lua
+    source: file://governance.lua
+
   - name: finish
     kind: function.lua
     meta:
       comment: Completes workspace setup through the Users bootstrap API.
-    source: file://setup.lua
+    source: file://finish.lua
     method: finish
-    modules: [http, funcs]
+    modules: [http, funcs, time]
     imports:
       setup_http: kickside.first-run.api:http
+      governance: kickside.first-run.api:governance
+      gov_client: keeper.gov:client
     security:
       policies: [kickside.users.security:setup_complete_call]
 

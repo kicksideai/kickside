@@ -71,6 +71,8 @@ locked application graph.
 
 ## Update an installation
 
+For completed setups on KickSide 0.2.88–0.2.93, open **System → Modules**, choose **Scan updates**, use the **Update** action on the **keeper/keeper** row to install Keeper 0.5.126 or newer, then run **Update all**.
+
 Use **System → Modules → Update all**, review and apply the plan, then restart
 from the same directory. Module migrations update existing data. Keep the lock,
 databases, uploads, and encryption key together; updates do not require manual

@@ -24,6 +24,13 @@ entries:
     meta:
       comment: The wizard installs modules through Hub and Keeper.
 
+  - name: dep.keeper
+    kind: ns.dependency
+    component: keeper/keeper
+    version: ">=0.5.110"
+    meta:
+      comment: Setup completion waits for Keeper's registry apply before uninstalling First Run.
+
   - name: dep.kickside.ui
     kind: ns.dependency
     component: kickside/ui

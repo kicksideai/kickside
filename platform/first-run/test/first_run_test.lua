@@ -197,6 +197,7 @@ return {run = test.run_cases(function()
             -- Detach harness consumers so the registry can remove their First Run imports.
             changes:delete("app:recommendations_test")
             changes:delete("app:console_test")
+            changes:delete("app:governance_test")
             local removed = 0
             for _, namespace in ipairs(FIRST_RUN_NAMESPACES) do
                 for _, entry in ipairs(assert(registry.find({[".ns"] = namespace}))) do
