@@ -135,13 +135,19 @@ describe('Modules initial loading', () => {
     wrapper.unmount()
   })
 
-  it.each([true, false])('shows the captured Keeper 400 inline (Keeper update available: %s)', async keeperAvailable => {
+  it.each([
+    { keeperAvailable: true, reason: 'materialized_declaration_mismatch', keeperFirst: true },
+    { keeperAvailable: false, reason: 'materialized_declaration_mismatch', keeperFirst: false },
+    { keeperAvailable: true, reason: undefined, keeperFirst: false },
+    { keeperAvailable: true, reason: 'another_dependency_error', keeperFirst: false },
+  ])('shows the captured Keeper 400 inline (Keeper update: $keeperAvailable, reason: $reason)', async ({ keeperAvailable, reason, keeperFirst }) => {
     const body = {
       code: 'Invalid',
       details: {
         component: 'kickside/first-run',
         detail: 'selected module does not satisfy materialized declaration',
         entry_id: 'app.deps:kickside_first_run',
+        ...(reason && { reason }),
       },
       error: 'failed to expand changeset: invalid dependency entry: selected module does not satisfy materialized declaration',
       success: false,
@@ -169,13 +175,19 @@ describe('Modules initial loading', () => {
     await flushPromises()
 
     const alert = wrapper.get('[role="alert"]')
-    expect(alert.text()).toContain(`${body.details.component}: ${body.details.detail}`)
-    expect(wrapper.text()).not.toContain(body.error)
+    if (keeperFirst) {
+      expect(alert.text()).toContain('Keeper needs an update before the other modules can update. Update Keeper first, then run Update all.')
+      expect(alert.find('code').exists()).toBe(false)
+      expect(alert.text()).not.toContain(body.details.detail)
+    } else {
+      expect(alert.text()).toBe(`Could not plan updates. ${body.error} (${body.code})`)
+    }
     expect(fixture.toast.mock.calls.some(([toast]) => toast.severity === 'error')).toBe(false)
     expect(fixture.install).not.toHaveBeenCalled()
     const action = alert.find('button')
-    expect(action.exists()).toBe(keeperAvailable)
-    if (keeperAvailable) {
+    expect(action.exists()).toBe(keeperFirst)
+    if (keeperFirst) {
+      expect(action.text()).toBe('Update Keeper first')
       await wrapper.get('[aria-label="Search installed modules"]').setValue('kickside')
       await action.trigger('click')
       await flushPromises()

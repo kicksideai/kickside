@@ -321,12 +321,11 @@ async function updateAllAvailable() {
     showToast('ok', `Updated ${count} module${count === 1 ? '' : 's'}`)
   } catch (e: unknown) {
     const failure = e instanceof KeeperHubError ? e : undefined
-    const details = failure?.details as { component?: unknown; detail?: unknown; entry_id?: unknown } | undefined
-    const dependencyError = phase === 'plan' && failure?.code === 'Invalid'
-      && typeof details?.component === 'string' && typeof details.entry_id === 'string'
-    const keeperFirst = dependencyError && !keeperUpdated && pending.some(dep => dep.component === KEEPER_COMPONENT)
-    const error = dependencyError && typeof details.detail === 'string'
-      ? `${details.component}: ${details.detail}`
+    const details = failure?.details as { reason?: unknown } | undefined
+    const keeperFirst = phase === 'plan' && details?.reason === 'materialized_declaration_mismatch'
+      && !keeperUpdated && pending.some(dep => dep.component === KEEPER_COMPONENT)
+    const error = keeperFirst
+      ? 'Keeper needs an update before the other modules can update. Update Keeper first, then run Update all.'
       : errMsg(e, 'update failed')
     const message = keeperUpdated ? `Keeper was updated. ${error}` : error
     for (const dep of pending) {
@@ -337,8 +336,8 @@ async function updateAllAvailable() {
       }
     }
     updateAllError.value = {
-      message: `Could not ${phase} updates. ${message}`,
-      code: failure?.code,
+      message: keeperFirst ? message : `Could not ${phase} updates. ${message}`,
+      code: keeperFirst ? undefined : failure?.code,
       keeperFirst,
     }
     if (phase === 'install') showToast('error', message)
