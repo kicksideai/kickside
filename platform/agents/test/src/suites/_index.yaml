@@ -403,6 +403,8 @@ entries:
   - funcs
   - registry
   - security
+  - sql
+  - json
   imports:
     test: wippy.test:test
     agent_ref: kickside.agents:agent_ref

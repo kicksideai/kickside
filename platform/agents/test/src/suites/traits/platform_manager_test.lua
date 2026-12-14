@@ -3,6 +3,8 @@ local uuid_v4 = require("uuid").v4
 local funcs = require("funcs")
 local registry = require("registry")
 local security = require("security")
+local sql = require("sql")
+local json = require("json")
 local agent_ref = require("agent_ref")
 
 local TOOL = "kickside.agents.traits:platform_manager_tool"
@@ -12,6 +14,20 @@ local function executor(): any
     local actor: any = security.new_actor("platform_manager_test_user", {})
     local scope: any = security.named_scope(PROC_SCOPE)
     return funcs.new():with_actor(actor):with_scope(scope)
+end
+
+local function stored_definition(component_id: string): (any, integer, any)
+    local db, db_err = sql.get("app:db")
+    test.is_nil(db_err)
+    local rows, read_err = sql.builder.select("private_context", "context_revision", "updated_at")
+        :from("kickside_components"):where("component_id = ?", component_id):run_with(db):query()
+    db:release()
+    test.is_nil(read_err)
+    test.eq(#rows, 1)
+    local row = rows[1]
+    local context, decode_err = json.decode(tostring(row.private_context))
+    test.is_nil(decode_err)
+    return context, tonumber(row.context_revision) :: integer, row.updated_at
 end
 
 local function define_tests()
@@ -161,9 +177,10 @@ local function define_tests()
             })
             test.is_nil(err)
             test.is_nil(result.success)
-            test.is_true(result.created)
             agent_id = result.agent.component_id
             test.not_nil(agent_id)
+            test.is_true(result.created)
+            test.eq(result.status, "created")
         end)
 
         test.it("upsert is idempotent on the agent name", function()
@@ -174,6 +191,40 @@ local function define_tests()
             test.is_nil(err)
             test.eq(result.created, false)
             test.eq(result.agent.component_id, agent_id)
+            test.eq(result.status, "unchanged")
+        end)
+
+        test.it("updates an existing definition and leaves an identical upsert unchanged", function()
+            local _, before_revision = stored_definition(agent_id :: string)
+            local request = {
+                action = "upsert_agent",
+                name = agent_name,
+                description = "Updated by name through Platform",
+                model = "class:strong",
+                prompt = "You are an updated agent.",
+                traits = { "app:public_trait_probe" },
+            }
+            local result, err = exec:call(TOOL, request)
+            test.is_nil(err)
+            test.eq(result.agent.component_id, agent_id)
+            local context, revision, updated_at = stored_definition(agent_id :: string)
+            test.eq(context.prompt, request.prompt)
+            test.eq(context.model, request.model)
+            test.eq(#context.traits, 1)
+            test.eq(context.traits[1], request.traits[1])
+            test.eq(revision, before_revision + 1)
+            test.eq(result.agent.meta.comment, request.description)
+            test.eq(result.agent.meta.model, request.model)
+            test.is_false(result.created)
+            test.eq(result.status, "updated")
+
+            local identical, repeat_err = exec:call(TOOL, request)
+            test.is_nil(repeat_err)
+            test.eq(identical.status, "unchanged")
+            test.eq(identical.agent.component_id, agent_id)
+            local _, repeated_revision, repeated_updated_at = stored_definition(agent_id :: string)
+            test.eq(repeated_revision, revision)
+            test.eq(repeated_updated_at, updated_at)
         end)
 
         -- component_id_from delegates to agent_ref for id extraction. Exercise it
