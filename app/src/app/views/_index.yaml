@@ -43,3 +43,21 @@ entries:
       properties:
         component:
           type: string
+
+  - name: shell_registry_read
+    kind: security.policy
+    groups: [app.security:user]
+    policy:
+      resources: [app.views:main, app.views:managed_coordinator]
+      actions: [registry.get, registry.find]
+      effect: allow
+
+  # The Keeper and Git pages are reached through the Keeper System link.
+  - name: keeper_page_access
+    kind: ns.requirement
+    default: kickside.hub.api:hub_auth_set.endpoint
+    targets:
+      - entry: keeper:main
+        path: .access
+      - entry: keeper.git:main
+        path: .access
