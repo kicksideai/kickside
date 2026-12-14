@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.90](https://github.com/kicksideai/kickside/compare/hub-v0.1.89...hub-v0.1.90) (2026-12-14)
+
+
+### Bug Fixes
+
+* **hub:** validate Keeper’s first-run install receipt ([#1213](https://github.com/kicksideai/kickside/issues/1213)) ([a3c58b1](https://github.com/kicksideai/kickside/commit/a3c58b12202c57160bdf0053d4435c093511bbda))
+
 ## [0.1.89](https://github.com/kicksideai/kickside/compare/hub-v0.1.88...hub-v0.1.89) (2026-12-14)
 
 

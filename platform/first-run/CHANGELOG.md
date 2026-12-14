@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/kicksideai/kickside/compare/first-run-v0.1.4...first-run-v0.1.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **first-run:** show Keeper busy state when entering workspace ([#1214](https://github.com/kicksideai/kickside/issues/1214)) ([e55bb33](https://github.com/kicksideai/kickside/commit/e55bb338ef7811f620973c98f544d93ae17a9e78))
+
 ## [0.1.4](https://github.com/kicksideai/kickside/compare/first-run-v0.1.3...first-run-v0.1.4) (2026-12-13)
 
 
