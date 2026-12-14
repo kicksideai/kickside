@@ -45,6 +45,7 @@ M.UpsertResult = UpsertResult
 M.ComponentRef = ComponentRef
 
 M.COMPONENT_CLASS = "knowledge_base"
+M.MODEL_REQUIRED = "knowledge_model_required"
 
 -- KB engine store LIFECYCLE contract knowledge's control plane resolves to reach
 -- the per-component store of whichever engine backs a KB. Model-agnostic: only the

@@ -51,10 +51,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void; (e: 'retry'): void }>()
 
+const MODEL_REQUIRED = 'knowledge_model_required'
 const ENGINE_NOTICE = 'No knowledge engine installed. Install a KB engine to create and browse knowledge bases.'
 
 const saving = ref(false)
 const formError = ref('')
+const modelRefused = ref(false)
+const fastReady = ref<boolean | null>(null)
 const search = ref('')
 const form = ref({ name: '', description: '', icon: '', kb_type: '' })
 
@@ -69,6 +72,9 @@ function engineFor(kbType: string): Engine | undefined {
 }
 const selectedEngine = computed(() => engineFor(form.value.kb_type))
 const hasCustomUi = computed(() => !!selectedEngine.value?.create_ui_id)
+const extractionModel = computed(() =>
+  payload.value.config.extraction_model ?? selectedEngine.value?.default_config?.extraction_model)
+const fastModelMissing = computed(() => extractionModel.value === 'class:fast' && fastReady.value === false)
 
 const filteredEngines = computed(() => {
   const q = search.value.trim().toLowerCase()
@@ -203,6 +209,7 @@ watch(() => form.value.kb_type, onEngineChanged)
 
 function seed() {
   formError.value = ''
+  modelRefused.value = false
   search.value = ''
   if (props.target) {
     const t = props.target
@@ -218,7 +225,26 @@ function seed() {
 watch(() => props.open, (open) => {
   if (open) seed()
   else unmountCustomUi()
+}, { immediate: true })
+watch(() => props.engines, (engines) => {
+  if (props.open && !isEdit.value && !form.value.kb_type) {
+    form.value.kb_type = engines[0]?.kb_type || ''
+  }
 })
+watch([selectedEngine, extractionModel], () => { modelRefused.value = false })
+
+watch(() => props.open && !isEdit.value && extractionModel.value === 'class:fast', async (usesFast, _, onCleanup) => {
+  fastReady.value = null
+  if (!usesFast) return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    const { data } = await props.api.get('/api/v1/models/readiness')
+    if (active && data?.success && typeof data.ready === 'boolean') fastReady.value = data.ready
+  } catch {
+    // Readiness may be inaccessible. Creation still reports the model requirement.
+  }
+}, { immediate: true })
 onBeforeUnmount(unmountCustomUi)
 
 onMounted(() => {
@@ -241,10 +267,11 @@ const dialogVisible = computed({
 const canSave = computed(() => {
   if (!form.value.name.trim() || !form.value.kb_type) return false
   if (isEdit.value) return true
-  return !!payload.value.embedding_model
+  return !!payload.value.embedding_model && !fastModelMissing.value
 })
 
 async function save() {
+  if (fastModelMissing.value) return
   if (!form.value.name.trim()) { formError.value = 'Name is required.'; return }
   if (!isEdit.value && !payload.value.embedding_model) {
     formError.value = 'An embedding model is required. None are available — install a model provider first.'
@@ -252,6 +279,7 @@ async function save() {
   }
   saving.value = true
   formError.value = ''
+  modelRefused.value = false
   try {
     if (isEdit.value && props.target) {
       const { data } = await props.api.put(`/api/v1/knowledge/${props.target.id}`, {
@@ -272,8 +300,7 @@ async function save() {
         parent_id: props.parentId || '',
       })
       if (!data?.success) {
-        const msg = data?.error || 'create failed'
-        formError.value = isEngineMissing(msg) ? ENGINE_NOTICE : msg
+        showCreateError(data, data?.error || 'create failed')
         return
       }
     }
@@ -281,10 +308,20 @@ async function save() {
     emit('saved')
   } catch (e) {
     const msg = errMsg(e, isEdit.value ? 'save failed' : 'create failed')
-    formError.value = isEngineMissing(msg) ? ENGINE_NOTICE : msg
+    if (isEdit.value) {
+      formError.value = isEngineMissing(msg) ? ENGINE_NOTICE : msg
+    } else {
+      showCreateError((e as { response?: { data?: unknown } } | null)?.response?.data, msg)
+    }
   } finally {
     saving.value = false
   }
+}
+
+function showCreateError(data: unknown, message: string) {
+  const details = (data as { details?: { code?: unknown } } | null)?.details
+  modelRefused.value = details?.code === MODEL_REQUIRED
+  if (!modelRefused.value) formError.value = isEngineMissing(message) ? ENGINE_NOTICE : message
 }
 
 function isEngineMissing(msg: string): boolean {
@@ -437,7 +474,10 @@ function isEngineMissing(msg: string): boolean {
       </div>
 
       <template #footer>
-        <div v-if="formError" class="kx-err inline kx-foot-err">{{ formError }}</div>
+        <div v-if="!isEdit && (fastModelMissing || modelRefused)" class="kx-err inline kx-foot-err" role="status">
+          A model is required to create this knowledge base. Set one up in <a href="/system/models"><u>System → Models</u></a>.
+        </div>
+        <div v-else-if="formError" class="kx-err inline kx-foot-err">{{ formError }}</div>
         <Button type="button" label="Cancel" severity="secondary" outlined :disabled="saving" @click="close" />
         <Button
           type="button"

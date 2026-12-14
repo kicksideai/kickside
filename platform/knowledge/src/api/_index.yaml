@@ -67,6 +67,7 @@ entries:
     imports:
       engines: kickside.knowledge:engines
       http_errors: kickside.contract:http_errors
+      kb_types: kickside.knowledge:types
     method: handler
 
   - name: create_kb.endpoint

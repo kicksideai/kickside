@@ -4,6 +4,7 @@ local security = require("security")
 local contract = require("contract")
 local engines = require("engines")
 local http_errors = require("http_errors")
+local kb_types = require("kb_types")
 
 local KB_REGISTRY = "kickside.knowledge:knowledge_bases"
 
@@ -95,8 +96,13 @@ local function handler()
         parent_id = is_str(body.parent_id) and body.parent_id or nil,
     })
     if create_err or not created then
-        res:set_status((http_errors.classify(create_err)))
-        res:write_json({ success = false, error = "failed to create knowledge base: " .. tostring(create_err) })
+        local status, classification = http_errors.classify(create_err)
+        res:set_status(status)
+        if classification.details and classification.details.code == kb_types.MODEL_REQUIRED then
+            res:write_json(http_errors.response(create_err))
+        else
+            res:write_json({ success = false, error = "failed to create knowledge base: " .. tostring(create_err) })
+        end
         return
     end
 

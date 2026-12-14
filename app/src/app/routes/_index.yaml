@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.routes
+
+entries:
+  - name: dashboard
+    kind: function.lua
+    source: file://dashboard.lua
+    modules: [http]
+    method: handler
+
+  - name: dashboard.endpoint
+    kind: http.endpoint
+    meta:
+      router: wippy.facade:web_router
+    method: GET
+    func: dashboard
+    path: /dashboard
