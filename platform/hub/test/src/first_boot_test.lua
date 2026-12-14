@@ -129,7 +129,7 @@ local function define_tests()
             test.is_false(present)
         end)
 
-        test.it("rejects incomplete, dry-run, and mismatched workspace setup receipts", function()
+        test.it("rejects invalid operation IDs, dry runs, and mismatched workspace setup receipts", function()
             local component = "kickside/first-run"
             local function needed() return true end
             local function plan()
@@ -137,11 +137,14 @@ local function define_tests()
             end
             for _, receipt in ipairs({
                 {success = true},
+                {operation_id = "", dependency = {component = component}},
+                {operation_id = "invalid id", dependency = {component = component}},
                 {operation_id = "first-run-install", dependency = {component = "other/module"}},
                 {operation_id = "first-run-install", dependency = {component = component}, dry_run = true},
                 {operation_id = "first-run-install", dependency = {component = component}, success = false},
             }) do
-                test.not_nil(workspace_setup.ensure(needed, plan, function() return receipt end))
+                local err = workspace_setup.ensure(needed, plan, function() return receipt end)
+                test.is_true(errors.is(err, errors.INTERNAL))
             end
         end)
 

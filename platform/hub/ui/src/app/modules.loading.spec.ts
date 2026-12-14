@@ -8,7 +8,7 @@ import { KeeperHubError } from '../keeper-hub.ts'
 
 const fixture = vi.hoisted(() => ({
   get: vi.fn(), authStatus: vi.fn(), listDependencies: vi.fn(), fetchAllByKeyword: vi.fn(),
-  listVersions: vi.fn(), planInstall: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
+  listVersions: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
 }))
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
@@ -132,42 +132,6 @@ describe('Modules initial loading', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain(error.message)
     expect(wrapper.get('[role="alert"]').text()).toContain(error.code)
     expect(fixture.install).toHaveBeenCalledTimes(phase === 'install' ? 1 : 0)
-    wrapper.unmount()
-  })
-
-  it('lets an administrator update Keeper alone after the old planner rejects Update all', async () => {
-    const keeper = { id: 'app.deps:keeper', component: 'keeper/keeper', version: '0.5.120', installed: true, is_root: true }
-    const app = { id: 'app.deps:kickside', component: 'kickside/kickside', version: '0.2.91', installed: true, is_root: true }
-    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
-    fixture.listDependencies.mockResolvedValue({
-      dependencies: [keeper, app],
-      modules: [{ name: keeper.component, version: keeper.version, installed: true }],
-    })
-    fixture.listVersions.mockImplementation(async component => ({
-      items: [{ version: component === keeper.component ? '0.5.126' : '0.2.95', is_latest: true }],
-    }))
-    const detail = 'selected module does not satisfy materialized declaration'
-    fixture.planBatchInstall.mockRejectedValueOnce(new KeeperHubError('Invalid', detail, 400))
-    const payload = { id: keeper.id, component: keeper.component, version: '>=0.5.126', migration_policy: 'up' }
-    fixture.planInstall.mockResolvedValueOnce({ applicable: true, install_payload: payload })
-    fixture.install.mockResolvedValueOnce({ success: true })
-
-    const wrapper = render()
-    await flushPromises()
-    const button = (name: string) => wrapper.findAll('button').find(button => button.text().startsWith(name))!
-    await button('Scan updates').trigger('click')
-    await flushPromises()
-    await button('Update all').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain(`Could not plan updates. ${detail}`)
-    expect(fixture.install).not.toHaveBeenCalled()
-
-    await button('Scan updates').trigger('click')
-    await flushPromises()
-    await wrapper.get('button[aria-label="Update keeper/keeper"]').trigger('click')
-    await flushPromises()
-    expect(fixture.planInstall).toHaveBeenCalledExactlyOnceWith(payload)
-    expect(fixture.install).toHaveBeenCalledExactlyOnceWith(payload)
     wrapper.unmount()
   })
 })

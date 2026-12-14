@@ -550,7 +550,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     local install_started = step_started(item, "install")
     local result, install_err = deps.install(payload)
     step_finished(item, "install", install_started, install_err)
-    if install_err or not result or not workspace_setup.install_confirmed(result, item.component) then
+    if install_err or not workspace_setup.install_confirmed(result, item.component) then
         local cause = failure.inspect(install_err or result)
         if type(install_err) == "userdata" and failure.restored_stale_selection(cause) then
             problem(item, "pending", "INSTALL_RETRY", "Retrying a Keeper install from preflight.", cause)

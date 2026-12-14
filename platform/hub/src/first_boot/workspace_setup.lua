@@ -6,8 +6,8 @@ local M = { COMPONENT = "kickside/first-run" }
 local CONFIG = "kickside.hub.first_boot:workspace_setup_config"
 local SETUP_PAGE = "kickside.first-run.api:page.endpoint"
 
--- The HTTP endpoint adds success. Direct Keeper calls acknowledge an applied
--- install with the operation id and the root dependency.
+-- Keeper's direct install receipt carries the operation ID and root dependency.
+-- The HTTP endpoint also adds a success flag.
 function M.install_confirmed(result: unknown, component: string): boolean
     if type(result) ~= "table" then return false end
     return (result.success == nil or result.success == true)
