@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -11,6 +11,7 @@ import {
   moduleComponent, moduleIsPrivate, moduleLabel, moduleKey, resolvedDependencyVersion,
 } from '../lib.ts'
 import { useModulesPage } from './useModulesPage.ts'
+import { KEEPER_COMPONENT } from './app-update-prerequisite.ts'
 import InstallDialog from './InstallDialog.vue'
 import ModuleDetailView from './ModuleDetailView.vue'
 import FirstBootStatus from './FirstBootStatus.vue'
@@ -47,6 +48,17 @@ const {
 } = page
 
 const anchorEl = ref<HTMLElement | null>(null)
+const keeperUpdateButtons = useTemplateRef<HTMLButtonElement[]>('keeperUpdateButtons')
+
+async function focusKeeperUpdate() {
+  if (!visibleInstalled.value.some(dep => dep.component === KEEPER_COMPONENT)) {
+    installedFilter.value = ''
+    installedKindFilter.value = 'all'
+  }
+  installedOpen.value = true
+  await nextTick()
+  keeperUpdateButtons.value?.[0]?.focus()
+}
 </script>
 
 <template>
@@ -165,6 +177,11 @@ const anchorEl = ref<HTMLElement | null>(null)
 
           <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
             {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
+            <Button
+              v-if="updateAllError.keeperFirst && availableUpdates.some(dep => dep.component === KEEPER_COMPONENT && updateInfoForDep(dep)?.status === 'available')"
+              class="km-mt" size="small" severity="secondary" outlined :disabled="updateAllRunning"
+              @click="focusKeeperUpdate"
+            >Update Keeper first</Button>
           </div>
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
@@ -333,6 +350,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                 <div class="inst-actions">
                   <button
                     v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
+                    :ref="dep.component === KEEPER_COMPONENT ? 'keeperUpdateButtons' : undefined"
                     class="km-icon-btn"
                     :disabled="updateStatusBusy(dep) || updateAllRunning"
                     :aria-label="`Update ${dep.component}`"

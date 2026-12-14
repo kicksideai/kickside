@@ -7,7 +7,7 @@ import Modules from './modules.vue'
 import { KeeperHubError } from '../keeper-hub.ts'
 
 const fixture = vi.hoisted(() => ({
-  get: vi.fn(), authStatus: vi.fn(), listDependencies: vi.fn(), fetchAllByKeyword: vi.fn(),
+  get: vi.fn(), post: vi.fn(), authStatus: vi.fn(), listDependencies: vi.fn(), fetchAllByKeyword: vi.fn(),
   listVersions: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
 }))
 
@@ -132,6 +132,55 @@ describe('Modules initial loading', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain(error.message)
     expect(wrapper.get('[role="alert"]').text()).toContain(error.code)
     expect(fixture.install).toHaveBeenCalledTimes(phase === 'install' ? 1 : 0)
+    wrapper.unmount()
+  })
+
+  it.each([true, false])('shows the captured Keeper 400 inline (Keeper update available: %s)', async keeperAvailable => {
+    const body = {
+      code: 'Invalid',
+      details: {
+        component: 'kickside/first-run',
+        detail: 'selected module does not satisfy materialized declaration',
+        entry_id: 'app.deps:kickside_first_run',
+      },
+      error: 'failed to expand changeset: invalid dependency entry: selected module does not satisfy materialized declaration',
+      success: false,
+    }
+    const { keeperHub } = await vi.importActual<typeof import('../keeper-hub.ts')>('../keeper-hub.ts')
+    fixture.post.mockRejectedValueOnce({ response: { status: 400, data: body } })
+    fixture.planBatchInstall.mockImplementationOnce(keeperHub({ get: fixture.get, post: fixture.post, delete: vi.fn() }).planBatchInstall)
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({
+      dependencies: [
+        { id: 'app.deps:kickside', component: 'kickside/kickside', version: '0.2.91', installed: true },
+        { id: 'app.deps:keeper', component: 'keeper/keeper', version: '0.5.125', installed: true },
+      ],
+      modules: [{ name: 'keeper/keeper', version: '0.5.125', installed: true }],
+    })
+    fixture.listVersions.mockImplementation(async component => ({
+      items: [{ version: component === 'keeper/keeper' ? (keeperAvailable ? '0.5.126' : '0.5.125') : '0.2.95' }],
+    }))
+    const wrapper = mount(Modules, { attachTo: document.body, global: { plugins: [[PrimeVue, { unstyled: true }]] } })
+    await flushPromises()
+    const button = (name: string) => wrapper.findAll('button').find(button => button.text().startsWith(name))!
+    await button('Scan updates').trigger('click')
+    await flushPromises()
+    await button('Update all').trigger('click')
+    await flushPromises()
+
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).toContain(`${body.details.component}: ${body.details.detail}`)
+    expect(wrapper.text()).not.toContain(body.error)
+    expect(fixture.toast.mock.calls.some(([toast]) => toast.severity === 'error')).toBe(false)
+    expect(fixture.install).not.toHaveBeenCalled()
+    const action = alert.find('button')
+    expect(action.exists()).toBe(keeperAvailable)
+    if (keeperAvailable) {
+      await wrapper.get('[aria-label="Search installed modules"]').setValue('kickside')
+      await action.trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(wrapper.get('[aria-label="Update keeper/keeper"]').element)
+    }
     wrapper.unmount()
   })
 })

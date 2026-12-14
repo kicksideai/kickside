@@ -1,4 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import { keeperHub, KeeperHubError, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
@@ -23,7 +24,7 @@ export function useModuleUpdates({ hub, installed, installedError, installedCanU
   const updateScan = ref<Record<string, UpdateInfo>>({})
   const updateScanLoading = ref(false)
   const updateAllRunning = ref(false)
-  const updateAllError = ref<{ message: string; code?: string } | null>(null)
+  const updateAllError = ref<{ message: string; code?: string; keeperFirst?: boolean } | null>(null)
   let updatingRoot = false
   const availableUpdates = computed(() => installed.value.filter(dep => {
     const info = updateInfoForDep(dep)
@@ -282,7 +283,6 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
       message: keeperUpdated ? `Keeper was updated. ${message}` : message,
       code: 'PLAN_NOT_APPLICABLE',
     }
-    showToast('error', updateAllError.value.message)
     return null
   }
   if (!plan.install_payload?.dependencies?.length) {
@@ -320,14 +320,28 @@ async function updateAllAvailable() {
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
     showToast('ok', `Updated ${count} module${count === 1 ? '' : 's'}`)
   } catch (e: unknown) {
-    const error = errorMessage(e, 'update failed')
+    const failure = e instanceof KeeperHubError ? e : undefined
+    const details = failure?.details as { component?: unknown; detail?: unknown; entry_id?: unknown } | undefined
+    const dependencyError = phase === 'plan' && failure?.code === 'Invalid'
+      && typeof details?.component === 'string' && typeof details.entry_id === 'string'
+    const keeperFirst = dependencyError && !keeperUpdated && pending.some(dep => dep.component === KEEPER_COMPONENT)
+    const error = dependencyError && typeof details.detail === 'string'
+      ? `${details.component}: ${details.detail}`
+      : errMsg(e, 'update failed')
     const message = keeperUpdated ? `Keeper was updated. ${error}` : error
-    for (const dep of pending) setUpdateInfo(dep.component, { status: 'failed', message })
+    for (const dep of pending) {
+      if (keeperFirst && dep.component === KEEPER_COMPONENT) {
+        setUpdateInfo(dep.component, { status: 'available' })
+      } else {
+        setUpdateInfo(dep.component, { status: 'failed', message })
+      }
+    }
     updateAllError.value = {
       message: `Could not ${phase} updates. ${message}`,
-      code: e instanceof KeeperHubError ? e.code : undefined,
+      code: failure?.code,
+      keeperFirst,
     }
-    showToast('error', message)
+    if (phase === 'install') showToast('error', message)
   } finally {
     try {
       if (keeperUpdated || batchUpdated) notifyModulesChanged()

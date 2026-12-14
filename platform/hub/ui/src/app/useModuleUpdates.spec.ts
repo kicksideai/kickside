@@ -62,7 +62,8 @@ describe('Update all status refresh', () => {
     expect(f.hub.install).not.toHaveBeenCalled()
     expect(f.updates.updateScan.value['example/alpha'].status).toBe('blocked')
     expect(f.updates.updateScan.value['example/independent'].status).toBe('skipped')
-    expect(f.showToast).toHaveBeenCalledWith('error', expect.stringContaining('example/alpha: Missing required settings: example.alpha:storage'))
+    expect(f.updates.updateAllError.value?.message).toContain('example/alpha: Missing required settings: example.alpha:storage')
+    expect(f.showToast).not.toHaveBeenCalled()
   })
 
   it('does not apply a plan that refuses without missing settings', async () => {
@@ -70,7 +71,7 @@ describe('Update all status refresh', () => {
     f.hub.planBatchInstall.mockResolvedValueOnce({ ...f.plan, applicable: false })
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
-    expect(f.showToast).toHaveBeenCalledWith('error', expect.stringContaining('No modules were changed'))
+    expect(f.updates.updateAllError.value?.message).toContain('No modules were changed')
   })
 
   it('blocks invalid settings even if the plan incorrectly reports applicability', async () => {
@@ -79,7 +80,7 @@ describe('Update all status refresh', () => {
       requirements: [{ id: 'example:storage', invalid: true, invalid_reason: 'wrong resource kind' }] }] })
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
-    expect(f.showToast).toHaveBeenCalledWith('error', expect.stringContaining('example:storage: wrong resource kind'))
+    expect(f.updates.updateAllError.value?.message).toContain('example:storage: wrong resource kind')
   })
 
   it('does not reconstruct an absent install payload', async () => {
@@ -87,7 +88,7 @@ describe('Update all status refresh', () => {
     f.hub.planBatchInstall.mockResolvedValueOnce({ ...f.plan, install_payload: undefined })
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
-    expect(f.showToast).toHaveBeenCalledWith('error', 'Update plan returned no install payload')
+    expect(f.updates.updateAllError.value?.message).toContain('Update plan returned no install payload')
   })
 
   it('waits for the batch plan and ignores a second click while it is pending', async () => {
@@ -116,7 +117,8 @@ describe('Update all status refresh', () => {
     f.hub.planBatchInstall.mockRejectedValueOnce(new Error('dependency conflict'))
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
-    expect(f.showToast).toHaveBeenCalledWith('error', 'dependency conflict')
+    expect(f.updates.updateAllError.value?.message).toContain('dependency conflict')
+    expect(f.showToast).not.toHaveBeenCalled()
     expect(f.updates.updateAllRunning.value).toBe(false)
   })
 
