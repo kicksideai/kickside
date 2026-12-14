@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
-import { keeperHub, type HubInstallPlan } from '../keeper-hub.ts'
+import { keeperHub, KeeperHubError, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
 import {
@@ -23,6 +23,7 @@ export function useModuleUpdates({ hub, installed, installedError, installedCanU
   const updateScan = ref<Record<string, UpdateInfo>>({})
   const updateScanLoading = ref(false)
   const updateAllRunning = ref(false)
+  const updateAllError = ref<{ message: string; code?: string } | null>(null)
   let updatingRoot = false
   const availableUpdates = computed(() => installed.value.filter(dep => {
     const info = updateInfoForDep(dep)
@@ -277,32 +278,43 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
     const message = blockers.size
       ? [...blockers].map(([component, text]) => `${component}: ${text}`).join('. ')
       : keeperUpdated ? 'Update plan cannot be applied.' : 'Update plan cannot be applied. No modules were changed.'
-    showToast('error', keeperUpdated ? `Keeper was updated. ${message}` : message)
+    updateAllError.value = {
+      message: keeperUpdated ? `Keeper was updated. ${message}` : message,
+      code: 'PLAN_NOT_APPLICABLE',
+    }
+    showToast('error', updateAllError.value.message)
     return null
   }
-  if (!plan.install_payload?.dependencies?.length) throw new Error('Update plan returned no install payload')
+  if (!plan.install_payload?.dependencies?.length) {
+    throw new KeeperHubError('INSTALL_PAYLOAD_MISSING', 'Update plan returned no install payload')
+  }
   return plan
 }
 
 async function updateAllAvailable() {
   if (updateAllRunning.value || updatingRoot || availableUpdates.value.length === 0) return
   updateAllRunning.value = true
+  updateAllError.value = null
   let pending = [...availableUpdates.value]
   let keeperUpdated = false
   let batchUpdated = false
+  let phase: 'plan' | 'install' = 'plan'
   try {
     const legacy = pending.some(dep => dep.component === APP_COMPONENT) ? await legacyKeeperForAppUpdate(hub!) : null
     let plan = await planAvailableUpdates(pending, false)
     if (!plan) return
     if (legacy) {
+      phase = 'install'
       await stageKeeper(legacy)
       keeperUpdated = true
       pending = pending.filter(dep => dep.component !== KEEPER_COMPONENT)
+      phase = 'plan'
       plan = await planAvailableUpdates(pending, true)
       if (!plan) return
     }
     const count = pending.length + (keeperUpdated ? 1 : 0)
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updating' })
+    phase = 'install'
     await installPlanned(hub!, plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
@@ -311,6 +323,10 @@ async function updateAllAvailable() {
     const error = errorMessage(e, 'update failed')
     const message = keeperUpdated ? `Keeper was updated. ${error}` : error
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'failed', message })
+    updateAllError.value = {
+      message: `Could not ${phase} updates. ${message}`,
+      code: e instanceof KeeperHubError ? e.code : undefined,
+    }
     showToast('error', message)
   } finally {
     try {
@@ -324,7 +340,7 @@ async function updateAllAvailable() {
 
 
   return {
-    updateScan, updateScanLoading, updateAllRunning, availableUpdates,
+    updateScan, updateScanLoading, updateAllRunning, updateAllError, availableUpdates,
     updateInfoForDep, updateStatusLabel, updateStatusIcon, updateStatusBusy,
     scanInstalledUpdates, updateInstalledDependency, updateAllAvailable,
   }

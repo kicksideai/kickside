@@ -4,14 +4,16 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
 import Modules from './modules.vue'
+import { KeeperHubError } from '../keeper-hub.ts'
 
 const fixture = vi.hoisted(() => ({
   get: vi.fn(), authStatus: vi.fn(), listDependencies: vi.fn(), fetchAllByKeyword: vi.fn(),
+  listVersions: vi.fn(), planBatchInstall: vi.fn(), install: vi.fn(), toast: vi.fn(),
 }))
 
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
 vi.mock('@wippy-fe/proxy', () => ({
-  api: { get: fixture.get }, host: {}, loadByTagName: vi.fn().mockResolvedValue(undefined),
+  api: { get: fixture.get }, host: { toast: fixture.toast }, loadByTagName: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@wippy-fe/webcomponent-vue', async () => {
   const { onMounted } = await import('vue')
@@ -22,6 +24,7 @@ vi.mock('../keeper-hub.ts', async importOriginal => ({
 }))
 vi.mock('./InstallDialog.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('./ModuleDetailView.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('./FirstBootStatus.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@widgets/app/AnchoredPanel.vue', () => ({ default: { template: '<div />' } }))
 
 function deferred<T>() {
@@ -103,6 +106,32 @@ describe('Modules initial loading', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Catalog unavailable')
     expect(wrapper.text()).not.toContain('No modules tagged')
+    wrapper.unmount()
+  })
+
+  it.each(['plan', 'install'])('shows a typed %s error after Update all with host toasts available', async phase => {
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',
+      component: 'kickside/uploads', version: '1.0.0', installed: true }], modules: [] })
+    fixture.listVersions.mockResolvedValue({ items: [{ version: '1.1.0', is_latest: true }] })
+    const plan = { applicable: true, plans: [], install_payload: { dependencies: [{ component: 'kickside/uploads' }] } }
+    const error = new KeeperHubError('CONFLICT', 'A dependency changed during the update.', 409)
+    if (phase === 'plan') fixture.planBatchInstall.mockRejectedValueOnce(error)
+    else {
+      fixture.planBatchInstall.mockResolvedValueOnce(plan)
+      fixture.install.mockRejectedValueOnce(error)
+    }
+    const wrapper = render()
+    await flushPromises()
+    const button = (name: string) => wrapper.findAll('button').find(button => button.text().startsWith(name))!
+    await button('Scan updates').trigger('click')
+    await flushPromises()
+    await button('Update all').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain(`Could not ${phase === 'plan' ? 'plan' : 'install'} updates`)
+    expect(wrapper.get('[role="alert"]').text()).toContain(error.message)
+    expect(wrapper.get('[role="alert"]').text()).toContain(error.code)
+    expect(fixture.install).toHaveBeenCalledTimes(phase === 'install' ? 1 : 0)
     wrapper.unmount()
   })
 })

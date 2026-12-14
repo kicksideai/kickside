@@ -337,6 +337,7 @@ entries:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
       retry_fixture: app:first_boot_retry_fixture
+      workspace_setup: kickside.hub.first_boot:workspace_setup
       hub_service: keeper.hub:service
 
   - name: first_boot_retry_fixture
@@ -367,6 +368,12 @@ entries:
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
       failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_retry_workspace_setup
+
+  - name: first_boot_retry_workspace_setup
+    kind: library.lua
+    source: |
+      return {ensure = function() return nil end}
 
   - name: first_boot_state_probe
     kind: function.lua

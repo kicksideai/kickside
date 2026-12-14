@@ -41,12 +41,8 @@ modules:
     - name: kickside/execution
       version: 0.2.14
       hash: b7e59f5c557736f44a527a3971909f5801c9f2a877924cc85a085b94665ebc2a
-    - name: kickside/first-run
-      version: 0.1.4
-      hash: dd6095c9440d7c35d09b35de0b2ea7c3cdc8802da1ca5e66edf27535dd3646a4
     - name: kickside/hub
-      version: 0.1.88
-      hash: 345492cf85a8e6955d488baafd9d8c7d86e0fb51e55634d55ca9bbda7279b153
+      version: 0.1.89
     - name: kickside/identity
       version: 0.1.49
       hash: f212d4cb403d3bd743c60972c3f2fe8b530e9c92b48cd56e70f25c271dde4cfb

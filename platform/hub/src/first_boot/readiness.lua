@@ -2,10 +2,12 @@
 local env = require("env")
 local installer = require("installer")
 local state = require("state")
+local workspace_setup = require("workspace_setup")
 
--- Returns { ready, reason? } for the public readiness probe. Reads only the
--- stored first-boot state.
+-- Returns { ready, reason? } for the public readiness probe.
 local function readiness(): { ready: boolean, reason: string? }
+    local setup_needed, setup_err = workspace_setup.needed()
+    if setup_needed or setup_err then return { ready = false, reason = "installing_modules" } end
     local raw, env_err = env.get("kickside.hub.first_boot:install_modules")
     local modules = installer.parse(raw)
     local stored = nil

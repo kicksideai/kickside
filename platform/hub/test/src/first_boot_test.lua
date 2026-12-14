@@ -14,6 +14,7 @@ local retry_fixture = require("retry_fixture")
 local hub_service = require("hub_service")
 local system = require("system")
 local time = require("time")
+local workspace_setup = require("workspace_setup")
 
 local SELECTION = "kickside.hub.first_boot:install_modules"
 
@@ -98,6 +99,42 @@ end
 
 local function define_tests()
     test.describe("first boot module install", function()
+        test.it("installs first-run as a separate root only while Users has setup open", function()
+            local component = "kickside/first-run"
+            local open, present = true, false
+            local calls = 0
+            local payload = {component = component, run_migrations = true}
+            local function needed() return open and not present end
+            local function plan(args)
+                calls = calls + 1
+                test.eq(args.component, component)
+                test.eq(args.run_migrations, true)
+                return {applicable = true, install_payload = payload}
+            end
+            local function install(args)
+                test.eq(args, payload)
+                present = true
+                return {success = true}
+            end
+
+            test.is_nil(workspace_setup.ensure(needed, plan, install))
+            test.eq(calls, 1)
+            test.is_true(present)
+            test.is_nil(workspace_setup.ensure(needed, plan, install))
+            test.eq(calls, 1)
+            open, present = false, false
+            test.is_nil(workspace_setup.ensure(needed, plan, install))
+            test.eq(calls, 1)
+            test.is_false(present)
+        end)
+
+        test.it("keeps workspace setup out of the configured module queue", function()
+            local modules, err = installer.parse("kickside/first-run,example/add-on")
+            test.is_nil(err)
+            test.eq(#modules, 1)
+            test.eq(modules[1], "example/add-on")
+        end)
+
         test.it("parses, trims, and removes duplicates", function()
             local modules = installer.parse(" acme/crm , acme/crm,acme/docs-2 ")
             test.eq(#modules, 2)

@@ -10,6 +10,7 @@ local hub_service = require("hub_service")
 local planner = require("planner")
 local required_setup = require("required_setup")
 local failure = require("failure")
+local workspace_setup = require("workspace_setup")
 
 local log = logger:named("kickside.hub.first_boot")
 local RETRY_FIRST_SECONDS = 10
@@ -95,6 +96,15 @@ local function main(): number
         now = function(): number return time.now():unix() end,
         stopping = function() return stopping end,
     }
+    local _, setup_err = retry(function()
+        local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install)
+        local pending = failure.temporary(failure.inspect(err))
+        return err == nil, err, pending and "Installing workspace setup." or nil
+    end)
+    if setup_err then
+        if failure.inspect(setup_err).kind == errors.CANCELED then return 0 end
+        error(setup_err)
+    end
     local result, err = retry(function()
         local result, err = installer.run(deps)
         local pending = result and result.retryable == true
