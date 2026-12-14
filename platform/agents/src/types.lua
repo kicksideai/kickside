@@ -109,7 +109,12 @@ type CreateResult = {
 
 -- agents.upsert envelope. The upserted agent record is the
 -- public per-component row.
-type UpsertResult = { agent: ComponentRow, created: boolean, rollback: RollbackStep? }
+type UpsertResult = {
+    agent: ComponentRow,
+    created: boolean,
+    status: "created" | "updated" | "unchanged",
+    rollback: RollbackStep?,
+}
 
 -- Bare component handle returned by update.
 type ComponentRef = { component_id: string }

@@ -20,6 +20,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -33,6 +34,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -46,6 +48,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -59,6 +62,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -72,6 +76,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -85,6 +90,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -98,6 +104,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -111,6 +118,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -124,6 +132,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 
@@ -137,6 +146,7 @@ entries:
       component: kickside.component:component
       envelope: kickside.component:envelope
       agent_types: kickside.agents:types
+      canonical_json: kickside.contract:canonical_json
       capability_context: kickside.agents.traits:capability_context
       capability_visibility: kickside.agents.registry:capability_visibility
 

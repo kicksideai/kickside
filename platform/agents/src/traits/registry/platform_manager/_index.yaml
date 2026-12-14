@@ -15,7 +15,8 @@ entries:
 
       Use `list_traits`, `list_tools`, `list_component_kinds`, `list_components`,
       `list_agents`, `list_connection_providers`, and `list_connections` to inspect
-      what exists before changing anything. Use `upsert_agent` and
+      what exists before changing anything. Use `upsert_agent` to create an agent
+      or update the supplied fields of an existing agent by name. Use
       `upsert_connection` for idempotent creation or reuse. For connections, choose a `provider` from
       `list_connection_providers`; the provider binding owns validation and
       resource discovery.
@@ -28,6 +29,7 @@ entries:
       - Mutation actions return the owning registry's record; use its
         `component_id` (or the nested `agent`, `connection` or
         `reply_provider` record's) for follow-up update/delete/attach/validate calls.
+      - `upsert_agent` reports status `created`, `updated`, or `unchanged`.
       - Do not invent provider keys, component classes, or port names. Discover
         them from the registry-backed list actions first.
     tools:
@@ -127,7 +129,7 @@ entries:
             "provider": { "type": "string", "description": "Connection provider key such as discord or jira." },
             "name": { "type": "string", "description": "Agent, connection, or reply-provider name." },
             "description": { "type": "string" },
-            "public": { "type": "boolean", "description": "Show the agent in workflow and agent pickers. Omitted defaults to private." },
+            "public": { "type": "boolean", "description": "Show the agent in workflow and agent pickers. New agents default to private." },
             "model": { "type": "string" },
             "prompt": { "type": "string" },
             "traits": { "type": "array", "items": { "type": "string" } },
@@ -251,6 +253,7 @@ entries:
             "component_id": {"type": "string", "description": "update_*, delete_*, attach_*, detach_*: the component the registry changed."},
             "created": {"type": "boolean", "description": "upsert_*: true when the registry created the record, false when it reused one by name."},
             "agent": {"type": "object", "description": "upsert_agent: the agent component row."},
+            "status": {"type": "string", "description": "upsert_agent: created, updated, or unchanged. Delete actions may report deletion progress."},
             "connection": {"type": "object", "description": "upsert_connection: the connection component row."},
             "reply_provider": {"type": "object", "description": "upsert_reply_provider: the reply provider component row."},
             "rollback": {"type": "object", "description": "upsert_*: the registry's rollback step for a created record."},

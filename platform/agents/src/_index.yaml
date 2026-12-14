@@ -348,14 +348,14 @@ entries:
               { "type": ["object", "null"], "properties": { "component_id": { "type": "string" }, "impl_id": { "type": "string" }, "meta": { "type": "object" }, "error": { "type": "string" } } }
             format: application/schema+json
       - name: upsert
-        description: Idempotent. Natural key (visible agent name).
+        description: Create or patch by visible agent name. Omitted fields keep their existing values. Repeating the same definition returns unchanged.
         input_schemas:
           - definition: |
               { "type": "object", "properties": { "name": { "type": "string" }, "description": { "type": "string" }, "icon": { "type": "string" }, "model": { "type": "string" }, "prompt": { "type": "string" }, "temperature": { "type": "number" }, "max_tokens": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }, "thinking_effort": { "type": "string" }, "traits": { "type": "array", "items": { "type": "string" } }, "trait_contexts": { "type": "object" }, "trait_agent_options": { "type": "object" }, "agent_options": { "type": "object" }, "tools": { "type": "array", "items": { "type": "string" } }, "delegates": { "type": "array", "items": { "type": "string" } }, "memory_target_id": { "type": "string" }, "memory_provider_id": { "type": "string" } }, "required": ["name"] }
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "agent": { "type": "object" }, "created": { "type": "boolean" }, "rollback": { "type": ["object", "null"] }, "error": { "type": "string" } }, "required": ["agent", "created"] }
+              { "type": "object", "properties": { "agent": { "type": "object" }, "created": { "type": "boolean" }, "status": { "enum": ["created", "updated", "unchanged"] }, "rollback": { "type": ["object", "null"] }, "error": { "type": "string" } }, "required": ["agent", "created", "status"] }
             format: application/schema+json
       - name: update
         description: Patch agent metadata and private runtime config.

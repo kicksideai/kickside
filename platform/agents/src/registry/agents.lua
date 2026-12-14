@@ -17,6 +17,7 @@ local registry = require("registry")
 local security = require("security")
 local errors = require("errors")
 local agent_types = require("agent_types")
+local canonical_json = require("canonical_json")
 local capability_context = require("capability_context")
 local capability_visibility = require("capability_visibility")
 
@@ -198,24 +199,21 @@ function M.find(args: any): (agent_types.ComponentRow?, error?)
     return list[1], nil
 end
 
-function M.upsert(args: any): (agent_types.UpsertResult?, error?)
-    args = args or {}
-    if not is_str(args.name) then return nil, fail(errors.INVALID, "name is required") end
-    local existing, err = M.find({ name = args.name })
-    if err then return nil, err end
-    if existing then return ({ agent = existing, created = false, rollback = nil }) :: agent_types.UpsertResult, nil end
-    local created, cerr = M.create(args)
-    if cerr then return nil, cerr end
-    local agent, find_err = M.find({ component_id = created.component_id })
-    if find_err then return nil, find_err end
-    if not agent then return nil, fail(errors.NOT_FOUND, "created agent component not found: " .. created.component_id) end
-    return ({ agent = agent, created = true, rollback = created.rollback }) :: agent_types.UpsertResult, nil
+-- Compare only the requested keys. Arrays retain their order and maps compare
+-- by value regardless of how their keys were ordered in the request.
+local function context_changed(patch: { [string]: any }, current: any): (boolean?, error?)
+    local previous: { [string]: any } = {}
+    for key in pairs(patch) do previous[key] = current[key] end
+    local desired, encode_err = canonical_json.encode(patch)
+    if encode_err then return nil, encode_err end
+    local actual, read_err = canonical_json.encode(previous)
+    if read_err then return nil, read_err end
+    return desired ~= actual, nil
 end
 
--- update: patch metadata + private_context fields.
-function M.update(args: any): (agent_types.ComponentRef?, error?)
-    args = args or {}
-    if not is_str(args.component_id) then return nil, fail(errors.INVALID, "component_id is required") end
+local function apply_update(args: any, upsert_target: agent_types.ComponentRow?): (boolean?, error?)
+    local component_id = upsert_target and upsert_target.component_id or args.component_id
+    if not is_str(component_id) then return nil, fail(errors.INVALID, "component_id is required") end
     -- name is the agent's title. Create requires it, so an update may not clear it.
     if args.name ~= nil and not is_str(args.name) then
         return nil, fail(errors.INVALID, "name must be a non-empty string")
@@ -229,7 +227,7 @@ function M.update(args: any): (agent_types.ComponentRef?, error?)
     if tool_err then return nil, tool_err end
 
     local meta_fields: { [string]: any } = {}
-    if args.name ~= nil then meta_fields.title = args.name end
+    if not upsert_target and args.name ~= nil then meta_fields.title = args.name end
     if args.description ~= nil then meta_fields.comment = args.description end
     if args.icon ~= nil then meta_fields.icon = args.icon end
     if args.model ~= nil then meta_fields.model = args.model end
@@ -252,21 +250,41 @@ function M.update(args: any): (agent_types.ComponentRef?, error?)
     if args.memory_target_id ~= nil then pc_patch.memory_target_id = args.memory_target_id end
     if args.memory_provider_id ~= nil then pc_patch.memory_provider_id = args.memory_provider_id end
 
-    if next(meta_fields) == nil and next(pc_patch) == nil then
-        return nil, fail(errors.INVALID, "nothing to update")
-    end
-
     local expected_revision: integer? = nil
-    if next(pc_patch) ~= nil then
-        if args.traits ~= nil or args.trait_contexts ~= nil then
-            local existing, rerr, revision = read_private_context(args.component_id :: string)
-            if rerr then return nil, rerr end
-            expected_revision = revision
+    local validate_context = args.traits ~= nil or args.trait_contexts ~= nil
+    if next(pc_patch) ~= nil and (upsert_target ~= nil or validate_context) then
+        local existing, rerr, revision = read_private_context(component_id :: string)
+        if rerr then return nil, rerr end
+        expected_revision = revision
+        if validate_context then
             local traits = args.traits ~= nil and args.traits or existing.traits or {}
             local trait_contexts = args.trait_contexts ~= nil and args.trait_contexts or existing.trait_contexts or {}
             local context_err = validate_trait_contexts(traits, trait_contexts)
             if context_err then return nil, context_err end
         end
+        if upsert_target then
+            local changed, compare_err = context_changed(pc_patch, existing)
+            if compare_err then return nil, compare_err end
+            if not changed then pc_patch = {} end
+        end
+    end
+
+    if next(pc_patch) == nil and upsert_target then
+        -- The component service stores these scalar metadata fields as strings.
+        -- Skip SET_META when they already match, since it always touches updated_at.
+        local meta = upsert_target.meta or {}
+        local changed = false
+        for key, value in pairs(meta_fields) do
+            if type(value) == "table" or meta[key] ~= tostring(value) then
+                changed = true
+                break
+            end
+        end
+        if not changed then return false, nil end
+    end
+
+    if next(meta_fields) == nil and next(pc_patch) == nil then
+        return nil, fail(errors.INVALID, "nothing to update")
     end
 
     local commands: { any } = {}
@@ -283,7 +301,7 @@ function M.update(args: any): (agent_types.ComponentRef?, error?)
     local svc, sverr = open_component_service()
     if not svc then return nil, sverr end
     local result, update_err = svc:update({
-        component_id = args.component_id,
+        component_id = component_id,
         commands = commands,
         expected_revision = expected_revision,
     })
@@ -291,7 +309,49 @@ function M.update(args: any): (agent_types.ComponentRef?, error?)
     local result_err = envelope.error_of(result, "update agent")
     if result_err then return nil, result_err end
 
+    return result.changes_made == true, nil
+end
+
+-- update: patch metadata + private_context fields.
+function M.update(args: any): (agent_types.ComponentRef?, error?)
+    args = args or {}
+    local _, err = apply_update(args, nil)
+    if err then return nil, err end
     return ({ component_id = args.component_id }) :: agent_types.ComponentRef, nil
+end
+
+function M.upsert(args: any): (agent_types.UpsertResult?, error?)
+    args = args or {}
+    if not is_str(args.name) then return nil, fail(errors.INVALID, "name is required") end
+    local existing, err = M.find({ name = args.name })
+    if err then return nil, err end
+
+    local component_id: string
+    local rollback: agent_types.RollbackStep? = nil
+    if existing then
+        component_id = existing.component_id
+        local changed, update_err = apply_update(args, existing)
+        if update_err then return nil, update_err end
+        if not changed then
+            return { agent = existing, created = false, status = "unchanged" }, nil
+        end
+    else
+        local created, create_err = M.create(args)
+        if create_err then return nil, create_err end
+        if not created then return nil, fail(errors.INTERNAL, "agent creation returned no result") end
+        component_id = created.component_id
+        rollback = created.rollback
+    end
+
+    local agent, find_err = M.find({ name = args.name, component_id = component_id })
+    if find_err then return nil, find_err end
+    if not agent then return nil, fail(errors.NOT_FOUND, "upserted agent component not found: " .. component_id) end
+    return {
+        agent = agent,
+        created = existing == nil,
+        status = existing and "updated" or "created",
+        rollback = rollback,
+    }, nil
 end
 
 -- delete: remove agent component. Returns the component deletion receipt.
