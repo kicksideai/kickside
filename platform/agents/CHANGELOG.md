@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32](https://github.com/kicksideai/kickside/compare/agents-v0.2.31...agents-v0.2.32) (2026-12-14)
+
+
+### Bug Fixes
+
+* **agents:** update existing agents through Platform upsert ([#1210](https://github.com/kicksideai/kickside/issues/1210)) ([0bc1cf7](https://github.com/kicksideai/kickside/commit/0bc1cf7bd0601bd9f0a120b45233fbbb500b06d0))
+
 ## [0.2.31](https://github.com/kicksideai/kickside/compare/agents-v0.2.30...agents-v0.2.31) (2026-12-13)
 
 
