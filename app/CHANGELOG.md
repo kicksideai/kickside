@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.93](https://github.com/kicksideai/kickside/compare/kickside-v0.2.92...kickside-v0.2.93) (2026-12-14)
+
+
+### Bug Fixes
+
+* **app:** lock the platform modules released today ([#1205](https://github.com/kicksideai/kickside/issues/1205)) ([4817291](https://github.com/kicksideai/kickside/commit/481729105f89d685192f1876eaf222237b3069f1))
+
 ## [0.2.92](https://github.com/kicksideai/kickside/compare/kickside-v0.2.91...kickside-v0.2.92) (2026-12-13)
 
 
