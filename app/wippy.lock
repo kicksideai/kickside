@@ -3,8 +3,8 @@ directories:
     src: ./src
 modules:
     - name: keeper/keeper
-      version: 0.5.120
-      hash: 78a44d516712d8ebf2f31c83fa0828a7c8e42b8382495a789120d5e2a2f9028d
+      version: 0.5.126
+      hash: ae5aa9de3557344f5f8e484e606b9eee298a6017f4d1b9a5def889e542f9dc8e
     - name: kickside/agent-onboarding
       version: 0.1.18
       hash: ad6b9f563c762a256e99561e5561630a9a1c48212d51aa307df31c59bbce0533
@@ -43,6 +43,7 @@ modules:
       hash: b7e59f5c557736f44a527a3971909f5801c9f2a877924cc85a085b94665ebc2a
     - name: kickside/hub
       version: 0.1.89
+      hash: ab80e63de3eb23cb269998d1ed62c0b0ea46e73d3d8fd5d57ec8aece3f7c167f
     - name: kickside/identity
       version: 0.1.49
       hash: f212d4cb403d3bd743c60972c3f2fe8b530e9c92b48cd56e70f25c271dde4cfb
@@ -53,8 +54,8 @@ modules:
       version: 0.1.109
       hash: 5e2f04c9ae63fc41a9f577af283aba424bd7b4197576d0a64e03a8dc937cab5b
     - name: kickside/knowledge
-      version: 0.1.122
-      hash: 43ea1e26fa7af044c032e220166ef044d2b32642e88d593236c6af2738852395
+      version: 0.1.123
+      hash: 8765101b71db732edcb5c13f2dfed6b34674742dbe36c3b6a0feda43d725fd01
     - name: kickside/mcp-client
       version: 0.2.13
       hash: 38bfea32392caa8d8f78039e50e620de3119d36601009f0f98b016fc6f5abd35
