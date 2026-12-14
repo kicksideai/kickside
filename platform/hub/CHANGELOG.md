@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.89](https://github.com/kicksideai/kickside/compare/hub-v0.1.88...hub-v0.1.89) (2026-12-14)
+
+
+### Bug Fixes
+
+* install first-run only while workspace setup is open ([#1208](https://github.com/kicksideai/kickside/issues/1208)) ([d5e297b](https://github.com/kicksideai/kickside/commit/d5e297b83379434121a90468d4eddeac80d14666))
+
 ## [0.1.88](https://github.com/kicksideai/kickside/compare/hub-v0.1.87...hub-v0.1.88) (2026-12-13)
 
 

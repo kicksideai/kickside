@@ -11,10 +11,10 @@
   "platform/connection": "0.5.18",
   "platform/dm": "0.1.36",
   "platform/first-run": "0.1.4",
-  "platform/hub": "0.1.88",
+  "platform/hub": "0.1.89",
   "platform/identity": "0.1.49",
   "platform/inbox": "0.1.86",
-  "platform/knowledge": "0.1.122",
+  "platform/knowledge": "0.1.123",
   "platform/mcp": "0.2.21",
   "platform/models": "0.1.106",
   "platform/oauth": "0.1.50",
@@ -36,5 +36,5 @@
   "platform/webhooks": "0.1.52",
   "platform/widgets": "0.1.81",
   "platform/workflows": "0.2.36",
-  "app": "0.2.93"
+  "app": "0.2.94"
 }

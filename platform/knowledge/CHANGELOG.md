@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.123](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.122...knowledge-v0.1.123) (2026-12-14)
+
+
+### Bug Fixes
+
+* explain missing knowledge models and restore the dashboard URL ([#1207](https://github.com/kicksideai/kickside/issues/1207)) ([dbd94b4](https://github.com/kicksideai/kickside/commit/dbd94b4e085a1f9f01a012114f205446b71eefe8))
+
 ## [0.1.122](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.121...knowledge-v0.1.122) (2026-12-13)
 
 
