@@ -3,6 +3,7 @@ local failure = require("failure")
 local binding = require("binding")
 local logger = require("logger")
 local time = require("time")
+local workspace_setup = require("workspace_setup")
 
 local M = {}
 
@@ -101,7 +102,8 @@ function M.parse(raw: unknown): ({ string }?, string?)
             if not org or not name or not valid_segment(org) or not valid_segment(name) then
                 return nil, "invalid module id: " .. component
             end
-            if not seen[component] then
+            -- Workspace setup follows Users' claim, even if it was listed in the signup selection.
+            if component ~= workspace_setup.COMPONENT and not seen[component] then
                 seen[component] = true
                 out[#out + 1] = component
             end

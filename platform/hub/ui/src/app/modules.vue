@@ -29,7 +29,7 @@ const {
   entryName, entryDesc, entryIcon, openDetail, closeDetail, detailInstall,
   detailUpdate, detailUninstall,
   installed, installedFilter, installedKindFilter, installedTotal,
-  updateScanLoading, updateAllRunning, availableUpdates,
+  updateScanLoading, updateAllRunning, updateAllError, availableUpdates,
   installedLoading, installedError, installedOpen, catalog, catalogLoading, catalogError,
   catalogInstalledTotal, visibleCatalogInstalled,
   browseFilter, sortBy, availableItems, featured, sortedItems, visibleInstalled,
@@ -161,6 +161,10 @@ const anchorEl = ref<HTMLElement | null>(null)
                 </AnchoredPanel>
               </div>
             </div>
+          </div>
+
+          <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
+            {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
           </div>
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>

@@ -12,23 +12,8 @@ entries:
       - name: ui_server
         value: app:gateway
 
-  # app.deps:kickside_first_run
-  - version: ">=0.1.0"
-    name: kickside_first_run
-    kind: ns.dependency
-    meta:
-      comment: Browser setup from the administrator account until the workspace setup is complete.
-    component: kickside/first-run
-    parameters:
-      - name: kickside.first-run:web_router
-        value: app:web
-      - name: kickside.first-run:api_router
-        value: app:api
-      - name: kickside.first-run:ui_server
-        value: app:gateway
-
   # app.deps:kickside_hub
-  - version: ">=0.1.77"
+  - version: ">=0.1.89"
     name: kickside_hub
     kind: ns.dependency
     meta: {}
@@ -40,6 +25,8 @@ entries:
         value: app:api
       - name: kickside.hub.instruments:admin_security_scope
         value: app.security:admin
+      - name: kickside.hub.first_boot:bootstrap_status
+        value: kickside.users:bootstrap_status
 
   # app.deps:kickside_identity
   - version: ">=0.1.41"

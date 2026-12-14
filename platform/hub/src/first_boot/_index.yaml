@@ -2,7 +2,7 @@
 version: "1.0"
 namespace: kickside.hub.first_boot
 
-# Installs the hub modules named by KICKSIDE_INSTALL_MODULES once, through the
+# Installs workspace setup when needed and the modules named by KICKSIDE_INSTALL_MODULES once, through the
 # same Keeper plan + install path as the onboarding queue. The run state lives
 # in the kickside.hub/first_boot_install setting, so a restart does not repeat a
 # finished run. Administrators read per-module state from GET /hub/first-boot.
@@ -45,6 +45,7 @@ entries:
     imports:
       failure: kickside.hub.first_boot:failure
       binding: kickside.hub.api:required_setup_binding
+      workspace_setup: kickside.hub.first_boot:workspace_setup
 
   - name: failure
     kind: library.lua
@@ -54,6 +55,39 @@ entries:
     kind: library.lua
     source: file://state.lua
     modules: [contract]
+
+  - name: workspace_setup
+    kind: library.lua
+    source: file://workspace_setup.lua
+    modules: [funcs, registry]
+
+  - name: bootstrap_status
+    kind: ns.requirement
+    default: kickside.hub.first_boot:setup_disabled
+    meta:
+      value_kind: function.lua
+      description: Users bootstrap status function for installing workspace setup on first boot.
+    targets:
+      - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.status}
+      - {entry: kickside.hub.first_boot:workspace_setup_read, path: ".policy.resources +="}
+
+  - name: workspace_setup_config
+    kind: registry.entry
+    meta: {private: true, status: kickside.hub.first_boot:setup_disabled}
+
+  - name: setup_disabled
+    kind: function.lua
+    source: |
+      return { status = function() return {state = "sealed"} end }
+    method: status
+
+  - name: workspace_setup_read
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.hub.first_boot:workspace_setup_config, kickside.first-run.api:page.endpoint]
+      actions: [funcs.call, registry.get]
+      effect: allow
 
   - name: process
     kind: process.lua
@@ -69,6 +103,7 @@ entries:
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
       failure: kickside.hub.first_boot:failure
+      workspace_setup: kickside.hub.first_boot:workspace_setup
 
   # Runs once per start and exits; a finished run returns at once.
   - name: service
@@ -87,6 +122,8 @@ entries:
         actor:
           id: kickside.hub.first_boot:installer
         groups: []
+        policies:
+          - kickside.hub.first_boot:workspace_setup_read
 
   - name: status
     kind: function.lua
@@ -130,11 +167,13 @@ entries:
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
+      workspace_setup: kickside.hub.first_boot:workspace_setup
     security:
       actor:
         id: kickside.hub.first_boot:readiness
       policies:
         - kickside.hub.first_boot:readiness_read
+        - kickside.hub.first_boot:workspace_setup_read
 
   - name: readiness_read
     kind: security.policy
