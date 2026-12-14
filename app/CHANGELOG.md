@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.94](https://github.com/kicksideai/kickside/compare/kickside-v0.2.93...kickside-v0.2.94) (2026-12-14)
+
+
+### Bug Fixes
+
+* explain missing knowledge models and restore the dashboard URL ([#1207](https://github.com/kicksideai/kickside/issues/1207)) ([dbd94b4](https://github.com/kicksideai/kickside/commit/dbd94b4e085a1f9f01a012114f205446b71eefe8))
+* install first-run only while workspace setup is open ([#1208](https://github.com/kicksideai/kickside/issues/1208)) ([d5e297b](https://github.com/kicksideai/kickside/commit/d5e297b83379434121a90468d4eddeac80d14666))
+
 ## [0.2.93](https://github.com/kicksideai/kickside/compare/kickside-v0.2.92...kickside-v0.2.93) (2026-12-14)
 
 
