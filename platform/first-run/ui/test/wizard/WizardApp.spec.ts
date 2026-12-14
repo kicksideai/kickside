@@ -306,6 +306,24 @@ describe('setup wizard', () => {
     expect(backend.navigations).toEqual(['/'])
   })
 
+  it('shows that Keeper is applying changes and retries removal after setup closes', async () => {
+    backend.state.appearance.title = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding', 'models', 'instruments', 'agent']))
+    backend.state.installed = ['kickside/first-run']
+    backend.state.keeperApplying = true
+    await open()
+    await clickText('Enter workspace')
+    expect(wrapper!.get('[role=alert]').text()).toContain('Keeper is applying registry changes.')
+    expect(backend.navigations).toEqual([])
+    expect(backend.state.setupOpen).toBe(false)
+    expect(backend.state.installed).toEqual(['kickside/first-run'])
+
+    backend.state.keeperApplying = false
+    await clickText('Retry')
+    expect(backend.state.installed).toEqual([])
+    expect(backend.navigations).toEqual(['/'])
+  })
+
   it('offers Retry when completion fails and setup is still open', async () => {
     backend.state.appearance.title = true
     window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['branding', 'models', 'instruments', 'agent']))
