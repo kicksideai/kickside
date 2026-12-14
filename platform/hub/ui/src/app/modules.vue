@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 import { Icon } from '@iconify/vue'
+import Disclosure from '@kickside/ui-kit/Disclosure.vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
@@ -11,6 +12,7 @@ import {
   moduleComponent, moduleIsPrivate, moduleLabel, moduleKey, resolvedDependencyVersion,
 } from '../lib.ts'
 import { useModulesPage } from './useModulesPage.ts'
+import { KEEPER_COMPONENT } from './app-update-prerequisite.ts'
 import InstallDialog from './InstallDialog.vue'
 import ModuleDetailView from './ModuleDetailView.vue'
 import FirstBootStatus from './FirstBootStatus.vue'
@@ -19,7 +21,7 @@ const page = useModulesPage()
 const {
   LABEL, HUB_PORTAL, UNINSTALL_MIGRATION_OPTIONS,
   initialLoading, accessDenied, statusBanner,
-  hubConnected, hubStatus, hubToken, showTokenPanel, hubConnecting, hubError,
+  hubStatus, hubToken, showTokenPanel, hubConnecting, hubError,
   hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired, hubTokenIcon,
   hubTokenButtonLabel, hubExpiry, saveHubToken, clearHubToken,
   selected, selectedModule, detailReadme, detailLoading, detailTab, detailVersions,
@@ -47,6 +49,22 @@ const {
 } = page
 
 const anchorEl = ref<HTMLElement | null>(null)
+const keeperUpdateButtons = useTemplateRef<HTMLButtonElement[]>('keeperUpdateButtons')
+
+async function focusKeeperUpdate() {
+  if (!visibleInstalled.value.some(dep => dep.component === KEEPER_COMPONENT)) {
+    installedFilter.value = ''
+    installedKindFilter.value = 'all'
+  }
+  installedOpen.value = true
+  await nextTick()
+  const button = keeperUpdateButtons.value?.[0]
+  if (!button) return
+  button.scrollIntoView({ block: 'center', inline: 'nearest' })
+  button.setAttribute('data-reveal-focus', '')
+  button.focus({ preventScroll: true })
+  button.addEventListener('blur', () => button.removeAttribute('data-reveal-focus'), { once: true })
+}
 </script>
 
 <template>
@@ -104,8 +122,8 @@ const anchorEl = ref<HTMLElement | null>(null)
               <div ref="anchorEl" class="km-hub-auth">
                 <Button
                   size="small"
-                  :severity="hubConnected ? 'secondary' : hubTokenExpired ? 'warn' : undefined"
-                  :outlined="hubConnected || hubTokenExpired"
+                  :severity="hubTokenExpired ? 'warn' : 'secondary'"
+                  outlined
                   :disabled="hubConnecting"
                   @click="showTokenPanel = !showTokenPanel"
                 >
@@ -164,14 +182,25 @@ const anchorEl = ref<HTMLElement | null>(null)
           </div>
 
           <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
-            {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
+            {{ updateAllError.message }} <code v-if="updateAllError.code && !updateAllError.detail">({{ updateAllError.code }})</code>
+            <Disclosure v-if="updateAllError.detail" class="km-error-details" label="Technical details">
+              {{ updateAllError.detail }} <code>({{ updateAllError.code }})</code>
+            </Disclosure>
+            <Button
+              v-if="updateAllError.keeperFirst && availableUpdates.some(dep => dep.component === KEEPER_COMPONENT && updateInfoForDep(dep)?.status === 'available')"
+              class="km-mt" size="small" severity="secondary" outlined :disabled="updateAllRunning"
+              @click="focusKeeperUpdate"
+            >Update Keeper first</Button>
           </div>
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
 
-          <div v-if="!hubConnected && hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
+          <div v-if="hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
 
-          <div v-if="catalogError" class="km-msg km-msg-err">{{ catalogError }}</div>
+          <div
+            v-if="catalogError && !(catalogError.code === 'UNAVAILABLE' && updateAllError?.code === 'UNAVAILABLE') && !updateAllError?.message.includes(catalogError.message)"
+            class="km-msg km-msg-err" role="alert"
+          >{{ catalogError.message }}</div>
 
           <div v-if="catalogLoading || installedLoading" class="km-loading km-center">
             <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
@@ -299,6 +328,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                 :key="dep.id"
                 class="inst-row"
                 :style="{ '--accent': installedAccent(dep) }"
+                :aria-label="`Open details for ${dep.component}`"
                 @click="openDetail(dep)"
               >
                 <span class="inst-strip" aria-hidden="true" />
@@ -333,7 +363,8 @@ const anchorEl = ref<HTMLElement | null>(null)
                 <div class="inst-actions">
                   <button
                     v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
-                    class="km-icon-btn"
+                    :ref="dep.component === KEEPER_COMPONENT ? 'keeperUpdateButtons' : undefined"
+                    class="km-icon-btn kx-focus-halo"
                     :disabled="updateStatusBusy(dep) || updateAllRunning"
                     :aria-label="`Update ${dep.component}`"
                     @click.stop="updateInstalledDependency(dep)"

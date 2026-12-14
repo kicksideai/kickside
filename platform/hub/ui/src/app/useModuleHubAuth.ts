@@ -12,8 +12,7 @@ interface ModuleHubAuthOptions {
 export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   const isAdmin = ref(false)
   const authLoaded = ref(false)
-  const hubConnected = ref(false)
-  const hubUsable = ref(false)
+  const hubTokenKnown = ref(false)
   const hubStatus = ref<HubAuthStatus | null>(null)
   const hubToken = ref('')
   const showTokenPanel = ref(false)
@@ -24,14 +23,13 @@ export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   const hubTokenStored = computed(() => Boolean(hubStatus.value?.authenticated))
   const hubTokenExpired = computed(() => Boolean(hubStatus.value?.authenticated && hubStatus.value?.expired))
   const hubTokenIcon = computed(() => {
-    if (hubConnected.value) return 'tabler:key'
     if (hubTokenExpired.value) return 'tabler:alert-triangle'
-    return 'tabler:key-off'
+    return hubTokenStored.value || !hubTokenKnown.value ? 'tabler:key' : 'tabler:key-off'
   })
   const hubTokenButtonLabel = computed(() => {
-    if (hubConnected.value) return 'Hub token set'
     if (hubTokenExpired.value) return 'Hub token expired'
-    return 'Set Hub token'
+    if (hubTokenStored.value) return 'Hub token set'
+    return hubTokenKnown.value ? 'Set Hub token' : 'Hub token'
   })
   const hubExpiry = computed(() => {
     const e = hubStatus.value?.expires_at
@@ -41,10 +39,10 @@ export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   })
 
   function applyHubAuthStatus(st: HubAuthStatus | null | undefined) {
+    // The auth endpoint can return authenticated=false with a registry error.
+    if (st?.auth_error) return
+    hubTokenKnown.value = true
     hubStatus.value = st?.authenticated ? st : null
-    const usable = isHubAuthUsable(st)
-    hubConnected.value = usable
-    hubUsable.value = usable
   }
 
   async function loadAuth() {
@@ -106,7 +104,7 @@ export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   }
 
   return {
-    isAdmin, authLoaded, hubConnected, hubUsable, hubStatus, hubToken, showTokenPanel,
+    isAdmin, authLoaded, hubStatus, hubToken, showTokenPanel,
     hubConnecting, hubError, hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired,
     hubTokenIcon, hubTokenButtonLabel, hubExpiry,
     applyHubAuthStatus, loadAuth, loadHubAuth, saveHubToken, clearHubToken,

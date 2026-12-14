@@ -49,7 +49,7 @@ export function useModulesPage() {
   const statusBanner = ref<{ kind: 'ok' | 'error'; message: string } | null>(null)
   const hubAuth = useModuleHubAuth({ hub, loadCatalog })
   const {
-    isAdmin, authLoaded, hubConnected, hubUsable, hubStatus, hubToken, showTokenPanel,
+    isAdmin, authLoaded, hubStatus, hubToken, showTokenPanel,
     hubConnecting, hubError, hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired,
     hubTokenIcon, hubTokenButtonLabel, hubExpiry, loadAuth, loadHubAuth, saveHubToken,
     clearHubToken,
@@ -63,7 +63,7 @@ export function useModulesPage() {
   const installedOpen = ref(true)
   const catalog = ref<HubModuleListItem[]>([])
   const catalogLoading = ref(false)
-  const catalogError = ref<string | null>(null)
+  const catalogError = ref<{ message: string; code?: string } | null>(null)
   const browseFilter = ref('')
   const sortBy = ref<'downloads' | 'name' | 'recent'>('downloads')
 
@@ -259,12 +259,10 @@ export function useModulesPage() {
       catalog.value = (await hub.fetchAllByKeyword(TAGS, 100, true)).filter(isInstallableCatalogModule)
     } catch (e: unknown) {
       logError('modules:catalog', e)
-      if (e instanceof KeeperHubError && (e.code === 'UNAUTHORIZED' || e.code === 'FORBIDDEN')) {
-        // The not-connected notice already prompts for a token; stacking an error
-        // banner here would render a second, redundant "set a Hub token" message.
-        hubUsable.value = false
-      } else {
-        catalogError.value = errorMessage(e, `failed to load ${LABEL} catalog`)
+      if (e instanceof KeeperHubError && (e.code === 'UNAUTHORIZED' || e.code === 'FORBIDDEN')) return
+      catalogError.value = {
+        message: errorMessage(e, `failed to load ${LABEL} catalog`),
+        code: e instanceof KeeperHubError ? e.code : undefined,
       }
     } finally {
       catalogLoading.value = false
@@ -335,7 +333,6 @@ export function useModulesPage() {
     initialLoading,
     accessDenied,
     statusBanner,
-    hubConnected,
     hubStatus,
     hubToken,
     showTokenPanel,

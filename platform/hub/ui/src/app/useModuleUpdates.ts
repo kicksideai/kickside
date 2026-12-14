@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
-import { keeperHub, KeeperHubError, type HubInstallPlan } from '../keeper-hub.ts'
+import { errMsg } from '@kickside/ui-kit/errMsg'
+import { keeperHub, KeeperHubError, type HubInstallBatchPlan, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
 import {
@@ -23,7 +24,7 @@ export function useModuleUpdates({ hub, installed, installedError, installedCanU
   const updateScan = ref<Record<string, UpdateInfo>>({})
   const updateScanLoading = ref(false)
   const updateAllRunning = ref(false)
-  const updateAllError = ref<{ message: string; code?: string } | null>(null)
+  const updateAllError = ref<{ message: string; code?: string; detail?: string; keeperFirst?: boolean } | null>(null)
   let updatingRoot = false
   const availableUpdates = computed(() => installed.value.filter(dep => {
     const info = updateInfoForDep(dep)
@@ -173,14 +174,18 @@ async function planRootUpdate(dep: InstalledRow, version: string): Promise<HubIn
   }
 }
 
-async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>) {
+async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>, onInstalling?: () => void) {
   const offered = updateScan.value[KEEPER_COMPONENT]?.latestVersion
-  setUpdateInfo(KEEPER_COMPONENT, { currentVersion: legacy.active, status: 'planning' })
   try {
-    const version = await activateKeeperForAppUpdate(hub!, legacy, offered)
+    const version = await activateKeeperForAppUpdate(hub!, legacy, offered, () => {
+      setUpdateInfo(KEEPER_COMPONENT, { currentVersion: legacy.active, status: 'updating' })
+      onInstalling?.()
+    })
     setUpdateInfo(KEEPER_COMPONENT, { status: 'updated', currentVersion: version, latestVersion: version })
   } catch (e: unknown) {
-    setUpdateInfo(KEEPER_COMPONENT, { status: 'failed', message: errorMessage(e, 'Keeper update failed') })
+    if (updateScan.value[KEEPER_COMPONENT]?.status === 'updating') {
+      setUpdateInfo(KEEPER_COMPONENT, { status: 'failed', message: errorMessage(e, 'Keeper update failed') })
+    }
     throw e
   }
 }
@@ -221,11 +226,25 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     }
 
     setUpdateInfo(dep.component, { status: 'updating' })
-    await installPlanned(hub, planned)
+    const receipt = await installPlanned(hub, planned)
+    const dependency = receipt.dependency
+    const receiptVersion = dependency && resolvedDependencyVersion({
+      ...dependency,
+      // A tracking constraint only states the lower bound of the install.
+      version: /^[>=<~^*]/.test(dependency.version || '') ? '' : dependency.version,
+    })
+    if (receiptVersion) {
+      const row = installed.value.find(row => row.component === dep.component)
+      if (row) row.installedVersion = receiptVersion
+    } else if (!keeperUpdated) {
+      await refreshUpdateStatus()
+    }
+    const current = installed.value.find(row => row.component === dep.component)
+    const installedVersion = current ? resolvedDependencyVersion(current) : ''
     setUpdateInfo(dep.component, {
       status: 'updated',
-      currentVersion: info.latestVersion,
-      latestVersion: info.latestVersion,
+      currentVersion: installedVersion,
+      latestVersion: receiptVersion || info.latestVersion,
     })
     if (!keeperUpdated) notifyModulesChanged()
     return true
@@ -255,26 +274,28 @@ async function refreshUpdateStatus() {
 }
 
 async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: boolean) {
+  const previous = Object.fromEntries(pending.map(dep => [dep.component, updateScan.value[dep.component]]))
   for (const dep of pending) setUpdateInfo(dep.component, { status: 'planning' })
-  const plan = await hub!.planBatchInstall({
-    dependencies: pending.map(dep => ({
-      id: dep.dependencyId,
-      component: dep.component,
-      version: trackingConstraint(updateInfoForDep(dep)!.latestVersion),
-    })),
-    run_migrations: true,
-    migration_policy: 'up',
-  })
+  let plan: HubInstallBatchPlan
+  try {
+    plan = await hub!.planBatchInstall({
+      dependencies: pending.map(dep => ({
+        id: dep.dependencyId,
+        component: dep.component,
+        version: trackingConstraint(previous[dep.component].latestVersion),
+      })),
+      run_migrations: true,
+      migration_policy: 'up',
+    })
+  } finally {
+    updateScan.value = { ...updateScan.value, ...previous }
+  }
   const blockers = new Map<string, string>()
   for (const root of plan.plans) {
     const blocker = planBlocker(root)
     if (blocker) blockers.set(root.dependency?.component || 'Unknown module', blocker)
   }
   if (!plan.applicable || blockers.size) {
-    for (const dep of pending) setUpdateInfo(dep.component, {
-      status: blockers.has(dep.component) ? 'blocked' : 'skipped',
-      message: blockers.get(dep.component) || 'Batch not applied because its plan is blocked',
-    })
     const message = blockers.size
       ? [...blockers].map(([component, text]) => `${component}: ${text}`).join('. ')
       : keeperUpdated ? 'Update plan cannot be applied.' : 'Update plan cannot be applied. No modules were changed.'
@@ -282,7 +303,6 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
       message: keeperUpdated ? `Keeper was updated. ${message}` : message,
       code: 'PLAN_NOT_APPLICABLE',
     }
-    showToast('error', updateAllError.value.message)
     return null
   }
   if (!plan.install_payload?.dependencies?.length) {
@@ -304,8 +324,7 @@ async function updateAllAvailable() {
     let plan = await planAvailableUpdates(pending, false)
     if (!plan) return
     if (legacy) {
-      phase = 'install'
-      await stageKeeper(legacy)
+      await stageKeeper(legacy, () => { phase = 'install' })
       keeperUpdated = true
       pending = pending.filter(dep => dep.component !== KEEPER_COMPONENT)
       phase = 'plan'
@@ -320,14 +339,30 @@ async function updateAllAvailable() {
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
     showToast('ok', `Updated ${count} module${count === 1 ? '' : 's'}`)
   } catch (e: unknown) {
-    const error = errorMessage(e, 'update failed')
+    const failure = e instanceof KeeperHubError ? e : undefined
+    const unavailable = failure?.code === 'UNAVAILABLE'
+    const details = failure?.details as { reason?: unknown } | undefined
+    const keeperFirst = !unavailable && phase === 'plan' && details?.reason === 'materialized_declaration_mismatch'
+      && !keeperUpdated && pending.some(dep => dep.component === KEEPER_COMPONENT)
+    const error = keeperFirst
+      ? 'Keeper needs an update before the other modules can update. Update Keeper first, then run Update all.'
+      : errMsg(e, 'update failed')
     const message = keeperUpdated ? `Keeper was updated. ${error}` : error
-    for (const dep of pending) setUpdateInfo(dep.component, { status: 'failed', message })
     updateAllError.value = {
-      message: `Could not ${phase} updates. ${message}`,
-      code: e instanceof KeeperHubError ? e.code : undefined,
+      message: unavailable ? 'Could not reach the Hub. Check the connection and try again.'
+        : keeperFirst ? message : `Could not ${phase} updates. ${message}`,
+      code: keeperFirst ? undefined : failure?.code,
+      detail: unavailable ? message : undefined,
+      keeperFirst,
     }
-    showToast('error', message)
+    if (phase === 'install') {
+      for (const dep of pending) {
+        if (updateInfoForDep(dep)?.status === 'updating') {
+          setUpdateInfo(dep.component, { status: 'failed', message: unavailable ? updateAllError.value.message : message })
+        }
+      }
+      showToast('error', unavailable ? updateAllError.value.message : message)
+    }
   } finally {
     try {
       if (keeperUpdated || batchUpdated) notifyModulesChanged()

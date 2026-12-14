@@ -64,7 +64,8 @@ export const keeperFirstMessage = `Update Keeper to ${MINIMUM_KEEPER} or newer f
 export async function activateKeeperForAppUpdate(
   hub: Hub,
   legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>,
-  requestedVersion?: string,
+  requestedVersion: string | undefined,
+  onInstalling: () => void,
 ): Promise<string> {
   const root = legacy.root
   const version = keeperIsReady(requestedVersion) ? `>=${releaseVersion(requestedVersion)}` : KEEPER_FLOOR
@@ -87,6 +88,7 @@ export async function activateKeeperForAppUpdate(
     throw new Error(`The Keeper prerequisite needs a separate review. ${keeperFirstMessage}`)
   }
 
+  onInstalling()
   await installPlanned(hub, plan)
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
