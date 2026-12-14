@@ -63,7 +63,7 @@ export function useModulesPage() {
   const installedOpen = ref(true)
   const catalog = ref<HubModuleListItem[]>([])
   const catalogLoading = ref(false)
-  const catalogError = ref<string | null>(null)
+  const catalogError = ref<{ message: string; code?: string } | null>(null)
   const browseFilter = ref('')
   const sortBy = ref<'downloads' | 'name' | 'recent'>('downloads')
 
@@ -260,7 +260,10 @@ export function useModulesPage() {
     } catch (e: unknown) {
       logError('modules:catalog', e)
       if (e instanceof KeeperHubError && (e.code === 'UNAUTHORIZED' || e.code === 'FORBIDDEN')) return
-      catalogError.value = errorMessage(e, `failed to load ${LABEL} catalog`)
+      catalogError.value = {
+        message: errorMessage(e, `failed to load ${LABEL} catalog`),
+        code: e instanceof KeeperHubError ? e.code : undefined,
+      }
     } finally {
       catalogLoading.value = false
     }

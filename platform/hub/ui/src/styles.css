@@ -6,6 +6,7 @@
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-disclosure.css";
 @import "@kickside/ui-kit/kx-shell.css";
 @import "@widgets/app/anchored-panel.css";
 
@@ -184,6 +185,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg .km-code { flex: none; }
 .km-msg .km-mt { margin: 0 0 0 auto; }
 .km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
+.km-error-details { width: 100%; overflow-wrap: anywhere; }
 .km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); color: var(--p-primary-color); }
 .km-code { font-weight: 700; margin-right: 4px; }
 

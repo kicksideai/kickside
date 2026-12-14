@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { Icon } from '@iconify/vue'
+import Disclosure from '@kickside/ui-kit/Disclosure.vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
@@ -181,7 +182,10 @@ async function focusKeeperUpdate() {
           </div>
 
           <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
-            {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
+            {{ updateAllError.message }} <code v-if="updateAllError.code && !updateAllError.detail">({{ updateAllError.code }})</code>
+            <Disclosure v-if="updateAllError.detail" class="km-error-details" label="Technical details">
+              {{ updateAllError.detail }} <code>({{ updateAllError.code }})</code>
+            </Disclosure>
             <Button
               v-if="updateAllError.keeperFirst && availableUpdates.some(dep => dep.component === KEEPER_COMPONENT && updateInfoForDep(dep)?.status === 'available')"
               class="km-mt" size="small" severity="secondary" outlined :disabled="updateAllRunning"
@@ -193,7 +197,10 @@ async function focusKeeperUpdate() {
 
           <div v-if="hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
 
-          <div v-if="catalogError && !updateAllError?.message.includes(catalogError)" class="km-msg km-msg-err" role="alert">{{ catalogError }}</div>
+          <div
+            v-if="catalogError && !(catalogError.code === 'UNAVAILABLE' && updateAllError?.code === 'UNAVAILABLE') && !updateAllError?.message.includes(catalogError.message)"
+            class="km-msg km-msg-err" role="alert"
+          >{{ catalogError.message }}</div>
 
           <div v-if="catalogLoading || installedLoading" class="km-loading km-center">
             <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…

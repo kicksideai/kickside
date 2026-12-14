@@ -60,8 +60,8 @@ describe('Update all status refresh', () => {
         missing_requirements: ['example.alpha:storage'] } : plan) })
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
-    expect(f.updates.updateScan.value['example/alpha'].status).toBe('blocked')
-    expect(f.updates.updateScan.value['example/independent'].status).toBe('skipped')
+    expect(f.updates.updateScan.value['example/alpha'].status).toBe('available')
+    expect(f.updates.updateScan.value['example/independent'].status).toBe('available')
     expect(f.updates.updateAllError.value?.message).toContain('example/alpha: Missing required settings: example.alpha:storage')
     expect(f.showToast).not.toHaveBeenCalled()
   })
@@ -112,11 +112,16 @@ describe('Update all status refresh', () => {
     expect(f.hub.planBatchInstall.mock.calls[0][0].dependencies[0].id).toBeUndefined()
   })
 
-  it('does not install when planning fails', async () => {
-    const f = fixture()
+  it('restores the scanned rows and keeps the batch retryable when planning fails', async () => {
+    const f = fixture(true)
+    f.updates.updateScan.value['example/alpha'].status = 'failed'
+    f.updates.updateScan.value['example/alpha'].message = 'Previous install failed'
+    const scanned = { ...f.updates.updateScan.value }
     f.hub.planBatchInstall.mockRejectedValueOnce(new Error('dependency conflict'))
     await f.updates.updateAllAvailable()
     expect(f.hub.install).not.toHaveBeenCalled()
+    expect(f.updates.updateScan.value).toEqual(scanned)
+    expect(f.updates.availableUpdates.value).toHaveLength(3)
     expect(f.updates.updateAllError.value?.message).toContain('dependency conflict')
     expect(f.showToast).not.toHaveBeenCalled()
     expect(f.updates.updateAllRunning.value).toBe(false)
@@ -240,6 +245,17 @@ describe('KickSide updates across the Keeper safety floor', () => {
     expect(f.hub.install.mock.calls[0][0]).toBe(f.payload)
     expect(f.hub.install.mock.calls[1][0].dependencies?.map(row => row.component)).toEqual(['kickside/kickside'])
     expect(f.showToast).toHaveBeenCalledWith('ok', 'Updated 2 modules')
+  })
+
+  it('keeps other roots available when planning the Keeper prerequisite fails', async () => {
+    const f = appFixture('0.5.114', true)
+    f.hub.planBatchInstall.mockImplementationOnce(f.hub.planBatchInstall.getMockImplementation()!)
+      .mockRejectedValueOnce(new Error('Keeper plan refused'))
+    await f.updates.updateAllAvailable()
+    expect(f.hub.install).not.toHaveBeenCalled()
+    expect(f.updates.updateScan.value[f.app.component].status).toBe('available')
+    expect(f.updates.updateScan.value[f.keeper.component].status).toBe('available')
+    expect(f.updates.updateAllError.value?.message).toBe('Could not plan updates. Keeper plan refused')
   })
 
   it('blocks known missing App settings before staging Keeper', async () => {

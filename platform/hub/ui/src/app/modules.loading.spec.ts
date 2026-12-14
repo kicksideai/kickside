@@ -120,7 +120,7 @@ describe('Modules initial loading', () => {
       component: 'kickside/uploads', version: '1.0.0', installed: true }], modules: [] })
     fixture.listVersions.mockResolvedValue({ items: [{ version: '1.1.0', is_latest: true }] })
     const plan = { applicable: true, plans: [], install_payload: { dependencies: [{ component: 'kickside/uploads' }] } }
-    const error = new KeeperHubError('CONFLICT', 'A dependency changed during the update.', 409)
+    const error = new KeeperHubError('CONFLICT', 'A dependency changed while the Hub was unavailable.', 409)
     if (phase === 'plan') fixture.planBatchInstall.mockRejectedValueOnce(error)
     else {
       fixture.planBatchInstall.mockResolvedValueOnce(plan)
@@ -136,6 +136,7 @@ describe('Modules initial loading', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain(`Could not ${phase === 'plan' ? 'plan' : 'install'} updates`)
     expect(wrapper.get('[role="alert"]').text()).toContain(error.message)
     expect(wrapper.get('[role="alert"]').text()).toContain(error.code)
+    expect(wrapper.find('.inst-update.failed').exists()).toBe(phase === 'install')
     expect(fixture.install).toHaveBeenCalledTimes(phase === 'install' ? 1 : 0)
     wrapper.unmount()
   })
@@ -242,7 +243,7 @@ describe('Modules initial loading', () => {
     wrapper.unmount()
   })
 
-  it('gives a failed row its own accessible name and keeps the Keeper instruction in the alert', async () => {
+  it('keeps the Keeper instruction in the alert and other updates available', async () => {
     fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
     fixture.listDependencies.mockResolvedValue({
       dependencies: [
@@ -266,6 +267,7 @@ describe('Modules initial loading', () => {
     const instruction = 'Keeper needs an update before the other modules can update. Update Keeper first, then run Update all.'
     const row = wrapper.findAll('.inst-row').find(row => row.text().includes('kickside/uploads'))!
     expect(wrapper.get('[role="alert"]').text()).toContain(instruction)
+    expect(row.find('.inst-update.available').exists()).toBe(true)
     expect.soft(row.attributes('aria-label')).toBe('Open details for kickside/uploads')
     expect.soft(row.text()).not.toContain(instruction)
     wrapper.unmount()
@@ -277,18 +279,29 @@ describe('Modules initial loading', () => {
     fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',
       component: 'kickside/uploads', version: '1.0.0', installed: true }] })
     fixture.listVersions.mockResolvedValue({ items: [{ version: '1.1.0' }] })
-    const unreachable = 'unavailable: dial tcp: connect: connection refused'
-    fixture.planBatchInstall.mockRejectedValueOnce(new KeeperHubError('UNAVAILABLE', `cannot read declarations: ${unreachable}`, 503))
-    const wrapper = render()
+    const technicalDetail = 'cannot read installed application declarations'
+    fixture.planBatchInstall.mockRejectedValueOnce(new KeeperHubError('UNAVAILABLE', technicalDetail, 503))
+    const wrapper = mount(Modules, { attachTo: document.body, global: { plugins: [[PrimeVue, { unstyled: true }]] } })
     await flushPromises()
     await toolbarButton(wrapper, 'Scan updates').trigger('click')
     await flushPromises()
-    fixture.fetchAllByKeyword.mockRejectedValue(new KeeperHubError('UNAVAILABLE', unreachable, 503))
+    fixture.fetchAllByKeyword.mockRejectedValue(new KeeperHubError('UNAVAILABLE', 'connection refused', 503))
     await toolbarButton(wrapper, 'Update all').trigger('click')
     await flushPromises()
 
     expect(wrapper.findAll('.km-msg-err')).toHaveLength(1)
-    expect(wrapper.get('[role="alert"]').text()).toContain('Could not plan updates.')
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).toContain('Could not reach the Hub. Check the connection and try again.')
+    const toggle = alert.get('button[aria-expanded]')
+    expect(toggle.text()).toBe('Technical details')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    const detail = alert.get(`[id="${toggle.attributes('aria-controls')}"]`)
+    expect(detail.isVisible()).toBe(false)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(detail.isVisible()).toBe(true)
+    expect(detail.text()).toBe(`${technicalDetail} (UNAVAILABLE)`)
+    expect(wrapper.find('.inst-update.failed').exists()).toBe(false)
     expect(wrapper.get('.km-hub-auth button').text()).toBe('Hub token set')
     wrapper.unmount()
   })
