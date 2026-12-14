@@ -6,6 +6,17 @@ local M = { COMPONENT = "kickside/first-run" }
 local CONFIG = "kickside.hub.first_boot:workspace_setup_config"
 local SETUP_PAGE = "kickside.first-run.api:page.endpoint"
 
+-- Keeper's direct install receipt carries the operation ID and root dependency.
+-- The HTTP endpoint also adds a success flag.
+function M.install_confirmed(result: unknown, component: string): boolean
+    if type(result) ~= "table" then return false end
+    return (result.success == nil or result.success == true)
+        and (result.dry_run == nil or result.dry_run == false)
+        and type(result.operation_id) == "string" and #result.operation_id <= 128
+        and result.operation_id:match("^[%w_.:/%-]+$") ~= nil
+        and type(result.dependency) == "table" and result.dependency.component == component
+end
+
 function M.needed(): (boolean?, error?)
     local page, page_err = registry.get(SETUP_PAGE)
     if page then return false, nil end
@@ -33,7 +44,7 @@ function M.ensure(needed, plan, install): unknown?
     if not missing then return state_err end
     local result, install_err = install(preview.install_payload)
     if install_err then return install_err end
-    if not result or result.success ~= true then
+    if not M.install_confirmed(result, M.COMPONENT) then
         return errors.new({kind = errors.INTERNAL, message = "Keeper did not confirm the first-run install"})
     end
     return nil

@@ -114,7 +114,8 @@ local function define_tests()
             local function install(args)
                 test.eq(args, payload)
                 present = true
-                return {success = true}
+                -- The internal Keeper service returns a receipt. The HTTP wrapper adds success.
+                return {operation_id = "first-run-install", dependency = {component = component}}
             end
 
             test.is_nil(workspace_setup.ensure(needed, plan, install))
@@ -126,6 +127,25 @@ local function define_tests()
             test.is_nil(workspace_setup.ensure(needed, plan, install))
             test.eq(calls, 1)
             test.is_false(present)
+        end)
+
+        test.it("rejects invalid operation IDs, dry runs, and mismatched workspace setup receipts", function()
+            local component = "kickside/first-run"
+            local function needed() return true end
+            local function plan()
+                return {applicable = true, install_payload = {component = component}}
+            end
+            for _, receipt in ipairs({
+                {success = true},
+                {operation_id = "", dependency = {component = component}},
+                {operation_id = "invalid id", dependency = {component = component}},
+                {operation_id = "first-run-install", dependency = {component = "other/module"}},
+                {operation_id = "first-run-install", dependency = {component = component}, dry_run = true},
+                {operation_id = "first-run-install", dependency = {component = component}, success = false},
+            }) do
+                local err = workspace_setup.ensure(needed, plan, function() return receipt end)
+                test.is_true(errors.is(err, errors.INTERNAL))
+            end
         end)
 
         test.it("keeps workspace setup out of the configured module queue", function()

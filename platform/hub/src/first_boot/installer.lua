@@ -550,13 +550,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     local install_started = step_started(item, "install")
     local result, install_err = deps.install(payload)
     step_finished(item, "install", install_started, install_err)
-    local dependency = type(result) == "table" and result.dependency or nil
-    if install_err or type(result) ~= "table"
-        or (result.success ~= nil and result.success ~= true)
-        or (result.dry_run ~= nil and result.dry_run ~= false)
-        or type(result.operation_id) ~= "string" or #result.operation_id > 128
-        or not result.operation_id:match("^[%w_.:/%-]+$")
-        or type(dependency) ~= "table" or dependency.component ~= item.component then
+    if install_err or not workspace_setup.install_confirmed(result, item.component) then
         local cause = failure.inspect(install_err or result)
         if type(install_err) == "userdata" and failure.restored_stale_selection(cause) then
             problem(item, "pending", "INSTALL_RETRY", "Retrying a Keeper install from preflight.", cause)
@@ -577,6 +571,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
         return nil
     end
 
+    local dependency = result.dependency
     item.operation_id, item.reinstall = result.operation_id, nil
     if type(dependency.version) == "string" and #dependency.version <= 128
         and dependency.version:match("^[%w_.+%-]+$") then
