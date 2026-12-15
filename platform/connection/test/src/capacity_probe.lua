@@ -45,6 +45,7 @@ function M.run(args: any): (any?, error?)
             local _, err = db:execute("INSERT INTO connection_capacity_calls (connection_id,method) VALUES ($1,'selector')", {args.component_id})
             db:release()
             if err then return nil, err end
+            if args.limited then return {success = false, status_code = 429, error = "paced", retry_after_ms = args.retry_after_ms} end
             return {success = true}
         end, function(connection) return connection.identity, nil end)
         return request({identity = args.component_id})

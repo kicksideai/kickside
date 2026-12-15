@@ -78,6 +78,32 @@ return { run = test.run_cases(function()
             test.eq(calls(shared), 2)
         end)
 
+        test.it("admits and paces a transport whose caller holds no connection grant", function()
+            local id = create()
+            local stranger = funcs.new():with_actor(security.new_actor("stranger-" .. uuid.v7(), {}))
+                :with_scope(security.named_scope("wippy.security:process"))
+            for _, caller in ipairs({ funcs.new(), stranger }) do
+                local sent, sent_err = caller:call("app:capacity_probe", { component_id = id, operation = "http_selector" })
+                test.is_nil(sent_err, tostring(sent_err))
+                test.is_true(sent.success)
+            end
+            test.eq(calls(id), 2)
+
+            local limited, limited_err = funcs.new():call("app:capacity_probe",
+                { component_id = id, operation = "http_selector", limited = true, retry_after_ms = 60000 })
+            test.is_nil(limited_err, tostring(limited_err))
+            test.eq(limited.status_code, 429)
+            local held, held_err = funcs.new():call("app:capacity_probe", { component_id = id, operation = "http_selector" })
+            test.is_nil(held)
+            test.eq(held_err:kind(), errors.RATE_LIMITED)
+            test.eq(calls(id), 3)
+
+            local checked, check_err = stranger:call("app:capacity_probe",
+                { component_id = id, operation = "check", now_ms = 10000 })
+            test.is_nil(checked)
+            test.eq(check_err:kind(), errors.PERMISSION_DENIED)
+        end)
+
         test.it("gates transports whose connection identity comes from a capability selector", function()
             local id = create()
             local due = time.now():unix_nano() // 1000000 + 60000
