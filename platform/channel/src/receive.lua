@@ -262,6 +262,7 @@ function M.route_turn(inbound: any, spec: types.RouteSpec): any
             resource_id = M.trim((inbound :: any).reply_resource_id),
             sent_event = spec.reply_sent_event,
             failed_event = spec.reply_failed_event,
+            report_failures = spec.report_failures,
         },
         inbound = inbound :: types.Envelope,
     }

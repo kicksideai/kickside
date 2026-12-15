@@ -55,6 +55,11 @@ local function parse_link_code(text: string): string?
     return text:match("^%s*[Ll][Ii][Nn][Kk]%s+(%S+)%s*$")
 end
 
+-- The eight-character code an unlinked sender may send without the command.
+local function parse_bare_code(text: string): string?
+    return text:match("^%s*(%w%w%w%w%w%w%w%w)%s*$")
+end
+
 local function is_clear(text: string): boolean
     return channel_receive.trim(text):match("^[/!]?[Cc][Ll][Ee][Aa][Rr]$") ~= nil
 end
@@ -71,7 +76,7 @@ local function system_prompt(provider: string): string
     return "You are responding via " .. provider .. " DM. Keep responses concise and direct. No emojis."
 end
 
-local LINK_PROMPT = "This account isn't linked yet. In the app, open your avatar menu -> Linked accounts -> Generate link code, then send me: link <code>"
+local LINK_PROMPT = "This account isn't linked yet. In the app, open your avatar menu -> Linked accounts -> Generate link code, then send me: link <code>, for example: link ABCD2345"
 
 function M.receive(args: any): any
     if not trusted_ingress("kickside.dm:receive") then
@@ -85,17 +90,18 @@ function M.receive(args: any): any
     local external_id: string = channel_receive.trim(inbound.external_user_id)
 
     -- 1. Link command.
-    local code = parse_link_code(channel_receive.trim(inbound.text))
-    if code then
-        local user_id, lerr = link_service.verify_and_link(code, provider, external_id, display_name(inbound))
-        if lerr or not user_id then
-            local _, fe = send(inbound, "Link failed: " .. tostring(lerr or "invalid code"))
+    local function link_account(code: string, guidance: string): any
+        local linked_user, lerr = link_service.verify_and_link(code, provider, external_id, display_name(inbound))
+        if lerr or not linked_user then
+            local _, fe = send(inbound, "Link failed: " .. tostring(lerr or "invalid code") .. guidance)
             local failure = lerr or fe
             return { accepted = true, status = "link_failed", error = failure and tostring(failure) or nil }
         end
         local _, se = send(inbound, "Account linked. Your messages here now run as your KickSide account.")
-        return { accepted = true, status = "linked", user_id = user_id, error = se }
+        return { accepted = true, status = "linked", user_id = linked_user, error = se }
     end
+    local code = parse_link_code(channel_receive.trim(inbound.text))
+    if code then return link_account(code, "") end
 
     -- 2. Resolve the external sender to a KickSide user, plus the link's pinned
     -- starting agent (empty -> greeter fallback).
@@ -103,6 +109,8 @@ function M.receive(args: any): any
     if link_err then return {accepted = false, status = "error", error = tostring(link_err)} end
     local user_id: string = link and channel_receive.trim(link.user_id) or ""
     if user_id == "" then
+        local bare_code = parse_bare_code(channel_receive.trim(inbound.text))
+        if bare_code then return link_account(bare_code, "\n\n" .. LINK_PROMPT) end
         local _, se = send(inbound, LINK_PROMPT)
         return { accepted = true, status = "unlinked", error = se }
     end
@@ -177,6 +185,7 @@ function M.receive(args: any): any
         },
         reply_sent_event = consts.EVENT.REPLY_SENT,
         reply_failed_event = consts.EVENT.REPLY_FAILED,
+        report_failures = true,
         trace_domain = "dm",
         trace_parts = { "user", external_id },
     }

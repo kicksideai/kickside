@@ -65,6 +65,8 @@ type Reply = {
     resource_id: string,
     sent_event: string,
     failed_event: string,
+    -- The surface answers a failed turn with the failure.
+    report_failures: boolean?,
 }
 
 -- The one abstraction the runtime needs. A surface builds it; the hub keys live
@@ -101,6 +103,7 @@ type RouteSpec = {
     start: Start,
     reply_sent_event: string,
     reply_failed_event: string,
+    report_failures: boolean?,
     trace_domain: string,
     trace_parts: { string },
     session_policy: any?,

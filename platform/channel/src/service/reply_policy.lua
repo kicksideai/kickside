@@ -67,6 +67,20 @@ function M.channel_turn_text(system_prompt: any, body: string): string
     return table.concat(blocks, "\n\n")
 end
 
+local MAX_FAILURE_BYTES = 400
+
+-- failure_text is the one-line answer a failed turn sends in place of a reply.
+function M.failure_text(message: any): string
+    local detail = trim(tostring(message or "")):gsub("%s+", " ")
+    if detail == "" then return "I could not answer." end
+    if #detail > MAX_FAILURE_BYTES then
+        local cut = MAX_FAILURE_BYTES
+        while cut > 0 and (detail:byte(cut + 1) or 0) >= 128 and (detail:byte(cut + 1) or 0) < 192 do cut = cut - 1 end
+        detail = detail:sub(1, cut) .. "..."
+    end
+    return "I could not answer: " .. detail
+end
+
 local function tool_label(function_name: any): string
     local name = trim(function_name)
     if name == "" or name == "Capabilities" then return "" end

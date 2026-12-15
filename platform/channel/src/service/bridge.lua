@@ -191,13 +191,6 @@ local function main(args: any)
 
     local active_traits = state and state.active_traits or nil
     local agent_options = state and state.agent_options or nil
-    local traits_err = nil
-    if not state then active_traits, agent_options, traits_err = resolve_active_traits(start, self_actor, self_scope) end
-    if traits_err then
-        health("agent_traits_failed", traits_err)
-        release_first_turn()
-        error(tostring(traits_err))
-    end
     local session_pid: string? = state and state.session_pid or nil
     local session_created: boolean? = state and state.session_created or nil
     local first_session_turn = state == nil or state.first_session_turn == true
@@ -289,7 +282,8 @@ local function main(args: any)
         return respond
     end
 
-    local agent_failed = state ~= nil and state.agent_failed == true
+    -- The error the running turn ends with unless the agent answers after it.
+    local turn_failure: string? = state and (state.turn_failure or (state.agent_failed and "The agent run failed.")) or nil
     local function append_reply(event_type: string, body: any, trace: any)
         local _, append_err = thread_bridge.append_reply_event(thread_id, event_type, body, trace)
         if append_err then health("reply_audit_failed", append_err) end
@@ -329,6 +323,25 @@ local function main(args: any)
         append_reply(reply_sent_event, {
             text = content,
             status = updated and "updated_status" or "sent",
+            message_ref = type(result) == "table" and (result :: Map).message_ref or nil,
+            component_id = reply_config.component_id,
+            resource_id = reply_config.resource_id,
+        }, reply_trace)
+    end
+
+    -- notify_failure answers the current turn with its failure on a surface that
+    -- requests it. Responder health carries the failure for every other surface.
+    local function notify_failure(message: any)
+        local reply_trace = current_reply_trace
+        current_reply_trace = nil
+        if reply.report_failures ~= true then return end
+        local content = reply_policy.failure_text(message)
+        local result, err = reply_sender.send_reply(reply_config, content)
+        if err then logger:error("failure notice was not sent", { key = key, error = tostring(err) }) end
+        append_reply(err and reply_failed_event or reply_sent_event, {
+            text = content,
+            status = err and "send_failed" or "failure_notice",
+            error = err and tostring(err) or nil,
             message_ref = type(result) == "table" and (result :: Map).message_ref or nil,
             component_id = reply_config.component_id,
             resource_id = reply_config.resource_id,
@@ -403,6 +416,11 @@ local function main(args: any)
 
     local function ensure_session_runtime(): (string?, string?)
         if session_pid ~= nil then return session_pid, nil end
+        if agent_options == nil then
+            local traits, options, resolve_err = resolve_active_traits(start, self_actor, self_scope)
+            if resolve_err then return nil, tostring(resolve_err) end
+            active_traits, agent_options = traits, options
+        end
         local created, create_err = ensure_session(session_id, thread_id, start, user_id, session_provider, active_traits, agent_options)
         if created == nil then return nil, "ensure session: " .. tostring(create_err) end
         local session_pid_raw, spawn_err = spawn_session_process(self_actor, self_scope, session_id, thread_id, user_id, created == true)
@@ -420,11 +438,14 @@ local function main(args: any)
     end
 
     local function send_turn(body: string, attachments: { any }, file_uuids: { string }, turn_trace: any?, reply_proof: any?)
+        current_reply_trace = turn_trace
+        reply_config.reply_proof = reply_proof
         local pid, session_err = ensure_session_runtime()
         if not pid then
+            session_busy = false
             health("agent_start_failed", session_err)
-            logger:error("session attach failed", { key = key, error = session_err })
-            process.registry.unregister(registry_name, process.registry.CONSISTENT)
+            logger:error("session attach failed", { key = key, agent_id = trim((start :: any).agent_id), error = session_err })
+            notify_failure(session_err)
             return
         end
         if first_session_turn then
@@ -434,12 +455,11 @@ local function main(args: any)
             end
         end
         session_busy = true
-        agent_failed = false
-        current_reply_trace = turn_trace
-        reply_config.reply_proof = reply_proof
+        turn_failure = nil
         local sent, send_err = send_session_message(pid, body, attachments, file_uuids)
         if not sent then
             health("agent_dispatch_failed", send_err)
+            notify_failure(send_err)
             error(tostring(send_err))
         end
     end
@@ -464,6 +484,31 @@ local function main(args: any)
             return
         end
         send_turn(body, atts, uuids, trace_context.common(batch), (batch[#batch] :: any).reply_proof)
+    end
+
+    -- finish_turn settles the running turn with the agent's answer or its failure.
+    local function finish_turn()
+        local failure = turn_failure
+        turn_failure = nil
+        if response_buffer ~= "" then flush_response()
+        elseif failure then notify_failure(failure)
+        else health("agent_empty_reply", "Agent completes without reply content", "idle") end
+    end
+
+    -- abandon_turns answers the running turn and every queued one when the
+    -- session ends before it can process them.
+    local function abandon_turns(message: string)
+        if session_busy then
+            turn_failure = turn_failure or message
+            finish_turn()
+        end
+        session_busy = false
+        for _, waiting in ipairs(pending) do
+            current_reply_trace = waiting.trace_context
+            reply_config.reply_proof = waiting.reply_proof
+            notify_failure(message)
+        end
+        pending = {}
     end
 
     local function handle_turn(inbound: any, turn_ref: any?, reply_proof: any?)
@@ -513,8 +558,9 @@ local function main(args: any)
         local result = channel.select(cases)
 
         if result.channel == idle_timer then
-            logger:info("session idle timeout", { key = key, session_id = session_id })
-            flush_response()
+            logger:info("session idle timeout", { key = key, session_id = session_id, busy = session_busy })
+            if session_busy then health("agent_timed_out", "Agent does not finish within its idle window") end
+            abandon_turns("The agent did not finish in time.")
             complete_session("idle_timeout")
             if session_pid ~= nil then process.cancel(session_pid :: string, "5s") end
             break
@@ -532,7 +578,7 @@ local function main(args: any)
                     first_session_turn = first_session_turn, session_lifecycle_active = session_lifecycle_active,
                     response_buffer = response_buffer, current_reply_trace = current_reply_trace,
                     reply_config = reply_config, tool_status_handle = tool_status_handle,
-                    agent_failed = agent_failed, session_busy = session_busy, pending = pending,
+                    turn_failure = turn_failure, session_busy = session_busy, pending = pending,
                     idle_due = idle_due, turn_due = turn_due,
                 } })
             end
@@ -545,7 +591,7 @@ local function main(args: any)
             if (event.kind == process.event.EXIT or event.kind == process.event.LINK_DOWN) and event.from == session_pid then
                 if session_busy then health("agent_process_exited", "Agent process exits before completing its turn") end
                 logger:warn("session process exited", { key = key, kind = event.kind })
-                flush_response()
+                abandon_turns("The agent stopped before it answered.")
                 complete_session("session_exit")
                 break
             end
@@ -570,10 +616,7 @@ local function main(args: any)
                         -- the reply, then release anything that arrived mid-run as one
                         -- combined follow-up turn.
                         if payload.status == session_consts.STATUS.IDLE then
-                            if response_buffer == "" and not agent_failed then
-                                health("agent_empty_reply", "Agent completes without reply content", "idle")
-                            end
-                            flush_response()
+                            finish_turn()
                             reset_idle()
                             if reply_policy.should_assess(start, session_pid ~= nil) then
                                 session_busy = false
@@ -581,9 +624,14 @@ local function main(args: any)
                             else
                                 flush_pending()
                             end
+                        elseif payload.status == session_consts.STATUS.FAILED then
+                            abandon_turns("The agent session failed.")
+                            complete_session("session_failed")
+                            if session_pid ~= nil then process.cancel(session_pid :: string, "5s") end
+                            break
                         end
                     elseif t == session_consts.UPSTREAM_TYPES.ERROR then
-                        agent_failed = true
+                        turn_failure = trim(payload.message) ~= "" and payload.message or "The agent run failed."
                         response_buffer = ""
                         health("agent_run_failed", tostring(payload.code or "agent_error") .. ": " .. tostring(payload.message or "agent run fails"))
                         logger:error("session error", { key = key, code = payload.code, message = payload.message })

@@ -10,7 +10,7 @@ M.UPSTREAM_TYPES = {
     FUNCTION_CALL = "function_call",
     FUNCTION_ERROR = "function_error",
 }
-M.STATUS = { IDLE = "idle" }
+M.STATUS = { IDLE = "idle", FAILED = "failed" }
 
 function M.get_config()
     return {}

@@ -697,6 +697,15 @@ entries:
       health_reporter: app:responder_health
       test_state: app:test_state
 
+  - name: bridge_failure_test
+    kind: function.lua
+    meta: { type: test, suite: channel }
+    source: file://bridge_failure_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      bridge: app:channel_bridge
+
   - name: bridge_registry_probe
     kind: function.lua
     source: file://registry_probe.lua
