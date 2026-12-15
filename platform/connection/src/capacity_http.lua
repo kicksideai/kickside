@@ -27,7 +27,7 @@ end
 
 function M.new(dependencies: any?): any
     local deps = dependencies or {}
-    local owner = deps.owner or capacity.new()
+    local owner = deps.owner or capacity.transport()
     local now_ms = deps.now_ms or function(): integer return time.now():unix_nano() // 1000000 end
     local http = {}
     function http.invoke(component_id: string?, operation: any): (any?, error?)
