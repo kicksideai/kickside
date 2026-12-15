@@ -9,6 +9,22 @@ entries:
     component: wippy/test
     version: "*"
 
+  - name: conversation_traits_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_dm
+      group: KickSide DM
+      comment: The installed channel runtime's conversation trait across capability changes.
+    source: file://conversation_traits_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+      agent_traits: wippy.agent.discovery:traits
+      bridge_support: kickside.channel.service:bridge_support
+      curator_specs: kickside.agents.traits:curator_specs
+
   - name: dm_test
     kind: function.lua
     meta:

@@ -581,6 +581,16 @@ entries:
     kind: library.lua
     source: file://prompt_stub.lua
 
+  - name: id_set
+    kind: library.lua
+    source: file://agent_traits_link/id_set.lua
+
+  - name: curator_specs
+    kind: library.lua
+    source: file://agent_traits_link/curator_specs.lua
+    imports:
+      id_set: app:id_set
+
   - name: bridge_support
     kind: library.lua
     source: file://src_link/service/bridge_support.lua
@@ -598,6 +608,7 @@ entries:
       channel_consts: app:channel_consts
       channel_thread_bridge: app:thread_bridge_stub
       trace_context: app:trace_context_stub
+      curator_specs: app:curator_specs
 
   - name: channel_bridge
     kind: library.lua
