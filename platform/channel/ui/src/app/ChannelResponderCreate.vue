@@ -42,7 +42,7 @@ const emit = useEvents<Events>()
 // The host sets the type-id attribute on mount; fall back to the canonical id so a
 // flaky/late attribute read never posts an empty type ("type is required").
 const CANONICAL_TYPE = 'kickside.channel.responder:channel_responder'
-const DEFAULT_SYSTEM_PROMPT = 'You are responding in a channel. Your text answer is posted to this channel automatically. Do not use tools to send it. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering.'
+const DEFAULT_SYSTEM_PROMPT = 'You are responding in a channel. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering.'
 const typeId = computed(() => props.value.typeId || CANONICAL_TYPE)
 // useProps exposes host attributes camelCased (parent-id -> parentId).
 const parentId = useParentId(props)

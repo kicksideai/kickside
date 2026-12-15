@@ -81,7 +81,7 @@ local function display_name(inbound: any): string
 end
 
 local function system_prompt(provider: string): string
-    return "You are talking with the sender in a " .. provider .. " DM. Your text answer is delivered to them automatically. Do not use tools to send it. Keep responses concise and direct. No emojis."
+    return "You are responding via " .. provider .. " DM. Keep responses concise and direct. No emojis."
 end
 
 local LINK_PROMPT = "This account isn't linked yet. In the app, open your avatar menu -> Linked accounts -> Generate link code, then send me: link <code>, for example: link ABCD2345"

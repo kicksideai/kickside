@@ -68,6 +68,7 @@ entries:
       channel_consts: kickside.channel:consts
       channel_thread_bridge: kickside.channel.service:thread_bridge
       trace_context: kickside.execution:trace
+      curator_specs: kickside.agents.traits:curator_specs
 
   - name: reply_policy
     kind: library.lua

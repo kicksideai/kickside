@@ -186,19 +186,6 @@ local function define_tests()
             test.eq(route.start.agent_id, "kickside.dm.agents:greeter")
         end)
 
-        test.it("tells the agent that its answer is delivered to the sender", function()
-            for _, provider in ipairs({ "discord", "slack", "telegram" }) do
-                test_state.reset()
-                local request = inbound("hello")
-                request.provider = provider
-                dm.receive(request)
-                local prompt = test_state.last_route().start.system_prompt
-                test.contains(prompt, provider)
-                test.contains(prompt, "delivered to them automatically")
-                test.contains(prompt, "Do not use tools to send it")
-            end
-        end)
-
         test.it("clears the linked session and its live bridge", function()
             test_state.reset()
             local result = dm.receive(inbound("/clear"))

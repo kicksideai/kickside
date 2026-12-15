@@ -30,7 +30,7 @@ local STATUS_CHANGED = "kickside.channel.responder.events:status.changed"
 -- Per-responder conversation instruction the channel runtime applies at session
 -- start. Configurable per responder (form field pending); this is the default when
 -- an install omits one, so the transport no longer hardcodes it. Provider-neutral.
-local DEFAULT_SYSTEM_PROMPT = "You are responding in a channel. Your text answer is posted to this channel automatically. Do not use tools to send it. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering."
+local DEFAULT_SYSTEM_PROMPT = "You are responding in a channel. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering."
 
 type ResponderState = {
     connection_id: string,
