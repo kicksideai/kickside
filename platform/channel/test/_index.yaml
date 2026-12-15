@@ -602,7 +602,7 @@ entries:
   - name: channel_bridge
     kind: library.lua
     source: file://src_link/service/bridge.lua
-    modules: [logger, channel, security, contract]
+    modules: [logger, uuid, channel, security, contract]
     imports:
       time: app:bridge_timer_fixture
       llm: app:llm_stub
@@ -696,6 +696,15 @@ entries:
       bridge: app:channel_bridge
       health_reporter: app:responder_health
       test_state: app:test_state
+
+  - name: bridge_failure_test
+    kind: function.lua
+    meta: { type: test, suite: channel }
+    source: file://bridge_failure_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      bridge: app:channel_bridge
 
   - name: bridge_registry_probe
     kind: function.lua

@@ -18,6 +18,7 @@ local trace_context = require("trace_context")
 local responder_health = require("responder_health")
 local hub_signal = require("hub_signal")
 local proc_supervisor = require("proc_supervisor")
+local uuid = require("uuid")
 
 local support = require("bridge_support")
 local function construct(dependencies: any): any
@@ -27,6 +28,8 @@ local support = dependencies.support or support
 local reply_sender = dependencies.reply_sender or reply_sender
 local hub = dependencies.hub or hub_signal
 local M = {}
+local ATTENTION_REQUEST = "session_attention_activate"
+local ATTENTION_ANSWER = "session_attention_activated"
 type Map = { [string]: any }
 type ReplyConfig = {
     component_id: string?,
@@ -191,13 +194,6 @@ local function main(args: any)
 
     local active_traits = state and state.active_traits or nil
     local agent_options = state and state.agent_options or nil
-    local traits_err = nil
-    if not state then active_traits, agent_options, traits_err = resolve_active_traits(start, self_actor, self_scope) end
-    if traits_err then
-        health("agent_traits_failed", traits_err)
-        release_first_turn()
-        error(tostring(traits_err))
-    end
     local session_pid: string? = state and state.session_pid or nil
     local session_created: boolean? = state and state.session_created or nil
     local first_session_turn = state == nil or state.first_session_turn == true
@@ -289,7 +285,8 @@ local function main(args: any)
         return respond
     end
 
-    local agent_failed = state ~= nil and state.agent_failed == true
+    -- The failure code the running turn ends with unless the agent answers after it.
+    local turn_failure: string? = state and (state.turn_failure or (state.agent_failed and "agent_error")) or nil
     local function append_reply(event_type: string, body: any, trace: any)
         local _, append_err = thread_bridge.append_reply_event(thread_id, event_type, body, trace)
         if append_err then health("reply_audit_failed", append_err) end
@@ -335,6 +332,25 @@ local function main(args: any)
         }, reply_trace)
     end
 
+    -- notify_failure answers the current direct message with its failure. A shared
+    -- channel carries the failure on responder health instead.
+    local function notify_failure(code: string)
+        local reply_trace = current_reply_trace
+        current_reply_trace = nil
+        if trim((thread :: any).role) ~= "dm" then return end
+        local content = reply_policy.failure_text(code)
+        local result, err = reply_sender.send_reply(reply_config, content)
+        if err then logger:error("failure notice was not sent", { key = key, error = tostring(err) }) end
+        append_reply(err and reply_failed_event or reply_sent_event, {
+            text = content,
+            status = err and "send_failed" or "failure_notice",
+            error = err and tostring(err) or nil,
+            message_ref = type(result) == "table" and (result :: Map).message_ref or nil,
+            component_id = reply_config.component_id,
+            resource_id = reply_config.resource_id,
+        }, reply_trace)
+    end
+
     local function send_tool_status(payload: any)
         if reply_config.reply_proof ~= nil then return end
         local t = type(payload) == "table" and trim((payload :: Map).type) or ""
@@ -373,6 +389,13 @@ local function main(args: any)
     -- for a quiet window before each agent turn, so multiple channel messages become
     -- one session message before the agent decides whether to answer.
     local session_busy = state ~= nil and state.session_busy == true
+    -- The request the session runs. The session reports its own opening and any
+    -- recovered turn before it confirms the request, so output and status count
+    -- only after the confirmation.
+    local request: { id: string, received: boolean }? = state and state.request or nil
+    local function opening(): boolean
+        return request ~= nil and request.received ~= true
+    end
     local pending: { any } = state and state.pending or {}
 
     local function schedule_lazy_flush()
@@ -403,6 +426,11 @@ local function main(args: any)
 
     local function ensure_session_runtime(): (string?, string?)
         if session_pid ~= nil then return session_pid, nil end
+        if agent_options == nil then
+            local traits, options, resolve_err = resolve_active_traits(start, self_actor, self_scope)
+            if resolve_err then return nil, tostring(resolve_err) end
+            active_traits, agent_options = traits, options
+        end
         local created, create_err = ensure_session(session_id, thread_id, start, user_id, session_provider, active_traits, agent_options)
         if created == nil then return nil, "ensure session: " .. tostring(create_err) end
         local session_pid_raw, spawn_err = spawn_session_process(self_actor, self_scope, session_id, thread_id, user_id, created == true)
@@ -420,11 +448,14 @@ local function main(args: any)
     end
 
     local function send_turn(body: string, attachments: { any }, file_uuids: { string }, turn_trace: any?, reply_proof: any?)
+        current_reply_trace = turn_trace
+        reply_config.reply_proof = reply_proof
         local pid, session_err = ensure_session_runtime()
         if not pid then
+            session_busy = false
             health("agent_start_failed", session_err)
-            logger:error("session attach failed", { key = key, error = session_err })
-            process.registry.unregister(registry_name, process.registry.CONSISTENT)
+            logger:error("session attach failed", { key = key, agent_id = trim((start :: any).agent_id), error = session_err })
+            notify_failure("agent_start_failed")
             return
         end
         if first_session_turn then
@@ -434,12 +465,14 @@ local function main(args: any)
             end
         end
         session_busy = true
-        agent_failed = false
-        current_reply_trace = turn_trace
-        reply_config.reply_proof = reply_proof
-        local sent, send_err = send_session_message(pid, body, attachments, file_uuids)
+        turn_failure = nil
+        local request_id = uuid.v7()
+        request = { id = request_id, received = false }
+        local sent, send_err = send_session_message(pid, body, attachments, file_uuids, request_id)
         if not sent then
             health("agent_dispatch_failed", send_err)
+            session_busy = false
+            notify_failure("agent_start_failed")
             error(tostring(send_err))
         end
     end
@@ -464,6 +497,50 @@ local function main(args: any)
             return
         end
         send_turn(body, atts, uuids, trace_context.common(batch), (batch[#batch] :: any).reply_proof)
+    end
+
+    -- finish_turn settles the running turn with the agent's answer or its failure.
+    local function finish_turn()
+        local failure = turn_failure
+        turn_failure = nil
+        if reply_policy.should_send_reply(start, response_buffer) then flush_response(); return end
+        response_buffer = ""
+        if failure then notify_failure(failure); return end
+        health("agent_empty_reply", "Agent completes without reply content", "idle")
+        -- A run handed over by a release that kept no request can still be opening.
+        if request then notify_failure("agent_empty_reply") end
+    end
+
+    -- abandon_turns answers the running turn and every queued one when the
+    -- session ends before it can process them.
+    local function abandon_turns(code: string)
+        if session_busy then
+            turn_failure = turn_failure or code
+            -- Partial output stays in the session; the one direct reply names the reason.
+            if trim((thread :: any).role) == "dm" then response_buffer = "" end
+            finish_turn()
+        end
+        session_busy = false
+        request = nil
+        for _, waiting in ipairs(pending) do
+            current_reply_trace = waiting.trace_context
+            reply_config.reply_proof = waiting.reply_proof
+            notify_failure(code)
+        end
+        pending = {}
+    end
+
+    -- settle_turn ends the running turn and releases the messages that waited for it.
+    local function settle_turn()
+        if session_busy or response_buffer ~= "" or turn_failure then finish_turn() end
+        request = nil
+        reset_idle()
+        if reply_policy.should_assess(start, session_pid ~= nil) then
+            session_busy = false
+            if #pending > 0 then schedule_lazy_flush() end
+        else
+            flush_pending()
+        end
     end
 
     local function handle_turn(inbound: any, turn_ref: any?, reply_proof: any?)
@@ -513,8 +590,9 @@ local function main(args: any)
         local result = channel.select(cases)
 
         if result.channel == idle_timer then
-            logger:info("session idle timeout", { key = key, session_id = session_id })
-            flush_response()
+            logger:info("session idle timeout", { key = key, session_id = session_id, busy = session_busy })
+            if session_busy then health("agent_timed_out", "Agent does not finish within its idle window") end
+            abandon_turns("agent_timed_out")
             complete_session("idle_timeout")
             if session_pid ~= nil then process.cancel(session_pid :: string, "5s") end
             break
@@ -532,12 +610,12 @@ local function main(args: any)
                     first_session_turn = first_session_turn, session_lifecycle_active = session_lifecycle_active,
                     response_buffer = response_buffer, current_reply_trace = current_reply_trace,
                     reply_config = reply_config, tool_status_handle = tool_status_handle,
-                    agent_failed = agent_failed, session_busy = session_busy, pending = pending,
+                    turn_failure = turn_failure, request = request, session_busy = session_busy, pending = pending,
                     idle_due = idle_due, turn_due = turn_due,
                 } })
             end
             if event.kind == process.event.CANCEL then
-                flush_response()
+                abandon_turns("conversation_restarted")
                 complete_session("cancelled")
                 if session_pid ~= nil then process.cancel(session_pid :: string, "5s") end
                 break
@@ -545,7 +623,7 @@ local function main(args: any)
             if (event.kind == process.event.EXIT or event.kind == process.event.LINK_DOWN) and event.from == session_pid then
                 if session_busy then health("agent_process_exited", "Agent process exits before completing its turn") end
                 logger:warn("session process exited", { key = key, kind = event.kind })
-                flush_response()
+                abandon_turns("agent_error")
                 complete_session("session_exit")
                 break
             end
@@ -558,11 +636,30 @@ local function main(args: any)
                 reset_idle()
                 handle_turn(type(payload.inbound) == "table" and payload.inbound or nil,
                     payload.turn_ref, payload.reply_proof)
+            elseif topic == ATTENTION_REQUEST then
+                -- The session waits for its parent to name a browser. A channel has none.
+                if msg:from() == session_pid then
+                    local _, answer_err = process.send(session_pid :: string, ATTENTION_ANSWER,
+                        { nonce = payload.nonce, request_id = payload.request_id })
+                    if answer_err then logger:warn("session browser request was not answered", { key = key, error = tostring(answer_err) }) end
+                end
             else
                 local prefix = session_consts.TOPIC_PREFIXES.SESSION .. session_id
                 if string.sub(topic, 1, #prefix) == prefix then
                     local t = payload.type
-                    if t == session_consts.UPSTREAM_TYPES.CONTENT then
+                    if t == session_consts.UPSTREAM_TYPES.RECEIVED then
+                        if request and payload.request_id == request.id then request.received = true end
+                    elseif t == session_consts.UPSTREAM_TYPES.ERROR and request and payload.request_id == request.id then
+                        -- The session refuses the request, so no run follows.
+                        turn_failure = trim(payload.code) ~= "" and payload.code or "agent_error"
+                        health("agent_run_failed", turn_failure .. ": " .. tostring(payload.message or ""))
+                        logger:error("session refused the message", { key = key, code = payload.code, message = payload.message })
+                        settle_turn()
+                    elseif opening() then
+                        if t == session_consts.UPSTREAM_TYPES.ERROR then
+                            logger:info("session reports an earlier turn", { key = key, code = payload.code, message = payload.message })
+                        end
+                    elseif t == session_consts.UPSTREAM_TYPES.CONTENT then
                         local content = type(payload.content) == "string" and payload.content or ""
                         if content ~= "" then response_buffer = response_buffer .. content end
                     elseif t == session_consts.UPSTREAM_TYPES.UPDATE then
@@ -570,20 +667,15 @@ local function main(args: any)
                         -- the reply, then release anything that arrived mid-run as one
                         -- combined follow-up turn.
                         if payload.status == session_consts.STATUS.IDLE then
-                            if response_buffer == "" and not agent_failed then
-                                health("agent_empty_reply", "Agent completes without reply content", "idle")
-                            end
-                            flush_response()
-                            reset_idle()
-                            if reply_policy.should_assess(start, session_pid ~= nil) then
-                                session_busy = false
-                                if #pending > 0 then schedule_lazy_flush() end
-                            else
-                                flush_pending()
-                            end
+                            settle_turn()
+                        elseif payload.status == session_consts.STATUS.FAILED then
+                            abandon_turns("agent_error")
+                            complete_session("session_failed")
+                            if session_pid ~= nil then process.cancel(session_pid :: string, "5s") end
+                            break
                         end
                     elseif t == session_consts.UPSTREAM_TYPES.ERROR then
-                        agent_failed = true
+                        turn_failure = trim(payload.code) ~= "" and payload.code or "agent_error"
                         response_buffer = ""
                         health("agent_run_failed", tostring(payload.code or "agent_error") .. ": " .. tostring(payload.message or "agent run fails"))
                         logger:error("session error", { key = key, code = payload.code, message = payload.message })
