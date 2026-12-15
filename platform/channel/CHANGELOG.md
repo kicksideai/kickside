@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.20](https://github.com/kicksideai/kickside/compare/channel-v0.2.19...channel-v0.2.20) (2026-12-15)
+
+
+### Bug Fixes
+
+* **identity:** restore upgrade steps for account links and OAuth refresh ([#1217](https://github.com/kicksideai/kickside/issues/1217)) ([36e11ad](https://github.com/kicksideai/kickside/commit/36e11ad833d376457a242f3586355b0f41db61f7))
+
 ## [0.2.19](https://github.com/kicksideai/kickside/compare/channel-v0.2.18...channel-v0.2.19) (2026-12-13)
 
 
