@@ -18,3 +18,17 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+
+  - name: 02_refresh_deadlines
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Durable refresh deadlines for native Jobs
+      depends_on:
+        - ns:wippy.migration
+        - kickside.oauth.migrations:01_create_oauth_connections_table
+      timestamp: "2026-09-30T00:00:05Z"
+    source: file://02_refresh_deadlines.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate
