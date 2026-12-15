@@ -137,7 +137,8 @@ local function define_tests()
 
             test.is_nil(err)
             test.eq(type(result.state.system_prompt), "string")
-            test.eq(#result.state.system_prompt > 0, true)
+            test.contains(result.state.system_prompt, "posted to this channel automatically")
+            test.contains(result.state.system_prompt, "Do not use tools to send it")
         end)
 
         test.it("carries an explicit system_prompt through install", function()
