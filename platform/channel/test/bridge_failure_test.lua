@@ -18,11 +18,11 @@ type Options = {
 local function drive(options: Options)
     local inbox, events, idle = {}, {}, {}
     for _, ch in ipairs({ inbox, events, idle }) do ch.case_receive = function() return ch end end
-    local seen = { replies = {}, proofs = {}, hub = {}, dispatched = 0, resolved = 0, reply_events = {}, cancelled = {} }
+    local seen = { replies = {}, proofs = {}, hub = {}, dispatched = 0, resolved = 0, reply_events = {}, cancelled = {}, sent = {} }
     local step = 0
     local unconfirmed: string? = nil
     local function message(topic, payload)
-        return { channel = inbox, value = { topic = function() return topic end,
+        return { channel = inbox, value = { topic = function() return topic end, from = function() return "session-pid" end,
             payload = function() return { data = function() return payload end } end } }
     end
     local fixture = bridge.new({
@@ -30,6 +30,10 @@ local function drive(options: Options)
             event = { CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down", OUTDATED = "outdated" },
             set_options = function() end,
             registry = { register = function() return true, nil end, unregister = function() return true, nil end },
+            send = function(pid, topic, payload)
+                seen.sent[#seen.sent + 1] = { pid = pid, topic = topic, payload = payload }
+                return true, nil
+            end,
             cancel = function(pid) seen.cancelled[#seen.cancelled + 1] = pid; return true, nil end,
             inbox = function() return inbox end, events = function() return events end,
             upgrade = function() end,
@@ -47,6 +51,7 @@ local function drive(options: Options)
             if item.refuse then
                 return message("session:session-1", { type = "error", code = item.refuse, request_id = unconfirmed, message = "refused" })
             end
+            if item.activate then return message("session_attention_activate", item.activate) end
             if item.session then return message("session:session-1", item.session) end
             if item.message then
                 return message("messages", { inbound = { text = item.message }, reply_proof = item.proof })
@@ -190,6 +195,16 @@ local function define_tests()
             test.eq(seen.replies[1], "answer")
         end)
 
+        test.it("answers the session's browser request at once", function()
+            local seen = drive({ script = { { activate = { nonce = "nonce-1", request_id = "request-1", session_id = "session-1" } } } })
+            test.eq(#seen.sent, 1)
+            test.eq(seen.sent[1].pid, "session-pid")
+            test.eq(seen.sent[1].topic, "session_attention_activated")
+            test.eq(seen.sent[1].payload.nonce, "nonce-1")
+            test.eq(seen.sent[1].payload.request_id, "request-1")
+            test.is_nil(seen.sent[1].payload.runtime)
+        end)
+
         test.it("keeps failures off a shared channel", function()
             local seen = drive({ script = { MODEL_DOWN, IDLE }, role = "channel" })
             test.eq(#seen.replies, 0)
@@ -246,13 +261,22 @@ local function define_tests()
             test.contains(seen.replies[1], "again")
         end)
 
-        test.it("marks partial output of an interrupted run", function()
+        test.it("answers an interrupted run with the reason alone", function()
             for _, ending in ipairs({ { event = "exit" }, { event = "cancel" }, { idle = true } }) do
                 local seen = drive({ script = { { session = { type = "content", content = "Looking it up." } }, ending } })
                 test.eq(#seen.replies, 1)
-                test.contains(seen.replies[1], "Looking it up.")
+                test.is_nil(seen.replies[1]:find("Looking it up.", 1, true))
                 test.contains(seen.replies[1], "again")
             end
+        end)
+
+        test.it("keeps the reply of a run handed over while its session opens", function()
+            local seen = drive({ script = { IDLE, { session = { type = "content", content = "answer" } }, IDLE }, state = {
+                thread_id = "thread-1", session_pid = "session-pid", session_busy = true, pending = {},
+                idle_due = 4102444800000, agent_options = {},
+                reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
+            test.eq(#seen.replies, 1)
+            test.eq(seen.replies[1], "answer")
         end)
 
         test.it("sends an answer whose run the previous release marked idle", function()

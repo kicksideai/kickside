@@ -28,6 +28,8 @@ local support = dependencies.support or support
 local reply_sender = dependencies.reply_sender or reply_sender
 local hub = dependencies.hub or hub_signal
 local M = {}
+local ATTENTION_REQUEST = "session_attention_activate"
+local ATTENTION_ANSWER = "session_attention_activated"
 type Map = { [string]: any }
 type ReplyConfig = {
     component_id: string?,
@@ -503,8 +505,10 @@ local function main(args: any)
         turn_failure = nil
         if reply_policy.should_send_reply(start, response_buffer) then flush_response(); return end
         response_buffer = ""
-        if not failure then health("agent_empty_reply", "Agent completes without reply content", "idle") end
-        notify_failure(failure or "agent_empty_reply")
+        if failure then notify_failure(failure); return end
+        health("agent_empty_reply", "Agent completes without reply content", "idle")
+        -- A run handed over by a release that kept no request can still be opening.
+        if request then notify_failure("agent_empty_reply") end
     end
 
     -- abandon_turns answers the running turn and every queued one when the
@@ -512,9 +516,8 @@ local function main(args: any)
     local function abandon_turns(code: string)
         if session_busy then
             turn_failure = turn_failure or code
-            if trim((thread :: any).role) == "dm" and reply_policy.should_send_reply(start, response_buffer) then
-                response_buffer = response_buffer .. "\n\n" .. reply_policy.failure_text(turn_failure)
-            end
+            -- Partial output stays in the session; the one direct reply names the reason.
+            if trim((thread :: any).role) == "dm" then response_buffer = "" end
             finish_turn()
         end
         session_busy = false
@@ -633,6 +636,13 @@ local function main(args: any)
                 reset_idle()
                 handle_turn(type(payload.inbound) == "table" and payload.inbound or nil,
                     payload.turn_ref, payload.reply_proof)
+            elseif topic == ATTENTION_REQUEST then
+                -- The session waits for its parent to name a browser. A channel has none.
+                if msg:from() == session_pid then
+                    local _, answer_err = process.send(session_pid :: string, ATTENTION_ANSWER,
+                        { nonce = payload.nonce, request_id = payload.request_id })
+                    if answer_err then logger:warn("session browser request was not answered", { key = key, error = tostring(answer_err) }) end
+                end
             else
                 local prefix = session_consts.TOPIC_PREFIXES.SESSION .. session_id
                 if string.sub(topic, 1, #prefix) == prefix then

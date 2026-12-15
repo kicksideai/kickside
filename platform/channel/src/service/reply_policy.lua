@@ -69,7 +69,6 @@ end
 
 local FAILURE_TEXT: { [string]: string } = {
     agent_start_failed = "I could not start your agent. Check its model in KickSide, then try again.",
-    agent_error = "Your agent or its model failed before it could answer. Open this chat in KickSide for details, or try again.",
     agent_timed_out = "Your agent did not finish in time. Please try again.",
     agent_empty_reply = "Your agent finished without a text answer.",
     context_window = "This chat is too long for your agent's model. Send /clear to start a new one.",
@@ -80,7 +79,7 @@ local FAILURE_TEXT: { [string]: string } = {
 -- failure_text returns the fixed reply for a failure code. Error details stay in
 -- the session and the logs because the reply leaves the instance.
 function M.failure_text(code: string): string
-    return FAILURE_TEXT[code] or FAILURE_TEXT.agent_error
+    return FAILURE_TEXT[code] or "Your agent or its model failed before it could answer. Open this chat in KickSide for details, or try again."
 end
 
 local function tool_label(function_name: any): string

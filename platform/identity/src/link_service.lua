@@ -3,6 +3,7 @@ local sql = require("sql")
 local crypto = require("crypto")
 local uuid = require("uuid")
 local time = require("time")
+local logger = require("logger"):named("kickside.identity.links")
 local component = require("component")
 local channel_cleanup = require("channel_cleanup")
 local channel_cleanup_finalize = require("channel_cleanup_finalize")
@@ -34,6 +35,13 @@ local function unlink_error(message: string, kind: string, cause: any?, discarde
     return (errors.new({ message = message .. (cause and ": " .. tostring(cause) or ""),
         kind = kind, retryable = kind ~= errors.INVALID,
         details = discarded and { discarded = discarded } or nil }) :: error)
+end
+
+-- The link result reaches the external sender, so the cause goes to the log.
+local function link_unavailable(step: string, cause: any?): error
+    logger:error("account link failed", { step = step, error = tostring(cause) })
+    return (errors.new({ message = "linking is unavailable, please try again later",
+        kind = errors.UNAVAILABLE, retryable = true }) :: error)
 end
 
 local function now_epoch(): number
@@ -136,14 +144,14 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if type(provider) ~= "string" or provider == "" then return nil, "provider is required" end
     if type(external_id) ~= "string" or external_id == "" then return nil, "external_id is required" end
     local db, db_err = open_db()
-    if not db then return nil, db_err end
+    if not db then return nil, link_unavailable("open", db_err) end
 
     local code_upper = code:upper()
     local now = now_epoch()
 
     local owners, owner_err = db:query(
         "SELECT user_id FROM kickside_link_codes WHERE code=$1 AND expires_at >= $2 AND used=0", {code_upper, now})
-    if owner_err then db:release(); return nil, owner_err end
+    if owner_err then db:release(); return nil, link_unavailable("read code", owner_err) end
     if not owners or #owners == 0 then db:release(); return nil, "invalid or expired link code" end
     local owner = tostring(owners[1].user_id)
     local eligible, eligibility_err = credential_eligibility.check(owner)
@@ -152,7 +160,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     local tx, tx_err = db:begin()
     if tx_err or not tx then
         db:release()
-        return nil, "failed to begin link transaction: " .. tostring(tx_err)
+        return nil, link_unavailable("begin", tx_err)
     end
 
     local claim, claim_err = tx:execute(
@@ -161,7 +169,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if claim_err then
         tx:rollback()
         db:release()
-        return nil, "failed to claim link code: " .. tostring(claim_err)
+        return nil, link_unavailable("claim code", claim_err)
     end
     if affected(claim) == 0 then
         tx:rollback()
@@ -174,7 +182,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if state_err or not rows or #rows == 0 then
         tx:rollback()
         db:release()
-        return nil, "link code state lost: " .. tostring(state_err)
+        return nil, link_unavailable("read claimed code", state_err)
     end
     local user_id = tostring(rows[1].user_id)
     local default_agent_id = tostring(rows[1].agent_id or "")
@@ -188,7 +196,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if link_err then
         tx:rollback()
         db:release()
-        return nil, "failed to create link: " .. tostring(link_err)
+        return nil, link_unavailable("write link", link_err)
     end
     if affected(linked) == 0 then
         tx:rollback()
@@ -200,7 +208,7 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if commit_err then
         tx:rollback()
         db:release()
-        return nil, "failed to commit link: " .. tostring(commit_err)
+        return nil, link_unavailable("commit", commit_err)
     end
     db:release()
 
