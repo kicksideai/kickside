@@ -19,6 +19,7 @@ local credential_eligibility = require("credential_eligibility")
 -- most one user.
 local function construct(dependencies: any): any
 local selected_cleanup = dependencies.channel_cleanup or channel_cleanup
+local credential_eligibility = dependencies.credential_eligibility or credential_eligibility
 local selected_finalize = dependencies.channel_cleanup_finalize or channel_cleanup_finalize
 local M = {}
 
@@ -155,7 +156,11 @@ function M.verify_and_link(code: string, provider: string, external_id: string, 
     if not owners or #owners == 0 then db:release(); return nil, "invalid or expired link code" end
     local owner = tostring(owners[1].user_id)
     local eligible, eligibility_err = credential_eligibility.check(owner)
-    if not eligible then db:release(); return nil, eligibility_err end
+    if not eligible then
+        db:release()
+        if errors.is(eligibility_err, errors.PERMISSION_DENIED) then return nil, eligibility_err end
+        return nil, link_unavailable("check eligibility", eligibility_err)
+    end
 
     local tx, tx_err = db:begin()
     if tx_err or not tx then

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local bridge = require("bridge")
 
@@ -286,6 +287,14 @@ local function define_tests()
                 reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
             test.eq(#seen.replies, 1)
             test.eq(seen.replies[1], "answer")
+            test.eq(seen.proofs[1], "proof-old")
+        end)
+
+        test.it("reports the failure of a run the previous release marked idle", function()
+            local seen = drive({ script = { MODEL_DOWN, IDLE }, state = { thread_id = "thread-1",
+                session_pid = "session-pid", session_busy = false, pending = {}, idle_due = 4102444800000, agent_options = {},
+                reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
+            test.eq(#seen.replies, 1)
             test.eq(seen.proofs[1], "proof-old")
         end)
 

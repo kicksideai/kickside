@@ -227,6 +227,24 @@ local function define_tests()
             test.is_true(tostring(e2):find("invalid or expired", 1, true) ~= nil, tostring(e2))
         end)
 
+        test.it("keeps eligibility lookup errors out of the link result", function()
+            reset_db()
+            local code = link_service.generate_code("user-eligibility") :: string
+            local cases = {
+                { err = errors.new({ kind = errors.UNAVAILABLE, message = "database host db.internal refused" }), want = "unavailable" },
+                { err = errors.new({ kind = errors.PERMISSION_DENIED, message = "Authentication failed" }), want = "Authentication failed" },
+            }
+            for _, case in ipairs(cases) do
+                local service = link_service_module.new({ credential_eligibility = {
+                    check = function() return nil, case.err end,
+                } })
+                local user_id, err = service.verify_and_link(code, "discord", "ext-eligibility")
+                test.is_nil(user_id)
+                test.contains(tostring(err), case.want)
+                test.is_true(tostring(err):find("db.internal", 1, true) == nil)
+            end
+        end)
+
         test.it("refuses to relink an account already owned by another user", function()
             reset_db()
             local c1 = link_service.generate_code("user-a") :: string

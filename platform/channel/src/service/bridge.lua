@@ -532,7 +532,7 @@ local function main(args: any)
 
     -- settle_turn ends the running turn and releases the messages that waited for it.
     local function settle_turn()
-        if session_busy or response_buffer ~= "" then finish_turn() end
+        if session_busy or response_buffer ~= "" or turn_failure then finish_turn() end
         request = nil
         reset_idle()
         if reply_policy.should_assess(start, session_pid ~= nil) then
