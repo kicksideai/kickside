@@ -41,7 +41,8 @@ local function fake(options)
     local calls = { plan = {}, install = {}, install_args = {}, setup = {}, writes = {} }
     local setup_ready = options.setup_ready == true
     local function snapshot(value: table): table
-        return assert(json.decode(assert(json.encode(value)))) :: table
+        local encoded = assert(json.encode(value))
+        return assert(json.decode(encoded)) :: table
     end
     local deps: installer.Dependencies = {
         env_modules = function(): (unknown, unknown?) return options.env, options.env_error end,
@@ -104,14 +105,11 @@ local function define_tests()
             local open, present = true, false
             local calls = 0
             local payload = {component = component, run_migrations = true}
-            local function needed() return open and not present, nil, "example:web" end
+            local function needed() return open and not present end
             local function plan(args)
                 calls = calls + 1
                 test.eq(args.component, component)
                 test.eq(args.run_migrations, true)
-                test.eq(#args.parameters, 1)
-                test.eq(args.parameters[1].name, "kickside.first-run:web_router")
-                test.eq(args.parameters[1].value, "example:web")
                 return {applicable = true, install_payload = payload}
             end
             local function install(args)
@@ -426,7 +424,8 @@ local function admin_status()
     local response = assert(http_client.get("http://127.0.0.1:" .. port .. "/api/hub/first-boot",
         { headers = { Authorization = "Bearer " .. token } }))
     test.eq(response.status_code, 200, response.body)
-    return assert(json.decode(assert(response.body)))
+    local body = assert(response.body)
+    return assert(json.decode(body))
 end
 
 local function define_recovery_tests()

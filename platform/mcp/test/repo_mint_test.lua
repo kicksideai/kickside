@@ -169,7 +169,8 @@ local function define_tests()
             assert(repo.delete(gone.credential_id, actor))
             local d = db()
             for _, candidate in ipairs({{A, retained}, {D, gone}}) do
-                local prior = assert(json.decode(identity_json(actor, candidate[2].credential_id)))
+                local encoded = assert(identity_json(actor, candidate[2].credential_id))
+                local prior = assert(json.decode(encoded))
                 prior.component_id = candidate[1]
                 local document = {unchanged = "kept", _execution_identity = prior}
                 assert(d:execute("UPDATE kickside_components SET private_context=$1 WHERE component_id=$2",
@@ -206,7 +207,8 @@ local function define_tests()
         test.it("preserves the live subtree restriction across an in-progress root deletion", function()
             local issued = assert(mint_as_actor({A}).result)
             local d = db()
-            local prior = assert(json.decode(identity_json(actor, issued.credential_id)))
+            local encoded = assert(identity_json(actor, issued.credential_id))
+            local prior = assert(json.decode(encoded))
             prior.component_id = D
             assert(d:execute("UPDATE kickside_components SET private_context=$1 WHERE component_id=$2",
                 {assert(json.encode({_execution_identity=prior})),D}))
@@ -229,7 +231,8 @@ local function define_tests()
 
         test.it("restores a stopped projection at sequence 40 and catches up its 6 pending events", function()
             local issued = assert(mint_as_actor({A}).result)
-            local captured = assert(json.decode(identity_json(actor, issued.credential_id)))
+            local encoded = assert(identity_json(actor, issued.credential_id))
+            local captured = assert(json.decode(encoded))
             captured.component_id = A
             local d = db()
             assert(d:execute("INSERT INTO kickside_thread(id,component_id,event_count) VALUES ($1,$2,40)", {A, A}))

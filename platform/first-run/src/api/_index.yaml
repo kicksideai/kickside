@@ -15,6 +15,12 @@ entries:
 
   # ─── Setup page ──────────────────────────────────────────────────────
 
+  - name: web
+    kind: http.router
+    meta:
+      server: ""
+      comment: Serves setup pages on the configured HTTP service.
+
   - name: page
     kind: function.lua
     meta:

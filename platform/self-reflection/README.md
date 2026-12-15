@@ -64,9 +64,12 @@ resource access determine which tools are available.
 Bind these exact requirement IDs through the module’s dependency declaration
 or the System → Modules install plan. Select your application's administrator scope.
 
-| Requirement | KickSide application binding |
-| --- | --- |
-| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `app.security:admin` |
+| Requirement | Default | KickSide application binding |
+| --- | --- | --- |
+| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `kickside.self_reflection.security:unassigned_admin` | `app.security:admin` |
+
+The default scope is unassigned. KickSide's root administrator already has
+access through the application's administrator policy.
 
 ## Links
 

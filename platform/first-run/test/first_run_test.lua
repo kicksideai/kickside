@@ -168,14 +168,16 @@ return {run = test.run_cases(function()
             check_redirects_home()
         end)
 
-        test.it("binds its host requirements to the application's routers and server by default", function()
+        test.it("serves setup pages from its own router on the host HTTP server by default", function()
             for id, default in pairs({
-                ["kickside.first-run:web_router"] = "app:web",
+                ["kickside.first-run:web_router"] = "kickside.first-run.api:web",
                 ["kickside.first-run:api_router"] = "app:api",
                 ["kickside.first-run:ui_server"] = "app:gateway",
             }) do
                 test.eq(assert(registry.get(id)).data.default, default, id)
             end
+            test.eq(assert(registry.get("kickside.first-run.api:web")).meta.server, "app:gateway")
+            test.eq(assert(registry.get("kickside.first-run.api:page.endpoint")).meta.router, "kickside.first-run.api:web")
         end)
 
         test.it("exposes account creation through Users' endpoint alone", function()
