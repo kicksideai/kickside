@@ -55,6 +55,14 @@ local function parse_link_code(text: string): string?
     return text:match("^%s*[Ll][Ii][Nn][Kk]%s+(%S+)%s*$")
 end
 
+-- A refusal names its reason. Any other typed error is internal: its detail stays
+-- in the result the dispatcher logs.
+local function link_failure_text(err: any): string
+    if err == nil then return "invalid code" end
+    if type(err) == "string" or errors.is(err, errors.PERMISSION_DENIED) then return tostring(err) end
+    return "linking is unavailable, please try again later"
+end
+
 -- The eight-character code an unlinked sender may send without the command.
 local function parse_bare_code(text: string): string?
     return text:match("^%s*(%w%w%w%w%w%w%w%w)%s*$")
@@ -93,7 +101,7 @@ function M.receive(args: any): any
     local function link_account(code: string, guidance: string): any
         local linked_user, lerr = link_service.verify_and_link(code, provider, external_id, display_name(inbound))
         if lerr or not linked_user then
-            local _, fe = send(inbound, "Link failed: " .. tostring(lerr or "invalid code") .. guidance)
+            local _, fe = send(inbound, "Link failed: " .. link_failure_text(lerr) .. guidance)
             local failure = lerr or fe
             return { accepted = true, status = "link_failed", error = failure and tostring(failure) or nil }
         end

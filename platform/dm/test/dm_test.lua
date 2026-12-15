@@ -93,6 +93,19 @@ local function define_tests()
             end
         end)
 
+        test.it("keeps lookup errors out of the link reply and in the result", function()
+            test_state.reset()
+            local result = dm.receive(inbound("link lookup-down"))
+            test.eq(result.status, "link_failed")
+            test.contains(test_state.last_reply(), "unavailable")
+            test.is_true(test_state.last_reply():find("db.internal", 1, true) == nil)
+            test.contains(result.error, "db.internal")
+
+            test_state.reset()
+            dm.receive(inbound("link bot-owner"))
+            test.contains(test_state.last_reply(), "Authentication failed")
+        end)
+
         test.it("repeats the instructions when a code sent alone does not link", function()
             test_state.reset()
             local request = inbound("WXYZ6789")
