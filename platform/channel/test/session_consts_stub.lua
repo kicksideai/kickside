@@ -4,6 +4,7 @@ M.PROCESS = { SESSION_ID = "wippy.session.process:session" }
 M.TOPICS = { MESSAGE = "session.message" }
 M.TOPIC_PREFIXES = { SESSION = "session:" }
 M.UPSTREAM_TYPES = {
+    RECEIVED = "received",
     CONTENT = "content",
     UPDATE = "update",
     ERROR = "error",

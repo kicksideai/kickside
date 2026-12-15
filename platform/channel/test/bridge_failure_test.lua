@@ -12,12 +12,15 @@ type Options = {
 
 -- drive runs one bridge over scripted selects and returns what its collaborators
 -- recorded. A script step is {session=payload}, {message=text, proof=proof},
--- {event=kind} or {idle=true}; the bridge is cancelled after the last step.
+-- {event=kind} or {idle=true}; the bridge is cancelled after the last step. The
+-- session confirms a dispatched request before its first step that is not marked
+-- opening. {refuse=code} refuses the dispatched request instead.
 local function drive(options: Options)
     local inbox, events, idle = {}, {}, {}
     for _, ch in ipairs({ inbox, events, idle }) do ch.case_receive = function() return ch end end
     local seen = { replies = {}, proofs = {}, hub = {}, dispatched = 0, resolved = 0, reply_events = {}, cancelled = {} }
     local step = 0
+    local unconfirmed: string? = nil
     local function message(topic, payload)
         return { channel = inbox, value = { topic = function() return topic end,
             payload = function() return { data = function() return payload end } end } }
@@ -32,9 +35,18 @@ local function drive(options: Options)
             upgrade = function() end,
         },
         channel = { select = function(cases)
+            local following = options.script[step + 1]
+            if unconfirmed and following and following.session and not following.opening then
+                local id = unconfirmed
+                unconfirmed = nil
+                return message("session:session-1:message:1", { type = "received", request_id = id })
+            end
             step = step + 1
-            local item = options.script[step]
+            local item = following
             if not item then return { channel = events, value = { kind = "cancel" } } end
+            if item.refuse then
+                return message("session:session-1", { type = "error", code = item.refuse, request_id = unconfirmed, message = "refused" })
+            end
             if item.session then return message("session:session-1", item.session) end
             if item.message then
                 return message("messages", { inbound = { text = item.message }, reply_proof = item.proof })
@@ -57,8 +69,9 @@ local function drive(options: Options)
                 if options.spawn_error then return nil, options.spawn_error end
                 return "session-pid", nil
             end,
-            send_session_message = function()
+            send_session_message = function(_, _, _, _, request_id)
                 seen.dispatched = seen.dispatched + 1
+                unconfirmed = request_id
                 return options.send_error == nil, options.send_error
             end,
             prepare_session_turn = function(args)
@@ -91,7 +104,8 @@ local function drive(options: Options)
 end
 
 local IDLE = { session = { type = "update", status = "idle" } }
-local OPENED = { session = { type = "update", status = "idle", agent = "agent-1" } }
+local PREPARED = { opening = true, session = { type = "update", status = "idle" } }
+local OPENED = { opening = true, session = { type = "update", status = "idle", agent = "agent-1" } }
 local MODEL_DOWN = { session = { type = "error", code = "agent_error", message = "http://model.internal refused key sk-1" } }
 
 local function hub_kinds(seen): { [string]: boolean }
@@ -191,15 +205,15 @@ local function define_tests()
         end)
 
         test.it("waits through the session's opening announcements", function()
-            local recovery = { session = { type = "error", code = "recovery_incomplete", message = "The previous turn stopped." } }
-            local seen = drive({ script = { recovery, OPENED, { session = { type = "content", content = "answer" } }, IDLE } })
+            local recovery = { opening = true, session = { type = "error", code = "recovery_incomplete", message = "The previous turn stopped." } }
+            local seen = drive({ script = { PREPARED, recovery, OPENED, { session = { type = "content", content = "answer" } }, IDLE } })
             test.eq(#seen.replies, 1)
             test.eq(seen.replies[1], "answer")
             test.eq(seen.proofs[1], "proof-1")
         end)
 
         test.it("keeps the first message running while the session opens", function()
-            local seen = drive({ script = { OPENED, { message = "queued", proof = "proof-2" }, { event = "exit" } } })
+            local seen = drive({ script = { PREPARED, OPENED, { message = "queued", proof = "proof-2" }, { event = "exit" } } })
             test.eq(seen.dispatched, 1)
             test.eq(#seen.replies, 2)
             test.eq(seen.proofs[1], "proof-1")
@@ -207,8 +221,7 @@ local function define_tests()
         end)
 
         test.it("answers at once when the session refuses the request", function()
-            local refused = { session = { type = "error", code = "invalid_file_references", request_id = "request", message = "unavailable" } }
-            local seen = drive({ script = { refused, { message = "again", proof = "proof-2" } } })
+            local seen = drive({ script = { OPENED, { refuse = "invalid_file_references" }, { message = "again", proof = "proof-2" } } })
             test.eq(#seen.replies, 2)
             test.contains(seen.replies[1], "attach")
             test.eq(seen.dispatched, 2)
@@ -231,6 +244,25 @@ local function define_tests()
             local seen = drive({ script = {} })
             test.eq(#seen.replies, 1)
             test.contains(seen.replies[1], "again")
+        end)
+
+        test.it("marks partial output of an interrupted run", function()
+            for _, ending in ipairs({ { event = "exit" }, { event = "cancel" }, { idle = true } }) do
+                local seen = drive({ script = { { session = { type = "content", content = "Looking it up." } }, ending } })
+                test.eq(#seen.replies, 1)
+                test.contains(seen.replies[1], "Looking it up.")
+                test.contains(seen.replies[1], "again")
+            end
+        end)
+
+        test.it("sends an answer whose run the previous release marked idle", function()
+            local seen = drive({ script = { { session = { type = "content", content = "answer" } }, IDLE }, state = {
+                thread_id = "thread-1", session_pid = "session-pid", session_busy = false, pending = {},
+                idle_due = 4102444800000, agent_options = {},
+                reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
+            test.eq(#seen.replies, 1)
+            test.eq(seen.replies[1], "answer")
+            test.eq(seen.proofs[1], "proof-old")
         end)
 
         test.it("reports a failure carried over from the previous release", function()
