@@ -26,6 +26,9 @@ entries:
     kind: ns.dependency
     component: kickside/self-reflection
     version: '*'
+    parameters:
+      - name: kickside.self_reflection.security:admin_scope
+        value: app.security:admin
 
   - name: reflection_mcp_probe
     kind: function.lua
