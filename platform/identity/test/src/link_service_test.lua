@@ -60,7 +60,7 @@ local function install_published_schema()
         "DROP TABLE IF EXISTS kickside_external_links",
         [[CREATE TABLE kickside_external_links (provider TEXT NOT NULL, external_id TEXT NOT NULL,
             user_id TEXT NOT NULL, display_name TEXT DEFAULT '', default_agent_id TEXT DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), PRIMARY KEY (provider, external_id))]],
+            created_at TEXT NOT NULL, PRIMARY KEY (provider, external_id))]],
         "INSERT INTO kickside_external_links (provider, external_id, user_id, display_name, default_agent_id, created_at)"
             .. " VALUES ('discord', 'ext-retained', 'user-retained', 'Retained', 'user_agent:main', '2026-07-19T20:32:00Z')",
     }) do
