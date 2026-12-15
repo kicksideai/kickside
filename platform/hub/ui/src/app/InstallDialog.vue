@@ -285,7 +285,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                     :value="c.requirementValue(req)"
                     :list="requirementSelectOptions(req).length ? requirementOptionListId(req) : undefined"
                     :placeholder="c.displayValue(req.default) || (req.expected_kind ? `Enter ${req.expected_kind} id` : 'Enter registry id or value')"
-                    @input="c.setParameter(req, ($event.target as HTMLInputElement).value)"
+                    @input="c.updateParameterInput(req, ($event.target as HTMLInputElement).value)"
                     />
                     <datalist v-if="requirementSelectOptions(req).length" :id="requirementOptionListId(req)">
                       <option v-for="o in requirementSelectOptions(req)" :key="o.value" :value="o.value" :title="o.title">{{ o.label }}</option>
