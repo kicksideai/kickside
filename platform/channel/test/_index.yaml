@@ -584,7 +584,7 @@ entries:
   - name: bridge_support
     kind: library.lua
     source: file://src_link/service/bridge_support.lua
-    modules: [logger, time, channel, security, contract]
+    modules: [logger, time, uuid, channel, security, contract]
     imports:
       text_trim: kickside.contract:text_trim
       llm: app:llm_stub

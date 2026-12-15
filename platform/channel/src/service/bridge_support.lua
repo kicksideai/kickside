@@ -1,6 +1,7 @@
 local trim = require("text_trim").trim
 local logger = require("logger"):named("kickside.channel.bridge")
 local time = require("time")
+local uuid = require("uuid")
 local channel = require("channel")
 local security = require("security")
 local contract = require("contract")
@@ -187,7 +188,8 @@ local function send_session_message(session_pid: string, text: string, attachmen
     if type(file_uuids) == "table" and #(file_uuids :: { string }) > 0 then
         data.file_uuids = file_uuids
     end
-    return process.send(session_pid, session_consts.TOPICS.MESSAGE :: string, { data = data })
+    -- The session names the request in a refusal, which it otherwise leaves unanswered.
+    return process.send(session_pid, session_consts.TOPICS.MESSAGE :: string, { data = data, request_id = uuid.v7() })
 end
 
 local function copy_table(value: any): Map

@@ -185,7 +185,6 @@ function M.receive(args: any): any
         },
         reply_sent_event = consts.EVENT.REPLY_SENT,
         reply_failed_event = consts.EVENT.REPLY_FAILED,
-        report_failures = true,
         trace_domain = "dm",
         trace_parts = { "user", external_id },
     }

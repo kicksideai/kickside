@@ -110,14 +110,13 @@ local function define_tests()
             test.is_nil(test_state.last_link())
         end)
 
-        test.it("requests failure replies for every network", function()
+        test.it("routes every network through the direct message role", function()
             for _, provider in ipairs({ "discord", "slack", "telegram" }) do
                 test_state.reset()
                 local request = inbound("hello")
                 request.provider = provider
-                local result = dm.receive(request)
-                test.eq(result.status, "routed")
-                test.is_true(test_state.last_route().report_failures)
+                test.eq(dm.receive(request).status, "routed")
+                test.eq(test_state.last_route().thread.role, "dm")
             end
         end)
 

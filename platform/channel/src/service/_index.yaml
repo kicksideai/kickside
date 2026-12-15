@@ -54,7 +54,7 @@ entries:
     kind: library.lua
     meta: { comment: "Shared bridge turn preparation and session setup." }
     source: file://bridge_support.lua
-    modules: [logger, time, channel, security, contract]
+    modules: [logger, time, uuid, channel, security, contract]
     imports:
       text_trim: kickside.contract:text_trim
       llm: wippy.llm:llm

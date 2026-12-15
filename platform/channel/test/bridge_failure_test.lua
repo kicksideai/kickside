@@ -3,7 +3,8 @@ local bridge = require("bridge")
 
 type Options = {
     script: { any },
-    report_failures: boolean?,
+    role: string?,
+    state: any?,
     resolve_error: any?,
     spawn_error: any?,
     send_error: any?,
@@ -82,15 +83,16 @@ local function drive(options: Options)
     })
     local _, run_err = pcall(fixture.main, { route = {
         key = "discord:conn-1:dm-1", session_id = "session-1", _turn_ref = { owner_id = "channel.turn", record_id = "turn-1", generation = 1 },
-        start = { agent_id = "agent-1" }, inbound = { text = "hello" }, reply_proof = "proof-1", thread = {},
-        reply = { component_id = "conn-1", resource_id = "dm-1", report_failures = options.report_failures ~= false },
-    } })
+        start = { agent_id = "agent-1" }, inbound = { text = "hello" }, reply_proof = "proof-1", thread = { role = options.role or "dm" },
+        reply = { component_id = "conn-1", resource_id = "dm-1" },
+    }, state = options.state })
     seen.error = run_err
     return seen
 end
 
 local IDLE = { session = { type = "update", status = "idle" } }
-local MODEL_DOWN = { session = { type = "error", code = "agent_error", message = "model unavailable" } }
+local OPENED = { session = { type = "update", status = "idle", agent = "agent-1" } }
+local MODEL_DOWN = { session = { type = "error", code = "agent_error", message = "http://model.internal refused key sk-1" } }
 
 local function hub_kinds(seen): { [string]: boolean }
     local kinds = {}
@@ -107,7 +109,7 @@ local function define_tests()
             test.is_nil(hub_kinds(seen).startup_failed)
             test.eq(seen.dispatched, 0)
             test.eq(#seen.replies, 1)
-            test.contains(seen.replies[1], "No models found for class: fast")
+            test.contains(seen.replies[1], "could not start")
             test.eq(seen.proofs[1], "proof-1")
         end)
 
@@ -121,19 +123,19 @@ local function define_tests()
         test.it("tells the sender when the session cannot start", function()
             local seen = drive({ script = {}, spawn_error = "process host is full" })
             test.eq(#seen.replies, 1)
-            test.contains(seen.replies[1], "process host is full")
+            test.contains(seen.replies[1], "could not start")
         end)
 
         test.it("tells the sender when the session refuses the message", function()
             local seen = drive({ script = {}, send_error = "session process is gone" })
             test.eq(#seen.replies, 1)
-            test.contains(seen.replies[1], "session process is gone")
+            test.contains(seen.replies[1], "could not start")
         end)
 
         test.it("sends one notice when the model fails", function()
             local seen = drive({ script = { MODEL_DOWN, MODEL_DOWN, IDLE } })
             test.eq(#seen.replies, 1)
-            test.contains(seen.replies[1], "model unavailable")
+            test.contains(seen.replies[1], "model")
             test.eq(seen.proofs[1], "proof-1")
             test.eq(seen.reply_events[1].status, "failure_notice")
         end)
@@ -174,9 +176,69 @@ local function define_tests()
             test.eq(seen.replies[1], "answer")
         end)
 
-        test.it("keeps failures off a surface that does not request them", function()
-            local seen = drive({ script = { MODEL_DOWN, IDLE }, report_failures = false })
+        test.it("keeps failures off a shared channel", function()
+            local seen = drive({ script = { MODEL_DOWN, IDLE }, role = "channel" })
             test.eq(#seen.replies, 0)
+        end)
+
+        test.it("keeps internal error details out of the reply", function()
+            for _, seen in ipairs({ drive({ script = { MODEL_DOWN, IDLE } }),
+                drive({ script = {}, resolve_error = "http://model.internal refused key sk-1" }) }) do
+                test.eq(#seen.replies, 1)
+                test.is_nil(seen.replies[1]:find("sk-1", 1, true))
+                test.is_nil(seen.replies[1]:find("http", 1, true))
+            end
+        end)
+
+        test.it("waits through the session's opening announcements", function()
+            local recovery = { session = { type = "error", code = "recovery_incomplete", message = "The previous turn stopped." } }
+            local seen = drive({ script = { recovery, OPENED, { session = { type = "content", content = "answer" } }, IDLE } })
+            test.eq(#seen.replies, 1)
+            test.eq(seen.replies[1], "answer")
+            test.eq(seen.proofs[1], "proof-1")
+        end)
+
+        test.it("keeps the first message running while the session opens", function()
+            local seen = drive({ script = { OPENED, { message = "queued", proof = "proof-2" }, { event = "exit" } } })
+            test.eq(seen.dispatched, 1)
+            test.eq(#seen.replies, 2)
+            test.eq(seen.proofs[1], "proof-1")
+            test.eq(seen.proofs[2], "proof-2")
+        end)
+
+        test.it("answers at once when the session refuses the request", function()
+            local refused = { session = { type = "error", code = "invalid_file_references", request_id = "request", message = "unavailable" } }
+            local seen = drive({ script = { refused, { message = "again", proof = "proof-2" } } })
+            test.eq(#seen.replies, 2)
+            test.contains(seen.replies[1], "attach")
+            test.eq(seen.dispatched, 2)
+        end)
+
+        test.it("suggests a new chat when the conversation exceeds the model", function()
+            local seen = drive({ script = { { session = { type = "error", code = "context_window", message = "too long" } }, IDLE } })
+            test.contains(seen.replies[1], "/clear")
+        end)
+
+        test.it("answers when the agent finishes without text", function()
+            for _, content in ipairs({ "", "  \n" }) do
+                local seen = drive({ script = { { session = { type = "content", content = content } }, IDLE } })
+                test.eq(#seen.replies, 1)
+                test.contains(seen.replies[1], "without")
+            end
+        end)
+
+        test.it("tells the sender when a running message is interrupted", function()
+            local seen = drive({ script = {} })
+            test.eq(#seen.replies, 1)
+            test.contains(seen.replies[1], "again")
+        end)
+
+        test.it("reports a failure carried over from the previous release", function()
+            local seen = drive({ script = { IDLE }, state = { thread_id = "thread-1", session_pid = "session-pid",
+                session_busy = true, agent_failed = true, pending = {}, idle_due = 4102444800000,
+                reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
+            test.eq(#seen.replies, 1)
+            test.eq(seen.proofs[1], "proof-old")
         end)
     end)
 end

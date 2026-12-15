@@ -67,18 +67,20 @@ function M.channel_turn_text(system_prompt: any, body: string): string
     return table.concat(blocks, "\n\n")
 end
 
-local MAX_FAILURE_BYTES = 400
+local FAILURE_TEXT: { [string]: string } = {
+    agent_start_failed = "I could not start your agent. Check its model in KickSide, then try again.",
+    agent_error = "Your agent or its model failed before it could answer. Open this chat in KickSide for details, or try again.",
+    agent_timed_out = "Your agent did not finish in time. Please try again.",
+    agent_empty_reply = "Your agent finished without a text answer.",
+    context_window = "This chat is too long for your agent's model. Send /clear to start a new one.",
+    conversation_restarted = "This chat restarted before I could answer. Please send your message again.",
+    invalid_file_references = "I could not read an attached file. Please attach it again.",
+}
 
--- failure_text is the one-line answer a failed turn sends in place of a reply.
-function M.failure_text(message: any): string
-    local detail = trim(tostring(message or "")):gsub("%s+", " ")
-    if detail == "" then return "I could not answer." end
-    if #detail > MAX_FAILURE_BYTES then
-        local cut = MAX_FAILURE_BYTES
-        while cut > 0 and (detail:byte(cut + 1) or 0) >= 128 and (detail:byte(cut + 1) or 0) < 192 do cut = cut - 1 end
-        detail = detail:sub(1, cut) .. "..."
-    end
-    return "I could not answer: " .. detail
+-- failure_text returns the fixed reply for a failure code. Error details stay in
+-- the session and the logs because the reply leaves the instance.
+function M.failure_text(code: string): string
+    return FAILURE_TEXT[code] or FAILURE_TEXT.agent_error
 end
 
 local function tool_label(function_name: any): string
