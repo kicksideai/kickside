@@ -1,5 +1,5 @@
 import { u as pe, a as me, W as ve, P as fe } from "./wc-runtime-Vcu3yWjv.js";
-import { computed as y, watch as X, defineComponent as ke, ref as a, onMounted as xe, resolveComponent as P, openBlock as r, createElementBlock as u, withModifiers as B, createElementVNode as t, createVNode as d, unref as K, withDirectives as c, vModelText as k, createTextVNode as H, toDisplayString as x, createCommentVNode as g, Fragment as ge, renderList as ye, vModelCheckbox as be } from "vue";
+import { computed as y, watch as X, defineComponent as ke, ref as a, onMounted as xe, resolveComponent as P, openBlock as r, createElementBlock as u, withModifiers as Y, createElementVNode as t, createVNode as d, unref as B, withDirectives as c, vModelText as k, createTextVNode as H, toDisplayString as x, createCommentVNode as g, Fragment as ge, renderList as ye, vModelCheckbox as be } from "vue";
 import { Icon as Q } from "@iconify/vue";
 import { s as he, _ as we, e as _e } from "./errMsg-CvO2LMV5.js";
 import { loadByTagName as z, api as G, define as Ce } from "@wippy-fe/proxy";
@@ -27,31 +27,31 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
 }, Re = { class: "kx-field" }, qe = {
   key: 0,
   class: "kx-field"
-}, Le = {
+}, De = {
   key: 1,
   class: "kx-field"
-}, De = {
+}, Le = {
   key: 2,
   class: "kx-field"
-}, je = { class: "kx-field" }, We = { class: "kx-field-lbl" }, Be = {
+}, je = { class: "kx-field" }, We = { class: "kx-field-lbl" }, Ye = {
   key: 0,
   class: "kx-id"
-}, Ke = { class: "kx-field" }, Ye = { class: "kx-check kx-check-control" }, $e = { class: "kx-field" }, Fe = { class: "kx-inline-control kx-inline-control-standalone" }, Je = "kickside.channel.responder:channel_responder", He = "You are responding in a channel. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering.", Qe = /* @__PURE__ */ ke({
+}, Be = { class: "kx-field" }, Ke = { class: "kx-check kx-check-control" }, $e = { class: "kx-field" }, Fe = { class: "kx-inline-control kx-inline-control-standalone" }, Je = "kickside.channel.responder:channel_responder", He = "You are responding in a channel. Your text answer is posted to this channel automatically. Do not use tools to send it. Keep responses concise and direct. No emojis. If you need external information, use available capabilities or tools before answering.", Qe = /* @__PURE__ */ ke({
   __name: "ChannelResponderCreate",
   setup(w) {
     function p(n) {
       return (n.title || "").trim() || "Unknown capability";
     }
-    const b = pe(), i = me(), O = y(() => b.value.typeId || Je), Y = Ae(b);
-    y(() => !!Y.value);
+    const b = pe(), i = me(), O = y(() => b.value.typeId || Je), K = Ae(b);
+    y(() => !!K.value);
     const N = a(""), _ = a(null), R = a(""), C = a(""), $ = a(""), V = a(!1), q = a(He);
     X(V, (n) => i("submit-state", { saving: n }));
     const I = a("");
     Se(b, J, V);
-    const E = a(!1), m = a([]), v = a({}), T = a([]), M = a(""), h = a(!0), L = a(120), A = a(10), U = a("immediate"), ee = [
+    const E = a(!1), m = a([]), v = a({}), T = a([]), M = a(""), h = a(!0), D = a(120), A = a(10), U = a("immediate"), ee = [
       { label: "Immediate", value: "immediate" },
       { label: "Lazy", value: "lazy" }
-    ], D = a(8), j = a("class:fast"), W = a("Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), te = y(() => T.value.filter((n) => !!n.web_component && m.value.includes(n.id))), S = y(() => U.value === "lazy"), F = y(() => N.value.trim() ? !_.value?.channel_id || !_.value?.connection_id ? "A channel is required." : C.value ? "" : "An agent is required." : "Name is required."), ne = y(() => !F.value);
+    ], L = a(8), j = a("class:fast"), W = a("Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), te = y(() => T.value.filter((n) => !!n.web_component && m.value.includes(n.id))), S = y(() => U.value === "lazy"), F = y(() => N.value.trim() ? !_.value?.channel_id || !_.value?.connection_id ? "A channel is required." : C.value ? "" : "An agent is required." : "Name is required."), ne = y(() => !F.value);
     function le(n) {
       const e = n.detail;
       e && e.channel_id ? (_.value = { connection_id: e.connection_id, channel_id: e.channel_id }, R.value = (e.channel_name || "").trim()) : (_.value = null, R.value = "");
@@ -109,7 +109,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
       try {
         const n = _.value, e = {
           type: O.value,
-          parent_id: Y.value || void 0,
+          parent_id: K.value || void 0,
           input: {
             title: N.value.trim(),
             connection_id: n.connection_id,
@@ -124,12 +124,12 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
             context: M.value.trim(),
             session_policy: {
               rotate_after_idle: h.value,
-              idle_seconds: Math.max(60, Math.min(720 * 60 * 60, Math.floor((Number(L.value) || 120) * 60))),
+              idle_seconds: Math.max(60, Math.min(720 * 60 * 60, Math.floor((Number(D.value) || 120) * 60))),
               runtime_idle_seconds: Math.max(60, Math.min(1440 * 60, Math.floor((Number(A.value) || 10) * 60)))
             },
             response_policy: {
               mode: U.value,
-              wait_seconds: Math.max(1, Math.min(120, Math.floor(Number(D.value) || 8))),
+              wait_seconds: Math.max(1, Math.min(120, Math.floor(Number(L.value) || 8))),
               assessor_model: j.value || "class:fast",
               prompt: W.value.trim()
             }
@@ -151,11 +151,11 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
       const s = P("wc-channel-picker"), o = P("wc-agent-picker"), f = P("wc-model-picker"), de = P("wc-multiselect");
       return r(), u("form", {
         class: "kx-cr",
-        onSubmit: B(J, ["prevent"])
+        onSubmit: Y(J, ["prevent"])
       }, [
         t("div", Ne, [
           t("span", Ve, [
-            d(K(Q), {
+            d(B(Q), {
               icon: "tabler:message-2-bolt",
               "aria-hidden": "true"
             })
@@ -210,7 +210,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
             class: "kx-adv-toggle",
             onClick: e[2] || (e[2] = (l) => E.value = !E.value)
           }, [
-            d(K(Q), {
+            d(B(Q), {
               icon: E.value ? "tabler:chevron-down" : "tabler:chevron-right",
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
@@ -220,7 +220,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
           E.value ? (r(), u("div", Oe, [
             t("div", Re, [
               e[18] || (e[18] = t("span", { class: "kx-field-lbl" }, "Response mode", -1)),
-              d(K(he), {
+              d(B(he), {
                 modelValue: U.value,
                 "onUpdate:modelValue": e[3] || (e[3] = (l) => U.value = l),
                 class: "kx-select",
@@ -233,7 +233,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
             S.value ? (r(), u("label", qe, [
               e[19] || (e[19] = t("span", { class: "kx-field-lbl" }, "Quiet window seconds", -1)),
               c(t("input", {
-                "onUpdate:modelValue": e[4] || (e[4] = (l) => D.value = l),
+                "onUpdate:modelValue": e[4] || (e[4] = (l) => L.value = l),
                 class: "kx-input",
                 type: "number",
                 min: "1",
@@ -242,13 +242,13 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
               }, null, 512), [
                 [
                   k,
-                  D.value,
+                  L.value,
                   void 0,
                   { number: !0 }
                 ]
               ])
             ])) : g("", !0),
-            S.value ? (r(), u("div", Le, [
+            S.value ? (r(), u("div", De, [
               e[20] || (e[20] = t("span", { class: "kx-field-lbl" }, "Assessment model", -1)),
               d(f, {
                 value: j.value,
@@ -256,7 +256,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
                 onSelect: ue
               }, null, 8, ["value"])
             ])) : g("", !0),
-            S.value ? (r(), u("label", De, [
+            S.value ? (r(), u("label", Le, [
               e[21] || (e[21] = t("span", { class: "kx-field-lbl" }, "Lazy response prompt", -1)),
               c(t("textarea", {
                 "onUpdate:modelValue": e[5] || (e[5] = (l) => W.value = l),
@@ -285,7 +285,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
             }, [
               t("span", We, [
                 H(x(p(l)), 1),
-                l.title?.trim() ? g("", !0) : (r(), u("span", Be, x(l.id), 1))
+                l.title?.trim() ? g("", !0) : (r(), u("span", Ye, x(l.id), 1))
               ]),
               d(we, {
                 tag: l.web_component || "",
@@ -294,7 +294,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
                 onChange: (ce) => ie(l.id, ce)
               }, null, 8, ["tag", "config", "provider", "onChange"])
             ]))), 128)),
-            t("label", Ke, [
+            t("label", Be, [
               e[23] || (e[23] = t("span", { class: "kx-field-lbl" }, "Additional prompt context", -1)),
               c(t("textarea", {
                 "onUpdate:modelValue": e[6] || (e[6] = (l) => M.value = l),
@@ -305,7 +305,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
                 [k, M.value]
               ])
             ]),
-            t("label", Ye, [
+            t("label", Ke, [
               c(t("input", {
                 "onUpdate:modelValue": e[7] || (e[7] = (l) => h.value = l),
                 type: "checkbox"
@@ -318,23 +318,23 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
                 h.value ? (r(), u("span", {
                   key: 0,
                   class: "kx-inline-control",
-                  onClick: e[10] || (e[10] = B(() => {
+                  onClick: e[10] || (e[10] = Y(() => {
                   }, ["stop"]))
                 }, [
                   e[24] || (e[24] = t("span", null, "After", -1)),
                   c(t("input", {
-                    "onUpdate:modelValue": e[8] || (e[8] = (l) => L.value = l),
+                    "onUpdate:modelValue": e[8] || (e[8] = (l) => D.value = l),
                     class: "kx-input kx-number-sm",
                     type: "number",
                     min: "1",
                     max: "43200",
                     step: "1",
-                    onClick: e[9] || (e[9] = B(() => {
+                    onClick: e[9] || (e[9] = Y(() => {
                     }, ["stop"]))
                   }, null, 512), [
                     [
                       k,
-                      L.value,
+                      D.value,
                       void 0,
                       { number: !0 }
                     ]
