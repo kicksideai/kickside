@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/identity-v0.1.50...identity-v0.1.51) (2026-12-15)
+
+
+### Bug Fixes
+
+* **channel:** tell direct message senders when the agent fails ([#1222](https://github.com/kicksideai/kickside/issues/1222)) ([569b020](https://github.com/kicksideai/kickside/commit/569b02085d613347d94a94ca25dc120f6c1365b5))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/identity-v0.1.49...identity-v0.1.50) (2026-12-15)
 
 

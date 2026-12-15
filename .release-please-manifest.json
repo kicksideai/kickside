@@ -7,12 +7,12 @@
   "platform/agents": "0.2.32",
   "platform/automation": "0.2.58",
   "platform/blocks": "0.1.48",
-  "platform/channel": "0.2.20",
+  "platform/channel": "0.2.21",
   "platform/connection": "0.5.19",
-  "platform/dm": "0.1.36",
+  "platform/dm": "0.1.37",
   "platform/first-run": "0.1.5",
   "platform/hub": "0.1.90",
-  "platform/identity": "0.1.50",
+  "platform/identity": "0.1.51",
   "platform/inbox": "0.1.86",
   "platform/knowledge": "0.1.123",
   "platform/mcp": "0.2.21",
@@ -36,5 +36,5 @@
   "platform/webhooks": "0.1.52",
   "platform/widgets": "0.1.81",
   "platform/workflows": "0.2.36",
-  "app": "0.2.95"
+  "app": "0.2.96"
 }
