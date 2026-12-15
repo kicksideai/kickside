@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.96](https://github.com/kicksideai/kickside/compare/kickside-v0.2.95...kickside-v0.2.96) (2026-12-15)
+
+
+### Bug Fixes
+
+* **app:** require the module releases the app depends on ([#1221](https://github.com/kicksideai/kickside/issues/1221)) ([eb3cb73](https://github.com/kicksideai/kickside/commit/eb3cb7387833cb246494022911d5ad3d03416a4b))
+
 ## [0.2.95](https://github.com/kicksideai/kickside/compare/kickside-v0.2.94...kickside-v0.2.95) (2026-12-14)
 
 

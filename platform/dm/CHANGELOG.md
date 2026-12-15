@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.37](https://github.com/kicksideai/kickside/compare/dm-v0.1.36...dm-v0.1.37) (2026-12-15)
+
+
+### Bug Fixes
+
+* **channel:** tell direct message senders when the agent fails ([#1222](https://github.com/kicksideai/kickside/issues/1222)) ([569b020](https://github.com/kicksideai/kickside/commit/569b02085d613347d94a94ca25dc120f6c1365b5))
+
 ## [0.1.36](https://github.com/kicksideai/kickside/compare/dm-v0.1.35...dm-v0.1.36) (2026-12-13)
 
 
