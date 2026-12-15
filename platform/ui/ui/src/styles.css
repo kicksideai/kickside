@@ -284,6 +284,6 @@ wippy-loading, wippy-error { height: 100%; }
 .apb-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--p-red-500, #ef4444) 12%, transparent); color: var(--p-text-color); }
 .apb-error svg { width: 16px; height: 16px; flex: none; }
 .apb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ap-lo:has(.apb-sr:focus-visible) { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+.ap-lo:has(.apb-sr:focus-visible) { outline: 2px solid var(--p-primary-color); outline-offset: var(--p-focus-ring-offset); }
 .apb-foot { display: flex; align-items: center; gap: 8px; }
 .apb-foot > span { flex: 1; }

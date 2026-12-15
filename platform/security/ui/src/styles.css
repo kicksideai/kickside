@@ -662,7 +662,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 .ks-pcard-more { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 6px 0 8px; border: 1px solid transparent; border-radius: var(--kx-radius-6); background: transparent; color: var(--p-text-muted-color); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .12s, color .12s; }
 .ks-pcard-more:hover { background: var(--kx-overlay-hover); color: var(--p-text-color); }
-.ks-pcard-more:focus-visible, .ks-grants-tech:focus-visible, .ks-pcard-act:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 1px; }
+.ks-pcard-more:focus-visible, .ks-grants-tech:focus-visible, .ks-pcard-act:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: var(--p-focus-ring-offset); }
 .ks-pcard-chevron { font-size: 14px; transition: transform .15s; }
 .ks-pcard.open .ks-pcard-chevron { transform: rotate(180deg); }
 .ks-pcard.open .ks-pcard-more { color: var(--p-text-color); }
