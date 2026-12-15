@@ -176,7 +176,7 @@ entries:
         value: app:gateway
 
   # app.deps:kickside_ui
-  - version: ">=0.2.16"
+  - version: ">=0.2.23"
     name: kickside_ui
     kind: ns.dependency
     meta: {}
