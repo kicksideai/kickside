@@ -63,7 +63,7 @@ entries:
 
   - name: web_router
     kind: ns.requirement
-    default: kickside.first-run.api:web
+    default: wippy.facade:web_router
     meta:
       value_kind: http.router
       description: Router that serves setup pages.
@@ -96,10 +96,8 @@ entries:
     default: app:gateway
     meta:
       value_kind: http.service
-      description: HTTP server for the default setup router and page bundle.
+      description: HTTP server the setup page bundle is served from.
     targets:
-      - entry: kickside.first-run.api:web
-        path: .meta.server
       - entry: kickside.first-run:ui_static
         path: .meta.server
 

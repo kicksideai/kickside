@@ -1,6 +1,13 @@
 version: "1.0"
 override:
   "app:db:file": "${sqlite_path}"
+registry:
+  dispatch_internal_kinds:
+    - registry.entry
+    - ns.requirement
+    - ns.dependency
+    - ns.definition
+    - security.scope
 workspace:
   replacements:
     kickside/contract: ../../../core/contract

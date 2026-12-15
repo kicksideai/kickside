@@ -69,7 +69,8 @@ or the System → Modules install plan. Select your application's administrator 
 | [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `kickside.self_reflection.security:unassigned_admin` | `app.security:admin` |
 
 The default scope is unassigned. KickSide's root administrator already has
-access through the application's administrator policy.
+access through the application's administrator policy. The host's registry
+configuration dispatches `security.scope` as an internal kind.
 
 ## Links
 
