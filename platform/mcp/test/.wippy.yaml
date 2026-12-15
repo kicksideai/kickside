@@ -6,13 +6,6 @@ override:
     - kickside.contract:scope_resolver
     - kickside.users:scope_resolver_binding
     - app:scope_resolver_binding
-registry:
-  dispatch_internal_kinds:
-    - registry.entry
-    - ns.requirement
-    - ns.dependency
-    - ns.definition
-    - security.scope
 workspace:
   replacements:
     kickside/realtime-dispatch: ../../../core/realtime-dispatch

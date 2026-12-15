@@ -63,7 +63,7 @@ entries:
 
   - name: web_router
     kind: ns.requirement
-    default: wippy.facade:web_router
+    default: app:web
     meta:
       value_kind: http.router
       description: Router that serves setup pages.

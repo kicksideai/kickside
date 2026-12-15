@@ -144,7 +144,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     requirements, requirementGroups, rootRequirements, transitiveRequirementCount, editableRequirements,
     missingRequirements, boundRequirementCount, autoFitCount, aiResolvableCount,
     aiResolving, aiResolutionNotice, resolveRequirementsWithAI, highlightTick,
-    setParameter, updateParameterInput, requirementValue, requirementMissing, requirementReadOnly,
+    setParameter, requirementValue, requirementMissing, requirementReadOnly,
     requirementOptions, typeInvalidRequirements, requirementTypeInvalid, requirementTypeHint,
     canAutoFitRequirement, autoFitRequirement, autoFitRequirements,
     intent, applyPlan, resetRequirements, abortAI,
@@ -521,7 +521,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     requirements, requirementGroups, rootRequirements, editableRequirements, transitiveRequirementCount, missingRequirements, boundRequirementCount, autoFitCount,
     aiResolvableCount, aiResolving, aiResolutionNotice, resolveRequirementsWithAI,
     pendingSuggestions, pendingCount, acceptSuggestions, rejectSuggestions, editSuggestions, displayValue,
-    highlightTick, setParameter, updateParameterInput, requirementValue, requirementMissing, requirementReadOnly, requirementOptions, requirementConfiguredBy,
+    highlightTick, setParameter, requirementValue, requirementMissing, requirementReadOnly, requirementOptions, requirementConfiguredBy,
     typeInvalidRequirements, requirementTypeInvalid, requirementTypeHint,
     canAutoFitRequirement, autoFitRequirement, autoFitRequirements,
     // review / options

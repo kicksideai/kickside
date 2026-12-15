@@ -13,15 +13,9 @@ entries:
       actions: access
       effect: allow
 
-  - name: unassigned_admin
-    kind: security.scope
-    meta:
-      comment: Package-owned fallback scope. Applications can bind their administrator scope.
-    policies: []
-
   - name: admin_scope
     kind: ns.requirement
-    default: kickside.self_reflection.security:unassigned_admin
+    default: app.security:admin
     meta:
       value_kind: security.scope
       comment: Application administrator security group allowed to discover and use Self Reflection.

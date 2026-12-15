@@ -62,15 +62,11 @@ resource access determine which tools are available.
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration
-or the System → Modules install plan. Select your application's administrator scope.
+or Hub plan. Existing explicit bindings take precedence over defaults.
 
-| Requirement | Default | KickSide application binding |
-| --- | --- | --- |
-| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `kickside.self_reflection.security:unassigned_admin` | `app.security:admin` |
-
-The default scope is unassigned. KickSide's root administrator already has
-access through the application's administrator policy. The host's registry
-configuration dispatches `security.scope` as an internal kind.
+| Requirement | Declared default |
+| --- | --- |
+| [`kickside.self_reflection.security:admin_scope`](src/security/_index.yaml) | `app.security:admin` |
 
 ## Links
 

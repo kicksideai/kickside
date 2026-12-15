@@ -113,9 +113,6 @@ export function useInstallRequirements({ props, plan, plannedRequest, activeSect
     edits.value = next
     invalidatePlan()
   }
-  function updateParameterInput(req: HubPlanRequirement, value: string) {
-    if (value !== requirementValue(req)) setParameter(req, value)
-  }
   function requirementTypeInvalid(req: HubPlanRequirement): boolean {
     return draftInvalid(req)
   }
@@ -399,7 +396,7 @@ export function useInstallRequirements({ props, plan, plannedRequest, activeSect
     requirementGroups, rootRequirements, editableRequirements, transitiveRequirementCount,
     missingRequirements, boundRequirementCount, autoFitCount, aiResolving, aiResolutionNotice,
     typeInvalidRequirements, highlightTick, aiResolvableCount,
-    setParameter, updateParameterInput, requirementTypeInvalid, requirementTypeHint, requirementValue, requirementMissing,
+    setParameter, requirementTypeInvalid, requirementTypeHint, requirementValue, requirementMissing,
     requirementReadOnly, requirementOptions, intent, applyPlan,
     recommendedValueFor, autoFitValue, canAutoFitRequirement, autoFitRequirement,
     autoFitRequirements, resolveRequirementsWithAI, abortAI, resetRequirements,
