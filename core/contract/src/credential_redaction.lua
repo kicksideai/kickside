@@ -101,8 +101,8 @@ function M.new(...: any): any
         if type(decoded) == "table" then
             local value = decoded :: any
             local nested = type(value.error) == "table" and value.error or {}
-            local message = value.message or value.error_description or nested.message or value.error
-            if type(message) == "string" and message ~= "" then return text(message) end
+            local body_text = value.message or value.error_description or nested.message or value.error
+            if type(body_text) == "string" and body_text ~= "" then return text(body_text) end
         end
         return text(raw)
     end
