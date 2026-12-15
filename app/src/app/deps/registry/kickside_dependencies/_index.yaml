@@ -27,6 +27,8 @@ entries:
         value: app.security:admin
       - name: kickside.hub.first_boot:bootstrap_status
         value: kickside.users:bootstrap_status
+      - name: kickside.hub.first_boot:setup_web_router
+        value: app:web
 
   # app.deps:kickside_identity
   - version: ">=0.1.41"

@@ -17,7 +17,7 @@ function M.install_confirmed(result: unknown, component: string): boolean
         and type(result.dependency) == "table" and result.dependency.component == component
 end
 
-function M.needed(): (boolean?, error?)
+function M.needed(): (boolean?, error?, string?)
     local page, page_err = registry.get(SETUP_PAGE)
     if page then return false, nil end
     if page_err and not errors.is(page_err, errors.NOT_FOUND) then return nil, page_err end
@@ -26,14 +26,18 @@ function M.needed(): (boolean?, error?)
     if config_err then return nil, config_err end
     local status, status_err = funcs.call(config.meta.status)
     if status_err then return nil, status_err end
-    return status.state == "pending" or (status.state == "sealed" and status.claim == "local"), nil
+    return status.state == "pending" or (status.state == "sealed" and status.claim == "local"), nil, config.meta.web_router
 end
 
 function M.ensure(needed, plan, install): unknown?
-    local missing, state_err = needed()
+    local missing, state_err, web_router = needed()
     if not missing then return state_err end
 
-    local preview, plan_err = plan({component = M.COMPONENT, run_migrations = true})
+    local request = {component = M.COMPONENT, run_migrations = true}
+    if type(web_router) == "string" and web_router ~= "" then
+        request.parameters = {{name = "kickside.first-run:web_router", value = web_router}}
+    end
+    local preview, plan_err = plan(request)
     if plan_err then return plan_err end
     if not preview or preview.applicable ~= true or type(preview.install_payload) ~= "table" then
         return errors.new({kind = errors.INVALID, message = "Keeper could not plan the first-run install"})

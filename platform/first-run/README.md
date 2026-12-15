@@ -77,7 +77,7 @@ create the administrator, and restore the original network settings.
 
 | Requirement | Kind | Default | Purpose |
 | --- | --- | --- | --- |
-| `kickside.first-run:web_router` | `http.router` | `app:web` | Serves the setup pages. |
+| `kickside.first-run:web_router` | `http.router` | Host binding required | Serves the setup pages. |
 | `kickside.first-run:api_router` | `http.router` | `app:api` | Authenticated setup state, recommendations and completion endpoints. |
 | `kickside.first-run:ui_server` | `http.service` | `app:gateway` | Serves the page bundle at `/kickside-first-run`. |
 

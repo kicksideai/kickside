@@ -22,7 +22,7 @@ entries:
     kind: security.policy
     meta: {private: true, service_only: true}
     policy:
-      resources: app:db
+      resources: ""
       actions: [db.get]
       effect: allow
 

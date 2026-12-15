@@ -63,7 +63,6 @@ entries:
 
   - name: web_router
     kind: ns.requirement
-    default: app:web
     meta:
       value_kind: http.router
       description: Router that serves setup pages.

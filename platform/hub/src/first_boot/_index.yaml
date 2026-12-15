@@ -71,6 +71,15 @@ entries:
       - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.status}
       - {entry: kickside.hub.first_boot:workspace_setup_read, path: ".policy.resources +="}
 
+  - name: setup_web_router
+    kind: ns.requirement
+    default: ""
+    meta:
+      value_kind: http.router
+      description: Host router for the first-run setup pages.
+    targets:
+      - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.web_router}
+
   - name: workspace_setup_config
     kind: registry.entry
     meta: {private: true, status: kickside.hub.first_boot:setup_disabled}

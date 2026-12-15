@@ -104,11 +104,14 @@ local function define_tests()
             local open, present = true, false
             local calls = 0
             local payload = {component = component, run_migrations = true}
-            local function needed() return open and not present end
+            local function needed() return open and not present, nil, "example:web" end
             local function plan(args)
                 calls = calls + 1
                 test.eq(args.component, component)
                 test.eq(args.run_migrations, true)
+                test.eq(#args.parameters, 1)
+                test.eq(args.parameters[1].name, "kickside.first-run:web_router")
+                test.eq(args.parameters[1].value, "example:web")
                 return {applicable = true, install_payload = payload}
             end
             local function install(args)

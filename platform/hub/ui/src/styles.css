@@ -748,7 +748,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-summary { flex: 1; color: var(--p-text-muted-color); font-size: 12px; }
 .obm-review-toggle { display: none; }
 .obm-review-progress { height: 6px; overflow: hidden; border-radius: 999px; background: var(--kx-surface-3); }
-.obm-review-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--p-primary-color); transition: width .25s ease; }
+.obm-review-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--p-primary-color); transition: width .25s ease; }
 .obm-review-details { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .obm-review-block { display: flex; flex-direction: column; gap: 6px; }
 .obm-review-block h3 { margin: 0; font: 600 11px/1.2 var(--kx-font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
