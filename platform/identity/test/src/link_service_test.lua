@@ -2,6 +2,7 @@ local test = require("test")
 local sql = require("sql")
 local time = require("time")
 local uuid = require("uuid")
+local funcs = require("funcs")
 local link_service_module = require("link_service")
 local unlink_response = require("unlink_response")
 local link_service = link_service_module
@@ -52,7 +53,71 @@ local function seed_user_agent(subject_id: string): string
     return component_id
 end
 
+-- The external-link table as installs created it before links carried ids.
+local function install_published_schema()
+    local db = sql.get(consts.db_id()) :: sql.DB
+    for _, statement in ipairs({
+        "DROP TABLE IF EXISTS kickside_external_links",
+        [[CREATE TABLE kickside_external_links (provider TEXT NOT NULL, external_id TEXT NOT NULL,
+            user_id TEXT NOT NULL, display_name TEXT DEFAULT '', default_agent_id TEXT DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), PRIMARY KEY (provider, external_id))]],
+        "INSERT INTO kickside_external_links (provider, external_id, user_id, display_name, default_agent_id, created_at)"
+            .. " VALUES ('discord', 'ext-retained', 'user-retained', 'Retained', 'user_agent:main', '2026-07-19T20:32:00Z')",
+    }) do
+        local _, err = db:execute(statement)
+        test.is_nil(err)
+    end
+    db:release()
+end
+
+local function upgrade_links()
+    local result, err = funcs.call("kickside.identity.migrations:02_link_id",
+        { database_id = consts.db_id(), id = "link-upgrade-" .. uuid.v7(), direction = "up" })
+    test.is_nil(err)
+    test.eq(result.failed, 0, tostring(result.error))
+end
+
 local function define_tests()
+    test.describe("external links across an update", function()
+        test.it("keeps an existing Discord link working with its agent and a stable id", function()
+            reset_db()
+            install_published_schema()
+            upgrade_links()
+            local link, err = link_service.resolve_link("discord", "ext-retained")
+            test.is_nil(err)
+            test.eq(link.user_id, "user-retained")
+            test.eq(link.default_agent_id, "user_agent:main")
+            test.eq(#link.link_id, 36)
+            local restriction, restriction_err = link_service.link_get(link.link_id)
+            test.is_nil(restriction_err)
+            test.eq(restriction.external_id, "ext-retained")
+            test.eq(created_at_of("kickside_external_links", "external_id", "ext-retained"), "2026-07-19T20:32:00Z")
+        end)
+
+        test.it("links a new Discord account with a generated code", function()
+            reset_db()
+            install_published_schema()
+            upgrade_links()
+            local code, code_err = link_service.generate_code("user-new")
+            test.is_nil(code_err)
+            local linked, link_err = link_service.verify_and_link(code :: string, "discord", "ext-new", "New")
+            test.is_nil(link_err)
+            test.eq(linked, "user-new")
+            test.eq(link_service.resolve("discord", "ext-new"), "user-new")
+        end)
+
+        test.it("leaves a schema that already carries link ids unchanged", function()
+            reset_db()
+            local code = link_service.generate_code("user-current") :: string
+            link_service.verify_and_link(code, "discord", "ext-current")
+            local before = link_service.resolve_link("discord", "ext-current")
+            upgrade_links()
+            local after, err = link_service.resolve_link("discord", "ext-current")
+            test.is_nil(err)
+            test.eq(after.link_id, before.link_id)
+        end)
+    end)
+
     test.describe("identity link_service", function()
         test.it("returns typed validation failures for missing unlink fields", function()
             for _, row in ipairs({

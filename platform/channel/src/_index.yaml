@@ -130,6 +130,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.channel.migrations:03_session_archives
         path: .meta.target_db
+      - entry: kickside.channel.migrations:08_idle_session_index
+        path: .meta.target_db
       - entry: kickside.channel.migrations:09_conversation_cleanup_counts
         path: .meta.target_db
       - entry: kickside.channel.migrations:11_capacity

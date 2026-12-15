@@ -44,6 +44,19 @@ entries:
     imports:
       migration: wippy.migration:migration
     method: migrate
+  - name: 08_idle_session_index
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: app:db
+      comment: Index idle conversation mappings for bounded owner retirement
+      depends_on:
+        - ns:wippy.migration
+      timestamp: "2026-09-27T00:00:04Z"
+    source: file://src_link/migrations/08_idle_session_index.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate
   - name: 09_conversation_cleanup_counts
     kind: function.lua
     meta:

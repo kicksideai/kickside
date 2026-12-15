@@ -76,6 +76,8 @@ entries:
     targets:
       - entry: kickside.identity.migrations:01_external_links
         path: .meta.target_db
+      - entry: kickside.identity.migrations:02_link_id
+        path: .meta.target_db
       - entry: kickside.identity:db_config
         path: .meta.db_id
 
