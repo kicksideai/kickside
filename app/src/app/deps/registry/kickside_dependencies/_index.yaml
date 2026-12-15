@@ -137,7 +137,7 @@ entries:
     - name: kickside.sessions:ui_server
       value: app:gateway
 
-  - version: ">=0.2.0"
+  - version: ">=0.3.4"
     name: kickside_settings
     kind: ns.dependency
     meta: {}
