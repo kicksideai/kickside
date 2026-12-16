@@ -85,6 +85,8 @@ entries:
       `source_id`/`target_id`, name a `source_port` when the source declares more
       than one, and may carry a `transform`: an expr-lang object expression over
       `output`, the upstream result, such as `{ report: output, id: output.id }`.
+      A workflow publishes only with at least one step between Start and Finish;
+      a `transform` on an edge is not a step.
 
       Read `catalog_id="examples:publishable"` for a complete command batch, built from this
       environment's own Blocks, that publishes as-is. Copy it and change the parts

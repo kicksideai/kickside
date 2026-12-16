@@ -11,6 +11,7 @@ local workflow = require("workflow")
 local version_read = require("version_read")
 local definitions_api = require("definitions_api")
 local types = require("types")
+local mapping = require("mapping")
 local block_catalog = require("block_catalog")
 local published_catalog = require("published_catalog")
 local runs_read = require("runs_read")
@@ -92,7 +93,9 @@ local function do_catalog(args: Map): (any, error?)
             summary = item.summary, ports = item.ports, requires_ref = item.requires_ref == true and true or nil, config = item.config, fields = item.fields })
     end
     for _, name in pairs(types.COMMAND) do
-        rows[#rows + 1] = catalog_row("commands", tostring(name), { label = name, type = name })
+        local record: Map = { label = name, type = name }
+        if name == types.COMMAND.EDGE_ADD or name == types.COMMAND.EDGE_UPDATE then record.transform = mapping.describe() end
+        rows[#rows + 1] = catalog_row("commands", tostring(name), record)
     end
     local catalog, catalog_err = block_catalog.catalog()
     if catalog_err then return nil, catalog_err end
@@ -110,7 +113,8 @@ local function do_catalog(args: Map): (any, error?)
         end
     end
     local example: Map = { label = "Complete publishable workflow", commands = {},
-        then_publish = "flows_manage { action = \"publish\", id = <the id from create> }" }
+        then_publish = "flows_manage { action = \"publish\", id = <the id from create> }",
+        publish_requires = types.EMPTY_WORKFLOW_MESSAGE }
     if example_ref ~= "" then
         local shape: Map = { type = "object", properties = { note = { type = "string" } } }
         example.commands = {

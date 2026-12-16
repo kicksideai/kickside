@@ -289,6 +289,72 @@ local function define_tests()
             call_tool(author, MANAGE_TOOL, { action = "delete", id = id })
         end)
 
+        -- An author that sends a wrong mapping form reads the right one in the
+        -- refusal and on the edge command records, and both are accepted as given.
+        test.it("names the accepted edge mapping in the refusal and on the edge commands", function()
+            local author = "catalog-mapping-" .. uuid_v4() .. "@local.test"
+            local created = call_tool(author, MANAGE_TOOL, { action = "create", title = "Edge mapping" })
+            local id = tostring((created.workflow :: Map).id)
+            call_tool(author, MANAGE_TOOL, { action = "apply", id = id, commands = {
+                { type = "node.add", body = { id = "a", kind = "block", ref = "app:block.engine_item_or_fail", title = "A" } },
+                { type = "node.add", body = { id = "b", kind = "block", ref = "app:block.engine_item_or_fail", title = "B" } },
+                { type = "edge.add", body = { id = "e", source_id = "a", target_id = "b" } },
+            } })
+            local function update(transform: any): (any, any)
+                return funcs.new():with_actor(security.new_actor(author, {})):with_scope(suite_scope())
+                    :call(MANAGE_TOOL, { action = "apply", id = id, commands = {
+                        { type = "edge.update", body = { id = "e", transform = transform } },
+                    } })
+            end
+
+            local _, refused = update({ expr = "{ query: output.email }", version = 1 })
+            test.not_nil(refused)
+            test.contains(tostring(refused), "mapping v1 is required")
+            local shown = json.decode(tostring(tostring(refused):match("%b{}")))
+            test.not_nil(shown, tostring(refused))
+            local _, shown_err = update(shown)
+            test.is_nil(shown_err)
+
+            for _, name in ipairs({ "edge.add", "edge.update" }) do
+                local transform = (catalog_item(author, "commands:" .. name).transform or {}) :: Map
+                test.eq(transform.version, 1, name)
+                test.eq((transform.variables or {})[1], "output", name)
+                local example = transform.example :: Map
+                local _, object_err = update(example)
+                test.is_nil(object_err)
+                local _, string_err = update(example.expr)
+                test.is_nil(string_err)
+                local modes = transform.modes :: { Map }
+                test.is_true(#modes > 0, name)
+                local _, unknown_err = update({ v = 1, mode = "unlisted", expr = example.expr })
+                for _, mode in ipairs(modes) do
+                    test.contains(tostring(unknown_err), tostring(mode.mode))
+                    local _, mode_err = update({ v = 1, mode = mode.mode, expr = example.expr })
+                    test.is_nil(mode_err)
+                    local _, bare_err = update({ v = 1, mode = mode.mode })
+                    test.eq(bare_err ~= nil, mode.expr_required, tostring(mode.mode))
+                end
+            end
+            call_tool(author, MANAGE_TOOL, { action = "delete", id = id })
+        end)
+
+        test.it("tells the empty-workflow rule on the publishable example before a publish", function()
+            local author = "catalog-empty-" .. uuid_v4() .. "@local.test"
+            local created = call_tool(author, MANAGE_TOOL, { action = "create", title = "No steps" })
+            local id = tostring((created.workflow :: Map).id)
+            local shape: Map = { type = "object", properties = { note = { type = "string" } } }
+            call_tool(author, MANAGE_TOOL, { action = "apply", id = id, commands = {
+                { type = "node.add", body = { id = "start", kind = "start", title = "Start", config = { input_schema = shape } } },
+                { type = "node.add", body = { id = "finish", kind = "finish", title = "Finish", config = { output_schema = shape } } },
+                { type = "edge.add", body = { id = "e", source_id = "start", source_port = "out", target_id = "finish",
+                    transform = "{ note: output.note }" } },
+            } })
+            local refused = call_error(author, MANAGE_TOOL, { action = "publish", id = id })
+            local rule = catalog_item(author, "examples:publishable").publish_requires
+            test.contains(tostring(refused), tostring(rule))
+            call_tool(author, MANAGE_TOOL, { action = "delete", id = id })
+        end)
+
         -- The end the catalog exists for: an author that knows nothing up front
         -- reads the vocabulary, builds only from what it returned, and publishes.
         -- Every id, kind, ref and port below is taken from the catalog response

@@ -226,6 +226,7 @@ entries:
       version_read: kickside.workflows.repo:version_read
       definitions_api: kickside.workflows.api:definitions_api
       types: kickside.workflows:types
+      mapping: kickside.workflows.execution:mapping
       block_catalog: kickside.workflows.catalog:block_catalog
       published_catalog: kickside.workflows.catalog:published_catalog
       runs_read: kickside.workflows.runs:runs_read

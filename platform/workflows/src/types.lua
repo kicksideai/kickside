@@ -32,6 +32,9 @@ M.BOUNDARY_NODE_KINDS = {
 
 M.BOUNDARY_REMOVE_REFUSED = "boundary_node_remove_refused"
 
+-- Said by the compiler on refusal and by the catalog before a publish.
+M.EMPTY_WORKFLOW_MESSAGE = "Add at least one step between Start and Finish."
+
 M.TABLES = {
     EVENTS = "workflow_def_events",
     NODES = "workflow_def_nodes",

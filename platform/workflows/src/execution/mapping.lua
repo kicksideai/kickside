@@ -16,11 +16,50 @@ M.AUTHORING_GRAMMAR = [[
   quoted string subscripts.
 ]]
 
+-- The accepted stored form. The check below, its refusals and M.describe all
+-- read these, so what an author is told is what normalize accepts.
+local VERSION = 1
+local DEFAULT_MODE = "expr"
+local SOURCE_NAME = "output"
+local EXAMPLE_EXPR = "{ query: output.email }"
+
+-- Accepted modes; the value says whether the mode requires `expr`.
 local MODES: { [string]: boolean } = {
     expr = true,
     expr_generated = true,
-    llm_runtime = true,
+    llm_runtime = false,
 }
+
+local function mode_names(): { string }
+    local names: { string } = {}
+    for name in pairs(MODES) do names[#names + 1] = name end
+    table.sort(names)
+    return names
+end
+
+local ACCEPTED_FORM = string.format(
+    'send the object {"v": %d, "expr": %s} or the expression alone as a string; `%s` is the upstream result',
+    VERSION, json.encode(EXAMPLE_EXPR), SOURCE_NAME)
+
+local function refusal(reason: string): string
+    return reason .. ": " .. ACCEPTED_FORM
+end
+
+-- The authoring record for an edge `transform`.
+function M.describe(): Map
+    local modes: { Map } = {}
+    for _, name in ipairs(mode_names()) do modes[#modes + 1] = { mode = name, expr_required = MODES[name] } end
+    return {
+        summary = "An expr-lang expression as a string, or an object with `v`, `mode` and `expr`. "
+            .. "On a failed route `" .. SOURCE_NAME .. "` holds the error.",
+        version = VERSION,
+        default_mode = DEFAULT_MODE,
+        modes = modes,
+        variables = { SOURCE_NAME },
+        grammar = M.AUTHORING_GRAMMAR,
+        example = { v = VERSION, mode = DEFAULT_MODE, expr = EXAMPLE_EXPR },
+    }
+end
 
 local function copy_tree(v: any): any
     if type(v) ~= "table" then return v end
@@ -138,11 +177,11 @@ local function rebase_array_subscripts(source: string): string
 end
 
 function M.output_to_input(expr: string): string
-    return replace_ident(expr, "output", "input")
+    return replace_ident(expr, SOURCE_NAME, "input")
 end
 
 function M.input_to_output(expr: string): string
-    return replace_ident(expr, "input", "output")
+    return replace_ident(expr, "input", SOURCE_NAME)
 end
 
 local function empty_mapping(): Map
@@ -154,27 +193,29 @@ function M.normalize(raw: any): (Map?, string?)
     if type(raw) == "string" then
         local expr = trim(raw :: string)
         if expr == "" then return empty_mapping(), nil end
-        return { v = 1, mode = "expr", expr = M.output_to_input(expr) }, nil
+        return { v = VERSION, mode = DEFAULT_MODE, expr = M.output_to_input(expr) }, nil
     end
-    if type(raw) ~= "table" then return nil, "mapping must be an expression string or mapping v1" end
+    if type(raw) ~= "table" then return nil, refusal("mapping must be an expression string or mapping v1") end
 
     local src = raw :: Map
     if next(src) == nil then return empty_mapping(), nil end
 
-    if tonumber(src.v) == 1 then
+    if tonumber(src.v) == VERSION then
         local out = copy_tree(src) :: Map
-        local mode = type(out.mode) == "string" and tostring(out.mode) or "expr"
-        if not MODES[mode] then return nil, "mapping mode unsupported: " .. mode end
-        out.v = 1
+        local mode = type(out.mode) == "string" and tostring(out.mode) or DEFAULT_MODE
+        if MODES[mode] == nil then
+            return nil, "mapping mode unsupported: " .. mode .. "; use one of " .. table.concat(mode_names(), ", ")
+        end
+        out.v = VERSION
         out.mode = mode
-        if mode == "expr" or mode == "expr_generated" then
-            if type(out.expr) ~= "string" or trim(out.expr) == "" then return nil, "mapping expr is required" end
+        if MODES[mode] then
+            if type(out.expr) ~= "string" or trim(out.expr) == "" then return nil, refusal("mapping expr is required") end
             out.expr = M.output_to_input(trim(out.expr))
         end
         return out, nil
     end
 
-    return nil, "mapping v1 is required"
+    return nil, refusal("mapping v1 is required")
 end
 
 function M.expr(raw: any): (string, string?)
@@ -185,7 +226,7 @@ function M.expr(raw: any): (string, string?)
 end
 
 function M.engine_expr(raw: any, source_root: string?): (string?, string?)
-    local root = source_root or "output"
+    local root = source_root or SOURCE_NAME
     if not root:match("^[%a_][%w_]*$") then return nil, "source root must be an expression identifier" end
     local expr, err = M.expr(raw)
     if err then return nil, err end

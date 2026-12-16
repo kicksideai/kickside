@@ -210,7 +210,7 @@ function M.build(document: any, opts: any): (Map?, { Err })
         if node and not BOUNDARY_KINDS[str(node.kind)] then executable_nodes = executable_nodes + 1 end
     end
     if executable_nodes == 0 then
-        err(errors, "workflow_empty", "Add at least one step between Start and Finish.")
+        err(errors, "workflow_empty", types.EMPTY_WORKFLOW_MESSAGE)
     end
 
     if #errors > 0 then
