@@ -18,7 +18,7 @@ export interface ScanFinding {
 // idle      — not started (plan not ready yet)
 // scanning  — in flight
 // clean     — finished, nothing flagged
-// warnings  — finished, only info/warning findings (soft-block, ignorable)
+// warnings  — finished, at least one warning finding (soft-block, acknowledged)
 // critical  — finished, at least one critical finding (hard-block)
 // error     — the scan itself failed after the backend accepted the request
 // timed_out — the reviewer reached its deadline
@@ -52,8 +52,13 @@ export function emptyScan(): ScanResult {
 
 export function statusFromFindings(findings: ScanFinding[]): ScanStatus {
   if (findings.some(f => f.severity === 'critical')) return 'critical'
-  if (findings.length > 0) return 'warnings'
+  if (findings.some(f => f.severity === 'warning')) return 'warnings'
   return 'clean'
+}
+
+// A verdict of warnings backed only by informational notes is clean.
+function settleStatus(status: ScanStatus, findings: ScanFinding[]): ScanStatus {
+  return status === 'warnings' && findings.length > 0 && findings.every(f => f.severity === 'info') ? 'clean' : status
 }
 
 export const SEVERITY_META: Record<ScanSeverity, { label: string; icon: string; tone: string }> = {
@@ -62,10 +67,14 @@ export const SEVERITY_META: Record<ScanSeverity, { label: string; icon: string; 
   critical: { label: 'Critical', icon: 'tabler:shield-x', tone: 'danger' },
 }
 
-// Which severities the operator must acknowledge before install proceeds.
-// `critical` is intentionally excluded from "soft" — the dialog hard-blocks it.
+// Only warnings are acknowledged before install proceeds.
+// `critical` is hard-blocked by the dialog; `info` notes need no action.
 export function isSoftFinding(f: ScanFinding): boolean {
-  return f.severity !== 'critical'
+  return f.severity === 'warning'
+}
+
+export function isNote(f: ScanFinding): boolean {
+  return f.severity === 'info'
 }
 
 const VALID_STATUS: ScanStatus[] = ['clean', 'warnings', 'critical', 'error', 'unavailable', 'skipped']
@@ -111,7 +120,7 @@ export function parseScanResponse(data: unknown): ScanResult {
     modules.push({
       module: mod,
       version,
-      status: normStatus(m.status),
+      status: settleStatus(normStatus(m.status), findings),
       outcomeCode: m.outcome_code,
       summary: m.summary ? String(m.summary) : undefined,
       findings,
@@ -119,7 +128,7 @@ export function parseScanResponse(data: unknown): ScanResult {
   }
   const total = typeof raw.total === 'number' ? raw.total : modules.length
   const scanned = typeof raw.scanned === 'number' ? raw.scanned : modules.length
-  const status = raw.overall_status ? normStatus(raw.overall_status) : statusFromFindings(flat)
+  const status = raw.overall_status ? settleStatus(normStatus(raw.overall_status), flat) : statusFromFindings(flat)
   return {
     status: timeoutReason && status !== 'critical' ? 'timed_out' : status,
     summary: raw.overall_summary ? String(raw.overall_summary) : undefined,

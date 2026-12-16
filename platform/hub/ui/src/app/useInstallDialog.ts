@@ -164,9 +164,11 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
 
   const securityScan = useInstallSecurityScan({ props, hub, plan, planCurrent })
   const {
-    scan, acknowledged, criticalConfirmed, softFindings, unacknowledgedSoft,
+    scan, acknowledged, criticalConfirmed, softFindings, notes, unacknowledgedSoft,
     acknowledge, acknowledgeAllSoft, resetScanForPlan, runScanNow, skipScan, cancelScan,
   } = securityScan
+
+  const scanIssueCount = computed(() => scan.value.findings.length - notes.value.length)
 
   // ── Section status (drives the left-nav indicators) ────────────────────────
   const sectionStatus = computed<Record<SectionKey, { tone: SectionTone; badge?: string }>>(() => {
@@ -183,7 +185,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
       overview: { tone: 'none' },
       modules: planLoading.value ? { tone: 'loading' } : plan.value ? { tone: 'none', badge: String(moduleCount.value) } : { tone: 'none' },
       requirements: req,
-      scan: { tone: scanTone, badge: scan.value.findings.length ? String(scan.value.findings.length) : undefined },
+      scan: { tone: scanTone, badge: scanIssueCount.value ? String(scanIssueCount.value) : undefined },
       review: migrations.value.length ? { tone: 'none', badge: String(migrations.value.length) } : { tone: 'none' },
     }
   })
@@ -527,7 +529,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     // review / options
     requiredSetup, migrationPolicy, migrationOptions, migrations, destinationId, INSTALL_MIGRATION_OPTIONS,
     // scan
-    scan, acknowledged, criticalConfirmed, softFindings, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, runScanNow, skipScan,
+    scan, acknowledged, criticalConfirmed, softFindings, notes, scanIssueCount, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, runScanNow, skipScan,
     // execution
     running, dryRunning, result, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, elapsedSec,
     requirementStatusMessage, primaryDisabled, previewDisabled, primaryLabel, primaryAction, preview, refreshPlan,

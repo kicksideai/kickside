@@ -2,7 +2,7 @@
 import { computed, ref, type Ref } from 'vue'
 import { KeeperHubError, type HubInstallPlan, type HubPlanGraphNode } from '../keeper-hub.ts'
 import { errorMessage } from '../lib.ts'
-import { emptyScan, parseScanResponse, isSoftFinding, type ScanResult, type ScanFinding } from '../scan.ts'
+import { emptyScan, parseScanResponse, isSoftFinding, isNote, type ScanResult, type ScanFinding } from '../scan.ts'
 import type { InstallDialogProps } from './useInstallDialog.ts'
 
 interface InstallSecurityScanOptions {
@@ -24,6 +24,7 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent }: Instal
   let scanGen = 0
   let scanPlanFingerprint: string | null = null
   const softFindings = computed(() => scan.value.findings.filter(isSoftFinding))
+  const notes = computed(() => scan.value.findings.filter(isNote))
   const unacknowledgedSoft = computed(() => softFindings.value.filter(f => !acknowledged.value.has(f.id)))
   function acknowledge(f: ScanFinding) {
     const next = new Set(acknowledged.value); next.add(f.id); acknowledged.value = next
@@ -98,5 +99,5 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent }: Instal
     scanGen++
   }
 
-  return { scan, acknowledged, criticalConfirmed, softFindings, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, resetScanForPlan, runScanNow, skipScan, cancelScan }
+  return { scan, acknowledged, criticalConfirmed, softFindings, notes, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, resetScanForPlan, runScanNow, skipScan, cancelScan }
 }

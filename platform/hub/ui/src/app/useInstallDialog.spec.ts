@@ -154,6 +154,59 @@ describe('install dialog submits the plan Keeper made', () => {
     wrapper.unmount()
   })
 
+  async function scanned(findings: { severity: string; title: string }[], overall: string) {
+    mockHub(keeperPlanner([]))
+    hub.scan.mockResolvedValueOnce({ success: true, overall_status: overall, scanned: 2, total: 2,
+      modules: [
+        { module: ROOT, version: '0.0.1', status: overall, findings },
+        { module: 'example/charts', version: '0.3.0', status: 'clean', findings: [] },
+      ],
+    })
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode: 'install', component: ROOT, version: '0.0.1' },
+      global: { stubs: {
+        NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+        PickerSelect: true,
+        Icon: true,
+      } },
+    })
+    const button = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)
+    await vi.waitFor(() => expect(button('Review scan choice')!.attributes('disabled')).toBeUndefined())
+    await button('Review scan choice')!.trigger('click')
+    await button('Run scan')!.trigger('click')
+    return { wrapper, button }
+  }
+
+  it('installs a clean module without acknowledgement and keeps notes collapsed', async () => {
+    const { wrapper, button } = await scanned([
+      { severity: 'info', title: 'Extensive dependencies' },
+      { severity: 'info', title: 'Visual builder' },
+    ], 'warnings')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('found no security risks'))
+
+    expect(wrapper.text()).not.toContain('Security review needs operator attention')
+    expect(wrapper.findAll('.km-ack')).toHaveLength(0)
+    expect(button('Install anyway')).toBeUndefined()
+    const notes = wrapper.find('details.km-adv')
+    expect(notes.text()).toContain('Notes (2)')
+    expect(notes.attributes('open')).toBeUndefined()
+    await button('Install')!.trigger('click')
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+    wrapper.unmount()
+  })
+
+  it('asks to acknowledge a warning and shows notes only as context', async () => {
+    const { wrapper, button } = await scanned([
+      { severity: 'info', title: 'Note' },
+      { severity: 'warning', title: 'Open route' },
+    ], 'warnings')
+    await vi.waitFor(() => expect(wrapper.findAll('.km-ack')).toHaveLength(1))
+
+    expect(wrapper.findAll('.km-finding').filter(f => f.text().includes('Note'))).toHaveLength(1)
+    expect(button('Install anyway')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('keeps Skip scan visible in the footer while a scan is pending', async () => {
     mockHub(keeperPlanner([]))
     let completeScan!: (result: unknown) => void
