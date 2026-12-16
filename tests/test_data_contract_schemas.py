@@ -356,6 +356,20 @@ class DataContractSchemasTests(unittest.TestCase):
                         self.assertRaises(ValidationError):
                     validator.validate(payload)
 
+    def test_describe_says_whether_the_receiver_merges(self):
+        validator = self.validator('loadable', 'describe', 'output')
+        payload = dict(copy.deepcopy(LOAD_DESCRIPTION), success=True)
+        # A receiver from before the mode existed does not declare the flag.
+        self.assertNotIn('merge', payload['supports'])
+        validator.validate(payload)
+        for value in (True, False):
+            payload['supports']['merge'] = value
+            validator.validate(payload)
+        for value in ('yes', None, 1):
+            payload['supports']['merge'] = value
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                validator.validate(payload)
+
     def test_merge_begin_and_append_forms(self):
         validator = self.validator('loadable', 'begin', 'input')
         payload = copy.deepcopy(EXAMPLES['loadable']['begin'][0])

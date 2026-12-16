@@ -141,7 +141,9 @@ entries:
           invalid_request/unsupported_option with details.option naming the flag: expect = false
           means no ownership record (describe_scope answers owners=[] and no data_version),
           multi_target = false means begin takes exactly one target, replace_scope = false means
-          append only, allow_shrink = false means no replace below the floor.
+          append only, allow_shrink = false means no replace below the floor. merge is the one flag
+          that a caller checks first: it is true when begin takes mode merge, and a receiver that does
+          not declare it may ignore the mode and append.
 
           Access: a target is a platform component (see definable), and loading into it takes read and write
           access to that component, grants on its ancestors included. It is decided under the
@@ -251,6 +253,10 @@ entries:
                       "can_define": {
                         "type": "boolean",
                         "description": "True when this receiver also binds kickside.data:definable, so a caller holding a file nobody has a target for can create one instead of stopping."
+                      },
+                      "merge": {
+                        "type": "boolean",
+                        "description": "True when begin takes mode merge. False or absent: a caller MUST NOT send the mode, because a receiver from before the mode existed ignores it and appends."
                       },
                       "rehearse": {
                         "type": "boolean",
@@ -527,7 +533,8 @@ entries:
           out -- opens a new load, and the rows of both commits carry the run_id as one lineage.
 
           A target may carry mode: merge, and its rows then update the rows the target holds by key
-          instead of being added. Without mode a load works as the rest of this contract says. The
+          instead of being added. A caller sends mode only to a receiver whose describe answers
+          supports.merge = true. Without mode a load works as the rest of this contract says. The
           receiver keeps the mode with the load: a repeated begin with another mode is
           invalid_request/run_targets_differ. A merge into a target without a key is
           invalid_request/key_missing. A receiver that cannot merge MUST refuse mode here with
