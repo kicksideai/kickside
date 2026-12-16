@@ -273,7 +273,8 @@ class DataContractSchemasTests(unittest.TestCase):
 
     def test_save_new_and_changed_rows_and_scalar_limits(self):
         validator = self.validator('editable', 'save', 'input')
-        for values in ({'decision': ''}, {'amount': 1.5, 'enabled': False},
+        # An empty object is inside the grammar: the store answers no_values.
+        for values in ({}, {'decision': ''}, {'amount': 1.5, 'enabled': False},
                        {f'c{i}': i for i in range(64)}):
             for change in (False, True):
                 payload = {'target': TARGET, 'values': values}
@@ -283,7 +284,7 @@ class DataContractSchemasTests(unittest.TestCase):
                     validator.validate(payload)
         base = {'target': TARGET, 'values': {'decision': 'keep'}}
         invalid = [dict(base, id='row-1'), dict(base, expected={'decision': ''}),
-                   {'values': {'decision': 'keep'}}, dict(base, values={}),
+                   {'values': {'decision': 'keep'}}, dict(base, extra=True),
                    dict(base, values={f'c{i}': i for i in range(65)}),
                    dict(base, id='', expected={'decision': 'keep'}),
                    dict(base, id=1, expected={'decision': 'keep'})]

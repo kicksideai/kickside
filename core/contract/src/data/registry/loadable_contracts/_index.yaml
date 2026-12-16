@@ -793,7 +793,8 @@ entries:
           with details.target. Refusal changes no target.
 
           Apply the load as one transaction across every target it was opened for. A target with no
-          plan entry is committed in append mode. The effect matrix is normative, per target:
+          plan entry is merged when begin opened it with mode merge, and appended otherwise. The
+          effect matrix is normative, per target opened without a mode:
           replace_scope omitted MUST insert and delete nothing and return result=appended;
           replace_scope.period_in MUST delete the loaded rows of exactly those periods and then
           insert, returning result=replaced; replace_scope.all MUST delete every loaded row of the
@@ -840,10 +841,11 @@ entries:
           merge leaves it as it is. A merge removes no row. The answer is result merged with every
           staged row counted once: inserted, updated (at least one value changed), unchanged (every
           value was already there) or kept (the row of a person), and deleted is 0. replace_scope
-          for a target opened with merge is invalid_request/unsupported_option, option merge.
+          for a target opened with merge is invalid_request/unsupported_option, option merge,
+          whatever columns the target has.
 
-          replace_scope on a target that has a column marked filled_by: person is
-          conflict/person_columns in every mode, because it would remove what people entered.
+          For a target opened without a mode, replace_scope is conflict/person_columns when the
+          target has a column marked filled_by: person, because it would remove what people entered.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -855,7 +857,7 @@ entries:
                   "load_id": { "type": "string", "minLength": 1 },
                   "targets": {
                     "type": "array",
-                    "description": "Per-target plan. A target of the load with no entry is committed in append mode.",
+                    "description": "Per-target plan. A target of the load with no entry is merged when begin opened it with mode merge, and appended otherwise.",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -1054,7 +1056,7 @@ entries:
                   "load_id": { "type": "string", "minLength": 1 },
                   "targets": {
                     "type": "array",
-                    "description": "Per-target plan. A target of the load with no entry is committed in append mode.",
+                    "description": "Per-target plan. A target of the load with no entry is merged when begin opened it with mode merge, and appended otherwise.",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
