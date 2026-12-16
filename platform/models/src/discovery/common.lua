@@ -45,13 +45,23 @@ function M.env_value(ref: any): string?
     return nil
 end
 
+local function has_text(value: any): boolean
+    return type(value) == "string" and value ~= ""
+end
+
 -- The first *_env reference of the profile config, in key order, whose variable
 -- does not resolve to a value, described with the reason; nil when all resolve.
+-- A setting stored directly (a secret or a config value) takes precedence over its
+-- reference in resolve_value, so a reference it overrides is not consulted.
 function M.unresolved_env(profile: any): string?
     local config = type(profile) == "table" and profile.config or {}
+    local secret = type(profile) == "table" and profile.secret_config or {}
     local keys = {}
     for key, value in pairs(config) do
-        if type(key) == "string" and key:match("_env$") and type(value) == "string" and value ~= "" then keys[#keys + 1] = key end
+        if type(key) == "string" and key:match("_env$") and has_text(value) then
+            local setting = key:sub(1, -5)
+            if not has_text(secret[setting]) and not has_text(config[setting]) then keys[#keys + 1] = key end
+        end
     end
     table.sort(keys)
     for _, key in ipairs(keys) do

@@ -44,6 +44,46 @@ describe('onboarding provider checks', () => {
     wrapper.unmount()
   })
 
+  it('updates the provider whose check failed when the corrected form is saved again', async () => {
+    const provider = 'wippy.llm.openai:provider'
+    const failed = { id: 'created', provider_id: provider, name: 'OpenAI', status: 'unhealthy', message: 'connection test failed: HTTP 401' }
+    let healthy = false
+    let created = false
+    get.mockReset().mockImplementation(async (path: string) => ({ data: path.endsWith('/classes')
+      ? { classes: [] }
+      : { presets: [{ id: 'openai', title: 'OpenAI', provider_id: provider }],
+          profiles: created ? [{ ...failed, status: healthy ? 'healthy' : 'unhealthy' }] : [], models: [] } }))
+    post.mockReset().mockImplementation(async (path: string) => {
+      if (path.endsWith('/test')) {
+        healthy = true
+        return { data: { success: true } }
+      }
+      if (path.endsWith('/discover')) return { data: { success: true } }
+      created = true
+      return { data: { profile: failed, connection_test: { success: false, error_type: 'invalid_key' } } }
+    })
+    put.mockReset().mockResolvedValue({ data: { success: true } })
+
+    const wrapper = shallowMount(ModelSetup)
+    await flushPromises()
+    await wrapper.get('.ob-tile').trigger('click')
+    wrapper.getComponent({ name: 'ProviderProfileEditor' }).vm.$emit('save', { name: 'OpenAI', provider_id: provider, api_key: 'wrong' })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ProviderProfileEditor' }).exists()).toBe(false)
+    wrapper.getComponent({ name: 'Button' }).vm.$emit('click')
+    await flushPromises()
+    await wrapper.get('.ob-tile').trigger('click')
+
+    wrapper.getComponent({ name: 'ProviderProfileEditor' }).vm.$emit('save', { name: 'OpenAI', provider_id: provider, api_key: 'right' })
+    await flushPromises()
+
+    expect(post.mock.calls.map(([path]) => path).filter(path => path === '/api/v1/models/provider-profiles')).toHaveLength(1)
+    expect(put).toHaveBeenCalledWith('/api/v1/models/provider-profiles/created', expect.objectContaining({ api_key: 'right', enabled: true }))
+    expect(post.mock.calls.map(([path]) => path)).toContain('/api/v1/models/provider-profiles/created/test')
+    expect(wrapper.findComponent({ name: 'ProviderProfileEditor' }).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it.each([
     { model: 'o3-pro', capabilities: [], shouldAssign: false },
     { model: 'o3', capabilities: ['generate', 'reasoning'], shouldAssign: true },
