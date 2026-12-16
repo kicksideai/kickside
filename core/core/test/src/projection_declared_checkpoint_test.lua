@@ -171,7 +171,7 @@ return {run = test.run_cases(function()
                         local after = current()
                         local body = type(after.body) == "table" and after.body or assert(json.decode(after.body))
                         test.eq(body.meta.worker_ref, allowed_identity and WORKER or "func://app:test_count_worker")
-                        test.eq(tonumber(after.generation), tonumber(before.generation) + (allowed_identity and 1 or 0))
+                        test.eq(tonumber(after.generation), assert(tonumber(before.generation)) + (allowed_identity and 1 or 0))
                     else
                         test.eq(current().actor_id, f.owner)
                     end
