@@ -9,13 +9,18 @@ const LOOPBACK = 'http://127.0.0.1:9/cb'
 const NATIVE = 'cursor://anysphere.cursor-mcp/oauth/callback'
 const HOSTILE = '<img src=x id=pwned onerror=alert(1)> ‮gnp.exe ' + 'A'.repeat(100)
 
-let browser, token, client, hostile, challenge
+const LONG_HOST = `${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.accounts-google-com.evil.example`
+const IDN_HOST = 'xn--bcher-kva.example'
+
+let browser, token, client, hostile, challenge, longHost, idn
 
 before(async () => {
   browser = await launch()
   token = await signIn()
   client = await registerClient('Example Client', [CALLBACK, LOOPBACK, NATIVE])
   hostile = await registerClient(HOSTILE, [CALLBACK])
+  longHost = await registerClient('Long Host', [`https://${LONG_HOST}/cb`])
+  idn = await registerClient('Idn', [`https://${IDN_HOST}/cb`])
   challenge = pkce().challenge
 })
 after(() => browser.close())
@@ -134,7 +139,7 @@ describe('approval', () => {
     assert.ok(navigations.includes(CALLBACK + '?code=abc&state=st%20ate%261%3D2'))
     await page.goto(BASE + approval())
     await page.reload()
-    await page.locator('#approve').waitFor()
+    await page.locator('#answered').waitFor()
     assert.equal(consents.length, 1)
     assert.deepEqual(await violations(page), [])
     await context.close()
@@ -237,6 +242,99 @@ describe('what the page says about the requester and the destination', () => {
     assert.match(await page.locator('#destination-warning').textContent(), /not a secure web address/)
     await context.close()
   })
+})
+
+describe('destination host', () => {
+  test('a 200-character host is shown in full and its registrable end is visible at 360 px', async () => {
+    const { context, page } = await open(token, { context: { viewport: { width: 360, height: 900 } } })
+    await page.goto(BASE + approval(longHost, `https://${LONG_HOST}/cb`))
+    await page.locator('#approve').waitFor()
+    assert.ok(LONG_HOST.length >= 200)
+    assert.equal(await page.locator('#destination').textContent(), LONG_HOST)
+    assert.equal(await page.locator('#destination b').textContent(), 'evil.example')
+    const box = await page.locator('#destination b').boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= 360, 'registrable part is inside the viewport')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
+    await page.screenshot({ path: SHOTS + 'consent-long-host-narrow.png', fullPage: true })
+    await context.close()
+  })
+
+  test('an IDN host appears in punycode', async () => {
+    const { context, page } = await open(token)
+    await page.goto(BASE + approval(idn, `https://${IDN_HOST}/cb`))
+    await page.locator('#approve').waitFor()
+    assert.equal(await page.locator('#destination').textContent(), IDN_HOST)
+    await context.close()
+  })
+})
+
+describe('product name from branding', () => {
+  const branding = (delay) => async (route) => {
+    await new Promise((r) => setTimeout(r, delay))
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, title: 'Acme', logo_url: '' }) })
+  }
+
+  test('branding that arrives before the request renders names the product in the sentence', async () => {
+    const { context, page } = await open(token)
+    await context.route('**/api/public/branding', branding(0))
+    await context.route('**/api/v1/mcp/oauth/context*', async (route) => {
+      await new Promise((r) => setTimeout(r, 800))
+      await route.continue()
+    })
+    await page.goto(BASE + approval())
+    await page.locator('#approve').waitFor()
+    assert.equal(await page.locator('#title').textContent(), 'Allow Example Client to use Acme?')
+    assert.match(await page.locator('#meaning').textContent(), /your Acme tools/)
+    await context.close()
+  })
+
+  test('branding that arrives after the request renders keeps the request and names the product', async () => {
+    const { context, page } = await open(token)
+    await context.route('**/api/public/branding', branding(1500))
+    await page.goto(BASE + approval())
+    await page.locator('#approve').waitFor()
+    assert.equal(await page.locator('#title').textContent(), 'Allow Example Client to use KickSide?')
+    await page.waitForFunction(() => document.title.includes('Acme'))
+    assert.equal(await page.locator('#title').textContent(), 'Allow Example Client to use Acme?')
+    assert.match(await page.locator('#meaning').textContent(), /your Acme tools/)
+    await context.close()
+  })
+
+  test('branding that arrives during an error leaves the error in place', async () => {
+    const { context, page } = await open(token)
+    await context.route('**/api/public/branding', branding(1200))
+    await context.route('**/api/v1/mcp/oauth/context*', (r) => r.fulfill({
+      status: 500, contentType: 'application/json', body: '{"success":false,"error":"storage unavailable"}',
+    }))
+    await page.goto(BASE + approval())
+    await page.locator('#error').waitFor()
+    await page.waitForFunction(() => document.title.includes('Acme'))
+    assert.ok(await page.locator('#error').isVisible())
+    assert.match(await page.locator('#error-text').textContent(), /storage unavailable/)
+    assert.equal(await page.locator('#request').isVisible(), false)
+    await context.close()
+  })
+})
+
+describe('a request that was already answered', () => {
+  for (const choice of ['approve', 'deny']) {
+    test(`${choice}: coming back to the page offers no live Allow`, async () => {
+      const { context, page } = await open(token)
+      await context.route('**/api/v1/mcp/oauth/consent', (r) => r.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, redirect_to: CALLBACK + '?code=abc' }),
+      }))
+      await context.route(/^https:\/\/client\.example:8443\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'client' }))
+      await page.goto(BASE + approval())
+      await page.locator('#' + choice).click()
+      await page.waitForFunction(() => location.hostname === 'client.example')
+      await page.goBack()
+      await page.locator('#answered').waitFor()
+      assert.match(await page.locator('#answered').textContent(), /already answered/)
+      assert.equal(await page.locator('#approve').isVisible(), false)
+      await page.screenshot({ path: SHOTS + 'consent-already-answered.png' })
+      await context.close()
+    })
+  }
 })
 
 describe('page policy and layout', () => {
