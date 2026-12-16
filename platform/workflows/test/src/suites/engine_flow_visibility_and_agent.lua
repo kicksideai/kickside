@@ -197,6 +197,39 @@ local function define_tests()
             test.eq(tostring(result.greeting), "instructions honored")
         end)
 
+        test.it("runs an inline agent whose model is left empty on the platform default model class", function()
+            local id = wid()
+            apply_and_publish(id, {
+                n("start", "start", { config = {
+                    input_schema = { type = "object", properties = { text = { type = "string" } } },
+                } }),
+                agent_step("agent", { config = {
+                    instructions = "INLINE_AGENT_INSTRUCTIONS: call Finish with the typed greeting.",
+                    exit_schema = {
+                        type = "object",
+                        required = { "greeting" },
+                        properties = { greeting = { type = "string" } },
+                    },
+                } }),
+                n("finish", "finish", { config = {
+                    output_schema = {
+                        type = "object",
+                        required = { "greeting" },
+                        properties = { greeting = { type = "string" } },
+                    },
+                } }),
+            }, {
+                e("start-agent", "start", "agent"),
+                e("agent-finish", "agent", "finish"),
+            })
+
+            local launched, c = launch(id, { text = "hello" })
+            local dataflow_id = tostring((launched :: Map).dataflow_id or "")
+            test.eq(wait_terminal(c, dataflow_id), consts.STATUS.COMPLETED_SUCCESS)
+            local result = output_for(c, dataflow_id).result :: Map
+            test.eq(tostring(result.greeting), "instructions honored")
+        end)
+
 
 
 
