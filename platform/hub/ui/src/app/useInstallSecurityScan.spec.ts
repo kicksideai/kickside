@@ -66,6 +66,51 @@ describe('install security scans', () => {
     expect(f.hub.scan).toHaveBeenCalledWith({ component: 'example/alpha', version: '>=1.0.0' })
   })
 
+  it('treats informational notes as a clean review that needs no acknowledgement', async () => {
+    const f = fixture()
+    f.hub.scan.mockResolvedValueOnce({ success: true, overall_status: 'warnings', modules: [
+      { module: 'example/alpha', version: '1.0.0', status: 'warnings', findings: [
+        { severity: 'info', title: 'Extensive dependencies' },
+        { severity: 'info', title: 'Visual builder' },
+      ] },
+    ], scanned: 1, total: 1 })
+
+    await f.runScanNow()
+
+    expect(f.scan.value.status).toBe('clean')
+    expect(f.scan.value.modules[0].status).toBe('clean')
+    expect(f.notes.value).toHaveLength(2)
+    expect(f.softFindings.value).toHaveLength(0)
+    expect(f.unacknowledgedSoft.value).toHaveLength(0)
+  })
+
+  it('requires acknowledging only warnings when notes accompany them', async () => {
+    const f = fixture()
+    f.hub.scan.mockResolvedValueOnce({ success: true, overall_status: 'warnings', modules: [
+      { module: 'example/alpha', version: '1.0.0', status: 'warnings', findings: [
+        { severity: 'info', title: 'Note' },
+        { severity: 'warning', title: 'Open route' },
+      ] },
+    ], scanned: 1, total: 1 })
+
+    await f.runScanNow()
+
+    expect(f.scan.value.status).toBe('warnings')
+    expect(f.unacknowledgedSoft.value.map(finding => finding.title)).toEqual(['Open route'])
+    expect(f.notes.value).toHaveLength(1)
+  })
+
+  it('derives the verdict from warning and critical findings when the response has no overall status', async () => {
+    const f = fixture()
+    f.hub.scan.mockResolvedValueOnce({ success: true, overall_status: '', modules: [
+      { module: 'example/alpha', version: '1.0.0', status: 'warnings', findings: [{ severity: 'info', title: 'Note' }] },
+    ], scanned: 1, total: 1 })
+
+    await f.runScanNow()
+
+    expect(f.scan.value.status).toBe('clean')
+  })
+
   it('retains a completed scan when the resolved plan artifacts are unchanged', async () => {
     const f = fixture()
     f.resetScanForPlan([{ module: 'example/alpha', version: '1.0.0' }])
