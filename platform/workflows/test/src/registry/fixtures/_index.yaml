@@ -114,6 +114,8 @@ entries:
       type: llm.model
       name: inline-agent-test-model
       title: Inline Agent Test Model
+      class:
+        - fast
       private: true
       environment: test
       test_only: true

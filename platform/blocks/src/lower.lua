@@ -16,6 +16,9 @@ local NODE_TYPE = {
 }
 
 local INLINE_AGENT_MAX_TOKENS = 8000
+-- Model class an inline Agent runs on when its model is left empty; the same
+-- class the Agents module creates saved agents with.
+local INLINE_AGENT_MODEL = "class:fast"
 
 local function map(value: any): Map
     return type(value) == "table" and (value :: Map) or {}
@@ -96,7 +99,7 @@ function M.plan_descriptor(descriptor: any, instance: any): (Map?, string?)
             }
             native.arena = {
                 prompt = agent_config.instructions,
-                model = agent_config.model,
+                model = text(agent_config.model) ~= "" and agent_config.model or INLINE_AGENT_MODEL,
                 tools = copy(agent_config.tools),
                 exit_schema = copy(agent_config.exit_schema),
                 tool_calling = text(agent_config.tool_calling) ~= "" and agent_config.tool_calling or "auto",

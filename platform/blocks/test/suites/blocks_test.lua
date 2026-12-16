@@ -124,6 +124,24 @@ local function define_tests()
             test.eq((plan :: any).config.agent.max_tokens, 8000)
         end)
 
+        test.it("runs an inline Agent with an empty model on the platform default class and keeps a chosen model", function()
+            local entry = declaration("example:agent", { kind = "agent", mode = "config" }, object_schema({
+                agent_id = { type = "string" }, instructions = { type = "string" }, model = { type = "string" },
+            }))
+            for _, empty in ipairs({ "", false }) do
+                local config: any = { instructions = "Ground the answer." }
+                if empty ~= false then config.model = empty end
+                local plan, err = lower.plan(entry, { def_node_id = "agent", config = config })
+                test.is_nil(err)
+                test.eq((plan :: any).config.arena.model, "class:fast")
+            end
+            local chosen, chosen_err = lower.plan(entry, {
+                def_node_id = "agent", config = { instructions = "Ground the answer.", model = "model:test" },
+            })
+            test.is_nil(chosen_err)
+            test.eq((chosen :: any).config.arena.model, "model:test")
+        end)
+
         test.it("hands the Agent node the finish check and the turn limit it was configured with", function()
             local entry = declaration("example:agent", { kind = "agent", mode = "config" }, object_schema({
                 agent_id = { type = "string" }, instructions = { type = "string" },
