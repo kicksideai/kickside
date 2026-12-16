@@ -145,6 +145,39 @@ entries:
       execution_identity: kickside.execution:execution_identity
       trigger_reconcile: kickside.security:trigger_reconcile
 
+  - name: convergence_fixture_policy
+    kind: security.policy
+    groups: [app:convergence_fixture]
+    policy: {actions: '*', resources: '*', effect: allow}
+
+  - name: delegated_child_kind
+    kind: contract.binding
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: kickside.core.threads:thread_status}
+
+  - name: delegated_child_descriptor
+    kind: registry.entry
+    meta:
+      impl_id: kickside.users:delegated_child_kind
+      thread: {class: test.delegated.child}
+
+  - name: delegated_child_register
+    kind: function.lua
+    source: file://delegated_child_convergence.lua
+    method: register
+    modules: [contract, security, sql]
+    imports:
+      provision: kickside.core.threads:provision
+
+  - name: delegated_child_converge
+    kind: function.lua
+    source: file://delegated_child_convergence.lua
+    method: converge
+    modules: [contract, security, sql]
+    imports:
+      provision: kickside.core.threads:provision
+
   - name: bot_execution_capabilities_test
     kind: function.lua
     meta: {type: test, suite: users}
