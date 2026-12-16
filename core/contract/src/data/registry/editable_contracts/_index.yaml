@@ -29,7 +29,8 @@ entries:
 
           In a row a load created, only columns marked filled_by: person can change; any other is
           invalid_request/source_column with details.columns. The row keeps its load stamp, so the
-          next load still knows it. In a row a person created every column can change.
+          next load still knows it. In every other row, also one that a workflow or another module
+          added, every column can change.
 
           A save is judged only by what it names: a fault another column of the row already holds
           does not stop it. An empty values is invalid_request/no_values. The other refusals about
