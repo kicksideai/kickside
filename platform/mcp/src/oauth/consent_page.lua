@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The self-contained OAuth consent page. It carries no server data: the page
 -- script reads the session token from the browser, asks the authenticated API
 -- (context, presets, consent) and renders every value with textContent. The
