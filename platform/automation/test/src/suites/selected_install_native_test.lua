@@ -41,13 +41,9 @@ function M.probe(input)
     test.is_nil(install_err, tostring(install_err))
     test.eq(installed.id, args.component_id)
     local first = assert(component.get_identity_receipt(installed.id))
-    if input.rooted then
-        local stored_root = first.execution_identity.component_id
-        test.is_true(stored_root == parent_id or stored_root == installed.id)
-        test.eq(first.identity_generation, 0)
-    else
-        test.eq(first.execution_identity.component_id, installed.id)
-    end
+    test.eq(identity.authorized_by.id, identity.principal.id)
+    test.eq(first.execution_identity.component_id, installed.id)
+    if input.rooted then test.eq(first.identity_generation, 0) end
     test.eq(first.execution_identity.principal.id, identity.principal.id)
     test.eq(first.execution_identity.authorized_by.id, identity.authorized_by.id)
     test.is_nil(first.execution_identity.credential_id)
@@ -71,7 +67,7 @@ end
 M.run = test.run_cases(function()
     test.describe("native selected installation", function()
         for _, rooted in ipairs({true, false}) do
-            local title = rooted and "selected child retains its creation identity across replay"
+            local title = rooted and "self-authorized selected child keeps its own root across replay"
                 or "unrooted selected install roots at its new component across replay"
             test.it(title, function()
                 local actor = security.new_actor("selected_native_" .. uuid.v7(), {security_groups = {"automation_test"}})
