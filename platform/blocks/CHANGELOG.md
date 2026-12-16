@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.49](https://github.com/kicksideai/kickside/compare/blocks-v0.1.48...blocks-v0.1.49) (2026-12-16)
+
+
+### Bug Fixes
+
+* first workflow run with an empty agent model and the Finish step panel ([#1228](https://github.com/kicksideai/kickside/issues/1228)) ([9ac07ce](https://github.com/kicksideai/kickside/commit/9ac07ce2fc8e8a14e8ab25f0082820362c87b51b))
+
 ## [0.1.48](https://github.com/kicksideai/kickside/compare/blocks-v0.1.47...blocks-v0.1.48) (2026-12-13)
 
 

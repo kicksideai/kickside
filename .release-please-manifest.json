@@ -6,7 +6,7 @@
   "core/jobs": "0.1.109",
   "platform/agents": "0.2.32",
   "platform/automation": "0.2.58",
-  "platform/blocks": "0.1.48",
+  "platform/blocks": "0.1.49",
   "platform/channel": "0.2.22",
   "platform/connection": "0.5.19",
   "platform/dm": "0.1.37",
@@ -35,6 +35,6 @@
   "platform/users": "0.2.46",
   "platform/webhooks": "0.1.52",
   "platform/widgets": "0.1.81",
-  "platform/workflows": "0.2.36",
+  "platform/workflows": "0.2.37",
   "app": "0.2.96"
 }
