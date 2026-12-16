@@ -1,0 +1,154 @@
+version: "1.0"
+namespace: kickside.data
+
+entries:
+  - name: editable
+    kind: contract.definition
+    meta:
+      title: Editable Data
+      tags: [data, edit, row]
+      comment: Save one row of a target for a person - a new row, or a change compared with what the person saw.
+    methods:
+      - name: save
+        description: |
+          Save one row for the person who calls. Without id and expected it is a new row. With both
+          it is a change of the row whose @id, as readable answers it, is id. The answer carries the
+          id of the row, and created is true only for a new one.
+
+          A change writes only the columns values names. expected names exactly the same columns,
+          with the values the caller saw when the person decided. An empty string stands for an
+          empty cell in both. The comparison and the write are one atomic step: when a column no
+          longer holds the expected value nothing is saved, and the answer is conflict/row_changed
+          with the names of those columns in details.columns. Values are compared as the column's
+          type holds them, so 1 and 1.0 are the same number. A save of a column never undoes
+          another writer's value in a column it does not name.
+
+          In a row a load created, only columns marked filled_by: person can change; any other is
+          invalid_request/source_column with details.columns. The row keeps its load stamp, so the
+          next load still knows it. In a row a person created every column can change.
+
+          A save is judged only by what it names: a fault another column of the row already holds
+          does not stop it. An empty values is invalid_request/no_values. The other refusals about
+          columns are invalid_request/unknown_column, type_mismatch and missing_value (a required
+          column left out of a new row, or cleared) and conflict/duplicate_key (another row holds
+          the key), each with details.columns. A check of the store's own that refuses the row is
+          invalid_request/rejected, and its text is the message.
+
+          values and expected hold strings, numbers and booleans, in at most 64 columns. A request
+          outside this grammar is invalid_request/malformed with details.field: no target, id
+          without expected, expected without id, or two objects that name different columns.
+
+          Access: a target is a platform component (see definable), and saving takes read and write
+          access to that component, grants on its ancestors included. It is decided under the
+          calling actor, before anything about the row or its columns is judged. A caller without
+          READ, even with WRITE or DELETE, is answered as if the target did not exist: not_found,
+          as for an unknown row. One that may read the target but not write it is permission_denied
+          with details.target.
+
+          A store that accepted the save and cannot say in time whether it took effect answers
+          provider_unavailable/timeout with details.id. The save may still take effect, so a caller
+          MUST read the row before it tries again.
+        input_schemas:
+          - format: application/schema+json
+            definition: |
+              {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "target": { "type": "string", "pattern": "^[^\\s:]+:[^\\s:]+$" },
+                  "id": { "type": "string", "minLength": 1, "description": "The @id of the row to change. Absent for a new row." },
+                  "values": { "$ref": "#/$defs/Cells", "description": "What to write, by column name." },
+                  "expected": { "$ref": "#/$defs/Cells", "description": "What the caller saw in the same columns. Required with id, refused without it." }
+                },
+                "required": ["target", "values"],
+                "dependentRequired": { "id": ["expected"], "expected": ["id"] },
+                "$defs": {
+                  "Cells": {
+                    "type": "object",
+                    "minProperties": 1, "maxProperties": 64,
+                    "additionalProperties": { "type": ["string", "number", "boolean"] }
+                  }
+                }
+              }
+        output_schemas:
+          - format: application/schema+json
+            definition: |
+              {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "success": { "type": "boolean" },
+                  "id": { "type": "string", "minLength": 1 },
+                  "created": { "type": "boolean" },
+                  "error": { "$ref": "#/$defs/DataError" }
+                },
+                "required": ["success"],
+                "allOf": [
+                  {
+                    "if": { "properties": { "success": { "const": true } }, "required": ["success"] },
+                    "then": { "required": ["id", "created"], "properties": { "error": false } }
+                  },
+                  {
+                    "if": { "properties": { "success": { "const": false } }, "required": ["success"] },
+                    "then": { "required": ["error"], "properties": { "id": false, "created": false } }
+                  }
+                ],
+                "$defs": {
+                  "DataError": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "auth_expired", "rate_limited", "invalid_config", "invalid_request", "not_found",
+                          "conflict", "permission_denied", "provider_unavailable", "provider_error",
+                          "cursor_expired", "history_unavailable", "stalled", "unknown"
+                        ]
+                      },
+                      "message": { "type": "string" },
+                      "retriable": { "type": "boolean", "description": "One rule for the family: true only for rate_limited, stalled and provider_unavailable with reason infrastructure; provider_unavailable always carries reason infrastructure or timeout, and everything else is a decision a retry does not change. A failed call itself -- transport, no binding -- counts as infrastructure." },
+                      "retry_after_ms": { "type": "integer", "minimum": 0 },
+                      "auth_expired": { "type": "boolean" },
+                      "scope": {
+                        "type": "string",
+                        "enum": ["item", "flow", "connection", "provider", "capacity", "identity"],
+                        "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
+                      },
+                      "provider_code": { "type": "string" },
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (with field), no_values, unknown_column, source_column, type_mismatch, missing_value, rejected (the store's own check refused the row), each about a column with columns. conflict: row_changed (with columns), duplicate_key (with columns). not_found for an unknown target or row, or a target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure, or with timeout and id." }
+                    },
+                    "required": ["code", "message", "retriable", "scope"],
+                    "allOf": [
+                      {
+                        "if": { "properties": { "code": { "const": "provider_unavailable" } }, "required": ["code"] },
+                        "then": {
+                          "required": ["details"],
+                          "properties": {
+                            "details": {
+                              "required": ["reason"],
+                              "properties": { "reason": { "enum": ["infrastructure", "timeout"] } }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": { "properties": { "retriable": { "const": true } }, "required": ["retriable"] },
+                        "then": {
+                          "anyOf": [
+                            { "properties": { "code": { "enum": ["rate_limited", "stalled"] } } },
+                            {
+                              "properties": {
+                                "code": { "const": "provider_unavailable" },
+                                "details": { "properties": { "reason": { "const": "infrastructure" } } }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
