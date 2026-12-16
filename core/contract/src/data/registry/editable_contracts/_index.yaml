@@ -19,9 +19,13 @@ entries:
           with the values the caller saw when the person decided. An empty string stands for an
           empty cell in both. The comparison and the write are one atomic step: when a column no
           longer holds the expected value nothing is saved, and the answer is conflict/row_changed
-          with the names of those columns in details.columns. Values are compared as the column's
-          type holds them, so 1 and 1.0 are the same number. A save of a column never undoes
-          another writer's value in a column it does not name.
+          with the names of those columns in details.columns. A save of a column never undoes another
+          writer's value in a column it does not name.
+
+          Values are compared as the column's type holds them. In a number column 1 and 1.0 are the
+          same value; in a text column "1" and "1.0" are two. An expected value may be what
+          readable answers for the cell: a decimal column is then compared with the number a reader
+          shows, and a decimal given as text is compared exactly.
 
           In a row a load created, only columns marked filled_by: person can change; any other is
           invalid_request/source_column with details.columns. The row keeps its load stamp, so the
@@ -35,8 +39,10 @@ entries:
           invalid_request/rejected, and its text is the message.
 
           values and expected hold strings, numbers and booleans, in at most 64 columns. A request
-          outside this grammar is invalid_request/malformed with details.field: no target, id
-          without expected, expected without id, or two objects that name different columns.
+          outside this grammar is invalid_request/malformed with details.field: no target, a property
+          the grammar does not have, id without expected, expected without id, or two objects that
+          name different columns. Nothing is written for a refused save, and only
+          provider_unavailable/infrastructure says that the same request may be sent again.
 
           Access: a target is a platform component (see definable), and saving takes read and write
           access to that component, grants on its ancestors included. It is decided under the
@@ -58,7 +64,7 @@ entries:
                 "properties": {
                   "target": { "type": "string", "pattern": "^[^\\s:]+:[^\\s:]+$" },
                   "id": { "type": "string", "minLength": 1, "description": "The @id of the row to change. Absent for a new row." },
-                  "values": { "$ref": "#/$defs/Cells", "description": "What to write, by column name." },
+                  "values": { "$ref": "#/$defs/Cells", "description": "What to write, by column name. An empty object is refused with invalid_request/no_values." },
                   "expected": { "$ref": "#/$defs/Cells", "description": "What the caller saw in the same columns. Required with id, refused without it." }
                 },
                 "required": ["target", "values"],
@@ -66,7 +72,7 @@ entries:
                 "$defs": {
                   "Cells": {
                     "type": "object",
-                    "minProperties": 1, "maxProperties": 64,
+                    "maxProperties": 64,
                     "additionalProperties": { "type": ["string", "number", "boolean"] }
                   }
                 }
