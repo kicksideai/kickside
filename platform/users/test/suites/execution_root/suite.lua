@@ -9,6 +9,7 @@ local json = require("json")
 local component = require("component")
 local identity = require("execution_identity")
 local users = require("users")
+local lifecycle = require("lifecycle")
 local groups = require("groups")
 local reconcile = require("reconcile")
 local provision = require("provision")
@@ -24,6 +25,7 @@ local DELETE = "kickside.component.binding:delete_component_func"
 local MANAGE = "kickside.automation.agent:automations_manage"
 local DELEGATION_BASELINE = "app.security:run_as_membership_baseline"
 local DELEGATION_GROUP = NS .. "delegation"
+local accounts = {}
 
 local function query(statement, args)
     local db = assert(sql.get("app:db"))
@@ -43,6 +45,7 @@ end
 local function account()
     local id = uuid.v7()
     assert(users.create_passwordless({user_id = id, email = id .. "@example.test", status = "active"}))
+    accounts[#accounts + 1] = id
     assert(groups.set_user_groups(id, {"app.security:user"}))
     local actor = assert(security.new_actor(id, {user_id = id}))
     local scope = assert(security.new_scope({assert(security.policy("app:test_runtime"))}))
@@ -332,6 +335,15 @@ end
 local function run(options)
     return test.run_cases(function()
         test.describe("component execution root", function()
+            test.after_each(function()
+                for _, id in ipairs(accounts) do
+                    execute("DELETE FROM kickside_external_links WHERE user_id=$1", {id})
+                    execute("DELETE FROM app_user_bot_accounts WHERE user_id=$1", {id})
+                    assert(lifecycle.delete_if_exists(id))
+                end
+                accounts = {}
+            end)
+
             test.it("accounts for the published component and thread contract methods", function()
                 assert_contract_methods("kickside.component:component_service", {
                     "register", "import", "adopt", "count", "delete", "export", "get", "get_access_context",
@@ -399,7 +411,7 @@ local function run(options)
                 local a, sibling = register(owner), register(owner)
                 execute([[INSERT INTO kickside_component_access
                     (access_id,component_id,source_component_id,subject_type,subject_id,access_mask)
-                    VALUES ($1,$2,$2,'user',$3,2)]], {uuid.v7(), a, member})
+                    VALUES ($1,$2,$3,'user',$4,2)]], {uuid.v7(), a, a, member})
                 local principal = {kind = "user", id = member}
                 local frame = {version = 2, principal = principal, authorized_by = principal, component_id = a,
                     captured_at = identity.utc_now()}
