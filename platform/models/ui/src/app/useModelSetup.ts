@@ -66,6 +66,8 @@ export function useModelSetup() {
   // The provider a failed check left saved, with the preset it was made from: picking
   // that preset again edits it, so one connection stays one provider.
   const failedSave = ref<{ id: string; preset: string } | null>(null)
+  // That provider as stored, so the form shows its values and a cleared field clears it.
+  const failedProfile = computed(() => profiles.value.find(p => p.id === failedSave.value?.id) ?? null)
   const generationCheck = ref(false)
 
   // Presets shown as onboarding tiles. Niche variants (onboarding === false)
@@ -121,8 +123,7 @@ export function useModelSetup() {
   function pickPreset(preset: Preset) {
     generationCheck.value = false
     selectedPreset.value = preset
-    const failed = failedSave.value
-    if (failed && (failed.preset !== preset.id || !profiles.value.some(p => p.id === failed.id))) failedSave.value = null
+    if (failedSave.value?.preset !== preset.id || !failedProfile.value) failedSave.value = null
     connectFail.value = ''
     connectBillingUrl.value = ''
     stage.value = 'connect'
@@ -212,24 +213,23 @@ export function useModelSetup() {
   }
 
   // Saves the form: creates the provider, or updates the one a failed check left
-  // saved. The check runs on the saved provider; a failed check comes back as failure.
+  // saved, then reports the saved provider and the failed check, if any.
   async function saveAndCheck(body: Record<string, unknown>, generation: boolean) {
     type Failure = { message: string; errorType?: ProviderErrorType }
-    const failed = failedSave.value
-    if (!failed) {
+    const target = failedProfile.value
+    if (!target) {
       const created = await store.createProfile(body, generation)
       if (!created) return null
       const { profile, check } = created
-      const failed = check?.success === false || profile.status === 'unhealthy'
-      const failure: Failure | undefined = failed
+      const unhealthy = check?.success === false || profile.status === 'unhealthy'
+      const failure: Failure | undefined = unhealthy
         ? { message: profile.message || 'Connection test failed.', errorType: check?.error_type }
         : undefined
       return { profile, failure }
     }
-    const id = failed.id
-    if (!await store.saveProfile('edit', id, body)) return null
-    const result = await store.testProfile(id, generation)
-    const profile = profiles.value.find(p => p.id === id)
+    if (!await store.saveProfile('edit', target.id, body)) return null
+    const result = await store.testProfile(target.id, generation)
+    const profile = profiles.value.find(p => p.id === target.id)
     if (!profile) return null
     const failure: Failure | undefined = result.ok ? undefined : { message: result.message, errorType: result.errorType }
     return { profile, failure }
@@ -285,7 +285,7 @@ export function useModelSetup() {
   return {
     adapters, profiles, models, classes, loading, saving, error, lookups,
     stage, selectedPreset, selectedAdapter, selectedEditorTag, spec, useBuiltInEditor,
-    connectMessage, connectFail, connectBillingUrl, busy, generationCheck, offersGenerationCheck,
+    connectMessage, failedProfile, connectFail, connectBillingUrl, busy, generationCheck, offersGenerationCheck,
     onboardingPresets, discoveredModels, sections, configuredFastModel, ready,
     selectedModelFor, goPick, pickPreset, cancelConnect, setClassModel, autoSelectDefaults, connect,
     saveDiscoveredModel, load,

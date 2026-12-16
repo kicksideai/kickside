@@ -13,7 +13,7 @@ vi.mock('./shared', () => ({
   SelectField: { name: 'SelectField', props: ['modelValue', 'options', 'ariaLabel'] },
 }))
 vi.mock('./ModelEditor.vue', () => ({ default: { name: 'ModelEditor' } }))
-vi.mock('./ProviderProfileEditor.vue', () => ({ default: { name: 'ProviderProfileEditor' } }))
+vi.mock('./ProviderProfileEditor.vue', () => ({ default: { name: 'ProviderProfileEditor', props: ['profile'] } }))
 vi.mock('./ExternalProviderEditor.vue', () => ({ default: { name: 'ExternalProviderEditor' } }))
 const emitted = vi.hoisted(() => vi.fn())
 vi.mock('../constants.ts', () => ({ useComponentEvents: () => emitted }))
@@ -73,6 +73,7 @@ describe('onboarding provider checks', () => {
     wrapper.getComponent({ name: 'Button' }).vm.$emit('click')
     await flushPromises()
     await wrapper.get('.ob-tile').trigger('click')
+    expect(wrapper.getComponent({ name: 'ProviderProfileEditor' }).props('profile')).toMatchObject({ id: 'created' })
 
     wrapper.getComponent({ name: 'ProviderProfileEditor' }).vm.$emit('save', { name: 'OpenAI', provider_id: provider, api_key: 'right' })
     await flushPromises()

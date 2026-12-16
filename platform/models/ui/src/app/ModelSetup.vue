@@ -19,7 +19,7 @@ import { useModelSetup } from './useModelSetup.ts'
 // assumed (endpoints are admin-gated).
 const emit = useComponentEvents()
 const {
-  profiles, loading, saving, error, lookups, stage, selectedPreset, selectedAdapter, selectedEditorTag,
+  profiles, failedProfile, loading, saving, error, lookups, stage, selectedPreset, selectedAdapter, selectedEditorTag,
   spec, useBuiltInEditor, connectMessage: connectMsg, connectFail, connectBillingUrl, busy, generationCheck,
   offersGenerationCheck, onboardingPresets, discoveredModels, sections, configuredFastModel,
   ready: hasUsableConfiguredModel, selectedModelFor, goPick, pickPreset, cancelConnect, setClassModel,
@@ -110,6 +110,7 @@ onMounted(load)
             :preset="selectedPreset || undefined"
             :adapter="selectedAdapter || undefined"
             mode="create"
+            :profile="failedProfile"
             :saving="busy"
             @save="connect"
             @cancel="cancelConnect"
@@ -118,6 +119,7 @@ onMounted(load)
             v-else
             :tag="selectedEditorTag"
             mode="create"
+            :profile="failedProfile"
             :preset="selectedPreset || undefined"
             :adapter="selectedAdapter || undefined"
             :saving="busy"

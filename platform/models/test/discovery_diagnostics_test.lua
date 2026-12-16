@@ -147,6 +147,28 @@ return {run = test.run_cases(function()
         end)
     end)
 
+    test.describe("correcting a saved profile", function()
+        test.it("replaces the key, clears the fields the correction empties and keeps the rest", function()
+            local saved = assert(repo.create_profile({name = "Provider corrected after a failed check",
+                provider_id = "wippy.llm.openai:provider", api_key = "wrong-key",
+                config = {base_url = "https://wrong.example.invalid/v1", organization = "org-a", api_key_env = "MODELS_UNDECLARED_KEY", timeout = 600}}))
+            local ok, err = pcall(function()
+                assert(repo.update_profile(saved.id, {api_key = "right-key", base_url = "", api_key_env = ""}))
+                local stored = assert(repo.get_profile(saved.id))
+                test.eq(stored.secret_config.api_key, "right-key")
+                test.is_nil(stored.config.base_url)
+                test.is_nil(stored.config.api_key_env)
+                test.eq(stored.config.organization, "org-a")
+                test.eq(stored.config.timeout, 600)
+
+                assert(repo.update_profile(saved.id, {name = "Renamed"}))
+                test.eq(assert(repo.get_profile(saved.id)).secret_config.api_key, "right-key")
+            end)
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+    end)
+
     test.describe("served models", function()
         test.it("answers the provider models a profile serves from the provider's model list, recording nothing", function()
             local saved = assert(repo.create_profile({name = "Provider served models",
