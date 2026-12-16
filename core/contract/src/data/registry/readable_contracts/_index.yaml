@@ -160,6 +160,9 @@ entries:
           does not publish. ACL bits are independent (READ=1, WRITE=2, DELETE=4); effective access
           is the union of grants on the component and its ancestors. Apply visibility first on
           every method: WRITE or DELETE alone never makes a target visible.
+
+          A column a person fills carries filled_by: person, and any other column leaves the field
+          out. Setting or removing the mark changes columns_version.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -208,6 +211,7 @@ entries:
                           "enum": ["string", "number", "integer", "boolean", "date", "datetime", "time"],
                           "description": "Storage type, loadable's closed enum. What a value compares and aggregates as; date, datetime and time compare as the ISO text they are."
                         },
+                        "filled_by": { "type": "string", "enum": ["person"], "description": "person when only a person fills this column: a load may not name it. Absent otherwise." },
                         "nullable": { "type": "boolean" },
                         "role": {
                           "type": "string",

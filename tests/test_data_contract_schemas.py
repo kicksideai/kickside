@@ -34,6 +34,10 @@ READ_DESCRIPTION = {
 RESULT = {'targets': [{'target': TARGET, 'result': 'replaced', 'inserted': 1, 'deleted': 1,
                        'data_version': 'data-2'}]}
 EXAMPLES = {
+    'editable': {
+        'save': ({'target': TARGET, 'values': {'name': 'sample'}},
+                 {'id': 'row-1', 'created': True}),
+    },
     'definable': {
         'types': ({}, {'types': [{'name': 'text', 'title': 'Text', 'coerces_to': 'string'}]}),
         'define': ({'code': 'records', 'title': 'Records', 'columns': [{'name': 'name', 'type': 'text'}]},
@@ -262,6 +266,146 @@ class DataContractSchemasTests(unittest.TestCase):
             del invalid['targets'][0]['expect']['owners'][0]['run_ids']
             with self.assertRaises(ValidationError):
                 validator.validate(invalid)
+
+    def validator(self, contract, method, side):
+        declaration = self.contracts[contract][method][side + '_schemas'][0]
+        return Draft202012Validator(json.loads(declaration['definition']))
+
+    def test_save_new_and_changed_rows_and_scalar_limits(self):
+        validator = self.validator('editable', 'save', 'input')
+        for values in ({'decision': ''}, {'amount': 1.5, 'enabled': False},
+                       {f'c{i}': i for i in range(64)}):
+            for change in (False, True):
+                payload = {'target': TARGET, 'values': values}
+                if change:
+                    payload.update(id='row-1', expected=dict(values))
+                with self.subTest(values=values, change=change):
+                    validator.validate(payload)
+        base = {'target': TARGET, 'values': {'decision': 'keep'}}
+        invalid = [dict(base, id='row-1'), dict(base, expected={'decision': ''}),
+                   {'values': {'decision': 'keep'}}, dict(base, values={}),
+                   dict(base, values={f'c{i}': i for i in range(65)}),
+                   dict(base, id='', expected={'decision': 'keep'}),
+                   dict(base, id=1, expected={'decision': 'keep'})]
+        for bad in (None, [], {}, ['keep']):
+            invalid.extend((dict(base, values={'decision': bad}),
+                            dict(base, id='row-1', expected={'decision': bad})))
+        for payload in invalid:
+            with self.subTest(payload=payload), self.assertRaises(ValidationError):
+                validator.validate(payload)
+        description = ' '.join(self.contracts['editable']['save']['description'].split())
+        self.assertIn('expected names exactly the same columns', description)
+        self.assertIn('two objects that name different columns', description)
+
+    def test_save_success_forms_and_documented_refusals(self):
+        validator = self.validator('editable', 'save', 'output')
+        for created in (True, False):
+            validator.validate({'success': True, 'id': 'row-1', 'created': created})
+        for code, reasons in {
+            'invalid_request': ('malformed', 'no_values', 'unknown_column', 'type_mismatch',
+                                'missing_value', 'source_column', 'rejected'),
+            'conflict': ('row_changed', 'duplicate_key'),
+            'not_found': (None,), 'permission_denied': (None,),
+            'provider_unavailable': ('timeout', 'infrastructure'),
+        }.items():
+            for reason in reasons:
+                details = {'reason': reason, 'columns': ['decision']}
+                if reason == 'timeout':
+                    details['id'] = 'row-1'
+                error = {'code': code, 'message': 'Refused', 'scope': 'flow',
+                         'retriable': reason == 'infrastructure', 'details': details}
+                with self.subTest(code=code, reason=reason):
+                    validator.validate({'success': False, 'error': error})
+        for payload in ({'success': True, 'id': 'row-1'},
+                        {'success': True, 'created': False},
+                        {'success': True, 'id': None, 'created': False},
+                        {'success': True, 'id': 'row-1', 'created': 'false'}):
+            with self.subTest(payload=payload), self.assertRaises(ValidationError):
+                validator.validate(payload)
+
+    def test_filled_by_definition_and_all_column_answers(self):
+        validator = self.validator('definable', 'define', 'input')
+        for mark in ('person', ''):
+            payload = copy.deepcopy(EXAMPLES['definable']['define'][0])
+            payload['columns'][0]['filled_by'] = mark
+            validator.validate(payload)
+        for mark in ('automatic', None, True):
+            payload = copy.deepcopy(EXAMPLES['definable']['define'][0])
+            payload['columns'][0]['filled_by'] = mark
+            with self.subTest(mark=mark), self.assertRaises(ValidationError):
+                validator.validate(payload)
+        for contract, method in (('definable', 'define'), ('loadable', 'describe'),
+                                 ('readable', 'describe')):
+            validator = self.validator(contract, method, 'output')
+            payload = copy.deepcopy(EXAMPLES[contract][method][1])
+            payload['success'] = True
+            if contract == 'definable':
+                payload['describe'] = copy.deepcopy(LOAD_DESCRIPTION)
+                payload['changes'] = [{'action': 'filled_by_changed', 'column': 'decision'}]
+                columns = payload['describe']['columns']
+            else:
+                columns = payload['columns']
+            # Keep the original key column unmarked.
+            columns.append({'name': 'decision', 'type': 'string', 'nullable': True,
+                            'filled_by': 'person'})
+            validator.validate(payload)
+            for mark in ('', 'automatic', None):
+                columns[-1]['filled_by'] = mark
+                with self.subTest(contract=contract, method=method, mark=mark), \
+                        self.assertRaises(ValidationError):
+                    validator.validate(payload)
+
+    def test_merge_begin_and_append_forms(self):
+        validator = self.validator('loadable', 'begin', 'input')
+        payload = copy.deepcopy(EXAMPLES['loadable']['begin'][0])
+        validator.validate(payload)
+        payload['targets'][0]['mode'] = 'merge'
+        validator.validate(payload)
+        for mode in ('append', '', None, True):
+            payload['targets'][0]['mode'] = mode
+            with self.subTest(mode=mode), self.assertRaises(ValidationError):
+                validator.validate(payload)
+        validator = self.validator('loadable', 'append', 'input')
+        payload = copy.deepcopy(EXAMPLES['loadable']['append'][0])
+        payload['rows'] = [{'name': 'sample'}, {'name': 'sample', 'decision': None},
+                           {'name': 'sample', 'decision': ''}]
+        validator.validate(payload)
+
+    def test_merge_counts_and_existing_commit_answers(self):
+        for method in ('commit', 'rehearse'):
+            validator = self.validator('loadable', method, 'output')
+            validator.validate(dict(copy.deepcopy(RESULT), success=True))
+            merged = {'target': TARGET, 'result': 'merged', 'inserted': 1,
+                      'updated': 2, 'unchanged': 3, 'kept': 4, 'deleted': 0}
+            validator.validate({'success': True, 'targets': [merged]})
+            for count in ('inserted', 'updated', 'unchanged', 'kept', 'deleted'):
+                missing = dict(merged)
+                del missing[count]
+                with self.subTest(method=method, missing=count), self.assertRaises(ValidationError):
+                    validator.validate({'success': True, 'targets': [missing]})
+                for bad in (-1, 0.5, '1', None):
+                    with self.subTest(method=method, count=count, bad=bad), \
+                            self.assertRaises(ValidationError):
+                        validator.validate({'success': True, 'targets': [dict(merged, **{count: bad})]})
+
+    def test_merge_and_person_column_refusal_examples(self):
+        for method, code, reason, extra in (
+            ('begin', 'invalid_request', 'unsupported_option', {'option': 'merge'}),
+            ('begin', 'invalid_request', 'run_targets_differ', {}),
+            ('begin', 'invalid_request', 'key_missing', {}),
+            ('append', 'invalid_request', 'person_column', {'column': 'decision'}),
+            ('commit', 'invalid_request', 'unsupported_option', {'option': 'merge'}),
+            ('commit', 'conflict', 'person_columns', {}),
+            ('commit', 'conflict', 'duplicate_key', {}),
+            ('commit', 'invalid_request', 'missing_value', {'column': 'name'}),
+            ('rehearse', 'conflict', 'person_columns', {}),
+            ('define', 'invalid_request', 'person_column', {'column': 'name'}),
+        ):
+            contract = 'definable' if method == 'define' else 'loadable'
+            error = {'code': code, 'message': 'Refused', 'scope': 'flow', 'retriable': False,
+                     'details': dict(extra, reason=reason)}
+            with self.subTest(method=method, reason=reason):
+                self.validator(contract, method, 'output').validate({'success': False, 'error': error})
 
 
 if __name__ == '__main__':

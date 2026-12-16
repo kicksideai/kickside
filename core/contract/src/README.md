@@ -10,6 +10,12 @@ KickSide base contracts.
 - **resource_registry** - Resource listing and counting with pagination
 - **scope_resolver** - Subject-to-scope-params seam returning serializable scope parameters
 
+## Data contracts
+
+The data contracts are definable, loadable, readable, editable, pullable and writable.
+`kickside.data:editable.save` creates one row or compares and changes one row atomically.
+See the [contract list](../README.md#contracts) for methods and schema files.
+
 ## Text helpers
 
 `kickside.contract:text_trim` exports `trim(value)`. It removes Lua ASCII whitespace
