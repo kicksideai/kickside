@@ -4,10 +4,10 @@ import V from "primevue/dialog";
 import T from "primevue/message";
 import { on as A } from "@wippy-fe/proxy";
 import { u as D, a as I } from "./wc-runtime-BGqR6wyP.js";
-import { E as N, h as J } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-1g5-myn1.js";
+import { E as N, h as J } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BtmC7__n.js";
 import { _ as P } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
-import { g as z, b as F } from "./versions-BxnHuhqm.js";
-import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-B2faQzpq.js";
+import { g as z, b as F } from "./versions-Cip2V0ie.js";
+import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-Aoe7IXaJ.js";
 const re = /* @__PURE__ */ O({
   __name: "WorkflowPicker",
   setup(M) {

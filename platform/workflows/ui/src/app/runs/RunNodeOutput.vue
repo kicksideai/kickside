@@ -114,15 +114,28 @@ const timingLabel = computed(() => {
   const ms = inspection.value?.timing.durationMs
   return ms != null ? formatDuration(ms) : ''
 })
+// Finish has no rows of its own; its result is the run's output.
+const outputValue = computed(() => {
+  const own = inspection.value?.output
+  if (own != null) return own
+  return props.node?.kind === 'finish' ? props.run.output ?? null : null
+})
 const hasData = computed(() => {
   const i = inspection.value
-  return !!i && (i.input != null || i.output != null || i.error != null || i.agentActions.length > 0)
+  return !!i && (i.input != null || outputValue.value != null || i.error != null || i.agentActions.length > 0)
 })
-const dataUnavailable = computed(() => inspection.value?.dataUnavailable || (
-  props.run.step_data_retention_days != null && ['completed', 'failed', 'cancelled', 'terminated'].includes(props.run.status)
-  && inspection.value?.input == null && inspection.value?.output == null
-))
-const showOutput = computed(() => inspection.value?.output != null)
+// Retention deletes a finished run's step rows, so an empty list on a run past the window is expired data.
+const pastRetention = computed(() => {
+  const days = props.run.step_data_retention_days
+  const finished = Date.parse(props.run.finished_at ?? '')
+  return days != null && Number.isFinite(finished) && Date.now() - finished > days * 86_400_000
+})
+const dataUnavailable = computed(() => {
+  const i = inspection.value
+  if (!i) return false
+  return i.dataUnavailable || (pastRetention.value && !hasData.value)
+})
+const showOutput = computed(() => outputValue.value != null)
 const versionBadge = computed(() => runVersionBadge(props.run.flow_ref?.version ?? 0))
 const section = ref<'overview' | 'timeline'>('overview')
 const exportBusy = ref(false)
@@ -210,7 +223,7 @@ async function downloadExport() {
 
         <Message v-if="dataUnavailable" severity="info" :closable="false">Step data is no longer available<span v-if="run.step_data_retention_days != null">. Step data is kept for {{ run.step_data_retention_days }} days.</span></Message>
         <RunPayload v-if="inspection.input != null" :value="inspection.input" label="Input" icon="tabler:login-2" />
-        <RunPayload v-if="showOutput" :value="inspection.output" label="Output" icon="tabler:logout-2" />
+        <RunPayload v-if="showOutput" :value="outputValue" label="Output" icon="tabler:logout-2" />
 
         <section v-if="inspection.agentActions.length" class="wf-run-trace">
           <div class="wf-run-section-h"><Icon icon="tabler:robot" aria-hidden="true" /><span>Agent trace</span></div>

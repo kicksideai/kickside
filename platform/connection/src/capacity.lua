@@ -22,13 +22,14 @@ end
 function M.new(dependencies: any?): any
     local deps = dependencies or {}
     local now_ms = deps.now_ms or function(): integer return time.now():unix_nano() // 1000000 end
+    local query = deps.query or component.query
     local owner = {}
 
     function owner.floor(component_id: string): (integer?, error?)
         if type(component_id) ~= "string" or component_id == "" then
             return nil, invalid("connection_capacity_id_required", "connection ID is required")
         end
-        local rows, read_err = component.query({ component_ids = { component_id },
+        local rows, read_err = query({ component_ids = { component_id },
             meta = { class = types.CONNECTION_CLASS }, include = { meta = true }, limit = 1 })
         if read_err then return nil, read_err end
         if not rows or not rows[1] then
@@ -93,6 +94,13 @@ function M.new(dependencies: any?): any
     owner.invoke = executor.new({ check = owner.check, record = owner.record, now_ms = now_ms }).invoke
 
     return owner
+end
+
+-- The owner for a transport that already holds the connection's credentials. Its
+-- caller is authorized before the credential read, and an admitted bot reply runs
+-- without any connection grant, so the floor is read as connection bookkeeping.
+function M.transport(): any
+    return M.new({ query = component.list_system })
 end
 
 function M.check(args: any): (boolean?, error?)

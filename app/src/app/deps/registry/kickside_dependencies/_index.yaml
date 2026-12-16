@@ -55,7 +55,7 @@ entries:
     - name: kickside.inbox:ui_server
       value: app:gateway
 
-  - version: ">=0.1.89"
+  - version: ">=0.1.104"
     name: kickside_models
     kind: ns.dependency
     meta: {}
@@ -137,7 +137,7 @@ entries:
     - name: kickside.sessions:ui_server
       value: app:gateway
 
-  - version: ">=0.2.0"
+  - version: ">=0.3.4"
     name: kickside_settings
     kind: ns.dependency
     meta: {}
@@ -176,7 +176,7 @@ entries:
         value: app:gateway
 
   # app.deps:kickside_ui
-  - version: ">=0.2.16"
+  - version: ">=0.2.23"
     name: kickside_ui
     kind: ns.dependency
     meta: {}
@@ -193,7 +193,7 @@ entries:
     - name: kickside.ui.security:admin_scope
       value: app.security:admin
 
-  - version: ">=0.2.14"
+  - version: ">=0.2.46"
     name: kickside_users
     kind: ns.dependency
     meta: {}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/oauth-v0.1.50...oauth-v0.1.51) (2026-12-15)
+
+
+### Bug Fixes
+
+* **identity:** restore upgrade steps for account links and OAuth refresh ([#1217](https://github.com/kicksideai/kickside/issues/1217)) ([36e11ad](https://github.com/kicksideai/kickside/commit/36e11ad833d376457a242f3586355b0f41db61f7))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/oauth-v0.1.49...oauth-v0.1.50) (2026-12-13)
 
 

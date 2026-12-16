@@ -66,6 +66,8 @@ entries:
     targets:
       - entry: kickside.oauth.migrations:01_create_oauth_connections_table
         path: .meta.target_db
+      - entry: kickside.oauth.migrations:02_refresh_deadlines
+        path: .meta.target_db
       - entry: kickside.oauth:db_config
         path: .meta.db_id
 

@@ -446,6 +446,7 @@ local function construct(dependencies: any): any
                     if type(event.result) == "table" and event.result.error then
                         for key, bridge in pairs(bridges) do
                             if bridge.pid == event.from then
+                                logger:error("conversation bridge failed", { key = key, agent_id = bridge.agent_id, error = tostring(event.result.error) })
                                 local ok, health_err = responder_health.report_bridge(bridge, {
                                     reason = "bridge_process_failed", message = tostring(event.result.error), state = "error",
                                 }, event.from)

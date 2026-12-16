@@ -81,6 +81,58 @@ local function define_tests()
             test.contains(test_state.last_reply(), "link <code>")
         end)
 
+        test.it("links an unlinked sender who sends the code alone", function()
+            for _, text in ipairs({ "ABCD2345", " abcd2345 " }) do
+                test_state.reset()
+                local request = inbound(text)
+                request.external_user_id = "ext-unlinked"
+                local result = dm.receive(request)
+                test.eq(result.status, "linked")
+                test.eq(test_state.last_link().code, text:match("%w+"))
+                test.contains(test_state.last_reply(), "Account linked")
+            end
+        end)
+
+        test.it("keeps lookup errors out of the link reply and in the result", function()
+            test_state.reset()
+            local result = dm.receive(inbound("link lookup-down"))
+            test.eq(result.status, "link_failed")
+            test.contains(test_state.last_reply(), "unavailable")
+            test.is_true(test_state.last_reply():find("db.internal", 1, true) == nil)
+            test.contains(result.error, "db.internal")
+
+            test_state.reset()
+            dm.receive(inbound("link bot-owner"))
+            test.contains(test_state.last_reply(), "Authentication failed")
+        end)
+
+        test.it("repeats the instructions when a code sent alone does not link", function()
+            test_state.reset()
+            local request = inbound("WXYZ6789")
+            request.external_user_id = "ext-unlinked"
+            local result = dm.receive(request)
+            test.eq(result.status, "link_failed")
+            test.contains(test_state.last_reply(), "invalid code")
+            test.contains(test_state.last_reply(), "link <code>")
+        end)
+
+        test.it("routes a linked sender's code-shaped message to the agent", function()
+            test_state.reset()
+            local result = dm.receive(inbound("ABCD2345"))
+            test.eq(result.status, "routed")
+            test.is_nil(test_state.last_link())
+        end)
+
+        test.it("routes every network through the direct message role", function()
+            for _, provider in ipairs({ "discord", "slack", "telegram" }) do
+                test_state.reset()
+                local request = inbound("hello")
+                request.provider = provider
+                test.eq(dm.receive(request).status, "routed")
+                test.eq(test_state.last_route().thread.role, "dm")
+            end
+        end)
+
         for _, provider in ipairs({ "slack", "telegram" }) do
             test.it("admits a " .. provider .. " DM notice with reply proof", function()
                 test_state.reset()

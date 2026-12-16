@@ -322,7 +322,7 @@ entries:
     - name: kickside.connection:ui_server
       value: app:gateway
 
-  - version: ">=0.3.13"
+  - version: ">=0.3.16"
     name: kickside_contract
     kind: ns.dependency
     meta: {}

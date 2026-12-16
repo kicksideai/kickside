@@ -68,6 +68,7 @@ entries:
       channel_consts: kickside.channel:consts
       channel_thread_bridge: kickside.channel.service:thread_bridge
       trace_context: kickside.execution:trace
+      curator_specs: kickside.agents.traits:curator_specs
 
   - name: reply_policy
     kind: library.lua
@@ -81,7 +82,7 @@ entries:
     meta: { comment: "Per-chat session trigger, spawned by the hub under the run-as frame: ensures the session, owns a wippy.session run as that identity, pulls attachments, buffers content, flushes one reply per turn at the system level, idle-terminates. Identity-agnostic." }
     source: file://bridge.lua
     method: main
-    modules: [logger, time, channel, security, contract]
+    modules: [logger, time, uuid, channel, security, contract]
     security:
       policies:
         - kickside.channel.service:bridge_registry

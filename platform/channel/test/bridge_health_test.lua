@@ -7,6 +7,7 @@ local function drive(event_type, event_payload, send_error, lazy, upgrade)
     local inbox, events, idle = {}, {}, {}
     for _, ch in ipairs({ inbox, events, idle }) do ch.case_receive = function() return ch end end
     local count = 0
+    local unconfirmed: string? = nil
     local notifications = {}
     local dispatched = 0
     local handover: any = nil
@@ -23,6 +24,12 @@ local function drive(event_type, event_payload, send_error, lazy, upgrade)
             upgrade = function(id, state) test.is_nil(id); handover = state end,
         },
         channel = { select = function(cases)
+            if unconfirmed and not (lazy and count == 0) then
+                local id = unconfirmed
+                unconfirmed = nil
+                return { channel = inbox, value = { topic = function() return "session:session-1" end,
+                    payload = function() return { data = function() return { type = "received", request_id = id } end } end } }
+            end
             count = count + 1
             if upgrade then
                 if count == 1 or count == 4 then
@@ -58,7 +65,11 @@ local function drive(event_type, event_payload, send_error, lazy, upgrade)
             resolve_active_traits = function() return nil, nil end,
             ensure_session = function() return true, nil end,
             spawn_session_process = function() return "session-pid", nil end,
-            send_session_message = function() dispatched = dispatched + 1; return true, nil end,
+            send_session_message = function(_, _, _, _, request_id)
+                dispatched = dispatched + 1
+                unconfirmed = request_id
+                return true, nil
+            end,
             prepare_session_turn = function(args) return { body = args.inbound.text, attachments = {}, file_uuids = {} }, nil end,
             SESSION_ACTIVATED = "session.activated", SESSION_COMPLETED = "session.completed",
         },

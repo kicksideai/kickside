@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.19](https://github.com/kicksideai/kickside/compare/connection-v0.5.18...connection-v0.5.19) (2026-12-15)
+
+
+### Bug Fixes
+
+* **connection:** send admitted bot replies without a connection grant ([#1219](https://github.com/kicksideai/kickside/issues/1219)) ([be8c56a](https://github.com/kicksideai/kickside/commit/be8c56a76a177839ffd7f36457c1507b2d311de1))
+
 ## [0.5.18](https://github.com/kicksideai/kickside/compare/connection-v0.5.17...connection-v0.5.18) (2026-12-13)
 
 

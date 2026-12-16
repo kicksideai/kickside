@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.channel.traits
+
+entries:
+  # The bridge adds this trait to the agent of every channel and direct message
+  # conversation. It is private: agents and users do not select it.
+  - name: conversation
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: Messenger Conversation
+      private: true
+      icon: tabler:messages
+      comment: Tells an agent that its text answer is delivered to the conversation it runs in.
+      tags: [channel, messaging]
+    prompt: |
+      You are in a conversation on an external messenger. Your text answer is
+      delivered to this conversation automatically. Answering here does not need
+      any tool, capability, connection or channel id, so do not look for one.
+      Messaging tools are for other destinations: use them only when the request
+      asks you to read or send messages elsewhere.

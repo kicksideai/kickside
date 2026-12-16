@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.22](https://github.com/kicksideai/kickside/compare/channel-v0.2.21...channel-v0.2.22) (2026-12-15)
+
+
+### Bug Fixes
+
+* **channel:** tell agents their answer is delivered automatically ([#1224](https://github.com/kicksideai/kickside/issues/1224)) ([cf66a87](https://github.com/kicksideai/kickside/commit/cf66a87e0b8db286f5d6a643a7f0f9a5395bb384))
+
+## [0.2.21](https://github.com/kicksideai/kickside/compare/channel-v0.2.20...channel-v0.2.21) (2026-12-15)
+
+
+### Bug Fixes
+
+* **channel:** tell direct message senders when the agent fails ([#1222](https://github.com/kicksideai/kickside/issues/1222)) ([569b020](https://github.com/kicksideai/kickside/commit/569b02085d613347d94a94ca25dc120f6c1365b5))
+
+## [0.2.20](https://github.com/kicksideai/kickside/compare/channel-v0.2.19...channel-v0.2.20) (2026-12-15)
+
+
+### Bug Fixes
+
+* **identity:** restore upgrade steps for account links and OAuth refresh ([#1217](https://github.com/kicksideai/kickside/issues/1217)) ([36e11ad](https://github.com/kicksideai/kickside/commit/36e11ad833d376457a242f3586355b0f41db61f7))
+
 ## [0.2.19](https://github.com/kicksideai/kickside/compare/channel-v0.2.18...channel-v0.2.19) (2026-12-13)
 
 

@@ -76,6 +76,8 @@ entries:
     targets:
       - entry: kickside.identity.migrations:01_external_links
         path: .meta.target_db
+      - entry: kickside.identity.migrations:02_link_id
+        path: .meta.target_db
       - entry: kickside.identity:db_config
         path: .meta.db_id
 
@@ -110,7 +112,7 @@ entries:
     meta:
       comment: generate_code / verify_and_link / resolve / unlink / list_links -- the provider-neutral linking core.
     source: file://link_service.lua
-    modules: [sql, crypto, time, uuid]
+    modules: [sql, crypto, time, uuid, logger]
     imports:
       text_trim: kickside.contract:text_trim
       identity_consts: kickside.identity:identity_consts
@@ -138,7 +140,7 @@ entries:
       comment: Deletes external identity links and pending link codes for a deleted principal.
     source: file://link_service.lua
     method: cleanup_principal
-    modules: [sql, crypto, time, uuid]
+    modules: [sql, crypto, time, uuid, logger]
     imports:
       text_trim: kickside.contract:text_trim
       identity_consts: kickside.identity:identity_consts

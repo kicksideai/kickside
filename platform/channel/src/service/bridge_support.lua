@@ -15,8 +15,10 @@ local consts = require("channel_consts")
 local thread_bridge = require("channel_thread_bridge")
 local attachment_ingest = require("attachment_ingest")
 local trace_context = require("trace_context")
+local curator_specs = require("curator_specs")
 
 local AGENT_RESOLVER = "wippy.agent:resolver"
+local CONVERSATION_TRAIT = "kickside.channel.traits:conversation"
 local SESSION_ACTIVATED = "kickside.channel.responder.events:session.activated"
 local SESSION_COMPLETED = "kickside.channel.responder.events:session.completed"
 local LAZY_ASSESS_SYSTEM = [[You decide whether a channel responder should answer an accumulated batch of channel messages.
@@ -56,9 +58,29 @@ local function actor_id(actor: any): string
 end
 
 -- The session applies config.active_traits as the agent's FULL trait set (a replace,
--- not an append). To add the responder's extra traits ON TOP of the agent's own,
--- resolve the agent's own traits and concatenate, deduped by id. Returns nil when
--- there are no extras, so the agent keeps its own traits untouched.
+-- not an append): the agent's own traits, the conversation trait, then the responder's
+-- extra traits, deduped by id. Seeding makes that set the base a capability change
+-- builds on, so activating a capability keeps every trait listed here.
+local function conversation_traits(own: { any }, extra: { any }, trait_contexts: Map, agent_id: string): { any }
+    local seen: { [string]: boolean } = {}
+    local out: { any } = {}
+    for _, t in ipairs(own) do
+        local id = type(t) == "table" and trim((t :: any).id) or trim(t)
+        if id ~= "" and not seen[id] then seen[id] = true; out[#out + 1] = t end
+    end
+    local function add(raw: any)
+        local id = trim(raw)
+        if id == "" or seen[id] then return end
+        seen[id] = true
+        local tctx = trait_contexts[id]
+        out[#out + 1] = type(tctx) == "table" and { id = id, context = tctx } or { id = id }
+    end
+    add(CONVERSATION_TRAIT)
+    for _, raw in ipairs(extra) do add(raw) end
+    return curator_specs.seed(out, agent_id)
+end
+
+-- resolve_active_traits returns the conversation's trait set and the agent's options.
 local function resolve_active_traits(start: any, actor: any, scope: any): ({ any }?, Map?, any?)
     local extra = type((start :: any).traits) == "table" and (start :: any).traits or {}
     local trait_contexts = type((start :: any).trait_contexts) == "table" and (start :: any).trait_contexts or {}
@@ -76,23 +98,7 @@ local function resolve_active_traits(start: any, actor: any, scope: any): ({ any
     if resolve_err or type(spec) ~= "table" then return nil, nil, resolve_err or "agent resolver returns no specification" end
     if type(spec.traits) == "table" then own = spec.traits :: { any } end
     local agent_options: Map = type(spec.agent_options) == "table" and spec.agent_options or {}
-    if #(extra :: { any }) == 0 then return nil, agent_options end
-
-    local seen: { [string]: boolean } = {}
-    local out: { any } = {}
-    for _, t in ipairs(own) do
-        local id = type(t) == "table" and trim((t :: any).id) or trim(t)
-        if id ~= "" and not seen[id] then seen[id] = true; out[#out + 1] = t end
-    end
-    for _, raw in ipairs(extra :: { any }) do
-        local id = trim(raw)
-        if id ~= "" and not seen[id] then
-            seen[id] = true
-            local tctx = (trait_contexts :: Map)[id]
-            out[#out + 1] = type(tctx) == "table" and { id = id, context = tctx } or { id = id }
-        end
-    end
-    return out, agent_options
+    return conversation_traits(own, extra :: { any }, trait_contexts :: Map, trim((start :: any).agent_id)), agent_options
 end
 
 -- Build the session config the session process reads on every turn. agent_id
@@ -179,7 +185,7 @@ end
 
 -- Forward a turn to the session. Provider attachments are retained for trace,
 -- while materialized upload IDs are what the session stores and tools read.
-local function send_session_message(session_pid: string, text: string, attachments: { any }?, file_uuids: { string }?): (boolean, any?)
+local function send_session_message(session_pid: string, text: string, attachments: { any }?, file_uuids: { string }?, request_id: string): (boolean, any?)
     local data: Map = { text = text }
     if type(attachments) == "table" and #(attachments :: { any }) > 0 then
         data.attachments = attachments
@@ -187,7 +193,7 @@ local function send_session_message(session_pid: string, text: string, attachmen
     if type(file_uuids) == "table" and #(file_uuids :: { string }) > 0 then
         data.file_uuids = file_uuids
     end
-    return process.send(session_pid, session_consts.TOPICS.MESSAGE :: string, { data = data })
+    return process.send(session_pid, session_consts.TOPICS.MESSAGE :: string, { data = data, request_id = request_id })
 end
 
 local function copy_table(value: any): Map
@@ -284,6 +290,7 @@ return {
     trim = trim,
     runtime_idle_ms = runtime_idle_ms,
     actor_id = actor_id,
+    conversation_traits = conversation_traits,
     resolve_active_traits = resolve_active_traits,
     canonical_provider = canonical_provider,
     ensure_session = ensure_session,
