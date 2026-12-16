@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.22](https://github.com/kicksideai/kickside/compare/channel-v0.2.21...channel-v0.2.22) (2026-12-15)
+
+
+### Bug Fixes
+
+* **channel:** tell agents their answer is delivered automatically ([#1224](https://github.com/kicksideai/kickside/issues/1224)) ([cf66a87](https://github.com/kicksideai/kickside/commit/cf66a87e0b8db286f5d6a643a7f0f9a5395bb384))
+
 ## [0.2.21](https://github.com/kicksideai/kickside/compare/channel-v0.2.20...channel-v0.2.21) (2026-12-15)
 
 
