@@ -31,6 +31,11 @@ function run(extra: Partial<RunRow> = {}): RunRow {
   } as RunRow
 }
 
+const DAY = 86_400_000
+function ago(days: number): string {
+  return new Date(Date.now() - days * DAY).toISOString()
+}
+
 function node(kind: WfNode['kind']): WfNode {
   return { id: kind, kind, title: kind === 'finish' ? 'Finish' : 'Step' }
 }
@@ -67,9 +72,29 @@ it('keeps the retention notice for a step whose rows have expired', async () => 
   expect(text).toContain(`${RETENTION}. Step data is kept for 30 days.`)
 })
 
+it('shows the retention notice for a step with no rows of a run finished past the retention window', async () => {
+  vi.mocked(getRunNodeData).mockResolvedValue([])
+  const text = await open(run({ started_at: ago(41), finished_at: ago(40) }), node('flow'))
+  expect(text).toContain(`${RETENTION}. Step data is kept for 30 days.`)
+  expect(text).not.toContain('recorded no input or output')
+})
+
+it('shows the run result on a Finish step of a run finished past the retention window', async () => {
+  vi.mocked(getRunNodeData).mockResolvedValue([])
+  const text = await open(run({ started_at: ago(41), finished_at: ago(40), output: { greeting: 'old result' } }), node('finish'))
+  expect(text).not.toContain(RETENTION)
+  expect(text).toContain('old result')
+})
+
+it('shows the retention notice on a Finish step of an old run that has no result', async () => {
+  vi.mocked(getRunNodeData).mockResolvedValue([])
+  const text = await open(run({ started_at: ago(41), finished_at: ago(40) }), node('finish'))
+  expect(text).toContain(`${RETENTION}. Step data is kept for 30 days.`)
+})
+
 it('says a step recorded no data when it has none and nothing expired', async () => {
   vi.mocked(getRunNodeData).mockResolvedValue([])
-  const text = await open(run(), node('flow'))
+  const text = await open(run({ started_at: ago(1), finished_at: ago(1) }), node('flow'))
   expect(text).not.toContain(RETENTION)
   expect(text).toContain('This step recorded no input or output in this run.')
 })

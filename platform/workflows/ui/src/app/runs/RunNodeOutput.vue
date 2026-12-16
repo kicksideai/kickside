@@ -118,13 +118,23 @@ const timingLabel = computed(() => {
 const outputValue = computed(() => {
   const own = inspection.value?.output
   if (own != null) return own
-  return props.node?.kind === 'finish' && props.run.status === 'completed' ? props.run.output ?? null : null
+  return props.node?.kind === 'finish' ? props.run.output ?? null : null
 })
 const hasData = computed(() => {
   const i = inspection.value
   return !!i && (i.input != null || outputValue.value != null || i.error != null || i.agentActions.length > 0)
 })
-const dataUnavailable = computed(() => inspection.value?.dataUnavailable === true)
+// Retention deletes a finished run's step rows, so an empty list on a run past the window is expired data.
+const pastRetention = computed(() => {
+  const days = props.run.step_data_retention_days
+  const finished = Date.parse(props.run.finished_at ?? '')
+  return days != null && Number.isFinite(finished) && Date.now() - finished > days * 86_400_000
+})
+const dataUnavailable = computed(() => {
+  const i = inspection.value
+  if (!i) return false
+  return i.dataUnavailable || (pastRetention.value && !hasData.value)
+})
 const showOutput = computed(() => outputValue.value != null)
 const versionBadge = computed(() => runVersionBadge(props.run.flow_ref?.version ?? 0))
 const section = ref<'overview' | 'timeline'>('overview')
