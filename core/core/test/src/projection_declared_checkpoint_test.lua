@@ -59,6 +59,7 @@ end
 return {run = test.run_cases(function()
     test.describe("private checkpoints on actor-bound component declarations", function()
         local created_component: string?
+        local inherited_root: string?
 
         -- Convergence revisits each remaining component and can restore its projections.
         test.after_each(function()
@@ -74,9 +75,109 @@ return {run = test.run_cases(function()
                     end
                     assert(db:execute("DELETE FROM kickside_thread WHERE id=$1", {thread.id}))
                 end
+                if inherited_root then
+                    assert(db:execute("DELETE FROM kickside_components WHERE component_id=$1", {inherited_root}))
+                end
             end)
-            created_component = nil
+            created_component, inherited_root = nil, nil
         end)
+
+        for _, repair in ipairs({"thread", "transition"}) do
+            local formats = repair == "thread" and {"inherited", "own", "missing root"}
+                or {"inherited", "own", "missing root", "malformed", "absent"}
+            for _, format in ipairs(formats) do
+                test.it("checks " .. format .. " stored identity during " .. repair .. " repair", function()
+                    local f = fixture.new()
+                    f.owner = "transition-" .. f.owner
+                    local id = uuid.v7()
+                    created_component = id
+                    local impl = "app:declared_checkpoint_descriptor"
+                    assert(f.register_bare_component(f.owner, id, "app:declared_checkpoint_component", {}))
+                    if format == "inherited" then
+                        inherited_root = uuid.v7()
+                        assert(f.register_bare_component(f.owner, inherited_root, "kickside.test.threads:thread_kind", {}))
+                    end
+                    local function save_identity()
+                        in_db(function(db)
+                            local original = assert(db:query("SELECT private_context FROM kickside_components WHERE component_id=$1", {id}))
+                            local context = assert(json.decode(original[1].private_context))
+                            if format == "inherited" then
+                                context._execution_identity.component_id = inherited_root
+                            elseif format == "missing root" then
+                                context._execution_identity.component_id = nil
+                            elseif format == "malformed" then
+                                context._execution_identity.version = 1
+                            elseif format == "absent" then
+                                context._execution_identity = nil
+                            end
+                            assert(db:execute("UPDATE kickside_components SET private_context=$1 WHERE component_id=$2",
+                                {assert(json.encode(context)), id}))
+                        end)
+                    end
+                    local allowed_identity = format ~= "malformed" and format ~= "absent"
+                    if repair == "thread" or allowed_identity then save_identity() end
+                    local function current()
+                        return in_db(function(db) return registration(db, id, "source", "source") end)
+                    end
+                    local before
+                    if repair == "transition" then
+                        local attached, attach_err = f.run_as(f.owner, "ensure_thread", {component_id = id, impl_id = impl})
+                        assert(attached, tostring(attach_err))
+                        local original = current()
+                        local body = type(original.body) == "table" and original.body or assert(json.decode(original.body))
+                        in_db(function(db)
+                            assert(projections.register_projection(db, id, {kind = KIND, projection_key = "source", cursor_key = "source",
+                                worker_ref = "func://app:test_count_worker", worker_input_mode = "prefetch_events", events = body.events,
+                                execution_identity_row = {actor_id = original.actor_id, actor_context = original.execution_identity_json}}))
+                        end)
+                        assert(f.run_as(f.owner, "pause_projection", {thread_id = id, kind = KIND,
+                            projection_key = "source", cursor_key = "source"}))
+                        before = current()
+                        if not allowed_identity then save_identity() end
+                    end
+                    local opener = assert(security.new_actor("system:lifecycle", {system = true, groups = {"system", "lifecycle"}}))
+                    local function converge()
+                        local continuation
+                        repeat
+                            local summary, err = provision.converge(opener, f.test_scope(), continuation)
+                            assert(summary and not err, tostring(err))
+                            for _, skipped in ipairs(summary.skipped) do
+                                if skipped.component_id == id then return skipped end
+                            end
+                            continuation = summary.continuation
+                        until not continuation
+                        return nil
+                    end
+                    if format == "missing root" then
+                        in_db(function(db)
+                            assert(db:execute("INSERT INTO kickside_component_meta (meta_id,component_id,key,value) VALUES ($1,$2,$3,$4)",
+                                {uuid.v7(), id, "core_test.principal_state", "disabled"}))
+                        end)
+                        test.contains(assert(converge()).reason, "deferred principal is disabled")
+                        in_db(function(db)
+                            assert(db:execute("DELETE FROM kickside_component_meta WHERE component_id=$1 AND key=$2",
+                                {id, "core_test.principal_state"}))
+                        end)
+                    end
+                    local refusal = converge()
+                    if format == "malformed" then
+                        test.eq(assert(refusal).error.kind, errors.INVALID, refusal.reason)
+                    elseif format == "absent" then
+                        test.contains(assert(refusal).reason, "projection transition requires the stored component identity")
+                    else
+                        test.is_nil(refusal, refusal and refusal.reason)
+                    end
+                    if repair == "transition" then
+                        local after = current()
+                        local body = type(after.body) == "table" and after.body or assert(json.decode(after.body))
+                        test.eq(body.meta.worker_ref, allowed_identity and WORKER or "func://app:test_count_worker")
+                        test.eq(tonumber(after.generation), tonumber(before.generation) + (allowed_identity and 1 or 0))
+                    else
+                        test.eq(current().actor_id, f.owner)
+                    end
+                end)
+            end
+        end
 
         test.it("transitions a settled paused predecessor and fences its stale fold", function()
             local f = fixture.new()

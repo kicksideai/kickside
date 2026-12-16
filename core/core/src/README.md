@@ -245,6 +245,12 @@ A new lifecycle projection begins at the last pruned sequence and consumes the
 remaining events. If its projection row still holds a fold, a replacement
 cursor resumes at the later of the fold's checkpoint and the retention boundary.
 
+Thread convergence and worker transitions resolve the stored execution identity at
+its recorded root. When a valid identity has no root, the authorizer must have
+ADMIN on the component. A framework-created component without an identity can
+converge in the opener's framework frame. Worker transitions require a stored
+identity.
+
 Each pass examines up to 256 owners by indexed key range. Disabled Jobs slots
 are restored in pages of up to 100. Boot resumes these pages between service
 events. Each repair commits before convergence moves to another projection or
