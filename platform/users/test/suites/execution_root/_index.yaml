@@ -7,9 +7,9 @@ entries:
     meta: {type: test, suite: component_execution_root}
     source: file://suite.lua
     method: run
-    modules: [security, funcs, sql, uuid, registry, time, json, logger]
+    modules: [security, funcs, sql, uuid, registry, time, json]
     security:
-      actor: {id: 'system:execution-root-test'}
+      actor: {id: 'system:kickside.automation.declaration'}
       policies: [app:test_runtime]
     imports:
       test: wippy.test:test
@@ -19,6 +19,10 @@ entries:
       groups: kickside.users.persist:user_group_sources_repo
       reconcile: kickside.security:trigger_reconcile
       provision: kickside.core.threads:provision
+      component_command: kickside.component:component_command
+      identity_ops: kickside.component.persist:identity_ops
+      autoinit: kickside.component:autoinit
+      natural_key: kickside.core.threads.persist:natural_key
 
   - name: create
     kind: function.lua
@@ -34,6 +38,13 @@ entries:
     kind: function.lua
     source: file://targets.lua
     method: work
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: write_meta
+    kind: function.lua
+    source: file://targets.lua
+    method: write_meta
     imports: *target_imports
     modules: [contract, funcs, json, uuid]
 
@@ -88,6 +99,17 @@ entries:
       thread: {class: execution.root.thread}
       projections:
         - {kind: execution.root.projection, worker_ref: 'func://app.execution_root:projection'}
+      events:
+        input:
+          - {type: 'app.execution_root:probe_event'}
+    contracts: *component
+
+  - name: singleton
+    kind: contract.binding
+    meta:
+      class: [execution-root-singleton]
+      provision: {scope: user}
+      thread: {class: execution.root.thread}
       events:
         input:
           - {type: 'app.execution_root:probe_event'}
@@ -154,3 +176,8 @@ entries:
   - name: delegation
     kind: security.scope
     policies: []
+
+  - name: delegation_group_access
+    kind: security.policy
+    groups: ['app.execution_root:delegation']
+    policy: {actions: access, resources: 'app.execution_root:delegation', effect: allow}

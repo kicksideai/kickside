@@ -8,29 +8,53 @@ local round_write = require("round_write")
 
 local NS = "app.execution_root:"
 
-local function service()
-    return assert(assert(contract.get("kickside.component:component_service")):open())
+local function service(id)
+    return assert(assert(contract.get(id or "kickside.component:component_service")):open())
 end
 
-local function create(args)
-    if args.path == "owned child" then
-        return child.register_owned_child({impl_id = NS .. "child", parent_id = args.custodian})
-    end
-    if args.path == "root attachment" then
-        return child.register_root_attachment({impl_id = NS .. "plain", component_id = uuid.v7()},
+local function thread(args, method)
+    local threads = service("kickside.core:threads")
+    local request = {
+        id = args.component_id,
+        component_id = args.component_id,
+        thread_id = not args.external_ref and args.component_id or nil,
+        external_ref = args.external_ref,
+        impl_id = args.impl_id or NS .. "projected",
+        thread_class = "execution.root.thread",
+        type = NS .. "probe_event",
+        body = {},
+    }
+    local result, err = threads[method](threads, request)
+    if err then return nil, err end
+    return {component_id = result.component_id or result.thread_id or args.component_id}
+end
+
+local create_path = {
+    register = function(args)
+        return service():register({impl_id = args.impl_id or NS .. "plain", component_id = args.component_id,
+            private_context = args.private_context})
+    end,
+    ["owned child"] = function(args)
+        return child.register_owned_child({impl_id = NS .. "child", parent_id = args.custodian,
+            component_id = args.component_id})
+    end,
+    ["root attachment"] = function(args)
+        return child.register_root_attachment({impl_id = NS .. "plain", component_id = args.component_id},
             args.custodian, NS .. "plugin")
-    end
-    if args.path == "declared create" then
-        local result, err = funcs.call("kickside.automation.agent:automations_manage",
-            {action = "install", type = NS .. "automation", input = {}})
-        if err then return nil, err end
-        if not result.success then return result end
-        return {success = true, component_id = result.id}
-    end
-    if args.path == "import" then
+    end,
+    import = function()
         return service():import({shell = assert(json.encode({schema_version = 1, impl_id = NS .. "plain"}))})
-    end
-    return service():register({impl_id = args.impl_id or NS .. "plain"})
+    end,
+    ["thread create"] = function(args) return thread(args, "create") end,
+    ["thread upsert"] = function(args) return thread(args, "upsert") end,
+    ["thread natural upsert"] = function(args) return thread(args, "upsert") end,
+    ["thread ensure"] = function(args) return thread(args, "ensure_thread") end,
+    ["thread emit"] = function(args) return thread(args, "emit") end,
+    ["singleton first touch"] = function(args) return thread(args, "emit") end,
+}
+
+local function create(args)
+    return assert(create_path[args.path or "register"], args.path)(args)
 end
 
 local function work(args)
@@ -38,9 +62,11 @@ local function work(args)
     if err then return nil, err end
     local result, read_err = service():get({component_id = args.component_id})
     if read_err then return nil, read_err end
-    assert(result.success, tostring(result.error))
-    assert(result.component_id == frame.component_id, "deferred work ran under a different component root")
-    return result.component_id
+    return {frame = frame, readable = result.success == true}
+end
+
+local function write_meta(args)
+    return service():set_meta({component_id = args.component_id, fields = {probe = args.value}})
 end
 
 local function prepare(input)
@@ -83,4 +109,5 @@ local function projection()
     return {}
 end
 
-return {create = create, work = work, prepare = prepare, projection = projection, deliver = deliver, write = write}
+return {create = create, work = work, write_meta = write_meta, prepare = prepare,
+    projection = projection, deliver = deliver, write = write}

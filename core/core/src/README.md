@@ -61,19 +61,18 @@ native `INVALID` error.
 
 ## Per-user provisioning
 
-A declared user singleton created by `provision.ensure_user` or first-touch
-singleton emission receives its own execution root, authorized by its owning
-user, only in the user's own frame (no inherited identity, or an inherited
-`authorized_by` equal to that user). A delegated frame retains its inherited root
-and authorizer unchanged, so revoking the authorizer's live delegation still stops
-deferred work. Provisioning derives the singleton key from the authenticated
+Thread and singleton creation store the new component's ID as the execution
+root for a self-authorized principal or an identity with no root.
+A delegated identity retains its inherited root for live delegation and
+authorizer ADMIN checks.
+Creation preserves the principal, authorizer, link and workload scope.
+
+Provisioning derives the singleton key from the authenticated
 actor; the private entry refuses caller-supplied keys. Ordinary first-touch
 creation does not require permission to call that entry.
 Core selects the owner identity through its private provisioning function; its
 actor/scope construction capabilities are removed before registration and declared
-callbacks. Callers need no general actor-creation grant. Credential and link
-restrictions remain attached. The caller's frame and
-ordinary component registration retain their existing identity semantics.
+callbacks. Callers need no general actor-creation grant.
 Provisioning is idempotent and does not replace existing singleton identities;
 existing installations use the normal owner-authorized identity recovery.
 
