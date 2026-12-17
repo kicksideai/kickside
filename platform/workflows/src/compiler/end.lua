@@ -63,6 +63,23 @@ local exact_flow_ref, copy_tree, generic_object_schema = I.exact_flow_ref, I.cop
                 via_branch = e.via_branch,
             }
         end
+        -- A conditional port nobody routed ends the run with the step result, the
+        -- way a leaf does, so an unrouted outcome is a result and never a dead end.
+        local declared_block = kind == "block" and blocks[str(n.ref)] or nil
+        if #outs > 0 and type(declared_block) == "table" and type((declared_block :: Map).ports) == "table"
+            and str(template_parent[id]) == "" then
+            for _, port in ipairs((declared_block :: Map).ports :: { Map }) do
+                if is_str(port.condition) then
+                    local routed = false
+                    for _, e in ipairs(out_by_source[id] or {}) do
+                        if e.source_port == str(port.id) then routed = true; break end
+                    end
+                    if not routed then
+                        outs[#outs + 1] = { to_output = true, discriminator = "default", condition = str(port.condition) }
+                    end
+                end
+            end
+        end
         local error_outs: { Map } = {}
         for _, e in ipairs(error_by_source[id] or {}) do
             error_outs[#error_outs + 1] = {
