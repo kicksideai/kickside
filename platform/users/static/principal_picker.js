@@ -12,7 +12,7 @@ class r extends o {
     return { propsSchema: i, hostCssKeys: ["themeConfigUrl"], inlineCss: c };
   }
   static get vueConfig() {
-    return p(() => import("./PrincipalPickerElement-CjcbqWqZ.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading person picker…", failed: "Could not load the person picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return p(() => import("./PrincipalPickerElement-BrXvE8Vh.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading person picker…", failed: "Could not load the person picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function l() {

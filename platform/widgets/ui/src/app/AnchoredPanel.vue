@@ -14,7 +14,8 @@ import { anchoredPlacement, OVERLAY_PICKER_Z_INDEX } from './anchoredPlacement'
 // keeps each picker's keyboard/selection logic intact; this owns outside-click + Escape.
 const props = withDefaults(defineProps<{
   open: boolean
-  anchor: HTMLElement | null
+  // A trigger element, or a viewport point (a context-style popover opens at the point).
+  anchor: HTMLElement | { x: number; y: number } | null
   align?: 'left' | 'right'
   width?: 'anchor' | number
   minWidth?: number
@@ -40,7 +41,7 @@ function place() {
   const a = props.anchor
   const p = panel.value
   if (!a || !p) return
-  const r = a.getBoundingClientRect()
+  const r = a instanceof HTMLElement ? a.getBoundingClientRect() : new DOMRect(a.x, a.y, 0, 0)
   const requestedWidth = props.width === 'anchor'
     ? Math.max(props.minWidth, r.width)
     : Math.max(props.minWidth, props.width as number)
@@ -101,7 +102,7 @@ function observeSize() {
   if (typeof ResizeObserver === 'undefined') return
   resizeObserver = new ResizeObserver(scheduleReflow)
   if (panel.value) resizeObserver.observe(panel.value)
-  if (props.anchor) resizeObserver.observe(props.anchor)
+  if (props.anchor instanceof HTMLElement) resizeObserver.observe(props.anchor)
 }
 function unobserveSize() {
   resizeObserver?.disconnect()
@@ -127,7 +128,7 @@ watch(() => props.open, async (v) => {
 function onDocClick(e: MouseEvent) {
   if (!props.open) return
   const path = e.composedPath()
-  if ((panel.value && path.includes(panel.value)) || (props.anchor && path.includes(props.anchor))) return
+  if ((panel.value && path.includes(panel.value)) || (props.anchor instanceof HTMLElement && path.includes(props.anchor))) return
   emit('update:open', false)
 }
 function onKey(e: KeyboardEvent) {

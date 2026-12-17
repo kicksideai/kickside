@@ -43,7 +43,7 @@ class t extends i {
     };
   }
   static get vueConfig() {
-    return o(() => import("./TriggerConfig-CUYffCQJ.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return o(() => import("./TriggerConfig-C0o4eRsD.js").then((e) => ({ rootComponent: e.default, plugins: [r] })), { surface: "compact", loading: "Loading trigger editor…", failed: "Could not load the trigger editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function d() {

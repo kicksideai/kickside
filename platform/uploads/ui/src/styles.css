@@ -31,7 +31,6 @@ wippy-loading, wippy-error { height: 100%; }
   flex-direction: column;
   overflow: hidden;
 }
-.kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 .kx-pending { color: var(--p-primary-color); }
 
 .kx-head-actions > .kx-search { width: 200px; max-width: 40vw; }

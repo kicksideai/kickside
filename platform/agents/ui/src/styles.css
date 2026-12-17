@@ -52,7 +52,6 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-y: auto;
   overflow-x: hidden;
 }
-.kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -452,21 +451,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-mini-btn svg { width: 14px; height: 14px; }
 .kx-mini-btn-on { color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent); }
 .kx-mini-btn-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
-
-/* Segmented toggle (Routing: delegates / redirects). */
-.kx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
-.kx-seg-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; border-radius: 8px;
-  background: transparent; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--p-text-muted-color);
-  transition: background .14s, color .14s;
-}
-.kx-seg-btn:hover { color: var(--p-text-color); }
-.kx-seg-btn svg { width: 15px; height: 15px; }
-.kx-seg-btn-on { background: var(--p-content-background); color: var(--p-text-color); box-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 12%, transparent); }
-.kx-seg-count {
-  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 10.5px; font-weight: 700; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
-}
 
 @media (max-width: 760px) {
   .kx-modal-agent {

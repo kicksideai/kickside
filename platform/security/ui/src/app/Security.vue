@@ -8,6 +8,7 @@ import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import type { Policy, Scope, ScopeDraft } from '../types.ts'
 import Button from '@kickside/ui-kit/KxButton.vue'
 import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import KxRailItem from '@kickside/ui-kit/KxRailItem.vue'
 import FormField from '@kickside/ui-kit/KxFormField.vue'
 import IconButton from '@kickside/ui-kit/KxIconButton.vue'
 import Notice from '@kickside/ui-kit/KxNotice.vue'
@@ -323,28 +324,12 @@ function shortId(id: string): string {
           <SearchField v-model="railSearch" placeholder="Find a role…" />
         </div>
 
-        <div class="ks-rail-list">
+        <div class="ks-rail-list kx-rail-nav">
           <div v-if="filteredScopes.custom.length" class="ks-rail-group">Custom</div>
-          <button
-            v-for="s in filteredScopes.custom"
-            :key="s.id"
-            class="ks-scope-row"
-            :class="{ active: s.id === selectedId }"
-            @click="selectScope(s)"
-          >
-            <span v-cut-title class="ks-scope-name kx-cut">{{ s.label || shortId(s.id) }}</span>
-          </button>
+          <KxRailItem v-for="s in filteredScopes.custom" :key="s.id" :label="s.label || shortId(s.id)" :active="s.id === selectedId" @select="selectScope(s)" />
 
           <div class="ks-rail-group">Default</div>
-          <button
-            v-for="s in filteredScopes.builtin"
-            :key="s.id"
-            class="ks-scope-row"
-            :class="{ active: s.id === selectedId }"
-            @click="selectScope(s)"
-          >
-            <span v-cut-title class="ks-scope-name kx-cut">{{ s.label || shortId(s.id) }}</span>
-          </button>
+          <KxRailItem v-for="s in filteredScopes.builtin" :key="s.id" :label="s.label || shortId(s.id)" :active="s.id === selectedId" @select="selectScope(s)" />
         </div>
       </template>
 

@@ -369,8 +369,8 @@ onBeforeUnmount(() => {
         <p class="kx-head-sub">Files your agents can read and process.</p>
       </div>
       <div class="kx-head-actions">
-        <span v-if="!listError" class="kx-count">{{ total }} file{{ total !== 1 ? 's' : '' }}</span>
-        <span v-if="pendingCount" class="kx-count kx-pending"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> {{ pendingCount }} processing</span>
+        <span v-if="!listError" class="kx-count-muted">{{ total }} file{{ total !== 1 ? 's' : '' }}</span>
+        <span v-if="pendingCount" class="kx-count-muted kx-pending"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> {{ pendingCount }} processing</span>
         <InputGroup class="kx-search">
           <InputGroupAddon>
             <Icon icon="tabler:search" aria-hidden="true" />

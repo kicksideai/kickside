@@ -8,6 +8,9 @@ import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 // not type-gated.
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
+import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
+import KxNote from '@kickside/ui-kit/KxNote.vue'
+import KxSearchField from '@kickside/ui-kit/KxSearchField.vue'
 import type { CatalogItem } from '../catalog/catalog'
 
 const props = defineProps<{ items: CatalogItem[]; x: number; y: number }>()
@@ -15,7 +18,7 @@ const emit = defineEmits<{ pick: [item: CatalogItem]; close: [] }>()
 
 const query = ref('')
 const cursor = ref(0)
-const inputEl = ref<HTMLInputElement | null>(null)
+const root = ref<HTMLElement | null>(null)
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -42,32 +45,30 @@ function onKeydown(e: KeyboardEvent) {
   else { cursor.value = 0 }
 }
 
-onMounted(() => { void nextTick(() => inputEl.value?.focus()) })
+onMounted(() => { void nextTick(() => root.value?.querySelector<HTMLInputElement>('.kx-search-input')?.focus()) })
 </script>
 
 <template>
-  <div class="wf-ctx-backdrop" @click="emit('close')" @contextmenu.prevent="emit('close')" />
-  <div class="wf-drop-picker" role="dialog" aria-label="Add a connected step" :style="{ left: x + 'px', top: y + 'px' }">
-    <div class="wf-drop-search">
-      <Icon icon="tabler:search" aria-hidden="true" />
-      <input ref="inputEl" v-model="query" placeholder="Add a step…" @keydown="onKeydown" />
+  <AnchoredPanel :open="true" :anchor="{ x, y }" :width="264" :max-height="340" :gap="0" @update:open="open => { if (!open) emit('close') }">
+    <div class="wf-drop-picker" role="dialog" aria-label="Add a connected step" ref="root">
+      <KxSearchField v-model="query" placeholder="Add a step…" class="wf-drop-search" @keydown="onKeydown" />
+      <ul class="wf-drop-list" role="listbox">
+        <li v-for="(item, i) in filtered" :key="item.paletteId">
+          <button
+            class="wf-drop-item"
+            role="option"
+            :aria-selected="i === cursor"
+            :class="{ on: i === cursor }"
+            @mouseenter="cursor = i"
+            @click="emit('pick', item)"
+          >
+            <Icon :icon="item.icon" aria-hidden="true" />
+            <span v-cut-title class="wf-drop-title kx-cut">{{ item.title }}</span>
+            <span class="wf-drop-cat">{{ item.category }}</span>
+          </button>
+        </li>
+        <li v-if="!filtered.length"><KxNote>No steps match.</KxNote></li>
+      </ul>
     </div>
-    <ul class="wf-drop-list" role="listbox">
-      <li v-for="(item, i) in filtered" :key="item.paletteId">
-        <button
-          class="wf-drop-item"
-          role="option"
-          :aria-selected="i === cursor"
-          :class="{ on: i === cursor }"
-          @mouseenter="cursor = i"
-          @click="emit('pick', item)"
-        >
-          <Icon :icon="item.icon" aria-hidden="true" />
-          <span v-cut-title class="wf-drop-title kx-cut">{{ item.title }}</span>
-          <span class="wf-drop-cat">{{ item.category }}</span>
-        </button>
-      </li>
-      <li v-if="!filtered.length" class="wf-drop-empty">No steps match.</li>
-    </ul>
-  </div>
+  </AnchoredPanel>
 </template>

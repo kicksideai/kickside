@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
-import InputText from 'primevue/inputtext'
+import KxSearchField from '@kickside/ui-kit/KxSearchField.vue'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
@@ -60,10 +58,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
       <h1 class="kx-title" :title="HEAD_HINT">Workflows</h1>
     </div>
     <div class="kx-head-actions">
-      <IconField class="kx-search">
-        <InputIcon><Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" /></InputIcon>
-        <InputText :value="q" class="kx-search-input" type="text" placeholder="Search Workflows…" aria-label="Search Workflows" @input="emit('update:q', ($event.target as HTMLInputElement).value)" />
-      </IconField>
+      <KxSearchField :model-value="q" class="kx-search-bar" placeholder="Search Workflows…" @update:model-value="emit('update:q', $event)" />
       <div v-if="labelVocab.length" class="wf-label-filter">
         <Icon icon="tabler:tag" class="wf-label-filter-ico" aria-hidden="true" />
         <Select
@@ -77,7 +72,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
         />
       </div>
       <SelectButton
-        class="kx-seg"
+        class="wf-groupby"
         :model-value="groupBy"
         :options="[...groupOptions]"
         option-label="label"
@@ -90,7 +85,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
         <Icon icon="tabler:file-import" aria-hidden="true" />
         <span>Import</span>
       </Button>
-      <span class="kx-count" :class="{ 'kx-count--pending': totalCount === null }">{{ totalCount ?? 0 }} Workflow{{ totalCount === 1 ? '' : 's' }}</span>
+      <span class="kx-count-muted" :class="{ 'kx-count--pending': totalCount === null }">{{ totalCount ?? 0 }} Workflow{{ totalCount === 1 ? '' : 's' }}</span>
       <Button data-testid="create-workflow" @click="emit('create', buttonInvoker($event))">
         <Icon icon="tabler:plus" aria-hidden="true" />
         <span>New Workflow</span>

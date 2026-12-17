@@ -10,7 +10,7 @@ class r extends o {
     return { propsSchema: c, hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"], inlineCss: i };
   }
   static get vueConfig() {
-    return e(() => import("./RunAsPickerElement-Bbg_C_QX.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading run-as picker…", failed: "Could not load the run-as picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return e(() => import("./RunAsPickerElement-DJetva7I.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading run-as picker…", failed: "Could not load the run-as picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function l() {
