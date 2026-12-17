@@ -21,7 +21,7 @@ class e extends s {
   }
   static get vueConfig() {
     return o(
-      () => import("./chat_empty_state-mount-vX6V4gOL.js").then((t) => t.mountConfig),
+      () => import("./chat_empty_state-mount-z4x_kyAj.js").then((t) => t.mountConfig),
       {
         surface: "page",
         loading: "Loading…",

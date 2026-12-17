@@ -1,10 +1,10 @@
-import { B as Ae, L as et, i as de, j as le, o as tt, U as nt, q as Be, g as st, r as at, t as Ne, w as ot, c as rt, b as it, f as lt, x as _e, y as ut, l as ct, P as dt } from "./wc-runtime-D-UdhneU.js";
-import { defineComponent as De, ref as $, computed as S, onMounted as Te, onBeforeUnmount as Ke, openBlock as c, createElementBlock as p, normalizeClass as M, createElementVNode as i, createVNode as v, unref as m, withDirectives as he, withKeys as $e, withModifiers as Ce, vModelText as ze, createTextVNode as X, toDisplayString as F, createCommentVNode as L, withCtx as T, nextTick as Se, resolveComponent as Me, resolveDirective as ft, createBlock as be, mergeProps as V, Transition as pt, renderSlot as ae, Fragment as Q, resolveDynamicComponent as mt, renderList as Ee, watch as Re } from "vue";
+import { B as Ae, L as et, i as de, j as le, o as tt, U as nt, q as Be, g as at, r as st, t as Ne, w as rt, c as ot, b as it, f as lt, x as _e, y as ut, l as ct, P as dt } from "./wc-runtime-D-UdhneU.js";
+import { defineComponent as De, ref as C, computed as S, onMounted as Te, onBeforeUnmount as Ke, openBlock as c, createElementBlock as p, normalizeClass as M, createElementVNode as i, createVNode as v, unref as m, withDirectives as he, withKeys as Ce, withModifiers as $e, vModelText as ze, createTextVNode as X, toDisplayString as F, createCommentVNode as L, withCtx as T, nextTick as Se, resolveComponent as Me, resolveDirective as ft, createBlock as be, mergeProps as V, Transition as pt, renderSlot as se, Fragment as Q, resolveDynamicComponent as mt, renderList as Ee, watch as Re } from "vue";
 import { Icon as y } from "@iconify/vue";
-import { s as oe, d as vt, u as ht, a as bt, b as yt, e as kt, f as wt, g as gt } from "./useInventoryRefresh-DU_o_JEV.js";
+import { s as re, d as vt, u as ht, a as bt, b as yt, e as kt, f as wt, g as gt } from "./useInventoryRefresh-DU_o_JEV.js";
 import { on as ve, host as xt } from "@wippy-fe/proxy";
 import { u as _t } from "./useSessionsApi-BIuCYu5K.js";
-import { v as $t, s as Ct } from "./index-D3vZBPeH.js";
+import { v as Ct, s as $t } from "./index-D3vZBPeH.js";
 const St = ["title", "aria-label"], Lt = {
   key: 0,
   class: "kx-row-main kx-row-main-edit"
@@ -25,43 +25,43 @@ const St = ["title", "aria-label"], Lt = {
   },
   emits: ["resume", "restart", "preview", "delete", "favorite", "rename"],
   setup(e, { emit: t }) {
-    const s = e, a = t, d = $(!1), l = $(""), k = $(null), w = $(null), x = $(null), B = $(null), E = $(!1), _ = S(() => s.session.title?.trim() || "Untitled chat"), O = S(() => {
-      const f = s.session.meta, u = f && typeof f == "object" ? f.provider : void 0, h = typeof u == "string" ? u.trim().toLowerCase() : "", C = s.providers;
-      return h && C && Object.hasOwn(C, h) ? C[h] : h ? { icon: "tabler:plug-connected", label: h } : (s.session.kind || "").toUpperCase() === "DM" ? { icon: "tabler:message-dots", label: "Direct message" } : { icon: "tabler:message-circle", label: "Chat" };
-    }), I = S(() => (s.session.status || "idle").toLowerCase()), J = S(() => I.value === "failed" || I.value === "error"), P = S(() => {
-      const f = s.session.meta?.tokens;
+    const a = e, s = t, d = C(!1), l = C(""), k = C(null), w = C(null), x = C(null), B = C(null), E = C(!1), _ = S(() => a.session.title?.trim() || "Untitled chat"), O = S(() => {
+      const f = a.session.meta, u = f && typeof f == "object" ? f.provider : void 0, h = typeof u == "string" ? u.trim().toLowerCase() : "", $ = a.providers;
+      return h && $ && Object.hasOwn($, h) ? $[h] : h ? { icon: "tabler:plug-connected", label: h } : (a.session.kind || "").toUpperCase() === "DM" ? { icon: "tabler:message-dots", label: "Direct message" } : { icon: "tabler:message-circle", label: "Chat" };
+    }), I = S(() => (a.session.status || "idle").toLowerCase()), J = S(() => I.value === "failed" || I.value === "error"), P = S(() => {
+      const f = a.session.meta?.tokens;
       if (!f || typeof f != "object") return null;
       const u = (U) => typeof f[U] == "number" ? f[U] : 0, h = u("total_tokens") || u("prompt_tokens") + u("completion_tokens") + u("thinking_tokens");
       if (!h) return null;
-      const C = [];
-      return u("prompt_tokens") && C.push(`${u("prompt_tokens").toLocaleString()} in`), u("completion_tokens") && C.push(`${u("completion_tokens").toLocaleString()} out`), u("thinking_tokens") && C.push(`${u("thinking_tokens").toLocaleString()} thinking`), {
+      const $ = [];
+      return u("prompt_tokens") && $.push(`${u("prompt_tokens").toLocaleString()} in`), u("completion_tokens") && $.push(`${u("completion_tokens").toLocaleString()} out`), u("thinking_tokens") && $.push(`${u("thinking_tokens").toLocaleString()} thinking`), {
         label: ee(h),
-        title: `${h.toLocaleString()} tokens${C.length ? ` (${C.join(" · ")})` : ""}`
+        title: `${h.toLocaleString()} tokens${$.length ? ` (${$.join(" · ")})` : ""}`
       };
     });
     function ee(f) {
       return f >= 1e6 ? `${(f / 1e6).toFixed(f >= 1e7 ? 0 : 1)}M` : f >= 1e3 ? `${(f / 1e3).toFixed(f >= 1e4 ? 0 : 1)}k` : String(f);
     }
     const K = S(() => {
-      const f = s.session.last_message_date || s.session.start_date;
+      const f = a.session.last_message_date || a.session.start_date;
       if (!f) return "";
       const u = new Date(f).getTime();
       if (Number.isNaN(u)) return "";
-      const h = Date.now() - u, C = 6e4, U = 36e5, re = 864e5;
-      return h < C ? "just now" : h < U ? `${Math.floor(h / C)}m ago` : h < re ? `${Math.floor(h / U)}h ago` : h < 7 * re ? `${Math.floor(h / re)}d ago` : new Date(f).toLocaleDateString();
+      const h = Date.now() - u, $ = 6e4, U = 36e5, oe = 864e5;
+      return h < $ ? "just now" : h < U ? `${Math.floor(h / $)}m ago` : h < oe ? `${Math.floor(h / U)}h ago` : h < 7 * oe ? `${Math.floor(h / oe)}d ago` : new Date(f).toLocaleDateString();
     });
     async function A() {
-      E.value = !1, l.value = s.session.title || "", d.value = !0, await Se(), k.value?.focus(), k.value?.select();
+      E.value = !1, l.value = a.session.title || "", d.value = !0, await Se(), k.value?.focus(), k.value?.select();
     }
     function H() {
       const f = l.value.trim();
-      d.value = !1, f && f !== (s.session.title || "") && a("rename", f);
+      d.value = !1, f && f !== (a.session.title || "") && s("rename", f);
     }
     function q() {
       d.value = !1;
     }
     function G() {
-      d.value || a("resume");
+      d.value || s("resume");
     }
     async function z() {
       E.value = !0, await Se(), B.value?.querySelector('[role="menuitem"]:not(:disabled)')?.focus();
@@ -76,19 +76,19 @@ const St = ["title", "aria-label"], Lt = {
       const u = [...B.value?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []];
       if (!u.length) return;
       const h = Math.max(0, u.indexOf(document.activeElement));
-      let C = h;
-      if (f.key === "ArrowDown") C = (h + 1) % u.length;
-      else if (f.key === "ArrowUp") C = (h - 1 + u.length) % u.length;
-      else if (f.key === "Home") C = 0;
-      else if (f.key === "End") C = u.length - 1;
+      let $ = h;
+      if (f.key === "ArrowDown") $ = (h + 1) % u.length;
+      else if (f.key === "ArrowUp") $ = (h - 1 + u.length) % u.length;
+      else if (f.key === "Home") $ = 0;
+      else if (f.key === "End") $ = u.length - 1;
       else if (f.key === "Escape") {
         f.preventDefault(), Y(!0);
         return;
       } else return;
-      f.preventDefault(), u[C]?.focus();
+      f.preventDefault(), u[$]?.focus();
     }
     function D(f) {
-      Y(), a(f === "restart" ? "restart" : f === "preview" ? "preview" : "delete");
+      Y(), s(f === "restart" ? "restart" : f === "preview" ? "preview" : "delete");
     }
     function Z(f) {
       E.value && w.value && !f.composedPath().includes(w.value) && Y();
@@ -117,8 +117,8 @@ const St = ["title", "aria-label"], Lt = {
           class: "kx-edit",
           "aria-label": "Rename chat",
           onKeydown: [
-            $e(Ce(H, ["prevent"]), ["enter"]),
-            $e(Ce(q, ["prevent"]), ["esc"])
+            Ce($e(H, ["prevent"]), ["enter"]),
+            Ce($e(q, ["prevent"]), ["esc"])
           ],
           onBlur: H
         }, null, 40, Et), [
@@ -137,7 +137,7 @@ const St = ["title", "aria-label"], Lt = {
         }, [
           X(F(_.value), 1)
         ], 8, Ft)), [
-          [m($t)]
+          [m(Ct)]
         ]),
         i("span", Ot, [
           e.agent ? (c(), p("span", Pt, F(e.agent), 1)) : L("", !0),
@@ -157,7 +157,7 @@ const St = ["title", "aria-label"], Lt = {
         ])
       ], 8, Dt)),
       i("div", It, [
-        v(m(oe), {
+        v(m(re), {
           type: "button",
           severity: "secondary",
           text: "",
@@ -165,7 +165,7 @@ const St = ["title", "aria-label"], Lt = {
           title: e.favorite ? "Remove from favorites" : "Add to favorites",
           "aria-label": e.favorite ? "Remove from favorites" : "Add to favorites",
           "aria-pressed": e.favorite,
-          onClick: u[1] || (u[1] = (h) => a("favorite"))
+          onClick: u[1] || (u[1] = (h) => s("favorite"))
         }, {
           icon: T(({ class: h }) => [
             v(m(y), {
@@ -176,19 +176,19 @@ const St = ["title", "aria-label"], Lt = {
           ]),
           _: 1
         }, 8, ["class", "title", "aria-label", "aria-pressed"]),
-        v(m(oe), {
+        v(m(re), {
           ref_key: "menuTrigger",
           ref: x,
           type: "button",
           severity: "secondary",
           text: "",
           class: "kx-menu-trigger",
-          title: "Session actions",
-          "aria-label": "Session actions",
+          title: "Chat actions",
+          "aria-label": "Chat actions",
           "aria-haspopup": "menu",
           "aria-expanded": E.value,
           onClick: te,
-          onKeydown: $e(Ce(z, ["prevent"]), ["arrow-down"])
+          onKeydown: Ce($e(z, ["prevent"]), ["arrow-down"])
         }, {
           icon: T(({ class: h }) => [
             v(m(y), {
@@ -205,7 +205,7 @@ const St = ["title", "aria-label"], Lt = {
           ref: B,
           class: "kx-row-menu",
           role: "menu",
-          "aria-label": "Session actions",
+          "aria-label": "Chat actions",
           onKeydown: N
         }, [
           i("button", {
@@ -276,28 +276,28 @@ function fe(e) {
   }, fe(e);
 }
 function Ie(e, t) {
-  var s = Object.keys(e);
+  var a = Object.keys(e);
   if (Object.getOwnPropertySymbols) {
-    var a = Object.getOwnPropertySymbols(e);
-    t && (a = a.filter(function(d) {
+    var s = Object.getOwnPropertySymbols(e);
+    t && (s = s.filter(function(d) {
       return Object.getOwnPropertyDescriptor(e, d).enumerable;
-    })), s.push.apply(s, a);
+    })), a.push.apply(a, s);
   }
-  return s;
+  return a;
 }
 function je(e) {
   for (var t = 1; t < arguments.length; t++) {
-    var s = arguments[t] != null ? arguments[t] : {};
-    t % 2 ? Ie(Object(s), !0).forEach(function(a) {
-      Kt(e, a, s[a]);
-    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(s)) : Ie(Object(s)).forEach(function(a) {
-      Object.defineProperty(e, a, Object.getOwnPropertyDescriptor(s, a));
+    var a = arguments[t] != null ? arguments[t] : {};
+    t % 2 ? Ie(Object(a), !0).forEach(function(s) {
+      Kt(e, s, a[s]);
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(a)) : Ie(Object(a)).forEach(function(s) {
+      Object.defineProperty(e, s, Object.getOwnPropertyDescriptor(a, s));
     });
   }
   return e;
 }
-function Kt(e, t, s) {
-  return (t = zt(t)) in e ? Object.defineProperty(e, t, { value: s, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = s, e;
+function Kt(e, t, a) {
+  return (t = zt(t)) in e ? Object.defineProperty(e, t, { value: a, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = a, e;
 }
 function zt(e) {
   var t = Ut(e, "string");
@@ -305,21 +305,21 @@ function zt(e) {
 }
 function Ut(e, t) {
   if (fe(e) != "object" || !e) return e;
-  var s = e[Symbol.toPrimitive];
-  if (s !== void 0) {
-    var a = s.call(e, t);
-    if (fe(a) != "object") return a;
+  var a = e[Symbol.toPrimitive];
+  if (a !== void 0) {
+    var s = a.call(e, t);
+    if (fe(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
 }
 var Vt = Tt.extend("focustrap", {
-  mounted: function(t, s) {
-    var a = s.value || {}, d = a.disabled;
-    d || (this.createHiddenFocusableElements(t, s), this.bind(t, s), this.autoElementFocus(t, s)), t.setAttribute("data-pd-focustrap", !0), this.$el = t;
+  mounted: function(t, a) {
+    var s = a.value || {}, d = s.disabled;
+    d || (this.createHiddenFocusableElements(t, a), this.bind(t, a), this.autoElementFocus(t, a)), t.setAttribute("data-pd-focustrap", !0), this.$el = t;
   },
-  updated: function(t, s) {
-    var a = s.value || {}, d = a.disabled;
+  updated: function(t, a) {
+    var s = a.value || {}, d = s.disabled;
     d && this.unbind(t);
   },
   unmounted: function(t) {
@@ -329,14 +329,14 @@ var Vt = Tt.extend("focustrap", {
     getComputedSelector: function(t) {
       return ':not(.p-hidden-focusable):not([data-p-hidden-focusable="true"])'.concat(t ?? "");
     },
-    bind: function(t, s) {
-      var a = this, d = s.value || {}, l = d.onFocusIn, k = d.onFocusOut;
+    bind: function(t, a) {
+      var s = this, d = a.value || {}, l = d.onFocusIn, k = d.onFocusOut;
       t.$_pfocustrap_mutationobserver = new MutationObserver(function(w) {
         w.forEach(function(x) {
           if (x.type === "childList" && !t.contains(document.activeElement)) {
             var B = function(_) {
-              var O = Be(_) ? Be(_, a.getComputedSelector(t.$_pfocustrap_focusableselector)) ? _ : le(t, a.getComputedSelector(t.$_pfocustrap_focusableselector)) : le(_);
-              return st(O) ? O : _.nextSibling && B(_.nextSibling);
+              var O = Be(_) ? Be(_, s.getComputedSelector(t.$_pfocustrap_focusableselector)) ? _ : le(t, s.getComputedSelector(t.$_pfocustrap_focusableselector)) : le(_);
+              return at(O) ? O : _.nextSibling && B(_.nextSibling);
             };
             de(B(x.nextSibling));
           }
@@ -359,20 +359,20 @@ var Vt = Tt.extend("focustrap", {
         })
       });
     },
-    autoElementFocus: function(t, s) {
-      var a = s.value || {}, d = a.autoFocusSelector, l = d === void 0 ? "" : d, k = a.firstFocusableSelector, w = k === void 0 ? "" : k, x = a.autoFocus, B = x === void 0 ? !1 : x, E = le(t, "[autofocus]".concat(this.getComputedSelector(l)));
+    autoElementFocus: function(t, a) {
+      var s = a.value || {}, d = s.autoFocusSelector, l = d === void 0 ? "" : d, k = s.firstFocusableSelector, w = k === void 0 ? "" : k, x = s.autoFocus, B = x === void 0 ? !1 : x, E = le(t, "[autofocus]".concat(this.getComputedSelector(l)));
       B && !E && (E = le(t, this.getComputedSelector(w))), de(E);
     },
     onFirstHiddenElementFocus: function(t) {
-      var s, a = t.currentTarget, d = t.relatedTarget, l = d === a.$_pfocustrap_lasthiddenfocusableelement || !((s = this.$el) !== null && s !== void 0 && s.contains(d)) ? le(a.parentElement, this.getComputedSelector(a.$_pfocustrap_focusableselector)) : a.$_pfocustrap_lasthiddenfocusableelement;
+      var a, s = t.currentTarget, d = t.relatedTarget, l = d === s.$_pfocustrap_lasthiddenfocusableelement || !((a = this.$el) !== null && a !== void 0 && a.contains(d)) ? le(s.parentElement, this.getComputedSelector(s.$_pfocustrap_focusableselector)) : s.$_pfocustrap_lasthiddenfocusableelement;
       de(l);
     },
     onLastHiddenElementFocus: function(t) {
-      var s, a = t.currentTarget, d = t.relatedTarget, l = d === a.$_pfocustrap_firsthiddenfocusableelement || !((s = this.$el) !== null && s !== void 0 && s.contains(d)) ? et(a.parentElement, this.getComputedSelector(a.$_pfocustrap_focusableselector)) : a.$_pfocustrap_firsthiddenfocusableelement;
+      var a, s = t.currentTarget, d = t.relatedTarget, l = d === s.$_pfocustrap_firsthiddenfocusableelement || !((a = this.$el) !== null && a !== void 0 && a.contains(d)) ? et(s.parentElement, this.getComputedSelector(s.$_pfocustrap_focusableselector)) : s.$_pfocustrap_firsthiddenfocusableelement;
       de(l);
     },
-    createHiddenFocusableElements: function(t, s) {
-      var a = this, d = s.value || {}, l = d.tabIndex, k = l === void 0 ? 0 : l, w = d.firstFocusableSelector, x = w === void 0 ? "" : w, B = d.lastFocusableSelector, E = B === void 0 ? "" : B, _ = function(P) {
+    createHiddenFocusableElements: function(t, a) {
+      var s = this, d = a.value || {}, l = d.tabIndex, k = l === void 0 ? 0 : l, w = d.firstFocusableSelector, x = w === void 0 ? "" : w, B = d.lastFocusableSelector, E = B === void 0 ? "" : B, _ = function(P) {
         return nt("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: k,
@@ -380,7 +380,7 @@ var Vt = Tt.extend("focustrap", {
           "aria-hidden": !0,
           "data-p-hidden-accessible": !0,
           "data-p-hidden-focusable": !0,
-          onFocus: P?.bind(a)
+          onFocus: P?.bind(s)
         });
       }, O = _(this.onFirstHiddenElementFocus), I = _(this.onLastHiddenElementFocus);
       O.$_pfocustrap_lasthiddenfocusableelement = I, O.$_pfocustrap_focusableselector = x, O.setAttribute("data-pc-section", "firstfocusableelement"), I.$_pfocustrap_firsthiddenfocusableelement = O, I.$_pfocustrap_focusableselector = E, I.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(O), t.append(I);
@@ -388,12 +388,12 @@ var Vt = Tt.extend("focustrap", {
   }
 });
 function Ht() {
-  ot({
+  rt({
     variableName: Ne("scrollbar.width").name
   });
 }
 function qt() {
-  at({
+  st({
     variableName: Ne("scrollbar.width").name
   });
 }
@@ -583,7 +583,7 @@ var Zt = `
     }
 `, Wt = {
   mask: function(t) {
-    var s = t.position, a = t.modal;
+    var a = t.position, s = t.modal;
     return {
       position: "fixed",
       height: "100%",
@@ -591,9 +591,9 @@ var Zt = `
       left: 0,
       top: 0,
       display: "flex",
-      justifyContent: s === "left" ? "flex-start" : s === "right" ? "flex-end" : "center",
-      alignItems: s === "top" ? "flex-start" : s === "bottom" ? "flex-end" : "center",
-      pointerEvents: a ? "auto" : "none"
+      justifyContent: a === "left" ? "flex-start" : a === "right" ? "flex-end" : "center",
+      alignItems: a === "top" ? "flex-start" : a === "bottom" ? "flex-end" : "center",
+      pointerEvents: s ? "auto" : "none"
     };
   },
   root: {
@@ -601,19 +601,19 @@ var Zt = `
   }
 }, Jt = {
   mask: function(t) {
-    var s = t.instance, a = t.props, d = ["left", "right", "top", "bottom"], l = d.find(function(k) {
-      return k === a.position;
+    var a = t.instance, s = t.props, d = ["left", "right", "top", "bottom"], l = d.find(function(k) {
+      return k === s.position;
     });
     return ["p-drawer-mask", {
-      "p-overlay-mask p-overlay-mask-enter-active": a.modal,
-      "p-drawer-open": s.containerVisible,
-      "p-drawer-full": s.fullScreen
+      "p-overlay-mask p-overlay-mask-enter-active": s.modal,
+      "p-drawer-open": a.containerVisible,
+      "p-drawer-full": a.fullScreen
     }, l ? "p-drawer-".concat(l) : ""];
   },
   root: function(t) {
-    var s = t.instance;
+    var a = t.instance;
     return ["p-drawer p-component", {
-      "p-drawer-full": s.fullScreen
+      "p-drawer-full": a.fullScreen
     }];
   },
   header: "p-drawer-header",
@@ -701,8 +701,8 @@ function pe(e) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
   }, pe(e);
 }
-function Le(e, t, s) {
-  return (t = Qt(t)) in e ? Object.defineProperty(e, t, { value: s, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = s, e;
+function Le(e, t, a) {
+  return (t = Qt(t)) in e ? Object.defineProperty(e, t, { value: a, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = a, e;
 }
 function Qt(e) {
   var t = Xt(e, "string");
@@ -710,10 +710,10 @@ function Qt(e) {
 }
 function Xt(e, t) {
   if (pe(e) != "object" || !e) return e;
-  var s = e[Symbol.toPrimitive];
-  if (s !== void 0) {
-    var a = s.call(e, t);
-    if (pe(a) != "object") return a;
+  var a = e[Symbol.toPrimitive];
+  if (a !== void 0) {
+    var s = a.call(e, t);
+    if (pe(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -772,8 +772,8 @@ var Ue = {
     focus: function() {
       var t = function(d) {
         return d && d.querySelector("[autofocus]");
-      }, s = this.$slots.header && t(this.headerContainer);
-      s || (s = this.$slots.default && t(this.container), s || (s = this.$slots.footer && t(this.footerContainer), s || (s = this.closeButton))), s && de(s);
+      }, a = this.$slots.header && t(this.headerContainer);
+      a || (a = this.$slots.default && t(this.container), a || (a = this.$slots.footer && t(this.footerContainer), a || (a = this.closeButton))), a && de(a);
     },
     enableDocumentSettings: function() {
       this.dismissable && !this.modal && this.bindOutsideClickListener(), this.blockScroll && Ht();
@@ -810,8 +810,8 @@ var Ue = {
     },
     bindOutsideClickListener: function() {
       var t = this;
-      this.outsideClickListener || (this.outsideClickListener = function(s) {
-        t.isOutsideClicked(s) && t.hide();
+      this.outsideClickListener || (this.outsideClickListener = function(a) {
+        t.isOutsideClicked(a) && t.hide();
       }, document.addEventListener("click", this.outsideClickListener, !0));
     },
     unbindOutsideClickListener: function() {
@@ -838,12 +838,12 @@ var Ue = {
     focustrap: Vt
   },
   components: {
-    Button: oe,
-    Portal: rt,
-    TimesIcon: Ct
+    Button: re,
+    Portal: ot,
+    TimesIcon: $t
   }
 }, en = ["data-p"], tn = ["role", "aria-modal", "data-p"];
-function nn(e, t, s, a, d, l) {
+function nn(e, t, a, s, d, l) {
   var k = Me("Button"), w = Me("Portal"), x = ft("focustrap");
   return c(), be(w, null, {
     default: T(function() {
@@ -877,7 +877,7 @@ function nn(e, t, s, a, d, l) {
             role: e.modal ? "dialog" : "complementary",
             "aria-modal": e.modal ? !0 : void 0,
             "data-p": l.dataP
-          }, e.ptmi("root")), [e.$slots.container ? ae(e.$slots, "container", {
+          }, e.ptmi("root")), [e.$slots.container ? se(e.$slots, "container", {
             key: 0,
             closeCallback: l.hide
           }) : (c(), p(Q, {
@@ -885,14 +885,14 @@ function nn(e, t, s, a, d, l) {
           }, [i("div", V({
             ref: l.headerContainerRef,
             class: e.cx("header")
-          }, e.ptm("header")), [ae(e.$slots, "header", {
+          }, e.ptm("header")), [se(e.$slots, "header", {
             class: M(e.cx("title"))
           }, function() {
             return [e.header ? (c(), p("div", V({
               key: 0,
               class: e.cx("title")
             }, e.ptm("title")), F(e.header), 17)) : L("", !0)];
-          }), e.showCloseIcon ? ae(e.$slots, "closebutton", {
+          }), e.showCloseIcon ? se(e.$slots, "closebutton", {
             key: 0,
             closeCallback: l.hide
           }, function() {
@@ -908,7 +908,7 @@ function nn(e, t, s, a, d, l) {
               "data-pc-group-section": "iconcontainer"
             }), {
               icon: T(function(B) {
-                return [ae(e.$slots, "closeicon", {}, function() {
+                return [se(e.$slots, "closeicon", {}, function() {
                   return [(c(), be(mt(e.closeIcon ? "span" : "TimesIcon"), V({
                     class: [e.closeIcon, B.class]
                   }, e.ptm("pcCloseButton").icon), null, 16, ["class"]))];
@@ -919,11 +919,11 @@ function nn(e, t, s, a, d, l) {
           }) : L("", !0)], 16), i("div", V({
             ref: l.contentRef,
             class: e.cx("content")
-          }, e.ptm("content")), [ae(e.$slots, "default")], 16), e.$slots.footer ? (c(), p("div", V({
+          }, e.ptm("content")), [se(e.$slots, "default")], 16), e.$slots.footer ? (c(), p("div", V({
             key: 0,
             ref: l.footerContainerRef,
             class: e.cx("footer")
-          }, e.ptm("footer")), [ae(e.$slots, "footer")], 16)) : L("", !0)], 64))], 16, tn)), [[x]]) : L("", !0)];
+          }, e.ptm("footer")), [se(e.$slots, "footer")], 16)) : L("", !0)], 64))], 16, tn)), [[x]]) : L("", !0)];
         }),
         _: 3
       }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, en)) : L("", !0)];
@@ -932,10 +932,10 @@ function nn(e, t, s, a, d, l) {
   });
 }
 Ue.render = nn;
-const sn = "Details hidden";
-function an(e) {
+const an = "Details hidden";
+function sn(e) {
   if (e.data === null || e.data === void 0)
-    return { text: sn, hidden: !0 };
+    return { text: an, hidden: !0 };
   if (!e.data)
     return { text: "", hidden: !1 };
   try {
@@ -943,14 +943,14 @@ function an(e) {
     if (typeof t == "string")
       return { text: t, hidden: !1 };
     if (t && typeof t == "object") {
-      const s = t, a = s.text ?? s.content ?? s.message;
-      return typeof a == "string" ? { text: a, hidden: !1 } : { text: JSON.stringify(t, null, 2), hidden: !1 };
+      const a = t, s = a.text ?? a.content ?? a.message;
+      return typeof s == "string" ? { text: s, hidden: !1 } : { text: JSON.stringify(t, null, 2), hidden: !1 };
     }
   } catch {
   }
   return { text: e.data, hidden: !1 };
 }
-const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
+const rn = { class: "kx-drawer-title" }, on = { class: "kx-drawer-b" }, ln = {
   key: 0,
   class: "kx-drawer-state"
 }, un = {
@@ -973,13 +973,13 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
   },
   emits: ["close"],
   setup(e, { emit: t }) {
-    const s = e, a = t;
+    const a = e, s = t;
     function d(k) {
-      k || a("close");
+      k || s("close");
     }
     const l = S(
-      () => s.messages.map((k) => {
-        const w = an(k);
+      () => a.messages.map((k) => {
+        const w = sn(k);
         return {
           id: k.message_id,
           role: (k.type || "message").replace(/_/g, " "),
@@ -1000,7 +1000,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
       "onUpdate:visible": d
     }, {
       header: T(() => [
-        i("span", on, [
+        i("span", rn, [
           v(m(y), {
             icon: "tabler:messages",
             "aria-hidden": "true"
@@ -1009,7 +1009,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
         ])
       ]),
       default: T(() => [
-        i("div", rn, [
+        i("div", on, [
           e.loading ? (c(), p("div", ln, [
             v(m(y), {
               icon: "tabler:loader-2",
@@ -1042,10 +1042,10 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
 }, yn = { class: "kx-head-icon" }, kn = { class: "kx-head-actions" }, wn = { class: "kx-search kx-search-bar" }, gn = ["aria-pressed", "disabled", "title"], xn = { class: "kx-body" }, _n = {
   key: 0,
   class: "kx-side-section-title"
-}, $n = {
+}, Cn = {
   key: 1,
   class: "kx-err"
-}, Cn = {
+}, $n = {
   key: 2,
   class: "kx-err",
   role: "alert"
@@ -1074,81 +1074,81 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
 }, Tn = ["onClick"], Kn = ["disabled"], ue = 100, ce = 25, zn = /* @__PURE__ */ De({
   __name: "sessions",
   setup(e) {
-    const t = (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+") + "Shift+O", s = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, a = _t(), d = vt(), l = ht(), k = S(() => d.value?.mode === "sidebar"), w = S(() => d.value?.mode === "navigation"), x = S(() => k.value || w.value), B = S(() => d.value?.activeSessionId || ""), E = S(() => !!d.value?.artifactsActive), _ = $([]), O = $({}), I = $({}), J = $(!1), P = $(""), ee = $(""), K = $(""), A = $(!1), H = [], q = /* @__PURE__ */ new Map(), G = /* @__PURE__ */ new Set();
-    function z(o) {
-      return !!o.public_meta?.favorite;
+    const t = (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+") + "Shift+O", a = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, s = _t(), d = vt(), l = ht(), k = S(() => d.value?.mode === "sidebar"), w = S(() => d.value?.mode === "navigation"), x = S(() => k.value || w.value), B = S(() => d.value?.activeSessionId || ""), E = S(() => !!d.value?.artifactsActive), _ = C([]), O = C({}), I = C({}), J = C(!1), P = C(""), ee = C(""), K = C(""), A = C(!1), H = [], q = /* @__PURE__ */ new Map(), G = /* @__PURE__ */ new Set();
+    function z(r) {
+      return !!r.public_meta?.favorite;
     }
-    function Y(o) {
-      const n = o.current_agent || "";
+    function Y(r) {
+      const n = r.current_agent || "";
       if (!n) return "";
-      const r = n.replace(/^user_agent:/, "");
-      if (O.value[r]) return O.value[r];
+      const o = n.replace(/^user_agent:/, "");
+      if (O.value[o]) return O.value[o];
       if (n.startsWith("user_agent:")) return "";
-      const b = n.includes(":") ? n.split(":").pop() || "" : r;
-      return s.test(b) ? "" : b;
+      const b = n.includes(":") ? n.split(":").pop() || "" : o;
+      return a.test(b) ? "" : b;
     }
     const te = S(() => _.value.filter(z).length), N = S(() => {
-      const o = K.value.trim().toLowerCase();
-      return [..._.value.filter((r) => A.value && !z(r) ? !1 : o ? (r.title || "").toLowerCase().includes(o) || Y(r).toLowerCase().includes(o) : !0)].sort((r, b) => Number(z(b)) - Number(z(r)));
-    }), D = $(1);
+      const r = K.value.trim().toLowerCase();
+      return [..._.value.filter((o) => A.value && !z(o) ? !1 : r ? (o.title || "").toLowerCase().includes(r) || Y(o).toLowerCase().includes(r) : !0)].sort((o, b) => Number(z(b)) - Number(z(o)));
+    }), D = C(1);
     Re([K, A], () => {
       D.value = 1;
     });
     const Z = S(() => Math.max(1, Math.ceil(N.value.length / ce)));
-    Re(Z, (o) => {
-      D.value > o && (D.value = o);
+    Re(Z, (r) => {
+      D.value > r && (D.value = r);
     });
     const f = S(() => {
-      const o = (D.value - 1) * ce;
-      return N.value.slice(o, o + ce);
-    }), u = S(() => N.value.length ? (D.value - 1) * ce + 1 : 0), h = S(() => Math.min(N.value.length, D.value * ce)), C = S(() => re(D.value, Z.value));
-    function U(o) {
-      D.value = Math.max(1, Math.min(Z.value, o));
+      const r = (D.value - 1) * ce;
+      return N.value.slice(r, r + ce);
+    }), u = S(() => N.value.length ? (D.value - 1) * ce + 1 : 0), h = S(() => Math.min(N.value.length, D.value * ce)), $ = S(() => oe(D.value, Z.value));
+    function U(r) {
+      D.value = Math.max(1, Math.min(Z.value, r));
     }
-    function re(o, n) {
+    function oe(r, n) {
       if (n <= 7) return Array.from({ length: n }, (W, g) => g + 1);
-      const r = [1], b = Math.max(2, o - 1), R = Math.min(n - 1, o + 1);
-      b > 2 && r.push("…");
-      for (let W = b; W <= R; W++) r.push(W);
-      return R < n - 1 && r.push("…"), r.push(n), r;
+      const o = [1], b = Math.max(2, r - 1), R = Math.min(n - 1, r + 1);
+      b > 2 && o.push("…");
+      for (let W = b; W <= R; W++) o.push(W);
+      return R < n - 1 && o.push("…"), o.push(n), o;
     }
     async function Ve() {
       P.value = "";
       try {
-        const [{ sessions: o }, n, r] = await Promise.all([
-          a.list(ue, 0),
-          a.agentTitles(),
-          a.providerBadges()
+        const [{ sessions: r }, n, o] = await Promise.all([
+          s.list(ue, 0),
+          s.agentTitles(),
+          s.providerBadges()
         ]);
-        _.value = o.filter((b) => !G.has(b.session_id)), O.value = n, I.value = r, J.value = !0;
-      } catch (o) {
-        P.value = o.message;
+        _.value = r.filter((b) => !G.has(b.session_id)), O.value = n, I.value = o, J.value = !0;
+      } catch (r) {
+        P.value = r.message;
       }
     }
-    function ne(o, n = {}, r = !1, b = !1) {
-      const R = q.get(o);
-      q.set(o, {
+    function ne(r, n = {}, o = !1, b = !1) {
+      const R = q.get(r);
+      q.set(r, {
         patch: { ...R?.patch, ...n },
-        read: r || R?.read === !0,
+        read: o || R?.read === !0,
         deleted: b || R?.deleted === !0
       }), qe();
     }
     async function He() {
-      const o = [...q];
+      const r = [...q];
       q.clear();
-      const n = new Set(_.value.map((g) => g.session_id)), r = /* @__PURE__ */ new Map();
-      await Promise.all(o.map(async ([g, j]) => {
+      const n = new Set(_.value.map((g) => g.session_id)), o = /* @__PURE__ */ new Map();
+      await Promise.all(r.map(async ([g, j]) => {
         if (!(j.deleted || G.has(g) || !j.read && n.has(g)))
           try {
-            r.set(g, await a.session(g));
+            o.set(g, await s.session(g));
           } catch (ie) {
-            se(ie);
+            ae(ie);
           }
       }));
       const b = new Map(_.value.map((g) => [g.session_id, g]));
       let R = !1, W = !1;
-      for (const [g, j] of o) {
-        const ie = r.get(g);
+      for (const [g, j] of r) {
+        const ie = o.get(g);
         if (j.deleted || ie === null || G.has(g) || q.get(g)?.deleted)
           R = b.delete(g) || R;
         else if (ie)
@@ -1160,38 +1160,38 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
       }
       if (R && n.size === ue && b.size < ue)
         try {
-          const { sessions: g } = await a.list(ue - b.size, b.size);
+          const { sessions: g } = await s.list(ue - b.size, b.size);
           for (const j of g)
             b.has(j.session_id) || b.set(j.session_id, j);
         } catch (g) {
-          se(g);
+          ae(g);
         }
       !R && !W || (_.value = [...b.values()].filter((g) => !G.has(g.session_id) && !q.get(g.session_id)?.deleted).sort(gt).slice(0, ue));
     }
     const { refreshing: Fe, refresh: me, queueUpdates: qe } = bt(Ve, He);
-    function se(o) {
-      ee.value = o.message;
+    function ae(r) {
+      ee.value = r.message;
     }
-    async function Ze(o) {
-      const n = !z(o);
-      o.public_meta = { ...o.public_meta || {}, favorite: n };
+    async function Ze(r) {
+      const n = !z(r);
+      r.public_meta = { ...r.public_meta || {}, favorite: n };
       try {
-        await a.setFavorite(o.session_id, n);
-      } catch (r) {
-        o.public_meta = { ...o.public_meta || {}, favorite: !n }, se(r);
+        await s.setFavorite(r.session_id, n);
+      } catch (o) {
+        r.public_meta = { ...r.public_meta || {}, favorite: !n }, ae(o);
       } finally {
-        ne(o.session_id, {}, !0);
+        ne(r.session_id, {}, !0);
       }
     }
-    function We(o) {
-      l("session-select", { sessionId: o.session_id }), l("kickside-chat-open", { kind: "session", sessionId: o.session_id });
+    function We(r) {
+      l("session-select", { sessionId: r.session_id }), l("kickside-chat-open", { kind: "session", sessionId: r.session_id });
     }
-    async function Je(o) {
+    async function Je(r) {
       try {
-        const n = await a.startToken(o.current_agent, o.current_model);
+        const n = await s.startToken(r.current_agent, r.current_model);
         l("kickside-chat-open", { kind: "start", startToken: n });
       } catch (n) {
-        se(n);
+        ae(n);
       }
     }
     function Oe() {
@@ -1200,37 +1200,37 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
     function Ge() {
       l("artifacts-open", void 0);
     }
-    async function Ye(o, n) {
-      const r = o.title;
-      o.title = n;
+    async function Ye(r, n) {
+      const o = r.title;
+      r.title = n;
       try {
-        await a.rename(o.session_id, n);
+        await s.rename(r.session_id, n);
       } catch (b) {
-        o.title = r, se(b);
+        r.title = o, ae(b);
       } finally {
-        ne(o.session_id, {}, !0);
+        ne(r.session_id, {}, !0);
       }
     }
-    async function Qe(o) {
+    async function Qe(r) {
       if (await xt.confirm({
         header: "Delete session",
-        message: `Delete “${o.title?.trim() || "Untitled chat"}” and its messages? This can’t be undone.`,
+        message: `Delete “${r.title?.trim() || "Untitled chat"}” and its messages? This can’t be undone.`,
         icon: "tabler:alert-triangle",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
         acceptClass: "p-button-danger"
       }))
         try {
-          await a.remove(o.session_id), G.add(o.session_id), ne(o.session_id, {}, !1, !0);
-        } catch (r) {
-          se(r);
+          await s.remove(r.session_id), G.add(r.session_id), ne(r.session_id, {}, !1, !0);
+        } catch (o) {
+          ae(o);
         }
     }
-    const ye = $(!1), Pe = $(""), ke = $([]), we = $(!1), ge = $("");
-    async function Xe(o) {
-      ye.value = !0, Pe.value = o.title?.trim() || "Untitled chat", ke.value = [], ge.value = "", we.value = !0;
+    const ye = C(!1), Pe = C(""), ke = C([]), we = C(!1), ge = C("");
+    async function Xe(r) {
+      ye.value = !0, Pe.value = r.title?.trim() || "Untitled chat", ke.value = [], ge.value = "", we.value = !0;
       try {
-        ke.value = await a.messages(o.session_id);
+        ke.value = await s.messages(r.session_id);
       } catch (n) {
         ge.value = n.message;
       } finally {
@@ -1238,19 +1238,19 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
       }
     }
     return Te(() => {
-      H.push(ve("session:*", (o) => {
-        const n = yt(o);
+      H.push(ve("session:*", (r) => {
+        const n = yt(r);
         n && (n.deleted || n.refresh || Object.keys(n.patch).length) && ne(n.sessionId, n.patch, n.refresh === !0, n.deleted);
-      })), H.push(ve("session.opened", (o) => {
-        const n = kt(o);
-        n && !_.value.some((r) => r.session_id === n) && ne(n);
-      })), H.push(ve("session:*:message:*", (o) => {
-        const n = wt(o);
+      })), H.push(ve("session.opened", (r) => {
+        const n = kt(r);
+        n && !_.value.some((o) => o.session_id === n) && ne(n);
+      })), H.push(ve("session:*:message:*", (r) => {
+        const n = wt(r);
         n && ne(n, {}, !0);
       })), H.push(ve("@reconnect", me));
     }), ct(me), Ke(() => {
-      H.forEach((o) => o());
-    }), (o, n) => (c(), p("div", {
+      H.forEach((r) => r());
+    }), (r, n) => (c(), p("div", {
       class: M(["kx", { "kx-sidebar": x.value }])
     }, [
       k.value ? (c(), p("header", mn, [
@@ -1297,33 +1297,33 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
           i("p", { class: "kx-head-sub" }, "Resume, restart, rename, and review your chats.")
         ], -1)),
         i("div", kn, [
-          v(m(oe), {
+          v(m(re), {
             type: "button",
             size: "small",
             label: "New chat",
             onClick: Oe
           }, {
-            icon: T(({ class: r }) => [
+            icon: T(({ class: o }) => [
               v(m(y), {
                 icon: "tabler:plus",
-                class: M(r),
+                class: M(o),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
             _: 1
           }),
           i("label", wn, [
-            n[10] || (n[10] = i("span", { class: "sr-only" }, "Search sessions", -1)),
+            n[10] || (n[10] = i("span", { class: "sr-only" }, "Search chats", -1)),
             v(m(y), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
             }),
             he(i("input", {
-              "onUpdate:modelValue": n[0] || (n[0] = (r) => K.value = r),
+              "onUpdate:modelValue": n[0] || (n[0] = (o) => K.value = o),
               class: "kx-search-input",
               type: "search",
-              placeholder: "Search sessions"
+              placeholder: "Search chats"
             }, null, 512), [
               [ze, K.value]
             ]),
@@ -1331,7 +1331,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
               key: 0,
               class: "kx-search-clear",
               "aria-label": "Clear search",
-              onClick: n[1] || (n[1] = (r) => K.value = "")
+              onClick: n[1] || (n[1] = (o) => K.value = "")
             }, [
               v(m(y), {
                 icon: "tabler:x",
@@ -1344,7 +1344,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
             "aria-pressed": A.value,
             disabled: !te.value,
             title: te.value ? "Show only favorites" : "No favorites yet",
-            onClick: n[2] || (n[2] = (r) => A.value = !A.value)
+            onClick: n[2] || (n[2] = (o) => A.value = !A.value)
           }, [
             v(m(y), {
               icon: A.value ? "tabler:star-filled" : "tabler:star",
@@ -1357,7 +1357,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
               ], 64)) : L("", !0)
             ])
           ], 10, gn),
-          v(m(oe), {
+          v(m(re), {
             type: "button",
             severity: "secondary",
             outlined: "",
@@ -1367,10 +1367,10 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
             disabled: m(Fe),
             onClick: m(me)
           }, {
-            icon: T(({ class: r }) => [
+            icon: T(({ class: o }) => [
               v(m(y), {
                 icon: "tabler:refresh",
-                class: M(r),
+                class: M(o),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -1380,7 +1380,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
       ])),
       i("div", xn, [
         x.value ? (c(), p("div", _n, "Chats and tasks")) : L("", !0),
-        ee.value ? (c(), p("div", $n, [
+        ee.value ? (c(), p("div", Cn, [
           v(m(y), {
             icon: "tabler:alert-triangle",
             "aria-hidden": "true"
@@ -1389,7 +1389,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
           i("button", {
             class: "kx-err-x",
             "aria-label": "Dismiss",
-            onClick: n[3] || (n[3] = (r) => ee.value = "")
+            onClick: n[3] || (n[3] = (o) => ee.value = "")
           }, [
             v(m(y), {
               icon: "tabler:x",
@@ -1397,7 +1397,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
             })
           ])
         ])) : L("", !0),
-        J.value && P.value ? (c(), p("div", Cn, [
+        J.value && P.value ? (c(), p("div", $n, [
           v(m(y), {
             icon: "tabler:alert-triangle",
             "aria-hidden": "true"
@@ -1406,7 +1406,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
           i("button", {
             class: "kx-err-x",
             "aria-label": "Dismiss",
-            onClick: n[4] || (n[4] = (r) => P.value = "")
+            onClick: n[4] || (n[4] = (o) => P.value = "")
           }, [
             v(m(y), {
               icon: "tabler:x",
@@ -1428,17 +1428,17 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
               "aria-hidden": "true"
             })
           ]),
-          n[14] || (n[14] = i("div", { class: "kx-empty-title" }, "Couldn’t load sessions", -1)),
+          n[14] || (n[14] = i("div", { class: "kx-empty-title" }, "Couldn’t load chats", -1)),
           i("div", Dn, F(P.value), 1),
-          v(m(oe), {
+          v(m(re), {
             type: "button",
             label: "Retry",
             onClick: m(me)
           }, {
-            icon: T(({ class: r }) => [
+            icon: T(({ class: o }) => [
               v(m(y), {
                 icon: "tabler:refresh",
-                class: M(r),
+                class: M(o),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -1446,22 +1446,22 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
           }, 8, ["onClick"])
         ])) : _.value.length ? A.value && !N.value.length ? (c(), p("div", Pn, [...n[17] || (n[17] = [
           i("div", { class: "kx-empty-title" }, "No favorites", -1),
-          i("div", { class: "kx-empty-sub" }, "Star a session to pin it to the top and find it here.", -1)
+          i("div", { class: "kx-empty-sub" }, "Star a chat to pin it to the top and find it here.", -1)
         ])])) : N.value.length ? (c(), p(Q, { key: 8 }, [
           i("div", Mn, [
-            (c(!0), p(Q, null, Ee(x.value ? N.value : f.value, (r) => (c(), be(At, {
-              key: r.session_id,
-              session: r,
-              agent: Y(r),
+            (c(!0), p(Q, null, Ee(x.value ? N.value : f.value, (o) => (c(), be(At, {
+              key: o.session_id,
+              session: o,
+              agent: Y(o),
               providers: I.value,
-              favorite: z(r),
-              active: r.session_id === B.value,
-              onResume: (b) => We(r),
-              onRestart: (b) => Je(r),
-              onPreview: (b) => Xe(r),
-              onFavorite: (b) => Ze(r),
-              onRename: (b) => Ye(r, b),
-              onDelete: (b) => Qe(r)
+              favorite: z(o),
+              active: o.session_id === B.value,
+              onResume: (b) => We(o),
+              onRestart: (b) => Je(o),
+              onPreview: (b) => Xe(o),
+              onFavorite: (b) => Ze(o),
+              onRename: (b) => Ye(o, b),
+              onDelete: (b) => Qe(o)
             }, null, 8, ["session", "agent", "providers", "favorite", "active", "onResume", "onRestart", "onPreview", "onFavorite", "onRename", "onDelete"]))), 128))
           ]),
           !x.value && Z.value > 1 ? (c(), p("nav", Rn, [
@@ -1471,25 +1471,25 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
                 class: "kx-pager-btn",
                 disabled: D.value <= 1,
                 "aria-label": "Previous page",
-                onClick: n[5] || (n[5] = (r) => U(D.value - 1))
+                onClick: n[5] || (n[5] = (o) => U(D.value - 1))
               }, [
                 v(m(y), {
                   icon: "tabler:chevron-left",
                   "aria-hidden": "true"
                 })
               ], 8, An),
-              (c(!0), p(Q, null, Ee(C.value, (r, b) => (c(), p(Q, { key: b }, [
-                r === "…" ? (c(), p("span", Nn, "…")) : (c(), p("button", {
+              (c(!0), p(Q, null, Ee($.value, (o, b) => (c(), p(Q, { key: b }, [
+                o === "…" ? (c(), p("span", Nn, "…")) : (c(), p("button", {
                   key: 1,
-                  class: M(["kx-pager-num", { "kx-pager-cur": r === D.value }]),
-                  onClick: (R) => U(r)
-                }, F(r), 11, Tn))
+                  class: M(["kx-pager-num", { "kx-pager-cur": o === D.value }]),
+                  onClick: (R) => U(o)
+                }, F(o), 11, Tn))
               ], 64))), 128)),
               i("button", {
                 class: "kx-pager-btn",
                 disabled: D.value >= Z.value,
                 "aria-label": "Next page",
-                onClick: n[6] || (n[6] = (r) => U(D.value + 1))
+                onClick: n[6] || (n[6] = (o) => U(D.value + 1))
               }, [
                 v(m(y), {
                   icon: "tabler:chevron-right",
@@ -1500,7 +1500,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
           ])) : L("", !0)
         ], 64)) : (c(), p("div", Bn, [...n[18] || (n[18] = [
           i("div", { class: "kx-empty-title" }, "No matches", -1),
-          i("div", { class: "kx-empty-sub" }, "No sessions match the current search.", -1)
+          i("div", { class: "kx-empty-sub" }, "No chats match the current search.", -1)
         ])])) : (c(), p("div", Fn, [
           i("div", On, [
             v(m(y), {
@@ -1508,7 +1508,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
               "aria-hidden": "true"
             })
           ]),
-          n[15] || (n[15] = i("div", { class: "kx-empty-title" }, "No sessions yet", -1)),
+          n[15] || (n[15] = i("div", { class: "kx-empty-title" }, "No chats yet", -1)),
           n[16] || (n[16] = i("div", { class: "kx-empty-sub" }, "Chats you start will show up here, ready to resume or restart.", -1))
         ]))
       ]),
@@ -1518,7 +1518,7 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
         messages: ke.value,
         loading: we.value,
         error: ge.value,
-        onClose: n[7] || (n[7] = (r) => ye.value = !1)
+        onClose: n[7] || (n[7] = (o) => ye.value = !1)
       }, null, 8, ["open", "title", "messages", "loading", "error"])
     ], 2));
   }
@@ -1529,4 +1529,4 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
 export {
   Gn as mountConfig
 };
-//# sourceMappingURL=index-mount-ChgBg-5F.js.map
+//# sourceMappingURL=index-mount-Cr5MW0ev.js.map

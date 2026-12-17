@@ -352,7 +352,7 @@ const qe = { class: "kx-chat-start-body" }, Ke = {
               })
             ]),
             n[3] || (n[3] = u("h2", { class: "kx-chat-start-title" }, "Start a chat", -1)),
-            n[4] || (n[4] = u("p", { class: "kx-chat-start-text" }, "You can also open a previous session above.", -1))
+            n[4] || (n[4] = u("p", { class: "kx-chat-start-text" }, "You can also open a previous chat above.", -1))
           ], 64))
         ])) : i.value.intro === "markdown" ? (r(), o("div", {
           key: 1,
@@ -495,4 +495,4 @@ const qe = { class: "kx-chat-start-body" }, Ke = {
 export {
   St as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-vX6V4gOL.js.map
+//# sourceMappingURL=chat_empty_state-mount-z4x_kyAj.js.map
