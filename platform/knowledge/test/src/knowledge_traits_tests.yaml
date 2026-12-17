@@ -40,3 +40,14 @@ entries:
       kb_tools: kickside.knowledge.traits:kb_tools
       kb_render: kickside.knowledge.traits:kb_render
       component: kickside.component:component
+
+  - name: kb_reader_prompt_test
+    kind: function.lua
+    meta: { type: test, suite: kb_tools }
+    source: file://kb_reader_prompt_test.lua
+    method: run
+    modules: [funcs, security, registry]
+    imports:
+      test: wippy.test:test
+      kb_reader_prompt: kickside.knowledge.traits:kb_reader_prompt
+      component: kickside.component:component
