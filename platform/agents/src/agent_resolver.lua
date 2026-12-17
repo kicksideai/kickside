@@ -87,14 +87,20 @@ local function delegate_spec(id, title, description)
 end
 
 -- A delegate id resolves to either a user agent component or a registry entry.
--- When it resolves to NEITHER it is a dangling ref (the target agent was deleted);
--- return nil so the caller skips it -- mirrors resolve_memory_provider, which
--- returns nil for a missing provider and lets the caller warn-and-omit.
+-- A user agent is named by its bare component id or by the canonical
+-- user_agent:<id> reference the agent picker supplies; both resolve to the same
+-- delegate. When it resolves to NEITHER it is a dangling ref (the target agent
+-- was deleted); return nil so the caller skips it -- mirrors
+-- resolve_memory_provider, which returns nil for a missing provider and lets the
+-- caller warn-and-omit.
 local function resolve_delegate(service, delegate_id)
-    local delegate_comp, _ = service:get({ component_id = delegate_id })
-    if delegate_comp and delegate_comp.success then
-        local delegate_meta = delegate_comp.meta or {}
-        return delegate_spec(agent_ref.user(delegate_id), delegate_meta.title or delegate_id, delegate_meta.comment)
+    local component_id = agent_ref.user_component_id(delegate_id)
+    if component_id then
+        local delegate_comp, _ = service:get({ component_id = component_id })
+        if delegate_comp and delegate_comp.success then
+            local delegate_meta = delegate_comp.meta or {}
+            return delegate_spec(agent_ref.user(component_id), delegate_meta.title or component_id, delegate_meta.comment)
+        end
     end
 
     local entry, _ = registry.get(delegate_id)
