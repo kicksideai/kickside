@@ -19,7 +19,6 @@ local function upsert_connection(args: any): (any, error?)
         provider = provider,
         name = name,
         auth = args.auth,
-        validate = args.validate == true,
     })
     if upsert_err then return nil, errors.wrap(upsert_err, "upsert connection") end
     return result, nil

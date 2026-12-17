@@ -507,6 +507,24 @@ entries:
           test_connection: kickside.plugins.stubs:test_connection
           discover_resources: kickside.plugins.stubs:discover_resources
 
+  - name: keyed_connection_binding
+    kind: contract.binding
+    meta:
+      provider: keyed_fixture
+      secret_fields:
+        - {path: [api_key], type: string}
+      credential_schema:
+        version: "1.0"
+        fields:
+          - {key: api_key, label: API key, type: password, required: true}
+    contracts:
+      - contract: kickside.connection:connection
+        context_required: [component_id]
+        methods:
+          get_status: app:status_access_handler
+          test_connection: kickside.plugins.stubs:test_connection
+          discover_resources: kickside.plugins.stubs:discover_resources
+
   - name: dep.kickside.security
     kind: ns.dependency
     component: kickside/security
