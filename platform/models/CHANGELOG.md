@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.107](https://github.com/kicksideai/kickside/compare/models-v0.1.106...models-v0.1.107) (2026-12-17)
+
+
+### Bug Fixes
+
+* **models:** use a stored key over an unset api_key_env and update a provider whose check failed ([#1233](https://github.com/kicksideai/kickside/issues/1233)) ([ecdb185](https://github.com/kicksideai/kickside/commit/ecdb1859c33699481968c46c6e23cfd4ab974b91))
+
 ## [0.1.106](https://github.com/kicksideai/kickside/compare/models-v0.1.105...models-v0.1.106) (2026-12-13)
 
 
