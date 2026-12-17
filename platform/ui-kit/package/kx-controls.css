@@ -37,8 +37,8 @@
 .kx-btn-ghost:hover:not(:disabled) { background: var(--kx-surface-2); border-color: color-mix(in srgb, var(--p-text-color) 18%, transparent); }
 .kx-btn-soft { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 30%, transparent); }
 .kx-btn-soft:hover:not(:disabled) { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); }
-.kx-btn-danger { background: var(--p-danger-500); color: var(--p-danger-contrast-color); border-color: var(--p-danger-500); }
-.kx-btn-danger:hover:not(:disabled) { filter: brightness(1.07); }
+.kx-btn-danger { background: var(--p-danger-600); color: var(--p-danger-contrast-color); border-color: var(--p-danger-600); }
+.kx-btn-danger:hover:not(:disabled) { background: var(--p-danger-700); border-color: var(--p-danger-700); }
 
 /* Search field — icon + input + clear, used by every search shell. */
 .kx-search { position: relative; display: flex; align-items: center; }
@@ -76,7 +76,7 @@
 }
 
 /* Quiet danger: text-only destructive action that turns red on hover. */
-.kx-btn-quiet { background: transparent; color: var(--p-danger-500); border-color: transparent; }
+.kx-btn-quiet { background: transparent; color: color-mix(in srgb, var(--p-danger-500) 65%, var(--p-text-color)); border-color: transparent; }
 .kx-btn-quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); border-color: color-mix(in srgb, var(--p-danger-500) 30%, transparent); }
 
 /* Underline tab strip: a rule under the row, the active tab lit by an accent underline. */
@@ -123,7 +123,7 @@ textarea.kx-textinput { height: auto; min-height: 120px; padding: 9px 10px; line
 }
 .kx-ctx-item:hover:not(:disabled), .kx-ctx-item:focus-visible { background: var(--kx-surface-2); outline: none; }
 .kx-ctx-item:disabled { color: var(--p-text-muted-color); cursor: default; }
-.kx-ctx-item.danger { color: var(--p-danger-500); }
+.kx-ctx-item.danger { color: color-mix(in srgb, var(--p-danger-500) 65%, var(--p-text-color)); }
 
 /* Segmented control (KxSegmented.vue). */
 .kx-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--kx-radius-8); background: var(--kx-surface-2); border: 1px solid var(--p-content-border-color); }
