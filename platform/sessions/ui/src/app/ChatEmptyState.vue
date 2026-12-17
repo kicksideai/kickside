@@ -12,7 +12,7 @@ import type { ChatAgent, ChatAgentGroup } from '../types.ts'
 import { isRecord } from './hostRoute.ts'
 import type { LayoutEvent } from './hostRoute.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
-import { CHAT_START_COORDINATOR, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE } from './chatStart.ts'
+import { CHAT_START_COORDINATOR, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, CONNECTION_LOST_MESSAGE } from './chatStart.ts'
 
 const api = useSessionsApi()
 const bus = useLayoutBus()
@@ -97,6 +97,10 @@ function closeMenu(returnFocus = false) {
 function choose(agent: ChatAgent) {
   selectedId.value = agent.name
   closeMenu(true)
+}
+
+function reloadPage() {
+  window.location.reload()
 }
 
 function startChat() {
@@ -265,7 +269,10 @@ onBeforeUnmount(() => {
         <Icon icon="tabler:alert-circle" aria-hidden="true" />
         No agents available. Please contact your administrator.
       </p>
-      <p v-if="startError" class="kx-chat-start-note is-error" role="alert">{{ startError }}</p>
+      <p v-if="startError" class="kx-chat-start-note is-error" role="alert">
+        {{ startError }}
+        <button v-if="startError === CONNECTION_LOST_MESSAGE" type="button" class="kx-chat-start-retry kx-chat-start-reload" @click="reloadPage">Reload</button>
+      </p>
     </div>
   </section>
 </template>

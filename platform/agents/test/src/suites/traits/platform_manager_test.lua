@@ -344,7 +344,6 @@ local function define_tests()
                 provider = "jira",
                 name = connection_name,
                 auth = { token = "test-token" },
-                validate = true,
             })
             test.is_nil(create_err)
             test.is_true(created.created)
@@ -361,6 +360,23 @@ local function define_tests()
             test.eq(#listed.connections, 1)
             test.eq(listed.connections[1].component_id, connection_id)
             test.is_nil(listed.next_offset)
+        end)
+
+        test.it("stores nothing when the provider refuses an agent-created connection's key", function()
+            local refused_name = connection_name .. "-refused"
+            local created, create_err = exec:call(TOOL, {
+                action = "upsert_connection",
+                provider = "jira",
+                name = refused_name,
+                auth = { token = "refused-key" },
+            })
+            test.is_nil(created)
+            test.not_nil(create_err)
+            local page, list_err = exec:call("kickside.connection.registry:list", { provider = "jira", name = refused_name })
+            test.is_nil(list_err)
+            for _, row in ipairs(page.connections) do
+                test.not_nil(row.deleting_at, "a refused connection is only left to its queued removal")
+            end
         end)
 
         test.it("manages reply providers through the reply-provider registry contract", function()

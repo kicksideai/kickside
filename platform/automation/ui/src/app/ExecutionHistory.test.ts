@@ -61,3 +61,26 @@ it('links each delivery to its own web source when available', async () => {
     wrapper.unmount()
   }
 })
+
+it('summarizes the newest run and the failed runs for the activity header', async () => {
+  const entry = {
+    drive_key: 'main', round_token: 'round', source_port: 'timer', item_key: 'item',
+    identity_key: 'delivery', state: 'resolved', evidence_status: 'absent', round_at: '2026-11-20T16:00:00Z',
+  }
+  vi.mocked(api.get).mockImplementation(async (_path: string, options?: Parameters<typeof api.get>[1]) => {
+    const kind = options?.params?.kind
+    const entries = kind === 'deliveries' ? [
+      { ...entry, identity_key: 'older', round_at: '2026-11-20T15:00:00Z', workflow_run: { status: 'completed' } },
+      { ...entry, identity_key: 'newest', workflow_run: { status: 'failed', error: 'Out of stock' } },
+    ] : []
+    return { data: { success: true, kind, entries } } as Awaited<ReturnType<typeof api.get>>
+  })
+  const onSummary = vi.fn()
+  const wrapper = mount(ExecutionHistory, { props: { root: 'automation', onSummary } })
+  try {
+    await flushPromises()
+    expect(onSummary).toHaveBeenLastCalledWith({ latest: 'Failed', failed: 1, more: false })
+  } finally {
+    wrapper.unmount()
+  }
+})

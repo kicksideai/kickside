@@ -19,6 +19,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: find
     kind: function.lua
@@ -31,6 +32,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: upsert
     kind: function.lua
@@ -43,6 +45,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: update
     kind: function.lua
@@ -55,6 +58,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: delete
     kind: function.lua
@@ -67,6 +71,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: list
     kind: function.lua
@@ -79,6 +84,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   - name: validate
     kind: function.lua
@@ -91,6 +97,7 @@ entries:
       component: kickside.component:component
       conn_types: kickside.connection:types
       envelope: kickside.component:envelope
+      connection_check: kickside.connection.api:connection_check
 
   # ─── Canonical binding ──────────────────────────────────────────────
   - name: connections_registry

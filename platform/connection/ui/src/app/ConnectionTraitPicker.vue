@@ -7,6 +7,7 @@ import { resolveConnectionState, CONNECTION_STATE_LABELS, type ConnectionState }
 
 interface Config { connection_id?: string }
 interface Conn {
+  deleting_at?: string | null
   component_id: string
   name?: string
   provider?: string
@@ -68,7 +69,7 @@ async function loadConnections() {
   error.value = ''
   try {
     const { data } = await api.get(`/api/v1/connections?provider=${encodeURIComponent(provider.value)}&limit=100`)
-    connections.value = (data?.connections ?? []) as Conn[]
+    connections.value = ((data?.connections ?? []) as Conn[]).filter(c => !c.deleting_at)
   } catch (e) {
     error.value = apiError(e)
   } finally {

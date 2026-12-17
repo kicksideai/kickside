@@ -125,3 +125,6 @@ export interface Automation extends ComponentDeletionState {
   drive_status?: DriveStatus
   availability?: AutomationAvailability
 }
+
+// What the activity history shows at a glance: the newest run's outcome and how many listed runs failed.
+export interface ActivitySummary { latest: string | null; failed: number; more: boolean }

@@ -71,6 +71,8 @@ async function loadRoots() {
         // Only connections that expose channels (bind reply_provider) can host a
         // responder; skip dataflow connections so their resource trees never load.
         if ((r as { reply_provider?: unknown }).reply_provider !== true) continue
+        // A connection whose removal has started is not offered.
+        if (r.deleting_at) continue
         const id = str(r.id)
         if (!id || seen.has(id)) continue
         seen.add(id)

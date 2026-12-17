@@ -12,6 +12,7 @@ local registry = require("registry")
 local component = require("component")
 local conn_types = require("conn_types")
 local envelope = require("envelope")
+local connection_check = require("connection_check")
 
 local M = {}
 
@@ -78,7 +79,7 @@ end
 -- ─── contract methods ──────────────────────────────────────────────────
 
 -- register: create a new connection. Reversible via delete.
--- Input:  { provider, name, auth, validate? }
+-- Input:  { provider, name, auth }. The provider always verifies the settings.
 -- Output: { component_id, provider, name, rollback }
 function M.register(args: any): (conn_types.RegisterResult?, error?)
     args = args or {}
@@ -97,35 +98,25 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     -- level; a DM runs as the linked user, never as the connection.
     local private_context = args.auth :: { [string]: any }
 
-    local result, rerr = svc:register({
-        impl_id = impl_id,
+    local binding, binding_err = registry.get(impl_id :: string)
+    if binding_err or not binding then
+        return nil, envelope.call_error(binding_err or errors.new({ kind = errors.NOT_FOUND, message = "connection binding not found" }), "binding lookup")
+    end
+    local secrets, secret_err = connection_check.credentials(binding, private_context)
+    if secret_err then return nil, secret_err end
+
+    local component_id, rerr = connection_check.register(component, svc, {
+        impl_id = impl_id :: string,
         private_context = private_context,
         meta = {
             title = args.name,
             class = conn_types.CONNECTION_CLASS,
             provider = args.provider,
         },
+        secrets = secrets :: { string },
+        validate = true,
     })
-    if rerr then return nil, envelope.call_error(rerr, "register_component") end
-    local result_err = envelope.error_of(result, "register_component")
-    if result_err then return nil, result_err end
-
-    local component_id: string = result.component_id :: string
-
-    -- Optional immediate validate via test_connection. Roll back on failure.
-    if args.validate then
-        local instance, oerr = component.open(component_id, component.ACCESS.WRITE, conn_types.CONNECTION_CONTRACT)
-        if oerr or not instance then
-            svc:delete({ component_id = component_id })
-            return nil, envelope.call_error(oerr or errors.new({ kind = errors.INTERNAL, message = "no connection instance" }), "open after register")
-        end
-        local tres, terr = instance:test_connection({})
-        local failed = terr ~= nil or (type(tres) == "table" and tres.success == false)
-        if failed then
-            svc:delete({ component_id = component_id })
-            return nil, terr and envelope.call_error(terr, "test_connection") or envelope.error_of(tres, "test_connection")
-        end
-    end
+    if rerr then return nil, rerr end
 
     return ({
         component_id = component_id,
@@ -138,13 +129,8 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     }) :: conn_types.RegisterResult, nil
 end
 
--- find: find a single connection by filter. Read-only.
--- Input:  { provider, name? }
--- Output: { component_id, name, provider, ... } or nil if not found
-function M.find(args: any): (conn_types.ComponentRow?, error?)
-    args = args or {}
-    if not is_str(args.provider) then return nil, errors.new({ kind = errors.INVALID, message = "provider is required" }) end
-
+-- Components matching provider and name, in list order.
+local function matching(args: any): ({ conn_types.ComponentRow }?, error?)
     local svc, sverr = open_component_service()
     if not svc then return nil, sverr end
 
@@ -152,23 +138,43 @@ function M.find(args: any): (conn_types.ComponentRow?, error?)
     if err then return nil, envelope.call_error(err, "list_components") end
     local result_err = envelope.error_of(result, "list_components")
     if result_err then return nil, result_err end
+    return ((result.components or {}) :: { conn_types.ComponentRow }), nil
+end
 
-    local list = ((result.components or {}) :: { conn_types.ComponentRow })
-    if #list == 0 then return nil, nil end
-    return list[1], nil
+-- find: find a single connection by filter. Read-only. A connection whose
+-- removal has started is returned with its deleting_at marker.
+-- Input:  { provider, name? }
+-- Output: { component_id, name, provider, ... } or nil if not found
+function M.find(args: any): (conn_types.ComponentRow?, error?)
+    args = args or {}
+    if not is_str(args.provider) then return nil, errors.new({ kind = errors.INVALID, message = "provider is required" }) end
+    local rows, err = matching(args)
+    if err then return nil, err end
+    return (rows :: { conn_types.ComponentRow })[1], nil
+end
+
+-- The connection an upsert may reuse: the first match whose removal has not started.
+local function find_usable(args: any): (conn_types.ComponentRow?, error?)
+    local rows, err = matching(args)
+    if err then return nil, err end
+    for _, row in ipairs(rows :: { conn_types.ComponentRow }) do
+        if (row :: any).deleting_at == nil then return row, nil end
+    end
+    return nil, nil
 end
 
 -- upsert: idempotent. Returns { connection, created, rollback }.
 function M.upsert(args: any): (conn_types.ConnectionUpsertResult?, error?)
     args = args or {}
-    local existing, err = M.find({ provider = args.provider, name = args.name })
+    if not is_str(args.provider) then return nil, errors.new({ kind = errors.INVALID, message = "provider is required" }) end
+    local existing, err = find_usable({ provider = args.provider, name = args.name })
     if err then return nil, err end
     if existing then
         return ({ connection = existing, created = false, rollback = nil }) :: conn_types.ConnectionUpsertResult, nil
     end
     local registered, rerr = M.register(args)
     if rerr then return nil, rerr end
-    local connection, find_err = M.find({ provider = args.provider, name = args.name })
+    local connection, find_err = find_usable({ provider = args.provider, name = args.name })
     if find_err then return nil, find_err end
     if not connection then return nil, errors.new({ kind = errors.NOT_FOUND, message = "created connection component not found: " .. registered.component_id }) end
     return ({ connection = connection, created = true, rollback = registered.rollback }) :: conn_types.ConnectionUpsertResult, nil

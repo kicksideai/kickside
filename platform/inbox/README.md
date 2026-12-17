@@ -48,6 +48,8 @@ commit regenerated tracked assets with the source.
 
 Open **Inbox** to review your items and submit the actions their types expose. An Inbox review step delivers to the person running the Flow. Blocks/Dataflow park the run until that person submits a decision. A successful submission records the decision, and the Flow run shows the outcome of subsequent steps.
 
+The review step has an Approve port and a Reject port. Rejecting is a normal outcome: the run follows the Reject port when the Flow routes it. When the Flow routes only Approve, a rejection ends the run as completed, and the run's output is the review result with `outcome` set to `reject` and the reviewer's form.
+
 ## Reference
 
 - [Module reference](src/README.md)
