@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -44,6 +45,13 @@ const emit = defineEmits<{
 
 // Inline label management state: which row's editor is open, its draft text, the row
 // currently saving.
+// A row shows its first label and counts the rest; the count carries the names as its tooltip.
+const LABELS_SHOWN = 1
+const shownLabels = (row: WorkflowRow) => row.labels.slice(0, LABELS_SHOWN)
+const hiddenLabels = (row: WorkflowRow) => row.labels.slice(LABELS_SHOWN)
+// Second line of the name cell: counts, then the workspace location.
+const rowSubline = (row: WorkflowRow) => [row.subline, row.location.present ? row.location.title : ''].filter(Boolean).join(' · ')
+
 const editingLabelsFor = ref<string | null>(null)
 const labelDraft = ref('')
 const labelBusy = ref('')
@@ -209,10 +217,9 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
   <div class="kx-list wf-table" role="table" aria-label="Workflows">
     <div class="wf-table-head" role="row">
       <span role="columnheader">Name</span>
-      <span role="columnheader">Labels</span>
-      <span role="columnheader">Location</span>
       <span role="columnheader">Status</span>
       <span role="columnheader">Last run</span>
+      <span role="columnheader">Labels</span>
       <span role="columnheader">Updated</span>
       <span role="columnheader" class="wf-sr-only">Actions</span>
     </div>
@@ -236,18 +243,42 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
           <span class="wf-row-text">
             <ComponentDeletion :state="item.row" @retry="onAskDelete(item.row)" />
             <span class="wf-row-name">
-              <strong>{{ item.row.title }}</strong>
+              <strong v-cut-title>{{ item.row.title }}</strong>
             </span>
-            <span v-if="item.row.subline" class="wf-row-sub">{{ item.row.subline }}</span>
+            <span v-if="rowSubline(item.row)" v-cut-title class="wf-row-sub">{{ rowSubline(item.row) }}</span>
           </span>
         </span>
+        <span class="wf-status-cell" role="cell" data-label="Status">
+          <Tag
+            class="wf-status-tag"
+            :severity="workflowStatusSeverity(item.row.status.tone)"
+            :title="item.row.status.hasDraft && item.row.status.published ? 'Published, with unpublished draft edits' : item.row.status.published ? 'Published' : 'Not published yet'"
+          >
+            <Icon v-if="item.row.status.hasDraft && item.row.status.published" icon="tabler:pencil" class="wf-pill-ico" aria-hidden="true" />
+            {{ item.row.status.label }}
+          </Tag>
+        </span>
+        <span class="wf-lastrun" role="cell" data-label="Last run">
+          <Tag class="wf-last-run-tag" :severity="runStatusSeverity(item.row)" :title="item.row.lastRun.title">
+            <ProgressSpinner
+              v-if="item.row.lastRun.present && item.row.lastRun.tone === 'pending'"
+              class="wf-status-spinner"
+              stroke-width="4"
+              aria-label="Run in progress"
+            />
+            <Icon v-else :icon="item.row.lastRun.icon" aria-hidden="true" />
+            <span>{{ item.row.lastRun.label }}</span>
+          </Tag>
+          <span v-if="item.row.lastRun.cause" v-cut-title class="wf-last-run-cause">{{ item.row.lastRun.cause }}</span>
+        </span>
         <span class="wf-labels-cell" role="cell" data-label="Labels" @click.stop>
-          <span v-for="l in item.row.labels" :key="l" class="wf-label-chip">
-            <span class="wf-label-chip-text">{{ l }}</span>
+          <span v-for="l in shownLabels(item.row)" :key="l" class="wf-label-chip">
+            <span v-cut-title class="wf-label-chip-text">{{ l }}</span>
             <Button class="wf-label-x" text rounded severity="secondary" :aria-label="`Remove label ${l}`" :disabled="!!item.row.deleting_at || labelBusy === item.row.id" @click.stop="removeRowLabel(item.row, l, $event)">
               <Icon icon="tabler:x" aria-hidden="true" />
             </Button>
           </span>
+          <span v-if="hiddenLabels(item.row).length && editingLabelsFor !== item.row.id" class="wf-label-more" :title="hiddenLabels(item.row).join(', ')">+{{ hiddenLabels(item.row).length }}</span>
           <template v-if="editingLabelsFor === item.row.id">
             <InputText
               ref="labelInputRef"
@@ -276,36 +307,7 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
             <span v-if="!item.row.labels.length">Label</span>
           </Button>
         </span>
-        <span class="wf-loc-cell" :class="!item.row.location.present && 'is-empty'" role="cell" data-label="Location">
-          <template v-if="item.row.location.present">
-            <Icon icon="tabler:folder" class="wf-loc-ico" aria-hidden="true" />
-            <span class="wf-loc-name" :title="item.row.location.title">{{ item.row.location.label }}</span>
-          </template>
-        </span>
-        <span class="wf-status-cell" role="cell" data-label="Status">
-          <Tag
-            class="wf-status-tag"
-            :severity="workflowStatusSeverity(item.row.status.tone)"
-            :title="item.row.status.hasDraft && item.row.status.published ? 'Published, with unpublished draft edits' : item.row.status.published ? 'Published' : 'Not published yet'"
-          >
-            <Icon v-if="item.row.status.hasDraft && item.row.status.published" icon="tabler:pencil" class="wf-pill-ico" aria-hidden="true" />
-            {{ item.row.status.label }}
-          </Tag>
-        </span>
-        <span class="wf-lastrun" role="cell" data-label="Last run">
-          <Tag class="wf-last-run-tag" :severity="runStatusSeverity(item.row)" :title="item.row.lastRun.title">
-            <ProgressSpinner
-              v-if="item.row.lastRun.present && item.row.lastRun.tone === 'pending'"
-              class="wf-status-spinner"
-              stroke-width="4"
-              aria-label="Run in progress"
-            />
-            <Icon v-else :icon="item.row.lastRun.icon" aria-hidden="true" />
-            <span>{{ item.row.lastRun.label }}</span>
-          </Tag>
-          <span v-if="item.row.lastRun.cause" class="wf-last-run-cause" :title="item.row.lastRun.cause">{{ item.row.lastRun.cause }}</span>
-        </span>
-        <span class="wf-row-updated" role="cell" data-label="Updated">{{ item.row.updated }}</span>
+        <span v-cut-title class="wf-row-updated" role="cell" data-label="Updated">{{ item.row.updated }}</span>
         <span class="wf-row-actions" role="cell" @click.stop>
           <Button
             class="wf-row-menu-btn"
