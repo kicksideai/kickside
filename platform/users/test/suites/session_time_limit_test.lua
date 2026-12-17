@@ -179,6 +179,9 @@ local function define_tests()
                 {setting = "1h30m", limit = 3600, expiration = "3600s", seconds = 3600},
                 {setting = "24h", limit = 60, expiration = "60s", seconds = 60},
                 {setting = "1h", limit = 3600, expiration = "1h", seconds = 3600},
+                -- A configured lifetime of zero or less is never longer than the limit, so the limit holds.
+                {setting = "0s", limit = 60, expiration = "60s", seconds = 60},
+                {setting = "-1h", limit = 60, expiration = "60s", seconds = 60},
             }
             for _, case in ipairs(cases) do
                 set_lifetime(case.setting)

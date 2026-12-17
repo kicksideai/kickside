@@ -59,6 +59,7 @@ end
 -- A caller's limit never lengthens the session: the shorter of the configured
 -- lifetime and max_seconds wins. The two durations are compared as durations,
 -- because the configured text can take any duration form ("24h", "90m", "1h30m").
+-- A configured lifetime of zero or less sets no end of its own, so the limit wins.
 local function lifetime(configured, max_seconds)
     if not max_seconds then return configured, nil end
     local limit = string.format("%ds", max_seconds)
@@ -66,7 +67,9 @@ local function lifetime(configured, max_seconds)
     if configured_err then return nil, configured_err end
     local limit_duration, limit_err = time.parse_duration(limit)
     if limit_err then return nil, limit_err end
-    if limit_duration:nanoseconds() < configured_duration:nanoseconds() then return limit, nil end
+    if configured_duration:nanoseconds() <= 0 or limit_duration:nanoseconds() < configured_duration:nanoseconds() then
+        return limit, nil
+    end
     return configured, nil
 end
 
