@@ -35,6 +35,15 @@ local function terminal_failure(job: any, retriable: any): boolean
     return retriable == false or is_final_attempt(job)
 end
 
+-- A failed attempt that the pipeline marks retriable reaches the job as a
+-- retryable error, so Jobs retries it; a bare string would arrive as a
+-- permanent failure and end the upload on the first attempt.
+local function retriable_failure(failure: any, retriable: any): any
+    if retriable ~= true or type(failure) == "userdata" then return failure end
+    return errors.new({ message = tostring(failure or "upload processing failed"),
+        kind = errors.UNAVAILABLE, retryable = true })
+end
+
 local function ensure_running(job: any): (boolean, any?)
     if type(job) ~= "table" or tostring(job.id or "") == "" or tostring(job.lease_token or "") == "" then
         return true, nil
@@ -251,7 +260,7 @@ local function run(input: any): (any, any?)
             if type(proc_err) == "userdata" then return output, proc_err end
             return output, nil
         end
-        return nil, proc_err or "upload processing failed"
+        return nil, retriable_failure(proc_err or "upload processing failed", retriable)
     end
 
     local final_upload: any = type(processed_upload) == "table" and processed_upload or upload

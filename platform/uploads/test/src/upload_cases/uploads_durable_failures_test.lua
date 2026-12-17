@@ -1,4 +1,5 @@
 local worker_dispatch = require("worker_dispatch")
+local worker_completion = require("worker_completion")
 local proc_supervisor = require("proc_supervisor")
 local jobs_lifecycle = require("jobs_lifecycle")
 local jobs_claim = require("jobs_claim")
@@ -1520,6 +1521,27 @@ local function define_tests()
 			local after = assert(db:query("SELECT status,heartbeat_at,lease_until,updated_at FROM kickside_job WHERE id=$1", { job.id }))[1]
 			db:release()
 			test.eq(after.status, "running")
+		end)
+
+		test.it("hands a retriable transcription failure to the job as an infrastructure failure", function()
+			local upload = create_transcription_upload("transcription-job", { transcription_error_test = "ocr_error" })
+			local queued = assert(process_worker.enqueue_upload_job(upload, true))
+			local db = assert(sql.get("app:db"))
+			local job = admit_job(db, queued.job_id, 1)
+			local input, _, input_err = worker_dispatch.build_worker_input(job)
+			test.is_nil(input_err)
+			local output = process_job.main(input)
+			test.is_false(output.ok)
+			test.is_true(output.error_native.retryable)
+			local _, failure = worker_dispatch.interpret_proc_result({ value = output })
+			test.not_nil(failure)
+			test.eq(worker_completion.failure_class_for(failure, true), "infrastructure")
+			test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), tostring(failure),
+				worker_completion.failure_class_for(failure, true)))
+			local after = assert(db:query("SELECT status FROM kickside_job WHERE id=$1", { job.id }))[1]
+			db:release()
+			test.eq(after.status, "pending")
+			test.eq(assert(upload_query_repo.get(upload.uuid)).storage_state, "uploaded")
 		end)
 
 		test.it("keeps existing primary text when enrichment transcription fails", function()
