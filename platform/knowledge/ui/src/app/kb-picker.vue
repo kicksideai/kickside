@@ -39,7 +39,7 @@ function report(ids: string[]) {
       desc-key="description"
       icon-key="icon"
       meta-key="kb_type"
-      placeholder="Search knowledge bases…"
+      placeholder="Search"
       :multi="!single"
       :selected="selected"
       @change="report"

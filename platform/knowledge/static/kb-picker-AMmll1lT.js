@@ -1,4 +1,4 @@
-import { defineComponent as v, ref as k, watch as f, onMounted as w, onBeforeUnmount as S, openBlock as u, createElementBlock as p, createElementVNode as m, nextTick as E, computed as b, createVNode as T, toDisplayString as x } from "vue";
+import { defineComponent as v, ref as k, watch as f, onMounted as S, onBeforeUnmount as w, openBlock as u, createElementBlock as p, createElementVNode as m, nextTick as E, computed as b, createVNode as T, toDisplayString as x } from "vue";
 import { a as C, b as B } from "./wc-runtime-CPT3aEO7.js";
 import { loadByTagName as N } from "@wippy-fe/proxy";
 const z = { class: "kx-msfield" }, I = {
@@ -59,7 +59,7 @@ const z = { class: "kx-msfield" }, I = {
     }
     return f(() => t.selected, (c) => {
       e && e.setAttribute("selected", JSON.stringify(c || []));
-    }, { deep: !0 }), f(() => [t.source, t.connectionId], y), w(y), S(() => {
+    }, { deep: !0 }), f(() => [t.source, t.connectionId], y), S(y), w(() => {
       e && e.removeEventListener("change", r);
     }), (c, s) => (u(), p("div", z, [
       i.value ? (u(), p("div", I, [
@@ -94,7 +94,7 @@ const z = { class: "kx-msfield" }, I = {
         "desc-key": "description",
         "icon-key": "icon",
         "meta-key": "kb_type",
-        placeholder: "Search knowledge bases…",
+        placeholder: "Search",
         multi: !a.value,
         selected: o.value,
         onChange: i
@@ -106,4 +106,4 @@ const z = { class: "kx-msfield" }, I = {
 export {
   O as default
 };
-//# sourceMappingURL=kb-picker-CtIVZO0L.js.map
+//# sourceMappingURL=kb-picker-AMmll1lT.js.map

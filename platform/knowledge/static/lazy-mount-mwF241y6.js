@@ -1406,7 +1406,8 @@ const Wt = { class: "kx" }, Ut = { class: "kx-head" }, Jt = { class: "kx-head-ic
                 "onUpdate:modelValue": o[0] || (o[0] = (r) => st(h) ? h.value = r : null),
                 class: "kx-search-input",
                 type: "text",
-                placeholder: "Search knowledge bases…"
+                placeholder: "Search",
+                "aria-label": "Search knowledge bases"
               }, null, 512), [
                 [it, a(h)]
               ])
@@ -1644,4 +1645,4 @@ const Wt = { class: "kx" }, Ut = { class: "kx-head" }, Jt = { class: "kx-head-ic
 export {
   Kn as mountConfig
 };
-//# sourceMappingURL=lazy-mount-Bta4IduP.js.map
+//# sourceMappingURL=lazy-mount-mwF241y6.js.map

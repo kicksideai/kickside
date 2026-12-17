@@ -16,7 +16,7 @@ class r extends o {
     };
   }
   static get vueConfig() {
-    return e(() => import("./kb-picker-CtIVZO0L.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading the knowledge base picker…", failed: "Could not load the knowledge base picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return e(() => import("./kb-picker-AMmll1lT.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading the knowledge base picker…", failed: "Could not load the knowledge base picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function l() {
