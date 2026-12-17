@@ -17,3 +17,14 @@
   line-clamp: 2;
   overflow: hidden;
 }
+
+/* Chips on one line (ChipLine.vue); what does not fit is counted in a "+N" chip. */
+.kx-chipline {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.kx-chipline > * { flex: none; white-space: nowrap; }
