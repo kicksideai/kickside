@@ -312,9 +312,9 @@ onBeforeUnmount(() => {
           <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
         </Button>
         <label class="kx-search kx-search-bar">
-          <span class="sr-only">Search sessions</span>
+          <span class="sr-only">Search chats</span>
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
-          <input v-model="search" class="kx-search-input" type="search" placeholder="Search sessions" />
+          <input v-model="search" class="kx-search-input" type="search" placeholder="Search chats" />
           <button v-if="search" class="kx-search-clear" aria-label="Clear search" @click="search = ''">
             <Icon icon="tabler:x" aria-hidden="true" />
           </button>
@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
 
       <div v-else-if="!loaded && error" class="kx-empty">
         <div class="kx-empty-ico"><Icon icon="tabler:alert-triangle" aria-hidden="true" /></div>
-        <div class="kx-empty-title">Couldn’t load sessions</div>
+        <div class="kx-empty-title">Couldn’t load chats</div>
         <div class="kx-empty-sub">{{ error }}</div>
         <Button type="button" label="Retry" @click="load">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
@@ -364,18 +364,18 @@ onBeforeUnmount(() => {
 
       <div v-else-if="!sessions.length" class="kx-empty">
         <div class="kx-empty-ico"><Icon icon="tabler:message-plus" aria-hidden="true" /></div>
-        <div class="kx-empty-title">No sessions yet</div>
+        <div class="kx-empty-title">No chats yet</div>
         <div class="kx-empty-sub">Chats you start will show up here, ready to resume or restart.</div>
       </div>
 
       <div v-else-if="favOnly && !filtered.length" class="kx-empty">
         <div class="kx-empty-title">No favorites</div>
-        <div class="kx-empty-sub">Star a session to pin it to the top and find it here.</div>
+        <div class="kx-empty-sub">Star a chat to pin it to the top and find it here.</div>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">
         <div class="kx-empty-title">No matches</div>
-        <div class="kx-empty-sub">No sessions match the current search.</div>
+        <div class="kx-empty-sub">No chats match the current search.</div>
       </div>
 
       <template v-else>

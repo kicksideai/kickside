@@ -359,7 +359,7 @@ onUnmounted(() => {
         <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
           <Icon icon="tabler:menu-2" aria-hidden="true" />
         </button>
-        <button v-if="isSessionsRoute" type="button" aria-label="Open sessions" title="Open sessions" @click="openMobileSessions">
+        <button v-if="isSessionsRoute" type="button" aria-label="Open chats" title="Open chats" @click="openMobileSessions">
           <Icon icon="tabler:messages" aria-hidden="true" />
         </button>
         <span v-if="pageTitle" class="managed-mobile-title">{{ pageTitle }}</span>

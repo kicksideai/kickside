@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
         <template v-else>
           <span class="kx-chat-start-icon"><Icon icon="tabler:message-circle" aria-hidden="true" /></span>
           <h2 class="kx-chat-start-title">Start a chat</h2>
-          <p class="kx-chat-start-text">You can also open a previous session above.</p>
+          <p class="kx-chat-start-text">You can also open a previous chat above.</p>
         </template>
       </div>
       <div
