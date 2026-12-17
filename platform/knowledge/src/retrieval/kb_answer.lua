@@ -71,6 +71,11 @@ function M.source_label(item: any): string?
             break
         end
     end
+    -- An engine names the document of a passage in the item's own title.
+    local title = type(item) == "table" and item.title or nil
+    if #parts == 0 and type(title) == "string" and string.find(title, "%S") then
+        parts[1] = title
+    end
     local where = locator(metadata)
     if where then parts[#parts + 1] = where end
     if #parts == 0 then return nil end
