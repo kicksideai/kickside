@@ -140,7 +140,7 @@ entries:
             "tool_id": { "type": "string" },
             "kb_id": { "type": "string", "description": "attach_kb/detach_kb: the KB bound as the agent's memory (recalled automatically each turn). KBs searched by the Knowledge Base Reader trait go in trait_contexts[\"kickside.knowledge.traits:kb_reader\"].kb_ids." },
             "auth": { "type": "object", "description": "Provider private_context for connection creation." },
-            "validate": { "type": "boolean", "description": "Validate a connection immediately on create/upsert." }
+            "validate": { "type": "boolean", "description": "Accepted and without effect: a connection is always checked by its provider before it is kept." }
           },
           "required": ["action"],
           "additionalProperties": false

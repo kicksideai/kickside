@@ -152,6 +152,8 @@ entries:
     source: file://connection_stubs.lua
     method: get_status
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_connection_test
     kind: function.lua
@@ -160,6 +162,8 @@ entries:
     source: file://connection_stubs.lua
     method: test_connection
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_connection_discover
     kind: function.lua
@@ -168,6 +172,8 @@ entries:
     source: file://connection_stubs.lua
     method: discover_resources
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_connection_delete
     kind: function.lua
@@ -176,6 +182,8 @@ entries:
     source: file://connection_stubs.lua
     method: delete
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_send_reply
     kind: function.lua
@@ -184,6 +192,8 @@ entries:
     source: file://connection_stubs.lua
     method: send_reply
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_update_reply
     kind: function.lua
@@ -192,6 +202,8 @@ entries:
     source: file://connection_stubs.lua
     method: update_reply
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_send_status
     kind: function.lua
@@ -200,6 +212,8 @@ entries:
     source: file://connection_stubs.lua
     method: send_status
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: jira_connection
     kind: contract.binding

@@ -328,7 +328,7 @@ entries:
         description: Create a new connection component. Reversible via delete.
         input_schemas:
           - definition: |
-              { "type": "object", "properties": { "provider": { "type": "string" }, "name": { "type": "string" }, "auth": { "type": "object", "description": "Provider private_context" }, "validate": { "type": "boolean" } }, "required": ["provider", "name", "auth"] }
+              { "type": "object", "properties": { "provider": { "type": "string" }, "name": { "type": "string" }, "auth": { "type": "object", "description": "Provider private_context" }, "validate": { "type": "boolean", "description": "Accepted and without effect: the provider always verifies the settings." } }, "required": ["provider", "name", "auth"] }
             format: application/schema+json
         output_schemas:
           - definition: |
@@ -348,7 +348,7 @@ entries:
         description: Idempotent register. Returns { connection, created }. Reversible only when created=true.
         input_schemas:
           - definition: |
-              { "type": "object", "properties": { "provider": { "type": "string" }, "name": { "type": "string" }, "auth": { "type": "object", "description": "Provider private_context used when creating" }, "validate": { "type": "boolean" } }, "required": ["provider", "name", "auth"] }
+              { "type": "object", "properties": { "provider": { "type": "string" }, "name": { "type": "string" }, "auth": { "type": "object", "description": "Provider private_context used when creating" }, "validate": { "type": "boolean", "description": "Accepted and without effect: the provider always verifies the settings." } }, "required": ["provider", "name", "auth"] }
             format: application/schema+json
         output_schemas:
           - definition: |

@@ -584,6 +584,30 @@ local function define_tests()
             test.is_false(prompt_ghost, "dangling delegate still listed in delegate prompt targets")
         end)
 
+        -- The agent picker names a user agent as user_agent:<id>; a bare component
+        -- id names the same agent. Both forms must be offered as delegates once.
+        test.it("offers a delegate named by either the canonical or the bare id", function()
+            local bare_cid = register_agent(
+                { prompt = "Bare delegate.", model = "class:fast" }, "Resolver Bare Delegate")
+            local canonical_cid = register_agent(
+                { prompt = "Canonical delegate.", model = "class:fast" }, "Resolver Canonical Delegate")
+            local cid = register_agent({
+                prompt = "Delegating agent.",
+                model = "class:fast",
+                delegates = { bare_cid, "user_agent:" .. canonical_cid },
+            }, "Resolver Two Form Delegating Agent")
+
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = cid })
+            test.is_nil(err)
+            test.not_nil(resolved, "resolver returned nil for delegating agent " .. cid)
+
+            local offered = {}
+            for _, d in ipairs(resolved.delegates or {}) do offered[d.id] = d.title end
+            test.eq(offered["user_agent:" .. bare_cid], "Resolver Bare Delegate")
+            test.eq(offered["user_agent:" .. canonical_cid], "Resolver Canonical Delegate")
+            test.eq(#resolved.delegates, 2)
+        end)
+
         test.it("returns nil for empty agent_id", function()
             local resolved, _ = new_executor(owner):call(RESOLVER, { agent_id = "" })
             test.is_nil(resolved)

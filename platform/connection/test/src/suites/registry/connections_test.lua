@@ -118,6 +118,16 @@ local function define_tests()
             end)
         end)
 
+        test.it("register refuses settings that break the credential schema and stores nothing", function()
+            local name = prefix .. "schema"
+            local result, err = call(exec, "register", { provider = "keyed_fixture", name = name, auth = {}, validate = true })
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            local listed, list_err = call(exec, "list", { provider = "keyed_fixture", name = name })
+            test.is_nil(list_err)
+            test.eq(#listed.connections, 0)
+        end)
+
         test.describe("register/find/list/update/delete cycle", function()
             local connection_id: string?
             local connection_name = prefix .. "jira1"

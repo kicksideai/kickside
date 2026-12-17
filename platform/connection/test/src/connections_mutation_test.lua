@@ -31,5 +31,31 @@ return {run = test.run_cases(function()
             test.not_nil(visible.deleting_at)
             test.eq(visible.deletion_job_id, accepted.job_id)
         end)
+        test.it("upsert creates a fresh connection instead of returning one whose removal has started", function()
+            local actor = security.new_actor("connection-owner-" .. uuid.v4(), {})
+            local scope = assert(security.named_scope("wippy.security:process"))
+            local service = assert(assert(contract.get("kickside.component:component_service"))
+                :with_actor(actor):with_scope(scope):open())
+            local name = "dying-" .. uuid.v4()
+            local dying = service:register({impl_id = "app:keyed_connection_binding",
+                meta = {title = name, class = "connection", provider = "keyed_fixture"}})
+            test.is_true(dying.success, tostring(dying.error))
+            local exec = funcs.new():with_actor(actor):with_scope(scope)
+            local _, delete_err = exec:call("kickside.connection.registry:delete", {component_id = dying.component_id})
+            test.is_nil(delete_err, tostring(delete_err))
+
+            local upserted, upsert_err = exec:call("kickside.connection.registry:upsert",
+                {provider = "keyed_fixture", name = name, auth = {api_key = "good-key"}})
+            test.is_nil(upsert_err, tostring(upsert_err))
+            test.is_true(upserted.created)
+            test.not_nil(upserted.connection.component_id)
+            test.is_true(upserted.connection.component_id ~= dying.component_id)
+            test.is_nil(upserted.connection.deleting_at)
+
+            local again = assert(exec:call("kickside.connection.registry:upsert",
+                {provider = "keyed_fixture", name = name, auth = {api_key = "good-key"}}))
+            test.is_false(again.created)
+            test.eq(again.connection.component_id, upserted.connection.component_id)
+        end)
     end)
 end)}

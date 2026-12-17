@@ -1,4 +1,5 @@
 local ctx = require("ctx")
+local component = require("component")
 
 local M = {}
 
@@ -10,7 +11,14 @@ function M.get_status(args: any): (any, string?)
     return { success = true, status = "connected" }, nil
 end
 
-function M.test_connection(args: any): (any, nil)
+-- The stub refuses the key REFUSED_KEY, read from the stored component.
+M.REFUSED_KEY = "refused-key"
+
+function M.test_connection(args: any): (any, error?)
+    local id = ctx.get("component_id")
+    local stored, read_err = component.get_private_context(id)
+    if read_err then return nil, read_err end
+    if stored.token == M.REFUSED_KEY then return { success = false, error = "key refused" }, nil end
     return { success = true }, nil
 end
 

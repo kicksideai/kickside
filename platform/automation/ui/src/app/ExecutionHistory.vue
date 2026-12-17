@@ -4,6 +4,7 @@ import { api } from '@wippy-fe/proxy'
 import Button from 'primevue/button'
 import { relativeTime } from '@widgets/app/datetime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import type { ActivitySummary } from './automation-types'
 import { resolvePrincipals, type Principal, type PrincipalRef } from '../../../../users/ui/src/principals'
 
 interface Subject { kind: string; id: string }
@@ -25,7 +26,10 @@ interface Control {
 }
 interface Page<T> { success: boolean; kind: string; entries: T[]; next_page_token?: string; error?: { message?: string } }
 const props = defineProps<{ root: string }>()
-const emit = defineEmits<{ (e: 'error', cause: { message: string; error: unknown }): void }>()
+const emit = defineEmits<{
+  (e: 'error', cause: { message: string; error: unknown }): void
+  (e: 'summary', summary: ActivitySummary | null): void
+}>()
 const deliveries = ref<Delivery[]>([]), controls = ref<Control[]>([]), principals = ref<Principal[]>([])
 const deliveryCursor = ref(''), controlCursor = ref(''), busy = ref(false), error = ref('')
 let sequence = 0
@@ -58,6 +62,12 @@ const workflowOutcomes: Record<WorkflowRun['status'], string> = {
   pending: 'Pending', running: 'Running', completed: 'Completed',
   failed: 'Failed', cancelled: 'Cancelled', terminated: 'Terminated',
 }
+function deliveryResult(row: Delivery) {
+  return row.workflow_run ? workflowOutcomes[row.workflow_run.status] : outcome(row.state)
+}
+function deliveryFailed(row: Delivery) {
+  return row.state === 'failed' || row.workflow_run?.status === 'failed'
+}
 function sourceLink(value?: string) {
   if (typeof value !== 'string') return
   try {
@@ -76,6 +86,16 @@ const history = computed(() => [
     account: row.initiation ? subject({ kind: 'user', id: row.initiation.actor_id }) : 'Account not recorded',
     role: 'Requested by', authorizer: undefined, error: '', workflowRun: undefined, sourceLink: undefined })),
 ].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)))
+const summary = computed<ActivitySummary | null>(() => {
+  if (error.value || (busy.value && !deliveries.value.length)) return null
+  const newest = [...deliveries.value].sort((a, b) => b.round_at.localeCompare(a.round_at))[0]
+  return {
+    latest: newest ? deliveryResult(newest) : null,
+    failed: deliveries.value.filter(deliveryFailed).length,
+    more: Boolean(deliveryCursor.value),
+  }
+})
+watch(summary, value => emit('summary', value), { immediate: true })
 function deliveryKey(row: Delivery) {
   return JSON.stringify([row.drive_key, row.round_token, row.source_port, row.item_key, row.identity_key])
 }
