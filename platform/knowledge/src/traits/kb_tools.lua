@@ -27,7 +27,8 @@ end
 
 -- find: discover the KBs the calling user can access, so the agent can choose one
 -- before searching/asking. Optional `q` filters by name/description substring;
--- matches are paged in component id order.
+-- matches are paged in component id order. A filter that matches nothing answers
+-- with the unfiltered base count, so a question passed as q is visible as a miss.
 function M.find(args: any, _context: any): any
     local a = (type(args) == "table") and (args :: { q: any, limit: any, cursor: any, fields: any }) or {}
     local limit, cursor, page_err = keyset.args(a, kb_render.MAX_LIMIT)
@@ -45,10 +46,12 @@ function M.find(args: any, _context: any): any
     local q: string? = nil
     if type(a.q) == "string" and a.q ~= "" then q = string.lower(a.q :: string) end
     local matched: { any } = {}
+    local accessible = 0
     for _, comp in ipairs((result.components :: { any }?) or {}) do
         local c = comp :: { component_id: string?, meta: any }
         local component_id = c.component_id
         if component_id and component_id ~= "" then
+            accessible = accessible + 1
             local meta = (type(c.meta) == "table") and (c.meta :: { [string]: any }) or {}
             local name = (type(meta.title) == "string") and (meta.title :: string) or component_id
             local desc = (type(meta.comment) == "string") and (meta.comment :: string) or ""
@@ -65,7 +68,13 @@ function M.find(args: any, _context: any): any
         end
     end
     local page, next_cursor = keyset.page(matched, keyset.field("kb_id"), limit :: integer, cursor)
-    return { success = true, count = #page, knowledge_bases = page, next_cursor = next_cursor }, nil
+    local out: { [string]: any } = { success = true, count = #page, knowledge_bases = page, next_cursor = next_cursor }
+    if q ~= nil and #matched == 0 then
+        out.unfiltered_count = accessible
+        out.note = "No knowledge base name or description contains q. q is part of a base name, not a question; "
+            .. tostring(accessible) .. " accessible bases exist without it."
+    end
+    return out, nil
 end
 
 -- search: manual vector/graph retrieval — ranked passages, no answer. Spans every
