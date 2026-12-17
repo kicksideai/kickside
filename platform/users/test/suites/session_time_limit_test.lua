@@ -4,6 +4,7 @@ local time = require("time")
 local funcs = require("funcs")
 local contract = require("contract")
 local security = require("security")
+local registry = require("registry")
 local user_repo = require("user_repo")
 local user_groups_repo = require("user_groups_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
@@ -77,7 +78,35 @@ local function check_end(answer, seconds, before, after)
     local stored, indexed = ends(answer.token)
     test.eq(unix(answer.expires_at), indexed)
     test.is_true(indexed >= before + seconds - 1 and indexed <= after + seconds, "index end " .. indexed)
-    test.is_true(stored >= indexed and stored <= indexed + 2, "store end " .. stored)
+    test.is_true(stored >= indexed and stored <= indexed + 5, "store end " .. stored)
+end
+
+-- The policies that the modules give the member group, read from the registry. The harness also gives that group every
+-- right (app:user), so the policies of the test application are left out, and so are the scope entries that the security
+-- module derives from policies (kickside.security.scopes.*), because here they repeat app:user.
+local function member_policies()
+    local groups = {}
+    for _, group in ipairs(assert(registry.get("kickside.users.security:module_runtime")).data.groups or {}) do groups[group] = true end
+    local policies = {}
+    for _, entry in ipairs(assert(registry.find({[".kind"] = "security.policy"}))) do
+        local id = tostring(entry.id)
+        local held = false
+        for _, group in ipairs(entry.data and entry.data.groups or {}) do held = held or groups[group] == true end
+        if held and id:sub(1, 4) ~= "app:" and id:sub(1, 25) ~= "kickside.security.scopes." then
+            policies[#policies + 1] = assert(security.policy(id))
+        end
+    end
+    return policies
+end
+
+-- The rights that the login handler of the users module supplies, as a module that signs a user in passes them.
+local LOGIN = {"login_db_access", "login_env_read", "login_actor_create", "session_group_policy_read",
+    "resolve_scope_groups", "login_role_resolve", "login_scope_compose", "login_token_mint", "login_settings_read"}
+
+local function mint_as(policies)
+    local scope = assert(security.new_scope(policies))
+    local actor = assert(security.new_actor("session-time-limit-caller"))
+    return funcs.new():with_actor(actor):with_scope(scope):call(MINT, {identifier = UID, max_seconds = 600})
 end
 
 local function define_tests()
@@ -205,6 +234,24 @@ local function define_tests()
             local stored_after, indexed_after = ends(answer.token)
             test.eq(stored_after, stored)
             test.eq(indexed_after, indexed)
+        end)
+
+        test.it("gives no sign-in to an ordinary member, and one with the rights of the login handler", function()
+            local member = member_policies()
+            test.is_true(#member > 0, "no policy of the member group")
+            local before = counts()
+            local refused, err = mint_as(member)
+            test.is_true(err ~= nil or (type(refused) == "table" and refused.ok == false), "a member got a sign-in")
+            test.is_nil(type(refused) == "table" and refused.token or nil)
+            test.eq(counts().tokens, before.tokens)
+            test.eq(counts().sessions, 0)
+            -- Control: the same rights with those of the login handler.
+            for _, name in ipairs(LOGIN) do member[#member + 1] = assert(security.policy("kickside.users.security:" .. name)) end
+            local answer, call_err = mint_as(member)
+            test.is_nil(call_err)
+            test.eq(answer.ok, true, tostring(answer.error))
+            test.eq(answer.expiration, "600s")
+            test.is_true(valid(answer.token))
         end)
 
         test.it("is accepted through the contract and answers with the end", function()

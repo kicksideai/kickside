@@ -903,7 +903,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [sql, time, funcs, security, contract]
+    modules: [sql, time, funcs, security, contract, registry]
     imports:
       test: wippy.test:test
       user_repo: kickside.users.persist:user_repo
