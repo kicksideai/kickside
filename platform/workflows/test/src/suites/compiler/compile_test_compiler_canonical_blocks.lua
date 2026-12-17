@@ -346,6 +346,50 @@ local function define_tests()
             test.eq(tostring((tg :: Map).condition), "output.outcome == 'result'")
         end)
 
+        test.it("ends the run with the step result when a conditional port has no route", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("review", "review", { config = { prompt = "Approve?" } }),
+                    fn("done", { ref = "m:done" }),
+                },
+                {
+                    e("e0", "t", "review"),
+                    e("approved", "review", "done", { source_port = "then" }),
+                }), { blocks = REVIEW_KIND }))
+            test.is_true((res :: Map).ok)
+
+            local approve, reject, other = nil, nil, 0
+            for _, tg in ipairs(targets_of(res, "review")) do
+                if tg.condition == "output.outcome == 'approve'" then approve = tg
+                elseif tg.condition == "output.outcome == 'reject'" then reject = tg
+                else other = other + 1 end
+            end
+            test.eq(other, 0)
+            test.eq(tostring((approve :: Map).node_id), "done")
+            test.not_nil(reject)
+            test.eq(tostring((reject :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring((reject :: Map).key), "result")
+        end)
+
+        test.it("sends a wired conditional port only to its own route", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("review", "review", { config = { prompt = "Approve?" } }),
+                    fn("done", { ref = "m:done" }),
+                    fn("stopped", { ref = "m:stopped" }),
+                },
+                {
+                    e("e0", "t", "review"),
+                    e("approved", "review", "done", { source_port = "then" }),
+                    e("rejected", "review", "stopped", { source_port = "else" }),
+                }), { blocks = REVIEW_KIND }))
+            test.is_true((res :: Map).ok)
+            test.eq(#targets_of(res, "review"), 2)
+            test.eq(tostring((first_target(res, "review", "stopped") :: Map).condition), "output.outcome == 'reject'")
+        end)
+
         test.it("refuses a Block missing a required config field", function()
             local res = select(1, compiler.compile(doc(
                 {

@@ -1,4 +1,4 @@
-import { computed, nextTick, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { useHost } from '../composables/useWippy'
 import { useChatController } from './useChatController'
@@ -19,6 +19,10 @@ export function useSessionWorkspace(deps: {
   const isArtifactsWorkspace = computed(() => isSessionsRoute.value && route.query.view === 'artifacts')
   const activeSessionId = computed(() => sessionIdFromPath(route.path))
   const isNewChatRoute = computed(() => isSessionsRoute.value && !isArtifactsWorkspace.value && !activeSessionId.value)
+
+  // The conversation the Chat entry returns to after the person has been elsewhere.
+  const lastSessionId = ref('')
+  watch(activeSessionId, (id) => { if (id) lastSessionId.value = id }, { immediate: true })
 
   function broadcastArtifactSession(sessionId: string) {
     host.layout.broadcast('kickside:artifact-session', { sessionId })
@@ -57,9 +61,16 @@ export function useSessionWorkspace(deps: {
     }
   }
 
+  function openChatEntry() {
+    mobileNavOpen.value = false
+    if (isSessionsRoute.value) return
+    void router.push(lastSessionId.value ? sessionPath(lastSessionId.value) : '/sessions')
+  }
+
   function newSessionChat() {
     mobileNavOpen.value = false
     mobileSessionsOpen.value = false
+    lastSessionId.value = ''
     broadcastArtifactSession('')
     // Blank the host chat drawer before leaving, so Sessions does not carry a
     // drawer session inline and "New chat" really starts empty.
@@ -94,6 +105,7 @@ export function useSessionWorkspace(deps: {
     selectSession,
     selectArtifactFromSessions,
     newSessionChat,
+    openChatEntry,
     openArtifactsWorkspace,
     recordStartedSession,
   }

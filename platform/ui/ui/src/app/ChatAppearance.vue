@@ -10,8 +10,10 @@ import type { ChatAppearance, ChatProfile } from '@widgets/chatAppearance'
 import { followChatIntroLink, renderChatIntro } from '@widgets/chatIntroMarkdown'
 
 const appearance = defineModel<ChatAppearance>({ required: true })
+// Without a Chat entry in the menu, New chat is a row of its own and Placement decides where it sits.
+defineProps<{ chatEntryHidden: boolean }>()
 const profiles = [
-  { key: 'sessions', label: 'Sessions page', icon: 'tabler:messages' },
+  { key: 'sessions', label: 'Chats page', icon: 'tabler:messages' },
   { key: 'sidebar', label: 'Sidebar chat', icon: 'tabler:layout-sidebar-right' },
 ] as const
 const placements = [{ label: 'First', value: 'first' }, { label: 'Last', value: 'last' }]
@@ -68,12 +70,17 @@ function changeDefault(profile: ChatProfile, event: Event) {
           <ToggleSwitch v-model="appearance.navigation.visible" input-id="chat-nav-visible" />
           <label for="chat-nav-visible">Show New chat</label>
         </div>
-        <div class="chat-field chat-placement">
+        <div v-if="chatEntryHidden" class="chat-field chat-placement">
           <span id="chat-placement-label">Placement</span>
           <Select v-model="appearance.navigation.placement" :options="placements" option-label="label" option-value="value"
             :disabled="!appearance.navigation.visible" aria-labelledby="chat-placement-label" fluid />
         </div>
       </div>
+      <p class="chat-nav-note">
+        {{ chatEntryHidden
+          ? 'The Chat entry is hidden, so New chat has a row of its own.'
+          : 'New chat is the + on the Chat entry.' }}
+      </p>
     </fieldset>
 
     <div class="chat-profile-grid">

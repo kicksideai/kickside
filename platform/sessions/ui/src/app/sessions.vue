@@ -10,6 +10,8 @@ import { compareSessionsNewest, readSessionOpened, readSessionUpdate, readStored
 import { useInventoryRefresh } from './useInventoryRefresh.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
 import SessionRow from './SessionRow.vue'
+
+const newChatShortcut = (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl+') + 'Shift+O'
 import MessagesDrawer from './MessagesDrawer.vue'
 
 // Sessions manager. Lists the user's chat sessions and lets them resume (reopen
@@ -282,10 +284,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="kx" :class="{ 'kx-sidebar': compactMode }">
     <header v-if="sidebarMode" class="kx-side-head">
-      <h1 class="kx-side-title">Sessions</h1>
-      <Button type="button" class="kx-side-new" size="small" label="New chat" @click="onNewChat">
-        <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
-      </Button>
+      <h1 class="kx-side-title">Chats</h1>
+      <button type="button" class="kx-side-new" aria-label="New chat" :title="`New chat (${newChatShortcut})`" @click="onNewChat">
+        <Icon icon="tabler:plus" aria-hidden="true" />
+      </button>
     </header>
     <button
       v-if="sidebarMode"
@@ -302,7 +304,7 @@ onBeforeUnmount(() => {
     <header v-else-if="!navigationMode" class="kx-head">
       <span class="kx-head-icon"><Icon icon="tabler:messages" aria-hidden="true" /></span>
       <div class="kx-head-text">
-        <h1 class="kx-title">Sessions</h1>
+        <h1 class="kx-title">Chats</h1>
         <p class="kx-head-sub">Resume, restart, rename, and review your chats.</p>
       </div>
       <div class="kx-head-actions">
