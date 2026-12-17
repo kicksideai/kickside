@@ -1,9 +1,9 @@
 import { ref as E, computed as b, defineComponent as Te, onMounted as Ae, openBlock as o, createElementBlock as i, unref as e, createBlock as ee, withCtx as ke, createTextVNode as L, toDisplayString as M, createCommentVNode as S, Fragment as J, createVNode as y, createElementVNode as r, renderList as ue, isRef as De, withDirectives as he, normalizeClass as Be } from "vue";
-import { u as Ve, m as Ie, q as Ne, j as Ue, k as Ce, l as Le, n as ze, v as ye, p as Ge, a as Oe, b as je, _ as we } from "./useModelsApi-CcE_5Rk_.js";
+import { u as Ve, m as Ie, n as Ne, g as Ue, j as Ce, k as Le, l as ze, v as ye, p as Ge, s as Oe, a as je, _ as we } from "./useModelsApi-DtnaFQ5j.js";
 import { Icon as te } from "@iconify/vue";
-import { o as qe } from "./wc-runtime-DYOSFvWw.js";
-import { e as Re, d as He, i as Ke, f as We, c as Ye, a as Me, _ as Je } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-CVBhYIDJ.js";
-const Qe = () => qe();
+import { e as Re } from "./wc-runtime-DbNRIFJ8.js";
+import { e as qe, d as He, i as Ke, f as We, c as Ye, a as Me, _ as Je } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-J3rY7-8S.js";
+const Qe = () => Re();
 function Se(n) {
   return ["embed", "embedding", "embeddings"].includes(n.toLowerCase());
 }
@@ -45,8 +45,8 @@ function et(n, v, p) {
   };
 }
 function tt() {
-  const n = Ve(), { adapters: v, presets: p, profiles: k, models: T, classes: x, loading: Q, saving: ve, error: $ } = n, z = Ie(() => v.value, () => k.value), G = (t) => z.adapterFor(t.provider_id)?.curated_catalog === !0, A = E("pick"), D = E(null), B = E(""), I = E(""), C = E(""), F = E(!1), P = E(null), N = b(() => k.value.find((t) => t.id === P.value?.id) ?? null), X = E(!1), fe = b(() => p.value.filter((t) => t.onboarding !== !1)), U = b(() => z.adapterFor(D.value?.provider_id)), O = b(() => Re(D.value, U.value)), ne = b(() => He(O.value)), j = b(() => Ke(O.value)), se = b(() => U.value?.generation_check === !0), q = b(() => T.value.filter(Xe)), oe = b(() => T.value.filter((t) => t.enabled !== !1 && xe(t))), ae = b(() => T.value.filter((t) => t.source === "discovered")), R = b(() => x.value.filter((t) => t.declared && t.capability !== "embed")), le = b(() => x.value.filter((t) => t.declared && t.capability === "embed")), ie = b(() => [
-    { key: "generate", title: "Default model per capability", classes: R.value, models: q.value },
+  const n = Ve(), { adapters: v, presets: p, profiles: k, models: T, classes: x, loading: Q, saving: ve, error: $ } = n, z = Ie(() => v.value, () => k.value), G = (t) => z.adapterFor(t.provider_id)?.curated_catalog === !0, A = E("pick"), D = E(null), B = E(""), I = E(""), C = E(""), F = E(!1), P = E(null), N = b(() => k.value.find((t) => t.id === P.value?.id) ?? null), X = E(!1), fe = b(() => p.value.filter((t) => t.onboarding !== !1)), U = b(() => z.adapterFor(D.value?.provider_id)), O = b(() => qe(D.value, U.value)), ne = b(() => He(O.value)), j = b(() => Ke(O.value)), se = b(() => U.value?.generation_check === !0), R = b(() => T.value.filter(Xe)), oe = b(() => T.value.filter((t) => t.enabled !== !1 && xe(t))), ae = b(() => T.value.filter((t) => t.source === "discovered")), q = b(() => x.value.filter((t) => t.declared && t.capability !== "embed")), le = b(() => x.value.filter((t) => t.declared && t.capability === "embed")), ie = b(() => [
+    { key: "generate", title: "Default model per capability", classes: q.value, models: R.value },
     { key: "embed", title: "Embeddings", classes: le.value, models: oe.value }
   ].filter((t) => t.classes.length)), pe = b(() => n.readiness.value?.fast ?? null), be = b(() => n.readiness.value?.ready === !0);
   function H(t) {
@@ -91,8 +91,8 @@ function tt() {
     a && await Z([{ cls: t, model: a }]);
   }
   function s() {
-    const t = q.value.filter((c) => !Ze.test(c.name)), a = t.filter(G);
-    return a.length ? a : t.length ? t : q.value;
+    const t = R.value.filter((c) => !Ze.test(c.name)), a = t.filter(G);
+    return a.length ? a : t.length ? t : R.value;
   }
   function l(t) {
     const a = /* @__PURE__ */ new Map(), c = s();
@@ -112,8 +112,8 @@ function tt() {
     return [...oe.value].sort((a, c) => (G(c) ? 1 : 0) - (G(a) ? 1 : 0) || _e(c.dimensions, a.dimensions))[0]?.name || "";
   }
   async function W(t = !1) {
-    const a = [], c = l(R.value);
-    for (const f of R.value) {
+    const a = [], c = l(q.value);
+    for (const f of q.value) {
       if (!t && H(f.name)) continue;
       const m = c.get(f.name);
       m && a.push({ cls: f.name, model: m });
@@ -165,7 +165,7 @@ function tt() {
     return await n.saveCard(t) ? (await n.loadClasses(), await W(!1), !0) : !1;
   }
   async function Ee() {
-    await Promise.all([n.load(), n.loadClasses()]), A.value = k.value.length ? "review" : "pick", k.value.length && q.value.length && R.value.every((t) => !H(t.name)) && await W(!1);
+    await Promise.all([n.load(), n.loadClasses()]), A.value = k.value.length ? "review" : "pick", k.value.length && R.value.length && q.value.every((t) => !H(t.name)) && await W(!1);
   }
   return {
     adapters: v,
@@ -267,10 +267,10 @@ const nt = { class: "ob" }, st = {
       configuredFastModel: ne,
       ready: j,
       selectedModelFor: se,
-      goPick: q,
+      goPick: R,
       pickPreset: oe,
       cancelConnect: ae,
-      setClassModel: R,
+      setClassModel: q,
       autoSelectDefaults: le,
       connect: ie,
       saveDiscoveredModel: pe,
@@ -440,7 +440,7 @@ const nt = { class: "ob" }, st = {
                 small: "",
                 icon: "tabler:plus",
                 disabled: e(x),
-                onClick: e(q)
+                onClick: e(R)
               }, {
                 default: ke(() => [...s[10] || (s[10] = [
                   L("Add provider", -1)
@@ -534,7 +534,7 @@ const nt = { class: "ob" }, st = {
                   options: K(l.models),
                   placeholder: l.models.length ? "Select a model" : "No models yet",
                   "aria-label": `Model for ${h.title || h.name}`,
-                  "onUpdate:modelValue": (W) => e(R)(h.name, W)
+                  "onUpdate:modelValue": (W) => e(q)(h.name, W)
                 }, null, 8, ["model-value", "options", "placeholder", "aria-label", "onUpdate:modelValue"])
               ], 8, Tt))), 128))
             ])
@@ -567,4 +567,4 @@ const nt = { class: "ob" }, st = {
 export {
   Ot as default
 };
-//# sourceMappingURL=ModelSetup-LgQOVVQ8.js.map
+//# sourceMappingURL=ModelSetup-CseRJEgL.js.map

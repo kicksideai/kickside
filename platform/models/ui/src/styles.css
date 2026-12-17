@@ -423,23 +423,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mrow-probe-head .p-button { margin-left: auto; }
 .km-mrow-probe-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
-/* ── Drawer ────────────────────────────────────────────────────────────── */
-/* Structure comes from PrimeVue's Drawer (position=right); the width is bound
-   per-instance. The header title keeps the optional back action and long labels
-   usable. Shared panel chrome and content spacing remain facade-owned. */
-.km-drawer-title { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 760; }
-
-.km-drawer-title svg { width: 18px; height: 18px; color: var(--p-text-muted-color); }
-
-/* PrimeVue owns the drawer shell, while Models owns the form height. Make the
-   drawer body the single scroll container so long provider-owned editors remain
-   reachable instead of being clipped by the settings page shell. */
-.km-drawer-content {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 /* ── Editor forms (provider + model) ───────────────────────────────────── */
 .km-form { display: flex; flex-direction: column; gap: 16px; }
 
