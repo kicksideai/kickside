@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/sessions-v0.1.50...sessions-v0.1.51) (2026-12-17)
+
+
+### Features
+
+* **app:** one Chat entry and a menu that collapses in place ([#1243](https://github.com/kicksideai/kickside/issues/1243)) ([e72b3cf](https://github.com/kicksideai/kickside/commit/e72b3cf78cb61a2fa8da8b11e779186383b670c9))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/sessions-v0.1.49...sessions-v0.1.50) (2026-12-13)
 
 
