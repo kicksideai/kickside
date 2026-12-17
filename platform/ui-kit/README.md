@@ -103,6 +103,8 @@ their own Vite, Vitest and vue-tsc toolchain. The sources import only the peers
 | `@kickside/ui-kit/componentRealtime` | Parsing of `component.meta.changed`, `component.deleting` and `component.deleted` deliveries, and `subscribeComponentMeta` |
 | `@kickside/ui-kit/latestRequest` | Ordering of overlapping reads of one resource |
 | `@kickside/ui-kit/errMsg` | Message extraction from API error shapes |
+| `@kickside/ui-kit/cutTitle` | `v-cut-title`: puts the full text of a cut element in its tooltip, and removes it while the text fits |
+| `@kickside/ui-kit/kx-cut.css` | `.kx-cut` (one line, ellipsis) and `.kx-clamp-2` (two lines, ellipsis); pair both with `v-cut-title` |
 
 A list row extends `ComponentDeletionState` with the component's `deleting_at`,
 `deletion_job_id` and `deletion_job` fields as the components API returns them.

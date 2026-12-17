@@ -1,0 +1,19 @@
+/* Text that stays on one line and ends in an ellipsis. Pair it with `v-cut-title`
+   from `@kickside/ui-kit/cutTitle` so the full text is the tooltip. The element
+   needs a width limit: a flex child gets `min-width: 0` here. */
+.kx-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two lines, then an ellipsis. */
+.kx-clamp-2 {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

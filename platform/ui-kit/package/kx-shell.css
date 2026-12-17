@@ -64,7 +64,7 @@
 .kx-system-tabs .p-tablist-tab-list { padding-inline: var(--kickside-system-surface-gutter, 24px); }
 .kx-system-tab-count {
   padding-inline: 6px; border-radius: 999px; font-size: inherit; line-height: inherit;
-  background: color-mix(in srgb, currentColor 10%, transparent); font-variant-numeric: tabular-nums;
+  color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); font-variant-numeric: tabular-nums;
 }
 .kx-system-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
