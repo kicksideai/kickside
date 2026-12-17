@@ -5,6 +5,8 @@ export const NAV_TARGET = 'kickside-layout-nav'
 export const SURFACE_TARGET = 'kickside-layout-surface'
 export const SESSIONS_TARGET = 'kickside-layout-sessions'
 export const CHAT_TARGET = 'kickside-layout-chat'
+export const MOBILEBAR_TARGET = 'kickside-layout-mobilebar'
+export const MOBILEBAR_HEIGHT = '48px'
 
 export const NAV_RAIL_WIDTH = '64px'
 export const NAV_WIDTH = '224px'
@@ -25,6 +27,7 @@ export interface ShellPanelComponents {
   surface: Component
   sessions: Component
   chat: Component
+  mobilebar: Component
 }
 
 function inline(panel: string, size: SizeValue, extra: Partial<PanelSlot> = {}): PanelSlot {
@@ -90,7 +93,9 @@ export function buildShellLayout(
 ): LayoutDeclaration {
   const pageTree = (narrow: boolean) => {
     const content = contentTree(opts, narrow)
-    return withNavigation(opts, content, narrow)
+    const page = withNavigation(opts, content, narrow)
+    // The shell controls of a narrow screen own a row of their own above the page.
+    return narrow ? column([inline('mobilebar', MOBILEBAR_HEIGHT, { fixed: true }), page]) : page
   }
   const panels: Record<string, PanelDef> = {
     nav: {
@@ -107,6 +112,7 @@ export function buildShellLayout(
       drawerOpen: !opts.navOpen && !!opts.sessionsOpen,
     },
     chat: { component: components.chat, props: { targetId: CHAT_TARGET }, title: 'Chat' },
+    mobilebar: { component: components.mobilebar, props: { targetId: MOBILEBAR_TARGET }, title: 'Shell controls' },
   }
 
   return {

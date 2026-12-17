@@ -32,6 +32,7 @@ import {
   NAV_TARGET,
   SURFACE_TARGET,
   SESSIONS_TARGET,
+  MOBILEBAR_TARGET,
   CHAT_TARGET,
 } from './shellLayout'
 
@@ -65,6 +66,7 @@ const panelComponents = {
   surface: markRaw(LayoutPortalTarget),
   sessions: markRaw(LayoutPortalTarget),
   chat: markRaw(LayoutPortalTarget),
+  mobilebar: markRaw(LayoutPortalTarget),
 }
 const {
   renderableCategories, navItems, layout, newChat, home, splash, splashError, splashSaving,
@@ -349,14 +351,16 @@ onUnmounted(() => {
   />
   <div class="managed-app-shell h-full" :class="rail.animating.value && 'managed-app-shell--rail-motion'" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
     <LayoutManagerView :manager="layoutManager" />
-    <div v-if="!mobileNavOpen" class="managed-mobile-actions">
-      <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
-        <Icon icon="tabler:menu-2" aria-hidden="true" />
-      </button>
-      <button v-if="isSessionsRoute" type="button" aria-label="Open sessions" title="Open sessions" @click="openMobileSessions">
-        <Icon icon="tabler:messages" aria-hidden="true" />
-      </button>
-    </div>
+    <Teleport v-if="portalsReady && !mobileNavOpen" :to="`#${MOBILEBAR_TARGET}`">
+      <div class="managed-mobile-actions">
+        <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
+          <Icon icon="tabler:menu-2" aria-hidden="true" />
+        </button>
+        <button v-if="isSessionsRoute" type="button" aria-label="Open sessions" title="Open sessions" @click="openMobileSessions">
+          <Icon icon="tabler:messages" aria-hidden="true" />
+        </button>
+      </div>
+    </Teleport>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
     <AppNavigation
       :layout="layout"
@@ -459,11 +463,8 @@ onUnmounted(() => {
     transition: left 160ms ease-out, width 160ms ease-out;
   }
 }
-.managed-mobile-actions { display: none; }
-@media (max-width: 767px) {
-  .managed-mobile-actions { position: absolute; z-index: 900; top: .5rem; left: .5rem; display: flex; gap: .4rem; }
-  .managed-mobile-actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
-}
+.managed-mobile-actions { display: flex; align-items: center; gap: .4rem; height: 100%; padding: 0 .5rem; }
+.managed-mobile-actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
 .managed-surface {
   overflow: hidden;
 }
