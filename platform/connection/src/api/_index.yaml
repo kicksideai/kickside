@@ -48,16 +48,28 @@ entries:
     func: list_connections
     path: /connections
 
-  - name: create_connection
-    kind: function.lua
-    source: file://create_connection.lua
-    modules: [http, json, registry, base64]
+  - name: connection_check
+    kind: library.lua
+    meta:
+      comment: Registers a connection component and has its provider verify the stored credentials.
+    source: file://connection_check.lua
+    modules: [json, base64]
     imports:
       credential_redaction: kickside.contract:credential_redaction
-      component: kickside.component:component
       envelope: kickside.component:envelope
       conn_types: kickside.connection:types
       create_policy: kickside.connection.api:create_policy
+
+  - name: create_connection
+    kind: function.lua
+    source: file://create_connection.lua
+    modules: [http, json, registry]
+    imports:
+      component: kickside.component:component
+      conn_types: kickside.connection:types
+      create_policy: kickside.connection.api:create_policy
+      connection_check: kickside.connection.api:connection_check
+      http_errors: kickside.contract:http_errors
     method: handler
 
   - name: create_connection.endpoint

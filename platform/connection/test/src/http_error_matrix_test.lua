@@ -112,6 +112,69 @@ return test.run_cases(function()
             test.eq(result.error, "connection test failed: refused; the unchecked connection could not be removed: delete unavailable for [redacted]")
         end)
     end)
+    test.describe("Connection creation verdicts", function()
+        local function create_with(opened: any): (any, any, any)
+            local code, result, deleted
+            local http_double = {
+                CONTENT = http.CONTENT, STATUS = http.STATUS,
+                request = function() return {body = function()
+                    return '{"name":"fixture","impl_id":"app.client_test:binding","validate":true,"private_context":{"account":"fixture-user","credentials":{"passphrase":"fixture/key"}}}'
+                end} end,
+                response = function() return {
+                    set_content_type = function() end,
+                    set_status = function(_, value) code = value end,
+                    write_json = function(_, value) result = value end,
+                } end,
+            }
+            local registry = {get = function() return {
+                kind = "contract.binding", data = {contracts = {{contract = "kickside.connection:connection"}}},
+                meta = {secret_fields = {{path = {"credentials", "passphrase"}, type = "string"}}},
+            } end}
+            local service = {
+                register = function() return {success = true, component_id = "verdict-fixture"} end,
+                delete = function(_, args) deleted = args.component_id; return {success = true} end,
+            }
+            local component = {
+                ACCESS = dependency.ACCESS,
+                get_service = function() return service end,
+                open = function() return {test_connection = opened} end,
+            }
+            create.new({http = http_double, component = component, registry = registry}).handler()
+            return code, result, deleted
+        end
+
+        test.it("refuses a provider answer that is not a successful verdict", function()
+            for label, answer in pairs({ empty = {}, no_flag = {details = {}}, text = "ok", flag_text = {success = "true"} }) do
+                local code, result, deleted = create_with(function() return answer end)
+                test.eq(code, 400, label)
+                test.is_false(result.success, label)
+                test.eq(deleted, "verdict-fixture", label)
+            end
+            local code, result, deleted = create_with(function() return nil end)
+            test.eq(code, 400)
+            test.is_false(result.success)
+            test.eq(deleted, "verdict-fixture")
+        end)
+
+        test.it("accepts a successful verdict", function()
+            local code, result, deleted = create_with(function() return {success = true} end)
+            test.eq(code, 200)
+            test.is_true(result.success)
+            test.eq(result.component_id, "verdict-fixture")
+            test.is_nil(deleted)
+        end)
+
+        test.it("reports an unreachable provider as unavailable and a slow one as a timeout", function()
+            for _, row in ipairs({ { errors.UNAVAILABLE, 503 }, { errors.TIMEOUT, 504 } }) do
+                local code, result, deleted = create_with(function()
+                    return nil, errors.new({kind = row[1], message = "provider down"})
+                end)
+                test.eq(code, row[2], row[1])
+                test.is_false(result.success)
+                test.eq(deleted, "verdict-fixture")
+            end
+        end)
+    end)
     test.describe("HTTP adapter error matrix", function()
         for _, row in ipairs({ { errors.INVALID, 400 }, { errors.PERMISSION_DENIED, 403 }, { errors.NOT_FOUND, 404 },
             { errors.CONFLICT, 409 }, { errors.ALREADY_EXISTS, 409 }, { errors.UNAVAILABLE, 503 },

@@ -1,56 +1,11 @@
-local base64 = require("base64")
-local redaction = require("credential_redaction")
 local http = require("http")
 local json = require("json")
 local registry = require("registry")
 local component = require("component")
-local envelope = require("envelope")
 local conn_types = require("conn_types")
 local create_policy = require("create_policy")
-
-local function failure_redactor(failure: any, secrets: {string}): any
-    local diagnostic = tostring(failure)
-    if type(failure) == "userdata" then
-        diagnostic = errors.wrap(failure, ""):message() .. " " .. (json.encode(failure:details()) or "")
-    elseif type(failure) == "table" then
-        diagnostic = json.encode(failure) or diagnostic
-    end
-    local values = {table.unpack(secrets)}
-    -- A response can echo a credential inside a larger encoded value.
-    for token in diagnostic:gmatch("[%w+/]+=?=?") do
-        if #token >= 4 and #token % 4 == 0 then
-            local decoded = base64.decode(token)
-            if decoded then
-                for _, secret in ipairs(secrets) do
-                    if secret ~= "" and decoded:find(secret, 1, true) then
-                        values[#values + 1] = token
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return redaction.new(table.unpack(values))
-end
-
--- The failed connection is removed through the component deletion lifecycle; a
--- refused removal leaves it stored and is reported to the caller.
-local function discard(service: any, component_id: string, redact: any): string?
-    local result, delete_err = service:delete({ component_id = component_id })
-    local failure = delete_err or envelope.error_of(result, "delete_component")
-    if not failure then return nil end
-    return "; the unchecked connection could not be removed: " .. redact.text(failure)
-end
-
-local function refuse(res: any, http: any, message: string, cleanup: string?)
-    if cleanup then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = message .. cleanup, stage = "cleanup" })
-        return
-    end
-    res:set_status(http.STATUS.BAD_REQUEST)
-    res:write_json({ success = false, error = message })
-end
+local connection_check = require("connection_check")
+local http_errors = require("http_errors")
 
 -- Authn + endpoint authz are enforced by the router firewall; the new component
 -- is owned by the request's actor via the component service.
@@ -115,47 +70,29 @@ local function handle(http: any, registry: any, component: any)
     end
 
     local private_context = fields.private_context :: { [string]: any }
-    local secrets, secret_err = create_policy.credential_values(binding_entry, private_context)
+    local secrets, secret_err = connection_check.credentials(binding_entry, private_context)
     if secret_err then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(secret_err) })
+        res:set_status(secret_err:kind() == errors.INVALID and http.STATUS.BAD_REQUEST or http.STATUS.INTERNAL_ERROR)
+        res:write_json({ success = false, error = secret_err:message() })
         return
     end
-    local credentials = secrets :: {string}
 
-    local result, err = service:register({
+    local component_id, register_err = connection_check.register(component, service, {
         impl_id = impl_id,
         private_context = private_context,
         meta = meta,
+        secrets = secrets :: { string },
+        validate = fields.validate,
     })
-
-    if not result or not result.success then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        local failure = err or (result and result.error) or "creation failed"
-        local redact = failure_redactor(failure, credentials)
-        res:write_json({ success = false, error = type(failure) == "userdata" and redact.failure(failure) or redact.value(failure) })
+    if register_err then
+        local details = register_err:details()
+        local status = http.STATUS.INTERNAL_ERROR
+        if details.stage == connection_check.STAGE_OPEN or details.stage == connection_check.STAGE_CHECK then
+            status = http_errors.classify(register_err)
+        end
+        res:set_status(status)
+        res:write_json({ success = false, error = register_err:message(), stage = details.stage == connection_check.STAGE_CLEANUP and details.stage or nil })
         return
-    end
-
-    local component_id = result.component_id :: string
-
-    if fields.validate then
-        local instance, open_err = component.open(component_id, component.ACCESS.WRITE, conn_types.CONNECTION_CONTRACT)
-        if open_err or not instance then
-            local redact = failure_redactor(open_err, credentials)
-            refuse(res, http, "created connection could not be opened: " .. redact.text(open_err),
-                discard(service, component_id, redact))
-            return
-        end
-
-        local test_result, test_err = instance:test_connection({})
-        local failed = test_err ~= nil or (type(test_result) == "table" and test_result.success == false)
-        if failed then
-            local failure = test_err or (test_result and test_result.error) or "unknown"
-            local redact = failure_redactor(failure, credentials)
-            refuse(res, http, "connection test failed: " .. redact.text(failure), discard(service, component_id, redact))
-            return
-        end
     end
 
     res:set_status(http.STATUS.OK)

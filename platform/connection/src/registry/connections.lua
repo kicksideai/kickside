@@ -12,6 +12,7 @@ local registry = require("registry")
 local component = require("component")
 local conn_types = require("conn_types")
 local envelope = require("envelope")
+local connection_check = require("connection_check")
 
 local M = {}
 
@@ -75,19 +76,6 @@ local function build_meta_filter(args: any): { [string]: string }
     return filter
 end
 
--- A refused removal leaves the unchecked connection stored; it is returned with
--- the refusal that required the removal.
-local function discard(svc: any, component_id: string, refusal: error): error
-    local result, delete_err = svc:delete({ component_id = component_id })
-    local failure = delete_err or envelope.error_of(result, "delete_component")
-    if not failure then return refusal end
-    return errors.new({
-        kind = errors.INTERNAL,
-        message = refusal:message() .. "; the unchecked connection could not be removed: " .. envelope.call_error(failure, "delete_component"):message(),
-        details = { stage = "cleanup", component_id = component_id },
-    })
-end
-
 -- ─── contract methods ──────────────────────────────────────────────────
 
 -- register: create a new connection. Reversible via delete.
@@ -110,34 +98,25 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     -- level; a DM runs as the linked user, never as the connection.
     local private_context = args.auth :: { [string]: any }
 
-    local result, rerr = svc:register({
-        impl_id = impl_id,
+    local binding, binding_err = registry.get(impl_id :: string)
+    if binding_err or not binding then
+        return nil, envelope.call_error(binding_err or errors.new({ kind = errors.NOT_FOUND, message = "connection binding not found" }), "binding lookup")
+    end
+    local secrets, secret_err = connection_check.credentials(binding, private_context)
+    if secret_err then return nil, secret_err end
+
+    local component_id, rerr = connection_check.register(component, svc, {
+        impl_id = impl_id :: string,
         private_context = private_context,
         meta = {
             title = args.name,
             class = conn_types.CONNECTION_CLASS,
             provider = args.provider,
         },
+        secrets = secrets :: { string },
+        validate = args.validate == true,
     })
-    if rerr then return nil, envelope.call_error(rerr, "register_component") end
-    local result_err = envelope.error_of(result, "register_component")
-    if result_err then return nil, result_err end
-
-    local component_id: string = result.component_id :: string
-
-    -- Optional immediate validate via test_connection. Roll back on failure.
-    if args.validate then
-        local instance, oerr = component.open(component_id, component.ACCESS.WRITE, conn_types.CONNECTION_CONTRACT)
-        if oerr or not instance then
-            return nil, discard(svc, component_id, envelope.call_error(oerr or errors.new({ kind = errors.INTERNAL, message = "no connection instance" }), "open after register"))
-        end
-        local tres, terr = instance:test_connection({})
-        local failed = terr ~= nil or (type(tres) == "table" and tres.success == false)
-        if failed then
-            local refusal = terr and envelope.call_error(terr, "test_connection") or envelope.error_of(tres, "test_connection")
-            return nil, discard(svc, component_id, refusal :: error)
-        end
-    end
+    if rerr then return nil, rerr end
 
     return ({
         component_id = component_id,
