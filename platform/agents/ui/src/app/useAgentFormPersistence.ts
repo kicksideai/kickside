@@ -30,7 +30,7 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
         const d = data.agent
         form.value = {
           title: d.title || '', description: d.description || '', icon: d.icon || 'tabler:robot', public: d.public === true,
-          prompt: d.prompt || '', model: d.model || models()[0]?.name || '',
+          prompt: d.prompt || '', model: d.model || '',
           temperature: typeof d.temperature === 'number' ? d.temperature : null,
           max_tokens: typeof d.max_tokens === 'number' ? d.max_tokens : null,
           thinking_effort: typeof d.thinking_effort === 'number' ? d.thinking_effort : null,
@@ -42,6 +42,7 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
           memory_target_id: d.memory_target_id || '',
           memory_provider_id: d.memory_provider_id || '',
         }
+        if (!form.value.model) tab.value = 'model'
       }
     } catch (e) {
       error.value = errMsg(e, 'could not load agent')

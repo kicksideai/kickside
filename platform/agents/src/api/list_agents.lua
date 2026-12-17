@@ -8,6 +8,15 @@ local agent_types = require("agent_types")
 local query_params = require("query_params")
 local agent_ref = require("agent_ref")
 
+local function new(dependencies: any?): any
+local deps = dependencies or {}
+local http = deps.http or http
+local security = deps.security or security
+local funcs = deps.funcs or funcs
+local registry = deps.registry or registry
+local contract = deps.contract or contract
+local component = deps.component or component
+
 local PACK_TOKEN = "kickside.agents.api:pack_start_token"
 local AGENT_RESOLVER_CONTRACT = "wippy.agent:resolver"
 local SETTINGS_CONTRACT = "kickside.settings:settings"
@@ -142,6 +151,8 @@ local function handler()
     local want_ids: { [string]: boolean }? = nil
     local wanted_user_ids: { string } = {}
     local wanted_user_seen: { [string]: boolean } = {}
+    -- Only chip resolution (?ids=) still names an agent whose deletion has started.
+    local resolving_chips = type(ids_param) == "string" and ids_param ~= ""
     if type(ids_param) == "string" and ids_param ~= "" then
         local parsed_want: { [string]: boolean } = {}
         for id in string.gmatch(ids_param, "([^,]+)") do
@@ -324,7 +335,7 @@ local function handler()
 
         for _, comp in ipairs(user_components) do
             local component_id = type(comp.component_id) == "string" and comp.component_id or ""
-            if component_id == "" then
+            if component_id == "" or (comp.deleting_at ~= nil and not resolving_chips) then
                 goto continue_user_component
             end
             -- Every agent the caller can read lists; meta.public governs
@@ -452,3 +463,8 @@ return {
     user_agent_visible = agent_types.component_is_public,
     palette_metadata = palette_metadata,
 }
+end
+
+local default = new()
+default.new = new
+return default

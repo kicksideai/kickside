@@ -83,6 +83,16 @@ entries:
       agents_by_name: kickside.agents.api:agents_by_name
     method: run
 
+  - name: list_agents_probe
+    kind: function.lua
+    meta:
+      comment: Test-only probe that runs the chat-start agent list handler under the calling actor.
+    source: file://list_agents_probe.lua
+    method: run
+    modules: [http]
+    imports:
+      list_agents: kickside.agents.api:list_agents
+
   - name: user_agents_update_wipe_probe
     kind: function.lua
     meta:
