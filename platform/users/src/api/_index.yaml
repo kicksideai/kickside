@@ -302,6 +302,9 @@ entries:
     source: file://list_assignable_scopes.lua
     method: handler
     modules: [http, security, contract]
+    imports:
+      admin_guard: kickside.users:admin_guard
+      error_response: kickside.users.api:error_response
 
   - name: list_assignable_scopes.endpoint
     kind: http.endpoint
@@ -413,6 +416,7 @@ entries:
     source: file://create_user.lua
     modules: [http, json, security]
     imports:
+      admin_guard: kickside.users:admin_guard
       default_groups: kickside.users:default_groups
       admin_repo: kickside.users.persist:admin_repo
       group_validation: kickside.users.api:group_validation
@@ -432,6 +436,8 @@ entries:
     source: file://delete_user.lua
     modules: [http, security, funcs, logger]
     imports:
+      admin_guard: kickside.users:admin_guard
+      error_response: kickside.users.api:error_response
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       lifecycle_report: kickside.core.lifecycle:report
@@ -449,6 +455,7 @@ entries:
     source: file://update_user.lua
     modules: [http, json, security]
     imports:
+      admin_guard: kickside.users:admin_guard
       admin_repo: kickside.users.persist:admin_repo
       group_validation: kickside.users.api:group_validation
       consts: kickside.users:consts
@@ -482,6 +489,7 @@ entries:
     source: file://set_user_groups.lua
     modules: [http, json, security]
     imports:
+      admin_guard: kickside.users:admin_guard
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       group_validation: kickside.users.api:group_validation
       error_response: kickside.users.api:error_response

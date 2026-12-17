@@ -5,12 +5,14 @@ entries:
   kind: security.policy
   meta:
     title: Users management
-    comment: Create, update, and delete users, manage bot accounts, and assign roles.
+    comment: Create, update, and delete users, manage bot accounts, and assign roles. Giving or taking away the administrator role, and changing, deactivating or deleting administrator accounts, stays with administrators.
     surface: kickside.users
     intent: module_management
     includes:
     - kickside.users.security:directory_access
     - kickside.users.security:login_settings_read
+    - kickside.users.security:principal_deletion_report
+    - kickside.users.security:principal_deletion_publish
     - kickside.security.security:module_runtime
   groups: []
   policy:
@@ -26,6 +28,26 @@ entries:
     - kickside.users.api:set_user_groups.endpoint
     - kickside.users.api:list_assignable_scopes.endpoint
     - kickside.ui.api:list_settings_tabs.endpoint
+    effect: allow
+- name: principal_deletion_report
+  kind: security.policy
+  meta:
+    private: true
+    comment: Lets a user manager report the deletion it requests to the lifecycle thread.
+  groups: []
+  policy:
+    actions: lifecycle.report.publish
+    resources: kickside.core.lifecycle:report
+    effect: allow
+- name: principal_deletion_publish
+  kind: security.policy
+  meta:
+    private: true
+    comment: Lets a user manager call the lifecycle publisher that records the deletion it requests.
+  groups: []
+  policy:
+    actions: funcs.call
+    resources: kickside.core.lifecycle:publish_report
     effect: allow
 - name: directory_access
   kind: security.policy
