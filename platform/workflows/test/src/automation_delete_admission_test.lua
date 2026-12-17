@@ -109,8 +109,8 @@ local function exercise(args)
     if args.status then
         rid = uuid.v4()
         execute("INSERT INTO workflow_runs (run_id,workflow_id,version,trigger_id,status,started_at,terminal_event_pending)"
-            .. " VALUES ($1,$2,1,$3,$4,'2026-11-17T00:00:00Z',$5)",
-            {rid,id,aid,args.status,args.status == "completed"})
+            .. " VALUES ($1,$2,1,$3,$4,$5,$6)",
+            {rid,id,aid,args.status,time.now():utc():format(time.RFC3339),args.status == "completed"})
     else
         local result = writable.write({config={flow_ref={kind="flow",id=id,version=1}},
             automation_ref={kind="automation",id=aid,revision=1},origin=aid,
