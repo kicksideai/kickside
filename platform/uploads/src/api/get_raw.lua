@@ -6,6 +6,53 @@ local upload_tokens = require("upload_tokens")
 local http_errors = require("http_errors")
 local original_read = require("original_read")
 local types = require("types")
+local upload_mime = require("upload_mime")
+
+local function send(res: any, upload: any, bearer: boolean)
+    local storage = uploads_resources.get_storage(upload.storage_id :: string)
+    if not storage or not storage:exists(upload.storage_path) then
+        res:set_status(http.STATUS.NOT_FOUND)
+        res:set_content_type(http.CONTENT.JSON)
+        res:write_json({ success = false, error = "File not in storage" })
+        return
+    end
+    local file, open_err = storage:open(upload.storage_path :: string, "r")
+    if open_err or not file then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:set_content_type(http.CONTENT.JSON)
+        res:write_json({ success = false, error = "Failed to read file" })
+        return
+    end
+
+    local content_type = upload.mime_type or "application/octet-stream"
+    if bearer then
+        local inline
+        content_type, inline = upload_mime.inert_type(upload.mime_type)
+        local filename = tostring((upload.metadata or {}).filename or upload.uuid):gsub('[%c"\\]', "_")
+        res:set_header("Cache-Control", "private, no-store")
+        res:set_header("X-Content-Type-Options", "nosniff")
+        res:set_header("Referrer-Policy", "no-referrer")
+        res:set_header("Content-Disposition", (inline and "inline" or "attachment") .. '; filename="' .. filename .. '"')
+    elseif types.owned_component(upload.actor_id) ~= nil then
+        res:set_header("Cache-Control", "private, no-store")
+        res:set_header("X-Content-Type-Options", "nosniff")
+        res:set_header("Content-Disposition", "attachment")
+    end
+    res:set_content_type(content_type)
+    res:set_status(http.STATUS.OK)
+    while true do
+        local chunk, read_err = file:read(1024 * 1024)
+        if read_err then
+            if errors.is(read_err, errors.NOT_FOUND) then break end
+            file:close(); return nil, read_err
+        end
+        if not chunk or #chunk == 0 then break end
+        local _, write_err = res:write(chunk)
+        if write_err then file:close(); return nil, write_err end
+    end
+    local _, close_err = file:close()
+    if close_err then return nil, close_err end
+end
 
 -- Stream original bytes after verifying upload access or an authorized reference.
 local function raw_handler()
@@ -55,42 +102,40 @@ local function raw_handler()
         end
     end
 
-    local storage = uploads_resources.get_storage(upload.storage_id :: string)
-    if not storage or not storage:exists(upload.storage_path) then
-        res:set_status(http.STATUS.NOT_FOUND)
-        res:set_content_type(http.CONTENT.JSON)
-        res:write_json({ success = false, error = "File not in storage" })
-        return
-    end
-    local file, open_err = storage:open(upload.storage_path :: string, "r")
-    if open_err or not file then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:set_content_type(http.CONTENT.JSON)
-        res:write_json({ success = false, error = "Failed to read file" })
-        return
+    return send(res, upload, false)
+end
+
+-- Stream original bytes for a read token alone. This handler has no session:
+-- the token is checked before any lookup.
+local function token_raw_handler()
+    local req = http.request()
+    local res = http.response()
+    if not req or not res then
+        return nil, "Failed to get HTTP context"
     end
 
-    if component_owned then
-        res:set_header("Cache-Control", "private, no-store")
-        res:set_header("X-Content-Type-Options", "nosniff")
-        res:set_header("Content-Disposition", "attachment")
+    local uuid = req:param("uuid")
+    local token = req:query("token")
+    local cap = type(uuid) == "string" and uuid ~= "" and type(token) == "string" and token ~= ""
+        and upload_tokens.unpack_read(token, { upload_id = uuid, artifact_id = false })
+    local upload, err
+    if cap then upload, err = upload_query_repo.get(uuid) end
+    if err and not errors.is(err, errors.NOT_FOUND) then
+        res:set_status(http_errors.classify(err))
+        res:set_content_type(http.CONTENT.JSON)
+        res:write_json({ success = false, error = "Failed to read upload" })
+        return
     end
-    res:set_content_type(upload.mime_type or "application/octet-stream")
-    res:set_status(http.STATUS.OK)
-    while true do
-        local chunk, read_err = file:read(1024 * 1024)
-        if read_err then
-            if errors.is(read_err, errors.NOT_FOUND) then break end
-            file:close(); return nil, read_err
-        end
-        if not chunk or #chunk == 0 then break end
-        local _, write_err = res:write(chunk)
-        if write_err then file:close(); return nil, write_err end
+    if not upload or types.owned_component(upload.actor_id) ~= nil then
+        res:set_status(http.STATUS.UNAUTHORIZED)
+        res:set_content_type(http.CONTENT.JSON)
+        res:write_json({ success = false, error = "A valid read token is required" })
+        return
     end
-    local _, close_err = file:close()
-    if close_err then return nil, close_err end
+    return send(res, upload, true)
 end
 
 return {
-    raw_handler = raw_handler
+    raw_handler = raw_handler,
+    token_raw_handler = token_raw_handler,
 }

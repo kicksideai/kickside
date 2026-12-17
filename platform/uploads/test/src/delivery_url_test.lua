@@ -40,7 +40,7 @@ return {run = test.run_cases(function()
                 local before = time.now():unix()
                 local url, err = api.delivery_url(id, {audience = "document.source", expires_in = 120})
                 test.is_nil(err)
-                local prefix = "/api/v1/uploads/" .. id .. "/raw?token="
+                local prefix = "/api/public/uploads/" .. id .. "/raw?token="
                 test.eq(prefix, url:sub(1, #prefix))
                 local payload, token_err = tokens.unpack_read(url:sub(#prefix + 1), {upload_id = id, artifact_id = false})
                 test.is_nil(token_err)

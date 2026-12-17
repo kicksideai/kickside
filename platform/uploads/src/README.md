@@ -210,6 +210,15 @@ object URL; filesystem content uses a tokened raw URL. The caller must authorize
 read access to the upload or validate a trusted source relationship before
 calling this internal helper: it does not perform that authorization itself.
 
+The tokened raw URL is `/api/public/uploads/<upload_id>/raw?token=<read token>`.
+Its router has no session and no endpoint firewall, so the link opens in a new
+browser tab. The handler accepts only a valid, unexpired read token for that
+upload and answers 401 for every other request. An artifact read token opens
+`/api/public/uploads/<upload_id>/artifacts/<artifact_id>/raw` in the same way.
+Text is served as `text/plain`; PDF, raster image, audio and video content keep
+their type; all other content is a download. The `/api/v1` raw endpoints still
+need a session.
+
 Authorized original/artifact API responses expose `raw_url`. The default S3
 expiry is 15 minutes; consumers obtain a fresh authorized response after expiry.
 The raw endpoints also support S3 content. Cross-origin browser delivery needs

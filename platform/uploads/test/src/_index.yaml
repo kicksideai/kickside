@@ -190,6 +190,7 @@ entries:
       upload_tokens: kickside.uploads.persist:upload_tokens
       types: kickside.uploads:types
       http_errors: kickside.contract:http_errors
+      upload_mime: kickside.uploads:uploads_mime
 
   - name: shared_upload_access_test
     kind: function.lua
