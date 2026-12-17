@@ -45,7 +45,9 @@ local function agent_payload(comp, include_token: boolean): any
         access_level = comp.access_level or 0,
     }
 
-    if include_token then
+    -- The resolver refuses an agent without a model, so no start token is issued
+    -- for it; the owner still sees the agent and its state.
+    if include_token and model ~= "" then
         local token = pack_token(agent_ref.user(id), model, "default")
         if not token then return nil end
         agent.start_token = token

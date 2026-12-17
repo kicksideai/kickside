@@ -236,6 +236,12 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
                   {{ modelLabel(a.model) }}
                 </span>
               </div>
+              <div v-else-if="!a.deleting_at" class="kx-card-meta">
+                <span class="kx-model kx-model-missing" data-testid="agent-model-missing">
+                  <Icon icon="tabler:alert-triangle" aria-hidden="true" />
+                  Model required
+                </span>
+              </div>
             </div>
             <div class="kx-card-actions" @click.stop>
               <Button type="button" severity="secondary" outlined size="small" title="Edit" :aria-label="`Edit ${a.title}`" @click="!a.deleting_at && openEdit(a)" :disabled="!!a.deleting_at">
@@ -250,7 +256,7 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
             </div>
           </div>
           <div class="kx-card-desc">{{ a.description || 'No description' }}</div>
-          <button class="kx-card-chat" :disabled="!!a.deleting_at || (!a.start_token)" @click.stop="startChat(a)" :title="a.start_token ? 'Chat with this agent' : 'Chat unavailable'">
+          <button class="kx-card-chat" :disabled="!!a.deleting_at || (!a.start_token)" @click.stop="startChat(a)" :title="a.start_token ? 'Chat with this agent' : (a.model ? 'Chat unavailable' : 'Choose a model to chat with this agent')">
             <Icon icon="tabler:message" aria-hidden="true" /> Chat
           </button>
         </div>

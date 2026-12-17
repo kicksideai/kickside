@@ -220,6 +220,11 @@ local function define_tests()
             test.is_nil(row.slide_start)
         end)
 
+        test.it("search summaries name a passage by the title its engine gives the item", function()
+            local row = kb_render.result_summary({ id = "n3", title = "Delivery handbook", content = "text", meta = { metadata = { chunk_index = 1 } } }, "kb-1", {})
+            test.eq(row.title, "Delivery handbook")
+        end)
+
         test.it("search summaries name a document chunk by its file", function()
             local row = kb_render.result_summary({ id = "n2", meta = { metadata = { filename = "Guide.pdf", page_start = 3 } } }, "kb-1", {})
             test.eq(row.title, "Guide.pdf")
