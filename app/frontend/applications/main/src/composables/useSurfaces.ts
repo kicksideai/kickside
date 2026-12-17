@@ -100,6 +100,12 @@ export function canRender(item: NavItem): boolean {
   return hasRenderer(item.surface || item.route_name)
 }
 
+// The Chat entry is the nav item that opens the conversations page. The menu
+// attaches the "new chat" action to it.
+export function isChatItem(item: NavItem): boolean {
+  return item.route_name === 'sessions' || item.path === '/sessions'
+}
+
 // badgeVisible is the single display predicate (mirrors the server ui_types
 // badge_visible): a count needs a numeric value and hides at 0 when hide_zero; a
 // dot shows on presence and hides an explicit 0 when hide_zero.

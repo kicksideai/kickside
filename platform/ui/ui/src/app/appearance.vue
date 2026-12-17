@@ -90,6 +90,7 @@ const toneWarning = computed(() =>
 // setting (like title/logo), matched to a surface by its path.
 const home = ref('')
 const chat = ref(loadChatAppearance())
+const chatEntryHidden = computed(() => !items.value.some(item => item.route_name === 'sessions' && !item.hidden))
 let savedChat = ''
 const chatError = computed(() => chatAppearanceError(chat.value))
 // Baseline snapshot for dirty detection. Label/icon edits live inside overrides
@@ -374,7 +375,7 @@ watch(hostVisible, (visible, previous) => {
 
         <!-- Structure tree: the wide working area. -->
         <div class="ap-content">
-        <ChatAppearance v-model="chat" />
+        <ChatAppearance v-model="chat" :chat-entry-hidden="chatEntryHidden" />
         <section class="ap-card ap-structure">
           <header class="ap-h">
             <Icon icon="tabler:sitemap" aria-hidden="true" /> Structure

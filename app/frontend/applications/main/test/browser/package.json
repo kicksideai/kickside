@@ -1,0 +1,13 @@
+{
+  "name": "@kickside/app-menu-browser-tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests of the app menu (Chat entry, collapsing and expanding), run against a real local instance.",
+  "scripts": {
+    "test": "node --test ./*.browser.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.59.1"
+  }
+}

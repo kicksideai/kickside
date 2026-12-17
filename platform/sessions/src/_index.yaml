@@ -174,10 +174,10 @@ entries:
       section: ""
       path: /sessions
       route_name: sessions
-      title: Sessions
-      comment: Your chat sessions — rename, resume, restart, and review.
-      icon: tabler:messages
-      order: 35
+      title: Chat
+      comment: Your conversations — start a new one, or rename, resume, restart, and review the others.
+      icon: tabler:message-circle
+      order: -10
       render: component
       component_tag: kickside-sessions
 
