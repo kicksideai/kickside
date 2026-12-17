@@ -1,5 +1,5 @@
 import { defineComponent as q, ref as l, computed as B, onMounted as z, openBlock as s, createElementBlock as r, createVNode as d, unref as a, createElementVNode as n, Fragment as h, toDisplayString as k, createTextVNode as x, renderList as N, withDirectives as w, normalizeClass as O, createCommentVNode as V, vModelText as F, createBlock as U } from "vue";
-import { v as A, _ as G } from "./ConnectionPicker.vue_vue_type_script_setup_true_lang-BHHHxm5K.js";
+import { v as A, _ as G } from "./ConnectionPicker.vue_vue_type_script_setup_true_lang-0kuTVvI8.js";
 import { Icon as u } from "@iconify/vue";
 import { api as P } from "@wippy-fe/proxy";
 import { u as H, r as J, a as Q } from "./status-D3GQbQc5.js";
@@ -198,4 +198,4 @@ const R = { class: "conn-page oc" }, W = {
 export {
   Ce as default
 };
-//# sourceMappingURL=Onboard-B1fdbR-6.js.map
+//# sourceMappingURL=Onboard-DnWqyq5Q.js.map
