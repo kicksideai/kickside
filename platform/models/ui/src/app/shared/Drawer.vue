@@ -3,7 +3,7 @@ import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import Drawer from 'primevue/drawer'
 import { Icon } from '@iconify/vue'
-import IconButton from './IconButton.vue'
+import IconButton from '@kickside/ui-kit/KxIconButton.vue'
 
 // Right-docked slide-in drawer hosting the add / edit surfaces. Thin wrapper over
 // PrimeVue's Drawer so the rest of the module keeps a stable API: a scrim click or

@@ -1,8 +1,8 @@
-import { openBlock as l, createElementBlock as c, mergeProps as v, createElementVNode as u, renderSlot as P, createTextVNode as N, toDisplayString as _, resolveComponent as Z, resolveDirective as ct, withDirectives as bt, createBlock as y, resolveDynamicComponent as pt, withCtx as f, createCommentVNode as k, normalizeClass as A, defineComponent as V, computed as x, unref as s, createVNode as p, ref as tt, onMounted as gt, watch as nt, onBeforeUnmount as ht, useModel as vt, mergeModels as mt, reactive as ft, withModifiers as yt, Fragment as R, renderList as U } from "vue";
+import { openBlock as l, createElementBlock as c, mergeProps as v, createElementVNode as u, renderSlot as P, createTextVNode as N, toDisplayString as _, resolveComponent as Z, resolveDirective as ct, withDirectives as bt, createBlock as y, resolveDynamicComponent as pt, withCtx as f, createCommentVNode as k, normalizeClass as A, defineComponent as V, computed as $, unref as s, createVNode as p, ref as tt, onMounted as gt, watch as nt, onBeforeUnmount as ht, useModel as vt, mergeModels as mt, reactive as ft, withModifiers as yt, Fragment as R, renderList as U } from "vue";
 import { Icon as j } from "@iconify/vue";
 import { G as et, E as kt } from "./provider-tags-uLXIRTkp.js";
-import { a as wt, B as H, A as ot, g as K, s as J, f as T, R as $t } from "./wc-runtime-DYOSFvWw.js";
-import { loadByTagName as xt } from "@wippy-fe/proxy";
+import { a as wt, B as H, A as ot, g as D, s as J, f as T, R as xt } from "./wc-runtime-DYOSFvWw.js";
+import { loadByTagName as $t } from "@wippy-fe/proxy";
 var rt = {
   name: "SpinnerIcon",
   extends: wt
@@ -124,7 +124,7 @@ var At = `
   root: function(n) {
     var e = n.props, o = n.instance;
     return ["p-badge p-component", {
-      "p-badge-circle": K(e.value) && String(e.value).length === 1,
+      "p-badge-circle": D(e.value) && String(e.value).length === 1,
       "p-badge-dot": ot(e.value) && !o.$slots.default,
       "p-badge-sm": e.size === "small",
       "p-badge-lg": e.size === "large",
@@ -872,7 +872,7 @@ function O(t) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
   }, O(t);
 }
-function $(t, n, e) {
+function x(t, n, e) {
   return (n = Lt(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
 function Lt(t) {
@@ -892,7 +892,7 @@ function Rt(t, n) {
 var Ut = {
   root: function(n) {
     var e = n.instance, o = n.props;
-    return ["p-button p-component", $($($($($($($($($({
+    return ["p-button p-component", x(x(x(x(x(x(x(x(x({
       "p-button-icon-only": e.hasIcon && !o.label && !o.badge,
       "p-button-vertical": (o.iconPos === "top" || o.iconPos === "bottom") && o.label,
       "p-button-loading": o.loading,
@@ -902,14 +902,14 @@ var Ut = {
   loadingIcon: "p-button-loading-icon",
   icon: function(n) {
     var e = n.props;
-    return ["p-button-icon", $({}, "p-button-icon-".concat(e.iconPos), e.label)];
+    return ["p-button-icon", x({}, "p-button-icon-".concat(e.iconPos), e.label)];
   },
   label: "p-button-label"
 }, Gt = H.extend({
   name: "button",
   style: jt,
   classes: Ut
-}), Dt = {
+}), Kt = {
   name: "BaseButton",
   extends: J,
   props: {
@@ -1015,9 +1015,9 @@ function z(t) {
   }, z(t);
 }
 function h(t, n, e) {
-  return (n = Kt(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
+  return (n = Dt(n)) in t ? Object.defineProperty(t, n, { value: e, enumerable: !0, configurable: !0, writable: !0 }) : t[n] = e, t;
 }
-function Kt(t) {
+function Dt(t) {
   var n = Mt(t, "string");
   return z(n) == "symbol" ? n : n + "";
 }
@@ -1033,7 +1033,7 @@ function Mt(t, n) {
 }
 var at = {
   name: "Button",
-  extends: Dt,
+  extends: Kt,
   inheritAttrs: !1,
   inject: {
     $pcFluid: {
@@ -1095,7 +1095,7 @@ var at = {
     Badge: dt
   },
   directives: {
-    ripple: $t
+    ripple: xt
   }
 }, Wt = ["data-p"], Yt = ["data-p"];
 function Ht(t, n, e, o, d, r) {
@@ -1152,7 +1152,7 @@ function Ht(t, n, e, o, d, r) {
 }
 at.render = Ht;
 const G = /* @__PURE__ */ V({
-  __name: "Button",
+  __name: "KxButton",
   props: {
     icon: {},
     variant: { default: "primary" },
@@ -1163,7 +1163,7 @@ const G = /* @__PURE__ */ V({
   },
   emits: ["click"],
   setup(t, { emit: n }) {
-    const e = t, o = n, d = x(
+    const e = t, o = n, d = $(
       () => e.variant === "danger" ? "danger" : e.variant === "primary" ? void 0 : "secondary"
     );
     return (r, g) => (l(), y(s(at), {
@@ -1284,12 +1284,12 @@ var Jt = {
     findNonEmpty: function() {
       for (var n = arguments.length, e = new Array(n), o = 0; o < n; o++)
         e[o] = arguments[o];
-      return e.find(K);
+      return e.find(D);
     }
   },
   computed: {
     $filled: function() {
-      return K(this.d_value);
+      return D(this.d_value);
     },
     $invalid: function() {
       var n, e;
@@ -1324,11 +1324,11 @@ var Jt = {
     }
   }
 };
-const qt = { class: "km-field" }, Xt = { class: "km-field-label" }, Zt = {
+const qt = { class: "kx-formfield" }, Xt = { class: "kx-formfield-label" }, Zt = {
   key: 0,
-  class: "km-field-help"
+  class: "kx-formfield-help"
 }, S = /* @__PURE__ */ V({
-  __name: "FormField",
+  __name: "KxFormField",
   props: {
     label: {},
     help: {}
@@ -1341,7 +1341,7 @@ const qt = { class: "km-field" }, Xt = { class: "km-field-label" }, Zt = {
     ]));
   }
 }), Qt = ["type", "value", "placeholder", "readonly", "disabled", "autocomplete", "min", "max", "step"], C = /* @__PURE__ */ V({
-  __name: "TextInput",
+  __name: "KxTextInput",
   props: {
     modelValue: {},
     type: { default: "text" },
@@ -1358,11 +1358,10 @@ const qt = { class: "km-field" }, Xt = { class: "km-field-label" }, Zt = {
   setup(t, { emit: n }) {
     const e = n;
     function o(d) {
-      const r = d.target;
-      e("update:modelValue", r.value);
+      e("update:modelValue", d.target.value);
     }
     return (d, r) => (l(), c("input", {
-      class: A(["km-input", t.mono && "mono"]),
+      class: A(["kx-textinput", t.mono && "mono"]),
       type: t.type,
       value: t.modelValue,
       placeholder: t.placeholder,
@@ -1657,7 +1656,7 @@ const cn = {
   },
   emits: ["update:modelValue"],
   setup(t, { emit: n }) {
-    const e = t, o = n, d = x({
+    const e = t, o = n, d = $({
       get: () => e.modelValue,
       set: (r) => o("update:modelValue", r)
     });
@@ -1795,10 +1794,10 @@ function Un(t, n) {
 function Gn(t) {
   return !!(t && Y[t]);
 }
-function Dn(t) {
+function Kn(t) {
   return W[gn(t)];
 }
-function D(t) {
+function K(t) {
   return t.section ?? "endpoint";
 }
 function hn(t, n) {
@@ -1866,7 +1865,7 @@ const yn = /* @__PURE__ */ V({
       if (d.value) {
         r && r.removeEventListener("select", g), d.value.innerHTML = "";
         try {
-          customElements.get("wc-icon-picker") || await xt("wc-icon-picker", { timeoutMs: 8e3 });
+          customElements.get("wc-icon-picker") || await $t("wc-icon-picker", { timeoutMs: 8e3 });
         } catch {
         }
         d.value && (r = document.createElement("wc-icon-picker"), r.setAttribute("value", e.modelValue || ""), e.fallback && r.setAttribute("fallback", e.fallback), r.addEventListener("select", g), d.value.appendChild(r));
@@ -1906,7 +1905,7 @@ const yn = /* @__PURE__ */ V({
       _: 1
     }));
   }
-}), wn = { class: "km-editor-head" }, $n = { class: "km-editor-head-text" }, xn = { class: "km-editor-head-title" }, _n = { class: "km-editor-head-sub" }, Sn = { class: "km-form-sec" }, Pn = { class: "km-form-grid" }, Vn = {
+}), wn = { class: "km-editor-head" }, xn = { class: "km-editor-head-text" }, $n = { class: "km-editor-head-title" }, _n = { class: "km-editor-head-sub" }, Sn = { class: "km-form-sec" }, Pn = { class: "km-form-grid" }, Vn = {
   key: 0,
   class: "km-form-sec"
 }, Cn = { class: "km-form-grid" }, In = {
@@ -1919,7 +1918,7 @@ const yn = /* @__PURE__ */ V({
   key: 0,
   class: "km-spin",
   "aria-hidden": "true"
-}, On = { class: "km-form-foot" }, Kn = /* @__PURE__ */ V({
+}, On = { class: "km-form-foot" }, Dn = /* @__PURE__ */ V({
   __name: "ProviderProfileEditor",
   props: {
     mode: {},
@@ -1932,7 +1931,7 @@ const yn = /* @__PURE__ */ V({
   },
   emits: ["save", "cancel", "test"],
   setup(t, { emit: n }) {
-    const e = t, o = n, d = x(() => W[e.specKey] ?? W.openai_compat), r = x(() => e.mode === "edit"), g = x(() => r.value), m = x(() => e.testState?.status === "testing"), w = x(() => d.value.fields), L = x(() => w.value.filter((I) => D(I) === "endpoint")), q = x(() => w.value.filter((I) => D(I) === "auth")), it = x(() => w.value.filter((I) => D(I) === "advanced")), F = tt(!1);
+    const e = t, o = n, d = $(() => W[e.specKey] ?? W.openai_compat), r = $(() => e.mode === "edit"), g = $(() => r.value), m = $(() => e.testState?.status === "testing"), w = $(() => d.value.fields), L = $(() => w.value.filter((I) => K(I) === "endpoint")), q = $(() => w.value.filter((I) => K(I) === "auth")), it = $(() => w.value.filter((I) => K(I) === "advanced")), F = tt(!1);
     function X() {
       return vn({
         spec: d.value,
@@ -1958,8 +1957,8 @@ const yn = /* @__PURE__ */ V({
         p(s(pn), {
           icon: b.icon || e.adapter?.icon || d.value.icon
         }, null, 8, ["icon"]),
-        u("div", $n, [
-          u("div", xn, _(e.preset?.title || d.value.title), 1),
+        u("div", xn, [
+          u("div", $n, _(e.preset?.title || d.value.title), 1),
           u("div", _n, _(d.value.subtitle), 1)
         ])
       ]),
@@ -2161,8 +2160,8 @@ export {
   pn as _,
   G as a,
   gn as b,
-  Kn as c,
-  Dn as d,
+  Dn as c,
+  Kn as d,
   Un as e,
   bn as f,
   Jt as g,
@@ -2173,4 +2172,4 @@ export {
   kn as l,
   at as s
 };
-//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-Bp65wQ0Y.js.map
+//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-BeWkvWiQ.js.map

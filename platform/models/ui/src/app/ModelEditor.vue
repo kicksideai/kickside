@@ -175,7 +175,7 @@ function submit() {
           <FormField label="Dimensions"><TextInput v-model="form.dimensions" type="number" placeholder="Unknown" :min="1" :disabled="saving" /></FormField>
         </div>
         <FormField label="Options JSON" help="Raw provider options; merged with the controls above.">
-          <textarea v-model="form.options_json" class="km-input mono km-textarea" :disabled="saving" />
+          <textarea v-model="form.options_json" class="kx-textinput mono" :disabled="saving" />
         </FormField>
       </div>
     </section>

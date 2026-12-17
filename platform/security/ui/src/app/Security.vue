@@ -6,7 +6,17 @@ import { Icon } from '@iconify/vue'
 import { host } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import type { Policy, Scope, ScopeDraft } from '../types.ts'
-import { Button, EmptyState, FormField, IconButton, Notice, Pill, RailHeader, SearchField, Shell, Spinner, TextInput } from './shared'
+import Button from '@kickside/ui-kit/KxButton.vue'
+import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import FormField from '@kickside/ui-kit/KxFormField.vue'
+import IconButton from '@kickside/ui-kit/KxIconButton.vue'
+import Notice from '@kickside/ui-kit/KxNotice.vue'
+import Pill from '@kickside/ui-kit/KxPill.vue'
+import RailHeader from '@kickside/ui-kit/KxRailHeader.vue'
+import SearchField from '@kickside/ui-kit/KxSearchField.vue'
+import Shell from '@kickside/ui-kit/KxShell.vue'
+import Spinner from '@kickside/ui-kit/KxSpinner.vue'
+import TextInput from '@kickside/ui-kit/KxTextInput.vue'
 import Delegations from './Delegations.vue'
 import PolicyCard from './PolicyCard.vue'
 import PolicyGroups from './PolicyGroups.vue'
@@ -300,7 +310,7 @@ function shortId(id: string): string {
 
     <Spinner v-if="activeTab === 'scopes' && loading && !scopes.length" label="Loading security…" />
 
-    <Shell v-else v-show="activeTab === 'scopes'">
+    <Shell pane v-else v-show="activeTab === 'scopes'">
       <template #rail>
         <RailHeader title="Roles" :count="scopes.length">
           <template #actions>

@@ -4,7 +4,7 @@ import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Policy } from '../types.ts'
-import Pill from './shared/Pill.vue'
+import Pill from '@kickside/ui-kit/KxPill.vue'
 import PolicyGrants from './PolicyGrants.vue'
 import { grantCounters, grantNote, intentLabel, policyTitle } from './permissions.ts'
 
@@ -74,10 +74,10 @@ function onDragStart(e: DragEvent) {
           <PolicyGrants :policy="policy" />
         </div>
       </div>
-      <button v-if="mode === 'palette'" class="ks-pcard-act add" :aria-label="`Add permission ${title}`" @click.stop="emit('add')">
+      <button v-if="mode === 'palette'" class="kx-iconbtn sm ks-pcard-act add" :aria-label="`Add permission ${title}`" @click.stop="emit('add')">
         <Icon icon="tabler:plus" aria-hidden="true" />
       </button>
-      <button v-else-if="mode === 'selected'" class="ks-pcard-act remove" :aria-label="`Remove permission ${title}`" @click.stop="emit('remove')">
+      <button v-else-if="mode === 'selected'" class="kx-iconbtn sm danger ks-pcard-act remove" :aria-label="`Remove permission ${title}`" @click.stop="emit('remove')">
         <Icon icon="tabler:x" aria-hidden="true" />
       </button>
     </div>

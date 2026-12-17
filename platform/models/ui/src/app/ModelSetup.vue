@@ -85,10 +85,10 @@ onMounted(load)
           </button>
         </div>
         <div class="ob-foot">
-          <button type="button" class="ob-btn ob-ghost" @click="emit('back', undefined)">‹ Back</button>
+          <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back', undefined)">‹ Back</button>
           <span class="ob-foot-sp" />
-          <button v-if="profiles.length" type="button" class="ob-btn ob-ghost" @click="stage = 'review'">Skip — already connected</button>
-          <button v-else type="button" class="ob-btn ob-ghost" @click="skipModelSetup">Skip for now</button>
+          <button v-if="profiles.length" type="button" class="kx-btn kx-btn-ghost" @click="stage = 'review'">Skip — already connected</button>
+          <button v-else type="button" class="kx-btn kx-btn-ghost" @click="skipModelSetup">Skip for now</button>
         </div>
       </section>
 
@@ -206,10 +206,10 @@ onMounted(load)
         </div>
 
         <div class="ob-foot">
-          <button type="button" class="ob-btn ob-ghost" @click="emit('back', undefined)">‹ Back</button>
+          <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back', undefined)">‹ Back</button>
           <span class="ob-foot-sp" />
-          <button v-if="hasUsableConfiguredModel" type="button" class="ob-btn ob-primary" :disabled="saving" @click="finish">Continue ›</button>
-          <button v-else type="button" class="ob-btn ob-ghost" @click="skipModelSetup">Skip for now</button>
+          <button v-if="hasUsableConfiguredModel" type="button" class="kx-btn kx-btn-primary" :disabled="saving" @click="finish">Continue ›</button>
+          <button v-else type="button" class="kx-btn kx-btn-ghost" @click="skipModelSetup">Skip for now</button>
         </div>
       </section>
     </template>
