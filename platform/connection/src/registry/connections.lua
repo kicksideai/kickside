@@ -75,6 +75,19 @@ local function build_meta_filter(args: any): { [string]: string }
     return filter
 end
 
+-- A refused removal leaves the unchecked connection stored; it is returned with
+-- the refusal that required the removal.
+local function discard(svc: any, component_id: string, refusal: error): error
+    local result, delete_err = svc:delete({ component_id = component_id })
+    local failure = delete_err or envelope.error_of(result, "delete_component")
+    if not failure then return refusal end
+    return errors.new({
+        kind = errors.INTERNAL,
+        message = refusal:message() .. "; the unchecked connection could not be removed: " .. envelope.call_error(failure, "delete_component"):message(),
+        details = { stage = "cleanup", component_id = component_id },
+    })
+end
+
 -- ─── contract methods ──────────────────────────────────────────────────
 
 -- register: create a new connection. Reversible via delete.
@@ -116,14 +129,13 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
     if args.validate then
         local instance, oerr = component.open(component_id, component.ACCESS.WRITE, conn_types.CONNECTION_CONTRACT)
         if oerr or not instance then
-            svc:delete({ component_id = component_id })
-            return nil, envelope.call_error(oerr or errors.new({ kind = errors.INTERNAL, message = "no connection instance" }), "open after register")
+            return nil, discard(svc, component_id, envelope.call_error(oerr or errors.new({ kind = errors.INTERNAL, message = "no connection instance" }), "open after register"))
         end
         local tres, terr = instance:test_connection({})
         local failed = terr ~= nil or (type(tres) == "table" and tres.success == false)
         if failed then
-            svc:delete({ component_id = component_id })
-            return nil, terr and envelope.call_error(terr, "test_connection") or envelope.error_of(tres, "test_connection")
+            local refusal = terr and envelope.call_error(terr, "test_connection") or envelope.error_of(tres, "test_connection")
+            return nil, discard(svc, component_id, refusal :: error)
         end
     end
 

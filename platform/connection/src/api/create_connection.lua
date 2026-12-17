@@ -4,6 +4,7 @@ local http = require("http")
 local json = require("json")
 local registry = require("registry")
 local component = require("component")
+local envelope = require("envelope")
 local conn_types = require("conn_types")
 local create_policy = require("create_policy")
 
@@ -30,6 +31,25 @@ local function failure_redactor(failure: any, secrets: {string}): any
         end
     end
     return redaction.new(table.unpack(values))
+end
+
+-- The failed connection is removed through the component deletion lifecycle; a
+-- refused removal leaves it stored and is reported to the caller.
+local function discard(service: any, component_id: string, redact: any): string?
+    local result, delete_err = service:delete({ component_id = component_id })
+    local failure = delete_err or envelope.error_of(result, "delete_component")
+    if not failure then return nil end
+    return "; the unchecked connection could not be removed: " .. redact.text(failure)
+end
+
+local function refuse(res: any, http: any, message: string, cleanup: string?)
+    if cleanup then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json({ success = false, error = message .. cleanup, stage = "cleanup" })
+        return
+    end
+    res:set_status(http.STATUS.BAD_REQUEST)
+    res:write_json({ success = false, error = message })
 end
 
 -- Authn + endpoint authz are enforced by the router firewall; the new component
@@ -122,21 +142,18 @@ local function handle(http: any, registry: any, component: any)
     if fields.validate then
         local instance, open_err = component.open(component_id, component.ACCESS.WRITE, conn_types.CONNECTION_CONTRACT)
         if open_err or not instance then
-            service:delete({ component_id = component_id })
-            res:set_status(http.STATUS.BAD_REQUEST)
             local redact = failure_redactor(open_err, credentials)
-            res:write_json({ success = false, error = "created connection could not be opened: " .. redact.text(open_err) })
+            refuse(res, http, "created connection could not be opened: " .. redact.text(open_err),
+                discard(service, component_id, redact))
             return
         end
 
         local test_result, test_err = instance:test_connection({})
         local failed = test_err ~= nil or (type(test_result) == "table" and test_result.success == false)
         if failed then
-            service:delete({ component_id = component_id })
-            res:set_status(http.STATUS.BAD_REQUEST)
             local failure = test_err or (test_result and test_result.error) or "unknown"
             local redact = failure_redactor(failure, credentials)
-            res:write_json({ success = false, error = "connection test failed: " .. redact.text(failure) })
+            refuse(res, http, "connection test failed: " .. redact.text(failure), discard(service, component_id, redact))
             return
         end
     end

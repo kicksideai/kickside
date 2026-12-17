@@ -55,6 +55,7 @@ entries:
     imports:
       credential_redaction: kickside.contract:credential_redaction
       component: kickside.component:component
+      envelope: kickside.component:envelope
       conn_types: kickside.connection:types
       create_policy: kickside.connection.api:create_policy
     method: handler
