@@ -248,7 +248,7 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
 
       <!-- Activity -->
       <section v-else class="kx-dsec">
-        <div class="kx-dgrid">
+        <div class="kx-dgrid is-three">
           <div class="kx-dfact">
             <span class="kx-dfact-k">Last run</span>
             <strong class="kx-dfact-v">{{ lastRunAt ? relativeTime(lastRunAt, { future: true }) : 'Never' }}</strong>

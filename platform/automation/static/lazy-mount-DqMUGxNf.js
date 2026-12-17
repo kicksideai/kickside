@@ -3437,7 +3437,7 @@ const li = ["aria-label"], ui = { class: "kx-drawer-head" }, di = { class: "kx-f
 }, Ii = {
   key: 2,
   class: "kx-dsec"
-}, Li = { class: "kx-dgrid" }, Ai = { class: "kx-dfact" }, Ri = { class: "kx-dfact-v" }, Mi = { class: "kx-dfact" }, ji = { class: "kx-dfact-v" }, Ti = { class: "kx-dfact" }, Bi = { class: "kx-dfact-v" }, Oi = {
+}, Li = { class: "kx-dgrid is-three" }, Ai = { class: "kx-dfact" }, Ri = { class: "kx-dfact-v" }, Mi = { class: "kx-dfact" }, ji = { class: "kx-dfact-v" }, Ti = { class: "kx-dfact" }, Bi = { class: "kx-dfact-v" }, Oi = {
   key: 0,
   class: "kx-dsub"
 }, Fi = /* @__PURE__ */ yt({
@@ -4638,4 +4638,4 @@ const Wi = { class: "kx" }, Yi = {
 export {
   Vs as mountConfig
 };
-//# sourceMappingURL=lazy-mount-hEEptUPM.js.map
+//# sourceMappingURL=lazy-mount-DqMUGxNf.js.map
