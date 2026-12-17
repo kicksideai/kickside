@@ -369,7 +369,7 @@ return {run = test.run_cases(function()
             test.eq(open("/reference/uploads/" .. upload_id .. "/raw?token=" .. capability).status_code, 401)
             for _, query in ipairs({"", "?token=", "?token=bogus", "?token=" .. capability .. "0"}) do
                 local refused = open(base .. "/raw" .. query)
-                test.eq(refused.status_code, 401, query); test.is_nil(refused.body:find("private bytes", 1, true))
+                test.eq(refused.status_code, 401, query); test.is_nil((refused.body:find("private bytes", 1, true)))
             end
             test.eq(open("/api/public/uploads/" .. uuid.v4() .. "/raw?token=" .. capability).status_code, 401)
 
