@@ -137,7 +137,7 @@ onMounted(load)
           <div class="oc-error-title">Couldn't load services</div>
           <div class="oc-error-sub">{{ error }}</div>
         </div>
-        <button type="button" class="oc-btn oc-primary" @click="load">
+        <button type="button" class="kx-btn kx-btn-primary" @click="load">
           <Icon icon="tabler:refresh" aria-hidden="true" /> Try again
         </button>
       </div>
@@ -191,10 +191,10 @@ onMounted(load)
       </template>
 
       <div class="oc-foot">
-        <button type="button" class="oc-btn oc-ghost" @click="emit('back', undefined)">‹ Back</button>
+        <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back', undefined)">‹ Back</button>
         <span class="oc-foot-sp" />
-        <button v-if="connections.length" type="button" class="oc-btn oc-primary" @click="emit('done', undefined)">Continue ›</button>
-        <button v-else type="button" class="oc-btn oc-ghost" @click="emit('done', undefined)">Skip for now</button>
+        <button v-if="connections.length" type="button" class="kx-btn kx-btn-primary" @click="emit('done', undefined)">Continue ›</button>
+        <button v-else type="button" class="kx-btn kx-btn-ghost" @click="emit('done', undefined)">Skip for now</button>
       </div>
     </template>
 

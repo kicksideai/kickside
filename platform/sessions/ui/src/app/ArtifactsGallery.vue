@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
         <h1 class="kx-title">Artifacts</h1>
       </div>
       <div class="kx-head-actions">
-        <label class="kx-search">
+        <label class="kx-search kx-search-bar">
           <span class="sr-only">Search artifacts</span>
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="search" class="kx-search-input" type="search" placeholder="Search artifacts" />

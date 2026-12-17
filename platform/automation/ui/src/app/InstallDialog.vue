@@ -51,9 +51,9 @@ const {
 
     <div class="kx-2p" :class="{ 'kx-2p-solo': !showTypeCatalog }">
         <div v-if="showTypeCatalog" class="kx-2p-l">
-          <div class="kx-cat-search">
-            <Icon icon="tabler:search" aria-hidden="true" />
-            <input ref="installSearchInput" v-model="typeSearch" data-modal-initial type="text" placeholder="Search types…" aria-label="Search automation types" />
+          <div class="kx-search kx-cat-search">
+            <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
+            <input class="kx-search-input" ref="installSearchInput" v-model="typeSearch" data-modal-initial type="text" placeholder="Search types…" aria-label="Search automation types" />
           </div>
           <div v-if="!filteredTypes.length" class="kx-cat-empty">No setups match “{{ typeSearch }}”.</div>
           <div v-else class="kx-cat">

@@ -216,8 +216,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
             <div v-if="fmtDate(me.created_at)" class="kxp-field"><dt>Member since</dt><dd>{{ fmtDate(me.created_at) }}</dd></div>
           </dl>
           <div class="kxp-foot">
-            <button class="kxp-btn kxp-btn-ghost" @click="emitClose">Close</button>
-            <button v-if="!forcedReadonly" class="kxp-btn kxp-btn-primary" @click="startEdit">
+            <button class="kx-btn kx-btn-ghost" @click="emitClose">Close</button>
+            <button v-if="!forcedReadonly" class="kx-btn kx-btn-primary" @click="startEdit">
               <Icon icon="tabler:pencil" aria-hidden="true" /> Edit profile
             </button>
           </div>
@@ -251,8 +251,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
           </div>
           <div v-if="saveError" class="kxp-err">{{ saveError }}</div>
           <div class="kxp-foot">
-            <button class="kxp-btn kxp-btn-ghost" :disabled="saving" @click="cancelEdit">Cancel</button>
-            <button class="kxp-btn kxp-btn-primary" :disabled="saving" @click="save">
+            <button class="kx-btn kx-btn-ghost" :disabled="saving" @click="cancelEdit">Cancel</button>
+            <button class="kx-btn kx-btn-primary" :disabled="saving" @click="save">
               <Icon :icon="saving ? 'tabler:loader-2' : 'tabler:check'" :class="saving && 'spin'" aria-hidden="true" /> Save changes
             </button>
           </div>

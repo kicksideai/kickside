@@ -209,12 +209,12 @@ onUnmounted(() => {
     </template>
 
     <div class="kn-ob-foot">
-      <button type="button" class="kn-btn kn-ghost" @click="emit('back', undefined)">‹ Back</button>
+      <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back', undefined)">‹ Back</button>
       <span class="kn-foot-sp" />
-      <button v-if="result" type="button" class="kn-btn kn-primary" @click="emit('done', undefined)">Continue ›</button>
+      <button v-if="result" type="button" class="kx-btn kx-btn-primary" @click="emit('done', undefined)">Continue ›</button>
       <template v-else>
-        <button type="button" class="kn-btn kn-ghost" @click="emit('done', undefined)">Skip for now</button>
-        <button class="kn-btn kn-primary" :disabled="!ready.length || busy || building" @click="build">
+        <button type="button" class="kx-btn kx-btn-ghost" @click="emit('done', undefined)">Skip for now</button>
+        <button class="kx-btn kx-btn-primary" :disabled="!ready.length || busy || building" @click="build">
           {{ building ? 'Building…' : (busy ? 'Processing…' : `Build knowledge base${ready.length ? ' (' + ready.length + ')' : ''}`) }}
         </button>
       </template>

@@ -7,6 +7,7 @@
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tone.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -36,14 +37,6 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-x: hidden;
 }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
-.kx-search-input::placeholder { color: var(--p-text-muted-color); }
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 
@@ -134,13 +127,9 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-head { padding: 16px 16px 12px; }
   .kx-body { padding: 6px 16px 16px; }
   .kx-head-actions { margin-left: 0; width: 100%; }
-  .kx-search { flex: 1; }
   .kx-card-name { padding-right: 32px; }
 }
 
-@media (max-width: 560px) {
-  .kx-search-input { width: 100%; max-width: none; }
-}
 
 /* ─── MCP-specific additions (token-driven, matching the kx- vocabulary) ─── */
 

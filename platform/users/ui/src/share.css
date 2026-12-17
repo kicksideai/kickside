@@ -2,6 +2,7 @@
 @import "@kickside/ui-kit/spin.css";
 @import "@widgets/app/anchored-panel.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -110,16 +111,6 @@
 .kxs-icon-locked { color: var(--p-text-muted-color); cursor: default; }
 .kxs-icon-locked:hover { background: transparent; color: var(--p-text-muted-color); }
 
-.kxs-btn {
-  height: 34px; padding: 0 13px; font-size: 13px; font-weight: 700; border-radius: 8px; border: 1px solid transparent;
-  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: none;
-  font-family: 'Outfit', 'Inter', sans-serif; transition: background .15s, transform .12s;
-}
-.kxs-btn svg { width: 15px; height: 15px; }
-.kxs-btn:disabled { opacity: .5; cursor: not-allowed; }
-.kxs-btn-primary { background: var(--p-primary-color); color: var(--p-button-primary-color); }
-.kxs-btn-primary:not(:disabled):hover { background: var(--p-primary-hover-color); transform: translateY(-1px); }
-
 .kxs-err { font-size: 12px; color: var(--p-danger-500); background: color-mix(in srgb, var(--p-danger-500) 8%, transparent); border-radius: 6px; padding: 6px 9px; }
 
 .kxs-list-head { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted-color); }
@@ -139,12 +130,6 @@
    the raw id still rides along here, as a small mono secondary — never primary. */
 .kxs-id { font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 400; color: var(--p-text-muted-color); }
 .kxs-row-sub { font-size: 11px; color: var(--p-text-muted-color); }
-.kxs-icon-btn {
-  width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--p-text-muted-color);
-  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; transition: background .15s, color .15s;
-}
-.kxs-icon-btn svg { width: 15px; height: 15px; }
-.kxs-icon-btn:hover { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-500); }
 
 @container (max-width: 27rem) {
   .kxs-add { flex-direction: column; }

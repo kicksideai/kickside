@@ -2,6 +2,7 @@
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@widgets/picker-base.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 /* Shared FE vocabulary from the kickside/ui-kit module, materialized by
    `make ui-kit MOD=agents` into .wippy/npm and resolved through node_modules -
    not a path alias, so this resolves the same way from any repository. */
@@ -52,16 +53,6 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-full { width: 100%; }
-.kx-search-full .kx-search-input { width: 100%; max-width: none; }
-.kx-search-wide { width: 100%; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 
@@ -270,12 +261,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
 
 /* Reusable search box (mirrors the KB dialog catalog search). */
-.kx-cat-search {
-  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; color: var(--p-text-muted-color);
-}
-.kx-cat-search svg { width: 15px; height: 15px; flex: none; }
-.kx-cat-search input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font: inherit; font-size: 13px; color: var(--p-text-color); }
 
 /* Compact one-per-line agent picker (AgentRow) — scales to hundreds of agents
    where the card grid does not. Sticky search keeps the filter reachable while
@@ -351,9 +336,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 
 /* Sizing is .kx-tag-caps. */
 .kx-badge { flex: none; }
-.kx-badge-tools    { color: var(--kx-tone-blue); background: color-mix(in srgb, var(--kx-tone-blue) 13%, transparent); }
-.kx-badge-behavior { color: var(--kx-tone-violet); background: color-mix(in srgb, var(--kx-tone-violet) 13%, transparent); }
-.kx-badge-memory   { color: var(--kx-tone-amber); background: color-mix(in srgb, var(--kx-tone-amber) 15%, transparent); }
 
 /* Active-trait list: one quiet card, hairline-separated rows, icon tinted by
    effect. No accent borders (those read as stray orange lines between blocks). */
@@ -551,10 +533,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-card-actions { opacity: 1; }
 }
 
-@media (max-width: 560px) {
-  .kx-search { width: 100%; }
-  .kx-search-input { width: 100%; max-width: none; }
-}
 
 /* AgentView: entry-scoped read-only agent view mounted in the workspace. Lives in
    styles.css (not a scoped SFC block) so it is injected into the WC shadow root. */
@@ -582,14 +560,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-modal { transition: none; }
 }
 
-/* The search shell draws the border; the bare input inside it draws none, so
-   the ring belongs to the shell. `:focus-within` is the right trigger here -
-   the box that shows focus is not the node that takes it. */
-.kx-cat-search:focus-within {
-  border-color: var(--p-focus-ring-color);
-  box-shadow: var(--p-focus-ring-shadow);
-}
-.kx-cat-search input:focus { box-shadow: none; }
 
 /* Focus canon: each of these draws a border at rest, so focus lights that
    border and adds the halo - never an outline. See app/facade-src/README.md. */

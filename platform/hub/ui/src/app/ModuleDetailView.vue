@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ChipLine from '@kickside/ui-kit/ChipLine.vue'
+import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -101,11 +102,16 @@ const selected = computed(() => props.page.selected.value!)
 
           <!-- Main: tabbed content (Readme first) -->
           <main class="d-main">
-            <div class="d-tabs">
-              <button class="d-tab" :class="{ active: detailTab === 'readme' }" :disabled="!detailReadme && !detailLoading" @click="detailTab = 'readme'">Readme</button>
-              <button class="d-tab" :class="{ active: detailTab === 'overview' }" @click="detailTab = 'overview'">Overview</button>
-              <button class="d-tab" :class="{ active: detailTab === 'versions' }" @click="detailTab = 'versions'">Versions <span v-if="detailVersions.length" class="km-dim">{{ detailVersions.length }}</span></button>
-            </div>
+            <SystemTabs
+              :value="detailTab"
+              label="Module details"
+              :items="[
+                { value: 'readme', label: 'Readme' },
+                { value: 'overview', label: 'Overview' },
+                { value: 'versions', label: 'Versions', count: detailVersions.length || undefined },
+              ]"
+              @update:value="detailTab = $event as typeof detailTab"
+            />
 
             <div class="d-tab-body">
               <div v-if="detailLoading" class="kx-loading">

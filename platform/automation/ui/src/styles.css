@@ -10,6 +10,7 @@
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -45,13 +46,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-head-title { font-size: 17px; font-weight: 700; color: var(--p-text-color); margin: 0; }
 .kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
 
 /* flex-shrink 0: .kx is the scroll container, so the body must keep its content
    height and overflow it rather than compress into the viewport slot. */
@@ -238,12 +232,6 @@ wippy-loading, wippy-error { height: 100%; }
    opposite corner of the footer so it's never a stray click away from Save. */
 .kx-foot-delete { margin-right: auto; }
 
-.kx-cat-search {
-  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; flex: none;
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; color: var(--p-text-muted-color);
-}
-.kx-cat-search svg { width: 15px; height: 15px; flex: none; }
-.kx-cat-search input { flex: 1; border: none; background: transparent; outline: none; font: inherit; font-size: 13px; color: var(--p-text-color); }
 .kx-cat { display: flex; flex-direction: column; gap: 6px; }
 .kx-cat-card {
   display: flex; align-items: center; gap: 11px; text-align: left; width: 100%; padding: 10px 12px;
@@ -352,14 +340,6 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-modal { transition: none; }
 }
 
-/* The search shell draws the border; the bare input inside it draws none, so
-   the ring belongs to the shell. `:focus-within` is the right trigger here -
-   the box that shows focus is not the node that takes it. */
-.kx-cat-search:focus-within {
-  border-color: var(--p-focus-ring-color);
-  box-shadow: var(--p-focus-ring-shadow);
-}
-.kx-cat-search input:focus { box-shadow: none; }
 
 /* Focus canon: each of these draws a border at rest, so focus lights that
    border and adds the halo - never an outline. See app/facade-src/README.md. */
@@ -488,3 +468,4 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-history-kv { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; align-items: baseline; }
 .kx-history-kv .kx-dfact-k { margin: 0; }
 .kx-history-v { margin: 0; font-size: 13px; color: var(--p-text-color); overflow-wrap: anywhere; }
+.kx-cat-search { flex: none; }

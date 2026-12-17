@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
         <Button type="button" size="small" label="New chat" @click="onNewChat">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
         </Button>
-        <label class="kx-search">
+        <label class="kx-search kx-search-bar">
           <span class="sr-only">Search sessions</span>
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="search" class="kx-search-input" type="search" placeholder="Search sessions" />

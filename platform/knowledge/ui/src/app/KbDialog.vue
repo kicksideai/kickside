@@ -380,9 +380,9 @@ function isEngineMissing(msg: string): boolean {
 
             <div v-else class="kx-field">
               <span class="kx-field-lbl">Type</span>
-              <div v-if="showSearch" class="kx-cat-search">
-                <Icon icon="tabler:search" aria-hidden="true" />
-                <input v-model="search" type="text" placeholder="Search types…" aria-label="Search knowledge base types" />
+              <div v-if="showSearch" class="kx-search kx-cat-search">
+                <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
+                <input class="kx-search-input" v-model="search" type="text" placeholder="Search types…" aria-label="Search knowledge base types" />
               </div>
               <div class="kx-cat">
                 <button

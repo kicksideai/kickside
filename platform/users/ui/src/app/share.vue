@@ -231,7 +231,7 @@ async function revoke(row: AccessRow) {
       <div class="kxs-pick">
         <PrincipalPicker :key="principalPickerKey" kinds="user,group" @change="pick" />
       </div>
-      <button class="kxs-btn kxs-btn-primary" :disabled="!selected || newMask === 0 || granting" @click="grant">
+      <button class="kx-btn kx-btn-primary" :disabled="!selected || newMask === 0 || granting" @click="grant">
         <Icon :icon="granting ? 'tabler:loader-2' : 'tabler:plus'" :class="granting && 'spin'" aria-hidden="true" /> Share
       </button>
     </div>
@@ -276,10 +276,10 @@ async function revoke(row: AccessRow) {
             {{ c.label }}
           </button>
         </div>
-        <button v-if="!row.owner" class="kxs-icon-btn" title="Remove access" :aria-label="`Remove ${row.label}`" @click="revoke(row)">
+        <button v-if="!row.owner" class="kx-iconbtn danger" title="Remove access" :aria-label="`Remove ${row.label}`" @click="revoke(row)">
           <Icon icon="tabler:x" aria-hidden="true" />
         </button>
-        <span v-else class="kxs-icon-btn kxs-icon-locked" title="The owner can't be removed"><Icon icon="tabler:lock" aria-hidden="true" /></span>
+        <span v-else class="kx-iconbtn kxs-icon-locked" title="The owner can't be removed"><Icon icon="tabler:lock" aria-hidden="true" /></span>
       </div>
     </div>
     </div>

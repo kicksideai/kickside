@@ -249,7 +249,7 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
         </div>
         <div class="kx-head-actions">
           <span v-if="catalogLoaded" class="kx-count">{{ kbs.length }} knowledge base{{ kbs.length !== 1 ? 's' : '' }}</span>
-          <div class="kx-search">
+          <div class="kx-search kx-search-bar">
             <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
             <input v-model="query" class="kx-search-input" type="text" placeholder="Search knowledge bases…" />
           </div>

@@ -271,8 +271,8 @@ watch(hostVisible, (visible, previous) => {
         <span v-if="toneBlocked" class="ap-dirty ap-dirty-warn">{{ toneInvalid ? 'Invalid color' : 'Tone unreadable' }}</span>
         <span v-else-if="chatError" class="ap-dirty ap-dirty-warn" role="status">{{ chatError }}</span>
         <span v-else-if="dirty" class="ap-dirty">Unsaved changes</span>
-        <button class="ap-btn ap-btn-ghost" :disabled="!dirty || saving" @click="load">Discard</button>
-        <button class="ap-btn ap-btn-primary" :disabled="!dirty || saving || toneBlocked || !!chatError" @click="save">
+        <button class="kx-btn kx-btn-ghost" :disabled="!dirty || saving" @click="load">Discard</button>
+        <button class="kx-btn kx-btn-primary" :disabled="!dirty || saving || toneBlocked || !!chatError" @click="save">
           <Icon :icon="saving ? 'tabler:loader-2' : 'tabler:device-floppy'" :class="saving && 'spin'" aria-hidden="true" />
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
@@ -296,12 +296,12 @@ watch(hostVisible, (visible, previous) => {
                 <Icon v-else icon="tabler:photo" aria-hidden="true" />
               </span>
               <div class="ap-logo-actions">
-                <label class="ap-btn ap-btn-ghost" :class="uploadingLogo && 'ap-btn-busy'">
+                <label class="kx-btn kx-btn-ghost" :class="uploadingLogo && 'ap-btn-busy'">
                   <Icon :icon="uploadingLogo ? 'tabler:loader-2' : 'tabler:upload'" :class="uploadingLogo && 'spin'" aria-hidden="true" />
                   {{ uploadingLogo ? 'Uploading…' : 'Upload' }}
                   <input type="file" :accept="logoAccept" class="ap-file" :disabled="uploadingLogo || !logoUpload" @change="uploadLogo" />
                 </label>
-                <button v-if="logoUrl" class="ap-btn ap-btn-ghost ap-danger" @click="removeLogo">
+                <button v-if="logoUrl" class="kx-btn kx-btn-ghost ap-danger" @click="removeLogo">
                   <Icon icon="tabler:trash" aria-hidden="true" /> Remove
                 </button>
               </div>
@@ -317,7 +317,7 @@ watch(hostVisible, (visible, previous) => {
                 :pt="{ preview: { class: 'ap-tone-preview', 'aria-label': 'Base tone color', 'data-testid': 'appearance-base-tone-picker' } }"
               />
               <input v-model="primaryColor" class="ap-binput ap-tone-hex" type="text" maxlength="7" :placeholder="defaultTone" aria-label="Base tone hex" />
-              <button v-if="primaryColor" class="ap-btn ap-btn-ghost" @click="clearTone"><Icon icon="tabler:rotate" aria-hidden="true" /> Reset</button>
+              <button v-if="primaryColor" class="kx-btn kx-btn-ghost" @click="clearTone"><Icon icon="tabler:rotate" aria-hidden="true" /> Reset</button>
             </div>
             <p v-if="toneWarning" class="ap-tone-warn" role="alert">
               <Icon icon="tabler:alert-triangle" aria-hidden="true" /> {{ toneWarning }}
@@ -380,7 +380,7 @@ watch(hostVisible, (visible, previous) => {
         <section class="ap-card ap-structure">
           <header class="ap-h">
             <Icon icon="tabler:sitemap" aria-hidden="true" /> Structure
-            <button class="ap-btn ap-btn-ghost ap-add" @click="addCategory"><Icon icon="tabler:folder-plus" aria-hidden="true" /> Add category</button>
+            <button class="kx-btn kx-btn-ghost ap-add" @click="addCategory"><Icon icon="tabler:folder-plus" aria-hidden="true" /> Add category</button>
           </header>
 
           <div
@@ -423,7 +423,7 @@ watch(hostVisible, (visible, previous) => {
               </template>
 
               <span class="ap-count">{{ itemsOf(g.key).length }}</span>
-              <button v-if="g.real" class="ap-icon-btn ap-danger" aria-label="Remove category" title="Remove category" @click="removeCategory(g.key)"><Icon icon="tabler:trash" aria-hidden="true" /></button>
+              <button v-if="g.real" class="kx-iconbtn ap-danger" aria-label="Remove category" title="Remove category" @click="removeCategory(g.key)"><Icon icon="tabler:trash" aria-hidden="true" /></button>
             </div>
 
             <div v-if="itemsOf(g.key).length === 0" class="ap-drop-hint">Drag a surface here</div>
@@ -455,13 +455,13 @@ watch(hostVisible, (visible, previous) => {
               <span v-if="isHome(it)" class="ap-pill kx-tag-sm ap-pill-home"><Icon icon="tabler:home" aria-hidden="true" /> home</span>
               <Icon v-if="hasOverride(it)" icon="tabler:pencil" class="ap-edited" title="Customized — reset the field to revert" aria-hidden="true" />
               <button
-                class="ap-icon-btn"
+                class="kx-iconbtn"
                 :class="isHome(it) && 'ap-home-on'"
                 :aria-label="isHome(it) ? 'Home page (click to unset)' : 'Set as home page'"
                 :title="isHome(it) ? 'Home page — click to unset' : 'Set as home page'"
                 @click="setHome(it)"
               ><Icon :icon="isHome(it) ? 'tabler:home-filled' : 'tabler:home'" aria-hidden="true" /></button>
-              <button class="ap-icon-btn" aria-label="Hide" title="Hide" @click="setHidden(it, true)"><Icon icon="tabler:eye" aria-hidden="true" /></button>
+              <button class="kx-iconbtn" aria-label="Hide" title="Hide" @click="setHidden(it, true)"><Icon icon="tabler:eye" aria-hidden="true" /></button>
             </div>
           </div>
 
@@ -476,7 +476,7 @@ watch(hostVisible, (visible, previous) => {
                 <span class="ap-grip ap-grip-ghost" aria-hidden="true"></span>
                 <span class="ap-tile"><Icon :icon="it.icon || 'tabler:square'" aria-hidden="true" /></span>
                 <span v-cut-title class="ap-field ap-field-strong ap-field-static kx-cut">{{ it.label }}</span>
-                <button class="ap-icon-btn" aria-label="Show" title="Show" @click="setHidden(it, false)"><Icon icon="tabler:eye-plus" aria-hidden="true" /></button>
+                <button class="kx-iconbtn" aria-label="Show" title="Show" @click="setHidden(it, false)"><Icon icon="tabler:eye-plus" aria-hidden="true" /></button>
               </div>
             </div>
           </div>

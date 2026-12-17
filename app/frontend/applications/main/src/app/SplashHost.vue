@@ -168,8 +168,8 @@ function goTo(i: number) {
         <div v-else-if="componentLoadError" class="sp-component-state sp-component-error" role="alert">
           <span>{{ componentLoadError }}</span>
           <div class="sp-component-actions">
-            <button v-if="idx > 0" type="button" class="sp-btn sp-g" @click="back">‹ Back</button>
-            <button type="button" class="sp-btn sp-p" @click="mountStep">Retry</button>
+            <button v-if="idx > 0" type="button" class="kx-btn kx-btn-ghost" @click="back">‹ Back</button>
+            <button type="button" class="kx-btn kx-btn-primary" @click="mountStep">Retry</button>
           </div>
         </div>
 
@@ -179,11 +179,11 @@ function goTo(i: number) {
 
         <!-- Footer: declarative steps only; component steps own their controls. -->
         <div v-if="!step?.component_tag" class="sp-row">
-          <button v-if="idx > 0" class="sp-btn sp-g" @click="back">‹ Back</button>
+          <button v-if="idx > 0" class="kx-btn kx-btn-ghost" @click="back">‹ Back</button>
           <span v-else />
           <div class="sp-row-r">
-            <button v-if="step?.optional && !isLast" class="sp-btn sp-g" @click="skipStep">Skip for now</button>
-            <button class="sp-btn sp-p" :disabled="dismissing" @click="next">
+            <button v-if="step?.optional && !isLast" class="kx-btn kx-btn-ghost" @click="skipStep">Skip for now</button>
+            <button class="kx-btn kx-btn-primary" :disabled="dismissing" @click="next">
               {{ dismissing && isLast ? 'Saving…' : isLast ? 'Done' : 'Continue ›' }}
             </button>
           </div>

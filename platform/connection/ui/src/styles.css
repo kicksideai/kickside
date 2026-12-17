@@ -5,6 +5,7 @@
 @import "@kickside/ui-kit/kx-modal-head.css";
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -52,19 +53,6 @@ wippy-loading, wippy-error { height: 100%; }
 }
 /* Canonical .kx- header + search, shared with every other kickside page. */
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--t3); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 30px; font: inherit; font-size: 13px;
-  color: var(--t1); background: var(--s1); border: 1px solid var(--b1); border-radius: var(--r8); transition: border-color .15s;
-}.kx-search-input::placeholder { color: var(--t3); }
-.kx-search-input::-webkit-search-cancel-button { display: none; }
-.kx-search-clear {
-  position: absolute; right: 6px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 6px; background: transparent; color: var(--t3); cursor: pointer;
-}
-.kx-search-clear:hover { background: var(--s2); color: var(--t1); }
-.kx-search-clear svg { width: 13px; height: 13px; }
 
 .block-head { margin-bottom: 10px; }
 .lt-section-header { margin: 0; font-size: 12px; line-height: 1.3; font-weight: 750; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
@@ -230,10 +218,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-2p-r-body { padding: 0 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
 .kx-2p-r-note { margin: 0; font-size: 12.5px; color: var(--p-text-muted-color); }
 
-.kx-cat-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; margin-bottom: 10px;
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; color: var(--p-text-muted-color); }
-.kx-cat-search svg { width: 15px; height: 15px; flex: none; }
-.kx-cat-search input { flex: 1; border: none; background: transparent; outline: none; font: inherit; font-size: 13px; color: var(--p-text-color); }
 .kx-cat-grp-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); margin: 12px 2px 6px; }
 .kx-cat-grp-lbl:first-of-type { margin-top: 0; }
 .kx-cat { display: flex; flex-direction: column; gap: 6px; }
@@ -348,13 +332,6 @@ wippy-loading, wippy-error { height: 100%; }
 
 .oc-foot { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--p-content-border-color); }
 .oc-foot-sp { flex: 1; }
-.oc-btn { padding: 11px 20px; border-radius: var(--r8); border: 0; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 700; transition: transform .15s, color .15s, filter .15s; }
-.oc-btn:hover:not(:disabled) { transform: translateY(-1px); }
-.oc-ghost { background: transparent; color: var(--p-text-muted-color); }
-.oc-ghost:hover { color: var(--p-text-color); }
-.oc-primary { background: var(--p-primary-color); color: var(--p-button-primary-color); }
-.oc-primary:hover:not(:disabled) { filter: brightness(1.06); }
-.oc-primary:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 480px) { .oc-conns { grid-template-columns: 1fr; } }
 
@@ -362,14 +339,6 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-modal { transition: none; }
 }
 
-/* The search shell draws the border; the bare input inside it draws none, so
-   the ring belongs to the shell. `:focus-within` is the right trigger here -
-   the box that shows focus is not the node that takes it. */
-.kx-cat-search:focus-within {
-  border-color: var(--p-focus-ring-color);
-  box-shadow: var(--p-focus-ring-shadow);
-}
-.kx-cat-search input:focus { box-shadow: none; }
 
 /* Focus canon: each of these draws a border at rest, so focus lights that
    border and adds the halo - never an outline. See app/facade-src/README.md. */
@@ -384,3 +353,4 @@ wippy-loading, wippy-error { height: 100%; }
 .credential-editor fieldset { border: 0; padding: 0; margin: 0; }
 .credential-editor-actions { display: flex; gap: 16px; margin: 8px 0; }
 .credential-editor-actions label { display: inline-flex; align-items: center; gap: 6px; }
+.kx-cat-search { margin-bottom: 10px; }

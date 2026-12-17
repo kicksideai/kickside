@@ -5,10 +5,10 @@ type TraitAffects = { tools?: boolean; behavior?: boolean; memory?: boolean }
 type TraitPresentationInput = { affects?: TraitAffects }
 export type TraitTint = 'memory' | 'behavior' | 'tools' | 'plain'
 
-const BADGES: { key: keyof TraitAffects; label: string }[] = [
-  { key: 'tools', label: 'tools' },
-  { key: 'behavior', label: 'behavior' },
-  { key: 'memory', label: 'memory' },
+const BADGES: { key: keyof TraitAffects; label: string; tone: string }[] = [
+  { key: 'tools', label: 'tools', tone: 'kx-tone-blue' },
+  { key: 'behavior', label: 'behavior', tone: 'kx-tone-violet' },
+  { key: 'memory', label: 'memory', tone: 'kx-tone-amber' },
 ]
 
 export function useOpenedTraits(selected: () => string[]) {

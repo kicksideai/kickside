@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/focus.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tone.css";
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
@@ -64,14 +65,11 @@
 .kx-trait-description { display: -webkit-box; overflow: hidden; color: var(--p-text-muted-color); font-size: 11.5px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 .kx-trait-id { color: var(--p-text-muted-color); font-weight: 400; }
 .kx-trait-badges { display: inline-flex; flex: none; gap: 4px; }
-.kx-trait-badge { flex: none; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+.kx-trait-badge { flex: none; }
 .kx-tint-tools { --kx-cap: var(--kx-tone-blue); }
 .kx-tint-behavior { --kx-cap: var(--kx-tone-violet); }
 .kx-tint-memory { --kx-cap: var(--kx-tone-amber); }
 .kx-tint-plain { --kx-cap: var(--p-text-muted-color); }
-.kx-badge-tools { color: var(--kx-tone-blue); background: color-mix(in srgb, var(--kx-tone-blue) 13%, transparent); }
-.kx-badge-behavior { color: var(--kx-tone-violet); background: color-mix(in srgb, var(--kx-tone-violet) 13%, transparent); }
-.kx-badge-memory { color: var(--kx-tone-amber); background: color-mix(in srgb, var(--kx-tone-amber) 15%, transparent); }
 .kx-trait-icon {
   display: inline-flex;
   flex: none;

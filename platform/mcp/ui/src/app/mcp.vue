@@ -143,7 +143,7 @@ useHostVisibilityRefresh(async () => {
         <p class="kx-head-sub">Tokens an agent can use to act as you, optionally scoped to components you pick.</p>
       </div>
       <div class="kx-head-actions">
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search credentials…" aria-label="Search credentials" />
         </div>

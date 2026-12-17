@@ -294,7 +294,7 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
         <p class="kx-head-sub">Connect external services and manage them here.</p>
       </div>
       <div class="kx-head-actions">
-        <label class="kx-search" role="search">
+        <label class="kx-search kx-search-bar" role="search">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="search" class="kx-search-input" type="search" placeholder="Search services" aria-label="Search services" />
           <button v-if="search" class="kx-search-clear" @click="search = ''" aria-label="Clear search"><Icon icon="tabler:x" aria-hidden="true" /></button>

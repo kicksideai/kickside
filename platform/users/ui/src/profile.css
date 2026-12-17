@@ -1,5 +1,6 @@
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -56,14 +57,3 @@
 }
 
 .kxp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-.kxp-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent;
-  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter .15s, background .15s, opacity .15s;
-}
-.kxp-btn:disabled { opacity: .55; cursor: default; }
-.kxp-btn svg { width: 15px; height: 15px; }
-.kxp-btn-primary { background: var(--p-primary-color); color: var(--p-button-primary-color); }
-.kxp-btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
-.kxp-btn-ghost { background: transparent; border-color: var(--p-content-border-color); color: var(--p-text-color); }
-.kxp-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }

@@ -282,9 +282,9 @@ watch(open, v => { if (!v) emit('close') })
     <div class="kx-2p">
         <!-- Left: provider catalog -->
         <div class="kx-2p-l">
-          <div class="kx-cat-search" role="search">
-            <Icon icon="tabler:search" aria-hidden="true" />
-            <input ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
+          <div class="kx-search kx-cat-search" role="search">
+            <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
+            <input class="kx-search-input" ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
           </div>
 
           <div v-if="!filtered.length" class="kx-cat-empty">

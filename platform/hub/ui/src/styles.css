@@ -185,7 +185,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-gap { margin: 12px 0; }
 .km-code { font-weight: 700; margin-right: 4px; }
 
-
 .hub-section-head { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; }
 .hub-section-title { font-size: 13px; font-weight: 600; color: var(--p-text-color); }
 .hub-section-sub { font-size: 11px; color: var(--p-text-muted-color); margin-left: 2px; }
@@ -268,9 +267,6 @@ wippy-loading, wippy-error { height: 100%; }
 .inst-row:hover .inst-actions, .inst-row:focus-within .inst-actions { opacity: 1; }
 .km-chev { flex-shrink: 0; color: var(--p-text-muted-color); opacity: .6; }
 
-.km-icon-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--p-text-muted-color); cursor: pointer; transition: background .15s, color .15s; }
-.km-icon-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
-.km-icon-btn:disabled { opacity: .4; cursor: default; }
 .km-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); }
 .km-danger-fg { color: var(--p-danger-600, var(--p-danger-500)); }
 
@@ -317,11 +313,6 @@ wippy-loading, wippy-error { height: 100%; }
 .d-field-i-req { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-muted-color); }
 
 .d-main { min-width: 0; }
-.d-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--p-content-border-color); margin-bottom: 16px; }
-.d-tab { padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--p-text-muted-color); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
-.d-tab:hover:not(:disabled) { color: var(--p-text-color); }
-.d-tab:disabled { opacity: .4; cursor: not-allowed; }
-.d-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .d-tab-body { min-height: 120px; }
 .d-empty { text-align: center; padding: 40px 0; color: var(--p-text-muted-color); font-size: 13px; }
 .km-group-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--p-text-color); margin-bottom: 6px; }
@@ -534,7 +525,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-skel-line { height: 14px; margin-bottom: 10px; }
 .km-skel-card { height: 44px; margin-bottom: 8px; }
 .km-skel-field { height: 62px; margin-bottom: 10px; }
-
 
 /* Requirements */
 .km-req-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

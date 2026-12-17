@@ -5,6 +5,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "../../../widgets/ui/src/chatIntro.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -41,14 +42,6 @@ wippy-loading, wippy-error { height: 100%; }
    gutter, so Appearance does not jump relative to the other System tabs. */
 .ap-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; margin: 0; padding: 12px var(--system-surface-gutter); background: var(--p-content-background); position: sticky; top: 0; z-index: 3; }
 .ap-dirty { display: inline-flex; align-items: center; height: 34px; font-size: 12px; font-weight: 600; color: var(--p-warn-600, var(--p-warn-500)); background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); padding: 0 11px; border-radius: 8px; }
-
-.ap-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter .15s, background .15s, opacity .15s; }
-.ap-btn:disabled { opacity: .45; cursor: default; }
-.ap-btn-primary { background: var(--p-primary-color); color: var(--p-button-primary-color); }
-.ap-btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
-.ap-btn-ghost { background: transparent; border-color: var(--p-content-border-color); color: var(--p-text-color); }
-.ap-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
-.ap-btn svg { width: 16px; height: 16px; }
 
 .ap-msg { width: calc(100% - (var(--system-surface-gutter) * 2)); margin: 12px 0 0 var(--system-surface-gutter); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
 .ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
@@ -174,9 +167,6 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-pill { flex-shrink: 0; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); }
 .ap-edited { width: 14px; height: 14px; color: var(--p-primary-color); flex-shrink: 0; }
 
-.ap-icon-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--p-text-muted-color); cursor: pointer; flex-shrink: 0; transition: background .15s, color .15s; }
-.ap-icon-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
-.ap-icon-btn svg { width: 16px; height: 16px; }
 .ap-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); }
 .ap-home-on { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
 .ap-home-on:hover { color: var(--p-primary-color); }

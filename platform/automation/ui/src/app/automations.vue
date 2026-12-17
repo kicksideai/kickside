@@ -305,7 +305,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
       </template>
       <div class="kx-head-actions">
         <span class="kx-count">{{ automations.length }} automation{{ automations.length !== 1 ? 's' : '' }}</span>
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search automations…" />
         </div>

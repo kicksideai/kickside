@@ -116,11 +116,11 @@ onMounted(load)
             <Icon v-else icon="tabler:photo" aria-hidden="true" />
           </span>
           <div class="ap-logo-actions">
-            <button type="button" class="ap-btn ap-btn-ghost" :disabled="uploadingLogo || !limits" @click="fileInput?.click()">
+            <button type="button" class="kx-btn kx-btn-ghost" :disabled="uploadingLogo || !limits" @click="fileInput?.click()">
               <Icon :icon="uploadingLogo ? 'tabler:loader-2' : 'tabler:upload'" :class="uploadingLogo && 'spin'" aria-hidden="true" />
               {{ uploadingLogo ? 'Uploading' : logoUrl ? 'Replace image' : 'Upload image' }}
             </button>
-            <button v-if="logoUrl" type="button" class="ap-btn ap-btn-ghost ap-danger" :disabled="uploadingLogo" @click="remove">
+            <button v-if="logoUrl" type="button" class="kx-btn kx-btn-ghost ap-danger" :disabled="uploadingLogo" @click="remove">
               <Icon icon="tabler:trash" aria-hidden="true" /> Remove
             </button>
           </div>
@@ -145,10 +145,10 @@ onMounted(load)
     </template>
 
     <div class="apb-foot">
-      <button type="button" class="ap-btn ap-btn-ghost" :disabled="busy" @click="emit('back', undefined)">Back</button>
+      <button type="button" class="kx-btn kx-btn-ghost" :disabled="busy" @click="emit('back', undefined)">Back</button>
       <span />
-      <button type="button" class="ap-btn ap-btn-ghost" :disabled="busy" @click="emit('skip', undefined)">Skip for now</button>
-      <button type="button" class="ap-btn ap-btn-primary" data-primary :disabled="loading || busy || uploadingLogo" @click="submit">
+      <button type="button" class="kx-btn kx-btn-ghost" :disabled="busy" @click="emit('skip', undefined)">Skip for now</button>
+      <button type="button" class="kx-btn kx-btn-primary" data-primary :disabled="loading || busy || uploadingLogo" @click="submit">
         <Icon v-if="busy" icon="tabler:loader-2" class="spin" aria-hidden="true" /> Continue
       </button>
     </div>

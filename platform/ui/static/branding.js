@@ -1,5 +1,5 @@
 import { W as o, l as n } from "./wc-runtime-BwVTjJRc.js";
-import { s as i } from "./styles-Cnff7ekT.js";
+import { s as i } from "./styles-B3bcIttW.js";
 import { define as a } from "@wippy-fe/proxy";
 class e extends o {
   static get wippyConfig() {
@@ -10,7 +10,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./BrandingSetup-Bfqvypy8.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading…", failed: "Could not load the logo and layout settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./BrandingSetup-BPA3gL70.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading…", failed: "Could not load the logo and layout settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function m() {
