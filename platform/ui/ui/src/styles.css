@@ -240,6 +240,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .chat-nav-settings .chat-settings-title { flex: 1 1 13rem; }
 .chat-nav-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; min-inline-size: 0; }
+.chat-nav-note { margin: .5rem 0 0; font-size: .85rem; color: var(--p-text-muted-color); }
 .chat-nav-visibility { display: flex; align-items: center; gap: .5rem; }
 .chat-nav-visibility label { cursor: pointer; }
 .chat-placement { grid-template-columns: auto minmax(0, 1fr); align-items: center; inline-size: 12rem; max-inline-size: 100%; }
