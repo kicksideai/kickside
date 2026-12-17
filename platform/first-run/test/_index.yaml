@@ -303,6 +303,7 @@ entries:
     modules: [env, funcs, http_client, registry, sql, system]
     imports:
       test: wippy.test:test
+      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: setup_state_test
     kind: function.lua
@@ -315,6 +316,7 @@ entries:
     modules: [env, http_client, json, registry, sql, system]
     imports:
       test: wippy.test:test
+      trigger_reconcile: kickside.security:trigger_reconcile
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 
