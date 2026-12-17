@@ -198,7 +198,13 @@ end
 local function routed_target(out: Map, boundaries: Map, error_path: boolean, source_id: string?): Map
     local target_kind = str(boundaries[str(out.to)])
     local target: Map
-    if target_kind == "finish" or target_kind == "error" then
+    if out.to_output == true then
+        target = {
+            data_type = consts.DATA_TYPE.WORKFLOW_OUTPUT,
+            key = "result",
+            content_type = consts.CONTENT_TYPE.JSON,
+        }
+    elseif target_kind == "finish" or target_kind == "error" then
         target = {
             data_type = consts.DATA_TYPE.WORKFLOW_OUTPUT,
             content_type = consts.CONTENT_TYPE.JSON,
