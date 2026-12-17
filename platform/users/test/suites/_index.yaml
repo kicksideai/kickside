@@ -894,3 +894,21 @@ entries:
     imports:
       test: wippy.test:test
       local_request: kickside.users:local_request
+
+  - name: session_time_limit_test
+    kind: function.lua
+    meta: {type: test, suite: users}
+    source: file://session_time_limit_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [sql, time, funcs, security, contract]
+    imports:
+      test: wippy.test:test
+      user_repo: kickside.users.persist:user_repo
+      user_groups_repo: kickside.users.persist:user_groups_repo
+      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
+      session: kickside.users:session
+      session_index: kickside.users.persist:session_index
+      trigger_reconcile: kickside.security:trigger_reconcile
