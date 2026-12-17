@@ -3,6 +3,7 @@
 @import "@widgets/app/pickerselect.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/kx-shell.css";
@@ -205,7 +206,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Catalogue stamps. Sizing is .kx-tag-caps; these set only the tint. */
 .badge-installed { background: color-mix(in srgb, var(--p-success-500) 16%, transparent); color: var(--p-success-600); }
 .badge-warn { background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); color: var(--p-warn-600); }
-.badge-app { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); color: var(--p-primary-color); }
+.badge-app { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); color: var(--p-primary-700); }
 .badge-private { background: color-mix(in srgb, var(--p-help-500) 16%, transparent); color: var(--p-help-600); }
 
 .meta-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 500; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 7%, transparent); color: var(--p-text-color); border: 1px solid var(--p-content-border-color); }
