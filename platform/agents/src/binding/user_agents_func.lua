@@ -167,16 +167,25 @@ function user_agents.get(component_id: string): any
     }
 end
 
+-- The chat cannot start an agent without a model, so create and update both
+-- require a non-empty model name.
+local function validate_model(model: any): error?
+    if type(model) ~= "string" or model == "" then
+        return errors.new({ message = "model must be a non-empty string", kind = errors.INVALID })
+    end
+    return nil
+end
+
 -- Registers a new user agent component. Failure returns the original typed error.
 local function create(args: table, get_service: any): (any?, error?)
     local title = args.title
     if not title or title == "" then
         return nil, errors.new({ message = "title is required", kind = errors.INVALID })
     end
-    local model = args.model or agent_types.DEFAULT_MODEL
-    if not model or model == "" then
-        return nil, errors.new({ message = "model is required", kind = errors.INVALID })
-    end
+    local model = args.model
+    if model == nil then model = agent_types.DEFAULT_MODEL end
+    local model_err = validate_model(model)
+    if model_err then return nil, model_err end
     local budget, budget_err = agent_types.response_token_budget(args.max_tokens)
     if budget_err then return nil, budget_err end
 
@@ -265,6 +274,10 @@ local function update(component_id: string, args: table, get_service: any): (any
     -- bad data, so an update may not clear it.
     if args.title ~= nil and (type(args.title) ~= "string" or args.title == "") then
         return nil, errors.new({ message = "title must be a non-empty string", kind = errors.INVALID })
+    end
+    if args.model ~= nil then
+        local model_err = validate_model(args.model)
+        if model_err then return nil, model_err end
     end
     local budget, budget_err = agent_types.response_token_budget(args.max_tokens)
     if budget_err then return nil, budget_err end

@@ -33,6 +33,16 @@ local function define_tests()
             test.is_false(malformed.public)
         end)
 
+        test.it("lists an agent without a model and issues no start token for it", function()
+            local agent = list_user_agents.agent_payload({
+                component_id = "agent-no-model",
+                meta = { title = "Unfinished", model = "" },
+            }, true)
+            test.not_nil(agent)
+            test.eq(agent.model, "")
+            test.is_nil(agent.start_token)
+        end)
+
         test.it("defaults status without calling get_status", function()
             local agent = list_user_agents.agent_payload({
                 component_id = "agent-1",

@@ -263,6 +263,7 @@ const navItems = computed(() => [
               <div class="kx-field">
                 <span class="kx-field-lbl">Model</span>
                 <wc-model-picker :value="form.model || ''" @select="onModelSelect" />
+                <span v-if="!form.model" class="kx-field-err" data-testid="agent-model-required" role="alert">Choose a model. This agent cannot be started without one.</span>
               </div>
 
               <label class="kx-field">

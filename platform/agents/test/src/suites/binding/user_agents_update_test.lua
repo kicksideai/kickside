@@ -6,6 +6,7 @@
 
 local test = require("test")
 local sql = require("sql")
+local json = require("json")
 local uuid_v4 = require("uuid").v4
 local funcs = require("funcs")
 local security = require("security")
@@ -113,6 +114,45 @@ local function define_tests()
             local read, rerr = exec:call(UPDATE_PROBE, { op = "get", component_id = cid })
             test.is_nil(rerr, "probe: " .. tostring(rerr))
             test.eq(read.result.agent.title, name)
+        end)
+
+        -- Create refuses an empty model, and the chat cannot start an agent without
+        -- one, so an update may not clear it.
+        test.it("rejects an empty or non-string model and keeps the stored model", function()
+            local exec = new_executor(owner)
+            local reg, err = exec:call(AGENTS_NS .. ":a_create", {
+                name = "model_probe_agent_" .. uuid_v4():sub(1, 8),
+                prompt = "Model probe.",
+                model = "class:fast",
+            })
+            test.is_nil(err, "a_create: " .. tostring(err))
+            test.not_nil(reg)
+            local cid = reg.component_id :: string
+            created[#created + 1] = cid
+
+            local bad_models: {any} = { "", 5 }
+            for _, bad in ipairs(bad_models) do
+                local probe, perr = exec:call(UPDATE_PROBE, { op = "update", component_id = cid, patch = { model = bad } })
+                test.is_nil(perr, "probe: " .. tostring(perr))
+                test.is_nil(probe.result)
+                test.eq(probe.kind, errors.INVALID)
+                test.contains(probe.error, "model must be a non-empty string")
+            end
+
+            local function stored_model(): any
+                local rows, qerr = db:query("SELECT private_context FROM kickside_components WHERE component_id = $1", { cid })
+                test.is_nil(qerr, "context query: " .. tostring(qerr))
+                local raw = rows[1].private_context
+                local decoded = type(raw) == "string" and json.decode(raw) or raw
+                return decoded.model
+            end
+            test.eq(stored_model(), "class:fast")
+
+            local changed, cerr = exec:call(UPDATE_PROBE, { op = "update", component_id = cid, patch = { model = "class:smart" } })
+            test.is_nil(cerr, "probe: " .. tostring(cerr))
+            test.is_nil(changed.error, tostring(changed.error))
+            test.is_true(changed.result.success)
+            test.eq(stored_model(), "class:smart")
         end)
 
         test.it("aborts and leaves the stored config unchanged (no wipe)", function()

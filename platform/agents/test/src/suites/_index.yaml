@@ -143,6 +143,21 @@ entries:
     test: wippy.test:test
     list_agents: kickside.agents.api:list_agents
     agents_by_name: kickside.agents.api:agents_by_name
+- name: kickside_agents_api__list_agents_picker_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: agents
+    comment: The chat-start list offers only agents that can start now.
+  source: file://api/list_agents_picker_test.lua
+  method: run
+  imports:
+    test: wippy.test:test
+  modules:
+  - sql
+  - uuid
+  - funcs
+  - security
 - name: kickside_agents_api__list_tools_test
   kind: function.lua
   meta:
@@ -191,6 +206,7 @@ entries:
     user_agents: kickside.agents.binding:user_agents_func
   modules:
   - sql
+  - json
   - uuid
   - funcs
   - security
