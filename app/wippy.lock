@@ -90,8 +90,8 @@ modules:
       version: 0.2.39
       hash: 2fe2d9a2e590f7c20bcf73316c2d25d1835747e9eba7a3d36a41c301cd761038
     - name: kickside/sessions
-      version: 0.1.50
-      hash: b6065883c67703dd036864c7788e730bc1f9c134fdc0aceab77740de9b12aea4
+      version: 0.1.51
+      hash: b44864c318cae7e3b5fd5bd91c73a91a8b6d96f985c04401a22b31068fd48cda
     - name: kickside/settings
       version: 0.3.25
       hash: f4cd73f451aa1cf91fd59bf4c769c4e1b01b6247d0eb1c99b7c5c8f971762f40
@@ -108,8 +108,8 @@ modules:
       version: 0.1.58
       hash: 253e480ffc5e51fb7591c363324b94a54fdf1d3f9dff87d30cef3022f2956ae2
     - name: kickside/ui
-      version: 0.2.24
-      hash: 6f54a339c370cbecdfc75827e8c87f64876da22de05b4cc23617d35fc3f9e794
+      version: 0.2.25
+      hash: c0d7ec672ac20244beae58f5a288c6d5eef5466a687ee261440335b2708616e8
     - name: kickside/uploads
       version: 0.3.54
       hash: babcac0b7111111ae8c7a34e2cf3ee41e43408895a7af42a7169195f44cb7699

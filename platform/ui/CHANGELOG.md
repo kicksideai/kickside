@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/kicksideai/kickside/compare/ui-v0.2.24...ui-v0.2.25) (2026-12-17)
+
+
+### Features
+
+* **app:** one Chat entry and a menu that collapses in place ([#1243](https://github.com/kicksideai/kickside/issues/1243)) ([e72b3cf](https://github.com/kicksideai/kickside/commit/e72b3cf78cb61a2fa8da8b11e779186383b670c9))
+
 ## [0.2.24](https://github.com/kicksideai/kickside/compare/ui-v0.2.23...ui-v0.2.24) (2026-12-13)
 
 

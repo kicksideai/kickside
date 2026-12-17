@@ -71,9 +71,10 @@ function M.main()
         if result.channel == events_ch then
             local event = result.value
             if event.kind == process.event.CANCEL or event.kind == process.event.OUTDATED then
-                process.unlisten(msg_ch)
                 subscription:close()
+                -- Upgrade keeps unread requests for the next generation; an explicit unlisten discards them.
                 if event.kind == process.event.OUTDATED then return process.upgrade() end
+                process.unlisten(msg_ch)
                 logger:info("scope projection service stopping")
                 return
             end
