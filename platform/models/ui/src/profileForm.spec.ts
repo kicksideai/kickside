@@ -27,4 +27,14 @@ describe('provider profile form', () => {
     expect(payload.base_url).toBe('https://example.test/v1')
     expect(payload.retry).toEqual({})
   })
+
+  it('sends an emptied field of a stored profile as empty so the save clears it', () => {
+    const profile = { id: 'p', name: 'P', provider_id: spec.defaultProviderId, config: { base_url: 'https://wrong.test/v1', organization: 'org' } } as never
+    const form = profileFormValues({ spec, mode: 'edit', profile })
+    form.fields.base_url = '  '
+    const payload = profilePayload(form, spec, profile)
+    expect(payload.base_url).toBe('')
+    expect(payload.organization).toBe('org')
+    expect(payload).not.toHaveProperty('api_key_env')
+  })
 })

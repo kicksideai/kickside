@@ -8,6 +8,46 @@
     <meta name="color-scheme" content="light dark" />
     <script src="/api/public/facade/theme-persist.js"></script>
     <script>
+      // Where a successful sign-in continues: the same-origin path in the
+      // "next" query parameter, otherwise "/". Same origin is decided by
+      // parsing, and the path is used as written so an OAuth query survives
+      // byte for byte. An SSO round trip leaves the page, so the address
+      // waits in sessionStorage until the return leg consumes it.
+      var NEXT_KEY = "signin_next";
+      function sameOriginPath(raw) {
+        if (typeof raw !== "string" || raw.charAt(0) !== "/") return "/";
+        if (raw.charAt(1) === "/" || raw.charAt(1) === "\\") return "/";
+        try {
+          if (new URL(raw, window.location.origin).origin !== window.location.origin) return "/";
+        } catch (e) {
+          return "/";
+        }
+        return raw;
+      }
+      function queryNext() {
+        return sameOriginPath(new URLSearchParams(window.location.search).get("next"));
+      }
+      function storedNext() {
+        try {
+          var value = sessionStorage.getItem(NEXT_KEY);
+          sessionStorage.removeItem(NEXT_KEY);
+          return sameOriginPath(value);
+        } catch (e) {
+          return "/";
+        }
+      }
+      function keepNext() {
+        try {
+          var next = queryNext();
+          if (next === "/") sessionStorage.removeItem(NEXT_KEY);
+          else sessionStorage.setItem(NEXT_KEY, next);
+        } catch (e) {}
+      }
+      function continueSignIn(next) {
+        window.location.replace(next === undefined ? queryNext() : next);
+      }
+    </script>
+    <script>
       // SSO return leg: the callback redirects here with #sso_token or
       // #sso_error. Consume the fragment before anything renders so the
       // token never lingers in the URL and lands in the same storage the
@@ -81,7 +121,7 @@
                 }
                 return;
               }
-              window.location.replace("/");
+              continueSignIn();
             } catch {
               showHandoffError("Sign-in could not be completed. Try again or request a new link.", true);
             }
@@ -94,8 +134,12 @@
             "@wippy_token_info",
             JSON.stringify({ token: token }),
           );
-          window.location.replace("/");
+          continueSignIn(storedNext());
           return;
+        }
+        var returned = storedNext();
+        if (returned !== "/") {
+          history.replaceState(null, "", "/login?next=" + encodeURIComponent(returned));
         }
         window.addEventListener("DOMContentLoaded", function () {
           var el = document.querySelector("#error");
@@ -420,7 +464,7 @@
             "@wippy_token_info",
             JSON.stringify({ token: data.token }),
           );
-          window.location.replace("/");
+          continueSignIn();
         } catch (error) {
           errorEl.textContent =
             error instanceof TypeError
@@ -470,11 +514,11 @@
             var helper = await import("/kickside-users/password-setup.js");
             var result = await helper.setInitialPassword({ token: setup.token, email: setup.email, password: password });
             if (result.ok) {
-              window.location.replace("/");
+              continueSignIn();
               return;
             }
             if (result.signedOut) {
-              window.location.replace("/login");
+              window.location.replace("/login" + window.location.search);
               return;
             }
             fail(result.error);
@@ -542,6 +586,7 @@
                 "?redirect=" +
                 encodeURIComponent("/login");
               a.textContent = "Continue with " + p.label;
+              a.addEventListener("click", keepNext);
               box.append(a);
             });
             document.querySelector("#sso-section").style.display = "";

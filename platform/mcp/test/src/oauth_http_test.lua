@@ -70,8 +70,39 @@ local function define_tests()
             for _, query in ipairs({ params("https://client.example/callback"), {} }) do
                 state.reset(query)
                 endpoints.authorize()
-                test.eq(state.result().headers["Content-Security-Policy"], "frame-ancestors 'none'")
+                test.is_true(state.result().headers["Content-Security-Policy"]:find("frame-ancestors 'none'", 1, true) ~= nil)
                 test.eq(state.result().headers["X-Frame-Options"], "DENY")
+            end
+        end)
+        test.it("serves the consent page under a nonce policy without inline permissions", function()
+            state.reset(params("https://client.example/callback"))
+            endpoints.authorize()
+            local result = state.result()
+            local policy = result.headers["Content-Security-Policy"]
+            local nonce = policy:match("script%-src 'self' 'nonce%-(%w+)'")
+            test.not_nil(nonce)
+            test.is_true(policy:find("unsafe-inline", 1, true) == nil)
+            for _, directive in ipairs({ "default-src 'none'", "base-uri 'none'", "form-action 'none'",
+                "frame-ancestors 'none'", "connect-src 'self'", "style-src 'self' 'nonce-" .. nonce .. "'" }) do
+                test.is_true(policy:find(directive, 1, true) ~= nil, directive)
+            end
+            test.eq(result.headers["Referrer-Policy"], "no-referrer")
+            test.eq(result.headers["X-Content-Type-Options"], "nosniff")
+            test.eq(result.headers["Cache-Control"], "no-store")
+            test.is_true(result.html:find('<script nonce="' .. nonce .. '">', 1, true) ~= nil)
+            test.is_true(result.html:find('<style nonce="' .. nonce .. '">', 1, true) ~= nil)
+            test.is_true(result.html:find(" onclick=", 1, true) == nil)
+            test.is_true(result.html:find(' style="', 1, true) == nil)
+        end)
+        test.it("uses a fresh nonce for every consent page", function()
+            local seen: { [string]: boolean } = {}
+            for _ = 1, 5 do
+                state.reset(params("https://client.example/callback"))
+                endpoints.authorize()
+                local nonce = state.result().headers["Content-Security-Policy"]:match("'nonce%-(%w+)'")
+                test.not_nil(nonce)
+                test.is_nil(seen[nonce])
+                seen[nonce] = true
             end
         end)
         test.it("returns the validated callback destination for consent display", function()

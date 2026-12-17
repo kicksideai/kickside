@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.97](https://github.com/kicksideai/kickside/compare/kickside-v0.2.96...kickside-v0.2.97) (2026-12-17)
+
+
+### Bug Fixes
+
+* **mcp:** send visitors without a valid session to sign-in and back to the approval page ([#1234](https://github.com/kicksideai/kickside/issues/1234)) ([7e858fe](https://github.com/kicksideai/kickside/commit/7e858fee344eae508e961cedc5401da216902d27))
+
 ## [0.2.96](https://github.com/kicksideai/kickside/compare/kickside-v0.2.95...kickside-v0.2.96) (2026-12-15)
 
 

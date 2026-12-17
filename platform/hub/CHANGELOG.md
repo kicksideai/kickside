@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.91](https://github.com/kicksideai/kickside/compare/hub-v0.1.90...hub-v0.1.91) (2026-12-16)
+
+
+### Bug Fixes
+
+* **hub:** install clean modules without acknowledging scan notes ([#1230](https://github.com/kicksideai/kickside/issues/1230)) ([f36a9db](https://github.com/kicksideai/kickside/commit/f36a9dbb8db3bbb52cdef63382428bcf12039938))
+
 ## [0.1.90](https://github.com/kicksideai/kickside/compare/hub-v0.1.89...hub-v0.1.90) (2026-12-14)
 
 

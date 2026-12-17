@@ -355,7 +355,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
 
             <div v-else-if="c.scan.value.status === 'clean'" class="km-empty-inline">
               <Icon icon="tabler:shield-check-filled" class="km-i-lg km-sev-ok-fg" aria-hidden="true" />
-              <p>No issues found across {{ c.scan.value.scanned }} module{{ c.scan.value.scanned === 1 ? '' : 's' }}.</p>
+              <p>Reviewed {{ c.scan.value.scanned }} module{{ c.scan.value.scanned === 1 ? '' : 's' }} and found no security risks.</p>
             </div>
 
             <div v-else-if="c.scan.value.status === 'error'" class="km-msg km-msg-err" role="status">
@@ -387,7 +387,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 </div>
                 <p v-if="m.summary" class="km-scan-mod-sum">{{ m.summary }}</p>
 
-                <div v-for="f in m.findings" :key="f.id" class="km-finding" :class="`km-sev-${findingTone(f)}`">
+                <div v-for="f in m.findings.filter(finding => finding.severity !== 'info')" :key="f.id" class="km-finding" :class="`km-sev-${findingTone(f)}`">
                   <Icon :icon="SEVERITY_META[f.severity].icon" class="km-i km-finding-icon" aria-hidden="true" />
                   <div class="km-grow km-min0">
                     <div class="km-finding-head"><span class="km-finding-title">{{ f.title }}</span></div>
@@ -399,7 +399,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                     </button>
                   </div>
                 </div>
-                <p v-if="!m.findings.length" class="km-dim km-scan-mod-clean">No issues in this module.</p>
+                <p v-if="!m.findings.some(finding => finding.severity !== 'info')" class="km-dim km-scan-mod-clean">No issues in this module.</p>
               </div>
 
               <label v-if="c.scan.value.status === 'critical'" class="km-check km-mt">
@@ -407,6 +407,19 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 <span>I understand the critical findings and want to install anyway.</span>
               </label>
             </template>
+            <details v-if="c.notes.value.length && ['clean', 'warnings', 'critical'].includes(c.scan.value.status)" class="km-adv km-mt">
+              <summary>Notes ({{ c.notes.value.length }})</summary>
+              <div class="km-adv-body">
+                <div v-for="f in c.notes.value" :key="f.id" class="km-finding" :class="`km-sev-${findingTone(f)}`">
+                  <Icon :icon="SEVERITY_META[f.severity].icon" class="km-i km-finding-icon" aria-hidden="true" />
+                  <div class="km-grow km-min0">
+                    <div class="km-finding-head"><span class="km-finding-title">{{ f.title }}</span></div>
+                    <div v-if="f.detail" class="km-finding-detail">{{ f.detail }}</div>
+                    <div v-if="f.location" class="km-finding-loc km-mono">{{ f.location }}</div>
+                  </div>
+                </div>
+              </div>
+            </details>
           </section>
 
           <!-- ─────────── Review & install ─────────── -->
@@ -419,7 +432,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div class="km-review-tile"><Icon icon="tabler:database" class="km-i km-accent" aria-hidden="true" /><b>{{ c.migrations.value.length }}</b><span>migrations</span></div>
               <div class="km-review-tile">
                 <Icon :icon="c.scan.value.status === 'clean' ? 'tabler:shield-check' : c.scan.value.status === 'critical' ? 'tabler:shield-x' : c.scan.value.status === 'skipped' ? 'tabler:shield-off' : 'tabler:shield'" class="km-i km-accent" aria-hidden="true" />
-                <b>{{ c.scan.value.status === 'scanning' ? '…' : c.scan.value.status === 'skipped' || c.scan.value.status === 'idle' ? '—' : c.scan.value.findings.length }}</b><span>scan findings</span>
+                <b>{{ c.scan.value.status === 'scanning' ? '…' : c.scan.value.status === 'skipped' || c.scan.value.status === 'idle' ? '—' : c.scanIssueCount.value }}</b><span>scan findings</span>
               </div>
             </div>
 
