@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* Layout for IconField and the name row that places it left of a name input. */
+
+.wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
+
+.kx-name-row { display: flex; align-items: center; gap: 8px; }
+.kx-name-row .kx-input { flex: 1; min-width: 0; }
+.kx-name-icon { flex: none; display: block; }

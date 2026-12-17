@@ -139,3 +139,13 @@
 .kx-loading.kx-loading-centered { flex: 1; display: grid; place-items: center; padding: 64px 20px; }
 .kx-loading-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 13px; }
 .kx-loading-inner svg { width: 24px; height: 24px; }
+
+/* Error tone for an empty state that reports a failure. */
+.kx-empty-ico.error { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-500); }
+
+/* Compact note: one muted line for menus, rails and short lists with nothing to show. */
+.kx-note { padding: 10px 12px; color: var(--p-text-muted-color); font-size: 12.5px; line-height: 1.4; }
+.kx-note.error { color: var(--p-danger-500); }
+
+/* Quiet count text in a list header: "12 agents". */
+.kx-count-muted { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }

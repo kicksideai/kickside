@@ -89,3 +89,7 @@
   width: 11px;
   height: 11px;
 }
+
+/* Status pill (KxPill.vue): the tag, capped so a long model or scope name truncates. */
+.kx-pill { max-width: 190px; }
+.kx-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

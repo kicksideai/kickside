@@ -79,3 +79,21 @@
 .kx-system-body { grid-row: 2; min-width: 0; min-height: 0; overflow: auto; }
 /* Reserve the same tools area for empty panes, including multi-row filters. */
 .kx-system-pane:has(> .kx-system-body > .kx-empty) { grid-template-rows: minmax(120px, auto) minmax(0, 1fr); }
+
+/* Rail navigation item: icon and label on one line, the active item lifted onto the content surface. */
+.kx-rail-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.kx-rail-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; height: 36px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: var(--kx-radius-8); cursor: pointer;
+  color: var(--p-text-muted-color); background: transparent;
+  font: inherit; font-size: 13px; font-weight: 550; text-align: left;
+}
+.kx-rail-item svg { flex: none; width: 17px; height: 17px; }
+.kx-rail-item > span { flex: 1; }
+.kx-rail-item:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 5%, transparent); }
+.kx-rail-item:focus-visible { outline: none; box-shadow: var(--p-focus-ring-shadow); }
+.kx-rail-item.on {
+  color: var(--p-text-color); border-color: var(--p-content-border-color); background: var(--p-content-background);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--p-text-color) 8%, transparent); font-weight: 650;
+}
+.kx-rail-item.on svg { color: var(--p-primary-color); }

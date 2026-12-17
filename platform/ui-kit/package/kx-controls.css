@@ -50,6 +50,10 @@
   transition: border-color .14s, box-shadow .14s;
 }
 .kx-search-input::placeholder { color: var(--p-text-muted-color); }
+.kx-search-input::-webkit-search-cancel-button { display: none; }
+/* Toolbar width: the field keeps a fixed size next to the surface actions. */
+.kx-search-bar { width: 220px; max-width: 40vw; }
+@media (max-width: 640px) { .kx-search-bar { flex: 1 1 156px; width: auto; min-width: min(156px, 100%); max-width: none; } }
 .kx-search-input:focus { outline: none; border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
 .kx-search-clear {
   position: absolute; right: 6px; width: 22px; height: 22px; border-radius: var(--kx-radius-8);
@@ -68,5 +72,96 @@
   min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: color-mix(in srgb, var(--p-primary-color) 75%, var(--p-text-color));
 }
+
+/* Quiet danger: text-only destructive action that turns red on hover. */
+.kx-btn-quiet { background: transparent; color: var(--p-danger-500); border-color: transparent; }
+.kx-btn-quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); border-color: color-mix(in srgb, var(--p-danger-500) 30%, transparent); }
+
+/* Underline tab strip: a rule under the row, the active tab lit by an accent underline. */
+.kx-tabs { display: flex; align-items: stretch; gap: 2px; flex-wrap: wrap; width: 100%; border-bottom: 1px solid var(--p-content-border-color); }
+.kx-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  height: 38px; padding: 0 13px; margin-bottom: -1px;
+  border: none; border-bottom: 2px solid transparent; cursor: pointer;
+  background: transparent; color: var(--p-text-muted-color);
+  font: inherit; font-size: 13px; font-weight: 600; transition: color .14s, border-color .14s;
+}
+.kx-tab:hover { color: var(--p-text-color); }
+.kx-tab.on { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
+.kx-tab:focus-visible { outline: none; box-shadow: var(--p-focus-ring-shadow); border-radius: var(--kx-radius-8); }
+.kx-tab svg { width: 15px; height: 15px; }
+
+/* Form field: label above the control, help text below. */
+.kx-formfield { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.kx-formfield-label { color: var(--p-text-muted-color); font-size: 11.5px; font-weight: 680; }
+.kx-formfield-help { color: var(--p-text-muted-color); font-size: 11.5px; line-height: 1.35; }
+
+/* Bare text input and textarea. */
+.kx-textinput {
+  width: 100%; min-width: 0; height: var(--kx-control-height); padding: 0 10px;
+  border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-8);
+  background: var(--p-content-background); color: var(--p-text-color); font: inherit; font-size: 13px;
+}
+.kx-textinput:focus { outline: none; border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
+.kx-textinput:read-only { color: var(--p-text-muted-color); background: var(--kx-overlay-subtle); }
+.kx-textinput:disabled { opacity: .6; }
+.kx-textinput.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+textarea.kx-textinput { height: auto; min-height: 120px; padding: 9px 10px; line-height: 1.45; resize: vertical; }
+
+/* Context menu (KxContextMenu.vue). */
+.kx-ctx-overlay { position: fixed; inset: 0; z-index: 1200; }
+.kx-ctx {
+  position: absolute; min-width: 168px; padding: 4px; display: flex; flex-direction: column;
+  background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--p-text-color) 20%, transparent);
+}
+.kx-ctx-item {
+  height: var(--kx-control-height-sm); padding: 0 10px; border: 0; border-radius: var(--kx-radius-6); text-align: start;
+  background: transparent; color: var(--p-text-color); font: inherit; font-size: 13px; cursor: pointer;
+}
+.kx-ctx-item:hover:not(:disabled), .kx-ctx-item:focus-visible { background: var(--kx-surface-2); outline: none; }
+.kx-ctx-item:disabled { color: var(--p-text-muted-color); cursor: default; }
+.kx-ctx-item.danger { color: var(--p-danger-500); }
+
+/* Segmented control (KxSegmented.vue). */
+.kx-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--kx-radius-8); background: var(--kx-surface-2); border: 1px solid var(--p-content-border-color); }
+.kx-seg-opt {
+  display: inline-flex; align-items: center; gap: 6px; height: calc(var(--kx-control-height) - 8px); padding: 0 12px;
+  border: 0; border-radius: var(--kx-radius-6); background: transparent; color: var(--p-text-muted-color);
+  font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.kx-seg-opt:hover { color: var(--p-text-color); }
+.kx-seg-opt.on { background: var(--p-content-background); color: var(--p-text-color); box-shadow: 0 1px 2px color-mix(in srgb, var(--p-text-color) 14%, transparent); }
+.kx-seg-opt:focus-visible { outline: none; box-shadow: var(--p-focus-ring-shadow); }
+.kx-seg-opt svg { width: 15px; height: 15px; }
+.kx-seg-count {
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--kx-radius-6); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+
+/* Native select styled as the other controls. */
+.kx-nativeselect {
+  appearance: none; height: var(--kx-control-height); padding: 0 30px 0 10px; font: inherit; font-size: 13px;
+  color: var(--p-text-color); border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-8);
+  background: var(--p-content-background) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6 -6'/></svg>") no-repeat right 8px center / 16px;
+}
+.kx-nativeselect:focus { outline: none; border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
+.kx-nativeselect:disabled { opacity: .6; }
+
+/* Native switch (KxToggle.vue). */
+.kx-switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
+.kx-switch.disabled { opacity: .5; cursor: default; }
+.kx-switch-track {
+  position: relative; width: 34px; height: 20px; padding: 0; border: 0; border-radius: 999px; cursor: inherit;
+  background: color-mix(in srgb, var(--p-text-color) 22%, transparent); transition: background .14s;
+}
+.kx-switch-track[aria-checked="true"] { background: var(--p-primary-color); }
+.kx-switch-track:focus-visible { outline: none; box-shadow: var(--p-focus-ring-shadow); }
+.kx-switch-thumb {
+  position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--p-content-background);
+  transition: transform .14s;
+}
+.kx-switch-track[aria-checked="true"] .kx-switch-thumb { transform: translateX(14px); }
+.kx-switch-label { font-size: 13px; color: var(--p-text-color); }
