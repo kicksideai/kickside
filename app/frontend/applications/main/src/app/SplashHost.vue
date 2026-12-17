@@ -5,7 +5,7 @@ import { useWippy } from '../composables/useWippy'
 import { isComponentTag, type SplashInfo } from '../composables/useSurfaces'
 import SplashWizardRail from './SplashWizardRail.vue'
 import type { SplashOutcome } from './splashTypes'
-import { cycleDialogTab } from './dialogFocus'
+import { cycleDialogTab, dialogControls } from './dialogFocus'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
@@ -23,6 +23,17 @@ function handleDialogKeydown(event: KeyboardEvent) {
     return
   }
   cycleDialogTab(event)
+}
+// The dialog opens on its main action or first field; the close button is never the first stop.
+function focusInitial(): boolean {
+  const dialog = dialogEl.value
+  if (!dialog || !isDialog.value) return true
+  const controls = dialogControls(dialog).filter(control => !control.classList.contains('sp-close'))
+  const target = controls.find(control => control.classList.contains('kx-btn-primary')) ?? controls[0]
+  if (target) { target.focus(); return true }
+  dialog.setAttribute('tabindex', '-1')
+  dialog.focus()
+  return false
 }
 const steps = computed(() => props.splash.steps ?? [])
 const idx = ref(0)
@@ -86,7 +97,8 @@ async function mountStep() {
   await nextTick()
   if (attempt !== mountAttempt) return
   const tag = step.value?.component_tag
-  if (!tag || !isComponentTag(tag) || !hostEl.value) return
+  if (!tag) { focusInitial(); return }
+  if (!isComponentTag(tag) || !hostEl.value) return
   componentLoading.value = true
   try {
     await wippy.loadByTagName(tag)
@@ -104,8 +116,11 @@ async function mountStep() {
       emit('navigate', detail)
     })
     el.addEventListener('back', () => back())
+    el.addEventListener('load', () => { if (attempt === mountAttempt) focusInitial() }, { once: true })
     hostEl.value.replaceChildren(el)
     mountedEl = el
+    await nextTick()
+    focusInitial()
   } catch {
     if (attempt === mountAttempt) {
       hostEl.value?.replaceChildren()
@@ -123,6 +138,8 @@ watch(idx, () => { void mountStep() }, { flush: 'post' })
 onMounted(async () => {
   if (isDialog.value) dialogEl.value!.showModal()
   if (steps.value.length) await mountStep()
+  await nextTick()
+  if (!step.value?.component_tag) focusInitial()
 })
 onBeforeUnmount(() => {
   mountAttempt++
@@ -141,7 +158,7 @@ function goTo(i: number) {
     :aria-labelledby="componentHeading ? undefined : 'sp-title'" :aria-label="componentHeading ? brand : undefined"
     @cancel.prevent="dismissDialog" @keydown.capture="handleDialogKeydown">
     <button v-if="isDialog" type="button" class="sp-close" aria-label="Close onboarding"
-      :disabled="dismissing" autofocus @click="dismissDialog">
+      :disabled="dismissing" @click="dismissDialog">
       <Icon icon="tabler:x" :width="20" :height="20" aria-hidden="true" />
     </button>
     <SplashWizardRail
