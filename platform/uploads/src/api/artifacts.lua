@@ -261,6 +261,38 @@ local function safe_filename(value: any): string
     return name
 end
 
+-- document is true when the browser can show the response as a page.
+local function send_artifact(res: any, upload: any, artifact_id: string, bearer: boolean, document: boolean)
+    local content, content_err, blob, artifact = artifact_content_repo.read_artifact_content(upload.uuid, artifact_id)
+    if content_err or type(content) ~= "string" then
+        local details = type(content_err) == "userdata" and (content_err :: error):details()
+        if details and details.code == "artifact_reference_not_found" then
+            json_error(res, http.STATUS.NOT_FOUND, "Artifact not found", content_err)
+            return
+        end
+        log:warn("Failed to read artifact", binding_errors.artifact_diagnostic(content_err, upload.uuid, artifact_id))
+        local status = http_errors.classify(content_err)
+        local message = status == http.STATUS.NOT_FOUND and "Artifact bytes not found" or "Failed to read artifact"
+        json_error(res, status, message)
+        return
+    end
+
+    local content_type = artifact.mime_type or (blob and blob.mime_type) or "application/octet-stream"
+    local disposition = "inline"
+    if bearer then
+        local inert, inline = upload_mime.inert_type(content_type)
+        if document then content_type = inert end
+        if not inline then disposition = "attachment" end
+        res:set_header("Cache-Control", "private, no-store")
+        res:set_header("Referrer-Policy", "no-referrer")
+    end
+    res:set_content_type(content_type)
+    res:set_header("Content-Disposition", disposition .. '; filename="' .. safe_filename(artifact.label or artifact.artifact_id) .. '"')
+    res:set_header("X-Content-Type-Options", "nosniff")
+    res:set_status(http.STATUS.OK)
+    res:write(content)
+end
+
 local function artifact_raw_handler()
     local req = http.request()
     local res = http.response()
@@ -276,29 +308,39 @@ local function artifact_raw_handler()
 
     local upload = require_readable_upload(req, res, artifact_id)
     if not upload then return end
+    return send_artifact(res, upload, artifact_id, false, false)
+end
 
-    local content, content_err, blob, artifact = artifact_content_repo.read_artifact_content(upload.uuid, artifact_id)
-    if content_err or type(content) ~= "string" then
-        local details = type(content_err) == "userdata" and (content_err :: error):details()
-        if details and details.code == "artifact_reference_not_found" then
-            json_error(res, http.STATUS.NOT_FOUND, "Artifact not found", content_err)
-            return
-        end
-        log:warn("Failed to read artifact", binding_errors.artifact_diagnostic(content_err, upload.uuid, artifact_id))
-        local status = http_errors.classify(content_err)
-        local message = status == http.STATUS.NOT_FOUND and "Artifact bytes not found" or "Failed to read artifact"
-        json_error(res, status, message)
-        return
+-- Serve artifact bytes for a read token alone. This handler has no session:
+-- the token is checked before any lookup.
+local function token_artifact_raw_handler()
+    local req = http.request()
+    local res = http.response()
+    if not req or not res then
+        return nil, "Failed to get HTTP context"
     end
 
-    res:set_content_type(artifact.mime_type or (blob and blob.mime_type) or "application/octet-stream")
-    res:set_header("Content-Disposition", 'inline; filename="' .. safe_filename(artifact.label or artifact.artifact_id) .. '"')
-    res:set_header("X-Content-Type-Options", "nosniff")
-    res:set_status(http.STATUS.OK)
-    res:write(content)
+    local upload_id = req:param("uuid")
+    local artifact_id = req:param("artifact_id")
+    local token = req:query("token")
+    local cap = type(upload_id) == "string" and upload_id ~= "" and type(artifact_id) == "string" and artifact_id ~= ""
+        and type(token) == "string" and token ~= ""
+        and upload_tokens.unpack_read(token, { upload_id = upload_id, artifact_id = artifact_id })
+    local upload, err
+    if cap then upload, err = upload_query_repo.get(upload_id) end
+    if err and not errors.is(err, errors.NOT_FOUND) then
+        json_error(res, http_errors.classify(err), "Failed to read upload")
+        return
+    end
+    if not upload then
+        json_error(res, http.STATUS.UNAUTHORIZED, "A valid read token is required")
+        return
+    end
+    return send_artifact(res, upload, artifact_id :: string, true, req:header("Sec-Fetch-Dest") ~= "empty")
 end
 
 return {
     artifacts_handler = artifacts_handler,
     artifact_raw_handler = artifact_raw_handler,
+    token_artifact_raw_handler = token_artifact_raw_handler,
 }

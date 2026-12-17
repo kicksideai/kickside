@@ -26,6 +26,14 @@ entries:
       actions: [db.get]
       effect: allow
 
+  - name: token_delivery
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: [db.get, fs.get]
+      effect: allow
+
   - name: retention_db_access
     kind: security.policy
     meta:

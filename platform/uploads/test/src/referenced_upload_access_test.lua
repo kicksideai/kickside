@@ -339,6 +339,70 @@ return {run = test.run_cases(function()
             local other=assert(other_issued.value)
             test.eq(raw(reader, "?token=" .. other).status_code, 404)
         end)
+        test.it("opens a tokened link without a session and refuses every other request", function()
+            register(owner, {}, types.component_id_for_owner(owner), types.IMPL)
+            local gateway = assert(registry.get("app:gateway"))
+            local port = assert(tostring(gateway.data.addr):match(":(%d+)$"))
+            local function open(path, headers)
+                local response, err = http_client.get("http://127.0.0.1:" .. port .. path, {headers = headers})
+                test.is_nil(err, tostring(err))
+                return response
+            end
+            local function issue(id, artifact)
+                local issued, issue_err = call_as(owner, "kickside.uploads.tokens:pack_read", id, {upload_id = id, artifact_id = artifact})
+                test.is_nil(issue_err, tostring(issue_err)); test.is_nil(issued.error, tostring(issued.error))
+                return assert(issued.value)
+            end
+            local function header(response, name)
+                local value = response.headers[name]
+                return type(value) == "table" and value[1] or value
+            end
+            local base = "/api/public/uploads/" .. upload_id
+            local capability = issue(upload_id)
+            local response = open(base .. "/raw?token=" .. capability)
+            test.eq(response.status_code, 200, response.body); test.eq(response.body, "private bytes")
+            test.eq(header(response, "Content-Type"), "text/plain")
+            test.eq(header(response, "Content-Disposition"), 'inline; filename="private.txt"')
+            test.eq(header(response, "X-Content-Type-Options"), "nosniff")
+            test.eq(header(response, "Cache-Control"), "private, no-store")
+
+            test.eq(open("/reference/uploads/" .. upload_id .. "/raw?token=" .. capability).status_code, 401)
+            for _, query in ipairs({"", "?token=", "?token=bogus", "?token=" .. capability .. "0"}) do
+                local refused = open(base .. "/raw" .. query)
+                test.eq(refused.status_code, 401, query); test.is_nil((refused.body:find("private bytes", 1, true)))
+            end
+            test.eq(open("/api/public/uploads/" .. uuid.v4() .. "/raw?token=" .. capability).status_code, 401)
+
+            local page_id = uuid.v4()
+            assert(storage:writefile(page_id, "<script>alert(1)</script>"))
+            assert(records.create(page_id, owner, 25, "text/html", "app:uploads", page_id,
+                "kickside.uploads:types.generic", {filename = "page.html"}, "completed"))
+            local page = open("/api/public/uploads/" .. page_id .. "/raw?token=" .. issue(page_id))
+            local fetched = open("/api/public/uploads/" .. page_id .. "/raw?token=" .. issue(page_id), {["Sec-Fetch-Dest"] = "empty"})
+            local framed = open("/api/public/uploads/" .. page_id .. "/raw?token=" .. issue(page_id), {["Sec-Fetch-Dest"] = "iframe"})
+            assert(storage:remove(page_id))
+            test.eq(page.status_code, 200, page.body)
+            test.eq(header(page, "Content-Type"), "text/plain")
+            test.eq(header(framed, "Content-Type"), "text/plain")
+            test.eq(header(fetched, "Content-Type"), "text/html")
+            test.eq(header(fetched, "X-Content-Type-Options"), "nosniff")
+            test.eq(open(base .. "/raw?token=" .. issue(page_id)).status_code, 401)
+
+            local artifact_id = uuid.v4()
+            local db = assert(sql.get("app:db"))
+            assert(db:execute([[INSERT INTO kickside_upload_artifacts
+                (artifact_id,upload_id,kind,mime_type,locator,metadata)
+                VALUES($1,$2,'content','image/svg+xml',$3,'{}')]],
+                {artifact_id, upload_id, '{"storage_id":"app:uploads","storage_path":"' .. upload_id .. '"}'}))
+            db:release()
+            local suffix = "/artifacts/" .. artifact_id .. "/raw"
+            test.eq(open(base .. suffix .. "?token=" .. capability).status_code, 401)
+            test.eq(open(base .. "/raw?token=" .. issue(upload_id, artifact_id)).status_code, 401)
+            local part = open(base .. suffix .. "?token=" .. issue(upload_id, artifact_id))
+            test.eq(part.status_code, 200, part.body); test.eq(part.body, "private bytes")
+            test.eq(header(part, "Content-Type"), "text/plain")
+            test.eq(header(part, "X-Content-Type-Options"), "nosniff")
+        end)
         test.it("denies a legacy reference whose owner metadata changes before the update", function()
             local id = legacy_reference(writer, {upload_id = upload_id})
             local db = assert(sql.get("app:db"))

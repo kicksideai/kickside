@@ -44,7 +44,7 @@ function upload_lib.delivery_url(upload_id: string, options: any?): (string?, an
     local token, token_err = upload_tokens.pack_read({upload_id = upload_id,
         audience = options and options.audience, expires_in = options and options.expires_in})
     if not token then return nil, token_err end
-    return upload_response.raw_path(upload_id) .. "?token=" .. token, nil
+    return upload_response.token_raw_path(upload_id) .. "?token=" .. token, nil
 end
 
 local function failure(message: string, kind: string, error_kind: string, retryable: boolean?): error
