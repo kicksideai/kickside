@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -44,7 +45,7 @@ const {
       <span class="kx-modal-head-icon"><Icon :icon="(installType && installType.icon) || 'tabler:bolt'" aria-hidden="true" /></span>
       <span class="kx-modal-head-text">
         <span class="kx-modal-head-title">{{ installType ? (installType.title || installType.name) : 'Add an automation' }}</span>
-        <span class="kx-modal-head-sub">Configure an automation.</span>
+        <span v-cut-title class="kx-modal-head-sub">Configure an automation.</span>
       </span>
     </template>
 
@@ -66,7 +67,7 @@ const {
               <span class="kx-cat-ico"><Icon :icon="t.icon || 'tabler:sparkles'" aria-hidden="true" /></span>
               <span class="kx-cat-text">
                 <span class="kx-cat-name">{{ t.title || t.name }}</span>
-                <span v-if="automationTypeDescription(t)" class="kx-cat-desc">{{ automationTypeDescription(t) }}</span>
+                <span v-if="automationTypeDescription(t)" v-cut-title class="kx-cat-desc">{{ automationTypeDescription(t) }}</span>
               </span>
               <Icon icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
             </button>

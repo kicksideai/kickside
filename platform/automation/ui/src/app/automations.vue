@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
@@ -427,7 +428,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon :icon="iconFor(manageTarget)" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ pretty(manageTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">
@@ -463,7 +464,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon icon="tabler:users" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">Share {{ pretty(shareTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">

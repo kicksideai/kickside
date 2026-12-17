@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
 import { computed, nextTick, onUnmounted, ref, shallowRef } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -321,7 +322,7 @@ function shortId(id: string): string {
             :class="{ active: s.id === selectedId }"
             @click="selectScope(s)"
           >
-            <span class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
+            <span v-cut-title class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
           </button>
 
           <div class="ks-rail-group">Default</div>
@@ -332,7 +333,7 @@ function shortId(id: string): string {
             :class="{ active: s.id === selectedId }"
             @click="selectScope(s)"
           >
-            <span class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
+            <span v-cut-title class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
           </button>
         </div>
       </template>

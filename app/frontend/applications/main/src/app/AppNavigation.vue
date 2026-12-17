@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, toRefs, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Avatar from 'primevue/avatar'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
@@ -362,8 +363,8 @@ function userInitials(user: { email: string; full_name: string }): string {
         >
           <Avatar :label="userInitials(currentUser)" shape="circle" class="profile-avatar text-xs font-semibold rail-avatar" />
           <span class="rail-text rail-account-text">
-            <span class="rail-account-name">{{ currentUser.full_name || currentUser.email }}</span>
-            <span v-if="currentUser.full_name" class="rail-account-mail">{{ currentUser.email }}</span>
+            <span v-cut-title class="rail-account-name">{{ currentUser.full_name || currentUser.email }}</span>
+            <span v-if="currentUser.full_name" v-cut-title class="rail-account-mail">{{ currentUser.email }}</span>
           </span>
           <Icon icon="tabler:selector" class="rail-text rail-account-caret" aria-hidden="true" />
         </button>
@@ -392,8 +393,8 @@ function userInitials(user: { email: string; full_name: string }): string {
     @show="profileOpen = true" @hide="profileOpen = false">
     <template v-if="currentUser" #start>
       <div class="px-3 py-2.5 border-b border-surface-200 dark:border-surface-700">
-        <div class="text-sm font-medium text-surface-900 dark:text-surface-0 truncate">{{ currentUser.full_name || currentUser.email }}</div>
-        <div v-if="currentUser.full_name" class="text-[11px] text-surface-600 dark:text-surface-300 truncate">{{ currentUser.email }}</div>
+        <div v-cut-title class="text-sm font-medium text-surface-900 dark:text-surface-0 truncate">{{ currentUser.full_name || currentUser.email }}</div>
+        <div v-if="currentUser.full_name" v-cut-title class="text-[11px] text-surface-600 dark:text-surface-300 truncate">{{ currentUser.email }}</div>
       </div>
     </template>
     <template #item="{ item, props: itemProps }">

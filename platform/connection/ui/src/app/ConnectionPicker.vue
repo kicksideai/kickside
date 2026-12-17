@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
@@ -274,7 +275,7 @@ watch(open, v => { if (!v) emit('close') })
       <span class="kx-modal-head-icon"><Icon :icon="selected ? icon(selected) : 'tabler:plug-connected'" aria-hidden="true" /></span>
       <span class="kx-modal-head-text">
         <span class="kx-modal-head-title">{{ headTitle }}</span>
-        <span class="kx-modal-head-sub">{{ headSub }}</span>
+        <span v-cut-title class="kx-modal-head-sub">{{ headSub }}</span>
       </span>
     </template>
 
@@ -306,7 +307,7 @@ watch(open, v => { if (!v) emit('close') })
                 <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
                 <span class="kx-cat-text">
                   <span class="kx-cat-name">{{ label(p) }}</span>
-                  <span class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
+                  <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
                 </span>
                 <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
               </button>

@@ -167,7 +167,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-field:focus { background: var(--p-content-background); }
 .ap-field-static { border-color: transparent; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.ap-path { font-family: ui-monospace, monospace; font-size: 11.5px; color: color-mix(in srgb, var(--p-text-muted-color) 80%, transparent); flex-shrink: 0; white-space: nowrap; }
+.ap-path { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--p-text-muted-color); flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 640px) { .ap-path { display: none; } }
 /* Sizing is .kx-tag-sm. */
 .ap-pill { flex-shrink: 0; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); }

@@ -13,7 +13,7 @@ class r extends e {
   }
   static get vueConfig() {
     return {
-      ...a(() => import("./lazy-mount-BGsdDt_7.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Security. Reload the page to try again.", timeout: 3e4 })
+      ...a(() => import("./lazy-mount-B7i_fNZ3.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Security. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

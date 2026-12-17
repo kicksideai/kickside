@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, onBeforeUnmount, nextTick } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -351,12 +352,12 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
                   </button>
                 </div>
               </div>
-              <div class="lc-name">{{ c.name || c.provider || 'Connection' }}</div>
-              <div class="lc-desc">{{ connectionDescription(c) }}</div>
+              <div v-cut-title class="lc-name">{{ c.name || c.provider || 'Connection' }}</div>
+              <div v-cut-title class="lc-desc">{{ connectionDescription(c) }}</div>
               <div class="lc-status" :class="`state-${statusClass(c)}`">
                 <span class="dot" />
                 <span class="lc-primary">{{ statusLabel(c) }}</span>
-                <span v-if="statusDetail(c)" class="lc-secondary">· {{ statusDetail(c) }}</span>
+                <span v-if="statusDetail(c)" v-cut-title class="lc-secondary">· {{ statusDetail(c) }}</span>
               </div>
             </div>
           </div>
@@ -389,8 +390,8 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
             <button v-for="p in filteredProviders" :key="providerKey(p)" :data-provider-key="providerKey(p)" class="setup-card" @click="openPicker(providerKey(p))">
               <div class="setup-ico"><Icon :icon="providerIcon(p)" aria-hidden="true" /></div>
               <div class="setup-text">
-                <div class="setup-name">{{ providerLabel(p) }}</div>
-                <div class="setup-desc">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
+                <div v-cut-title class="setup-name">{{ providerLabel(p) }}</div>
+                <div v-cut-title class="setup-desc">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
               </div>
               <Icon icon="tabler:arrow-right" class="setup-arrow" aria-hidden="true" />
             </button>

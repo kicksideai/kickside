@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted, nextTick, defineComponent, shallowRef, type Slot, type VNode } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -214,7 +215,7 @@ const navItems = computed(() => [
         <span class="kx-modal-head-icon"><Icon :icon="form.icon || 'tabler:robot'" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ isEdit ? 'Edit agent' : 'New agent' }}</span>
-          <span class="kx-modal-head-sub">{{ form.title.trim() || 'Configure persona, model and capabilities.' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ form.title.trim() || 'Configure persona, model and capabilities.' }}</span>
         </span>
         <button class="kx-modal-x" aria-label="Close" @click="emit('close')"><Icon icon="tabler:x" aria-hidden="true" /></button>
       </div>
