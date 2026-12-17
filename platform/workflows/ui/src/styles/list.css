@@ -121,6 +121,7 @@
 
 /* W18 per-row labels cell: chips + inline add/remove editor */
 .wf-labels-cell { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; cursor: default; }
+.wf-labels-cell .wf-label-add.p-button { color: var(--p-text-color); }
 .wf-label-more { flex: none; font-size: 11.5px; font-weight: 600; color: var(--p-text-muted-color); }
 .wf-label-chip {
   display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
