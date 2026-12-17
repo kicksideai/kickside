@@ -20,7 +20,7 @@ workspace:
     kickside/automation: ../../automation
     kickside/memory: ../../../../providers/memory
     kickside/knowledge: ../../knowledge
-    kickside/search-index: ../../../../providers/search-index
+    kickside/search-index: /home/wolfy-j/kickside/scratchpad/wp-final/j01/providers/search-index
 vars:
   sqlite_path: ':memory:'
   pg_host: localhost
