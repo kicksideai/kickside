@@ -212,7 +212,9 @@ end
 
 -- mint_session reloads the user fresh (so the token reflects current groups) and
 -- mints a session token through the shared session helper, identical to password
--- login's actor metadata, group->scope derivation, and token store.
+-- login's actor metadata, group->scope derivation, and token store. The optional
+-- max_seconds (60 to 86400) ends the session sooner than the configured lifetime;
+-- expires_at in the answer is the end of the session.
 function M.mint_session(args)
     local identifier = type(args) == "table" and args.identifier or nil
     if not identifier or identifier == "" then
@@ -237,7 +239,7 @@ function M.mint_session(args)
         token_meta = { auth_method = "sso" }
     end
 
-    local minted, merr = session.mint(user, actor_meta, token_meta)
+    local minted, merr = session.mint(user, actor_meta, token_meta, nil, args.max_seconds)
     if not minted then
         return { ok = false, error = tostring(merr) }
     end
@@ -248,6 +250,7 @@ function M.mint_session(args)
         is_admin = minted.is_admin,
         scope = minted.scope_id,
         expiration = minted.expiration,
+        expires_at = minted.expires_at,
     }
 end
 

@@ -42,18 +42,47 @@ local function expires_at(expiration)
     return time.now():utc():add(parsed):format_rfc3339(), nil
 end
 
+local MIN_MAX_SECONDS = 60
+local MAX_MAX_SECONDS = 86400
+
+-- max_seconds is optional. When present it is a whole number of seconds inside
+-- the allowed range; anything else is refused before a token exists.
+local function check_max_seconds(value)
+    if value == nil then return nil, nil end
+    if type(value) ~= "number" or value % 1 ~= 0 or value < MIN_MAX_SECONDS or value > MAX_MAX_SECONDS then
+        return nil, consts.ERROR.INVALID_FIELD_VALUE
+            .. "max_seconds must be a whole number from " .. MIN_MAX_SECONDS .. " to " .. MAX_MAX_SECONDS
+    end
+    return value, nil
+end
+
+-- A caller's limit never lengthens the session: the shorter of the configured
+-- lifetime and max_seconds wins. The two durations are compared as durations,
+-- because the configured text can take any duration form ("24h", "90m", "1h30m").
+local function lifetime(configured, max_seconds)
+    if not max_seconds then return configured, nil end
+    local limit = string.format("%ds", max_seconds)
+    local configured_duration, configured_err = time.parse_duration(configured)
+    if configured_err then return nil, configured_err end
+    local limit_duration, limit_err = time.parse_duration(limit)
+    if limit_err then return nil, limit_err end
+    if limit_duration:nanoseconds() < configured_duration:nanoseconds() then return limit, nil end
+    return configured, nil
+end
+
 -- mint creates a session token for a user already loaded with security_groups.
 -- actor_meta is merged into the actor metadata, except for canonical identity
 -- fields which are always derived from the freshly loaded user and group state;
 -- token_meta is merged into the stored token meta. Returns
--- { token, actor, scope, scope_id, is_admin, expiration, security_groups } or
--- (nil, err).
-local function mint_current(user, actor_meta_extra, token_meta, handoff)
+-- { token, actor, scope, scope_id, is_admin, expiration, expires_at,
+-- security_groups } or (nil, err). expiration is the lifetime text the token
+-- store received; expires_at is the end recorded in the session index.
+local function mint_current(user, actor_meta_extra, token_meta, handoff, max_seconds)
     local config = consts.get_config()
-    local expiration, expiration_err = token_expiration(config.token_expiration)
+    local configured, expiration_err = token_expiration(config.token_expiration)
     if expiration_err then return nil, expiration_err end
-    local expiry, expiry_err = expires_at(expiration)
-    if expiry_err then return nil, expiry_err end
+    local expiration, limit_err = lifetime(configured, max_seconds)
+    if limit_err then return nil, limit_err end
     local groups = user.security_groups or {}
 
     local authority_epochs, authority_err = user_authority.epochs(user)
@@ -76,6 +105,11 @@ local function mint_current(user, actor_meta_extra, token_meta, handoff)
     if not scope then
         return nil, serr
     end
+
+    -- Taken as late as possible, because the token store counts the lifetime from
+    -- the creation of the token.
+    local expiry, expiry_err = expires_at(expiration)
+    if expiry_err then return nil, expiry_err end
 
     local token_store, terr = security.token_store(tostring(config.token_store))
     if not token_store then
@@ -126,11 +160,15 @@ local function mint_current(user, actor_meta_extra, token_meta, handoff)
         scope_id = scope_id,
         is_admin = is_admin,
         expiration = expiration,
+        expires_at = expiry,
         security_groups = groups,
     }
 end
 
-function M.mint(user, actor_meta_extra, token_meta, handoff)
+-- max_seconds optionally shortens the session; see lifetime().
+function M.mint(user, actor_meta_extra, token_meta, handoff, max_seconds)
+    local limit, limit_err = check_max_seconds(max_seconds)
+    if limit_err then return nil, limit_err end
     while true do
         local current, read_err = user_groups_repo.get_user_with_groups(user.user_id)
         if read_err then return nil, read_err end
@@ -139,7 +177,7 @@ function M.mint(user, actor_meta_extra, token_meta, handoff)
         if current.status ~= consts.USER_STATUS.ACTIVE or current.password_hash ~= user.password_hash then
             return nil, consts.ERROR.AUTHENTICATION_FAILED
         end
-        local minted, mint_err = mint_current(current, actor_meta_extra, token_meta, handoff)
+        local minted, mint_err = mint_current(current, actor_meta_extra, token_meta, handoff, limit)
         if mint_err ~= consts.ERROR.SESSION_GENERATION_CHANGED then return minted, mint_err end
     end
 end

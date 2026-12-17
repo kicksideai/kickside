@@ -846,6 +846,8 @@ entries:
         description: |
           Reload the user fresh and mint a session token mirroring password login
           (same actor metadata, group->scope derivation, and token store).
+          The optional max_seconds ends the session sooner than the configured
+          session lifetime; it never makes the session longer.
           Calling: mint_session(request)
         input_schemas:
           - definition: |
@@ -856,6 +858,12 @@ entries:
                   "meta": {
                     "type": "object",
                     "description": "Extra actor/token metadata merged into the session"
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "description": "Upper limit of the session lifetime in seconds"
                   }
                 },
                 "required": ["identifier"]
@@ -871,7 +879,11 @@ entries:
                   "token": {"type": "string"},
                   "is_admin": {"type": "boolean"},
                   "scope": {"type": "string"},
-                  "expiration": {"type": "string"}
+                  "expiration": {"type": "string"},
+                  "expires_at": {
+                    "type": "string",
+                    "description": "End of the session, UTC, RFC 3339"
+                  }
                 },
                 "required": ["ok"]
               }
