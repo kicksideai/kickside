@@ -11,7 +11,6 @@ import CommandPalette from './CommandPalette.vue'
 import SplashHost from './SplashHost.vue'
 import AppNavigation from './AppNavigation.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
-import { activeNavLabel } from './navTitle'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
 import ChatPanel from './ChatPanel.vue'
 import { useInlineChatDrafts } from './chatDrafts'
@@ -88,8 +87,6 @@ const {
   selectSession, selectArtifactFromSessions, newSessionChat, openChatEntry, openArtifactsWorkspace,
   recordStartedSession,
 } = sessionWorkspace
-
-const pageTitle = computed(() => activeNavLabel(navItems.value, route.path))
 
 let lastNavResumeRefresh = 0
 const { schedule: scheduleRegistryRefresh, clear: clearRegistryRefreshTimers } = createRefreshLadder(() => {
@@ -362,7 +359,6 @@ onUnmounted(() => {
         <button v-if="isSessionsRoute" type="button" aria-label="Open chats" title="Open chats" @click="openMobileSessions">
           <Icon icon="tabler:messages" aria-hidden="true" />
         </button>
-        <span v-if="pageTitle" class="managed-mobile-title">{{ pageTitle }}</span>
       </div>
     </Teleport>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
@@ -468,7 +464,6 @@ onUnmounted(() => {
   }
 }
 .managed-mobile-actions { display: flex; align-items: center; gap: .4rem; height: 100%; padding: 0 .5rem; }
-.managed-mobile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 15px; color: var(--p-text-color); }
 .managed-mobile-actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
 .managed-surface {
   overflow: hidden;
