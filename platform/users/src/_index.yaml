@@ -7,6 +7,7 @@ entries:
     source: file://bot_accounts.lua
     modules: [security, funcs]
     imports:
+      admin_guard: kickside.users:admin_guard
       group_validation: kickside.users.api:group_validation
       admin_repo: kickside.users.persist:admin_repo
       user_consts: kickside.users:consts
@@ -344,6 +345,16 @@ entries:
     kind: library.lua
     source: file://default_groups.lua
     modules: [contract, registry]
+
+  - name: admin_guard
+    kind: library.lua
+    meta:
+      comment: Only an administrator gives or takes away the administrator role or changes an administrator account; the last active administrator stays.
+    source: file://admin_guard.lua
+    modules: [security]
+    imports:
+      consts: kickside.users:consts
+      user_groups_repo: kickside.users.persist:user_groups_repo
 
   - name: setting.join_default_group
     kind: registry.entry

@@ -1,6 +1,8 @@
 local http = require("http")
 local security = require("security")
 local contract = require("contract")
+local admin_guard = require("admin_guard")
+local error_response = require("error_response")
 
 -- GET /users/assignable-scopes — the normalized scope/role catalog the user
 -- editor assigns from. The users module depends on the security_scopes PORT, not
@@ -37,8 +39,19 @@ local function handler()
 
     local r: any = inst:list({ include_internal = false })
     local scopes = (type(r) == "table" and type(r.scopes) == "table") and r.scopes or {}
+    local standing, standing_err = admin_guard.describe()
+    if not standing then
+        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:write_json(error_response.body(standing_err))
+        return
+    end
     res:set_status(http.STATUS.OK)
-    res:write_json({ success = true, scopes = scopes })
+    res:write_json({
+        success = true,
+        scopes = scopes,
+        administrator_role = standing.administrator_role,
+        can_manage_administrators = standing.can_manage_administrators,
+    })
 end
 
 return { handler = handler }

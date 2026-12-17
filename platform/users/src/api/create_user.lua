@@ -5,6 +5,7 @@ local admin_repo = require("admin_repo")
 local group_validation = require("group_validation")
 local consts = require("consts")
 local default_groups = require("default_groups")
+local admin_guard = require("admin_guard")
 local error_response = require("error_response")
 
 local function handler()
@@ -78,6 +79,13 @@ local function handler()
             res:write_json(error_response.body(validation_err))
             return
         end
+    end
+
+    local allowed, guard_err = admin_guard.authorize({groups = groups})
+    if not allowed then
+        res:set_status(error_response.status(guard_err))
+        res:write_json(error_response.body(guard_err))
+        return
     end
 
     -- Account and memberships are one transaction: a group failure never leaves a

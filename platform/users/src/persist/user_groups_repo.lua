@@ -5,6 +5,7 @@ local consts = require("user_consts")
 local support = require("user_groups_support")
 local sources = require("user_group_sources_repo")
 local user_repo_support = require("user_repo_support")
+local bot_accounts = require("bot_accounts_repo")
 local get_db = user_repo_support.get_db
 local find_user = user_repo_support.find_user
 local resolve_user_id = support.resolve_user_id
@@ -210,6 +211,57 @@ function user_groups_repo.get_user_groups_batch(user_ids, executor)
     local memberships, read_err = support.read_page_memberships(db, user_ids)
     if not executor then db:release() end
     return memberships, read_err
+end
+
+-- account_standing resolves an account by id or e-mail and reports its status, whether it
+-- is a bot and whether it holds group_id. An absent account answers (nil, nil).
+function user_groups_repo.account_standing(identifier, group_id)
+    if type(identifier) ~= "string" or identifier == "" then return nil, nil end
+    local db, db_err = get_db()
+    if db_err then return nil, db_err end
+    local account, find_err = find_user(db, identifier, identifier:lower(), {
+        "user_id", "status", user_repo_support.BOT_ACCOUNT_PREDICATE .. " AS bot_account",
+    })
+    if find_err or not account then
+        db:release()
+        return nil, find_err
+    end
+    local held, held_err = sql.builder.select("group_id")
+        :from("app_user_groups")
+        :where("user_id = ?", account.user_id)
+        :where("group_id = ?", group_id)
+        :limit(1)
+        :run_with(db):query()
+    db:release()
+    if held_err then
+        return nil, consts.propagate_error(held_err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED)
+    end
+    return {
+        user_id = account.user_id,
+        active = account.status == consts.USER_STATUS.ACTIVE,
+        bot = bot_accounts.is_bot(account),
+        member = #held > 0,
+    }, nil
+end
+
+-- count_active_members counts the active sign-in accounts in group_id other than
+-- excluding_user_id. Bot accounts do not sign in and are not counted.
+function user_groups_repo.count_active_members(group_id, excluding_user_id)
+    local db, db_err = get_db()
+    if db_err then return nil, db_err end
+    local rows, err = sql.builder.select("COUNT(*) AS count")
+        :from("app_user_groups")
+        :join("app_users ON app_users.user_id = app_user_groups.user_id")
+        :where("app_user_groups.group_id = ?", group_id)
+        :where("app_users.status = ?", consts.USER_STATUS.ACTIVE)
+        :where("app_user_groups.user_id <> ?", excluding_user_id)
+        :where("NOT " .. user_repo_support.BOT_ACCOUNT_PREDICATE)
+        :run_with(db):query()
+    db:release()
+    if err then
+        return nil, consts.propagate_error(err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED)
+    end
+    return tonumber(rows[1].count), nil
 end
 
 function user_groups_repo.get_group_users(group_id, opts)

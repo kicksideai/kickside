@@ -3,6 +3,8 @@ local security = require("security")
 local user_repo = require("user_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 local lifecycle_report = require("lifecycle_report")
+local admin_guard = require("admin_guard")
+local error_response = require("error_response")
 
 -- Deleting a user durably reports principal.deleted to the system lifecycle thread.
 -- The reaper invokes the users module's idempotent principal-cleanup handler to remove
@@ -29,6 +31,9 @@ function M.process(identifier: string?): (integer, any)
         return STATUS_NOT_FOUND, { success = false, error = "User not found" }
     end
     local user_id = tostring(user.user_id)
+
+    local allowed, guard_err = admin_guard.authorize({target = user_id, delete = true})
+    if not allowed then return error_response.status(guard_err), error_response.body(guard_err) end
 
     -- Fence credentials before the asynchronous event is appended. This prevents a
     -- new session from being minted in the window before lifecycle cleanup runs.

@@ -22,6 +22,8 @@ function M.status(err: any): integer
     if consts.has_error_code(err, consts.ERROR_CODE.USER_ALREADY_EXISTS) then return 400 end
     if consts.has_error_code(err, consts.ERROR_CODE.MISSING_REQUIRED_FIELD) then return 400 end
     if consts.has_error_code(err, consts.ERROR_CODE.INVALID_FIELD_VALUE) then return 400 end
+    if consts.has_error_code(err, consts.ERROR_CODE.ADMINISTRATOR_REQUIRED) then return 403 end
+    if consts.has_error_code(err, consts.ERROR_CODE.LAST_ADMINISTRATOR) then return 403 end
     return 500
 end
 
