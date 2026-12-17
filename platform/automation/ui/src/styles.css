@@ -428,6 +428,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .kx-dsec { display: flex; flex-direction: column; gap: 16px; }
 .kx-dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kx-dgrid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kx-dfact { padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-dfact-k { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); }

@@ -1,13 +1,13 @@
-import { B as de, f as ce, a as pe, n as fe, l as he, P as ve } from "./wc-runtime-D-UdhneU.js";
-import { mergeProps as ne, openBlock as r, createElementBlock as s, defineComponent as me, computed as b, ref as c, watch as ge, nextTick as J, onMounted as xe, onBeforeUnmount as ye, normalizeClass as be, createElementVNode as u, Fragment as B, createVNode as g, unref as f, createCommentVNode as v, createTextVNode as D, toDisplayString as k, renderList as X, createBlock as ke } from "vue";
+import { B as ce, f as pe, a as fe, n as he, l as ve, P as me } from "./wc-runtime-D-UdhneU.js";
+import { mergeProps as ne, openBlock as r, createElementBlock as o, defineComponent as ge, computed as b, ref as c, watch as ye, nextTick as J, onMounted as xe, onBeforeUnmount as be, normalizeClass as ke, createElementVNode as u, Fragment as B, createVNode as g, unref as p, createCommentVNode as h, createTextVNode as N, toDisplayString as k, renderList as X, createBlock as _e } from "vue";
 import { Icon as _ } from "@iconify/vue";
-import { a as _e, s as we } from "./index-CG8BrS0R.js";
+import { a as we, s as Se } from "./index-CG8BrS0R.js";
 import { host as M, on as Z } from "@wippy-fe/proxy";
-import { d as Te, u as Se } from "./useSessionsApi-BIuCYu5K.js";
-import Ce from "markdown-it";
-import { i as ze } from "./hostRoute-zAgJIcxb.js";
-import { b as ee, a as te, d as O, C as ae } from "./chatStart-BnNVHJnO.js";
-var $e = `
+import { d as Te, u as Ce } from "./useSessionsApi-BIuCYu5K.js";
+import ze from "markdown-it";
+import { i as $e } from "./hostRoute-zAgJIcxb.js";
+import { b as ee, a as te, f as Pe, g as D, C as ae } from "./chatStart-CLGIvA8O.js";
+var Ae = `
     .p-textarea {
         font-family: inherit;
         font-feature-settings: inherit;
@@ -90,30 +90,30 @@ var $e = `
         padding-block: dt('textarea.lg.padding.y');
         padding-inline: dt('textarea.lg.padding.x');
     }
-`, Pe = {
+`, Ee = {
   root: function(t) {
-    var o = t.instance, d = t.props;
+    var s = t.instance, d = t.props;
     return ["p-textarea p-component", {
-      "p-filled": o.$filled,
+      "p-filled": s.$filled,
       "p-textarea-resizable ": d.autoResize,
       "p-textarea-sm p-inputfield-sm": d.size === "small",
       "p-textarea-lg p-inputfield-lg": d.size === "large",
-      "p-invalid": o.$invalid,
-      "p-variant-filled": o.$variant === "filled",
-      "p-textarea-fluid": o.$fluid
+      "p-invalid": s.$invalid,
+      "p-variant-filled": s.$variant === "filled",
+      "p-textarea-fluid": s.$fluid
     }];
   }
-}, Ae = de.extend({
+}, Re = ce.extend({
   name: "textarea",
-  style: $e,
-  classes: Pe
-}), Re = {
+  style: Ae,
+  classes: Ee
+}), Le = {
   name: "BaseTextarea",
-  extends: _e,
+  extends: we,
   props: {
     autoResize: Boolean
   },
-  style: Ae,
+  style: Re,
   provide: function() {
     return {
       $pcTextarea: this,
@@ -129,18 +129,18 @@ function P(e) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
   }, P(e);
 }
-function Le(e, t, o) {
-  return (t = Ee(t)) in e ? Object.defineProperty(e, t, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = o, e;
+function Ie(e, t, s) {
+  return (t = Ve(t)) in e ? Object.defineProperty(e, t, { value: s, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = s, e;
 }
-function Ee(e) {
-  var t = Ie(e, "string");
+function Ve(e) {
+  var t = He(e, "string");
   return P(t) == "symbol" ? t : t + "";
 }
-function Ie(e, t) {
+function He(e, t) {
   if (P(e) != "object" || !e) return e;
-  var o = e[Symbol.toPrimitive];
-  if (o !== void 0) {
-    var d = o.call(e, t);
+  var s = e[Symbol.toPrimitive];
+  if (s !== void 0) {
+    var d = s.call(e, t);
     if (P(d) != "object") return d;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
@@ -148,7 +148,7 @@ function Ie(e, t) {
 }
 var re = {
   name: "Textarea",
-  extends: Re,
+  extends: Le,
   inheritAttrs: !1,
   observer: null,
   mounted: function() {
@@ -168,8 +168,8 @@ var re = {
   methods: {
     resize: function() {
       if (this.$el.offsetParent) {
-        var t = this.$el.style.height, o = parseInt(t) || 0, d = this.$el.scrollHeight, x = !o || d > o, i = o && d < o;
-        i ? (this.$el.style.height = "auto", this.$el.style.height = "".concat(this.$el.scrollHeight, "px")) : x && (this.$el.style.height = "".concat(d, "px"));
+        var t = this.$el.style.height, s = parseInt(t) || 0, d = this.$el.scrollHeight, y = !s || d > s, i = s && d < s;
+        i ? (this.$el.style.height = "auto", this.$el.style.height = "".concat(this.$el.scrollHeight, "px")) : y && (this.$el.style.height = "".concat(d, "px"));
       }
     },
     onInput: function(t) {
@@ -186,16 +186,16 @@ var re = {
       }), this.formField);
     },
     dataP: function() {
-      return ce(Le({
+      return pe(Ie({
         invalid: this.$invalid,
         fluid: this.$fluid,
         filled: this.$variant === "filled"
       }, this.size, this.size));
     }
   }
-}, Ve = ["value", "name", "disabled", "aria-invalid", "data-p"];
-function He(e, t, o, d, x, i) {
-  return r(), s("textarea", ne({
+}, Be = ["value", "name", "disabled", "aria-invalid", "data-p"];
+function Ne(e, t, s, d, y, i) {
+  return r(), o("textarea", ne({
     class: e.cx("root"),
     value: e.d_value,
     name: e.name,
@@ -205,78 +205,78 @@ function He(e, t, o, d, x, i) {
     onInput: t[0] || (t[0] = function() {
       return i.onInput && i.onInput.apply(i, arguments);
     })
-  }, i.attrs), null, 16, Ve);
+  }, i.attrs), null, 16, Be);
 }
-re.render = He;
-const N = new Ce({ html: !1, linkify: !0 }), Be = N.validateLink.bind(N);
-N.validateLink = (e) => {
-  if (e.startsWith("//") || e.includes("\\") || !Be(e)) return !1;
+re.render = Ne;
+const O = new ze({ html: !1, linkify: !0 }), Me = O.validateLink.bind(O);
+O.validateLink = (e) => {
+  if (e.startsWith("//") || e.includes("\\") || !Me(e)) return !1;
   const t = /^[a-z][a-z0-9+.-]*:/i.exec(e)?.[0].toLowerCase();
   return t === void 0 || t === "http:" || t === "https:" || t === "mailto:";
 };
-function Me(e) {
-  return N.render(e);
+function Oe(e) {
+  return O.render(e);
 }
-function Ne(e, t) {
+function Ue(e, t) {
   if (e.button !== 0 || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
   const d = (e.target instanceof Element ? e.target.closest("a[href]") : null)?.getAttribute("href");
   d?.startsWith("/") && !d.startsWith("//") && (e.preventDefault(), t(d));
 }
-const Ue = { class: "kx-chat-start-body" }, qe = {
+const qe = { class: "kx-chat-start-body" }, Ke = {
   key: 0,
   class: "kx-chat-start-intro"
-}, Ke = {
+}, De = {
   key: 0,
   class: "kx-chat-start-title"
-}, De = { class: "kx-chat-start-icon" }, Oe = ["data-alignment", "innerHTML"], je = { class: "kx-chat-start-compose" }, We = {
+}, je = { class: "kx-chat-start-icon" }, We = ["data-alignment", "innerHTML"], Fe = { class: "kx-chat-start-compose" }, Ge = {
   key: 0,
   class: "kx-chat-start-field"
-}, Fe = { class: "kx-chat-start-controls" }, Ge = {
+}, Qe = { class: "kx-chat-start-controls" }, Ye = {
   key: 0,
   class: "kx-chat-start-agent"
-}, Qe = ["aria-expanded", "disabled"], Ye = {
+}, Je = ["aria-expanded", "disabled"], Xe = {
   key: 0,
   id: "chat-start-agents",
   class: "kx-chat-start-menu"
-}, Je = { class: "kx-chat-start-search" }, Xe = { class: "kx-chat-start-list" }, Ze = {
+}, Ze = { class: "kx-chat-start-search" }, et = { class: "kx-chat-start-list" }, tt = {
   key: 0,
   class: "kx-chat-start-group"
-}, et = ["aria-current", "onClick"], tt = { class: "kx-chat-start-item-title" }, at = {
+}, at = ["aria-current", "onClick"], nt = { class: "kx-chat-start-item-title" }, rt = {
   key: 0,
   class: "kx-chat-start-item-comment"
-}, nt = {
+}, ot = {
   key: 0,
   class: "kx-chat-start-empty"
-}, rt = {
+}, st = {
   key: 1,
   class: "kx-chat-start-default"
-}, ot = ["disabled"], st = {
+}, it = ["disabled"], lt = {
   key: 2,
   class: "kx-chat-start-note is-error",
   role: "alert"
-}, it = {
+}, ut = {
   key: 3,
   class: "kx-chat-start-note",
   role: "status"
-}, lt = {
+}, dt = {
   key: 4,
   class: "kx-chat-start-note",
   role: "status"
-}, ut = {
+}, ct = {
   key: 5,
   class: "kx-chat-start-note",
   role: "status"
-}, dt = {
+}, pt = {
   key: 6,
   class: "kx-chat-start-note is-error",
   role: "alert"
-}, ct = /* @__PURE__ */ me({
+}, ft = /* @__PURE__ */ ge({
   __name: "ChatEmptyState",
   setup(e) {
-    const t = Se(), o = pe(), d = fe(), x = b(() => d.value?.surface === "sessions" ? "sessions" : "sidebar"), i = c(Te(x.value)), oe = b(() => i.value.intro === "markdown" ? Me(i.value.markdown) : ""), A = c(""), T = c([]), R = c(""), S = c(!0), C = c(""), m = c(!1), L = c(""), y = c(""), j = c(!1), W = c(!1), E = b(() => !!y.value || j.value || W.value), z = c(""), I = c(null), F = c(null);
+    const t = Ce(), s = fe(), d = he(), y = b(() => d.value?.surface === "sessions" ? "sessions" : "sidebar"), i = c(Te(y.value)), oe = b(() => i.value.intro === "markdown" ? Oe(i.value.markdown) : ""), A = c(""), T = c([]), E = c(""), C = c(!0), z = c(""), m = c(!1), R = c(""), x = c(""), j = c(!1), W = c(!1), L = b(() => !!x.value || j.value || W.value), w = c(""), I = c(null), F = c(null);
     let $ = 0, U;
-    const V = [], p = b(() => T.value.flatMap((a) => a.agents).find((a) => a.name === (i.value.show_agent_picker ? R.value : i.value.default_agent))), G = b(() => !!p.value && !S.value && !C.value && !E.value), q = b(() => T.value.length > 0), Q = b(() => {
-      const a = L.value.trim().toLowerCase();
+    const V = [], f = b(() => T.value.flatMap((a) => a.agents).find((a) => a.name === (i.value.show_agent_picker ? E.value : i.value.default_agent))), G = b(() => !!f.value && !C.value && !z.value && !L.value), q = b(() => T.value.length > 0), Q = b(() => {
+      const a = R.value.trim().toLowerCase();
       return a ? T.value.map((n) => ({
         title: n.title,
         agents: n.agents.filter((l) => l.title.toLowerCase().includes(a) || (l.comment || "").toLowerCase().includes(a))
@@ -284,66 +284,69 @@ const Ue = { class: "kx-chat-start-body" }, qe = {
     });
     async function H() {
       const a = ++$;
-      S.value = !0, C.value = "";
+      C.value = !0, z.value = "";
       try {
-        const n = await t.chatAgents(x.value);
-        a === $ && (T.value = n.groups, i.value = n.screen, n.screen.show_agent_picker || w(), n.groups.some((l) => l.agents.some((h) => h.name === R.value)) || (R.value = ""));
+        const n = await t.chatAgents(y.value);
+        a === $ && (T.value = n.groups, i.value = n.screen, n.screen.show_agent_picker || S(), n.groups.some((l) => l.agents.some((v) => v.name === E.value)) || (E.value = ""));
       } catch (n) {
-        a === $ && (C.value = n.message || "Could not load agents");
+        a === $ && (z.value = n.message || "Could not load agents");
       } finally {
-        a === $ && (S.value = !1);
+        a === $ && (C.value = !1);
       }
     }
     function se() {
-      E.value || !q.value || (m.value ? w() : m.value = !0);
+      L.value || !q.value || (m.value ? S() : m.value = !0);
     }
-    function w(a = !1) {
-      m.value && (m.value = !1, L.value = "", a && J(() => F.value?.focus()));
+    function S(a = !1) {
+      m.value && (m.value = !1, R.value = "", a && J(() => F.value?.focus()));
     }
     function ie(a) {
-      R.value = a.name, w(!0);
+      E.value = a.name, S(!0);
     }
     function le() {
-      const a = p.value?.start_token;
+      window.location.reload();
+    }
+    function ue() {
+      const a = f.value?.start_token;
       if (!G.value || !a) return;
       const n = crypto.getRandomValues(new Uint32Array(4)).join("-");
-      y.value = n, z.value = "", w(), U = setTimeout(() => {
-        y.value === n && (y.value = "", z.value = "Chat did not respond. Please try again.");
+      x.value = n, w.value = "", S(), U = setTimeout(() => {
+        x.value === n && (x.value = "", w.value = "Chat did not respond. Please try again.");
       }, 5e3);
       const l = { id: n, token: a, message: i.value.show_message ? A.value : "" };
-      o ? o.send(O, ae, l) : M.layout.send(O, ae, l);
+      s ? s.send(D, ae, l) : M.layout.send(D, ae, l);
     }
     function K(a) {
-      a.sourcePanelId !== O || !ze(a.payload) || (a.channel === ee && (j.value = a.payload.pending === !0), !(a.channel !== te || a.payload.id !== y.value) && (clearTimeout(U), a.payload.state !== "accepted" && (y.value = "", a.payload.state === "finished" && (W.value = !0, A.value = ""), typeof a.payload.error == "string" && (z.value = a.payload.error))));
+      a.sourcePanelId !== D || !$e(a.payload) || (a.channel === ee && (j.value = a.payload.pending === !0), !(a.channel !== te || a.payload.id !== x.value) && (clearTimeout(U), a.payload.state !== "accepted" && (x.value = "", a.payload.state === "finished" && (W.value = !0, A.value = ""), typeof a.payload.error == "string" && (w.value = a.payload.error))));
     }
     function Y(a) {
-      m.value && I.value && !a.composedPath().includes(I.value) && w();
+      m.value && I.value && !a.composedPath().includes(I.value) && S();
     }
-    function ue(a) {
-      a.key === "Escape" && m.value && (a.stopPropagation(), w(!0));
+    function de(a) {
+      a.key === "Escape" && m.value && (a.stopPropagation(), S(!0));
     }
-    return ge(m, (a) => {
+    return ye(m, (a) => {
       a && J(() => I.value?.querySelector("#chat-start-search")?.focus());
-    }), he(H), xe(() => {
-      o ? V.push(o.subscribe(K)) : V.push(M.layout.on(ee, K), M.layout.on(te, K)), V.push(Z("nav.changed", () => {
+    }), ve(H), xe(() => {
+      s ? V.push(s.subscribe(K)) : V.push(M.layout.on(ee, K), M.layout.on(te, K)), V.push(Z("nav.changed", () => {
         H();
       }), Z("welcome", () => {
         H();
       })), document.addEventListener("pointerdown", Y, !0);
-    }), ye(() => {
+    }), be(() => {
       $++, clearTimeout(U), V.forEach((a) => a()), document.removeEventListener("pointerdown", Y, !0);
-    }), (a, n) => (r(), s("section", {
+    }), (a, n) => (r(), o("section", {
       ref_key: "root",
       ref: I,
-      class: be(["kx-chat-start", { "kx-chat-start--sessions": x.value === "sessions" }]),
+      class: ke(["kx-chat-start", { "kx-chat-start--sessions": y.value === "sessions" }]),
       "aria-label": "Start a chat",
-      onKeydown: ue
+      onKeydown: de
     }, [
-      u("div", Ue, [
-        i.value.intro === "default" ? (r(), s("div", qe, [
-          x.value === "sessions" ? (r(), s("h2", Ke, "What can I help you with?")) : (r(), s(B, { key: 1 }, [
-            u("span", De, [
-              g(f(_), {
+      u("div", qe, [
+        i.value.intro === "default" ? (r(), o("div", Ke, [
+          y.value === "sessions" ? (r(), o("h2", De, "What can I help you with?")) : (r(), o(B, { key: 1 }, [
+            u("span", je, [
+              g(p(_), {
                 icon: "tabler:message-circle",
                 "aria-hidden": "true"
               })
@@ -351,30 +354,30 @@ const Ue = { class: "kx-chat-start-body" }, qe = {
             n[3] || (n[3] = u("h2", { class: "kx-chat-start-title" }, "Start a chat", -1)),
             n[4] || (n[4] = u("p", { class: "kx-chat-start-text" }, "You can also open a previous session above.", -1))
           ], 64))
-        ])) : i.value.intro === "markdown" ? (r(), s("div", {
+        ])) : i.value.intro === "markdown" ? (r(), o("div", {
           key: 1,
           class: "kx-chat-start-intro kx-chat-intro-markdown",
           "data-alignment": i.value.markdown_alignment,
           innerHTML: oe.value,
-          onClick: n[0] || (n[0] = (l) => f(Ne)(l, f(M).navigate))
-        }, null, 8, Oe)) : v("", !0),
-        u("div", je, [
-          i.value.show_message ? (r(), s("label", We, [
+          onClick: n[0] || (n[0] = (l) => p(Ue)(l, p(M).navigate))
+        }, null, 8, We)) : h("", !0),
+        u("div", Fe, [
+          i.value.show_message ? (r(), o("label", Ge, [
             n[5] || (n[5] = u("span", null, [
-              D("Message "),
+              N("Message "),
               u("span", { class: "kx-chat-start-optional" }, "(optional)")
             ], -1)),
-            g(f(re), {
+            g(p(re), {
               modelValue: A.value,
               "onUpdate:modelValue": n[1] || (n[1] = (l) => A.value = l),
               placeholder: "Type a message…",
-              readonly: !!y.value,
+              readonly: !!x.value,
               rows: "3",
               fluid: ""
             }, null, 8, ["modelValue", "readonly"])
-          ])) : v("", !0),
-          u("div", Fe, [
-            i.value.show_agent_picker ? (r(), s("div", Ge, [
+          ])) : h("", !0),
+          u("div", Qe, [
+            i.value.show_agent_picker ? (r(), o("div", Ye, [
               u("button", {
                 ref_key: "trigger",
                 ref: F,
@@ -382,106 +385,114 @@ const Ue = { class: "kx-chat-start-body" }, qe = {
                 class: "kx-btn kx-btn-ghost kx-chat-start-picker",
                 "aria-controls": "chat-start-agents",
                 "aria-expanded": m.value,
-                disabled: S.value || E.value || !q.value,
+                disabled: C.value || L.value || !q.value,
                 onClick: se
               }, [
-                g(f(_), {
-                  icon: p.value?.icon || "wippy:agent",
+                g(p(_), {
+                  icon: f.value?.icon || "wippy:agent",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"]),
-                u("span", null, k(p.value ? p.value.title : "Select agent"), 1),
-                g(f(_), {
+                u("span", null, k(f.value ? f.value.title : "Select agent"), 1),
+                g(p(_), {
                   icon: "tabler:chevron-down",
                   "aria-hidden": "true"
                 })
-              ], 8, Qe),
-              m.value ? (r(), s("div", Ye, [
-                u("div", Je, [
+              ], 8, Je),
+              m.value ? (r(), o("div", Xe, [
+                u("div", Ze, [
                   n[6] || (n[6] = u("label", {
                     class: "sr-only",
                     for: "chat-start-search"
                   }, "Search agents", -1)),
-                  g(f(we), {
+                  g(p(Se), {
                     id: "chat-start-search",
-                    modelValue: L.value,
-                    "onUpdate:modelValue": n[2] || (n[2] = (l) => L.value = l),
+                    modelValue: R.value,
+                    "onUpdate:modelValue": n[2] || (n[2] = (l) => R.value = l),
                     type: "search",
                     placeholder: "Search agents…",
                     autocomplete: "off",
                     fluid: ""
                   }, null, 8, ["modelValue"])
                 ]),
-                u("div", Xe, [
-                  (r(!0), s(B, null, X(Q.value, (l) => (r(), s(B, {
+                u("div", et, [
+                  (r(!0), o(B, null, X(Q.value, (l) => (r(), o(B, {
                     key: l.title
                   }, [
-                    l.title ? (r(), s("div", Ze, k(l.title), 1)) : v("", !0),
-                    (r(!0), s(B, null, X(l.agents, (h) => (r(), s("button", {
-                      key: `${l.title}:${h.name}`,
+                    l.title ? (r(), o("div", tt, k(l.title), 1)) : h("", !0),
+                    (r(!0), o(B, null, X(l.agents, (v) => (r(), o("button", {
+                      key: `${l.title}:${v.name}`,
                       type: "button",
                       class: "kx-chat-start-item",
-                      "aria-current": p.value?.name === h.name ? "true" : void 0,
-                      onClick: (pt) => ie(h)
+                      "aria-current": f.value?.name === v.name ? "true" : void 0,
+                      onClick: (ht) => ie(v)
                     }, [
-                      u("span", tt, [
-                        g(f(_), {
-                          icon: h.icon || "wippy:agent",
+                      u("span", nt, [
+                        g(p(_), {
+                          icon: v.icon || "wippy:agent",
                           "aria-hidden": "true"
                         }, null, 8, ["icon"]),
-                        u("span", null, k(h.title || h.name), 1)
+                        u("span", null, k(v.title || v.name), 1)
                       ]),
-                      h.comment ? (r(), s("span", at, k(h.comment), 1)) : v("", !0)
-                    ], 8, et))), 128))
+                      v.comment ? (r(), o("span", rt, k(v.comment), 1)) : h("", !0)
+                    ], 8, at))), 128))
                   ], 64))), 128)),
-                  Q.value.length === 0 ? (r(), s("p", nt, "No agents match.")) : v("", !0)
+                  Q.value.length === 0 ? (r(), o("p", ot, "No agents match.")) : h("", !0)
                 ])
-              ])) : v("", !0)
-            ])) : p.value ? (r(), s("div", rt, [
-              g(f(_), {
-                icon: p.value.icon || "wippy:agent",
+              ])) : h("", !0)
+            ])) : f.value ? (r(), o("div", st, [
+              g(p(_), {
+                icon: f.value.icon || "wippy:agent",
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
-              u("span", null, k(p.value.title || p.value.name), 1)
-            ])) : v("", !0),
+              u("span", null, k(f.value.title || f.value.name), 1)
+            ])) : h("", !0),
             u("button", {
               type: "button",
               class: "kx-btn kx-btn-primary kx-chat-start-submit",
               disabled: !G.value,
-              onClick: le
+              onClick: ue
             }, [
-              E.value ? (r(), ke(f(_), {
+              L.value ? (r(), _e(p(_), {
                 key: 0,
                 icon: "tabler:loader-2",
                 class: "spin",
                 "aria-hidden": "true"
-              })) : v("", !0),
+              })) : h("", !0),
               n[7] || (n[7] = u("span", null, "Start chat", -1))
-            ], 8, ot)
+            ], 8, it)
           ])
         ]),
-        C.value ? (r(), s("p", st, [
-          D(k(C.value) + " ", 1),
+        z.value ? (r(), o("p", lt, [
+          N(k(z.value) + " ", 1),
           u("button", {
             type: "button",
             class: "kx-chat-start-retry",
             onClick: H
           }, "Retry")
-        ])) : S.value ? (r(), s("p", it, "Loading agents…")) : !i.value.show_agent_picker && !p.value ? (r(), s("p", lt, " The default agent is unavailable for your account. ")) : q.value ? v("", !0) : (r(), s("p", ut, [
-          g(f(_), {
+        ])) : C.value ? (r(), o("p", ut, "Loading agents…")) : !i.value.show_agent_picker && !f.value ? (r(), o("p", dt, " The default agent is unavailable for your account. ")) : q.value ? h("", !0) : (r(), o("p", ct, [
+          g(p(_), {
             icon: "tabler:alert-circle",
             "aria-hidden": "true"
           }),
-          n[8] || (n[8] = D(" No agents available. Please contact your administrator. ", -1))
+          n[8] || (n[8] = N(" No agents available. Please contact your administrator. ", -1))
         ])),
-        z.value ? (r(), s("p", dt, k(z.value), 1)) : v("", !0)
+        w.value ? (r(), o("p", pt, [
+          N(k(w.value) + " ", 1),
+          w.value === p(Pe) ? (r(), o("button", {
+            key: 0,
+            type: "button",
+            class: "kx-chat-start-retry kx-chat-start-reload",
+            onClick: le
+          }, "Reload")) : h("", !0)
+        ])) : h("", !0)
       ])
     ], 34));
   }
-}), _t = {
-  rootComponent: ct,
-  plugins: [ve]
+}), St = {
+  rootComponent: ft,
+  plugins: [me]
 };
 export {
-  _t as mountConfig
+  St as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-D39frekm.js.map
+//# sourceMappingURL=chat_empty_state-mount-vX6V4gOL.js.map

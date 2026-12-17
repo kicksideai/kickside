@@ -16,7 +16,7 @@ import { driveFacts, driveProblem, type DriveStatus } from './drive-status'
 import { host } from '@wippy-fe/proxy'
 import { readDriveStatus } from './read-drive-status'
 import { actionContextFor, buildActionItems, recoverMethod } from './action-model'
-import type { Automation, AutomationType } from './automation-types'
+import type { ActivitySummary, Automation, AutomationType } from './automation-types'
 
 // The per-automation detail screen: a right slide-over, shadow-safe (rendered in
 // the manager's own tree, not teleported). An automation the round drives reads
@@ -104,6 +104,16 @@ const lastRunAt = computed(() => {
   return rounds.sort().at(-1) || state.value?.last_run_at
 })
 const deliveryFailures = computed(() => drives.value?.delivery_failures)
+// The history lists every run with its workflow outcome; the facts above it read
+// the same rows, so the header and the list cannot disagree.
+const activity = ref<ActivitySummary | null>(null)
+watch(() => props.automation.id, () => { activity.value = null })
+const lastOutcome = computed(() => activity.value
+  ? activity.value.latest || state.value?.status || '—'
+  : deliveryFailures.value?.count ? 'Failed delivery' : state.value?.status || '—')
+const failedRuns = computed(() => activity.value
+  ? `${activity.value.failed}${activity.value.more ? '+' : ''}`
+  : String(deliveryFailures.value?.count ?? 0))
 const activityMessage = computed(() => {
   const failure = deliveryFailures.value?.last_error
   return failure ? `${failure.code}: ${failure.message}` : state.value?.last_error
@@ -239,18 +249,18 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
 
       <!-- Activity -->
       <section v-else class="kx-dsec">
-        <div class="kx-dgrid">
+        <div class="kx-dgrid is-three">
           <div class="kx-dfact">
             <span class="kx-dfact-k">Last run</span>
             <strong v-cut-title class="kx-dfact-v kx-cut">{{ lastRunAt ? relativeTime(lastRunAt, { future: true }) : 'Never' }}</strong>
           </div>
           <div class="kx-dfact">
             <span class="kx-dfact-k">Last outcome</span>
-            <strong v-cut-title class="kx-dfact-v kx-cut">{{ deliveryFailures?.count ? 'Failed delivery' : state?.status || '—' }}</strong>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ lastOutcome }}</strong>
           </div>
           <div class="kx-dfact">
-            <span class="kx-dfact-k">Failed deliveries</span>
-            <strong v-cut-title class="kx-dfact-v kx-cut">{{ deliveryFailures?.count ?? 0 }}</strong>
+            <span class="kx-dfact-k">Failed runs</span>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ failedRuns }}</strong>
           </div>
         </div>
         <div v-if="typeof activityMessage === 'string' && activityMessage.trim()" class="kx-dsub">
@@ -258,6 +268,7 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
           <p class="kx-dmsg" :class="failing || deliveryFailures?.count ? 'is-err' : 'is-ok'">{{ activityMessage }}</p>
         </div>
         <ExecutionHistory v-if="!automation.availability && ((automation.access_level || 0) & 8) !== 0" :root="automation.id"
+          @summary="value => activity = value"
           @error="cause => host.handleError('other', { message: cause.message })" />
       </section>
     </div>

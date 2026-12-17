@@ -20,7 +20,7 @@ class r extends a {
     };
   }
   static get vueConfig() {
-    return e(() => import("./ChannelPicker-DRizaz5O.js").then((o) => ({ rootComponent: o.default })), { surface: "compact", loading: "Loading channel picker…", failed: "Could not load the channel picker. Reload the page to try again.", iconOnly: !0, delay: 200, timeout: 3e4 });
+    return e(() => import("./ChannelPicker-Bjc9U632.js").then((o) => ({ rootComponent: o.default })), { surface: "compact", loading: "Loading channel picker…", failed: "Could not load the channel picker. Reload the page to try again.", iconOnly: !0, delay: 200, timeout: 3e4 });
   }
 }
 async function l() {

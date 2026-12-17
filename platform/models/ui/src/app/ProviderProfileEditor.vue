@@ -5,7 +5,7 @@ import { PROVIDER_SPECS } from '../providerSpecs.ts'
 import { fieldSection, profileFormValues, profilePayload, type ProfileForm } from '../profileForm.ts'
 import type { ProviderEditorProps, ProviderEditorSpec } from '../types.ts'
 import { Avatar, Button, FormField, TextInput, Toggle } from './shared'
-import ProfileIconField from './ProfileIconField.vue'
+import IconField from '@kickside/ui-kit/IconField.vue'
 
 // Spec-driven provider-profile form. One declarative field set per provider
 // (providerSpecs) renders into identity / endpoint / authentication / advanced
@@ -68,9 +68,11 @@ function submit() {
       <div class="km-form-sec-title">Identity</div>
       <div class="km-form-grid">
         <FormField label="Name">
-          <TextInput v-model="form.name" :disabled="props.saving" />
+          <div class="kx-name-row">
+            <IconField v-model="form.icon" class="kx-name-icon" :fallback="props.adapter?.icon || 'tabler:cpu'" :inert="props.saving" />
+            <TextInput v-model="form.name" :disabled="props.saving" />
+          </div>
         </FormField>
-        <ProfileIconField v-model="form.icon" :fallback="props.adapter?.icon" :disabled="props.saving" />
       </div>
     </section>
 

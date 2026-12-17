@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
 import { defaultChatScreen, type ChatScreen } from '@widgets/chatAppearance'
 import ChatEmptyState from './ChatEmptyState.vue'
-import { sendFirstMessage } from './chatStart'
+import { CONNECTION_LOST_MESSAGE, sendFirstMessage } from './chatStart'
 
 const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   get: vi.fn(),
   send: vi.fn(),
   sendWithResponse: vi.fn(),
+  subscribe: vi.fn(),
 }))
 
 vi.mock('./useSessionsApi', () => ({ useSessionsApi: () => ({ chatAgents: mocks.load }) }))
@@ -27,7 +28,7 @@ vi.mock('@wippy-fe/webcomponent-vue', async () => {
   return {
     useProps: () => ref({ surface: 'sessions' }),
     useHostVisibilityRefresh: (load: () => void) => onMounted(load),
-    useLayoutBus: () => ({ send: mocks.send, subscribe: () => () => undefined }),
+    useLayoutBus: () => ({ send: mocks.send, subscribe: (handler: unknown) => { mocks.subscribe(handler); return () => undefined } }),
   }
 })
 
@@ -59,6 +60,23 @@ describe('empty chat start', () => {
     expect(mocks.send).toHaveBeenCalledWith('@COORDINATOR/chat', 'kickside:chat-start-request', {
       id: expect.any(String), token: 'fixture-token', message: 'Look up this topic',
     })
+  })
+
+  it('offers a reload when the start failed because the connection was lost', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const wrapper = await renderScreen({})
+    await wrapper.get('button.kx-chat-start-submit').trigger('click')
+    const { id } = mocks.send.mock.calls[0]?.[2]
+    mocks.subscribe.mock.calls[0]?.[0]({
+      channel: 'kickside:chat-start-result', sourcePanelId: '@COORDINATOR/chat',
+      payload: { id, state: 'failed', error: CONNECTION_LOST_MESSAGE },
+    })
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toContain(CONNECTION_LOST_MESSAGE)
+    await wrapper.get('button.kx-chat-start-reload').trigger('click')
+    expect(reload).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
   })
 
   it.each([true, false])('starts without a message when the empty field visibility is %s', async (show_message) => {

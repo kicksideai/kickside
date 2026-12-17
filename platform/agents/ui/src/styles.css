@@ -7,6 +7,7 @@
    `make ui-kit MOD=agents` into .wippy/npm and resolved through node_modules -
    not a path alias, so this resolves the same way from any repository. */
 @import "@kickside/ui-kit/focus.css";
+@import "@kickside/ui-kit/kx-icon-field.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-card.css";
 @import "@kickside/ui-kit/kx-head.css";
@@ -257,8 +258,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 }
 /* Layout wrapper the shared MultiSelectField emits around <wc-multiselect>. */
 .kx-msfield { display: block; width: 100%; min-height: 38px; }
-/* Icon-picker wrapper the shared IconField emits around <wc-icon-picker>. */
-.wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
 
 /* Reusable search box (mirrors the KB dialog catalog search). */
 
@@ -519,10 +518,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 /* Redirect comment input — sits under a selected redirect block. */
 .kx-redirect-comment { height: 34px; font-size: 12.5px; }
 
-/* Icon picker inline with the Name input (single row), mirroring the KB dialog. */
-.kx-name-row { display: flex; align-items: center; gap: 8px; }
-.kx-name-row .kx-input { flex: 1; min-width: 0; }
-.kx-name-icon { flex: none; display: block; }
 
 /* Phone: stack paired form fields, drop the head into its own row so the search
    and actions get full width, and tighten list rows to stop horizontal overflow. */

@@ -1,10 +1,10 @@
-import { defineComponent as de, computed as y, ref as h, watch as ue, openBlock as a, createElementBlock as i, Fragment as k, createElementVNode as E, withKeys as G, withModifiers as pe, normalizeClass as R, createVNode as x, unref as v, withDirectives as H, createTextVNode as b, toDisplayString as L, withCtx as fe, renderList as he, normalizeStyle as ve, createBlock as Q, createCommentVNode as _e } from "vue";
+import { defineComponent as de, computed as y, ref as h, watch as ue, openBlock as a, createElementBlock as i, Fragment as k, createElementVNode as E, withKeys as G, withModifiers as pe, normalizeClass as R, createVNode as x, unref as v, withDirectives as H, createTextVNode as g, toDisplayString as L, withCtx as fe, renderList as he, normalizeStyle as ve, createBlock as Q, createCommentVNode as _e } from "vue";
 import { v as W } from "./cutTitle-D7TT1NGn.js";
-import { Icon as g } from "@iconify/vue";
+import { Icon as b } from "@iconify/vue";
 import { api as X } from "@wippy-fe/proxy";
 import { u as me, a as ye } from "./wc-runtime-Vcu3yWjv.js";
 import { _ as ke } from "./AnchoredPanel.vue_vue_type_script_setup_true_lang-CU5LLZRq.js";
-const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we = { class: "cp-value-id" }, Ce = { class: "cp-pop" }, $e = {
+const ge = () => me(), be = () => ye(), xe = ["aria-expanded", "onKeydown"], we = { class: "cp-value-id" }, Ce = { class: "cp-pop" }, $e = {
   key: 0,
   class: "cp-state"
 }, Se = {
@@ -20,7 +20,7 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
 }, Pe = { class: "cp-label kx-cut" }, Me = /* @__PURE__ */ de({
   __name: "ChannelPicker",
   setup(Ue) {
-    const _ = be(), w = ge(), K = y(() => _.value?.connectionsSource || "/api/v1/connections"), Y = y(() => _.value?.discoverPath || "/api/v1/connections/{id}/discover_resources"), I = y(() => (_.value?.providers || "").split(",").map((e) => e.trim()).filter(Boolean)), Z = y(() => _.value?.childArg || "parent_id"), ee = y(() => _.value?.placeholder || "Select a channel…"), C = h([]), P = h(!1), $ = h(!1), r = h(!1), d = h(null), u = h(null), S = h(!1), M = h(null);
+    const m = ge(), w = be(), K = y(() => m.value?.connectionsSource || "/api/v1/connections"), Y = y(() => m.value?.discoverPath || "/api/v1/connections/{id}/discover_resources"), I = y(() => (m.value?.providers || "").split(",").map((e) => e.trim()).filter(Boolean)), Z = y(() => m.value?.childArg || "parent_id"), ee = y(() => m.value?.placeholder || "Select a channel…"), C = h([]), P = h(!1), $ = h(!1), r = h(!1), d = h(null), u = h(null), S = h(!1), M = h(null);
     function p(e) {
       return typeof e == "string" ? e : e == null ? "" : String(e);
     }
@@ -34,13 +34,13 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
           const e = I.value.length ? I.value : [""], t = /* @__PURE__ */ new Set(), n = [];
           for (const c of e) {
             const s = c ? `${K.value}?provider=${encodeURIComponent(c)}&limit=100` : `${K.value}?limit=100`, { data: N } = await X.get(s);
-            for (const m of O(N)) {
-              if (m.reply_provider !== !0) continue;
-              const o = p(m.id);
+            for (const _ of O(N)) {
+              if (_.reply_provider !== !0 || _.deleting_at) continue;
+              const o = p(_.id);
               !o || t.has(o) || (t.add(o), n.push({
                 key: `c:${o}`,
                 kind: "connection",
-                label: p(m.label) || o,
+                label: p(_.label) || o,
                 connection_id: o,
                 channel_id: "",
                 resource_id: "",
@@ -80,8 +80,8 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
         } else
           N.push(o);
       }
-      const m = (o, f) => {
-        const l = p(o.id), J = (s.get(l) || []).map((re) => m(re, `${f}/${l}`)), A = J.length > 0, B = o.selectable === !0 && !A, j = o.drillable === !0, q = !B;
+      const _ = (o, f) => {
+        const l = p(o.id), J = (s.get(l) || []).map((re) => _(re, `${f}/${l}`)), A = J.length > 0, B = o.selectable === !0 && !A, j = o.drillable === !0, q = !B;
         return {
           key: `${f}/${l}`,
           kind: B ? "channel" : "container",
@@ -99,7 +99,7 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
           children: J
         };
       };
-      return N.map((o) => m(o, t));
+      return N.map((o) => _(o, t));
     }
     async function D(e) {
       if (!(e.loaded || e.loading)) {
@@ -172,7 +172,7 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
         }
       }
     }
-    ue(() => _.value?.value, (e) => {
+    ue(() => m.value?.value, (e) => {
       d.value = le(e), se();
     }, { immediate: !0 });
     function U() {
@@ -192,7 +192,7 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
           G(pe(U, ["prevent"]), ["space"])
         ]
       }, [
-        x(v(g), {
+        x(v(b), {
           icon: "tabler:hash",
           class: "cp-lead",
           "aria-hidden": "true"
@@ -201,19 +201,19 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
           class: R(["cp-value kx-cut kx-cut", !d.value && "cp-ph"])
         }, [
           d.value ? u.value ? (a(), i(k, { key: 1 }, [
-            b(L(u.value.label), 1)
+            g(L(u.value.label), 1)
           ], 64)) : S.value ? (a(), i(k, { key: 2 }, [
-            b("Resolving…")
+            g("Resolving…")
           ], 64)) : (a(), i(k, { key: 3 }, [
-            t[1] || (t[1] = b("Unknown channel", -1)),
+            t[1] || (t[1] = g("Unknown channel", -1)),
             E("span", we, L(d.value.channel_id), 1)
           ], 64)) : (a(), i(k, { key: 0 }, [
-            b(L(ee.value), 1)
+            g(L(ee.value), 1)
           ], 64))
         ], 2)), [
           [v(W)]
         ]),
-        x(v(g), {
+        x(v(b), {
           icon: r.value ? "tabler:chevron-up" : "tabler:chevron-down",
           class: "cp-caret",
           "aria-hidden": "true"
@@ -229,12 +229,12 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
         default: fe(() => [
           E("div", Ce, [
             $.value ? (a(), i("div", $e, [
-              x(v(g), {
+              x(v(b), {
                 icon: "tabler:loader-2",
                 class: "spin",
                 "aria-hidden": "true"
               }),
-              t[2] || (t[2] = b(" Loading connections…", -1))
+              t[2] || (t[2] = g(" Loading connections…", -1))
             ])) : C.value.length ? (a(), i("div", Ne, [
               (a(!0), i(k, null, he(ae.value, (n) => (a(), i("button", {
                 key: n.node.key,
@@ -243,23 +243,23 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
                 style: ve({ "--cp-depth": `${n.depth * 16}px` }),
                 onClick: (c) => ce(n.node)
               }, [
-                n.node.expandable ? (a(), Q(v(g), {
+                n.node.expandable ? (a(), Q(v(b), {
                   key: 0,
                   icon: n.node.loading ? "tabler:loader-2" : n.node.expanded ? "tabler:chevron-down" : "tabler:chevron-right",
                   class: R(["cp-twist", n.node.loading && "spin"]),
                   "aria-hidden": "true"
                 }, null, 8, ["icon", "class"])) : (a(), i("span", Le)),
-                x(v(g), {
+                x(v(b), {
                   icon: ie(n.node.kind),
                   class: "cp-ico",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"]),
                 H((a(), i("span", Pe, [
-                  b(L(n.node.label), 1)
+                  g(L(n.node.label), 1)
                 ])), [
                   [v(W)]
                 ]),
-                F(n.node) ? (a(), Q(v(g), {
+                F(n.node) ? (a(), Q(v(b), {
                   key: 2,
                   icon: "tabler:check",
                   class: "cp-check",
@@ -277,4 +277,4 @@ const be = () => me(), ge = () => ye(), xe = ["aria-expanded", "onKeydown"], we 
 export {
   Me as default
 };
-//# sourceMappingURL=ChannelPicker-DRizaz5O.js.map
+//# sourceMappingURL=ChannelPicker-Bjc9U632.js.map
