@@ -41,7 +41,17 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-side-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px; }
 .kx-side-title { margin: 0; min-width: 0; font-size: 14px; font-weight: 700; }
-.kx-side-new { margin-left: auto; }
+.kx-side-new {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: var(--kx-radius-8); cursor: pointer;
+  color: color-mix(in srgb, var(--p-text-muted-color) 55%, var(--p-text-color));
+}
+.kx-side-new svg { width: 16px; height: 16px; }
+.kx-side-new:hover { color: var(--p-text-color); background: var(--kx-surface-2); }
+.kx-side-new:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+}
 .kx-side-artifacts {
   flex: none; min-height: 38px; margin: 0 8px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
   border: 0; border-radius: 8px; background: transparent; color: var(--p-text-color); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;

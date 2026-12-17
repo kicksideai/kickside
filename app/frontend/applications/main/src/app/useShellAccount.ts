@@ -13,7 +13,7 @@ export function useShellAccount(
   host: ReturnType<typeof useHost>,
   instance: ReturnType<typeof useWippy>,
 ) {
-  const currentUser = ref<{ email: string; full_name: string } | null>(null)
+  const currentUser = ref<{ id: string; email: string; full_name: string } | null>(null)
   const accountItems = ref<AccountItem[]>([])
   const profileWcOpen = ref(false)
   const profileWcHost = ref<HTMLElement | null>(null)
@@ -65,7 +65,7 @@ export function useShellAccount(
     try {
       const { data } = await api.get('/api/v1/user/me')
       if (data.success && data.user) {
-        currentUser.value = { email: data.user.email, full_name: data.user.full_name }
+        currentUser.value = { id: String(data.user.id ?? ''), email: data.user.email, full_name: data.user.full_name }
       }
     } catch (error: unknown) {
       host.handleError(errorStatus(error) === 401 ? 'auth-expired' : 'other', { message: 'Unable to load the current session' })

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.101](https://github.com/kicksideai/kickside/compare/kickside-v0.2.100...kickside-v0.2.101) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** lock the released Sessions and UI versions ([#1245](https://github.com/kicksideai/kickside/issues/1245)) ([dd6afca](https://github.com/kicksideai/kickside/commit/dd6afca7de972d328a68d2cdf0d94133b4659adb))
+
+## [0.2.100](https://github.com/kicksideai/kickside/compare/kickside-v0.2.99...kickside-v0.2.100) (2026-12-17)
+
+
+### Features
+
+* **app:** one Chat entry and a menu that collapses in place ([#1243](https://github.com/kicksideai/kickside/issues/1243)) ([e72b3cf](https://github.com/kicksideai/kickside/commit/e72b3cf78cb61a2fa8da8b11e779186383b670c9))
+
 ## [0.2.99](https://github.com/kicksideai/kickside/compare/kickside-v0.2.98...kickside-v0.2.99) (2026-12-17)
 
 

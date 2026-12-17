@@ -122,7 +122,7 @@ onBeforeUnmount(detach)
 </script>
 
 <template>
-  <section v-if="!absent" class="sessions-panel" aria-label="Sessions">
+  <section v-if="!absent" class="sessions-panel" aria-label="Chats">
     <div v-if="failure" class="sessions-panel__failure" role="alert">
       {{ failure }}
       <button type="button" @click="mountSessions">Retry</button>
