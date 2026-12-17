@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.34](https://github.com/kicksideai/kickside/compare/agents-v0.2.33...agents-v0.2.34) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
+
+### Bug Fixes
+
+* **agents:** offer a delegate named by its canonical user_agent reference ([#1252](https://github.com/kicksideai/kickside/issues/1252)) ([58d2720](https://github.com/kicksideai/kickside/commit/58d2720f9fc8f5aed9fe21fb17ece6be85e0197a))
+* **connection:** count only an explicit pass and report failed cleanup ([#1249](https://github.com/kicksideai/kickside/issues/1249)) ([f6811b2](https://github.com/kicksideai/kickside/commit/f6811b292ea0452d13a7c1c2bd048e81e733b3a0))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/agents-v0.2.32...agents-v0.2.33) (2026-12-17)
 
 

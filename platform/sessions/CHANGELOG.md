@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.52](https://github.com/kicksideai/kickside/compare/sessions-v0.1.51...sessions-v0.1.52) (2026-12-17)
+
+
+### Bug Fixes
+
+* **sessions:** bound the wait for the Host socket when a chat starts ([#1253](https://github.com/kicksideai/kickside/issues/1253)) ([255625f](https://github.com/kicksideai/kickside/commit/255625f18d658ca135e9cd52847f2fe395328bf8))
+
 ## [0.1.51](https://github.com/kicksideai/kickside/compare/sessions-v0.1.50...sessions-v0.1.51) (2026-12-17)
 
 

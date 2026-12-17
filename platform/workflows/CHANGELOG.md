@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.38](https://github.com/kicksideai/kickside/compare/workflows-v0.2.37...workflows-v0.2.38) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflows:** end a rejected approval as a completed run ([#1251](https://github.com/kicksideai/kickside/issues/1251)) ([7dd9411](https://github.com/kicksideai/kickside/commit/7dd94118d29d28da35279070cc57931288d44215))
+
 ## [0.2.37](https://github.com/kicksideai/kickside/compare/workflows-v0.2.36...workflows-v0.2.37) (2026-12-16)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.57](https://github.com/kicksideai/kickside/compare/skills-v0.1.56...skills-v0.1.57) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
 ## [0.1.56](https://github.com/kicksideai/kickside/compare/skills-v0.1.55...skills-v0.1.56) (2026-12-13)
 
 

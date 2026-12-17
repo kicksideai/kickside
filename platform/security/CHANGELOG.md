@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.40](https://github.com/kicksideai/kickside/compare/security-v0.2.39...security-v0.2.40) (2026-12-17)
+
+
+### Bug Fixes
+
+* **security:** keep queued scope requests across a hot update ([#1247](https://github.com/kicksideai/kickside/issues/1247)) ([6403e85](https://github.com/kicksideai/kickside/commit/6403e85f7d210ff6047d23b68a2f378e1a9c2a34))
+
 ## [0.2.39](https://github.com/kicksideai/kickside/compare/security-v0.2.38...security-v0.2.39) (2026-12-13)
 
 

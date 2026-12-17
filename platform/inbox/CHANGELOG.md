@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.87](https://github.com/kicksideai/kickside/compare/inbox-v0.1.86...inbox-v0.1.87) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflows:** end a rejected approval as a completed run ([#1251](https://github.com/kicksideai/kickside/issues/1251)) ([7dd9411](https://github.com/kicksideai/kickside/commit/7dd94118d29d28da35279070cc57931288d44215))
+
 ## [0.1.86](https://github.com/kicksideai/kickside/compare/inbox-v0.1.85...inbox-v0.1.86) (2026-12-13)
 
 
