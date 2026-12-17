@@ -5,7 +5,7 @@ import { useWippy } from '../composables/useWippy'
 import { isComponentTag, type SplashInfo } from '../composables/useSurfaces'
 import SplashWizardRail from './SplashWizardRail.vue'
 import type { SplashOutcome } from './splashTypes'
-import { cycleDialogTab, dialogControls } from './dialogFocus'
+import { cycleDialogTab, initialDialogTarget } from './dialogFocus'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
@@ -24,16 +24,21 @@ function handleDialogKeydown(event: KeyboardEvent) {
   }
   cycleDialogTab(event)
 }
-// The dialog opens on its main action or first field; the close button is never the first stop.
-function focusInitial(): boolean {
+// The dialog opens on its content's marked control, else its first field or
+// control; the close button is never the first stop.
+function focusInitial() {
   const dialog = dialogEl.value
-  if (!dialog || !isDialog.value) return true
-  const controls = dialogControls(dialog).filter(control => !control.classList.contains('sp-close'))
-  const target = controls.find(control => control.classList.contains('kx-btn-primary')) ?? controls[0]
-  if (target) { target.focus(); return true }
+  if (!dialog || !isDialog.value) return
+  const target = initialDialogTarget(dialog)
+  if (target) { target.focus(); return }
   dialog.setAttribute('tabindex', '-1')
   dialog.focus()
-  return false
+}
+// A component that renders after the host focused: only fill an empty focus.
+function focusIfUnclaimed() {
+  const dialog = dialogEl.value
+  const active = document.activeElement
+  if (!active || active === document.body || active === dialog) focusInitial()
 }
 const steps = computed(() => props.splash.steps ?? [])
 const idx = ref(0)
@@ -116,7 +121,7 @@ async function mountStep() {
       emit('navigate', detail)
     })
     el.addEventListener('back', () => back())
-    el.addEventListener('load', () => { if (attempt === mountAttempt) focusInitial() }, { once: true })
+    el.addEventListener('load', () => { if (attempt === mountAttempt) focusIfUnclaimed() }, { once: true })
     hostEl.value.replaceChildren(el)
     mountedEl = el
     await nextTick()

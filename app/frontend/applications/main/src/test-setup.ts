@@ -22,3 +22,5 @@ vi.mock('@iconify/vue', () => ({
 }))
 
 installFrontendTestClock(beforeClockTest, afterClockTest, clockTimers, unmountClockTests)
+
+if (!HTMLElement.prototype.checkVisibility) HTMLElement.prototype.checkVisibility = () => true

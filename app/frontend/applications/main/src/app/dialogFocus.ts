@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-function visible(element: HTMLElement): boolean {
-  return typeof element.checkVisibility === 'function' ? element.checkVisibility({ visibilityProperty: true }) : true
-}
-
 export function dialogControls(root: Element | ShadowRoot): HTMLElement[] {
   const controls: HTMLElement[] = []
   for (const child of root.children) {
     if (child instanceof HTMLElement && child.matches('button, input, select, textarea, a[href], summary, [tabindex], [contenteditable="true"]')
-      && child.tabIndex >= 0 && !child.matches(':disabled') && visible(child)) {
+      && child.tabIndex >= 0 && !child.matches(':disabled') && child.checkVisibility({ visibilityProperty: true })) {
       controls.push(child)
     }
     const assigned = child instanceof HTMLSlotElement ? child.assignedElements({ flatten: true }) : []
     if (assigned.length) {
       for (const element of assigned) {
         if (element instanceof HTMLElement && element.tabIndex >= 0 && !element.matches(':disabled')
-          && visible(element)) controls.push(element)
+          && element.checkVisibility({ visibilityProperty: true })) controls.push(element)
         controls.push(...dialogControls(element.shadowRoot || element))
       }
     } else controls.push(...dialogControls(child.shadowRoot || child))
@@ -40,4 +36,24 @@ export function cycleDialogTab(event: KeyboardEvent) {
     event.preventDefault()
     first.focus()
   }
+}
+
+function deepAll(root: Element | ShadowRoot, selector: string): HTMLElement[] {
+  const found: HTMLElement[] = []
+  for (const child of root.children) {
+    if (child instanceof HTMLElement && child.matches(selector) && !child.matches(':disabled')) found.push(child)
+    found.push(...deepAll(child.shadowRoot || child, selector))
+  }
+  return found
+}
+
+// The first stop of a dialog: the element its content marks with the standard
+// autofocus attribute, else the first field, else the first control. The
+// dialog's own close button is never the first stop.
+export function initialDialogTarget(dialog: HTMLElement): HTMLElement | null {
+  const usable = (element: HTMLElement) => !element.classList.contains('sp-close') && element.checkVisibility({ visibilityProperty: true })
+  return deepAll(dialog, '[autofocus]').find(usable)
+    ?? deepAll(dialog, 'input:not([type="hidden"]), select, textarea').find(usable)
+    ?? dialogControls(dialog).find(usable)
+    ?? null
 }

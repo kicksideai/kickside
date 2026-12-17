@@ -48,3 +48,33 @@ it('opens a component step with the focus on the component control, never on the
   expect(active.classList.contains('sp-close')).toBe(false)
   expect(active.id).toBe('main')
 })
+
+it('leaves the focus with a person who is already in another field when the component finishes loading', async () => {
+  customElements.define('test-late-step', class extends HTMLElement {})
+  const wrapper = mount(SplashHost, {
+    props: { splash: { id: 's', presentation: 'dialog', title: 'Setup', steps: [{ id: 'a', component_tag: 'test-late-step' }] } },
+    attachTo: document.body,
+  })
+  wrappers.push(wrapper)
+  await flushPromises()
+  const field = document.createElement('input')
+  wrapper.get('.sp-content').element.append(field)
+  field.focus()
+  wrapper.element.querySelector('test-late-step')!.dispatchEvent(new Event('load'))
+  expect(document.activeElement).toBe(field)
+})
+
+it('prefers the control the step content marks with autofocus', async () => {
+  customElements.define('test-marked-step', class extends HTMLElement {
+    connectedCallback() {
+      this.attachShadow({ mode: 'open' }).innerHTML = '<button>Cancel</button><button id="go" autofocus>Set up a model</button>'
+    }
+  })
+  const wrapper = mount(SplashHost, {
+    props: { splash: { id: 's', presentation: 'dialog', title: 'Setup', steps: [{ id: 'a', component_tag: 'test-marked-step' }] } },
+    attachTo: document.body,
+  })
+  wrappers.push(wrapper)
+  await flushPromises()
+  expect((deepActive() as HTMLElement).id).toBe('go')
+})
