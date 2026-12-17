@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Knowledge Base Reader build func. Reads the attached base ids from the trait
 -- context and names each base in the prompt; without an attached base it points
 -- to discovery by name. Returns { prompt } appended to the trait's static prompt.
@@ -10,7 +11,8 @@ local function base_name(svc: any, kb_id: string): string
     local result = svc:get({ component_id = kb_id })
     local meta = result and result.success and result.meta
     if type(meta) == "table" and type(meta.title) == "string" and meta.title ~= "" then
-        return meta.title :: string
+        -- A title is data written by whoever owns the base; it stays on its own line.
+        return ((meta.title :: string):gsub("%s+", " "))
     end
     return kb_id
 end
