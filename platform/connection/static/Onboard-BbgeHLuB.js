@@ -1,11 +1,11 @@
-import { defineComponent as D, ref as l, computed as $, onMounted as M, openBlock as s, createElementBlock as r, createVNode as d, unref as a, createElementVNode as n, Fragment as f, toDisplayString as m, createTextVNode as j, renderList as x, normalizeClass as B, createCommentVNode as N, withDirectives as q, vModelText as z, createBlock as F } from "vue";
+import { defineComponent as D, ref as l, computed as S, onMounted as M, openBlock as s, createElementBlock as r, createVNode as d, unref as a, createElementVNode as n, Fragment as f, toDisplayString as m, createTextVNode as j, renderList as $, normalizeClass as B, createCommentVNode as N, withDirectives as q, vModelText as z, createBlock as F } from "vue";
 import { Icon as u } from "@iconify/vue";
 import { api as w } from "@wippy-fe/proxy";
 import { u as U, r as G, a as H } from "./status-D3GQbQc5.js";
 import { _ as J } from "./ConnectionPicker.vue_vue_type_script_setup_true_lang-CyXmsBkI.js";
 const Q = { class: "conn-page oc" }, R = {
   key: 0,
-  class: "oc-loading"
+  class: "kx-loading"
 }, W = {
   key: 0,
   class: "oc-error"
@@ -30,7 +30,7 @@ const Q = { class: "conn-page oc" }, R = {
       }
       return Object.values(e);
     }
-    const L = $(() => new Set(i.value.map((o) => o.provider).filter(Boolean))), S = $(() => {
+    const x = S(() => new Set(i.value.map((o) => o.provider).filter(Boolean))), L = S(() => {
       const o = g.value.trim().toLowerCase();
       return p.value.filter((e) => !o || b(e).toLowerCase().includes(o) || (e.group || "").toLowerCase().includes(o)).sort((e, t) => b(e).localeCompare(b(t)));
     });
@@ -96,7 +96,7 @@ const Q = { class: "conn-page oc" }, R = {
           i.value.length ? (s(), r("div", Z, [
             e[8] || (e[8] = n("div", { class: "oc-head" }, "Connected", -1)),
             n("div", ee, [
-              (s(!0), r(f, null, x(i.value, (t) => (s(), r("div", {
+              (s(!0), r(f, null, $(i.value, (t) => (s(), r("div", {
                 key: t.component_id,
                 class: "oc-conn"
               }, [
@@ -131,11 +131,11 @@ const Q = { class: "conn-page oc" }, R = {
                 ])
               ])
             ]),
-            S.value.length ? (s(), r("div", ie, [
-              (s(!0), r(f, null, x(S.value, (t) => (s(), r("button", {
+            L.value.length ? (s(), r("div", ie, [
+              (s(!0), r(f, null, $(L.value, (t) => (s(), r("button", {
                 key: v(t),
                 type: "button",
-                class: B(["oc-tile", { done: L.value.has(v(t)) }]),
+                class: B(["oc-tile", { done: x.value.has(v(t)) }]),
                 onClick: (c) => K(v(t))
               }, [
                 n("span", le, [
@@ -149,7 +149,7 @@ const Q = { class: "conn-page oc" }, R = {
                   n("span", ve, m(V(t) ? "API key" : "OAuth"), 1)
                 ]),
                 d(a(u), {
-                  icon: L.value.has(v(t)) ? "tabler:circle-check" : "tabler:plus",
+                  icon: x.value.has(v(t)) ? "tabler:circle-check" : "tabler:plus",
                   class: "oc-tile-add",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])
@@ -190,4 +190,4 @@ const Q = { class: "conn-page oc" }, R = {
 export {
   ge as default
 };
-//# sourceMappingURL=Onboard-CAik50aY.js.map
+//# sourceMappingURL=Onboard-BbgeHLuB.js.map

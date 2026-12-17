@@ -107,7 +107,7 @@ const selected = computed(() => props.page.selected.value!)
             </div>
 
             <div class="d-tab-body">
-              <div v-if="detailLoading" class="km-loading">
+              <div v-if="detailLoading" class="kx-loading">
                 <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading…
               </div>
 

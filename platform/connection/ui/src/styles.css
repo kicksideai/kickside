@@ -67,18 +67,6 @@ wippy-loading, wippy-error { height: 100%; }
 
 .block-head { margin-bottom: 10px; }
 .lt-section-header { margin: 0; font-size: 12px; line-height: 1.3; font-weight: 750; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
-.lt-empty-hero {
-  width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
-  background: var(--acs); color: var(--ac);
-}
-.lt-empty-hero svg { width: 28px; height: 28px; }
-/* The empty-state hero is not a Tag, so it keeps a class named for the state it
-   is reporting; the colour is the theme's severity ramp, not a KickSide tone. */
-.lt-empty-hero.is-success { background: var(--gns); color: var(--gnb); }
-.lt-empty-hero.is-info { background: var(--acs); color: var(--ac); }
-.lt-empty-hero.is-danger { background: var(--rds); color: var(--rd); }
-.e-title { font-size: 15px; font-weight: 750; color: var(--t1); }
-.e-sub { margin-top: 4px; font-size: 13px; color: var(--t3); }
 .msg.err {
   display: flex; align-items: center; gap: 8px;
   padding: 9px 12px; border-radius: 10px; font-size: 13px;
@@ -116,10 +104,6 @@ wippy-loading, wippy-error { height: 100%; }
 .conn-page { display: flex; flex-direction: column; height: 100%; overflow-y: auto; overflow-x: hidden; }
 .conn-body { flex: 1; min-height: 0; padding: 20px 24px; }
 .block { margin-bottom: 28px; }
-.conn-loading { font-size: 13px; color: var(--t3); padding: 8px 0; }
-.conn-empty { text-align: center; padding: 36px 16px; }
-.conn-empty .lt-empty-hero { margin: 0 auto 14px; }
-.conn-retry { margin-top: 16px; }
 .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 .live-card {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
@@ -313,7 +297,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ── Onboarding (kickside-onboard-connections) ─────────────────────────── */
 .oc { display: flex; flex-direction: column; gap: 22px; background: transparent; }
 /* Holds the service catalog height while it loads. */
-.oc:has(> .oc-loading) { min-height: 434px; }
+.oc:has(> .kx-loading) { min-height: 434px; }
 .oc-error {
   display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 10px;
   background: var(--rds); color: var(--rd); font-size: 12.5px;
@@ -322,7 +306,6 @@ wippy-loading, wippy-error { height: 100%; }
 .oc-error-body { flex: 1; min-width: 0; }
 .oc-error-title { font-size: 14px; font-weight: 700; color: var(--t1); }
 .oc-error-sub { margin-top: 3px; font-size: 12.5px; color: var(--t2); word-break: break-word; }
-.oc-loading { display: flex; align-items: center; gap: 8px; color: var(--t3); font-size: 13px; padding: 24px 0; }
 
 .oc-block { display: flex; flex-direction: column; gap: 12px; }
 .oc-head { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--t3); }

@@ -49,9 +49,8 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
       </button>
     </div>
 
-    <div v-if="!ready" class="obm-empty">
-      <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
-      <span>Loading the Hub catalog</span>
+    <div v-if="!ready" class="kx-loading kx-loading-centered">
+      <div class="kx-loading-inner"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /><span>Loading the Hub catalog</span></div>
     </div>
 
     <div v-else-if="groups.length" class="obm-groups">
@@ -94,10 +93,10 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
       </section>
     </div>
 
-    <div v-else class="obm-empty">
-      <Icon icon="tabler:package-off" aria-hidden="true" />
-      <strong>{{ query ? 'No packages match this search' : 'Everything available is already installed' }}</strong>
-      <span v-if="query">Try another name or clear the search.</span>
+    <div v-else class="kx-empty">
+      <div class="kx-empty-ico"><Icon icon="tabler:package-off" aria-hidden="true" /></div>
+      <div class="kx-empty-title">{{ query ? 'No packages match this search' : 'Everything available is already installed' }}</div>
+      <p v-if="query" class="kx-empty-sub">Try another name or clear the search.</p>
     </div>
   </div>
 </template>

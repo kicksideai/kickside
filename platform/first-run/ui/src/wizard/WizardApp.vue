@@ -141,11 +141,11 @@ onMounted(start)
 
 <template>
   <div v-if="setup.view.value === 'loading'" class="fr-solo-main fr-fill">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
   </div>
 
   <SoloView v-else-if="setup.view.value === 'password'" title="Set your password first">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'error'" title="Setup could not load" :lead="setup.loadError.value">
@@ -153,7 +153,7 @@ onMounted(start)
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'finished'" title="Opening your workspace">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
   <SetupShell
@@ -168,8 +168,8 @@ onMounted(start)
   >
     <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
     <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
-    <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
-    <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
+    <div v-if="checking" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
+    <div v-if="!identityRead" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
     <Transition v-else name="fr-step" mode="out-in">
       <KeepAlive>
         <WorkspaceStep

@@ -280,7 +280,7 @@ const ce = { class: "ap" }, ge = { class: "ap-body" }, be = { class: "ap-bar" },
   class: "ap-msg ap-err"
 }, me = {
   key: 1,
-  class: "ap-loading"
+  class: "kx-loading"
 }, ye = {
   key: 2,
   class: "ap-cards"
@@ -679,4 +679,4 @@ const ce = { class: "ap" }, ge = { class: "ap-body" }, be = { class: "ap-bar" },
 export {
   lt as default
 };
-//# sourceMappingURL=storage-settings-DnKQeP_i.js.map
+//# sourceMappingURL=storage-settings-DzHLFhet.js.map

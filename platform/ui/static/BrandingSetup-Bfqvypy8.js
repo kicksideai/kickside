@@ -15,7 +15,7 @@ function L(h, p) {
 }
 const K = () => H(), P = { class: "apb" }, Q = {
   key: 0,
-  class: "ap-loading",
+  class: "kx-loading",
   role: "status"
 }, W = {
   key: 0,
@@ -224,4 +224,4 @@ const K = () => H(), P = { class: "apb" }, Q = {
 export {
   Ce as default
 };
-//# sourceMappingURL=BrandingSetup-rrNM_jjz.js.map
+//# sourceMappingURL=BrandingSetup-Bfqvypy8.js.map

@@ -11,8 +11,6 @@
 
 /* ── Runs popover ────────────────────────────────────────────────────────── */
 .wf-runs-pop { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
-.wf-runs-loading { display: flex; align-items: center; gap: 7px; padding: 4px 0; color: var(--wf-muted); font-size: var(--wf-fs-meta); }
-.wf-runs-loading svg { width: 15px; height: 15px; }
 .wf-runs-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 50vh; margin: -2px; padding: 2px; }
 /* A row keeps its content height; the bounded list scrolls rather than shrinking rows. */
 .wf-runs-row {

@@ -17609,7 +17609,7 @@ const Op = Symbol("MiniMapSlots"), VT = ["id", "x", "y", "rx", "ry", "width", "h
   class: "wf-palette"
 }, GT = { class: "wf-palette-scroll" }, jT = {
   key: 0,
-  class: "wf-palette-loading"
+  class: "kx-loading"
 }, XT = ["id"], KT = { class: "wf-palette-ico wf-palette-ico--note" }, ZT = { class: "wf-palette-ico wf-palette-ico--note" }, JT = { class: "wf-palette-count" }, QT = ["id"], eM = { class: "wf-palette-count" }, tM = { class: "wf-palette-item-body" }, nM = { class: "wf-palette-item-t" }, oM = {
   key: 0,
   class: "wf-palette-item-s"
@@ -18382,7 +18382,7 @@ const lM = {
   }
 }), FM = {
   key: 0,
-  class: "wf-runs-loading"
+  class: "kx-loading"
 }, HM = {
   key: 2,
   class: "wf-sim-note"
@@ -18529,7 +18529,7 @@ function nO(e) {
 }
 const oO = {
   key: 0,
-  class: "wf-runs-loading"
+  class: "kx-loading"
 }, iO = {
   key: 0,
   class: "wf-sim-note"
@@ -18541,7 +18541,7 @@ const oO = {
   class: "wf-vers-detail"
 }, hO = {
   key: 0,
-  class: "wf-runs-loading"
+  class: "kx-loading"
 }, pO = { class: "wf-vers-detail-h" }, vO = { class: "wf-vers-detail-title" }, mO = {
   key: 0,
   class: "wf-sim-note"

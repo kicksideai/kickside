@@ -1,5 +1,6 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "../../../widgets/ui/src/chatIntro.css";
@@ -50,7 +51,6 @@ wippy-loading, wippy-error { height: 100%; }
 
 .ap-msg { width: calc(100% - (var(--system-surface-gutter) * 2)); margin: 12px 0 0 var(--system-surface-gutter); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
 .ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
-.ap-loading { display: flex; align-items: center; gap: 8px; color: var(--p-text-muted-color); font-size: 13px; padding: 24px; }
 
 /* Two-pane: a sticky left rail (layout + legend) beside a wide structure pane, so
    horizontal space is used and the long list scrolls against fixed controls. */

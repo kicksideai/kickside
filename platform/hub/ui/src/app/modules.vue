@@ -52,10 +52,10 @@ const anchorEl = ref<HTMLElement | null>(null)
 
 <template>
   <div class="km">
-    <div v-if="statusBanner" class="km-banner" :class="statusBanner.kind === 'ok' ? 'km-banner-ok' : 'km-banner-err'">{{ statusBanner.message }}</div>
+    <div v-if="statusBanner" class="kx-notice km-banner" :class="statusBanner.kind === 'ok' ? 'info' : 'error'">{{ statusBanner.message }}</div>
 
-    <div v-if="initialLoading" class="km-loading km-center km-initial-loading" role="status" aria-live="polite">
-      <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
+    <div v-if="initialLoading" class="kx-loading kx-loading-centered" role="status" aria-live="polite">
+      <div class="kx-loading-inner"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…</div>
     </div>
 
     <div v-else-if="accessDenied" class="km-denied">
@@ -164,18 +164,18 @@ const anchorEl = ref<HTMLElement | null>(null)
             </div>
           </div>
 
-          <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
+          <div v-if="updateAllError" class="kx-notice error km-gap" role="alert">
             {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
           </div>
 
-          <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
+          <div v-if="hubError" class="kx-notice error km-gap">{{ hubError }}</div>
 
-          <div v-if="!hubConnected && hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
+          <div v-if="!hubConnected && hubTokenExpired" class="kx-notice km-gap">Your Wippy Hub token is expired.</div>
 
-          <div v-if="catalogError" class="km-msg km-msg-err">{{ catalogError }}</div>
+          <div v-if="catalogError" class="kx-notice error km-gap">{{ catalogError }}</div>
 
-          <div v-if="catalogLoading || installedLoading" class="km-loading km-center">
-            <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
+          <div v-if="catalogLoading || installedLoading" class="kx-loading kx-loading-centered">
+            <div class="kx-loading-inner"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…</div>
           </div>
 
           <template v-else-if="availableItems.length > 0">
@@ -242,18 +242,18 @@ const anchorEl = ref<HTMLElement | null>(null)
             </div>
           </template>
 
-          <div v-else-if="!catalogError && catalog.length === 0" class="km-empty">
-            <Icon icon="tabler:package-off" class="km-i-xl km-dim km-block" aria-hidden="true" />
-            <p class="km-muted">
+          <div v-else-if="!catalogError && catalog.length === 0" class="kx-empty">
+            <div class="kx-empty-ico"><Icon icon="tabler:package-off" aria-hidden="true" /></div>
+            <p class="kx-empty-sub">
               No modules tagged <code class="km-mono">{{ LABEL }}</code> are published yet.
             </p>
           </div>
-          <div v-else-if="!catalogError && browseFilter" class="km-empty">
-            <p class="km-muted">No available modules match this filter.</p>
+          <div v-else-if="!catalogError && browseFilter" class="kx-empty">
+            <p class="kx-empty-sub">No available modules match this filter.</p>
           </div>
-          <div v-else-if="!catalogError" class="km-empty">
-            <Icon icon="tabler:circle-check" class="km-i-xl km-dim km-block" aria-hidden="true" />
-            <p class="km-muted">
+          <div v-else-if="!catalogError" class="kx-empty">
+            <div class="kx-empty-ico"><Icon icon="tabler:circle-check" aria-hidden="true" /></div>
+            <p class="kx-empty-sub">
               All <code class="km-mono">{{ LABEL }}</code> modules are installed — manage them under Installed below.
             </p>
           </div>
@@ -275,7 +275,7 @@ const anchorEl = ref<HTMLElement | null>(null)
           </button>
 
           <template v-if="installedOpen">
-            <div v-if="installedError" class="km-msg km-msg-err km-mb">{{ installedError }}</div>
+            <div v-if="installedError" class="kx-notice error km-gap km-mb">{{ installedError }}</div>
 
             <div v-if="installed.length > 0" class="inst-toolbar">
               <input v-model="installedFilter" class="km-input km-filter inst-filter" placeholder="Search installed…" aria-label="Search installed modules" />
@@ -349,9 +349,9 @@ const anchorEl = ref<HTMLElement | null>(null)
                 <Icon icon="tabler:chevron-right" class="km-i km-chev" aria-hidden="true" />
               </button>
             </div>
-            <div v-else-if="installed.length > 0" class="km-empty inst-empty">
-              <Icon icon="tabler:filter-off" class="km-i-xl km-dim km-block" aria-hidden="true" />
-              <p class="km-muted">No installed modules match this filter.</p>
+            <div v-else-if="installed.length > 0" class="kx-empty">
+              <div class="kx-empty-ico"><Icon icon="tabler:filter-off" aria-hidden="true" /></div>
+              <p class="kx-empty-sub">No installed modules match this filter.</p>
             </div>
           </template>
         </section>
@@ -404,11 +404,11 @@ const anchorEl = ref<HTMLElement | null>(null)
             <p class="km-req-desc">Default <code class="km-mono">block</code>. Choose <code class="km-mono">down</code> only if the module's down migrations are safe; data loss is possible.</p>
           </div>
 
-          <div v-if="uninstallError" class="km-msg km-msg-err">
+          <div v-if="uninstallError" class="kx-notice error km-gap">
             <span v-if="uninstallCode" class="km-code">{{ uninstallCode }}</span>{{ uninstallError }}
             <div v-if="uninstallRequiredBy.length" class="km-mt">required by: {{ uninstallRequiredBy.join(', ') }}</div>
           </div>
-          <div v-if="uninstallBlockedReason" class="km-msg km-msg-info">
+          <div v-if="uninstallBlockedReason" class="kx-notice info km-gap">
             <strong>Uninstall blocked:</strong> {{ uninstallBlockedReason }}
           </div>
 
@@ -418,7 +418,7 @@ const anchorEl = ref<HTMLElement | null>(null)
           </div>
 
           <div v-else-if="uninstallPreview" class="km-uninstall-preview">
-            <div v-if="uninstallPreview.warnings?.length" class="km-msg">
+            <div v-if="uninstallPreview.warnings?.length" class="kx-notice km-gap">
               <div v-for="w in uninstallPreview.warnings" :key="w">{{ w }}</div>
             </div>
             <div v-if="uninstallPreview.removed?.length" class="km-preview-block">

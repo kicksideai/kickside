@@ -100,7 +100,7 @@ function onFrameDragStart(e: DragEvent) {
     </IconField>
 
     <div class="wf-palette-scroll">
-      <div v-if="loading" class="wf-palette-loading">
+      <div v-if="loading" class="kx-loading">
         <ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading catalog" />
         <span>Loading the catalog…</span>
       </div>

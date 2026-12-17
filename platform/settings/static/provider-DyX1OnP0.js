@@ -11,7 +11,7 @@ const re = { class: "ap" }, ie = { class: "ap-body" }, se = { class: "ap-bar" },
   class: "ap-msg ap-err"
 }, de = {
   key: 1,
-  class: "ap-loading"
+  class: "kx-loading"
 }, pe = {
   key: 2,
   class: "ap-cards"
@@ -306,4 +306,4 @@ const re = { class: "ap" }, ie = { class: "ap-body" }, se = { class: "ap-bar" },
 export {
   Le as default
 };
-//# sourceMappingURL=provider-Da6WZHYM.js.map
+//# sourceMappingURL=provider-DyX1OnP0.js.map

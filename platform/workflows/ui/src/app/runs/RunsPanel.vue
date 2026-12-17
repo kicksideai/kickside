@@ -44,7 +44,7 @@ function onVisibleChange(visible: boolean) {
     class="wf-sim-pop wf-runs-pop"
     @update:visible="onVisibleChange"
   >
-    <div v-if="loading" class="wf-runs-loading">
+    <div v-if="loading" class="kx-loading">
       <ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading runs" />
       <span>Loading runs…</span>
     </div>

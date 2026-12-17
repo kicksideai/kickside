@@ -180,7 +180,7 @@ const He = ["aria-labelledby"], Ke = {
   class: "ks-err"
 }, Xe = {
   key: 1,
-  class: "ks-loading"
+  class: "kx-loading"
 }, Ze = {
   key: 2,
   class: "ks-empty"
@@ -640,7 +640,7 @@ const He = ["aria-labelledby"], Ke = {
   role: "status"
 }, xt = {
   key: 2,
-  class: "ks-loading"
+  class: "kx-loading"
 }, wt = {
   key: 3,
   class: "ks-empty"
@@ -755,4 +755,4 @@ const He = ["aria-labelledby"], Ke = {
 export {
   Dt as mountConfig
 };
-//# sourceMappingURL=lazy-mount-HdzDeBAK.js.map
+//# sourceMappingURL=lazy-mount-B6-27zv_.js.map

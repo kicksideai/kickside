@@ -123,7 +123,7 @@ onMounted(load)
 
 <template>
   <div class="conn-page oc">
-    <div v-if="loading" class="oc-loading">
+    <div v-if="loading" class="kx-loading">
       <Icon icon="tabler:loader-2" class="spin" />
       <span>Loading services…</span>
     </div>

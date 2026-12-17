@@ -1,5 +1,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-head.css";
+@import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-state.css";
 
 *, p, span, div, li, td, th, label, input, button, textarea, select,
 h1, h2, h3, h4, h5, h6 {
@@ -48,13 +50,11 @@ html { color-scheme: light dark; }
 /* Animation utilities. */
 @keyframes lt-fadeUp  { from { opacity: 0; transform: translateY(8px) }  to { opacity: 1; transform: translateY(0) } }
 @keyframes lt-fadeIn  { from { opacity: 0 } to { opacity: 1 } }
-@keyframes lt-spin    { to { transform: rotate(360deg) } }
 @keyframes lt-shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
 .au { animation: lt-fadeUp .4s cubic-bezier(.22, 1, .36, 1) both }
 .ai { animation: lt-fadeIn .3s ease both }
 .d1 { animation-delay: .05s } .d2 { animation-delay: .10s } .d3 { animation-delay: .15s }
 .d4 { animation-delay: .20s } .d5 { animation-delay: .25s } .d6 { animation-delay: .30s }
-.spin { animation: lt-spin 1s linear infinite; }
 
 /* App shell — keep html/body chrome transparent so the host iframe
    background shows through (Wippy canonical: bg is host-owned). */

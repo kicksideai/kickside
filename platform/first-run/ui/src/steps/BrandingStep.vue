@@ -33,7 +33,7 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-appearanc
     @back="emit('back')"
     @skip="emit('skip')"
   >
-    <div v-if="loading" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the logo and layout settings</div>
+    <div v-if="loading" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the logo and layout settings</div>
     <Alert v-if="failed">
       {{ failed }}
       <template #actions>

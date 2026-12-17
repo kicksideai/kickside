@@ -250,9 +250,9 @@ defineExpose({ openPalette, close })
             </button>
           </div>
 
-          <div v-if="!filtered.length" class="cp-empty">
-            <Icon icon="tabler:command" aria-hidden="true" />
-            <span>{{ commands.length ? 'No commands match' : 'No commands available' }}</span>
+          <div v-if="!filtered.length" class="kx-empty">
+            <div class="kx-empty-ico"><Icon icon="tabler:command" aria-hidden="true" /></div>
+            <div class="kx-empty-title">{{ commands.length ? 'No commands match' : 'No commands available' }}</div>
           </div>
 
           <ul v-else id="command-palette-results" class="cp-list" role="listbox">
@@ -289,9 +289,9 @@ defineExpose({ openPalette, close })
             <span class="cp-head-title">{{ active.label }}</span>
             <button type="button" class="cp-close" aria-label="Close" @click="close"><Icon icon="tabler:x" aria-hidden="true" /></button>
           </header>
-          <div v-if="mountError" class="cp-empty" role="status">
-            <Icon icon="tabler:plug-off" aria-hidden="true" />
-            <span>This action's component is not available in this build.</span>
+          <div v-if="mountError" class="kx-empty" role="status">
+            <div class="kx-empty-ico"><Icon icon="tabler:plug-off" aria-hidden="true" /></div>
+            <div class="kx-empty-title">This action's component is not available in this build.</div>
           </div>
           <div v-show="!mountError" ref="hostRef" class="cp-host"></div>
         </template>
@@ -336,9 +336,6 @@ kbd {
   border: 1px solid var(--p-content-border-color); background: color-mix(in srgb, var(--p-text-color) 5%, transparent);
   color: var(--p-text-muted-color);
 }
-
-.cp-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; color: var(--p-text-muted-color); font-size: 13px; }
-.cp-empty svg { width: 26px; height: 26px; opacity: .7; }
 
 .cp-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--p-content-border-color); flex: none; }
 .cp-back, .cp-close {

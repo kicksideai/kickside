@@ -145,7 +145,7 @@ function onVisibleChange(visible: boolean) {
     class="wf-sim-pop wf-vers-pop"
     @update:visible="onVisibleChange"
   >
-    <div v-if="loading" class="wf-runs-loading">
+    <div v-if="loading" class="kx-loading">
       <ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading versions" />
       <span>Loading versions…</span>
     </div>
@@ -181,7 +181,7 @@ function onVisibleChange(visible: boolean) {
         </div>
 
         <section v-if="selected != null" class="wf-vers-detail">
-          <div v-if="detailLoading" class="wf-runs-loading">
+          <div v-if="detailLoading" class="kx-loading">
             <ProgressSpinner class="wf-status-spinner" stroke-width="4" :aria-label="`Loading version ${selected}`" />
             <span>Loading v{{ selected }}…</span>
           </div>

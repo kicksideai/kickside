@@ -85,7 +85,7 @@ onMounted(boot)
 
 <template>
   <div v-if="view === 'loading'" class="fr-solo-main fr-fill">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
   </div>
 
   <SoloView v-else-if="view === 'exposed'" title="Set up KickSide from its own machine" lead="This instance is reachable from other machines, so the account form is not offered here.">

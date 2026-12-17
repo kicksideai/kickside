@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/spin.css";
 /* Shared PickerSelect (searchable grouped single-select) styles. */
 @import "@widgets/app/pickerselect.css";
 @import "@widgets/app/wc-mount.css";
@@ -40,9 +41,6 @@
   background: color-mix(in srgb, var(--p-danger-500) 8%, transparent);
 }
 
-.spin { animation: kx-spin 1s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
-@keyframes kx-spin { to { transform: rotate(360deg); } }
 
 /* Data-flow builder. Renders inside the manager's setup pane; reuses the manager's
    .kx-field/.kx-input vocabulary and adds the Source -> Transform -> Destination

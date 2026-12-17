@@ -1,5 +1,5 @@
 import { s as je, a as we, B as ge, b as Tt, O as Ht, Y as Ft, C as At, c as ft, P as fn, I as Dt, D as Bt, x as ke, d as Ie, f as me, z as Pt, e as Re, R as Oe, T as Le, g as gn, F as vn, M as gt, k as mn, h as bn, i as ce, v as yn, S as wn, L as kn, j as In, $ as Sn, J as Cn, p as ye, m as On, n as Ln } from "./wc-runtime-BwVTjJRc.js";
-import { defineComponent as nt, ref as R, onMounted as Et, watch as Ge, onBeforeUnmount as Rt, openBlock as c, createElementBlock as f, resolveComponent as re, mergeProps as y, createCommentVNode as H, createVNode as C, withCtx as he, Transition as Kt, createElementVNode as l, computed as J, renderSlot as K, Fragment as Q, renderList as fe, resolveDirective as $n, createTextVNode as A, toDisplayString as P, normalizeClass as ee, createBlock as se, resolveDynamicComponent as vt, normalizeProps as xn, createSlots as Vn, withDirectives as We, withModifiers as pe, useModel as zn, unref as s, mergeModels as Mn, vModelText as mt } from "vue";
+import { defineComponent as nt, ref as R, onMounted as Et, watch as Ge, onBeforeUnmount as Rt, openBlock as c, createElementBlock as f, resolveComponent as re, mergeProps as y, createCommentVNode as H, createVNode as C, withCtx as he, Transition as Kt, createElementVNode as l, computed as J, renderSlot as K, Fragment as Q, renderList as fe, resolveDirective as xn, createTextVNode as A, toDisplayString as P, normalizeClass as ee, createBlock as se, resolveDynamicComponent as vt, normalizeProps as $n, createSlots as Vn, withDirectives as We, withModifiers as pe, useModel as zn, unref as s, mergeModels as Mn, vModelText as mt } from "vue";
 import { Icon as z } from "@iconify/vue";
 import { loadByTagName as Tn, host as Pe, on as Hn, api as bt } from "@wippy-fe/proxy";
 import { l as Fn, a as An, u as Dn } from "./useAppearanceBranding-C4DDkyGT.js";
@@ -896,7 +896,7 @@ function ti({ items: t, categories: e, overrides: n, home: i }) {
     const S = (p || "").trim();
     h.icon = S, o(h, { icon: S || void 0 });
   }
-  function x(h) {
+  function $(h) {
     const p = n.value[r(h)];
     return !!p && (p.label !== void 0 || p.icon !== void 0);
   }
@@ -977,7 +977,7 @@ function ti({ items: t, categories: e, overrides: n, home: i }) {
     setOrder: v,
     setLabel: k,
     setIcon: w,
-    hasOverride: x,
+    hasOverride: $,
     orderedCats: I,
     itemsOf: m,
     editorGroups: g,
@@ -1177,13 +1177,13 @@ var lt = {
   extends: Ie
 };
 function Li(t) {
-  return zi(t) || Vi(t) || xi(t) || $i();
+  return zi(t) || Vi(t) || $i(t) || xi();
 }
-function $i() {
+function xi() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function xi(t, e) {
+function $i(t, e) {
   if (t) {
     if (typeof t == "string") return Qe(t, e);
     var n = {}.toString.call(t).slice(8, -1);
@@ -1755,7 +1755,7 @@ function Me(t) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
   }, Me(t);
 }
-function $t(t, e) {
+function xt(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var i = Object.getOwnPropertySymbols(t);
@@ -1765,12 +1765,12 @@ function $t(t, e) {
   }
   return n;
 }
-function $e(t) {
+function xe(t) {
   for (var e = 1; e < arguments.length; e++) {
     var n = arguments[e] != null ? arguments[e] : {};
-    e % 2 ? $t(Object(n), !0).forEach(function(i) {
+    e % 2 ? xt(Object(n), !0).forEach(function(i) {
       Yt(t, i, n[i]);
-    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : $t(Object(n)).forEach(function(i) {
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : xt(Object(n)).forEach(function(i) {
       Object.defineProperty(t, i, Object.getOwnPropertyDescriptor(n, i));
     });
   }
@@ -1907,7 +1907,7 @@ var Jt = {
         return T > -1;
       }) : e > -1;
       if (d) {
-        var u = this.first, v = this.element, k = v.scrollTop, w = k === void 0 ? 0 : k, x = v.scrollLeft, I = x === void 0 ? 0 : x, m = this.calculateNumItems(), g = m.numToleratedItems, E = this.getContentPosition(), M = this.itemSize, L = function() {
+        var u = this.first, v = this.element, k = v.scrollTop, w = k === void 0 ? 0 : k, $ = v.scrollLeft, I = $ === void 0 ? 0 : $, m = this.calculateNumItems(), g = m.numToleratedItems, E = this.getContentPosition(), M = this.itemSize, L = function() {
           var F = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 ? arguments[1] : void 0;
           return F <= _ ? 0 : F;
         }, j = function(F, _, G) {
@@ -1936,7 +1936,7 @@ var Jt = {
           return M > -1;
         }) : e > -1;
         if (u) {
-          var v = this.getRenderedRange(), k = v.first, w = v.viewport, x = function() {
+          var v = this.getRenderedRange(), k = v.first, w = v.viewport, $ = function() {
             var L = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, j = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
             return i.scrollTo({
               left: L,
@@ -1946,17 +1946,17 @@ var Jt = {
           }, I = n === "to-start", m = n === "to-end";
           if (I) {
             if (o)
-              w.first.rows - k.rows > e[0] ? x(w.first.cols * this.itemSize[1], (w.first.rows - 1) * this.itemSize[0]) : w.first.cols - k.cols > e[1] && x((w.first.cols - 1) * this.itemSize[1], w.first.rows * this.itemSize[0]);
+              w.first.rows - k.rows > e[0] ? $(w.first.cols * this.itemSize[1], (w.first.rows - 1) * this.itemSize[0]) : w.first.cols - k.cols > e[1] && $((w.first.cols - 1) * this.itemSize[1], w.first.rows * this.itemSize[0]);
             else if (w.first - k > e) {
               var g = (w.first - 1) * this.itemSize;
-              d ? x(g, 0) : x(0, g);
+              d ? $(g, 0) : $(0, g);
             }
           } else if (m) {
             if (o)
-              w.last.rows - k.rows <= e[0] + 1 ? x(w.first.cols * this.itemSize[1], (w.first.rows + 1) * this.itemSize[0]) : w.last.cols - k.cols <= e[1] + 1 && x((w.first.cols + 1) * this.itemSize[1], w.first.rows * this.itemSize[0]);
+              w.last.rows - k.rows <= e[0] + 1 ? $(w.first.cols * this.itemSize[1], (w.first.rows + 1) * this.itemSize[0]) : w.last.cols - k.cols <= e[1] + 1 && $((w.first.cols + 1) * this.itemSize[1], w.first.rows * this.itemSize[0]);
             else if (w.last - k <= e + 1) {
               var E = (w.first + 1) * this.itemSize;
-              d ? x(E, 0) : x(0, E);
+              d ? $(E, 0) : $(0, E);
             }
           }
         }
@@ -1964,8 +1964,8 @@ var Jt = {
         this.scrollToIndex(e, r);
     },
     getRenderedRange: function() {
-      var e = function(x, I) {
-        return Math.floor(x / (I || x));
+      var e = function($, I) {
+        return Math.floor($ / (I || $));
       }, n = this.first, i = 0;
       if (this.element) {
         var r = this.isBoth(), o = this.isHorizontal(), d = this.element, u = d.scrollTop, v = d.scrollLeft;
@@ -2006,9 +2006,9 @@ var Jt = {
       };
     },
     calculateOptions: function() {
-      var e = this, n = this.isBoth(), i = this.first, r = this.calculateNumItems(), o = r.numItemsInViewport, d = r.numToleratedItems, u = function(w, x, I) {
+      var e = this, n = this.isBoth(), i = this.first, r = this.calculateNumItems(), o = r.numItemsInViewport, d = r.numToleratedItems, u = function(w, $, I) {
         var m = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : !1;
-        return e.getLast(w + x + (w < I ? 2 : 3) * I, m);
+        return e.getLast(w + $ + (w < I ? 2 : 3) * I, m);
       }, v = n ? {
         rows: u(i.rows, o.rows, d[0]),
         cols: u(i.cols, o.cols, d[1], !0)
@@ -2081,8 +2081,8 @@ var Jt = {
       var e = this, n = this.items;
       if (n) {
         var i = this.isBoth(), r = this.isHorizontal(), o = this.getContentPosition(), d = function(v, k, w) {
-          var x = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
-          return e.spacerStyle = $e($e({}, e.spacerStyle), Yt({}, "".concat(v), (k || []).length * w + x + "px"));
+          var $ = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
+          return e.spacerStyle = xe(xe({}, e.spacerStyle), Yt({}, "".concat(v), (k || []).length * w + $ + "px"));
         };
         i ? (d("height", n, this.itemSize[0], o.y), d("width", this.columns || n[1], this.itemSize[1], o.x)) : r ? d("width", this.columns || n, this.itemSize, o.x) : d("height", n, this.itemSize, o.y);
       }
@@ -2090,12 +2090,12 @@ var Jt = {
     setContentPosition: function(e) {
       var n = this;
       if (this.content && !this.appendOnly) {
-        var i = this.isBoth(), r = this.isHorizontal(), o = e ? e.first : this.first, d = function(w, x) {
-          return w * x;
+        var i = this.isBoth(), r = this.isHorizontal(), o = e ? e.first : this.first, d = function(w, $) {
+          return w * $;
         }, u = function() {
-          var w = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, x = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
-          return n.contentStyle = $e($e({}, n.contentStyle), {
-            transform: "translate3d(".concat(w, "px, ").concat(x, "px, 0)")
+          var w = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, $ = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          return n.contentStyle = xe(xe({}, n.contentStyle), {
+            transform: "translate3d(".concat(w, "px, ").concat($, "px, 0)")
           });
         };
         if (i)
@@ -2117,7 +2117,7 @@ var Jt = {
         if (B <= Y) return 0;
         var p = Math.max(0, oe ? B < W ? te : B - Y : B > W ? te : B - 2 * Y), S = n.getLast(p, h);
         return p > S ? S - Z : p;
-      }, x = function(B, W, te, q, Z, Y) {
+      }, $ = function(B, W, te, q, Z, Y) {
         var oe = W + q + 2 * Z;
         return B >= Z && (oe += Z + 1), n.getLast(oe, Y);
       }, I = u(i.scrollTop, d.top), m = u(i.scrollLeft, d.left), g = r ? {
@@ -2138,8 +2138,8 @@ var Jt = {
             rows: w(O.rows, X.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], j),
             cols: w(O.cols, X.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], U, !0)
           }, E = {
-            rows: x(O.rows, g.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
-            cols: x(O.cols, g.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
+            rows: $(O.rows, g.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
+            cols: $(O.cols, g.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
           }, M = g.rows !== this.first.rows || E.rows !== this.last.rows || g.cols !== this.first.cols || E.cols !== this.last.cols || this.isRangeChanged, L = {
             top: I,
             left: m
@@ -2149,7 +2149,7 @@ var Jt = {
         var D = o ? m : I, T = this.lastScrollPos <= D;
         if (!this.appendOnly || this.appendOnly && T) {
           var F = v(D, this.itemSize), _ = k(F, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, T);
-          g = w(F, _, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, T), E = x(F, g, this.last, this.numItemsInViewport, this.d_numToleratedItems), M = g !== this.first || E !== this.last || this.isRangeChanged, L = D;
+          g = w(F, _, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, T), E = $(F, g, this.last, this.numItemsInViewport, this.d_numToleratedItems), M = g !== this.first || E !== this.last || this.isRangeChanged, L = D;
         }
       }
       return {
@@ -2170,8 +2170,8 @@ var Jt = {
           var v, k, w = {
             first: this.step ? Math.min(this.getPageByFirst(i) * this.step, (((v = this.items) === null || v === void 0 ? void 0 : v.length) || 0) - this.step) : i,
             last: Math.min(this.step ? (this.getPageByFirst(i) + 1) * this.step : r, ((k = this.items) === null || k === void 0 ? void 0 : k.length) || 0)
-          }, x = this.lazyLoadState.first !== w.first || this.lazyLoadState.last !== w.last;
-          x && this.$emit("lazy-load", w), this.lazyLoadState = w;
+          }, $ = this.lazyLoadState.first !== w.first || this.lazyLoadState.last !== w.last;
+          $ && this.$emit("lazy-load", w), this.lazyLoadState = w;
         }
       }
     },
@@ -2221,7 +2221,7 @@ var Jt = {
     },
     getLoaderOptions: function(e, n) {
       var i = this.loaderArr.length;
-      return $e({
+      return xe({
         index: e,
         count: i,
         first: e === 0,
@@ -2854,7 +2854,7 @@ function tt(t, e) {
   for (var n = 0, i = Array(e); n < e; n++) i[n] = t[n];
   return i;
 }
-function xt(t, e) {
+function $t(t, e) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var i = Object.getOwnPropertySymbols(t);
@@ -2867,9 +2867,9 @@ function xt(t, e) {
 function Vt(t) {
   for (var e = 1; e < arguments.length; e++) {
     var n = arguments[e] != null ? arguments[e] : {};
-    e % 2 ? xt(Object(n), !0).forEach(function(i) {
+    e % 2 ? $t(Object(n), !0).forEach(function(i) {
       ve(t, i, n[i]);
-    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : xt(Object(n)).forEach(function(i) {
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : $t(Object(n)).forEach(function(i) {
       Object.defineProperty(t, i, Object.getOwnPropertyDescriptor(n, i));
     });
   }
@@ -2892,7 +2892,7 @@ function wo(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var xe = {
+var $e = {
   name: "Select",
   extends: ho,
   inheritAttrs: !1,
@@ -3531,9 +3531,9 @@ var xe = {
     CheckIcon: _t,
     BlankIcon: Ut
   }
-}, ko = ["id", "data-p"], Io = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], So = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], Co = ["data-p"], Oo = ["id"], Lo = ["id"], $o = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
-function xo(t, e, n, i, r, o) {
-  var d = re("SpinnerIcon"), u = re("InputText"), v = re("SearchIcon"), k = re("InputIcon"), w = re("IconField"), x = re("CheckIcon"), I = re("BlankIcon"), m = re("VirtualScroller"), g = re("Portal"), E = $n("ripple");
+}, ko = ["id", "data-p"], Io = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], So = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], Co = ["data-p"], Oo = ["id"], Lo = ["id"], xo = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
+function $o(t, e, n, i, r, o) {
+  var d = re("SpinnerIcon"), u = re("InputText"), v = re("SearchIcon"), k = re("InputIcon"), w = re("IconField"), $ = re("CheckIcon"), I = re("BlankIcon"), m = re("VirtualScroller"), g = re("Portal"), E = xn("ripple");
   return c(), f("div", y({
     ref: "container",
     id: t.$id,
@@ -3723,7 +3723,7 @@ function xo(t, e, n, i, r, o) {
                     return [t.filterIcon ? (c(), f("span", y({
                       key: 0,
                       class: t.filterIcon
-                    }, t.ptm("filterIcon")), null, 16)) : (c(), se(v, xn(y({
+                    }, t.ptm("filterIcon")), null, 16)) : (c(), se(v, $n(y({
                       key: 1
                     }, t.ptm("filterIcon"))), null, 16))];
                   })];
@@ -3817,7 +3817,7 @@ function xo(t, e, n, i, r, o) {
                   ref_for: !0
                 }, o.getPTItemOptions(T, O, F, "option")), [t.checkmark ? (c(), f(Q, {
                   key: 0
-                }, [o.isSelected(T) ? (c(), se(x, y({
+                }, [o.isSelected(T) ? (c(), se($, y({
                   key: 0,
                   class: t.cx("optionCheckIcon")
                 }, {
@@ -3837,7 +3837,7 @@ function xo(t, e, n, i, r, o) {
                   }, {
                     ref_for: !0
                   }, t.ptm("optionLabel")), P(o.getOptionLabel(T)), 17)];
-                })], 16, $o)), [[E]])], 64);
+                })], 16, xo)), [[E]])], 64);
               }), 128)), r.filterValue && (!U || U && U.length === 0) ? (c(), f("li", y({
                 key: 0,
                 class: t.cx("emptyMessage"),
@@ -3902,7 +3902,7 @@ function xo(t, e, n, i, r, o) {
     _: 3
   }, 8, ["appendTo"])], 16, ko);
 }
-xe.render = xo;
+$e.render = $o;
 var Vo = `
     .p-textarea {
         font-family: inherit;
@@ -4408,7 +4408,7 @@ const Yo = {
 }, Or = ["^selected", "onChange"], Lr = {
   key: 2,
   class: "chat-field"
-}, $r = ["^selected", "onChange"], xr = /* @__PURE__ */ nt({
+}, xr = ["^selected", "onChange"], $r = /* @__PURE__ */ nt({
   __name: "ChatAppearance",
   props: /* @__PURE__ */ Mn({
     chatEntryHidden: { type: Boolean }
@@ -4444,7 +4444,7 @@ const Yo = {
       const g = v(m);
       g && (I.allowed_agents = g);
     }
-    function x(I, m) {
+    function $(I, m) {
       const g = v(m);
       g?.[0] ? I.default_agent = g[0] : g && delete I.default_agent;
     }
@@ -4472,7 +4472,7 @@ const Yo = {
           ]),
           t.chatEntryHidden ? (c(), f("div", ir, [
             m[5] || (m[5] = l("span", { id: "chat-placement-label" }, "Placement", -1)),
-            C(s(xe), {
+            C(s($e), {
               modelValue: e.value.navigation.placement,
               "onUpdate:modelValue": m[1] || (m[1] = (g) => e.value.navigation.placement = g),
               options: i,
@@ -4525,7 +4525,7 @@ const Yo = {
               l("span", {
                 id: `chat-${g}-intro-label`
               }, "Intro", 8, vr),
-              C(s(xe), {
+              C(s($e), {
                 modelValue: e.value[g].intro,
                 "onUpdate:modelValue": (L) => e.value[g].intro = L,
                 options: r,
@@ -4539,7 +4539,7 @@ const Yo = {
               l("span", {
                 id: `chat-${g}-alignment-label`
               }, "Text alignment", 8, br),
-              C(s(xe), {
+              C(s($e), {
                 modelValue: e.value[g].markdown_alignment,
                 "onUpdate:modelValue": (L) => e.value[g].markdown_alignment = L,
                 options: o,
@@ -4574,7 +4574,7 @@ const Yo = {
             l("span", {
               id: `chat-${g}-available-label`
             }, "Available agents", 8, Sr),
-            C(s(xe), {
+            C(s($e), {
               "model-value": e.value[g].allowed_agents === void 0 ? "all" : "selected",
               options: d,
               "option-label": "label",
@@ -4598,8 +4598,8 @@ const Yo = {
               multi: "false",
               "^selected": JSON.stringify(e.value[g].default_agent ? [e.value[g].default_agent] : []),
               placeholder: "Select the default agent",
-              onChange: pe((L) => x(e.value[g], L), ["stop"])
-            }, null, 40, $r)
+              onChange: pe((L) => $(e.value[g], L), ["stop"])
+            }, null, 40, xr)
           ]))
         ])), 64))
       ])
@@ -4645,7 +4645,7 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
   class: "ap-msg ap-err"
 }, Er = {
   key: 1,
-  class: "ap-loading"
+  class: "kx-loading"
 }, Rr = {
   key: 2,
   class: "ap-grid"
@@ -4667,10 +4667,10 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
 }, Il = ["onDrop"], Sl = ["onDragstart"], Cl = ["value", "onInput"], Ol = { class: "ap-path" }, Ll = {
   key: 0,
   class: "ap-pill kx-tag-sm"
-}, $l = {
+}, xl = {
   key: 1,
   class: "ap-pill kx-tag-sm ap-pill-home"
-}, xl = ["aria-label", "title", "onClick"], Vl = ["onClick"], zl = {
+}, $l = ["aria-label", "title", "onClick"], Vl = ["onClick"], zl = {
   key: 0,
   class: "ap-hidden"
 }, Ml = {
@@ -4680,51 +4680,51 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
   __name: "appearance",
   setup(t) {
     const e = R(!0), n = R(!1), i = R("");
-    function r($, a) {
-      return $?.response?.data?.error || $?.message || a;
+    function r(x, a) {
+      return x?.response?.data?.error || x?.message || a;
     }
-    const o = R("vertical"), d = R(Pe.getThemeMode?.() ?? "auto"), u = R([]), v = R([]), k = R({}), w = R(!1), x = R(""), I = R(""), m = R(), g = J(() => Fn(m.value)), E = J(() => An(m.value)), M = Dn({ logoUrl: I, limits: m, error: i, apiError: r }), { uploadingLogo: L, uploadLogo: j, removeLogo: U } = M, O = R(""), X = R(It), D = J({
+    const o = R("vertical"), d = R(Pe.getThemeMode?.() ?? "auto"), u = R([]), v = R([]), k = R({}), w = R(!1), $ = R(""), I = R(""), m = R(), g = J(() => Fn(m.value)), E = J(() => An(m.value)), M = Dn({ logoUrl: I, limits: m, error: i, apiError: r }), { uploadingLogo: L, uploadLogo: j, removeLogo: U } = M, O = R(""), X = R(It), D = J({
       // PrimeVue's <ColorPicker format="hex"> exchanges a BARE rrggbb string, while the stored
       // setting and the hex text field both keep the #-prefixed form — so strip on the way in
       // and re-add on the way out. Falling back to defaultTone keeps the swatch showing the live
       // theme tone while the setting is unset.
       get: () => (O.value || X.value).trim().replace(/^#/, ""),
-      set: ($) => {
-        const a = String($ ?? "").replace(/^#/, "");
+      set: (x) => {
+        const a = String(x ?? "").replace(/^#/, "");
         O.value = a ? `#${a}` : "";
       }
     });
     function T() {
       O.value = "";
     }
-    function F($) {
-      d.value = $, Pe.setThemeMode($);
+    function F(x) {
+      d.value = x, Pe.setThemeMode(x);
     }
-    const _ = J(() => O.value.trim() ? ei(O.value) : null), G = J(() => !!O.value.trim() && _.value === null), B = J(() => G.value || !!_.value && !_.value.ok), W = J(() => G.value ? "Enter a valid hex color, e.g. #2563eb." : _.value && !_.value.ok ? _.value.reason : ""), te = R(""), q = R(Mt()), Z = J(() => !u.value.some(($) => $.route_name === "sessions" && !$.hidden));
+    const _ = J(() => O.value.trim() ? ei(O.value) : null), G = J(() => !!O.value.trim() && _.value === null), B = J(() => G.value || !!_.value && !_.value.ok), W = J(() => G.value ? "Enter a valid hex color, e.g. #2563eb." : _.value && !_.value.ok ? _.value.reason : ""), te = R(""), q = R(Mt()), Z = J(() => !u.value.some((x) => x.route_name === "sessions" && !x.hidden));
     let Y = "";
     const oe = J(() => Vr(q.value)), h = R(""), p = () => JSON.stringify({
       layout: o.value,
       cats: v.value,
       overrides: k.value,
-      title: x.value,
+      title: $.value,
       logo: I.value,
       home: te.value,
       tone: O.value,
       chat: q.value,
-      pos: u.value.map(($) => [$.id, $.category, $.order, !!$.hidden])
+      pos: u.value.map((x) => [x.id, x.category, x.order, !!x.hidden])
     }), S = J(() => p() !== h.value);
     async function N() {
       e.value = !0, i.value = "";
       try {
-        const { data: $ } = await bt.get("/api/v1/nav/list?manage=1");
-        if (!$.success) throw new Error($.error || "failed to load nav");
-        m.value = $.logo_upload, u.value = ($.items ?? []).map((V) => ({ ...V })), o.value = $.layout === "horizontal" ? "horizontal" : "vertical";
-        const a = $.config ?? {};
-        q.value = Mt(a.chat_appearance), Y = JSON.stringify(q.value), v.value = Array.isArray(a.categories) ? a.categories.map((V) => ({ ...V })) : [], k.value = a.overrides && typeof a.overrides == "object" ? structuredClone(a.overrides) : {}, x.value = typeof a.title == "string" ? a.title : "", I.value = typeof a.logo_url == "string" ? a.logo_url : "";
+        const { data: x } = await bt.get("/api/v1/nav/list?manage=1");
+        if (!x.success) throw new Error(x.error || "failed to load nav");
+        m.value = x.logo_upload, u.value = (x.items ?? []).map((V) => ({ ...V })), o.value = x.layout === "horizontal" ? "horizontal" : "vertical";
+        const a = x.config ?? {};
+        q.value = Mt(a.chat_appearance), Y = JSON.stringify(q.value), v.value = Array.isArray(a.categories) ? a.categories.map((V) => ({ ...V })) : [], k.value = a.overrides && typeof a.overrides == "object" ? structuredClone(a.overrides) : {}, $.value = typeof a.title == "string" ? a.title : "", I.value = typeof a.logo_url == "string" ? a.logo_url : "";
         const b = typeof a.primary_color == "string" ? a.primary_color : "";
-        le = b, O.value = b, te.value = typeof $.home == "string" ? $.home : typeof a.home == "string" ? a.home : "", h.value = p();
-      } catch ($) {
-        i.value = r($, "failed to load");
+        le = b, O.value = b, te.value = typeof x.home == "string" ? x.home : typeof a.home == "string" ? a.home : "", h.value = p();
+      } catch (x) {
+        i.value = r(x, "failed to load");
       } finally {
         e.value = !1;
       }
@@ -4756,9 +4756,9 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
     let ue = null, Ne = !1, le = null, ct = null;
     async function cn() {
       try {
-        const $ = await fetch("/app/css-variables.facade.json", { cache: "no-store" });
-        if (!$.ok) return;
-        const a = await $.json();
+        const x = await fetch("/app/css-variables.facade.json", { cache: "no-store" });
+        if (!x.ok) return;
+        const a = await x.json();
         if (a && typeof a == "object") {
           ct = a;
           const b = a["--p-primary"];
@@ -4767,12 +4767,12 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
       } catch {
       }
     }
-    function pt($, a) {
-      return Xe($, a) || Xn(ct, a) || Xe(It, a);
+    function pt(x, a) {
+      return Xe(x, a) || Xn(ct, a) || Xe(It, a);
     }
-    function be($) {
+    function be(x) {
       window.dispatchEvent(new CustomEvent("kickside:tone-apply", {
-        detail: { hostCss: pt($, ":root"), shadowCss: pt($, ":host") }
+        detail: { hostCss: pt(x, ":root"), shadowCss: pt(x, ":host") }
       }));
     }
     Rt(() => {
@@ -4780,21 +4780,21 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
     });
     async function pn() {
       if (B.value || oe.value) return;
-      const $ = p(), a = O.value, b = JSON.stringify(q.value);
+      const x = p(), a = O.value, b = JSON.stringify(q.value);
       n.value = !0, i.value = "";
       try {
         const { data: V } = await bt.put("/api/v1/nav/config", {
           layout: o.value,
           overrides: k.value,
           categories: v.value,
-          title: x.value,
+          title: $.value,
           logo_url: I.value,
           home: te.value,
           primary_color: O.value,
           ...b !== Y ? { chat_appearance: JSON.parse(b) } : {}
         });
         if (!V.success) throw new Error(V.error || "save failed");
-        h.value = $, Y = b, le = a, be(Ne || Be.value === !1 ? le : O.value);
+        h.value = x, Y = b, le = a, be(Ne || Be.value === !1 ? le : O.value);
       } catch (V) {
         i.value = r(V, "save failed");
       } finally {
@@ -4803,19 +4803,19 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
     }
     let ht = null;
     Et(() => {
-      d.value = Pe.getThemeMode?.() ?? "auto", ht = Hn("@theme", ($) => {
-        d.value = $;
+      d.value = Pe.getThemeMode?.() ?? "auto", ht = Hn("@theme", (x) => {
+        d.value = x;
       }), cn();
     });
     async function hn() {
       le !== null && S.value || await N();
     }
     const Be = On(hn);
-    return Ge(O, ($) => {
-      ue && clearTimeout(ue), ue = null, !(le === null || Be.value === !1) && (ue = setTimeout(() => be($), 90));
-    }), Ge(Be, ($, a) => {
-      le !== null && (a === !0 && $ === !1 ? (ue && clearTimeout(ue), ue = null, be(le)) : a === !1 && $ === !0 && S.value && be(O.value));
-    }), ($, a) => (c(), f("div", zr, [
+    return Ge(O, (x) => {
+      ue && clearTimeout(ue), ue = null, !(le === null || Be.value === !1) && (ue = setTimeout(() => be(x), 90));
+    }), Ge(Be, (x, a) => {
+      le !== null && (a === !0 && x === !1 ? (ue && clearTimeout(ue), ue = null, be(le)) : a === !1 && x === !0 && S.value && be(O.value));
+    }), (x, a) => (c(), f("div", zr, [
       l("div", Mr, [
         l("header", Tr, [
           B.value ? (c(), f("span", Hr, P(G.value ? "Invalid color" : "Tone unreadable"), 1)) : oe.value ? (c(), f("span", Fr, P(oe.value), 1)) : S.value ? (c(), f("span", Ar, "Unsaved changes")) : H("", !0),
@@ -4857,13 +4857,13 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
               a[18] || (a[18] = l("p", { class: "ap-sub" }, "Title and logo apply to everyone on this installation — header, login page, and browser tab.", -1)),
               a[19] || (a[19] = l("label", { class: "ap-blabel" }, "Title", -1)),
               We(l("input", {
-                "onUpdate:modelValue": a[0] || (a[0] = (b) => x.value = b),
+                "onUpdate:modelValue": a[0] || (a[0] = (b) => $.value = b),
                 class: "ap-binput",
                 type: "text",
                 maxlength: "60",
                 placeholder: "KickSide"
               }, null, 512), [
-                [mt, x.value]
+                [mt, $.value]
               ]),
               a[20] || (a[20] = l("label", { class: "ap-blabel" }, "Logo", -1)),
               l("div", _r, [
@@ -5070,7 +5070,7 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
             ])
           ]),
           l("div", dl, [
-            C(xr, {
+            C($r, {
               modelValue: q.value,
               "onUpdate:modelValue": a[7] || (a[7] = (b) => q.value = b),
               "chat-entry-hidden": Z.value
@@ -5192,7 +5192,7 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
                   }, null, 40, Cl),
                   l("span", Ol, P(V.path), 1),
                   V.source === "custom" ? (c(), f("span", Ll, "custom")) : H("", !0),
-                  s(Ce)(V) ? (c(), f("span", $l, [
+                  s(Ce)(V) ? (c(), f("span", xl, [
                     C(s(z), {
                       icon: "tabler:home",
                       "aria-hidden": "true"
@@ -5216,7 +5216,7 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
                       icon: s(Ce)(V) ? "tabler:home-filled" : "tabler:home",
                       "aria-hidden": "true"
                     }, null, 8, ["icon"])
-                  ], 10, xl),
+                  ], 10, $l),
                   l("button", {
                     class: "ap-icon-btn",
                     "aria-label": "Hide",
@@ -5288,4 +5288,4 @@ const zr = { class: "ap" }, Mr = { class: "ap-body" }, Tr = { class: "ap-bar" },
 export {
   jl as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DsDn1Wrf.js.map
+//# sourceMappingURL=lazy-mount-t3Dxt10U.js.map

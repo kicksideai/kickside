@@ -2,6 +2,8 @@
 /* Shared PickerSelect (searchable grouped single-select) styles. */
 @import "@widgets/app/pickerselect.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-state.css";
+@import "@kickside/ui-kit/kx-overlay.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/kx-tokens.css";
@@ -107,20 +109,11 @@ wippy-loading, wippy-error { height: 100%; }
 .km-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .km-2col { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 760px) { .km-2col { grid-template-columns: 1fr 1fr; } }
-.km-loading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--p-text-muted-color); padding: 24px 0; }
-.km-center { justify-content: center; }
-.km-initial-loading { flex: 1; }
 
 .km-banner {
   width: calc(100% - (var(--system-surface-gutter) * 2));
   margin: 12px 0 0 var(--system-surface-gutter);
-  padding: 9px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
 }
-.km-banner-ok { background: color-mix(in srgb, var(--p-success-500) 14%, transparent); color: var(--p-success-600); }
-.km-banner-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
 
 /* access denied */
 .km-denied { flex: 1; display: flex; align-items: center; justify-content: center; }
@@ -189,15 +182,9 @@ wippy-loading, wippy-error { height: 100%; }
   font-size: 10px; font-weight: 800;
 }
 
-.km-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
-.km-msg > .km-i { flex: none; }
-.km-msg .km-code { flex: none; }
-.km-msg .km-mt { margin: 0 0 0 auto; }
-.km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
-.km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); color: var(--p-primary-color); }
+.km-gap { margin: 12px 0; }
 .km-code { font-weight: 700; margin-right: 4px; }
 
-.km-empty { margin-top: 8px; border: 1px dashed var(--p-content-border-color); border-radius: 10px; padding: 32px; text-align: center; }
 
 .hub-section-head { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; }
 .hub-section-title { font-size: 13px; font-weight: 600; color: var(--p-text-color); }
@@ -241,7 +228,6 @@ wippy-loading, wippy-error { height: 100%; }
 /* Installed rows */
 .inst-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0 12px; }
 .inst-filter { width: min(320px, 100%); }
-.inst-empty { margin-top: 0; }
 .inst-list { border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow: hidden; }
 .inst-row { position: relative; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-align: left; background: var(--p-content-background); border: none; border-bottom: 1px solid var(--p-content-border-color); cursor: pointer; transition: background .12s; }
 .inst-row:last-child { border-bottom: none; }
@@ -549,7 +535,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-skel-card { height: 44px; margin-bottom: 8px; }
 .km-skel-field { height: 62px; margin-bottom: 10px; }
 
-.km-empty-inline { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 32px 16px; color: var(--p-text-muted-color); font-size: 13px; }
 
 /* Requirements */
 .km-req-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -646,10 +631,6 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-layout { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .obm-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .obm-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.obm-error, .obm-note { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: var(--kx-radius-8); font-size: 12.5px; }
-.obm-error { color: var(--p-danger-700); background: var(--kx-wash-danger); }
-.obm-note { color: var(--p-text-muted-color); background: var(--kx-surface-2); }
-.obm-error span, .obm-note span { flex: 1; min-width: 0; }
 .obm .kx-system-tabs .p-tab { white-space: nowrap; }
 .obm .kx-system-tabs .p-tablist-content { overflow-x: auto; scrollbar-width: none; }
 
@@ -752,8 +733,6 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-private { border-radius: 999px; background: var(--kx-surface-3); color: var(--p-text-muted-color); padding: 2px 5px; font-size: 10px; text-transform: uppercase; }
 .obm-package-body code { display: block; margin-top: 2px; overflow-wrap: anywhere; color: var(--p-text-muted-color); font-size: 11px; }
 .obm-package-body p { margin: 4px 0 0; color: var(--p-text-muted-color); font-size: 12px; line-height: 1.4; }
-.obm-empty { min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; color: var(--p-text-muted-color); font-size: 13px; }
-.obm-empty > svg { font-size: 26px; }
 
 /* Review: one element, a side panel or a bottom bar. */
 .obm-review { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--p-content-background); box-shadow: var(--kx-shadow-sm); }

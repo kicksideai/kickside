@@ -157,11 +157,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="obm">
-    <div v-if="error" class="obm-error" role="alert">
+    <div v-if="error" class="kx-notice error" role="alert">
       <Icon icon="tabler:alert-triangle" aria-hidden="true" />
       <span>{{ error }}</span>
     </div>
-    <div v-if="profileError" class="obm-note">
+    <div v-if="profileError" class="kx-notice info">
       <Icon icon="tabler:info-circle" aria-hidden="true" />
       <span>{{ profileError }}</span>
     </div>

@@ -4,6 +4,7 @@
    injects them into the wizard page, and standalone.css bundles them for the
    account page. */
 @import "@kickside/ui-kit/kx-tokens.css";
+@import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/focus.css";
 @import "@kickside/ui-kit/spin.css";
@@ -144,8 +145,6 @@ a { color: var(--p-primary-color); }
 .fr-alert-body { flex: 1; min-width: 0; }
 .fr-alert-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .fr-hint { font-size: 12.5px; color: var(--p-text-muted-color); }
-.fr-loading { display: flex; align-items: center; gap: 10px; color: var(--p-text-muted-color); font-size: 13.5px; padding: 6px 0; }
-.fr-loading svg { width: 18px; height: 18px; }
 
 /* ─── Fields ────────────────────────────────────────────────────────── */
 .fr-form { display: flex; flex-direction: column; gap: 18px; }
@@ -311,7 +310,6 @@ pre.fr-code { white-space: pre; margin: 0; line-height: 1.5; }
 .km-first-boot-installed { color: var(--fr-ok); }
 .km-first-boot-failed { color: var(--p-danger-500); }
 .km-i { width: 15px; height: 15px; }
-.km-i.spin { animation: kx-spin 1s linear infinite; }
 .fr-fill { min-height: 100vh; min-height: 100dvh; }
 a.kx-btn { text-decoration: none; }
 .fr-component:empty { display: none; }

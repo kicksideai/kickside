@@ -104,7 +104,7 @@ onMounted(load)
 
 <template>
   <div class="apb">
-    <div v-if="loading" class="ap-loading" role="status"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading the workspace settings</div>
+    <div v-if="loading" class="kx-loading" role="status"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading the workspace settings</div>
     <template v-else>
       <p v-if="error" class="apb-error" role="alert"><Icon icon="tabler:alert-triangle" aria-hidden="true" /> {{ error }}</p>
 

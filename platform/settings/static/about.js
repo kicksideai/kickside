@@ -1,10 +1,10 @@
 import { u as v, W as y } from "./wc-runtime-4lROyJyk.js";
 import { defineComponent as g, ref as a, onMounted as h, openBlock as s, createElementBlock as r, createElementVNode as e, toDisplayString as l, Fragment as b, createTextVNode as c, createCommentVNode as p } from "vue";
 import { loadByTagName as _, api as C, define as E } from "@wippy-fe/proxy";
-import { s as w } from "./styles-D9jvpVas.js";
+import { s as w } from "./styles-Da_oQL64.js";
 const S = { class: "ks-about" }, x = {
   key: 0,
-  class: "ks-loading"
+  class: "kx-loading"
 }, K = {
   key: 1,
   role: "alert",

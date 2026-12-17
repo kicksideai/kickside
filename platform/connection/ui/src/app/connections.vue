@@ -306,14 +306,14 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
     </header>
 
     <div class="conn-body">
-      <div v-if="loading && !connections.length" class="conn-loading">Loading…</div>
+      <div v-if="loading && !connections.length" class="kx-loading">Loading…</div>
 
       <!-- Initial load failed: a directed error with retry, not an empty list. -->
-      <section v-else-if="loadError" class="conn-empty au d1">
-        <div class="lt-empty-hero is-danger"><Icon icon="tabler:plug-x" /></div>
-        <div class="e-title">Couldn't load connections</div>
-        <div class="e-sub">{{ loadError }}</div>
-        <Button label="Try again" class="conn-retry" @click="load">
+      <section v-else-if="loadError" class="kx-empty au d1">
+        <div class="kx-empty-ico"><Icon icon="tabler:plug-x" /></div>
+        <div class="kx-empty-title">Couldn't load connections</div>
+        <div class="kx-empty-sub">{{ loadError }}</div>
+        <Button label="Try again" @click="load">
           <template #icon><Icon icon="tabler:refresh" aria-hidden="true" /></template>
         </Button>
       </section>
@@ -377,10 +377,10 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
 
         <!-- Empty state. "Pick a service below" points at the provider grid, so
              this invitation only renders when there are providers to pick. -->
-        <section v-else-if="!search && providers.length" class="conn-empty au d1">
-          <div class="lt-empty-hero is-success"><Icon icon="tabler:plug-connected" /></div>
-          <div class="e-title">Connect your first app</div>
-          <div class="e-sub">Pick a service below — your agents and automations will read events and act through it.</div>
+        <section v-else-if="!search && providers.length" class="kx-empty au d1">
+          <div class="kx-empty-ico"><Icon icon="tabler:plug-connected" /></div>
+          <div class="kx-empty-title">Connect your first app</div>
+          <div class="kx-empty-sub">Pick a service below — your agents and automations will read events and act through it.</div>
         </section>
 
         <!-- Add a connection -->
@@ -398,14 +398,14 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
           </div>
         </section>
 
-        <section v-else-if="search" class="conn-empty au d1">
-          <div class="lt-empty-hero is-info"><Icon icon="tabler:search-off" /></div>
-          <div class="e-title">No services match “{{ search }}”</div>
+        <section v-else-if="search" class="kx-empty au d1">
+          <div class="kx-empty-ico"><Icon icon="tabler:search-off" /></div>
+          <div class="kx-empty-title">No services match “{{ search }}”</div>
         </section>
-        <section v-else-if="!providers.length && !connections.length" class="conn-empty au d2">
-          <div class="lt-empty-hero is-info"><Icon icon="tabler:plug-x" /></div>
-          <div class="e-title">No providers available</div>
-          <div class="e-sub">Install a provider module to add a connection here.</div>
+        <section v-else-if="!providers.length && !connections.length" class="kx-empty au d2">
+          <div class="kx-empty-ico"><Icon icon="tabler:plug-x" /></div>
+          <div class="kx-empty-title">No providers available</div>
+          <div class="kx-empty-sub">Install a provider module to add a connection here.</div>
         </section>
       </template>
     </div>
