@@ -1,5 +1,5 @@
 import { W as t, l as i, P as r } from "./wc-runtime-BQHcLGi8.js";
-import { s as n } from "./styles-B-rAsvyZ.js";
+import { s as n } from "./styles-DHfffs53.js";
 import { p as s } from "./package-CCTUAjDf.js";
 import { define as a } from "@wippy-fe/proxy";
 class e extends t {
