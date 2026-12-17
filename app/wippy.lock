@@ -3,8 +3,8 @@ directories:
     src: ./src
 modules:
     - name: keeper/keeper
-      version: 0.5.128
-      hash: 61f23e792f411edc0b6f481a7fcfacebafe88afe63855e4e7475e0f16e696246
+      version: 0.5.129
+      hash: 9634d27daaf34d824ed6d0a5172c5fe755f5a8f49901c40890aba88b241ab2e6
     - name: kickside/agent-onboarding
       version: 0.1.18
       hash: ad6b9f563c762a256e99561e5561630a9a1c48212d51aa307df31c59bbce0533
@@ -42,8 +42,8 @@ modules:
       version: 0.2.14
       hash: b7e59f5c557736f44a527a3971909f5801c9f2a877924cc85a085b94665ebc2a
     - name: kickside/hub
-      version: 0.1.90
-      hash: 49e7c379d051f62f4fb408c3a8d23576a7a6458efa494c2299f1c230431b491d
+      version: 0.1.91
+      hash: 906b76436ac8b7500fb3fdb1475868bd5ad05f885495fb12f7ccec998a27ba18
     - name: kickside/identity
       version: 0.1.51
       hash: 3918af902dddc6b05b8232683831975204feeecaa603c9855d643a2607848e14
@@ -63,8 +63,8 @@ modules:
       version: 0.1.28
       hash: d6c6d78c913c798e2de7de8ed07eabafe10889d665dd3853978cadd50849bbfe
     - name: kickside/models
-      version: 0.1.106
-      hash: ca3d70fec2369569558639e2931f510bcbf1084664d88acb86b8f6185f644c05
+      version: 0.1.107
+      hash: 3670a9f90d16edd6c690a322080bd66a94b6bff7389e357de356e969da56a385
     - name: kickside/oauth
       version: 0.1.51
       hash: 0ddf46fd344ede52d76b6d11a0301b3d7c66ad467c5ee91b3412018adf794856
@@ -126,8 +126,8 @@ modules:
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
     - name: wippy/dataflow
-      version: 0.7.42
-      hash: 5bf123d2bbfab0c703fe1ed38301a53a7ea87fc70db80a8c486e1ee48594ed26
+      version: 0.7.43
+      hash: e8bdad10b059081bc0abc8f4f48098625fed3017f13bb5ff760555a253705b42
     - name: wippy/facade
       version: 0.6.61
       hash: 07f3e51f7241b1672fc25a7c73a347c6dd32fccde79d4adcadd59d66a27b2d7e
