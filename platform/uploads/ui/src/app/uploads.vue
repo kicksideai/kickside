@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import { Icon } from '@iconify/vue'
@@ -485,10 +486,10 @@ onBeforeUnmount(() => {
             >
               <span class="kx-ficon"><Icon :icon="typeIcon(u.mime_type)" aria-hidden="true" /></span>
               <div class="kx-id">
-                <div class="kx-name" :title="uploadLabel(u)">{{ uploadLabel(u) }}</div>
-                <div class="kx-sub"><span class="kx-type">{{ typeLabel(u) }}</span> · {{ formatSize(u.size) }}</div>
-                <div v-if="isFailed(u) && u.error" class="kx-err-reason" :title="formatError(u.error)">{{ formatError(u.error) }}</div>
-                <div v-if="deleteErrors[u.uuid]" class="kx-err-reason" role="alert">{{ deleteErrors[u.uuid] }}</div>
+                <div v-cut-title class="kx-name kx-cut" :title="uploadLabel(u)">{{ uploadLabel(u) }}</div>
+                <div v-cut-title class="kx-sub kx-cut"><span class="kx-type">{{ typeLabel(u) }}</span> · {{ formatSize(u.size) }}</div>
+                <div v-cut-title v-if="isFailed(u) && u.error" class="kx-err-reason kx-cut" :title="formatError(u.error)">{{ formatError(u.error) }}</div>
+                <div v-cut-title v-if="deleteErrors[u.uuid]" class="kx-err-reason kx-cut" role="alert">{{ deleteErrors[u.uuid] }}</div>
               </div>
               <Tag :severity="statusSeverity(u.status)" class="kx-badge kx-tag-sm">
                 <Icon v-if="!TERMINAL.has(u.status)" icon="tabler:loader-2" class="spin" aria-hidden="true" />

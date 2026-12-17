@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -262,7 +263,7 @@ function toggleOpen() {
 <template>
   <div ref="ctrl" class="cp" :class="open && 'cp-open'" role="button" tabindex="0" :aria-expanded="open" @click="toggleOpen" @keydown.enter="toggleOpen" @keydown.space.prevent="toggleOpen">
     <Icon icon="tabler:hash" class="cp-lead" aria-hidden="true" />
-    <span class="cp-value" :class="!selected && 'cp-ph'">
+    <span v-cut-title class="cp-value kx-cut kx-cut" :class="!selected && 'cp-ph'">
       <template v-if="!selected">{{ placeholder }}</template>
       <template v-else-if="resolvedNode">{{ resolvedNode.label }}</template>
       <template v-else-if="resolving">Resolving…</template>
@@ -294,7 +295,7 @@ function toggleOpen() {
         />
         <span v-else class="cp-twist cp-twist-empty" aria-hidden="true" />
         <Icon :icon="iconFor(row.node.kind)" class="cp-ico" aria-hidden="true" />
-        <span class="cp-label">{{ row.node.label }}</span>
+        <span v-cut-title class="cp-label kx-cut">{{ row.node.label }}</span>
         <Icon v-if="isSelected(row.node)" icon="tabler:check" class="cp-check" aria-hidden="true" />
       </button>
     </div>

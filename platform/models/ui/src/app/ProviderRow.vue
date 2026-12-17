@@ -49,7 +49,7 @@ const discoverLabel = computed(() => {
           <Icon v-if="hasCredential(profile)" icon="tabler:key" class="km-prow-cred" title="Credentials stored" aria-hidden="true" />
           <span class="km-prow-dot" :class="statusSeverity(profile.status)" role="img" :title="statusTitle" :aria-label="statusTitle" />
         </span>
-        <span v-cut-title class="km-prow-sub">{{ adapterTitle }}</span>
+        <span v-cut-title class="km-prow-sub kx-cut">{{ adapterTitle }}</span>
       </span>
       <Pill v-if="!profile.enabled" severity="warn">off</Pill>
     </button>

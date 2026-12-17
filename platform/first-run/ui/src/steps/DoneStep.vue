@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { errMsg } from '@kickside/ui-kit/errMsg'
@@ -45,8 +46,8 @@ async function enter() {
           <Icon :icon="row.state === 'done' ? 'tabler:check' : row.state === 'skipped' ? 'tabler:minus' : 'tabler:circle-dashed'" aria-hidden="true" />
         </span>
         <span class="fr-list-body">
-          <span class="fr-list-title">{{ row.label }}</span>
-          <span class="fr-list-sub wrap">{{ row.detail }}</span>
+          <span v-cut-title class="fr-list-title kx-cut">{{ row.label }}</span>
+          <span v-cut-title class="fr-list-sub wrap kx-cut">{{ row.detail }}</span>
         </span>
         <span class="fr-list-state" :class="row.state === 'done' ? 'ok' : 'skipped'">{{ row.state === 'done' ? 'Done' : 'Skipped' }}</span>
       </li>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -254,7 +255,7 @@ useHostVisibilityRefresh(async () => {
             <div v-if="whitelist.length" class="kx-scope-chips">
               <span v-for="w in whitelist" :key="w.id" class="kx-scope-chip">
                 <Icon icon="tabler:lock" aria-hidden="true" />
-                <span class="kx-scope-chip-name">{{ entryLabel(w) }}<span v-if="!w.name" class="kx-id"> {{ w.id }}</span></span>
+                <span v-cut-title class="kx-scope-chip-name kx-cut">{{ entryLabel(w) }}<span v-if="!w.name" class="kx-id"> {{ w.id }}</span></span>
                 <button class="kx-scope-chip-x" title="Remove" aria-label="Remove" @click="removeWhitelist(w.id)"><Icon icon="tabler:x" aria-hidden="true" /></button>
               </span>
             </div>

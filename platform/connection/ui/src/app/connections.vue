@@ -352,12 +352,12 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
                   </button>
                 </div>
               </div>
-              <div v-cut-title class="lc-name">{{ c.name || c.provider || 'Connection' }}</div>
+              <div v-cut-title class="lc-name kx-cut">{{ c.name || c.provider || 'Connection' }}</div>
               <div v-cut-title class="lc-desc">{{ connectionDescription(c) }}</div>
               <div class="lc-status" :class="`state-${statusClass(c)}`">
                 <span class="dot" />
                 <span class="lc-primary">{{ statusLabel(c) }}</span>
-                <span v-if="statusDetail(c)" v-cut-title class="lc-secondary">· {{ statusDetail(c) }}</span>
+                <span v-if="statusDetail(c)" v-cut-title class="lc-secondary kx-cut">· {{ statusDetail(c) }}</span>
               </div>
             </div>
           </div>
@@ -390,8 +390,8 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
             <button v-for="p in filteredProviders" :key="providerKey(p)" :data-provider-key="providerKey(p)" class="setup-card" @click="openPicker(providerKey(p))">
               <div class="setup-ico"><Icon :icon="providerIcon(p)" aria-hidden="true" /></div>
               <div class="setup-text">
-                <div v-cut-title class="setup-name">{{ providerLabel(p) }}</div>
-                <div v-cut-title class="setup-desc">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
+                <div v-cut-title class="setup-name kx-cut">{{ providerLabel(p) }}</div>
+                <div v-cut-title class="setup-desc kx-cut">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
               </div>
               <Icon icon="tabler:arrow-right" class="setup-arrow" aria-hidden="true" />
             </button>

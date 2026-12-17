@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -455,7 +456,7 @@ const {acceptDeletion} = useComponentDeletion(items, row => row.id, undefined, i
 <template>
   <div ref="ctrl" class="cp" :class="open && 'cp-open'" role="button" tabindex="0" :aria-expanded="open" @click="toggleOpen" @keydown.enter="toggleOpen" @keydown.space.prevent="toggleOpen">
     <Icon :icon="selectedItem?.icon || 'tabler:message-circle'" class="cp-lead" aria-hidden="true" />
-    <span class="cp-value" :class="!selectedId && 'cp-ph'">{{ selectedId ? selectedLabel : placeholder }}</span>
+    <span v-cut-title class="cp-value kx-cut kx-cut" :class="!selectedId && 'cp-ph'">{{ selectedId ? selectedLabel : placeholder }}</span>
     <Icon :icon="open ? 'tabler:chevron-up' : 'tabler:chevron-down'" class="cp-caret" aria-hidden="true" />
   </div>
 
@@ -480,7 +481,7 @@ const {acceptDeletion} = useComponentDeletion(items, row => row.id, undefined, i
         >
           <button type="button" class="cp-row-main" :disabled="!!item.deleting_at" @click="pick(item)">
             <Icon :icon="item.icon" class="cp-ico" aria-hidden="true" />
-            <span class="cp-label">{{ item.label }}</span>
+            <span v-cut-title class="cp-label kx-cut">{{ item.label }}</span>
             <Icon v-if="item.id === selectedId" icon="tabler:check" class="cp-check" aria-hidden="true" />
           </button>
           <ComponentDeletion :state="item" @retry="doDelete(item)" />

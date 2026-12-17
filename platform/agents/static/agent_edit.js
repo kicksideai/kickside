@@ -1,5 +1,5 @@
 import { W as i, l as n, P as o } from "./wc-runtime-BREvwtdZ.js";
-import { s as r } from "./styles-DX6xfZ5t.js";
+import { s as r } from "./styles-m078ZNIb.js";
 import { define as s } from "@wippy-fe/proxy";
 const p = {
   type: "object",
@@ -20,7 +20,7 @@ class e extends i {
     };
   }
   static get vueConfig() {
-    return n(() => import("./AgentEdit-DucI22Pn.js").then((t) => ({ rootComponent: t.default, plugins: [o] })), { surface: "compact", loading: "Loading agent editor…", failed: "Could not load the agent editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./AgentEdit-CKpJDB_L.js").then((t) => ({ rootComponent: t.default, plugins: [o] })), { surface: "compact", loading: "Loading agent editor…", failed: "Could not load the agent editor. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function d() {

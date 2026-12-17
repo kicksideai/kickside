@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { ModelCard } from '../types.ts'
@@ -161,8 +162,8 @@ onMounted(load)
             <div v-for="p in profiles" :key="p.id" class="ob-prov">
               <Avatar :icon="lookups.providerIcon(p.provider_id, p.id)" size="sm" />
               <div class="ob-prov-body">
-                <div class="ob-prov-name">{{ p.name }}</div>
-                <div class="ob-prov-sub">{{ profileEndpoint(p) }}</div>
+                <div v-cut-title class="ob-prov-name kx-cut">{{ p.name }}</div>
+                <div v-cut-title class="ob-prov-sub kx-cut">{{ profileEndpoint(p) }}</div>
               </div>
               <span class="ob-dot" :class="statusSeverity(p.status)" :title="statusLabel(p.status)" />
             </div>
@@ -191,7 +192,7 @@ onMounted(load)
             <div v-for="c in sec.classes" :key="c.name" class="ob-class" :title="c.description || ''">
               <div class="ob-class-top">
                 <span class="ob-class-ico"><Icon :icon="c.icon || 'tabler:layers-subtract'" aria-hidden="true" /></span>
-                <span class="ob-class-name">{{ c.title || c.name }}</span>
+                <span v-cut-title class="ob-class-name kx-cut">{{ c.title || c.name }}</span>
               </div>
               <SelectField
                 :model-value="selectedModelFor(c.name, sec.models)"

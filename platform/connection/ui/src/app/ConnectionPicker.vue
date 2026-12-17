@@ -307,7 +307,7 @@ watch(open, v => { if (!v) emit('close') })
                 <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
                 <span class="kx-cat-text">
                   <span class="kx-cat-name">{{ label(p) }}</span>
-                  <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
+                  <span v-cut-title class="kx-cat-desc kx-cut">{{ p.description || `Set up ${label(p)}` }}</span>
                 </span>
                 <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
               </button>

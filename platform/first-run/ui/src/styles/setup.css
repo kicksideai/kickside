@@ -7,6 +7,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/focus.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/spin.css";
 
 :root {
@@ -85,11 +86,8 @@ a { color: var(--p-primary-color); }
 }
 .fr-mark img { width: 100%; height: 100%; object-fit: contain; }
 .fr-identity-text { min-width: 0; display: flex; flex-direction: column; }
-.fr-identity-name {
-  font-family: var(--fr-heading); font-weight: 600; font-size: 16px; line-height: 1.25;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.fr-identity-sub { font-size: 12.5px; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-identity-name { font-family: var(--fr-heading); font-weight: 600; font-size: 16px; line-height: 1.25; }
+.fr-identity-sub { font-size: 12.5px; color: var(--p-text-muted-color); }
 
 .fr-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .fr-steps li { position: relative; }
@@ -198,8 +196,8 @@ select.fr-input { appearance: none; padding-right: 36px; cursor: pointer;
 .fr-list-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: var(--kx-radius-8); background: var(--kx-surface-2); }
 .fr-list-icon svg { width: 16px; height: 16px; }
 .fr-list-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.fr-list-title { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fr-list-sub { font-size: 12px; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-list-title { font-weight: 600; font-size: 13.5px; }
+.fr-list-sub { font-size: 12px; color: var(--p-text-muted-color); }
 .fr-list-sub.wrap { white-space: normal; }
 .fr-list-state { font-size: 12px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .fr-list-state svg { width: 15px; height: 15px; }

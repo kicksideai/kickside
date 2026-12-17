@@ -97,7 +97,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mt-sm { margin-top: 8px; }
 .km-mb { margin-bottom: 12px; }
 .km-ml-auto { margin-left: auto; }
-.km-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .km-inline { display: inline-flex; align-items: center; gap: 4px; }
 .km-row-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .km-row-tight { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -235,8 +235,8 @@ wippy-loading, wippy-error { height: 100%; }
 .inst-strip { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); opacity: 0; transition: opacity .12s; }
 .inst-row:hover .inst-strip { opacity: 1; }
 .inst-icon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-.inst-name { font-size: 13px; font-weight: 500; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inst-id { font-size: 11px; font-family: ui-monospace, monospace; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inst-name { font-size: 13px; font-weight: 500; color: var(--p-text-color); }
+.inst-id { font-size: 11px; font-family: ui-monospace, monospace; color: var(--p-text-muted-color); }
 .inst-update {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
@@ -326,8 +326,8 @@ wippy-loading, wippy-error { height: 100%; }
 .d-empty { text-align: center; padding: 40px 0; color: var(--p-text-muted-color); font-size: 13px; }
 .km-group-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--p-text-color); margin-bottom: 6px; }
 .d-entry { padding: 8px 10px; border-radius: 8px; background: var(--p-content-background); border: 1px solid var(--p-content-border-color); }
-.d-entry-name { font-size: 13px; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.d-entry-id { font-size: 11px; font-family: ui-monospace, monospace; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-entry-name { font-size: 13px; color: var(--p-text-color); }
+.d-entry-id { font-size: 11px; font-family: ui-monospace, monospace; color: var(--p-text-muted-color); }
 .d-vers { display: flex; flex-direction: column; border: 1px solid var(--p-content-border-color); border-radius: 10px; overflow: hidden; }
 .d-ver-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
 .d-ver-row + .d-ver-row { border-top: 1px solid var(--p-content-border-color); }
@@ -456,7 +456,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-hub-auth-orgs { margin-top: 8px; }
 .km-hub-auth-orgs-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted-color); margin-bottom: 4px; }
 .km-hub-auth-org { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-color); padding: 2px 0; }
-.km-hub-auth-org-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-hub-auth-org-name { flex: 1; }
 .km-hub-auth-org-role { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 2px 6px; border-radius: var(--kx-radius-tag); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); color: var(--p-primary-color); }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -468,7 +468,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-2p-head-icon svg { width: 22px; height: 22px; }
 .km-2p-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-right: auto; }
 .km-2p-head-title { font-size: 15px; font-weight: 700; color: var(--p-text-color); }
-.km-2p-head-sub { font-size: 12px; font-weight: 500; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-2p-head-sub { font-size: 12px; font-weight: 500; color: var(--p-text-muted-color); }
 
 .km-2p { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 
@@ -477,7 +477,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-2p-navitem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border: 0; background: none; border-radius: var(--kx-radius-8); cursor: pointer; text-align: left; color: var(--p-text-muted-color); font: inherit; font-size: 13px; font-weight: 600; transition: background .12s, color .12s; }
 .km-2p-navitem:hover { background: var(--kx-overlay-hover); color: var(--p-text-color); }
 .km-2p-navitem.active { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
-.km-2p-navlabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-2p-navlabel { flex: 1; }
 .km-2p-navstatus { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .km-navbadge { font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: color-mix(in srgb, var(--p-text-color) 10%, transparent); color: var(--p-text-muted-color); }
 .km-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -518,7 +518,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-tree-spacer { width: 16px; flex-shrink: 0; }
 /* Sizing is .kx-tag-caps. */
 .km-mrow-badge { background: color-mix(in srgb, var(--accent, var(--p-primary-color)) 16%, transparent); color: var(--accent, var(--p-primary-color)); }
-.km-mrow-name { min-width: 0; flex: 1 1 150px; color: var(--p-text-color); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-mrow-name { flex: 1 1 150px; color: var(--p-text-color); font-weight: 600; }
 .km-mrow-ver { flex: none; white-space: nowrap; font-size: 11px; padding: 1px 6px; border-radius: var(--kx-radius-tag); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-color); }
 .km-mrow-diff { display: inline-flex; align-items: center; gap: 3px; color: var(--p-text-muted-color); }
 

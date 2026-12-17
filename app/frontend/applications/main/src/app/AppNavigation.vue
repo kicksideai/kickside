@@ -244,7 +244,7 @@ function userInitials(user: { email: string; full_name: string }): string {
   >
     <div class="rail-head">
       <img :src="markUrl" :alt="appTitle" class="rail-mark" />
-      <span class="rail-text rail-title" :title="appTitle">{{ appTitle }}</span>
+      <span v-cut-title class="rail-text rail-title kx-cut" :title="appTitle">{{ appTitle }}</span>
     </div>
 
     <nav id="app-rail-nav" aria-label="Main navigation" class="rail-nav">
@@ -363,8 +363,8 @@ function userInitials(user: { email: string; full_name: string }): string {
         >
           <Avatar :label="userInitials(currentUser)" shape="circle" class="profile-avatar text-xs font-semibold rail-avatar" />
           <span class="rail-text rail-account-text">
-            <span v-cut-title class="rail-account-name">{{ currentUser.full_name || currentUser.email }}</span>
-            <span v-if="currentUser.full_name" v-cut-title class="rail-account-mail">{{ currentUser.email }}</span>
+            <span v-cut-title class="rail-account-name kx-cut">{{ currentUser.full_name || currentUser.email }}</span>
+            <span v-if="currentUser.full_name" v-cut-title class="rail-account-mail kx-cut">{{ currentUser.email }}</span>
           </span>
           <Icon icon="tabler:selector" class="rail-text rail-account-caret" aria-hidden="true" />
         </button>
@@ -429,10 +429,7 @@ function userInitials(user: { email: string; full_name: string }): string {
   flex: none;
 }
 .rail-mark { width: 28px; height: 28px; border-radius: var(--kx-radius-8); flex: none; }
-.rail-title {
-  min-width: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em;
-  color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
+.rail-title { font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: var(--p-text-color); }
 .rail-nav {
   flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
   padding: 4px 0;
@@ -479,8 +476,8 @@ function userInitials(user: { email: string; full_name: string }): string {
 .rail-account:hover { background: var(--kx-surface-2); }
 .rail-avatar { width: 28px; height: 28px; flex: none; }
 .rail-account-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; line-height: 1.25; }
-.rail-account-name { font-size: 12px; font-weight: 500; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-account-mail { font-size: 11px; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-account-name { font-size: 12px; font-weight: 500; color: var(--p-text-color); }
+.rail-account-mail { font-size: 11px; color: var(--p-text-muted-color); }
 .rail-account-caret { width: 16px; height: 16px; flex: none; color: var(--p-text-muted-color); }
 .rail-connected { display: flex; align-items: center; gap: 8px; padding: 0 calc(var(--rail-pad) + 14px); height: 32px; font-size: 11px; color: var(--p-text-muted-color); }
 

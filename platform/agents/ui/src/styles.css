@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@widgets/picker-base.css";
+@import "@kickside/ui-kit/kx-cut.css";
 /* Shared FE vocabulary from the kickside/ui-kit module, materialized by
    `make ui-kit MOD=agents` into .wippy/npm and resolved through node_modules -
    not a path alias, so this resolves the same way from any repository. */
@@ -457,7 +458,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-ns-opt:hover { background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-ns-check { width: var(--kx-picker-option-icon-size); height: var(--kx-picker-option-icon-size); flex: none; color: var(--p-text-muted-color); }
 .kx-ns-opt-on .kx-ns-check { color: var(--p-primary-color); }
-.kx-ns-opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); }
+.kx-ns-opt-label { font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); }
 .kx-ns-menu-empty { padding: 10px 12px; font-size: 12px; color: var(--p-text-muted-color); }
 .kx-ns-hint { font-size: 11px; color: var(--p-text-muted-color); margin: 0; line-height: 1.4; }
 .kx-mini-btn {

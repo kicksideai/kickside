@@ -1,6 +1,6 @@
 import { W as o, l as r, P as s } from "./wc-runtime-BGqR6wyP.js";
-import { p as n, w as i } from "./wc-mount-N7h56Ydz.js";
-import { s as p } from "./workflow-embed-Cq35e5M9.js";
+import { p as n, w as i } from "./wc-mount-D01M_cK9.js";
+import { s as p } from "./workflow-embed-D7Br2emn.js";
 import { define as a } from "@wippy-fe/proxy";
 const c = r(
   () => import("./WorkflowPicker-CNHLMh6T.js").then(({ default: e }) => ({ rootComponent: e, plugins: [s] })),

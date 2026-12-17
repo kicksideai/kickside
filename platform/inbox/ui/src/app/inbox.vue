@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, onUnmounted, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -293,12 +294,12 @@ onUnmounted(() => {
           <span class="kx-priority-dot" :class="priorityClass(item.priority)" />
           <div class="kx-item-main">
             <div class="kx-item-line">
-              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }">
+              <span v-cut-title class="kx-item-title kx-cut" :class="{ pending: item.status === 'pending' }">
                 {{ item.title }}
               </span>
               <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
             </div>
-            <span v-if="previews.get(item.id)" class="kx-preview">{{ previews.get(item.id) }}</span>
+            <span v-cut-title v-if="previews.get(item.id)" class="kx-preview kx-cut">{{ previews.get(item.id) }}</span>
             <Tag
               v-if="item.status !== 'pending'"
               severity="secondary"

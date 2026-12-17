@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { NodeResizer } from '@vue-flow/node-resizer'
 import type { WfNoteData } from '../domain/graph-data'
@@ -22,6 +23,6 @@ const title = computed(() => (props.data.text || '').split('\n')[0]?.trim() || '
     @resize-end="onResizeEnd"
   />
   <div class="wf-frame" :class="[selected && 'wf-frame--selected', noteColorClass(data.color)]">
-    <div class="wf-frame-title">{{ title || 'Frame' }}</div>
+    <div v-cut-title class="wf-frame-title kx-cut">{{ title || 'Frame' }}</div>
   </div>
 </template>

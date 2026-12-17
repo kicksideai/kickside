@@ -97,7 +97,7 @@
 .wf-lastrun.is-error { color: color-mix(in srgb, var(--wf-danger) 50%, var(--p-text-color)); }
 .wf-lastrun.is-pending { color: color-mix(in srgb, var(--p-warn-500) 50%, var(--p-text-color)); }
 .wf-lastrun.is-empty { color: var(--wf-muted); font-weight: 500; }
-.wf-last-run-cause { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--wf-danger) 60%, var(--p-text-color)); }
+.wf-last-run-cause { font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--wf-danger) 60%, var(--p-text-color)); }
 .wf-pill .wf-pill-ico { width: 12px; height: 12px; }
 
 /* W18 label filter in the header chrome */
@@ -113,7 +113,7 @@
   color: var(--p-text-color); font-size: 12px; font-weight: 700;
 }
 .wf-group-head svg { width: 15px; height: 15px; color: var(--p-text-muted-color); flex: none; }
-.wf-group-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .wf-group-count {
   font-size: 11px; font-weight: 700; color: var(--p-text-muted-color);
   padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
@@ -129,7 +129,7 @@
   color: color-mix(in srgb, var(--p-text-color) 78%, transparent);
   background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
 }
-.wf-label-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64px; }
+.wf-label-chip-text { max-width: 64px; }
 .wf-label-input { width: 96px; min-width: 0; }
 
 /* Per-row overflow menu (Export). */

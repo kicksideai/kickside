@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host } from '@wippy-fe/proxy'
@@ -199,8 +200,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
         <div class="kxp-id">
           <span class="kxp-avatar">{{ initials }}</span>
           <div class="kxp-id-text">
-            <div class="kxp-name">{{ displayName }}</div>
-            <div class="kxp-email">{{ me.email }}</div>
+            <div v-cut-title class="kxp-name kx-cut">{{ displayName }}</div>
+            <div v-cut-title class="kxp-email kx-cut">{{ me.email }}</div>
           </div>
           <span class="kxp-role" :class="me.is_admin && 'kxp-role-admin'">{{ roleLabel }}</span>
         </div>

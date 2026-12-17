@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Tag from 'primevue/tag'
 import { computed, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -111,7 +112,7 @@ function rowSelected(item: FlowCandidate): boolean {
     <template #row="{ item }">
       <span class="wf-callpick-ico"><Icon icon="tabler:route" aria-hidden="true" /></span>
       <span class="wf-callpick-main">
-        <span class="wf-callpick-title">{{ item.title }}</span>
+        <span v-cut-title class="wf-callpick-title kx-cut">{{ item.title }}</span>
         <span class="wf-callpick-meta">
           <span v-if="item.is_current">Current</span>
           <span>v{{ item.published_version }}</span>

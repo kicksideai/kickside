@@ -341,8 +341,8 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
           <button type="button" class="kx-open" :aria-label="`Open ${pretty(a)} details`" @click="!a.deleting_at && openDrawer(a)" :disabled="!!a.deleting_at">
             <span class="kx-ficon"><Icon :icon="iconFor(a)" aria-hidden="true" /></span>
             <span class="kx-id">
-              <span class="kx-name" :title="pretty(a)">{{ pretty(a) }}</span>
-              <span class="kx-sub">
+              <span v-cut-title class="kx-name kx-cut" :title="pretty(a)">{{ pretty(a) }}</span>
+              <span v-cut-title class="kx-sub kx-cut">
                 <span>{{ typeFor(a)?.title || 'Automation' }}</span>
                 <span v-if="subtitleLine(a)"> · {{ subtitleLine(a) }}</span>
                 <span v-if="driveRunTimes(a.drive_status).last"> · last ran {{ relativeTime(driveRunTimes(a.drive_status).last, { future: true }) }}</span>
@@ -377,7 +377,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
             <ComponentDeletion :state="a" @retry="askRemove(a)" />
             <div v-if="rowMessage(a)" class="kx-rowmsg" :class="`kx-rowmsg-${rowMessage(a)?.tone}`">
               <Icon :icon="rowMessage(a)?.tone === 'error' ? 'tabler:alert-circle' : 'tabler:circle-check'" aria-hidden="true" />
-              <span class="kx-rowmsg-txt" :title="rowMessage(a)?.text">{{ rowMessage(a)?.text }}</span>
+              <span v-cut-title class="kx-rowmsg-txt kx-cut" :title="rowMessage(a)?.text">{{ rowMessage(a)?.text }}</span>
               <Button
                 v-if="rowMessage(a)?.tone === 'error' && recoverFor(a)"
                 type="button"

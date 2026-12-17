@@ -4,6 +4,7 @@
 @import "@kickside/ui-kit/kx-tone.css";
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 .kx-agent-trait-picker {
   display: flex;

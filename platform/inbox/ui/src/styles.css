@@ -4,6 +4,7 @@
 @import "@kickside/ui-kit/kx-head.css";
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it a PrimeVue Tab keeps the UA button background. */
@@ -71,16 +72,10 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-priority-dot.kx-priority-low { background-color: var(--p-content-border-color); }
 .kx-item-main { min-width: 0; flex: 1; }
 .kx-item-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.kx-item-title {
-  flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: var(--p-text-muted-color);
-}
+.kx-item-title { flex: 1; font-size: 13.5px; color: var(--p-text-muted-color); }
 .kx-item-title.pending { font-weight: 700; color: var(--p-text-color); }
 .kx-time { flex: none; font-size: 10.5px; color: var(--p-text-muted-color); }
-.kx-preview {
-  display: block; margin: 3px 0 0; font-size: 12px; line-height: 20px; color: var(--p-text-muted-color);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.kx-preview { display: block; margin: 3px 0 0; font-size: 12px; line-height: 20px; color: var(--p-text-muted-color); }
 /* Sizing is .kx-tag-sm. What is left is where the marker sits in the row, and
    the fact that the status strings arrive lowercase. */
 .kx-status { margin-top: 6px; text-transform: capitalize; }

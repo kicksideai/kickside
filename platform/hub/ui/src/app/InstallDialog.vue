@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -104,7 +105,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
         <span class="km-2p-head-icon"><Icon :icon="moduleIcon(item)" aria-hidden="true" /></span>
         <span class="km-2p-head-text">
           <span class="km-2p-head-title">{{ title }}</span>
-          <span class="km-2p-head-sub">{{ moduleLabel(item) }} <span class="km-dim km-mono">{{ props.component }}</span></span>
+          <span v-cut-title class="km-2p-head-sub kx-cut">{{ moduleLabel(item) }} <span class="km-dim km-mono">{{ props.component }}</span></span>
         </span>
       </template>
 
@@ -119,7 +120,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
             @click="c.activeSection.value = s.key"
           >
             <Icon :icon="s.icon" class="km-i" aria-hidden="true" />
-            <span class="km-2p-navlabel">{{ s.label }}</span>
+            <span v-cut-title class="km-2p-navlabel kx-cut">{{ s.label }}</span>
             <span class="km-2p-navstatus">
               <Icon v-if="c.sectionStatus.value[s.key].tone === 'loading'" icon="tabler:loader-2" class="km-i-sm spin km-dim" aria-hidden="true" />
               <Icon v-else-if="c.sectionStatus.value[s.key].tone === 'ok'" icon="tabler:circle-check-filled" class="km-i-sm km-sev-ok-fg" aria-hidden="true" />
@@ -209,7 +210,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 <Icon v-if="n.level > 0" icon="tabler:corner-down-right" class="km-i-sm km-dim" aria-hidden="true" />
                 <span v-else class="km-tree-spacer" aria-hidden="true" />
                 <span class="km-mrow-badge kx-tag-caps">{{ n.direct || n.module === props.component ? 'direct' : 'transitive' }}</span>
-                <span class="km-mrow-name km-mono">{{ n.module }}</span>
+                <span v-cut-title class="km-mrow-name km-mono kx-cut">{{ n.module }}</span>
                 <span v-if="n.version" class="km-mrow-ver km-mono">{{ n.version }}</span>
                 <span v-if="n.constraint" class="km-dim km-mono">{{ n.constraint }}</span>
                 <span class="km-grow" />
@@ -447,7 +448,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div v-if="c.migrations.value.length" class="km-mig-list">
                 <div v-for="m in c.migrations.value" :key="m.id" class="km-mig-row">
                   <Icon icon="tabler:database-import" class="km-i-xs km-dim" aria-hidden="true" />
-                  <span class="km-mono km-trunc">{{ m.id }}</span>
+                  <span v-cut-title class="km-mono km-trunc kx-cut">{{ m.id }}</span>
                   <span class="km-grow" />
                   <span class="km-chip">{{ m.status }}</span>
                 </div>

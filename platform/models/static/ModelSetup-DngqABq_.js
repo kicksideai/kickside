@@ -1,0 +1,570 @@
+import { ref as T, computed as b, defineComponent as Ae, onMounted as De, openBlock as n, createElementBlock as i, unref as e, createBlock as ee, withCtx as ke, createTextVNode as L, toDisplayString as M, createCommentVNode as S, Fragment as J, createVNode as y, createElementVNode as r, renderList as ue, isRef as xe, withDirectives as he, normalizeClass as Be } from "vue";
+import { u as Ve, m as Ie, q as Ne, j as Ue, k as Ce, l as Le, n as ze, v as ye, p as Ge, a as Oe, b as je, _ as we } from "./useModelsApi-Bdj3bOia.js";
+import { Icon as te } from "@iconify/vue";
+import { o as qe } from "./wc-runtime-DYOSFvWw.js";
+import { e as Re, d as He, i as Ke, f as We, c as Ye, a as Me, _ as Je } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-Bp65wQ0Y.js";
+const Qe = () => qe();
+function Se(o) {
+  return ["embed", "embedding", "embeddings"].includes(o.toLowerCase());
+}
+function $e(o) {
+  return (o.capabilities ?? []).some(Se);
+}
+function Xe(o) {
+  if (o.enabled === !1) return !1;
+  const v = o.capabilities ?? [];
+  if (o.source !== "discovered")
+    return !v.length || !v.every(Se);
+  const p = v.map((k) => k.toLowerCase());
+  return p.includes("generate") || p.includes("tool_use") && !$e(o);
+}
+const Ze = /embed|whisper|tts|audio|image|imagen|dall-?e|lyria|veo|sora|music|\baqa\b|moderation|rerank|guard|realtime|transcribe|speech|\bsearch\b|vision-?only/i;
+function de(o) {
+  const v = o.pricing, p = Number(v?.completion ?? v?.output ?? v?.prompt ?? 0);
+  if (Number.isFinite(p) && p > 0) return p;
+  if (o.max_tokens != null) return o.max_tokens / 1e6;
+}
+function _e(o, v) {
+  return o == null ? v == null ? 0 : -1 : v == null ? 1 : o - v;
+}
+function et(o, v, p) {
+  return {
+    name: o.name,
+    title: o.title || o.name,
+    description: o.description || "",
+    provider_id: o.provider_id,
+    provider_profile_id: o.provider_profile_id || void 0,
+    provider_model: o.provider_model || o.name,
+    capabilities: [...o.capabilities ?? []],
+    classes: v,
+    priority: p,
+    pricing: o.pricing ?? {},
+    options: o.options ?? {},
+    metadata: o.metadata ?? {},
+    source: o.source === "registry" ? "overlay" : o.source || "overlay"
+  };
+}
+function tt() {
+  const o = Ve(), { adapters: v, presets: p, profiles: k, models: A, classes: $, loading: Q, saving: ve, error: F } = o, z = Ie(() => v.value, () => k.value), G = (t) => z.adapterFor(t.provider_id)?.curated_catalog === !0, D = T("pick"), x = T(null), B = T(""), I = T(""), C = T(""), P = T(!1), E = T(null), N = b(() => k.value.find((t) => t.id === E.value?.id) ?? null), X = T(!1), fe = b(() => p.value.filter((t) => t.onboarding !== !1)), U = b(() => z.adapterFor(x.value?.provider_id)), O = b(() => Re(x.value, U.value)), oe = b(() => He(O.value)), j = b(() => Ke(O.value)), se = b(() => U.value?.generation_check === !0), q = b(() => A.value.filter(Xe)), ne = b(() => A.value.filter((t) => t.enabled !== !1 && $e(t))), ae = b(() => A.value.filter((t) => t.source === "discovered")), R = b(() => $.value.filter((t) => t.declared && t.capability !== "embed")), le = b(() => $.value.filter((t) => t.declared && t.capability === "embed")), ie = b(() => [
+    { key: "generate", title: "Default model per capability", classes: R.value, models: q.value },
+    { key: "embed", title: "Embeddings", classes: le.value, models: ne.value }
+  ].filter((t) => t.classes.length)), pe = b(() => o.readiness.value?.fast ?? null), be = b(() => o.readiness.value?.ready === !0);
+  function H(t) {
+    return $.value.find((a) => a.name === t)?.models?.[0]?.name ?? "";
+  }
+  function _(t, a) {
+    const c = H(t);
+    return a.some((u) => u.name === c) ? c : "";
+  }
+  function K(t, a, c = "") {
+    const u = Ne(t, a, c);
+    I.value = u.message, C.value = u.errorType === "insufficient_credits" ? u.billingUrl ?? "" : "", F.value = "";
+  }
+  function re() {
+    x.value = null, B.value = "", I.value = "", C.value = "", D.value = "pick";
+  }
+  function me(t) {
+    X.value = !1, x.value = t, (E.value?.preset !== t.id || !N.value) && (E.value = null), I.value = "", C.value = "", D.value = "connect";
+  }
+  function ce() {
+    k.value.length ? D.value = "review" : re();
+  }
+  async function Z(t) {
+    const a = /* @__PURE__ */ new Map();
+    for (const d of t) d.model && a.set(d.cls, d.model);
+    if (!a.size) return;
+    const c = new Set(a.keys()), u = /* @__PURE__ */ new Map();
+    for (const d of A.value) {
+      const g = new Set(d.class ?? []);
+      for (const w of c) g.delete(w);
+      u.set(d.name, g);
+    }
+    for (const [d, g] of a) u.get(g)?.add(d);
+    const f = new Set(a.values()), m = [];
+    for (const d of A.value) {
+      const g = new Set(d.class ?? []), w = u.get(d.name);
+      g.size === w.size && [...w].every((Y) => g.has(Y)) || m.push(et(d, [...w], f.has(d.name) ? 1e3 : Number(d.priority ?? 10)));
+    }
+    m.length && (await o.saveCards(m), await o.loadClasses());
+  }
+  async function V(t, a) {
+    a && await Z([{ cls: t, model: a }]);
+  }
+  function s() {
+    const t = q.value.filter((c) => !Ze.test(c.name)), a = t.filter(G);
+    return a.length ? a : t.length ? t : q.value;
+  }
+  function l(t) {
+    const a = /* @__PURE__ */ new Map(), c = s();
+    if (!c.length || !t.length) return a;
+    const u = [...c].sort((m, d) => _e(de(m), de(d))), f = u.length - 1;
+    return t.forEach((m, d) => {
+      const g = c.filter((Y) => (Y.class ?? []).includes(m.name)).sort((Y, ge) => _e(de(ge), de(Y)));
+      if (g.length) {
+        a.set(m.name, g[0].name);
+        return;
+      }
+      const w = t.length <= 1 ? f : Math.round(d * f / (t.length - 1));
+      a.set(m.name, u[Math.min(w, f)].name);
+    }), a;
+  }
+  function h() {
+    return [...ne.value].sort((a, c) => (G(c) ? 1 : 0) - (G(a) ? 1 : 0) || _e(c.dimensions, a.dimensions))[0]?.name || "";
+  }
+  async function W(t = !1) {
+    const a = [], c = l(R.value);
+    for (const f of R.value) {
+      if (!t && H(f.name)) continue;
+      const m = c.get(f.name);
+      m && a.push({ cls: f.name, model: m });
+    }
+    const u = h();
+    for (const f of le.value)
+      !t && H(f.name) || u && a.push({ cls: f.name, model: u });
+    await Z(a);
+  }
+  async function Fe(t, a) {
+    const c = N.value;
+    if (!c) {
+      const d = await o.createProfile(t, a);
+      if (!d) return null;
+      const { profile: g, check: w } = d, ge = w?.success === !1 || g.status === "unhealthy" ? { message: g.message || "Connection test failed.", errorType: w?.error_type } : void 0;
+      return { profile: g, failure: ge };
+    }
+    if (!await o.saveProfile("edit", c.id, t)) return null;
+    const u = await o.testProfile(c.id, a), f = k.value.find((d) => d.id === c.id);
+    if (!f) return null;
+    const m = u.ok ? void 0 : { message: u.message, errorType: u.errorType };
+    return { profile: f, failure: m };
+  }
+  async function Pe(t) {
+    if (!P.value) {
+      P.value = !0, I.value = "", C.value = "";
+      try {
+        B.value = "Saving and testing the connection…";
+        const a = await Fe({ ...t, enabled: !0 }, se.value && X.value);
+        if (!a) {
+          K(F.value || "Could not save the connection.");
+          return;
+        }
+        const { profile: c, failure: u } = a;
+        if (u)
+          E.value = { id: c.id, preset: x.value?.id ?? "" }, K(u.message, u.errorType, c.provider_id);
+        else {
+          E.value = null, B.value = "Importing models…";
+          const f = await o.discover(c.id);
+          await o.loadClasses(), f.ok ? (B.value = "Selecting sensible defaults…", await W(!1)) : K(f.message, f.errorType, c.provider_id);
+        }
+        D.value = "review";
+      } finally {
+        P.value = !1, B.value = "";
+      }
+    }
+  }
+  async function Ee(t) {
+    return await o.saveCard(t) ? (await o.loadClasses(), await W(!1), !0) : !1;
+  }
+  async function Te() {
+    await Promise.all([o.load(), o.loadClasses()]), D.value = k.value.length ? "review" : "pick", k.value.length && q.value.length && R.value.every((t) => !H(t.name)) && await W(!1);
+  }
+  return {
+    adapters: v,
+    profiles: k,
+    models: A,
+    classes: $,
+    loading: Q,
+    saving: ve,
+    error: F,
+    lookups: z,
+    stage: D,
+    selectedPreset: x,
+    selectedAdapter: U,
+    selectedEditorTag: O,
+    spec: oe,
+    useBuiltInEditor: j,
+    connectMessage: B,
+    failedProfile: N,
+    connectFail: I,
+    connectBillingUrl: C,
+    busy: P,
+    generationCheck: X,
+    offersGenerationCheck: se,
+    onboardingPresets: fe,
+    discoveredModels: ae,
+    sections: ie,
+    configuredFastModel: pe,
+    ready: be,
+    selectedModelFor: _,
+    goPick: re,
+    pickPreset: me,
+    cancelConnect: ce,
+    setClassModel: V,
+    autoSelectDefaults: W,
+    connect: Pe,
+    saveDiscoveredModel: Ee,
+    load: Te
+  };
+}
+const ot = { class: "ob" }, st = {
+  key: 0,
+  class: "ob-model-warning",
+  role: "note"
+}, nt = {
+  key: 1,
+  class: "ob-stage"
+}, at = { class: "ob-grid" }, lt = ["onClick"], it = { class: "ob-tile-ico" }, rt = { class: "ob-tile-name" }, ct = {
+  key: 0,
+  class: "ob-tile-desc"
+}, ut = { class: "ob-foot" }, dt = {
+  key: 2,
+  class: "ob-stage"
+}, vt = {
+  key: 0,
+  class: "ob-connecting"
+}, ft = {
+  key: 3,
+  class: "ob-result fail"
+}, pt = ["href"], bt = {
+  key: 3,
+  class: "ob-stage"
+}, mt = { class: "km-editor-head-title" }, gt = {
+  key: 4,
+  class: "ob-stage"
+}, kt = {
+  key: 0,
+  class: "ob-result fail"
+}, ht = ["href"], yt = { class: "ob-block" }, _t = { class: "ob-block-head" }, Ct = { class: "ob-providers" }, wt = { class: "ob-prov-body" }, Mt = { class: "ob-prov-name kx-cut" }, St = { class: "ob-prov-sub kx-cut" }, $t = ["title"], Ft = {
+  key: 1,
+  class: "ob-block"
+}, Pt = {
+  key: 2,
+  class: "ob-autobar"
+}, Et = { class: "ob-block-head" }, Tt = { class: "ob-classes" }, At = ["title"], Dt = { class: "ob-class-top" }, xt = { class: "ob-class-ico" }, Bt = { class: "ob-class-name kx-cut" }, Vt = { class: "ob-foot" }, It = ["disabled"], Ot = /* @__PURE__ */ Ae({
+  __name: "ModelSetup",
+  setup(o) {
+    const v = Qe(), {
+      profiles: p,
+      failedProfile: k,
+      loading: A,
+      saving: $,
+      error: Q,
+      lookups: ve,
+      stage: F,
+      selectedPreset: z,
+      selectedAdapter: G,
+      selectedEditorTag: D,
+      spec: x,
+      useBuiltInEditor: B,
+      connectMessage: I,
+      connectFail: C,
+      connectBillingUrl: P,
+      busy: E,
+      generationCheck: N,
+      offersGenerationCheck: X,
+      onboardingPresets: fe,
+      discoveredModels: U,
+      sections: O,
+      configuredFastModel: oe,
+      ready: j,
+      selectedModelFor: se,
+      goPick: q,
+      pickPreset: ne,
+      cancelConnect: ae,
+      setClassModel: R,
+      autoSelectDefaults: le,
+      connect: ie,
+      saveDiscoveredModel: pe,
+      load: be,
+      models: H
+    } = tt(), _ = T(null);
+    function K(V) {
+      return V.map((s) => ({ label: s.title || s.name, value: s.name }));
+    }
+    function re(V) {
+      _.value = U.value.find((s) => s.name === V) ?? null;
+    }
+    async function me(V) {
+      await pe(V) && (_.value = null);
+    }
+    function ce() {
+      v("done", {
+        status: j.value ? "completed" : "skipped",
+        model_configured: j.value,
+        ...oe.value ? { model: oe.value } : {}
+      });
+    }
+    function Z() {
+      ce();
+    }
+    return De(be), (V, s) => (n(), i("div", ot, [
+      e(Q) && e(F) !== "connect" ? (n(), ee(e(Ue), {
+        key: 0,
+        severity: "danger",
+        onDismiss: s[0] || (s[0] = (l) => Q.value = "")
+      }, {
+        default: ke(() => [
+          L(M(e(Q)), 1)
+        ]),
+        _: 1
+      })) : S("", !0),
+      e(A) && !e(p).length && !e(H).length ? (n(), ee(e(Ce), {
+        key: 1,
+        label: "Loading…"
+      })) : (n(), i(J, { key: 2 }, [
+        e(F) === "pick" && !e(j) ? (n(), i("div", st, [
+          y(e(te), {
+            icon: "tabler:brain",
+            "aria-hidden": "true"
+          }),
+          s[7] || (s[7] = r("span", null, [
+            r("strong", null, "KickSide works without an AI model, but it is better with one."),
+            L(" Recommendations and AI-powered automations will be unavailable until you connect a provider. You can skip this step and finish it later under System → Models.")
+          ], -1))
+        ])) : S("", !0),
+        e(F) === "pick" ? (n(), i("section", nt, [
+          r("div", at, [
+            (n(!0), i(J, null, ue(e(fe), (l) => (n(), i("button", {
+              key: l.id,
+              type: "button",
+              class: "ob-tile",
+              onClick: (h) => e(ne)(l)
+            }, [
+              r("span", it, [
+                y(e(te), {
+                  icon: l.icon || "tabler:plug",
+                  "aria-hidden": "true"
+                }, null, 8, ["icon"])
+              ]),
+              r("span", rt, M(l.title), 1),
+              l.description ? (n(), i("span", ct, M(l.description), 1)) : S("", !0)
+            ], 8, lt))), 128))
+          ]),
+          r("div", ut, [
+            r("button", {
+              type: "button",
+              class: "ob-btn ob-ghost",
+              onClick: s[1] || (s[1] = (l) => e(v)("back", void 0))
+            }, "‹ Back"),
+            s[8] || (s[8] = r("span", { class: "ob-foot-sp" }, null, -1)),
+            e(p).length ? (n(), i("button", {
+              key: 0,
+              type: "button",
+              class: "ob-btn ob-ghost",
+              onClick: s[2] || (s[2] = (l) => F.value = "review")
+            }, "Skip — already connected")) : (n(), i("button", {
+              key: 1,
+              type: "button",
+              class: "ob-btn ob-ghost",
+              onClick: Z
+            }, "Skip for now"))
+          ])
+        ])) : e(F) === "connect" ? (n(), i("section", dt, [
+          e(E) ? (n(), i("div", vt, [
+            y(e(Ce), {
+              label: e(I) || "Connecting…"
+            }, null, 8, ["label"]),
+            s[9] || (s[9] = r("p", { class: "ob-connecting-note" }, "Importing the provider's models — this can take up to a minute. Please don't close this.", -1))
+          ])) : (n(), i(J, { key: 1 }, [
+            e(X) ? (n(), ee(e(We), {
+              key: 0,
+              modelValue: e(N),
+              "onUpdate:modelValue": s[3] || (s[3] = (l) => xe(N) ? N.value = l : null),
+              label: "Test generation with one output token (provider charges may apply)"
+            }, null, 8, ["modelValue"])) : S("", !0),
+            e(B) ? (n(), ee(Ye, {
+              key: 1,
+              "spec-key": e(x).key,
+              preset: e(z) || void 0,
+              adapter: e(G) || void 0,
+              mode: "create",
+              profile: e(k),
+              saving: e(E),
+              onSave: e(ie),
+              onCancel: e(ae)
+            }, null, 8, ["spec-key", "preset", "adapter", "profile", "saving", "onSave", "onCancel"])) : (n(), ee(Le, {
+              key: 2,
+              tag: e(D),
+              mode: "create",
+              profile: e(k),
+              preset: e(z) || void 0,
+              adapter: e(G) || void 0,
+              saving: e(E),
+              onSave: e(ie),
+              onCancel: e(ae)
+            }, null, 8, ["tag", "profile", "preset", "adapter", "saving", "onSave", "onCancel"])),
+            e(C) ? (n(), i("div", ft, [
+              y(e(te), {
+                icon: "tabler:circle-x",
+                "aria-hidden": "true"
+              }),
+              r("span", null, M(e(C)), 1),
+              e(P) ? (n(), i("a", {
+                key: 0,
+                class: "ob-billing-link",
+                href: e(P),
+                target: "_blank",
+                rel: "noopener noreferrer"
+              }, "Add credits", 8, pt)) : S("", !0)
+            ])) : S("", !0)
+          ], 64))
+        ])) : _.value ? (n(), i("section", bt, [
+          r("h3", mt, "Configure " + M(_.value.title || _.value.name), 1),
+          y(ze, {
+            "aria-label": `Configure ${_.value.title || _.value.name}`,
+            model: _.value,
+            profiles: e(p),
+            saving: e($),
+            onSave: me,
+            onCancel: s[4] || (s[4] = (l) => _.value = null)
+          }, null, 8, ["aria-label", "model", "profiles", "saving"])
+        ])) : (n(), i("section", gt, [
+          e(C) ? (n(), i("div", kt, [
+            y(e(te), {
+              icon: "tabler:circle-x",
+              "aria-hidden": "true"
+            }),
+            r("span", null, M(e(C)), 1),
+            e(P) ? (n(), i("a", {
+              key: 0,
+              class: "ob-billing-link",
+              href: e(P),
+              target: "_blank",
+              rel: "noopener noreferrer"
+            }, "Add credits", 8, ht)) : S("", !0)
+          ])) : S("", !0),
+          r("div", yt, [
+            r("div", _t, [
+              s[11] || (s[11] = r("span", null, "Connected", -1)),
+              y(e(Me), {
+                variant: "soft",
+                small: "",
+                icon: "tabler:plus",
+                disabled: e($),
+                onClick: e(q)
+              }, {
+                default: ke(() => [...s[10] || (s[10] = [
+                  L("Add provider", -1)
+                ])]),
+                _: 1
+              }, 8, ["disabled", "onClick"])
+            ]),
+            r("div", Ct, [
+              (n(!0), i(J, null, ue(e(p), (l) => (n(), i("div", {
+                key: l.id,
+                class: "ob-prov"
+              }, [
+                y(e(Je), {
+                  icon: e(ve).providerIcon(l.provider_id, l.id),
+                  size: "sm"
+                }, null, 8, ["icon"]),
+                r("div", wt, [
+                  he((n(), i("div", Mt, [
+                    L(M(l.name), 1)
+                  ])), [
+                    [e(ye)]
+                  ]),
+                  he((n(), i("div", St, [
+                    L(M(e(Ge)(l)), 1)
+                  ])), [
+                    [e(ye)]
+                  ])
+                ]),
+                r("span", {
+                  class: Be(["ob-dot", e(je)(l.status)]),
+                  title: e(Oe)(l.status)
+                }, null, 10, $t)
+              ]))), 128))
+            ])
+          ]),
+          e(U).length ? (n(), i("div", Ft, [
+            s[12] || (s[12] = r("div", { class: "ob-block-head" }, [
+              r("span", null, "Model settings")
+            ], -1)),
+            y(e(we), {
+              "model-value": "",
+              options: K(e(U)),
+              placeholder: "Choose a model to configure",
+              "aria-label": "Model to configure",
+              "onUpdate:modelValue": re
+            }, null, 8, ["options"])
+          ])) : S("", !0),
+          e(O).length ? (n(), i("div", Pt, [
+            s[14] || (s[14] = r("span", { class: "ob-auto-hint" }, "Defaults are picked for you — adjust any below.", -1)),
+            y(e(Me), {
+              variant: "soft",
+              small: "",
+              icon: "tabler:wand",
+              disabled: e($),
+              onClick: s[5] || (s[5] = (l) => e(le)(!0))
+            }, {
+              default: ke(() => [...s[13] || (s[13] = [
+                L("Auto-select", -1)
+              ])]),
+              _: 1
+            }, 8, ["disabled"])
+          ])) : S("", !0),
+          (n(!0), i(J, null, ue(e(O), (l) => (n(), i("div", {
+            key: l.key,
+            class: "ob-block"
+          }, [
+            r("div", Et, [
+              r("span", null, M(l.title), 1)
+            ]),
+            r("div", Tt, [
+              (n(!0), i(J, null, ue(l.classes, (h) => (n(), i("div", {
+                key: h.name,
+                class: "ob-class",
+                title: h.description || ""
+              }, [
+                r("div", Dt, [
+                  r("span", xt, [
+                    y(e(te), {
+                      icon: h.icon || "tabler:layers-subtract",
+                      "aria-hidden": "true"
+                    }, null, 8, ["icon"])
+                  ]),
+                  he((n(), i("span", Bt, [
+                    L(M(h.title || h.name), 1)
+                  ])), [
+                    [e(ye)]
+                  ])
+                ]),
+                y(e(we), {
+                  "model-value": e(se)(h.name, l.models),
+                  options: K(l.models),
+                  placeholder: l.models.length ? "Select a model" : "No models yet",
+                  "aria-label": `Model for ${h.title || h.name}`,
+                  "onUpdate:modelValue": (W) => e(R)(h.name, W)
+                }, null, 8, ["model-value", "options", "placeholder", "aria-label", "onUpdate:modelValue"])
+              ], 8, At))), 128))
+            ])
+          ]))), 128)),
+          r("div", Vt, [
+            r("button", {
+              type: "button",
+              class: "ob-btn ob-ghost",
+              onClick: s[6] || (s[6] = (l) => e(v)("back", void 0))
+            }, "‹ Back"),
+            s[15] || (s[15] = r("span", { class: "ob-foot-sp" }, null, -1)),
+            e(j) ? (n(), i("button", {
+              key: 0,
+              type: "button",
+              class: "ob-btn ob-primary",
+              disabled: e($),
+              onClick: ce
+            }, "Continue ›", 8, It)) : (n(), i("button", {
+              key: 1,
+              type: "button",
+              class: "ob-btn ob-ghost",
+              onClick: Z
+            }, "Skip for now"))
+          ])
+        ]))
+      ], 64))
+    ]));
+  }
+});
+export {
+  Ot as default
+};
+//# sourceMappingURL=ModelSetup-DngqABq_.js.map

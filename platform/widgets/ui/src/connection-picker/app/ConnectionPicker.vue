@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Select from 'primevue/select'
@@ -136,15 +137,15 @@ watch(() => [props.value?.source, props.value?.providers, props.value?.provider,
     <template #value>
       <span v-if="selectedId" class="cn-val">
         <Icon :icon="selectedItem?.icon || 'tabler:plug-connected'" class="cn-val-ico" aria-hidden="true" />
-        <span v-if="selectedItem" class="cn-val-label">{{ selectedItem.label }}</span>
-        <span v-else-if="hydrating" class="cn-val-label cn-val-muted">Resolving…</span>
-        <span v-else class="cn-val-label cn-val-muted">Unknown {{ noun }}<span class="cn-val-id"> {{ selectedId }}</span></span>
+        <span v-cut-title v-if="selectedItem" class="cn-val-label kx-cut">{{ selectedItem.label }}</span>
+        <span v-cut-title v-else-if="hydrating" class="cn-val-label cn-val-muted kx-cut">Resolving…</span>
+        <span v-cut-title v-else class="cn-val-label cn-val-muted kx-cut">Unknown {{ noun }}<span class="cn-val-id"> {{ selectedId }}</span></span>
       </span>
       <span v-else class="cn-ph">{{ placeholder }}</span>
     </template>
     <template #option="{ option }">
       <Icon :icon="option.icon" class="cn-opt-ico" aria-hidden="true" />
-      <span class="cn-opt-label">{{ option.label }}</span>
+      <span v-cut-title class="cn-opt-label kx-cut">{{ option.label }}</span>
       <span v-if="option.provider" class="cn-opt-meta">{{ option.provider }}</span>
     </template>
     <template #empty>

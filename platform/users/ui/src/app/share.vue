@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted, nextTick, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host } from '@wippy-fe/proxy'
@@ -261,10 +262,10 @@ async function revoke(row: AccessRow) {
         </span>
         <div class="kxs-row-text">
           <div class="kxs-row-name">
-            <span class="kxs-row-label" :title="row.label">{{ row.label }}<span v-if="!row.resolved" class="kxs-id"> {{ row.id }}</span></span>
+            <span v-cut-title class="kxs-row-label kx-cut" :title="row.label">{{ row.label }}<span v-if="!row.resolved" class="kxs-id"> {{ row.id }}</span></span>
             <span v-if="row.owner" class="kxs-owner">Owner</span>
           </div>
-          <span v-if="row.sublabel" class="kxs-row-sub">{{ row.sublabel }}</span>
+          <span v-cut-title v-if="row.sublabel" class="kxs-row-sub kx-cut">{{ row.sublabel }}</span>
         </div>
         <div class="kxs-caps">
           <button v-for="c in caps" :key="c.key" type="button" class="kxs-cap kxs-cap-sm"

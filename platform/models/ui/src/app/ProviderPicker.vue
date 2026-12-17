@@ -23,8 +23,8 @@ const compatible = computed(() => props.presets.filter(isCompatiblePreset))
         <button v-for="preset in native" :key="preset.id" class="km-picker-item" @click="emit('pick', preset)">
           <span class="km-picker-ico"><Icon :icon="presetIcon(preset)" aria-hidden="true" /></span>
           <span class="km-picker-body">
-            <span class="km-picker-name">{{ preset.title }}</span>
-            <span v-cut-title class="km-picker-desc">{{ preset.description }}</span>
+            <span v-cut-title class="km-picker-name kx-cut">{{ preset.title }}</span>
+            <span v-cut-title class="km-picker-desc kx-cut">{{ preset.description }}</span>
           </span>
           <Icon icon="tabler:chevron-right" class="km-picker-go" aria-hidden="true" />
         </button>
@@ -37,8 +37,8 @@ const compatible = computed(() => props.presets.filter(isCompatiblePreset))
         <button v-for="preset in compatible" :key="preset.id" class="km-picker-item" @click="emit('pick', preset)">
           <span class="km-picker-ico"><Icon :icon="presetIcon(preset)" aria-hidden="true" /></span>
           <span class="km-picker-body">
-            <span class="km-picker-name">{{ preset.title }}</span>
-            <span v-cut-title class="km-picker-desc">{{ preset.config?.base_url || preset.description }}</span>
+            <span v-cut-title class="km-picker-name kx-cut">{{ preset.title }}</span>
+            <span v-cut-title class="km-picker-desc kx-cut">{{ preset.config?.base_url || preset.description }}</span>
           </span>
           <Icon icon="tabler:chevron-right" class="km-picker-go" aria-hidden="true" />
         </button>

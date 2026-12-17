@@ -1,5 +1,5 @@
 import { W as o, l as i } from "./wc-runtime-BQHcLGi8.js";
-import { s as a } from "./styles-BSWT_thV.js";
+import { s as a } from "./styles-Cyf4A0d2.js";
 import { define as n } from "@wippy-fe/proxy";
 const r = {
   type: "object",
@@ -17,7 +17,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./WebhookSourceDetail-BsexOJ-g.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading webhook details…", failed: "Could not load the webhook details. Reload the page to try again.", delay: 0, timeout: 3e4 });
+    return i(() => import("./WebhookSourceDetail-CV4fo3wn.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading webhook details…", failed: "Could not load the webhook details. Reload the page to try again.", delay: 0, timeout: 3e4 });
   }
 }
 async function f() {

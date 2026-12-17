@@ -3,6 +3,7 @@
 @import "@kickside/ui-kit/spin.css";
 @import "../app/anchored-panel.css";
 @import "../app/wc-mount.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -34,7 +35,7 @@
   color: var(--p-text-color); font-size: 12.5px;
 }
 .ms-chip-ico { width: 14px; height: 14px; color: var(--p-primary-color); flex-shrink: 0; }
-.ms-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .ms-chip-x {
   display: inline-flex; align-items: center; justify-content: center;
   width: 16px; height: 16px; border: none; border-radius: 6px; padding: 0;
@@ -73,9 +74,9 @@
 .ms-row-ico { width: var(--kx-picker-option-icon-size); height: var(--kx-picker-option-icon-size); color: var(--p-text-muted-color); flex-shrink: 0; }
 .ms-row-on .ms-row-ico { color: var(--p-primary-color); }
 .ms-row-main { display: flex; flex-direction: column; gap: var(--kx-picker-option-stack-gap); min-width: 0; flex: 1; }
-.ms-row-title { font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.ms-row-title { font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); display: flex; align-items: center; gap: 6px; }
 .ms-row-tag { font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--p-text-muted-color); border: 1px solid var(--p-content-border-color); border-radius: 6px; padding: 0 4px; }
-.ms-row-sub { font-size: var(--kx-picker-option-subtitle-size); line-height: var(--kx-picker-option-subtitle-line-height); color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-row-sub { font-size: var(--kx-picker-option-subtitle-size); line-height: var(--kx-picker-option-subtitle-line-height); color: var(--p-text-muted-color); }
 .ms-row-check { width: 16px; height: 16px; color: var(--p-primary-color); flex-shrink: 0; }
 .ms-row-go { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
 .ms-row-off { cursor: not-allowed; }
@@ -98,11 +99,7 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 2px 2px 6px;
   border-bottom: 1px solid var(--p-content-border-color); margin-bottom: 4px; font-size: 12px;
 }
-.ms-crumb {
-  max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 2px 6px; border: none; border-radius: 8px; background: transparent;
-  color: var(--p-primary-color); font: inherit; cursor: pointer;
-}
+.ms-crumb { max-width: 180px; padding: 2px 6px; border: none; border-radius: 8px; background: transparent; color: var(--p-primary-color); font: inherit; cursor: pointer; }
 .ms-crumb:hover, .ms-crumb:focus-visible { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); outline: none; }
 .ms-crumb-here { color: var(--p-text-color); font-weight: 600; cursor: default; }
 .ms-crumb-here:hover { background: transparent; }
@@ -261,7 +258,7 @@ select.sf-input {
   display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 24px; padding: 0 4px 0 8px; border-radius: 6px;
   background: color-mix(in srgb, var(--p-primary-color) 13%, transparent); color: var(--p-text-color); font-size: 12.5px;
 }
-.sf-list-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .sf-list-chip-x {
   display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0;
   border: 0; border-radius: 6px; background: transparent; color: var(--p-text-muted-color); cursor: pointer;

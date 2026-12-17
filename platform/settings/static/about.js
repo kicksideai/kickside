@@ -1,7 +1,7 @@
 import { u as v, W as y } from "./wc-runtime-4lROyJyk.js";
 import { defineComponent as g, ref as a, onMounted as h, openBlock as s, createElementBlock as r, createElementVNode as e, toDisplayString as l, Fragment as b, createTextVNode as c, createCommentVNode as p } from "vue";
 import { loadByTagName as _, api as C, define as E } from "@wippy-fe/proxy";
-import { s as w } from "./styles-Da_oQL64.js";
+import { s as w } from "./styles-CwArfm9G.js";
 const S = { class: "ks-about" }, x = {
   key: 0,
   class: "kx-loading"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ChipLine from '@kickside/ui-kit/ChipLine.vue'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -86,7 +87,7 @@ const selected = computed(() => props.page.selected.value!)
               <div class="d-block-title">Dependencies</div>
               <div class="km-dep-list">
                 <div v-for="(d, i) in versionMeta!.dependencies" :key="i" class="km-dep">
-                  <span class="km-trunc">{{ d.org }}/{{ d.name }}</span>
+                  <span v-cut-title class="km-trunc kx-cut">{{ d.org }}/{{ d.name }}</span>
                   <span class="km-dim">{{ d.version_constraint }}</span>
                 </div>
               </div>
@@ -183,8 +184,8 @@ const selected = computed(() => props.page.selected.value!)
                         <div class="km-group-head"><Icon :icon="g.icon" class="km-i-sm d-accent-i" aria-hidden="true" /> {{ g.label }} <span class="km-dim">{{ g.items.length }}</span></div>
                         <div class="km-2col">
                           <div v-for="e in g.items" :key="e.id" class="d-entry">
-                            <div class="d-entry-name">{{ (e.meta && e.meta.title) || entryName(e) }}</div>
-                            <div class="d-entry-id">{{ e.id }}</div>
+                            <div v-cut-title class="d-entry-name kx-cut">{{ (e.meta && e.meta.title) || entryName(e) }}</div>
+                            <div v-cut-title class="d-entry-id kx-cut">{{ e.id }}</div>
                           </div>
                         </div>
                       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host, on } from '@wippy-fe/proxy'
@@ -418,7 +419,7 @@ watch(hostVisible, (visible, previous) => {
               </template>
               <template v-else>
                 <span class="ap-tile ap-tile-muted"><Icon icon="tabler:layout-list" aria-hidden="true" /></span>
-                <span class="ap-field ap-field-strong ap-field-static">{{ g.label }}</span>
+                <span v-cut-title class="ap-field ap-field-strong ap-field-static kx-cut">{{ g.label }}</span>
               </template>
 
               <span class="ap-count">{{ itemsOf(g.key).length }}</span>
@@ -474,7 +475,7 @@ watch(hostVisible, (visible, previous) => {
               <div v-for="it in hiddenItems" :key="it.id" class="ap-row ap-row-off">
                 <span class="ap-grip ap-grip-ghost" aria-hidden="true"></span>
                 <span class="ap-tile"><Icon :icon="it.icon || 'tabler:square'" aria-hidden="true" /></span>
-                <span class="ap-field ap-field-strong ap-field-static">{{ it.label }}</span>
+                <span v-cut-title class="ap-field ap-field-strong ap-field-static kx-cut">{{ it.label }}</span>
                 <button class="ap-icon-btn" aria-label="Show" title="Show" @click="setHidden(it, false)"><Icon icon="tabler:eye-plus" aria-hidden="true" /></button>
               </div>
             </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import Drawer from 'primevue/drawer'
 import { Icon } from '@iconify/vue'
@@ -37,7 +38,7 @@ function onVisible(v: boolean) {
   >
     <template #header>
       <IconButton v-if="back" icon="tabler:chevron-left" label="Back" @click="emit('back')" />
-      <span class="km-drawer-title"><Icon v-if="icon" :icon="icon" aria-hidden="true" />{{ title }}</span>
+      <span v-cut-title class="km-drawer-title kx-cut"><Icon v-if="icon" :icon="icon" aria-hidden="true" />{{ title }}</span>
     </template>
 
     <slot />

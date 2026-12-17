@@ -130,7 +130,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <div class="km-hub-auth-orgs-label">Organizations</div>
                       <div v-for="org in hubOrgs" :key="org.id || org.name" class="km-hub-auth-org">
                         <Icon icon="tabler:building" class="km-i-sm" aria-hidden="true" />
-                        <span class="km-hub-auth-org-name">{{ org.display_name || org.name }}</span>
+                        <span v-cut-title class="km-hub-auth-org-name kx-cut">{{ org.display_name || org.name }}</span>
                         <span v-if="org.role" class="km-hub-auth-org-role">{{ org.role }}</span>
                       </div>
                     </div>
@@ -308,7 +308,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                 </div>
                 <div class="km-grow km-min0">
                   <div class="km-row-tight">
-                    <span v-cut-title class="inst-name">{{ dep.component }}</span>
+                    <span v-cut-title class="inst-name kx-cut">{{ dep.component }}</span>
                     <span v-if="isAppModule(catalogItemFor(dep.component))" class="badge-app kx-tag-caps">app</span>
                     <span :class="installedIsRoot(dep) ? 'badge-installed kx-tag-caps' : 'km-chip'">{{ installedRole(dep) }}</span>
                     <span v-if="installedIsPrivate(dep)" class="badge-private kx-tag-caps" title="Private Hub module"><Icon icon="tabler:lock" class="km-i-xs" aria-hidden="true" /> private</span>
@@ -323,7 +323,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       {{ updateStatusLabel(dep) }}
                     </span>
                   </div>
-                  <div v-cut-title class="inst-id">
+                  <div v-cut-title class="inst-id kx-cut">
                     {{ dep.id }}
                     <span v-if="installedUsedBy(dep)" class="km-dim"> · {{ installedUsedBy(dep) }}</span>
                   </div>

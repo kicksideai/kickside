@@ -17,7 +17,7 @@
   overflow-wrap: anywhere;
 }
 .wf-edge-route svg { width: 16px; height: 16px; flex: none; color: var(--wf-muted); }
-.wf-edge-route-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .wf-edge-routing { padding-bottom: 2px; }
 .wf-edge-routing .wf-panel-label { margin-top: 2px; }
 .wf-panel-title-input {
@@ -94,7 +94,7 @@ wc-model-picker { display: block; width: 100%; }
 }
 .wf-callpick-ico svg { width: 16px; height: 16px; }
 .wf-callpick-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.wf-callpick-title { font-size: var(--wf-fs-body); font-weight: 720; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-callpick-title { font-size: var(--wf-fs-body); font-weight: 720; }
 .wf-callpick-meta, .wf-callpick-schema { display: flex; gap: 7px; min-width: 0; color: var(--wf-muted); font-size: var(--wf-fs-meta); }
 .wf-callpick-meta span { white-space: nowrap; }
 .wf-callpick-schema span { max-width: 50%; }
@@ -145,7 +145,7 @@ wc-model-picker { display: block; width: 100%; }
 }
 .wf-drop-item svg { width: 15px; height: 15px; color: var(--wf-muted); flex: none; }
 .wf-drop-item.on { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
-.wf-drop-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .wf-drop-cat { margin-left: auto; font-size: 10.5px; color: var(--wf-muted); flex: none; text-transform: uppercase; letter-spacing: .06em; }
 .wf-drop-empty { padding: 10px; color: var(--wf-muted); font-size: 12.5px; text-align: center; }
 

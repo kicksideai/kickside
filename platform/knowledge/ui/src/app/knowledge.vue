@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
@@ -293,12 +294,12 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
             class="kx-card"
           >
             <ComponentDeletion v-if="allows(k, DELETE)" :state="k" @retry="askRemove(k)" />
-            <span v-else-if="k.deleting_at" class="kx-sub" role="status">Deletion requested</span>
+            <span v-cut-title v-else-if="k.deleting_at" class="kx-sub kx-cut" role="status">Deletion requested</span>
             <div class="kx-card-head">
               <span class="kx-ficon"><Icon :icon="k.icon || k.badge?.icon || 'tabler:books'" aria-hidden="true" /></span>
               <div class="kx-card-id">
                 <button type="button" class="kx-card-name kx-card-open" :title="k.name || '(untitled)'" :aria-label="`Open ${k.name || 'knowledge base'}`" :disabled="!!k.deleting_at" @click="openDetail(k)">{{ k.name || '(untitled)' }}</button>
-                <span v-if="readOnly(k)" class="kx-sub">Read only</span>
+                <span v-cut-title v-if="readOnly(k)" class="kx-sub kx-cut">Read only</span>
                 <div v-if="k.badge" class="kx-card-meta">
                   <Tag :severity="badgeSeverity(k.badge.tone)" class="kx-pill kx-tag-caps">
                     <Icon :icon="k.badge.icon" aria-hidden="true" />{{ k.badge.label }}
@@ -339,8 +340,8 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
       <div class="kx-bar">
         <div class="kx-bar-l">
           <button class="kx-back" @click="backDetail()"><Icon icon="tabler:arrow-left" aria-hidden="true" /> Back</button>
-          <h1 class="kx-title" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
-          <span v-if="readOnly(detail)" class="kx-sub">Read only</span>
+          <h1 v-cut-title class="kx-title kx-cut" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
+          <span v-cut-title v-if="readOnly(detail)" class="kx-sub kx-cut">Read only</span>
           <Tag v-if="detail.badge" :severity="badgeSeverity(detail.badge.tone)" class="kx-pill kx-tag-caps">
             <Icon :icon="detail.badge.icon" aria-hidden="true" />{{ detail.badge.label }}
           </Tag>

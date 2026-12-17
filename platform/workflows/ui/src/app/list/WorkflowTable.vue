@@ -226,7 +226,7 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
     <template v-for="item in items" :key="item.key">
       <div v-if="item.kind === 'header'" class="wf-group-head" role="row">
         <Icon :icon="item.empty ? 'tabler:tag-off' : 'tabler:tag'" aria-hidden="true" />
-        <span class="wf-group-title">{{ item.header }}</span>
+        <span v-cut-title class="wf-group-title kx-cut">{{ item.header }}</span>
         <span class="wf-group-count">{{ item.count }}</span>
       </div>
       <div
@@ -269,11 +269,11 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
             <Icon v-else :icon="item.row.lastRun.icon" aria-hidden="true" />
             <span>{{ item.row.lastRun.label }}</span>
           </Tag>
-          <span v-if="item.row.lastRun.cause" v-cut-title class="wf-last-run-cause">{{ item.row.lastRun.cause }}</span>
+          <span v-if="item.row.lastRun.cause" v-cut-title class="wf-last-run-cause kx-cut">{{ item.row.lastRun.cause }}</span>
         </span>
         <span class="wf-labels-cell" role="cell" data-label="Labels" @click.stop>
           <span v-for="l in shownLabels(item.row)" :key="l" class="wf-label-chip">
-            <span v-cut-title class="wf-label-chip-text">{{ l }}</span>
+            <span v-cut-title class="wf-label-chip-text kx-cut">{{ l }}</span>
             <Button class="wf-label-x" text rounded severity="secondary" :aria-label="`Remove label ${l}`" :disabled="!!item.row.deleting_at || labelBusy === item.row.id" @click.stop="removeRowLabel(item.row, l, $event)">
               <Icon icon="tabler:x" aria-hidden="true" />
             </Button>

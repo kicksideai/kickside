@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Dialog from 'primevue/dialog'
@@ -174,7 +175,7 @@ function onVisibleChange(visible: boolean) {
             <Tag class="wf-version-tag" severity="secondary" :value="`v${v.version}`" />
             <span class="wf-vers-meta">
               <span class="wf-vers-when">{{ relativeTime(v.created_at) }}<span v-if="i === 0" class="wf-vers-current">Current</span></span>
-              <span class="wf-vers-who">{{ v.created_by || 'Unknown' }}</span>
+              <span v-cut-title class="wf-vers-who kx-cut">{{ v.created_by || 'Unknown' }}</span>
             </span>
             <Icon icon="tabler:chevron-right" class="wf-runs-go" aria-hidden="true" />
           </Button>

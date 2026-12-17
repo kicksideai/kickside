@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import type { ClassGroup } from '../types.ts'
 import { Avatar, EmptyState, Pill } from './shared'
 
@@ -37,7 +38,7 @@ defineProps<{ classes: ClassGroup[] }>()
           <div v-for="(m, i) in c.models" :key="m.name" class="km-class-member" :class="{ top: i === 0 }">
             <Pill v-if="i === 0" severity="success" icon="tabler:check">active</Pill>
             <span v-else class="km-class-rank">{{ i + 1 }}</span>
-            <span class="km-class-member-name">{{ m.title || m.name }}</span>
+            <span v-cut-title class="km-class-member-name kx-cut">{{ m.title || m.name }}</span>
             <span class="km-class-member-pri">priority {{ m.priority ?? 0 }}</span>
           </div>
         </div>

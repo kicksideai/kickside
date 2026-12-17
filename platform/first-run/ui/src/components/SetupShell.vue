@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { StepId } from '../wizard/steps.ts'
@@ -30,8 +31,8 @@ const initial = computed(() => (props.workspaceName.trim() || 'K').slice(0, 1).t
       <div class="fr-identity">
         <span class="fr-mark"><img v-if="props.logoUrl" :src="props.logoUrl" alt=""><template v-else>{{ initial }}</template></span>
         <span class="fr-identity-text">
-          <span class="fr-identity-name">{{ props.workspaceName || 'Your workspace' }}</span>
-          <span class="fr-identity-sub">{{ props.subtitle }}</span>
+          <span v-cut-title class="fr-identity-name kx-cut">{{ props.workspaceName || 'Your workspace' }}</span>
+          <span v-cut-title class="fr-identity-sub kx-cut">{{ props.subtitle }}</span>
         </span>
       </div>
       <nav aria-label="Setup steps">
@@ -68,8 +69,8 @@ const initial = computed(() => (props.workspaceName.trim() || 'K').slice(0, 1).t
         <div class="fr-identity">
           <span class="fr-mark"><img v-if="props.logoUrl" :src="props.logoUrl" alt=""><template v-else>{{ initial }}</template></span>
           <span class="fr-identity-text">
-            <span class="fr-identity-name">{{ props.workspaceName || 'Your workspace' }}</span>
-            <span class="fr-identity-sub">Step {{ currentIndex + 1 }} of {{ props.steps.length }}</span>
+            <span v-cut-title class="fr-identity-name kx-cut">{{ props.workspaceName || 'Your workspace' }}</span>
+            <span v-cut-title class="fr-identity-sub kx-cut">Step {{ currentIndex + 1 }} of {{ props.steps.length }}</span>
           </span>
         </div>
         <button v-if="props.finishLater" type="button" class="kx-btn kx-btn-text" @click="emit('finishLater')">Finish later</button>

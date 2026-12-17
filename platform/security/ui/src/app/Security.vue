@@ -322,7 +322,7 @@ function shortId(id: string): string {
             :class="{ active: s.id === selectedId }"
             @click="selectScope(s)"
           >
-            <span v-cut-title class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
+            <span v-cut-title class="ks-scope-name kx-cut">{{ s.label || shortId(s.id) }}</span>
           </button>
 
           <div class="ks-rail-group">Default</div>
@@ -333,7 +333,7 @@ function shortId(id: string): string {
             :class="{ active: s.id === selectedId }"
             @click="selectScope(s)"
           >
-            <span v-cut-title class="ks-scope-name">{{ s.label || shortId(s.id) }}</span>
+            <span v-cut-title class="ks-scope-name kx-cut">{{ s.label || shortId(s.id) }}</span>
           </button>
         </div>
       </template>

@@ -4,6 +4,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-shell.css";
 @import "@kickside/ui-kit/kx-state.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -302,16 +303,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-prow-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; }
 .km-prow-cred { width: 13px; height: 13px; flex: 0 0 auto; color: var(--p-text-muted-color); }
 
-.km-prow-sub {
-  display: block;
-  margin-top: 1px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--p-text-muted-color);
-  font-size: 11.5px;
-  line-height: 1.3;
-}
+.km-prow-sub { display: block; margin-top: 1px; color: var(--p-text-muted-color); font-size: 11.5px; line-height: 1.3; }
 
 .km-prow-acts {
   display: flex;
@@ -373,15 +365,9 @@ wippy-loading, wippy-error { height: 100%; }
 
 .km-picker-ico svg { width: 18px; height: 18px; }
 .km-picker-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.km-picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 660; }
+.km-picker-name { font-size: 13px; font-weight: 660; }
 
-.km-picker-desc {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--p-text-muted-color);
-  font-size: 11.5px;
-}
+.km-picker-desc { color: var(--p-text-muted-color); font-size: 11.5px; }
 
 .km-picker-go { width: 16px; height: 16px; color: var(--p-text-muted-color); }
 
@@ -481,17 +467,10 @@ wippy-loading, wippy-error { height: 100%; }
   line-height: 1.25;
 }
 
-.km-mrow-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .km-mrow-title .km-pill { flex: 0 0 auto; }
 
-.km-mrow-sub {
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--p-text-muted-color);
-  font-size: 11.5px;
-}
+.km-mrow-sub { margin-top: 2px; color: var(--p-text-muted-color); font-size: 11.5px; }
 
 .km-mrow-prov { font-weight: 620; color: var(--p-text-color); }
 .km-mrow-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -565,18 +544,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Structure comes from PrimeVue's Drawer (position=right); the width is bound
    per-instance. The header title keeps the optional back action and long labels
    usable. Shared panel chrome and content spacing remain facade-owned. */
-.km-drawer-title {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 760;
-}
+.km-drawer-title { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 760; }
 
 .km-drawer-title svg { width: 18px; height: 18px; color: var(--p-text-muted-color); }
 
@@ -673,7 +641,7 @@ wippy-loading, wippy-error { height: 100%; }
   font-size: 12.5px;
 }
 
-.km-tag-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 
 .km-tag-x {
   display: inline-flex;
@@ -907,7 +875,7 @@ wippy-loading, wippy-error { height: 100%; }
   font-weight: 700;
 }
 
-.km-class-member-name { font-size: 13px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-class-member-name { font-size: 13px; font-weight: 620; }
 .km-class-member-pri { color: var(--p-text-muted-color); font-size: 11px; justify-self: end; white-space: nowrap; }
 .km-class-empty { padding: 12px; color: var(--p-text-muted-color); font-size: 12px; }
 
@@ -1061,8 +1029,8 @@ wippy-loading, wippy-error { height: 100%; }
   padding: 8px 10px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-8); background: var(--kx-overlay-subtle);
 }
 .ob-prov-body { flex: 1; min-width: 0; }
-.ob-prov-name { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ob-prov-sub { font-size: 11px; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-prov-name { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
+.ob-prov-sub { font-size: 11px; color: var(--p-text-muted-color); }
 .ob-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--p-text-color) 25%, transparent); }
 .ob-dot.success { background: var(--p-success-500); }
 .ob-dot.danger { background: var(--p-danger-500); }
@@ -1081,7 +1049,7 @@ wippy-loading, wippy-error { height: 100%; }
   border-radius: 6px; background: var(--kx-overlay-subtle); color: var(--p-primary-color);
 }
 .ob-class-ico svg { width: 15px; height: 15px; }
-.ob-class-name { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-class-name { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
 .ob-class .km-select { width: 100%; }
 
 @media (max-width: 480px) {

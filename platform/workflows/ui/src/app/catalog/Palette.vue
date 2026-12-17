@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import IconField from 'primevue/iconfield'
@@ -122,8 +123,8 @@ function onFrameDragStart(e: DragEvent) {
           >
             <span class="wf-palette-ico wf-palette-ico--note"><Icon icon="tabler:note" aria-hidden="true" /></span>
             <span class="wf-palette-item-body">
-              <span class="wf-palette-item-t">Sticky Note</span>
-              <span class="wf-palette-item-s">Annotate the canvas</span>
+              <span v-cut-title class="wf-palette-item-t kx-cut">Sticky Note</span>
+              <span v-cut-title class="wf-palette-item-s kx-cut">Annotate the canvas</span>
             </span>
           </Button>
           <Button
@@ -137,8 +138,8 @@ function onFrameDragStart(e: DragEvent) {
           >
             <span class="wf-palette-ico wf-palette-ico--note"><Icon icon="tabler:box" aria-hidden="true" /></span>
             <span class="wf-palette-item-body">
-              <span class="wf-palette-item-t">Frame</span>
-              <span class="wf-palette-item-s">Group nodes in a colored region</span>
+              <span v-cut-title class="wf-palette-item-t kx-cut">Frame</span>
+              <span v-cut-title class="wf-palette-item-s kx-cut">Group nodes in a colored region</span>
             </span>
           </Button>
           </div>
@@ -174,8 +175,8 @@ function onFrameDragStart(e: DragEvent) {
               >
                 <span class="wf-palette-ico" :class="`wf-palette-ico--${row.item.kind}`"><Icon :icon="row.item.icon" aria-hidden="true" /></span>
                 <span class="wf-palette-item-body">
-                  <span class="wf-palette-item-t">{{ row.item.title }}</span>
-                  <span v-if="row.item.subtitle" class="wf-palette-item-s">{{ row.item.subtitle }}</span>
+                  <span v-cut-title class="wf-palette-item-t kx-cut">{{ row.item.title }}</span>
+                  <span v-cut-title v-if="row.item.subtitle" class="wf-palette-item-s kx-cut">{{ row.item.subtitle }}</span>
                 </span>
               </Button>
             </template>

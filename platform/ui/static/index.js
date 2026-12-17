@@ -1,5 +1,5 @@
 import { W as o, l as p } from "./wc-runtime-BwVTjJRc.js";
-import { s as i } from "./styles-OaS-wO8U.js";
+import { s as i } from "./styles-Cnff7ekT.js";
 import { define as n } from "@wippy-fe/proxy";
 const r = { props: { type: "object", properties: {} } }, s = {
   wippy: r
@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...p(() => import("./lazy-mount-t3Dxt10U.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
+      ...p(() => import("./lazy-mount-C_NLeQ02.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Appearance. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

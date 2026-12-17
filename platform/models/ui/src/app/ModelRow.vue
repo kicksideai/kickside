@@ -99,11 +99,11 @@ function onProbeAction() {
 
     <div class="km-mrow-id">
       <div class="km-mrow-title">
-        <span v-cut-title class="km-mrow-title-text">{{ model.title || model.name }}</span>
+        <span v-cut-title class="km-mrow-title-text kx-cut">{{ model.title || model.name }}</span>
         <Pill :severity="sourceSeverity(model.source)">{{ sourceLabel(model.source) }}</Pill>
         <Pill v-if="model.enabled === false" severity="secondary" icon="tabler:ban">disabled</Pill>
       </div>
-      <div v-cut-title class="km-mrow-sub">
+      <div v-cut-title class="km-mrow-sub kx-cut">
         <span class="km-mrow-prov">{{ providerTitle || '—' }}</span>
         <template v-if="model.provider_profile_id"> · {{ profileTitle }}</template>
         <span class="km-mrow-mono"> · {{ model.name }}</span>

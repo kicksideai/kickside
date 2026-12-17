@@ -1,5 +1,5 @@
 import { W as i, l as s } from "./wc-runtime-Vcu3yWjv.js";
-import { s as o } from "./styles-BBBRKMio.js";
+import { s as o } from "./styles-BleFbkpQ.js";
 import { define as r } from "@wippy-fe/proxy";
 const n = {
   type: "object",
@@ -31,7 +31,7 @@ class e extends i {
     };
   }
   static get vueConfig() {
-    return s(() => import("./MultiSelect-C4a9FchX.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading multiselect…", failed: "Could not load the multiselect. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return s(() => import("./MultiSelect-m907d5hm.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading multiselect…", failed: "Could not load the multiselect. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function p() {

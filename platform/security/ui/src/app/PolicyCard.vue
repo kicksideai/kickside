@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Policy } from '../types.ts'
@@ -45,7 +46,7 @@ function onDragStart(e: DragEvent) {
       <div class="ks-pcard-body">
         <div class="ks-pcard-head">
           <Pill v-if="available" :severity="severity">{{ label }}</Pill>
-          <span class="ks-pcard-title" :title="title">{{ title }}</span>
+          <span v-cut-title class="ks-pcard-title kx-cut" :title="title">{{ title }}</span>
           <span v-if="!moduleShown && policy.module && policy.module !== title" class="ks-pcard-module">{{ policy.module }}</span>
         </div>
         <div v-if="!available" class="ks-pcard-comment">No longer available</div>

@@ -1,5 +1,6 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -29,7 +30,7 @@
    label holds plain text. Truncation here lives on `.cn-val-label`. */
 .cn-val { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cn-val-ico { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
-.cn-val-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .cn-val-muted { color: var(--p-text-muted-color); }
 /* The raw id, when it must show at all (resolution failed), rides as a small
    monospace secondary detail — it never stands in for the label itself. */
@@ -38,7 +39,7 @@
 
 /* #option slot: icon + label with an optional provider meta pinned to the end. */
 .cn-opt-ico { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
-.cn-opt-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.cn-opt-label { flex: 1; font-size: 13px; }
 .cn-opt-meta { font-size: 11px; color: var(--p-text-muted-color); flex-shrink: 0; }
 
 /* #empty slot. */

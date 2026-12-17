@@ -9,6 +9,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -88,8 +89,8 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-ficon svg { width: 20px; height: 20px; }
 .kx-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.kx-name { display: block; font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-sub { display: block; font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-name { display: block; font-size: 14px; font-weight: 600; color: var(--p-text-color); }
+.kx-sub { display: block; font-size: 12px; color: var(--p-text-muted-color); }
 .kx-open:focus-visible { outline: none; }
 .kx-open:focus-visible .kx-name { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--p-primary-color); }
 
@@ -100,7 +101,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-rowmsg {
   font-size: 11.5px; display: flex; align-items: center; gap: 5px; min-width: 0;
 }
-.kx-rowmsg-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .kx-rowmsg svg { width: 13px; height: 13px; flex: none; }
 .kx-rowmsg-error { color: var(--p-danger-600, var(--p-danger-500)); }
 .kx-rowmsg-success { color: var(--p-success-600, var(--p-success-500)); }
@@ -331,7 +332,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-metric-i { width: 13px; height: 13px; color: var(--p-text-muted-color); flex: none; }
 .kx-metric-k { color: var(--p-text-muted-color); font-weight: 600; flex: none; }
-.kx-metric-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .kx-metric-details { margin-top: 5px; }
 .kx-metric-more {
   display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none;
@@ -428,8 +429,8 @@ wippy-loading, wippy-error { height: 100%; }
   border-bottom: 1px solid var(--p-content-border-color); flex: none;
 }
 .kx-drawer-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.kx-drawer-name { font-size: 15px; font-weight: 700; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-drawer-sub { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-drawer-name { font-size: 15px; font-weight: 700; color: var(--p-text-color); }
+.kx-drawer-sub { font-size: 12px; color: var(--p-text-muted-color); }
 .kx-drawer-controls { display: flex; align-items: center; gap: 6px; flex: none; }
 .kx-drawer .kx-badge { flex: none; }
 
@@ -449,7 +450,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .kx-dfact { padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-dfact-k { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
-.kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); }
 .kx-dsub { display: flex; flex-direction: column; gap: 8px; }
 .kx-dsub-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dnote { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 0; }

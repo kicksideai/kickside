@@ -6,6 +6,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tone.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -194,7 +195,7 @@ wippy-loading, wippy-error { height: 100%; }
   background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
 .kx-scope-chip svg { width: 13px; height: 13px; }
-.kx-scope-chip-name { color: var(--p-text-color); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-scope-chip-name { color: var(--p-text-color); max-width: 220px; }
 .kx-scope-chip-x {
   display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
   border: 0; border-radius: 50%; background: transparent; color: var(--p-text-muted-color); cursor: pointer;

@@ -5,6 +5,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "../../../widgets/ui/src/chatIntro.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -142,7 +143,7 @@ wippy-loading, wippy-error { height: 100%; }
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .kx-row-main-edit { display: flex; cursor: default; }
-.kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); }
 .kx-row-meta { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--p-text-muted-color); font-size: 12px; white-space: nowrap; }
 .kx-row-agent { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .kx-tok svg { width: 12px; height: 12px; opacity: .8; }
@@ -235,11 +236,11 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-artifact-panel-select:hover, .kx-artifact-panel-select.p-focus { border-color: var(--p-content-border-color); background: var(--p-content-background); box-shadow: none !important; }
 .kx-artifact-panel-select .p-select-label { min-width: 0; padding: 0 8px; display: flex; align-items: center; }
 .kx-artifact-panel-select .p-select-dropdown { width: 28px; }
-.kx-artifact-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .kx-artifact-select-value.is-placeholder { color: var(--p-text-muted-color); font-weight: 500; }
 .kx-artifact-select-option { min-width: 0; width: 100%; padding: 2px 0; display: flex; flex-direction: column; gap: 2px; }
-.kx-artifact-select-option-title { overflow: hidden; color: var(--p-text-color); font-size: 12.5px; font-weight: 650; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.kx-artifact-select-option-sub { overflow: hidden; color: var(--p-text-muted-color); font-size: 11px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.kx-artifact-select-option-title { color: var(--p-text-color); font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.kx-artifact-select-option-sub { color: var(--p-text-muted-color); font-size: 11px; line-height: 1.25; }
 .kx-artifact-panel-select-overlay .p-select-option { align-items: flex-start; }
 .kx-artifact-panel-actions { flex: none; display: flex; align-items: center; gap: 5px; }
 .kx-panel-action, .kx-panel-close { height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--p-content-border-color); border-radius: 10px; background: var(--p-content-background); color: var(--p-text-color); box-shadow: none; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }

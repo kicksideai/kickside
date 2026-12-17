@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -148,7 +149,7 @@ onMounted(load)
         <div class="oc-conns">
           <div v-for="c in connections" :key="c.component_id" class="oc-conn">
             <span class="oc-conn-ico"><Icon :icon="connIcon(c)" aria-hidden="true" /></span>
-            <span class="oc-conn-name">{{ c.name || c.provider }}</span>
+            <span v-cut-title class="oc-conn-name kx-cut">{{ c.name || c.provider }}</span>
             <span class="oc-dot" :class="{ ok: connOk(c) }" />
           </div>
         </div>
@@ -175,7 +176,7 @@ onMounted(load)
           >
             <span class="oc-tile-ico"><Icon :icon="providerIcon(p)" aria-hidden="true" /></span>
             <span class="oc-tile-body">
-              <span class="oc-tile-name">{{ providerLabel(p) }}</span>
+              <span v-cut-title class="oc-tile-name kx-cut">{{ providerLabel(p) }}</span>
               <span class="oc-tile-auth">{{ isCredential(p) ? 'API key' : 'OAuth' }}</span>
             </span>
             <Icon

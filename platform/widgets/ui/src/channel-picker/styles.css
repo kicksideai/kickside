@@ -1,6 +1,7 @@
 @import "../picker/cp-base.css";
 @import "@kickside/ui-kit/spin.css";
 @import "../app/anchored-panel.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -21,7 +22,7 @@
 }
 .cp:hover, .cp-open { border-color: var(--p-primary-color); }
 .cp-lead { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
-.cp-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-value { flex: 1; }
 .cp-ph { color: var(--p-text-muted-color); }
 /* The raw id, when it must show at all (resolution failed), rides as a small
    monospace secondary detail — it never stands in for the label itself. */

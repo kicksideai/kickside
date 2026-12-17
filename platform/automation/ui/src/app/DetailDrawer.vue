@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -124,8 +125,8 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
     <header class="kx-drawer-head">
       <span class="kx-ficon"><Icon :icon="icon" aria-hidden="true" /></span>
       <div class="kx-drawer-id">
-        <div class="kx-drawer-name" :title="name">{{ name }}</div>
-        <div class="kx-drawer-sub">{{ typeTitle }}</div>
+        <div v-cut-title class="kx-drawer-name kx-cut" :title="name">{{ name }}</div>
+        <div v-cut-title class="kx-drawer-sub kx-cut">{{ typeTitle }}</div>
       </div>
       <Tag :severity="statusSeverity(pill.kind)" class="kx-badge kx-tag-sm">
         <Icon v-if="pill.kind === 'live'" icon="tabler:loader-2" class="spin" aria-hidden="true" />
@@ -204,7 +205,7 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
         <div class="kx-dgrid">
           <div v-for="f in overviewFacts" :key="f.label" class="kx-dfact">
             <span class="kx-dfact-k">{{ f.label }}</span>
-            <strong class="kx-dfact-v">{{ f.value }}</strong>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ f.value }}</strong>
           </div>
         </div>
 
@@ -214,7 +215,7 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
             <span v-for="m in stateMetrics" :key="m.label" class="kx-metric">
               <Icon v-if="m.icon" :icon="m.icon" class="kx-metric-i" aria-hidden="true" />
               <span class="kx-metric-k">{{ m.label }}</span>
-              <span class="kx-metric-v" :title="m.title">{{ m.value }}</span>
+              <span v-cut-title class="kx-metric-v kx-cut" :title="m.title">{{ m.value }}</span>
             </span>
           </div>
         </div>
@@ -241,15 +242,15 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
         <div class="kx-dgrid">
           <div class="kx-dfact">
             <span class="kx-dfact-k">Last run</span>
-            <strong class="kx-dfact-v">{{ lastRunAt ? relativeTime(lastRunAt, { future: true }) : 'Never' }}</strong>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ lastRunAt ? relativeTime(lastRunAt, { future: true }) : 'Never' }}</strong>
           </div>
           <div class="kx-dfact">
             <span class="kx-dfact-k">Last outcome</span>
-            <strong class="kx-dfact-v">{{ deliveryFailures?.count ? 'Failed delivery' : state?.status || '—' }}</strong>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ deliveryFailures?.count ? 'Failed delivery' : state?.status || '—' }}</strong>
           </div>
           <div class="kx-dfact">
             <span class="kx-dfact-k">Failed deliveries</span>
-            <strong class="kx-dfact-v">{{ deliveryFailures?.count ?? 0 }}</strong>
+            <strong v-cut-title class="kx-dfact-v kx-cut">{{ deliveryFailures?.count ?? 0 }}</strong>
           </div>
         </div>
         <div v-if="typeof activityMessage === 'string' && activityMessage.trim()" class="kx-dsub">

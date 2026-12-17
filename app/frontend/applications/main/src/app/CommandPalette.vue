@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
@@ -270,7 +271,7 @@ defineExpose({ openPalette, close })
               <span class="cp-item-ico"><Icon :icon="str(c.icon) || 'tabler:command'" aria-hidden="true" /></span>
               <span class="cp-item-text">
                 <span class="cp-item-label">{{ c.label }}</span>
-                <span v-if="c.description" class="cp-item-desc">{{ c.description }}</span>
+                <span v-cut-title v-if="c.description" class="cp-item-desc kx-cut">{{ c.description }}</span>
               </span>
               <span v-if="str(c.hotkey)" class="cp-keys">
                 <kbd v-for="(k, ki) in prettyChord(str(c.hotkey))" :key="ki">{{ k }}</kbd>
@@ -286,7 +287,7 @@ defineExpose({ openPalette, close })
               <Icon icon="tabler:arrow-left" aria-hidden="true" />
             </button>
             <span class="cp-head-ico"><Icon :icon="str(active.icon) || 'tabler:command'" aria-hidden="true" /></span>
-            <span class="cp-head-title">{{ active.label }}</span>
+            <span v-cut-title class="cp-head-title kx-cut">{{ active.label }}</span>
             <button type="button" class="cp-close" aria-label="Close" @click="close"><Icon icon="tabler:x" aria-hidden="true" /></button>
           </header>
           <div v-if="mountError" class="kx-empty" role="status">
@@ -328,7 +329,7 @@ defineExpose({ openPalette, close })
 .cp-item-ico svg { width: 18px; height: 18px; }
 .cp-item-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .cp-item-label { font-size: 14px; font-weight: 600; color: var(--p-text-color); }
-.cp-item-desc { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-item-desc { font-size: 12px; color: var(--p-text-muted-color); }
 .cp-keys { display: flex; gap: 4px; flex: none; }
 
 kbd {
@@ -345,7 +346,7 @@ kbd {
 .cp-back:hover, .cp-close:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .cp-back svg, .cp-close svg { width: 16px; height: 16px; }
 .cp-head-ico { width: 20px; height: 20px; color: var(--p-primary-color); flex: none; }
-.cp-head-title { font-size: 14px; font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-head-title { font-size: 14px; font-weight: 700; flex: 1; }
 .cp-close { margin-left: auto; }
 .cp-host { flex: 1; min-height: 0; overflow: auto; }
 

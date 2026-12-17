@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { schemaFields } from './schema'
 
@@ -16,7 +17,7 @@ const fields = computed(() => schemaFields(props.schema || {}))
       <span class="wh-field-key">{{ f.key }}</span>
       <span class="wh-field-type">{{ f.type }}</span>
       <span v-if="f.required" class="wh-field-req">required</span>
-      <span v-if="f.description" class="wh-field-desc" :title="f.description">{{ f.description }}</span>
+      <span v-cut-title v-if="f.description" class="wh-field-desc kx-cut" :title="f.description">{{ f.description }}</span>
     </div>
   </div>
   <div v-else class="wh-schema-any">Accepts any JSON object — no fields are required.</div>

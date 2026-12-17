@@ -1,5 +1,5 @@
 import { W as o, l as n, P as a } from "./wc-runtime-B0OetHdg.js";
-import { s as i } from "./styles-DgbKnfAd.js";
+import { s as i } from "./styles-gB1b8uNn.js";
 import { define as s } from "@wippy-fe/proxy";
 const r = {
   type: "object",
@@ -18,7 +18,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./SyncManage-JNG5ffgz.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading data sync…", failed: "Could not load the data sync. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./SyncManage-VMKTrqAT.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading data sync…", failed: "Could not load the data sync. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

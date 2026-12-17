@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -172,7 +173,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenuOnOutsideCl
       :aria-current="active ? 'page' : undefined"
       @click="onRowActivate"
     >
-      <span class="kx-name" :title="title">{{ title }}</span>
+      <span v-cut-title class="kx-name kx-cut" :title="title">{{ title }}</span>
       <span class="kx-row-meta">
         <span v-if="agent" class="kx-row-agent">{{ agent }}</span>
         <span v-if="when">{{ when }}</span>

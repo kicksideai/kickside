@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 // The wire-drop picker: a connection drag released on empty canvas opens this
 // searchable step list at the drop point; picking a step creates it there,
 // already wired to the drag source. Add, place, and connect in one gesture —
@@ -62,7 +63,7 @@ onMounted(() => { void nextTick(() => inputEl.value?.focus()) })
           @click="emit('pick', item)"
         >
           <Icon :icon="item.icon" aria-hidden="true" />
-          <span class="wf-drop-title">{{ item.title }}</span>
+          <span v-cut-title class="wf-drop-title kx-cut">{{ item.title }}</span>
           <span class="wf-drop-cat">{{ item.category }}</span>
         </button>
       </li>

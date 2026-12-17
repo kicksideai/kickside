@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 // A single message with its next action, beside the outline of what setup
 // covers.
 defineProps<{ title: string; lead?: string }>()
@@ -11,8 +12,8 @@ defineProps<{ title: string; lead?: string }>()
       <div class="fr-identity">
         <span class="fr-mark">K</span>
         <span class="fr-identity-text">
-          <span class="fr-identity-name">KickSide</span>
-          <span class="fr-identity-sub">Workspace setup</span>
+          <span v-cut-title class="fr-identity-name kx-cut">KickSide</span>
+          <span v-cut-title class="fr-identity-sub kx-cut">Workspace setup</span>
         </span>
       </div>
       <h2>Your workspace, set up in a few steps.</h2>

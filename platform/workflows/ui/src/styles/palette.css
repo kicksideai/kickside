@@ -39,8 +39,8 @@ button.wf-palette-item {
 .wf-palette-ico--flow { --ico-hue: var(--wf-violet); }
 .wf-palette-ico--note { --ico-hue: var(--wf-paper); }
 .wf-palette-item-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.wf-palette-item-t { font-size: var(--wf-fs-body); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wf-palette-item-s { font-size: var(--wf-fs-meta); color: var(--wf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wf-palette-item-t { font-size: var(--wf-fs-body); font-weight: 600; }
+.wf-palette-item-s { font-size: var(--wf-fs-meta); color: var(--wf-muted); }
 .wf-palette-empty { padding: 4px 8px 8px; font-size: var(--wf-fs-meta); color: var(--wf-faint); }
 .wf-palette-errors { margin: 8px 4px 0; }
 .wf-palette-errors svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }

@@ -305,8 +305,8 @@ useHostVisibilityRefresh(async () => {
                   <div class="ku-account">
                     <span class="ku-avatar">{{ initials(user) }}</span>
                     <div class="ku-id">
-                      <div v-cut-title class="ku-name">{{ user.full_name || user.email }}</div>
-                      <div v-cut-title class="ku-email">{{ user.email }}</div>
+                      <div v-cut-title class="ku-name kx-cut">{{ user.full_name || user.email }}</div>
+                      <div v-cut-title class="ku-email kx-cut">{{ user.email }}</div>
                     </div>
                     <Tag v-if="user.bot_account" severity="info" value="Bot" class="ku-badge kx-tag-sm" />
                   </div>

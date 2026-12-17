@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { Icon } from '@iconify/vue'
 import type { SplashOutcome, SplashStepList } from './splashTypes'
 
@@ -22,7 +23,7 @@ function stepState(index: number): string {
     <div class="sp-bg"><span class="sp-orb sp-o1" /><span class="sp-orb sp-o2" /></div>
     <div class="sp-brand">
       <span class="sp-mark">{{ brand.slice(0, 1) }}</span>
-      <span class="sp-word">{{ brand }}</span>
+      <span v-cut-title class="sp-word kx-cut">{{ brand }}</span>
     </div>
 
     <nav v-if="steps.length > 1" class="sp-steps" aria-label="Setup steps">
@@ -39,7 +40,7 @@ function stepState(index: number): string {
           <Icon v-if="index < props.index" :icon="outcomes[step.id]?.status === 'skipped' ? 'tabler:minus' : 'tabler:check'" :width="13" :height="13" aria-hidden="true" />
           <template v-else>{{ index + 1 }}</template>
         </span>
-        <span class="sp-step-label">{{ step.title }}</span>
+        <span v-cut-title class="sp-step-label kx-cut">{{ step.title }}</span>
       </button>
     </nav>
 
@@ -66,7 +67,7 @@ function stepState(index: number): string {
   color: var(--p-primary-contrast-color); background: var(--p-primary-color);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--p-primary-color) 35%, transparent);
 }
-.sp-word { font-family: var(--kx-font-heading); font-size: 18px; font-weight: 700; letter-spacing: -.3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-word { font-family: var(--kx-font-heading); font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
 .sp-steps { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .sp-step-item {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -86,7 +87,7 @@ function stepState(index: number): string {
 .sp-step-item.skipped .sp-step-num { background: var(--kx-surface-3); color: var(--kx-text-faint); }
 .sp-step-item.now .sp-step-num { background: var(--p-primary-color); color: var(--p-primary-contrast-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
 .sp-step-item.wait .sp-step-num { background: var(--kx-surface-3); color: var(--kx-text-fainter); border: 1.5px solid var(--p-content-border-color); }
-.sp-step-label { font-size: 13px; color: var(--kx-text-faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-step-label { font-size: 13px; color: var(--kx-text-faint); }
 .sp-step-item.completed .sp-step-label { color: var(--p-text-muted-color); }
 .sp-step-item.skipped .sp-step-label { color: var(--kx-text-faint); }
 .sp-step-item.now .sp-step-label { color: var(--p-text-color); font-weight: 700; }

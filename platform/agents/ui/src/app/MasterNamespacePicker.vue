@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -146,7 +147,7 @@ function toggleCatalog() { injectTraitCatalog.value = !injectTraitCatalog.value;
                 @click="toggleNs(o.id)"
               >
                 <Icon :icon="nsHas(o.id) ? 'tabler:square-check-filled' : 'tabler:square'" class="kx-ns-check" aria-hidden="true" />
-                <span class="kx-ns-opt-label">{{ o.label }}</span>
+                <span v-cut-title class="kx-ns-opt-label kx-cut">{{ o.label }}</span>
               </button>
             </template>
             <div v-if="!groups.length" class="kx-ns-menu-empty">No packages available.</div>
