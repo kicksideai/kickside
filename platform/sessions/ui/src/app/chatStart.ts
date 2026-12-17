@@ -6,16 +6,37 @@ export const CHAT_START_REQUEST = 'kickside:chat-start-request'
 export const CHAT_START_RESULT = 'kickside:chat-start-result'
 export const CHAT_START_STATE = 'kickside:chat-start'
 
+export const WELCOME_WAIT_MS = 15_000
+export const CONNECTION_LOST_MESSAGE = 'The connection to KickSide was lost. Reload the page to continue.'
+
+/** The Host socket is down and did not come back while a start was waiting for it. */
+export class ConnectionLostError extends Error {
+  constructor() {
+    super(CONNECTION_LOST_MESSAGE)
+    this.name = 'ConnectionLostError'
+  }
+}
+
 function waitForWelcome(signal: AbortSignal) {
   signal.throwIfAborted()
   return new Promise<void>((resolve, reject) => {
     const off = on('welcome', () => {
-      off()
-      signal.removeEventListener('abort', abort)
+      finish()
       resolve()
     })
-    function abort() {
+    const timer = setTimeout(() => {
+      finish()
+      const lost = new ConnectionLostError()
+      console.error('[chat start] the Host socket did not announce itself within ' + WELCOME_WAIT_MS + ' ms', lost)
+      reject(lost)
+    }, WELCOME_WAIT_MS)
+    function finish() {
+      clearTimeout(timer)
       off()
+      signal.removeEventListener('abort', abort)
+    }
+    function abort() {
+      finish()
       reject(signal.reason)
     }
     signal.addEventListener('abort', abort, { once: true })
