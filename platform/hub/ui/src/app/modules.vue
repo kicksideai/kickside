@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -197,11 +198,11 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="feat-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" class="feat-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="feat-desc">{{ m.description }}</span>
                     <span class="feat-meta">
                       <span class="meta-pill"><Icon icon="tabler:tag" class="km-i-xs" aria-hidden="true" /> {{ m.latest_version || '?' }}</span>
                       <span class="meta-pill"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
-                      <span v-if="m.license" class="meta-pill" :title="m.license"><Icon icon="tabler:license" class="km-i-xs" aria-hidden="true" /> {{ formatLicense(m.license) }}</span>
+                      <span v-if="m.license" v-cut-title class="meta-pill" :title="m.license"><Icon icon="tabler:license" class="km-i-xs" aria-hidden="true" /> {{ formatLicense(m.license) }}</span>
                     </span>
                   </span>
                 </button>
@@ -228,7 +229,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="mod-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" class="mod-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="mod-desc">{{ m.description }}</span>
                     <span class="mod-foot">
                       <span class="foot-stat"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
                       <span v-if="m.favorites_count" class="foot-stat"><Icon icon="tabler:star" class="km-i-xs" aria-hidden="true" /> {{ m.favorites_count }}</span>
@@ -307,7 +308,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                 </div>
                 <div class="km-grow km-min0">
                   <div class="km-row-tight">
-                    <span class="inst-name">{{ dep.component }}</span>
+                    <span v-cut-title class="inst-name">{{ dep.component }}</span>
                     <span v-if="isAppModule(catalogItemFor(dep.component))" class="badge-app kx-tag-caps">app</span>
                     <span :class="installedIsRoot(dep) ? 'badge-installed kx-tag-caps' : 'km-chip'">{{ installedRole(dep) }}</span>
                     <span v-if="installedIsPrivate(dep)" class="badge-private kx-tag-caps" title="Private Hub module"><Icon icon="tabler:lock" class="km-i-xs" aria-hidden="true" /> private</span>
@@ -322,7 +323,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       {{ updateStatusLabel(dep) }}
                     </span>
                   </div>
-                  <div class="inst-id">
+                  <div v-cut-title class="inst-id">
                     {{ dep.id }}
                     <span v-if="installedUsedBy(dep)" class="km-dim"> · {{ installedUsedBy(dep) }}</span>
                   </div>
