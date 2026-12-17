@@ -44,26 +44,52 @@ wippy-loading, wippy-error { height: 100%; }
   margin: 0;
   padding: 0 var(--system-surface-gutter) 20px;
 }
-.ku-list { margin-top: 6px; border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow-x: auto; }
-/* The account column takes the remaining width and truncates, so the fixed
-   columns and Actions stay visible. */
-.ku-list .ku-account-col { width: 100%; max-width: 0; }
+
+/* The account list. One line per cell, rows of equal height, and the same
+   horizontal padding in every header and body cell: the first and last columns
+   sit on the card's inner padding (--kx-card-pad), so the gaps between columns
+   are equal. Narrow widths scroll inside the card. */
+.ku-list {
+  --kx-card-pad: 13px;
+  --ku-row-height: 60px;
+  --ku-head-height: 36px;
+  --ku-control-height: 28px;
+  margin-top: 6px; border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow-x: auto;
+}
+.ku-list table { min-width: 700px; width: 100%; }
+.ku-list .p-datatable-header-cell,
+.ku-list .p-datatable-tbody > tr > td {
+  padding-block: 0; padding-inline: var(--kx-card-pad);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start; vertical-align: middle;
+}
+.ku-list .p-datatable-header-cell { height: var(--ku-head-height); }
+.ku-list .p-datatable-header-cell .p-datatable-column-header-content { display: flex; align-items: center; }
+.ku-list .p-datatable-tbody > tr > td { height: var(--ku-row-height); }
+.ku-list .p-datatable-tbody > tr:last-child > td { border-bottom: 0; }
+.ku-list .ku-account-col { width: 100%; max-width: 0; min-width: 220px; }
+.ku-list .ku-actions-col { text-align: end; width: 1%; }
+.ku-list .ku-actions-col .p-datatable-column-header-content { justify-content: flex-end; }
 .ku-account { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ku-avatar {
   width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
   font-weight: 700; font-size: 13px;
 }
-.ku-id { min-width: 0; }
-.ku-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ku-email { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ku-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+.ku-id { flex: 1 1 auto; min-width: 0; }
+.ku-name { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ku-email { font-size: 12px; line-height: 16px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ku-account .ku-badge { flex: none; }
+/* Status and Roles share this wrapper, so their chips sit on one line and one height. */
+.ku-meta { display: flex; align-items: center; flex-wrap: nowrap; gap: 5px; height: var(--ku-control-height); }
+.ku-meta .p-tag, .ku-account .p-tag { margin: 0; flex: none; height: 20px; display: inline-flex; align-items: center; }
 /* Sizing is .kx-tag-sm, colour is the Tag's severity; the status strings
    arrive lowercase. */
 .ku-badge { text-transform: capitalize; }
-.ku-date { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; }
-.ku-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.ku-locked { display: block; text-align: right; white-space: nowrap; font-size: 12px; color: var(--p-text-muted-color); }
+.ku-date { display: block; font-size: 12px; line-height: var(--ku-control-height); color: var(--p-text-muted-color); white-space: nowrap; }
+.ku-actions, .ku-locked { display: flex; align-items: center; justify-content: flex-end; height: var(--ku-control-height); }
+.ku-actions { gap: 6px; }
+.ku-locked { gap: 4px; font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; }
+.ku-locked svg { width: 14px; height: 14px; flex: none; }
 
 .ku-form { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
 .ku-role-help { margin: 0; font-size: 12px; line-height: 1.5; color: var(--p-text-muted-color); }

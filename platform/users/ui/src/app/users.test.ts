@@ -97,11 +97,12 @@ it('shows administrator accounts without edit or delete actions to a user manage
   const adminRow = rows.find(row => row.text().includes('Sam Admin'))!
   const ordinaryRow = rows.find(row => row.text().includes('Riley Chen'))!
   expect(adminRow.text()).toContain('Administrators')
-  expect(adminRow.text()).toContain('Only an administrator can change this')
+  expect(adminRow.text()).toContain('Admins only')
+  expect(adminRow.get('[role="note"]').attributes('title')).toBe('Only an administrator can change this')
   expect(adminRow.findAll('button')).toHaveLength(0)
   expect(ordinaryRow.find('button[aria-label="Edit Riley Chen"]').exists()).toBe(true)
   expect(ordinaryRow.find('button[aria-label="Delete Riley Chen"]').exists()).toBe(true)
-  expect(ordinaryRow.text()).not.toContain('Only an administrator can change this')
+  expect(ordinaryRow.find('[role="note"]').exists()).toBe(false)
 })
 
 it('keeps every action for an administrator', async () => {
@@ -109,7 +110,7 @@ it('keeps every action for an administrator', async () => {
   const adminRow = view.findAll('tbody tr').find(row => row.text().includes('Sam Admin'))!
   expect(adminRow.find('button[aria-label="Edit Sam Admin"]').exists()).toBe(true)
   expect(adminRow.find('button[aria-label="Delete Sam Admin"]').exists()).toBe(true)
-  expect(adminRow.text()).not.toContain('Only an administrator can change this')
+  expect(adminRow.find('[role="note"]').exists()).toBe(false)
 })
 
 it.each([
@@ -124,4 +125,20 @@ it.each([
   const memberBox = boxes.find(box => box.value === 'host:members')!
   expect(roleBox.disabled).toBe(disabled)
   expect(memberBox.disabled).toBe(false)
+})
+
+it('shows two roles and a +N chip listing the rest, the administrator role first', async () => {
+  const many = { ...user, user_id: 'kim', full_name: 'Kim Many', security_groups: ['host:members', 'r3', 'r4', 'host:administrators', 'r5', 'r6'] }
+  vi.mocked(api.get).mockImplementation(async (url: string) => ({
+    data: url.endsWith('/assignable-scopes')
+      ? { success: true, scopes: [...scopes, ...['r3', 'r4', 'r5', 'r6'].map(id => ({ id, label: `Role ${id}` }))],
+        administrator_role: 'host:administrators', can_manage_administrators: true }
+      : { success: true, users: [many] },
+  }) as Awaited<ReturnType<typeof api.get>>)
+  const view = wrapper = mount(Users, { global: { plugins: [PrimeVue] } })
+  await flushPromises()
+  const cell = view.findAll('tbody td')[2]
+  const chips = cell.findAll('.p-tag')
+  expect(chips.map(chip => chip.text())).toEqual(['Administrators', 'Members', '+4'])
+  expect(chips[2].attributes('title')).toBe('Role r3, Role r4, Role r5, Role r6')
 })

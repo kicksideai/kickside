@@ -55,7 +55,7 @@
     "build": "vite build",
     "dev": "vite build --watch",
     "test": "vitest run --environment happy-dom",
-    "test:browser": "node --test test/share-layout.browser.mjs"
+    "test:browser": "node --test test/share-layout.browser.mjs test/users-layout.browser.mjs"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"

@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users layout test</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./facade.css">
+</head>
+<body style="margin:0">
+  <script type="module">
+    window.__WIPPY_APP_CONFIG__ = {}
+    window.__WIPPY_APP_API__ = {
+      config: {},
+      api: {
+        async get(url) {
+          const response = await fetch(url)
+          return { data: await response.json() }
+        },
+      },
+      host: { confirm: () => Promise.resolve(false) },
+      state: { get: () => null, subscribe: () => () => {} },
+      on: () => () => {},
+      logger: console,
+    }
+    await import('../src/index.ts?declare-tag=kickside-users')
+    document.body.append(document.createElement('kickside-users'))
+  </script>
+</body>
+</html>
