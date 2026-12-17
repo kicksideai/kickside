@@ -1832,7 +1832,7 @@ function mn(t, n, e, o) {
   }
   if (typeof d == "string") {
     const r = d.trim();
-    r && (t[e.key] = r);
+    r ? t[e.key] = r : o?.config?.[e.key] != null && (t[e.key] = "");
     return;
   }
   d !== void 0 && (t[e.key] = d);
@@ -2173,4 +2173,4 @@ export {
   kn as l,
   at as s
 };
-//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-BjwyEtES.js.map
+//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-Bp65wQ0Y.js.map

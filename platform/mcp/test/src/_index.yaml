@@ -582,8 +582,9 @@ entries:
   - name: oauth_http_fixture
     kind: library.lua
     source: file://fixtures/oauth_endpoints.lua
-    modules: [env, security, json]
+    modules: [env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       http: app:oauth_http_state
       mcp_oauth_flow: kickside.mcp.oauth:flow
       public_url: app:transport_public_url
@@ -712,8 +713,9 @@ entries:
   - name: registration_unavailable_endpoints
     kind: library.lua
     source: file://fixtures/oauth_endpoints.lua
-    modules: [env, security, json]
+    modules: [env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       http: app:oauth_http_state
       mcp_oauth_flow: app:registration_unavailable_flow
       public_url: app:transport_public_url

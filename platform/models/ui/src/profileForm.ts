@@ -69,6 +69,7 @@ function appendField(payload: Record<string, unknown>, form: ProfileForm, field:
   if (typeof value === 'string') {
     const trimmed = value.trim()
     if (trimmed) payload[field.key] = trimmed
+    else if (profile?.config?.[field.key] != null) payload[field.key] = ''
     return
   }
   if (value !== undefined) payload[field.key] = value

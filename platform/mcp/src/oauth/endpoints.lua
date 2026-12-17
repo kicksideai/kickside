@@ -7,7 +7,9 @@ local http = require("http")
 local env = require("env")
 local security = require("security")
 local json = require("json")
+local crypto = require("crypto")
 local flow = require("mcp_oauth_flow")
+local consent_page = require("mcp_consent_page")
 local public_url = require("public_url")
 local http_headers = require("mcp_http_headers")
 local credential_policy = require("credential_policy")
@@ -101,64 +103,13 @@ function M.token()
     write_json(res, 200, out)
 end
 
+local NONCE_CHARSET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
 -- GET /mcp/oauth/authorize — the browser entry of the code flow. Serves the
 -- self-contained consent page; the page authenticates with the SPA session
 -- token from localStorage (same origin) and drives context + consent over the
--- authenticated API. Unauthenticated visitors are bounced to login and back.
-local CONSENT_PAGE = [[<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect to KickSide</title>
-<style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif}
-body{display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:Canvas;color:CanvasText}
-.card{max-width:26rem;width:100%;padding:2rem;border:1px solid color-mix(in srgb,CanvasText 15%,transparent);border-radius:12px}
-h1{font-size:1.1rem;margin:0 0 .5rem}
-p{margin:.4rem 0;font-size:.9rem;opacity:.85}
-select{width:100%;padding:.5rem;margin:.75rem 0;border-radius:8px}
-.row{display:flex;gap:.75rem;margin-top:1.25rem}
-button{flex:1;padding:.6rem;border-radius:8px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);cursor:pointer;font-size:.95rem}
-#approve{background:color-mix(in srgb,CanvasText 90%,Canvas);color:Canvas}
-#err{color:#c0392b;font-size:.85rem;min-height:1.2em}
-</style></head><body><div class="card">
-<h1 id="title">Connect to KickSide MCP</h1>
-<p id="who">Checking request…</p>
-<p id="destination"></p>
-<label for="preset" style="font-size:.85rem">Tool preset</label>
-<select id="preset"><option value="">All tools I can use</option></select>
-<p id="err"></p>
-<div class="row"><button id="deny" disabled>Deny</button><button id="approve" disabled>Allow</button></div>
-</div><script>
-const qs=new URLSearchParams(location.search);
-const info=JSON.parse(localStorage.getItem("@wippy_token_info")||"null");
-if(!info||!info.token){location.href="/login?next="+encodeURIComponent(location.pathname+location.search);}
-const H={Authorization:"Bearer "+(info&&info.token),"Content-Type":"application/json"};
-const params={response_type:qs.get("response_type")||"code",client_id:qs.get("client_id"),redirect_uri:qs.get("redirect_uri"),
-code_challenge:qs.get("code_challenge"),code_challenge_method:qs.get("code_challenge_method"),state:qs.get("state"),resource:qs.get("resource")};
-const err=m=>{document.getElementById("err").textContent=m;};
-const load=async path=>{
-  const r=await fetch(path,{headers:H});const data=await r.json();
-  if(!r.ok||data.success!==true)throw new Error(data.error||"Unable to load consent");
-  return data;
-};
-Promise.all([load("/api/v1/mcp/oauth/context?"+qs.toString()),load("/api/v1/mcp/presets")]).then(([c,p])=>{
-  document.getElementById("who").textContent=(c.client_name||"An application")+" wants to use your KickSide tools over MCP.";
-  document.getElementById("destination").textContent="Redirect destination: "+(new URL(c.redirect_uri).hostname||c.redirect_uri);
-  for(const it of p.presets){const o=document.createElement("option");o.value=it.id;o.textContent=it.title||it.name||it.id;document.getElementById("preset").appendChild(o);}
-  document.getElementById("approve").disabled=false;
-  document.getElementById("deny").disabled=false;
-}).catch(e=>err(e.message));
-document.getElementById("deny").onclick=()=>{
-  const u=new URL(params.redirect_uri);u.searchParams.set("error","access_denied");
-  if(params.state)u.searchParams.set("state",params.state);location.href=u.toString();};
-document.getElementById("approve").onclick=async()=>{
-  document.getElementById("approve").disabled=true;
-  const mint={};const preset=document.getElementById("preset").value;if(preset)mint.policy={preset:preset};
-  const r=await fetch("/api/v1/mcp/oauth/consent",{method:"POST",headers:H,body:JSON.stringify({params:params,mint:mint})});
-  const j=await r.json();
-  if(j.success&&j.redirect_to){location.href=j.redirect_to;}else{err(j.error||"consent failed");document.getElementById("approve").disabled=false;}
-};
-</script></body></html>]]
-
+-- authenticated API. Visitors without a valid session are sent to sign-in and
+-- come back to the same approval address.
 local function authorize_params(req: any): any
     return {
         response_type = req:query("response_type"),
@@ -175,8 +126,15 @@ function M.authorize()
     local res = http.response()
     if not req or not res then return end
     http_headers.no_store(res)
-    res:set_header("Content-Security-Policy", "frame-ancestors 'none'")
+    local nonce, nonce_err = crypto.random.string(24, NONCE_CHARSET)
+    if nonce_err or not nonce or nonce == "" then
+        write_json(res, 500, { error = "server_error", error_description = "unable to prepare the consent page" })
+        return
+    end
+    res:set_header("Content-Security-Policy", consent_page.policy(nonce :: string))
     res:set_header("X-Frame-Options", "DENY")
+    res:set_header("Referrer-Policy", "no-referrer")
+    res:set_header("X-Content-Type-Options", "nosniff")
     local client, err = flow.validate_authorize_request(authorize_params(req))
     if not client then
         write_json(res, 400, { error = "invalid_request", error_description = tostring(err) })
@@ -184,7 +142,7 @@ function M.authorize()
     end
     res:set_status(200)
     res:set_content_type("text/html; charset=utf-8")
-    res:write(CONSENT_PAGE)
+    res:write(consent_page.render(nonce :: string))
 end
 
 -- GET /mcp/oauth/context — authenticated helper for the consent page: validates

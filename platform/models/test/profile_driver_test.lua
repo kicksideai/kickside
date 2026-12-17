@@ -150,6 +150,30 @@ local function define_tests()
             test.is_nil(delete_err, tostring(delete_err))
             assert(ok, tostring(err))
         end)
+        test.it("passes the stored key next to an api_key_env the driver resolves after it", function()
+            local profile = assert(models_repo.create_profile({id = "stored-key-profile", name = "Stored key",
+                provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret", config = {api_key_env = "MODELS_UNDECLARED_KEY"}}))
+            assert(models_repo.upsert_card({name = "cached-profile-model", provider_profile_id = profile.id,
+                provider_id = profile.provider_id, provider_model = "wire-model", capabilities = {"generate"},
+                enabled = true}))
+            local get_all = registry_models.get_all
+            registry_models.get_all = function() return {{name = "cached-profile-model", providers = {{
+                id = profile.provider_id, provider_model = "wire-model", sampling = false}}}} end
+            local ok, err = pcall(function()
+                local card, resolve_err = resolver.resolve({model = "cached-profile-model"})
+                test.is_nil(resolve_err, tostring(resolve_err))
+                local response, call_err = driver.generate({})
+                test.is_nil(call_err, tostring(call_err))
+                test.is_true(response.success)
+                test.eq(fixture.context.api_key, "fixture-cache-secret")
+                test.eq(fixture.context.api_key_env, "MODELS_UNDECLARED_KEY")
+            end)
+            registry_models.get_all = get_all
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err, tostring(delete_err))
+            assert(ok, tostring(err))
+        end)
         test.it("calls the route a resolved call pins among a card's profile routes", function()
             local first = assert(models_repo.create_profile({id = "route-first", name = "Route first",
                 provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",

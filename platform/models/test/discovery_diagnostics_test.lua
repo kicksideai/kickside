@@ -107,6 +107,66 @@ return {run = test.run_cases(function()
             assert(repo.delete_profile(saved.id))
             if not ok then error(err, 0) end
         end)
+
+        test.it("uses the key a profile stores over an api_key_env that does not resolve", function()
+            local saved = assert(repo.create_profile({name = "Provider typed key over unset reference",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "typed-key",
+                config = {base_url = "https://example.invalid", api_key_env = "MODELS_UNDECLARED_KEY"}}))
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ok, err = pcall(function()
+                http_fixture.prepare({status_code = 200, body = '{"data":[{"id":"typed-a"}]}'}, nil)
+                local models, failure = discovery.discover(saved.id)
+                test.is_nil(failure)
+                test.not_nil(models)
+                test.eq(http_fixture.last_get().headers.Authorization, "Bearer typed-key")
+                test.eq(assert(repo.get_profile(saved.id)).status, "healthy")
+
+                http_fixture.prepare({status_code = 200, body = '{"data":[{"id":"typed-a"}]}'}, nil)
+                local result, test_failure = discovery.test(saved.id, {})
+                test.is_nil(test_failure)
+                test.not_nil(result)
+            end)
+            discovery.adapter_for = original
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+
+        test.it("still names another reference that does not resolve when the key is stored", function()
+            local saved = assert(repo.create_profile({name = "Provider typed key with unset organization reference",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "typed-key",
+                config = {base_url = "https://example.invalid", api_key_env = "MODELS_UNDECLARED_KEY",
+                    organization_env = "MODELS_UNDECLARED_ORGANIZATION"}}))
+            local ok, err = pcall(function()
+                local result, failure = discovery.test(saved.id, {})
+                test.is_nil(result)
+                test.contains(tostring(failure), "connection test failed: organization_env MODELS_UNDECLARED_ORGANIZATION does not resolve")
+            end)
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+    end)
+
+    test.describe("correcting a saved profile", function()
+        test.it("replaces the key, clears the fields the correction empties and keeps the rest", function()
+            local saved = assert(repo.create_profile({name = "Provider corrected after a failed check",
+                provider_id = "wippy.llm.openai:provider", api_key = "wrong-key",
+                config = {base_url = "https://wrong.example.invalid/v1", organization = "org-a", api_key_env = "MODELS_UNDECLARED_KEY", timeout = 600}}))
+            local ok, err = pcall(function()
+                assert(repo.update_profile(saved.id, {api_key = "right-key", base_url = "", api_key_env = ""}))
+                local stored = assert(repo.get_profile(saved.id))
+                test.eq(stored.secret_config.api_key, "right-key")
+                test.is_nil(stored.config.base_url)
+                test.is_nil(stored.config.api_key_env)
+                test.eq(stored.config.organization, "org-a")
+                test.eq(stored.config.timeout, 600)
+
+                assert(repo.update_profile(saved.id, {name = "Renamed"}))
+                test.eq(assert(repo.get_profile(saved.id)).secret_config.api_key, "right-key")
+            end)
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
     end)
 
     test.describe("served models", function()

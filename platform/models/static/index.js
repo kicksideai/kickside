@@ -15,7 +15,7 @@ class r extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-TWNT5S_-.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-DYYRWVaF.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Models. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
@@ -40,7 +40,7 @@ function g(e) {
     }
     static get vueConfig() {
       return {
-        ...i(() => import("./provider-editor-mount-DyUxQ0gV.js").then((t) => t.editorMountConfig(e)), { surface: "page", loading: "Loading…", failed: "Could not load the provider editor. Reload the page to try again.", timeout: 3e4 })
+        ...i(() => import("./provider-editor-mount-CA6b8f4f.js").then((t) => t.editorMountConfig(e)), { surface: "page", loading: "Loading…", failed: "Could not load the provider editor. Reload the page to try again.", timeout: 3e4 })
       };
     }
   };

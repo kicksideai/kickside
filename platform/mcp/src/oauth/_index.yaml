@@ -57,6 +57,12 @@ entries:
       credential_quota: kickside.mcp.persist:credential_quota
       mcp_consts: kickside.mcp:consts
 
+  - name: consent_page
+    kind: library.lua
+    meta:
+      comment: The self-contained consent page and its Content-Security-Policy.
+    source: file://consent_page.lua
+
   - name: flow
     kind: library.lua
     meta:
@@ -74,8 +80,9 @@ entries:
     meta: { comment: "GET /.well-known/oauth-protected-resource/api/public/mcp — RFC 9728 resource metadata." }
     source: file://endpoints.lua
     method: well_known_resource
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -101,8 +108,9 @@ entries:
     meta: { comment: "GET /.well-known/oauth-authorization-server — RFC 8414 authorization-server metadata." }
     source: file://endpoints.lua
     method: well_known_auth_server
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -128,8 +136,9 @@ entries:
     meta: { comment: "POST /mcp/oauth/register — RFC 7591 dynamic registration of public PKCE clients." }
     source: file://endpoints.lua
     method: register
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -155,8 +164,9 @@ entries:
     meta: { comment: "POST /mcp/oauth/token — form-encoded authorization_code + PKCE exchange releasing the consent-minted credential." }
     source: file://endpoints.lua
     method: token
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -183,8 +193,9 @@ entries:
     meta: { comment: "GET /mcp/oauth/authorize — serves the self-contained consent page; the page drives context + consent over the authenticated API." }
     source: file://endpoints.lua
     method: authorize
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -210,8 +221,9 @@ entries:
     meta: { comment: "GET /mcp/oauth/context — authenticated consent-page helper: validates the authorize query and names the client." }
     source: file://endpoints.lua
     method: context
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
@@ -230,8 +242,9 @@ entries:
     meta: { comment: "POST /mcp/oauth/consent — the approving click; mints the scoped credential under the ambient actor and returns the redirect." }
     source: file://endpoints.lua
     method: consent
-    modules: [http, env, security, json]
+    modules: [http, env, security, json, crypto]
     imports:
+      mcp_consent_page: kickside.mcp.oauth:consent_page
       public_url: kickside.mcp:public_url
       mcp_oauth_flow: kickside.mcp.oauth:flow
       mcp_http_headers: kickside.mcp:http_headers
