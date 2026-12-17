@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import type { Profile } from '../types.ts'
 import { Avatar, IconButton, Pill } from './shared'
 import { hasCredential, profileEndpoint, statusLabel, statusSeverity } from './presenters.ts'
@@ -26,6 +27,11 @@ const emit = defineEmits<{
   (e: 'delete'): void
 }>()
 
+const statusTitle = computed(() => {
+  const label = statusLabel(props.profile.status)
+  return props.profile.message ? `${label}: ${props.profile.message}` : label
+})
+
 const discoverLabel = computed(() => {
   if (!props.discoverable) return 'Automatic model discovery is not available for this provider'
   const at = formatDateTime(props.profile.last_discovered_at)
@@ -39,11 +45,11 @@ const discoverLabel = computed(() => {
       <Avatar :icon="providerIcon" size="sm" />
       <span class="km-prow-text">
         <span class="km-prow-name">
-          <span>{{ profile.name }}</span>
+          <span v-cut-title>{{ profile.name }}</span>
           <Icon v-if="hasCredential(profile)" icon="tabler:key" class="km-prow-cred" title="Credentials stored" aria-hidden="true" />
-          <span class="km-prow-dot" :class="statusSeverity(profile.status)" :title="statusLabel(profile.status)" aria-hidden="true" />
+          <span class="km-prow-dot" :class="statusSeverity(profile.status)" role="img" :title="statusTitle" :aria-label="statusTitle" />
         </span>
-        <span class="km-prow-sub">{{ adapterTitle }}</span>
+        <span v-cut-title class="km-prow-sub">{{ adapterTitle }}</span>
       </span>
       <Pill v-if="!profile.enabled" severity="warn">off</Pill>
     </button>
@@ -59,6 +65,5 @@ const discoverLabel = computed(() => {
       <IconButton icon="tabler:edit" label="Edit provider" size="sm" :disabled="busy" @click="emit('edit')" />
       <IconButton icon="tabler:trash" label="Delete provider" size="sm" variant="danger" :disabled="busy" @click="emit('delete')" />
     </div>
-    <div v-if="profile.message" class="km-prow-msg">{{ profile.message }}</div>
   </div>
 </template>

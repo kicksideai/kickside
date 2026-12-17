@@ -1,7 +1,7 @@
 import { ref as T, computed as b, defineComponent as Ee, onMounted as Te, openBlock as a, createElementBlock as r, unref as e, createBlock as Z, withCtx as ke, createTextVNode as ce, toDisplayString as M, createCommentVNode as S, Fragment as Y, createVNode as h, createElementVNode as l, renderList as de, isRef as Ae, normalizeClass as De } from "vue";
 import { Icon as ee } from "@iconify/vue";
 import { o as Be } from "./wc-runtime-DYOSFvWw.js";
-import { u as Ve, m as Ie, q as Ne, j as xe, k as he, l as Ue, n as Le, p as ze, a as Ge, b as Oe, _ as _e } from "./useModelsApi-BfkM7kXC.js";
+import { u as Ve, m as Ie, q as Ne, j as xe, k as he, l as Ue, n as Le, p as ze, a as Ge, b as Oe, _ as _e } from "./useModelsApi-CGaJqVLu.js";
 import { e as je, d as qe, i as Re, f as He, c as Ke, a as Ce, _ as We } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-Bp65wQ0Y.js";
 const Ye = () => Be();
 function we(o) {
@@ -555,4 +555,4 @@ const et = { class: "ob" }, tt = {
 export {
   zt as default
 };
-//# sourceMappingURL=ModelSetup-nXH5LPR8.js.map
+//# sourceMappingURL=ModelSetup-DMtM2Yzd.js.map

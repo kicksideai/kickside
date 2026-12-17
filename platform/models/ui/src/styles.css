@@ -329,17 +329,6 @@ wippy-loading, wippy-error { height: 100%; }
   .km-prow:focus-within .km-prow-acts { max-width: none; padding-right: 6px; overflow: visible; opacity: 1; }
 }
 
-.km-prow-msg {
-  grid-column: 1 / -1;
-  padding: 0 10px 7px 45px;
-  margin-top: -4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--p-text-muted-color);
-  font-size: 11px;
-}
-
 /* ── Provider picker (drawer step 1) ───────────────────────────────────── */
 .km-picker { display: flex; flex-direction: column; gap: 18px; }
 .km-picker-sec { display: flex; flex-direction: column; gap: 7px; }
@@ -510,18 +499,14 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mrow-tags {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 4px;
-  padding: 2px 0;
+  overflow: hidden;
 }
 
-.km-tag-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.km-tag-classes .km-pill {
-  border: 1px solid color-mix(in srgb, var(--p-primary-color) 32%, transparent);
-  font-weight: 700;
-}
-.km-tag-caps .km-pill { font-weight: 600; }
+.km-mrow-tags .km-pill { flex: 0 1 auto; min-width: 0; font-weight: 600; }
+.km-mrow-tags .km-pill:first-child { flex: 0 0 auto; }
 
 .km-mrow-limits { display: flex; flex-direction: column; gap: 2px; justify-self: end; text-align: right; }
 .km-mrow-limits span { color: var(--p-text-muted-color); font-size: 11px; }
@@ -977,8 +962,7 @@ wippy-loading, wippy-error { height: 100%; }
   }
   .km-mrow-limit-chips b { color: var(--p-text-color); font-weight: 700; }
   /* Keep classes/caps visible on the row, wrapped under the name. */
-  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .km-mrow-tags .km-tag-group { flex-wrap: wrap; }
+  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; }
   .km-mrow-probe { grid-column: 1 / -1; padding-left: 10px; }
   .km-mrow-probe-head .p-button { margin-left: 0; }
   .km-form-grid, .km-form-grid.four { grid-template-columns: 1fr; }
