@@ -24,6 +24,7 @@ import { useShellAccount } from './useShellAccount'
 import { useSessionWorkspace } from './useSessionWorkspace'
 import { completeSplashNavigation as navigateAfterSplash } from './splashNavigation'
 import { navShortcut } from './navShortcuts'
+import { useNavRail } from './navRail'
 import { useToneOverlay } from './useToneOverlay'
 import { useHostLinks } from './use-host-links'
 import {
@@ -128,22 +129,12 @@ function applyHome() {
   if (route.path === '/' && target && target !== '/') router.replace(target)
 }
 
-// Collapse state is the only client-owned UI state in the shell; everything
-// else (nav items, brand) is registry/facade sourced. Persisted so the rail
-// width survives reloads.
-const COLLAPSE_KEY = 'kickside.sidebar.collapsed'
-const collapsed = ref(false)
-const narrowSidebar = ref(false)
-const railCollapsed = computed(() => collapsed.value || narrowSidebar.value)
-let narrowSidebarQuery: MediaQueryList | null = null
-function syncNarrowSidebar(event?: MediaQueryListEvent) {
-  narrowSidebar.value = event ? event.matches : !!narrowSidebarQuery?.matches
-}
-try {
-  collapsed.value = localStorage.getItem(COLLAPSE_KEY) === '1'
-} catch {
-  collapsed.value = false
-}
+// The menu width and the collapsed category groups are the client-owned state of
+// the shell. They are saved for the signed-in person and read before the first
+// render, so the first frame already has the right width.
+const rail = useNavRail()
+const { railCollapsed } = rail
+watch(() => currentUser.value?.id, id => { if (id) rail.bindPerson(id) })
 
 // The manager is constructed before its view renders. It must therefore use
 // the live route and persisted rail preference, rather than waiting for a
@@ -155,19 +146,6 @@ const layoutManager = new LayoutManager(buildShellLayout({
   navOpen: mobileNavOpen.value,
   sessionsOpen: mobileSessionsOpen.value,
 }, panelComponents))
-
-function setCollapsed(value: boolean) {
-  collapsed.value = value
-  try {
-    localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0')
-  } catch {
-    // persistence unavailable; keep in-memory state
-  }
-}
-
-function toggleCollapsed() {
-  setCollapsed(!collapsed.value)
-}
 
 function syncManagedLayout() {
   layoutManager.setLayout(buildShellLayout({
@@ -251,14 +229,6 @@ function reportOwnedPanelError(error: Error) {
   console.error('[kickside-shell] managed panel failed', error)
 }
 
-// Collapsed rail re-opens from the logo, by click or hover.
-function expand() {
-  // Compact mode is responsive, not a preference write. Touching or hovering the logo on
-  // a phone must not silently change the rail width the user chose for their desktop.
-  if (narrowSidebar.value) return
-  if (collapsed.value) setCollapsed(false)
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -324,28 +294,22 @@ function navigate(path: string) {
   return router.push(path)
 }
 
-// Vertical layout renders categories as collapsible sections. Collapsed keys are
-// session-local; default expanded.
-const collapsedCats = ref<Set<string>>(new Set())
-function toggleCat(key: string) {
-  const next = new Set(collapsedCats.value)
-  next.has(key) ? next.delete(key) : next.add(key)
-  collapsedCats.value = next
-}
-
-// Ctrl or Cmd with Shift and O starts a conversation from any page.
+// Ctrl or Cmd with Shift and O starts a conversation from any page, with B it
+// collapses or expands the menu.
 function onShellKeydown(event: KeyboardEvent) {
-  if (navShortcut(event) !== 'new-chat' || newChat.value.visible === false) return
-  event.preventDefault()
-  newSessionChat()
+  const shortcut = navShortcut(event)
+  if (shortcut === 'new-chat' && newChat.value.visible !== false) {
+    event.preventDefault()
+    newSessionChat()
+  } else if (shortcut === 'toggle-rail' && !rail.drawer.value && layout.value !== 'horizontal') {
+    event.preventDefault()
+    rail.toggle()
+  }
 }
 
 onMounted(() => {
   window.addEventListener('keydown', onShellKeydown)
   nextTick(() => { portalsReady.value = true })
-  narrowSidebarQuery = window.matchMedia('(max-width: 640px)')
-  syncNarrowSidebar()
-  narrowSidebarQuery.addEventListener('change', syncNarrowSidebar)
   loadNav().then(applyHome)
   fetchMe()
   loadAccountItems()
@@ -358,8 +322,6 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onShellKeydown)
-  narrowSidebarQuery?.removeEventListener('change', syncNarrowSidebar)
-  narrowSidebarQuery = null
   clearRegistryRefreshTimers()
   window.removeEventListener('focus', refreshNavOnResume)
   document.removeEventListener('visibilitychange', refreshNavOnResume)
@@ -385,9 +347,9 @@ onUnmounted(() => {
     @dismiss="dismissSplash"
     @navigate="completeSplashNavigation"
   />
-  <div class="managed-app-shell h-full" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
+  <div class="managed-app-shell h-full" :class="rail.animating.value && 'managed-app-shell--rail-motion'" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
     <LayoutManagerView :manager="layoutManager" />
-    <div class="managed-mobile-actions">
+    <div v-if="!mobileNavOpen" class="managed-mobile-actions">
       <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
         <Icon icon="tabler:menu-2" aria-hidden="true" />
       </button>
@@ -397,7 +359,6 @@ onUnmounted(() => {
     </div>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
     <AppNavigation
-      :class="railCollapsed ? 'sidebar--collapsed' : 'sidebar--expanded'"
       :layout="layout"
       :new-chat="newChat"
       :app-title="appTitle"
@@ -408,14 +369,14 @@ onUnmounted(() => {
       :loaded="loaded"
       :nav-error="navError"
       :rail-collapsed="railCollapsed"
-      :collapsed-cats="collapsedCats"
+      :collapsible="!rail.drawer.value"
+      :collapsed-cats="rail.collapsedCategories.value"
       :current-user="currentUser"
       :account-items="accountItems"
       @new-chat="newSessionChat"
       @navigate="navigate"
-      @toggle-collapsed="toggleCollapsed"
-      @expand="expand"
-      @toggle-cat="toggleCat"
+      @toggle-collapsed="rail.toggle"
+      @toggle-cat="rail.toggleCategory"
       @open-profile="openProfile"
       @account-open="openComponentModal"
       @logout="logout"
@@ -490,6 +451,13 @@ onUnmounted(() => {
   --wippy-layout-splitter-handle-border: 1px solid var(--p-content-border-color);
   --wippy-layout-splitter-handle-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 18%, transparent);
   --wippy-layout-splitter-handle-icon-color: var(--p-text-muted-color);
+}
+/* The menu width change moves the panels with one easing, so the content
+   follows the menu edge. Dragging a divider and window resizes stay immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  .managed-app-shell--rail-motion :deep(.wippy-layout-panel-mount) {
+    transition: left 160ms ease-out, width 160ms ease-out;
+  }
 }
 .managed-mobile-actions { display: none; }
 @media (max-width: 767px) {

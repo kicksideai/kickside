@@ -6,6 +6,11 @@ export const SURFACE_TARGET = 'kickside-layout-surface'
 export const SESSIONS_TARGET = 'kickside-layout-sessions'
 export const CHAT_TARGET = 'kickside-layout-chat'
 
+export const NAV_RAIL_WIDTH = '64px'
+export const NAV_WIDTH = '224px'
+export const NAV_MIN_WIDTH = '192px'
+export const NAV_MAX_WIDTH = '320px'
+
 export interface ShellLayoutOptions {
   sessionsRoute: boolean
   horizontalNav: boolean
@@ -72,11 +77,9 @@ function withNavigation(opts: ShellLayoutOptions, content: PanelTree, narrow: bo
   }
 
   return row([
-    inline('nav', opts.navCollapsed ? '64px' : '224px', {
-      minSize: '64px',
-      maxSize: '320px',
-      fixed: opts.navCollapsed,
-    }),
+    inline('nav', opts.navCollapsed ? NAV_RAIL_WIDTH : NAV_WIDTH, opts.navCollapsed
+      ? { fixed: true }
+      : { minSize: NAV_MIN_WIDTH, maxSize: NAV_MAX_WIDTH }),
     content,
   ])
 }

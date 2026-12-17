@@ -84,3 +84,64 @@ describe('Chat entry', () => {
     wrapper.unmount()
   })
 })
+
+describe('Collapsed menu', () => {
+  const chat = {
+    id: 'kickside.sessions:nav_item', path: '/sessions', label: 'Chat', icon: 'tabler:message-circle',
+    route_name: 'sessions', category: '', order: -10, render: 'component', component_tag: 'kickside-sessions',
+  }
+
+  async function mountRail(railCollapsed: boolean, extra: Record<string, unknown> = {}) {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { template: '<div />' } }] })
+    await router.push('/')
+    return mount(AppNavigation, {
+      global: { plugins: [router] },
+      props: {
+        layout: 'vertical', appTitle: 'Kickside', markUrl: '/logo.svg', isNewChatRoute: false,
+        newChat: { visible: true, placement: 'first' },
+        renderableCategories: [{ key: '', label: '', order: 0, collapsed: false, items: [chat, system] }],
+        navItems: [chat, system], loaded: true, navError: null, railCollapsed,
+        collapsedCats: new Set<string>(), currentUser: null, accountItems: [], ...extra,
+      },
+    })
+  }
+
+  it('renders the same rows and controls collapsed and expanded', async () => {
+    const expanded = await mountRail(false)
+    const collapsed = await mountRail(true)
+    const shape = (wrapper: typeof expanded) => wrapper.findAll('aside button').map(button => button.attributes('aria-label') || button.text())
+    expect(shape(collapsed)).toEqual(shape(expanded))
+    expect(collapsed.find('aside').classes()).toContain('rail--collapsed')
+    expect(expanded.find('aside').classes()).not.toContain('rail--collapsed')
+    expanded.unmount()
+    collapsed.unmount()
+  })
+
+  it('has one toggle that reports the state and asks the shell to change it', async () => {
+    for (const railCollapsed of [false, true]) {
+      const wrapper = await mountRail(railCollapsed)
+      const toggle = wrapper.find('button.rail-toggle')
+      expect(toggle.attributes('aria-expanded')).toBe(String(!railCollapsed))
+      expect(toggle.attributes('aria-controls')).toBe('app-rail-nav')
+      await toggle.trigger('click')
+      expect(wrapper.emitted('toggle-collapsed')).toHaveLength(1)
+      wrapper.unmount()
+    }
+  })
+
+  it('has no toggle in the drawer', async () => {
+    const wrapper = await mountRail(false, { collapsible: false })
+    expect(wrapper.find('button.rail-toggle').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the "+" of the Chat entry in the row tooltip of the collapsed menu', async () => {
+    const wrapper = await mountRail(true)
+    const entry = wrapper.findAll('.rail-item')[0]
+    expect(entry.find('.rail-peek button[aria-label="New chat"]').exists()).toBe(true)
+    await entry.find('.rail-peek button').trigger('click')
+    expect(wrapper.emitted('new-chat')).toHaveLength(1)
+    expect(wrapper.findAll('.rail-item')[1].find('.rail-peek button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
