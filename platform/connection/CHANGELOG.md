@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.20](https://github.com/kicksideai/kickside/compare/connection-v0.5.19...connection-v0.5.20) (2026-12-17)
+
+
+### Bug Fixes
+
+* **connection:** count only an explicit pass and report failed cleanup ([#1249](https://github.com/kicksideai/kickside/issues/1249)) ([f6811b2](https://github.com/kicksideai/kickside/commit/f6811b292ea0452d13a7c1c2bd048e81e733b3a0))
+
 ## [0.5.19](https://github.com/kicksideai/kickside/compare/connection-v0.5.18...connection-v0.5.19) (2026-12-15)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.82](https://github.com/kicksideai/kickside/compare/widgets-v0.1.81...widgets-v0.1.82) (2026-12-17)
+
+
+### Bug Fixes
+
+* **connection:** count only an explicit pass and report failed cleanup ([#1249](https://github.com/kicksideai/kickside/issues/1249)) ([f6811b2](https://github.com/kicksideai/kickside/commit/f6811b292ea0452d13a7c1c2bd048e81e733b3a0))
+
 ## [0.1.81](https://github.com/kicksideai/kickside/compare/widgets-v0.1.80...widgets-v0.1.81) (2026-12-13)
 
 

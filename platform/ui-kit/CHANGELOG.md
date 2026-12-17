@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.12...ui-kit-v1.8.0) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
 ## [1.7.12](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.11...ui-kit-v1.7.12) (2026-12-09)
 
 
