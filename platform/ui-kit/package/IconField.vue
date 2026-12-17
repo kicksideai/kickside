@@ -1,9 +1,10 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loadByTagName } from '@wippy-fe/proxy'
 
 // Canonical v-model wrapper around the shared <wc-icon-picker> widget, owned by
-// the widgets module. Mounts the element by tag (the host loads the bundle), binds
+// the ui-kit. Mounts the element by tag (the host loads the bundle), binds
 // the current icon as `value`, and relays its `select` event back as v-model.
 // fallback is the glyph shown on the trigger when no value is set.
 const props = defineProps<{ modelValue: string; fallback?: string }>()

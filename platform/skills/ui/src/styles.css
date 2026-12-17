@@ -6,6 +6,7 @@
 @import "@kickside/ui-kit/kx-modal-head.css";
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-icon-field.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -124,10 +125,6 @@ wippy-loading, wippy-error { height: 100%; }
 /* Forms */
 .kx-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
-/* Name row: the icon picker sits inline to the left of the name input. */
-.kx-name-row { display: flex; align-items: center; gap: 8px; }
-.kx-name-row .kx-input { flex: 1; min-width: 0; }
-.kx-name-icon { flex: none; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
 .kx-field-hint-inline { font-weight: 400; color: var(--p-text-muted-color); }
 .kx-input {
@@ -216,8 +213,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-file-path { font-family: ui-monospace, Menlo, monospace; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kx-file-kind { margin-left: auto; font-size: 9px; font-weight: 600; color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
 
-/* Icon-picker wrapper the shared IconField emits around <wc-icon-picker>. */
-.wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
 
 @media (prefers-reduced-motion: reduce) {
   .kx-dialog { transition: none; }
