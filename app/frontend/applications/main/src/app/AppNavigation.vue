@@ -5,7 +5,7 @@ import { Icon } from '@iconify/vue'
 import Avatar from 'primevue/avatar'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
-import { badgeStyle, badgeVisible, canRender, type NavBadge, type NavCategory, type NavItem, type NewChatNavigation } from '../composables/useSurfaces'
+import { badgeStyle, badgeVisible, canRender, isChatItem, type NavBadge, type NavCategory, type NavItem, type NewChatNavigation } from '../composables/useSurfaces'
 import { normalizePath } from '../router/path'
 import type { AccountItem } from './useShellAccount'
 
@@ -51,13 +51,18 @@ const navigationSections = computed(() => {
     key: 'category:' + category.key,
     category,
   }))
-  if (props.newChat?.visible !== false) {
+  if (chatActionVisible.value && !hasChatEntry.value) {
     const action = { key: 'new-chat', category: null }
     if (props.newChat?.placement === 'last') sections.push(action)
     else sections.unshift(action)
   }
   return sections
 })
+// The "+" of the Chat entry starts a conversation. Without a Chat entry in the
+// menu the action keeps its own row, placed by the Appearance setting.
+const chatActionVisible = computed(() => props.newChat?.visible !== false)
+const hasChatEntry = computed(() => renderableCategories.value.some(category => category.items.some(isChatItem)))
+const newChatShortcut = (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl+') + 'Shift+O'
 const profileOpen = ref(false)
 const categoryItems = computed<MenuItem[]>(() => (activeCategory.value?.items || []).map(item => ({
   label: item.label,
@@ -147,22 +152,34 @@ function userInitials(user: { email: string; full_name: string }): string {
       </button>
         <!-- Ungrouped surfaces: direct buttons. -->
         <template v-else-if="!category.key">
-          <button
+          <div
             v-for="item in category.items"
             :key="item.id"
-            class="app-nav-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors"
-            :class="isActive(item) && 'is-active'"
-            :aria-current="isActive(item) ? 'page' : undefined"
-            :disabled="!canRender(item)"
-            @click="emit('navigate', item.path)"
+            class="nav-entry shrink-0 flex items-center"
           >
-            <Icon :icon="item.icon" class="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-            <span class="nav-label">{{ item.label }}</span>
-            <template v-if="showBadge(item.badge)">
-              <span v-if="item.badge!.style === 'dot'" class="nav-dot" :style="{ background: badgeStyle(item.badge!).color }" aria-hidden="true" />
-              <span v-else class="nav-badge" :style="badgeStyle(item.badge!)">{{ item.badge!.value }}</span>
-            </template>
-          </button>
+            <button
+              class="app-nav-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors"
+              :class="isActive(item) && 'is-active'"
+              :aria-current="isActive(item) ? 'page' : undefined"
+              :disabled="!canRender(item)"
+              @click="emit('navigate', item.path)"
+            >
+              <Icon :icon="item.icon" class="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+              <span class="nav-label">{{ item.label }}</span>
+              <template v-if="showBadge(item.badge)">
+                <span v-if="item.badge!.style === 'dot'" class="nav-dot" :style="{ background: badgeStyle(item.badge!).color }" aria-hidden="true" />
+                <span v-else class="nav-badge" :style="badgeStyle(item.badge!)">{{ item.badge!.value }}</span>
+              </template>
+            </button>
+            <button
+              v-if="isChatItem(item) && chatActionVisible"
+              type="button"
+              class="nav-plus nav-plus-inline"
+              aria-label="New chat"
+              :title="`New chat (${newChatShortcut})`"
+              @click="emit('new-chat')"
+            ><Icon icon="tabler:plus" class="w-4 h-4" aria-hidden="true" /></button>
+          </div>
         </template>
 
         <!-- Category: a dropdown menu that packs its surfaces. -->
@@ -278,13 +295,13 @@ function userInitials(user: { email: string; full_name: string }): string {
           </template>
         </button>
         <div v-show="!(category.key && collapsedCats.has(category.key)) || railCollapsed" class="space-y-0.5">
+          <div v-for="item in category.items" :key="item.id" class="nav-entry relative">
           <button
-            v-for="item in category.items"
-            :key="item.id"
             class="app-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors"
             :class="[
               railCollapsed ? 'justify-center' : '',
               isActive(item) && 'is-active',
+              isChatItem(item) && chatActionVisible && !railCollapsed && 'nav-entry-main',
             ]"
             :aria-current="isActive(item) ? 'page' : undefined"
             :aria-label="item.label"
@@ -315,6 +332,15 @@ function userInitials(user: { email: string; full_name: string }): string {
               aria-hidden="true"
             />
           </button>
+          <button
+            v-if="isChatItem(item) && chatActionVisible && !railCollapsed"
+            type="button"
+            class="nav-plus nav-plus-end"
+            aria-label="New chat"
+            :title="`New chat (${newChatShortcut})`"
+            @click="emit('new-chat')"
+          ><Icon icon="tabler:plus" class="w-4 h-4" aria-hidden="true" /></button>
+          </div>
         </div>
       </template>
       </template>
@@ -444,6 +470,21 @@ function userInitials(user: { email: string; full_name: string }): string {
   color: var(--ac-fg);
   background: var(--kx-wash-primary);
 }
+
+/* The "+" of the Chat entry: a small button at the right end of the row. */
+.nav-plus {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: var(--kx-radius-8);
+  color: color-mix(in srgb, var(--p-text-muted-color) 55%, var(--p-text-color));
+}
+.nav-plus:hover { color: var(--p-text-color); background: var(--kx-surface-2); }
+.nav-plus:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+}
+.nav-plus-end { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); }
+.nav-entry-main { padding-right: 36px; }
+.nav-plus-inline { margin-left: 2px; }
 
 /* Popup placement, focus and dismissal are owned by PrimeVue Menu. */
 .h-cat-caret { width: 14px; height: 14px; opacity: .65; transition: transform .15s; }

@@ -23,6 +23,7 @@ import { useShellBranding } from './useShellBranding'
 import { useShellAccount } from './useShellAccount'
 import { useSessionWorkspace } from './useSessionWorkspace'
 import { completeSplashNavigation as navigateAfterSplash } from './splashNavigation'
+import { navShortcut } from './navShortcuts'
 import { useToneOverlay } from './useToneOverlay'
 import { useHostLinks } from './use-host-links'
 import {
@@ -80,7 +81,7 @@ const sessionWorkspace = useSessionWorkspace({
 })
 const {
   isSessionsRoute, isArtifactsWorkspace, activeSessionId, isNewChatRoute,
-  selectSession, selectArtifactFromSessions, newSessionChat, openArtifactsWorkspace,
+  selectSession, selectArtifactFromSessions, newSessionChat, openChatEntry, openArtifactsWorkspace,
   recordStartedSession,
 } = sessionWorkspace
 
@@ -311,6 +312,10 @@ const unsubHubChanged = instance.on('keeper.hub', (msg: unknown) => {
 // rest are this app's routes.
 function navigate(path: string) {
   mobileNavOpen.value = false
+  if (normalizePath(path) === '/sessions') {
+    openChatEntry()
+    return Promise.resolve()
+  }
   const link = host.classifyLink(path)
   if (link.kind === 'host-nav') {
     host.navigate(link.normalizedPath ?? path)
@@ -328,7 +333,15 @@ function toggleCat(key: string) {
   collapsedCats.value = next
 }
 
+// Ctrl or Cmd with Shift and O starts a conversation from any page.
+function onShellKeydown(event: KeyboardEvent) {
+  if (navShortcut(event) !== 'new-chat' || newChat.value.visible === false) return
+  event.preventDefault()
+  newSessionChat()
+}
+
 onMounted(() => {
+  window.addEventListener('keydown', onShellKeydown)
   nextTick(() => { portalsReady.value = true })
   narrowSidebarQuery = window.matchMedia('(max-width: 640px)')
   syncNarrowSidebar()
@@ -344,6 +357,7 @@ onMounted(() => {
   toneOverlay.start()
 })
 onUnmounted(() => {
+  window.removeEventListener('keydown', onShellKeydown)
   narrowSidebarQuery?.removeEventListener('change', syncNarrowSidebar)
   narrowSidebarQuery = null
   clearRegistryRefreshTimers()
