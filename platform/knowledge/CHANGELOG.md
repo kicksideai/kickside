@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.124](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.123...knowledge-v0.1.124) (2026-12-17)
+
+
+### Bug Fixes
+
+* **agents:** keep the model on update and leave deleting agents out of new chats ([#1238](https://github.com/kicksideai/kickside/issues/1238)) ([95f81b8](https://github.com/kicksideai/kickside/commit/95f81b80be3792178a40b654d49e9967caaec4dc))
+* **knowledge:** name attached bases in the Reader prompt and make an empty FindKnowledgeBases filter visible ([#1236](https://github.com/kicksideai/kickside/issues/1236)) ([abb30f7](https://github.com/kicksideai/kickside/commit/abb30f77c96a45abb1d44d6c5a39747da96a6d01))
+
 ## [0.1.123](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.122...knowledge-v0.1.123) (2026-12-14)
 
 

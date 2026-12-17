@@ -98,7 +98,11 @@ local consts = {
         ACCOUNT_CREATED = "The administrator account exists; sign in to continue",
         SEAL_FAILED = "The first administrator could not be sealed",
         SETUP_CLOSED = "Workspace setup is closed",
-        SETUP_PENDING = "Workspace setup requires the first administrator"
+        SETUP_PENDING = "Workspace setup requires the first administrator",
+
+        -- Administrator account protection
+        ADMINISTRATOR_REQUIRED = "Only an administrator can give or take away the administrator role, or change, deactivate or delete an administrator account",
+        LAST_ADMINISTRATOR = "The last active administrator cannot be removed, deactivated or deleted"
     },
 
     ERROR_CODE = {
@@ -116,6 +120,8 @@ local consts = {
         SEAL_FAILED = "seal_failed",
         SETUP_CLOSED = "setup_closed",
         SETUP_PENDING = "setup_pending",
+        ADMINISTRATOR_REQUIRED = "administrator_required",
+        LAST_ADMINISTRATOR = "last_administrator",
     }
 }
 
@@ -136,6 +142,8 @@ local ERROR_SPEC = {
     seal_failed = { kind = errors.INTERNAL, retryable = true, message = consts.ERROR.SEAL_FAILED },
     setup_closed = { kind = errors.CONFLICT, retryable = false, message = consts.ERROR.SETUP_CLOSED },
     setup_pending = { kind = errors.CONFLICT, retryable = false, message = consts.ERROR.SETUP_PENDING },
+    administrator_required = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.ADMINISTRATOR_REQUIRED },
+    last_administrator = { kind = errors.PERMISSION_DENIED, retryable = false, message = consts.ERROR.LAST_ADMINISTRATOR },
 }
 
 function consts.new_error(code: string, options: any?): error

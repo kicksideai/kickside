@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.99](https://github.com/kicksideai/kickside/compare/kickside-v0.2.98...kickside-v0.2.99) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** lock the released Agents, Knowledge, Memory and Users versions ([#1241](https://github.com/kicksideai/kickside/issues/1241)) ([9d78c21](https://github.com/kicksideai/kickside/commit/9d78c21fbb5218591e84d1a752790d80d1612657))
+
+## [0.2.98](https://github.com/kicksideai/kickside/compare/kickside-v0.2.97...kickside-v0.2.98) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** lock the released module versions ([#1231](https://github.com/kicksideai/kickside/issues/1231)) ([c4ae628](https://github.com/kicksideai/kickside/commit/c4ae628fd59ff3e3ad8a1043fbf9cc7be622dcc0))
+
 ## [0.2.97](https://github.com/kicksideai/kickside/compare/kickside-v0.2.96...kickside-v0.2.97) (2026-12-17)
 
 

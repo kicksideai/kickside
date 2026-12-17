@@ -3,6 +3,7 @@ local json = require("json")
 local security = require("security")
 local user_group_sources_repo = require("user_group_sources_repo")
 local group_validation = require("group_validation")
+local admin_guard = require("admin_guard")
 local error_response = require("error_response")
 
 local GATE = "kickside.users.api:set_user_groups.endpoint"
@@ -34,6 +35,9 @@ function M.process(user_id: string?, body: string?): (integer, any)
         return internal and STATUS_INTERNAL_ERROR or STATUS_BAD_REQUEST,
             error_response.body(validation_err)
     end
+
+    local allowed, guard_err = admin_guard.authorize({target = user_id, groups = data.groups})
+    if not allowed then return error_response.status(guard_err), error_response.body(guard_err) end
 
     local result, set_err = user_group_sources_repo.set_user_groups(user_id, data.groups)
     if set_err then

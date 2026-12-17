@@ -4,7 +4,7 @@
   "core/core": "0.3.70",
   "core/execution": "0.2.14",
   "core/jobs": "0.1.109",
-  "platform/agents": "0.2.32",
+  "platform/agents": "0.2.33",
   "platform/automation": "0.2.58",
   "platform/blocks": "0.1.49",
   "platform/channel": "0.2.22",
@@ -14,7 +14,7 @@
   "platform/hub": "0.1.91",
   "platform/identity": "0.1.51",
   "platform/inbox": "0.1.86",
-  "platform/knowledge": "0.1.123",
+  "platform/knowledge": "0.1.124",
   "platform/mcp": "0.2.22",
   "platform/models": "0.1.107",
   "platform/oauth": "0.1.51",
@@ -32,9 +32,9 @@
   "platform/ui": "0.2.24",
   "platform/ui-kit": "1.7.12",
   "platform/uploads": "0.3.54",
-  "platform/users": "0.2.46",
+  "platform/users": "0.2.47",
   "platform/webhooks": "0.1.52",
   "platform/widgets": "0.1.81",
   "platform/workflows": "0.2.37",
-  "app": "0.2.97"
+  "app": "0.2.99"
 }

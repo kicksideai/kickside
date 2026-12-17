@@ -672,6 +672,23 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
 
+  - name: admin_guard_test
+    kind: function.lua
+    meta: {type: test, suite: users}
+    source: file://admin_guard_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [sql, crypto, registry, http_client, json]
+    imports:
+      test: wippy.test:test
+      user_repo: kickside.users.persist:user_repo
+      user_groups_repo: kickside.users.persist:user_groups_repo
+      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
+      session: kickside.users:session
+      session_index: kickside.users.persist:session_index
+
   - name: bot_restriction_carrier_test
     kind: function.lua
     meta: {type: test, suite: users}

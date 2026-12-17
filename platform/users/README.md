@@ -69,6 +69,20 @@ npm --prefix ui run test:browser
 System identities holding `'*'` are root-equivalent: they can call Users'
 internal functions directly.
 
+### Administrator accounts
+
+The administrator role is the group the host names in
+`kickside.users.env:admin_group_id`. Holding Users management does not include
+it: only an administrator gives or takes away that role, or changes,
+deactivates or deletes an account that holds it. The account endpoints, the group
+endpoints and bot creation refuse anyone else with 403 and the stable
+`code` `administrator_required`. The last active administrator cannot be
+removed from the role, deactivated or deleted (403, `last_administrator`); bot
+accounts do not count. `GET /users/assignable-scopes` also returns
+`administrator_role` and `can_manage_administrators` for the caller. Sign-in
+group mapping, the first-administrator setup and provisioning act without a
+person and are not subject to this.
+
 ### First administrator
 
 Users creates the single bootstrap administrator from the browser of the

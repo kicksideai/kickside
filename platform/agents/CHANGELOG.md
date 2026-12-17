@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.33](https://github.com/kicksideai/kickside/compare/agents-v0.2.32...agents-v0.2.33) (2026-12-17)
+
+
+### Bug Fixes
+
+* **agents:** keep the model on update and leave deleting agents out of new chats ([#1238](https://github.com/kicksideai/kickside/issues/1238)) ([95f81b8](https://github.com/kicksideai/kickside/commit/95f81b80be3792178a40b654d49e9967caaec4dc))
+
 ## [0.2.32](https://github.com/kicksideai/kickside/compare/agents-v0.2.31...agents-v0.2.32) (2026-12-14)
 
 

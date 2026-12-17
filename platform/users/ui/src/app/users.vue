@@ -56,6 +56,8 @@ const roles = ref<Role[]>([])
 const loading = ref(false)
 const error = ref('')
 const rolesError = ref('')
+const administratorRole = ref('')
+const canManageAdministrators = ref(true)
 
 const showCreate = ref(false)
 const createForm = ref({ email: '', full_name: '', password: '', groups: [] as string[] })
@@ -88,9 +90,27 @@ function groupLabel(id: string): string {
 }
 function groupSeverity(id: string): string {
   const role = roles.value.find(g => g.id === id)
-  if (id === 'app.security:admin') return 'warn'
+  if (id === administratorRole.value) return 'warn'
   return role && role.built_in === false ? 'success' : 'info'
 }
+// Only an administrator changes administrator accounts or gives the administrator role.
+function isLocked(user: User): boolean {
+  return !canManageAdministrators.value && administratorRole.value !== '' && user.security_groups.includes(administratorRole.value)
+}
+function isLockedRole(id: string): boolean {
+  return !canManageAdministrators.value && id === administratorRole.value
+}
+const ADMINISTRATOR_ONLY = 'Only an administrator can change this'
+
+// Roles do not wrap: two show, the rest sit behind a +N chip; the administrator role leads.
+const ROLES_SHOWN = 2
+function orderedRoles(user: User): string[] {
+  const lead = user.security_groups.filter(id => id === administratorRole.value)
+  return [...lead, ...user.security_groups.filter(id => id !== administratorRole.value)]
+}
+function rolesShown(user: User): string[] { return orderedRoles(user).slice(0, ROLES_SHOWN) }
+function rolesHidden(user: User): string[] { return orderedRoles(user).slice(ROLES_SHOWN) }
+
 function initials(u: User): string {
   const base = u.full_name || u.email
   return base.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
@@ -118,8 +138,10 @@ interface ScopeRecord { id: string; label?: string; description?: string; source
 async function fetchRoles() {
   rolesError.value = ''
   try {
-    const { data } = await api.get<{ success?: boolean; scopes?: ScopeRecord[] }>('/api/v1/users/assignable-scopes')
+    const { data } = await api.get<{ success?: boolean; scopes?: ScopeRecord[]; administrator_role?: string; can_manage_administrators?: boolean }>('/api/v1/users/assignable-scopes')
     const scopes: ScopeRecord[] = data.success ? (data.scopes || []) : []
+    administratorRole.value = data.administrator_role ?? ''
+    canManageAdministrators.value = data.can_manage_administrators !== false
     roles.value = scopes.map(s => ({
       id: s.id,
       label: s.label || s.id,
@@ -290,17 +312,25 @@ useHostVisibilityRefresh(async () => {
             </template>
           </Column>
           <Column header="Status">
-            <template #body="{ data: user }"><Tag :severity="statusSeverity(user.status)" :value="user.status" class="ku-badge kx-tag-sm" /></template>
+            <template #body="{ data: user }"><div class="ku-meta"><Tag :severity="statusSeverity(user.status)" :value="user.status" class="ku-badge kx-tag-sm" /></div></template>
           </Column>
           <Column header="Roles">
-            <template #body="{ data: user }"><div class="ku-meta"><Tag v-for="g in user.security_groups" :key="g" :severity="groupSeverity(g)" :value="groupLabel(g)" class="ku-badge kx-tag-sm" /></div></template>
+            <template #body="{ data: user }">
+              <div class="ku-meta">
+                <Tag v-for="g in rolesShown(user)" :key="g" :severity="groupSeverity(g)" :value="groupLabel(g)" class="ku-badge kx-tag-sm" />
+                <Tag v-if="rolesHidden(user).length" severity="secondary" :value="`+${rolesHidden(user).length}`" :title="rolesHidden(user).map(groupLabel).join(', ')" class="ku-badge kx-tag-sm" />
+              </div>
+            </template>
           </Column>
           <Column header="Created">
             <template #body="{ data: user }"><span class="ku-date">{{ formatDate(user.created_at, { month: 'short', day: 'numeric', year: 'numeric' }) }}</span></template>
           </Column>
-          <Column header="Actions">
+          <Column header="Actions" class="ku-actions-col" header-class="ku-actions-col">
             <template #body="{ data: user }">
-                  <div class="ku-actions">
+                  <span v-if="isLocked(user)" class="ku-locked" role="note" :title="ADMINISTRATOR_ONLY" :aria-label="ADMINISTRATOR_ONLY">
+                    <Icon icon="tabler:lock" aria-hidden="true" /><span aria-hidden="true">Admins only</span>
+                  </span>
+                  <div v-else class="ku-actions">
                     <Button type="button" severity="secondary" outlined size="small" :aria-label="`Edit ${user.full_name || user.email}`" @click="openEdit(user)">
                       <template #icon="{ class: iconClass }"><Icon icon="tabler:edit" :class="iconClass" aria-hidden="true" /></template>
                     </Button>
@@ -340,11 +370,11 @@ useHostVisibilityRefresh(async () => {
                 <span class="ku-check-label">Use the default Member role</span>
               </label>
               <template v-if="isBotForm || !useDefaultMembership">
-                <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="sg.grants">
-                  <input type="checkbox" v-model="createForm.groups" :value="sg.id" />
+                <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="isLockedRole(sg.id) ? ADMINISTRATOR_ONLY : sg.grants">
+                  <input type="checkbox" v-model="createForm.groups" :value="sg.id" :disabled="isLockedRole(sg.id)" />
                   <span class="ku-check-text">
                     <span class="ku-check-label">{{ sg.label }}</span>
-                    <span class="ku-check-hint">{{ sg.summary }}</span>
+                    <span class="ku-check-hint">{{ isLockedRole(sg.id) ? ADMINISTRATOR_ONLY : sg.summary }}</span>
                   </span>
                 </label>
               </template>
@@ -372,11 +402,11 @@ useHostVisibilityRefresh(async () => {
             </div>
             <div class="ku-field">
               <label class="ku-label">Roles</label>
-              <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="sg.grants">
-                <input type="checkbox" v-model="editForm.groups" :value="sg.id" />
+              <label v-for="sg in roles" :key="sg.id" class="ku-check" :title="isLockedRole(sg.id) ? ADMINISTRATOR_ONLY : sg.grants">
+                <input type="checkbox" v-model="editForm.groups" :value="sg.id" :disabled="isLockedRole(sg.id)" />
                 <span class="ku-check-text">
                   <span class="ku-check-label">{{ sg.label }}</span>
-                  <span class="ku-check-hint">{{ sg.summary }}</span>
+                  <span class="ku-check-hint">{{ isLockedRole(sg.id) ? ADMINISTRATOR_ONLY : sg.summary }}</span>
                 </span>
               </label>
             </div>

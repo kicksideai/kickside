@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.47](https://github.com/kicksideai/kickside/compare/users-v0.2.46...users-v0.2.47) (2026-12-17)
+
+
+### Bug Fixes
+
+* **users:** only administrators manage administrator accounts ([#1239](https://github.com/kicksideai/kickside/issues/1239)) ([c757068](https://github.com/kicksideai/kickside/commit/c7570681f508dd482c7af8c1efbee2cda9a3af36))
+
 ## [0.2.46](https://github.com/kicksideai/kickside/compare/users-v0.2.45...users-v0.2.46) (2026-12-13)
 
 

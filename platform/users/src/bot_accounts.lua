@@ -2,6 +2,7 @@ local security = require("security")
 local funcs = require("funcs")
 local groups = require("group_validation")
 local admin = require("admin_repo")
+local admin_guard = require("admin_guard")
 local consts = require("user_consts")
 local M = {}
 
@@ -22,6 +23,8 @@ function M.create(data)
     if not name_valid then return nil, invalid(tostring(name_err)) end
     local valid, validation_err = groups.validate(data.groups)
     if not valid then return nil, validation_err end
+    local allowed, guard_err = admin_guard.authorize({groups = data.groups})
+    if not allowed then return nil, guard_err end
     local ready, readiness_err = funcs.call("kickside.users.binding:credential_readiness", {})
     if readiness_err then return nil, readiness_err end
     if ready ~= true then

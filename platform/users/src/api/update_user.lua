@@ -2,6 +2,7 @@ local http = require("http")
 local json = require("json")
 local security = require("security")
 local admin_repo = require("admin_repo")
+local admin_guard = require("admin_guard")
 local group_validation = require("group_validation")
 local error_response = require("error_response")
 
@@ -54,6 +55,9 @@ function M.process(identifier: string?, body: string?): (integer, any)
     if not next(update_data) and groups == nil then
         return STATUS_BAD_REQUEST, { success = false, error = "No fields to update" }
     end
+
+    local allowed, guard_err = admin_guard.authorize({target = identifier, groups = groups, status = update_data.status})
+    if not allowed then return error_response.status(guard_err), error_response.body(guard_err) end
 
     local result, update_err = admin_repo.update(identifier, update_data, groups)
     if update_err then
