@@ -6,6 +6,7 @@
 @import "@kickside/ui-kit/kx-controls.css";
 @import "../../../widgets/ui/src/chatIntro.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-tone.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -27,8 +28,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Favorites are a decorative domain marker, not a warning state. Pair the hue
    explicitly so the star keeps enough contrast in both host color schemes. */
-:host { --kx-favorite-color: #b45309; }
-@media (prefers-color-scheme: dark) { :host { --kx-favorite-color: #fbbf24; } }
+:host { --kx-favorite-color: var(--kx-tone-amber); }
 
 .kx {
   font-family: inherit; color: var(--p-text-color); background: var(--p-content-background);
