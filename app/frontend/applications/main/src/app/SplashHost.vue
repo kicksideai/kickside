@@ -34,6 +34,22 @@ function focusInitial() {
   dialog.setAttribute('tabindex', '-1')
   dialog.focus()
 }
+// A component renders into its shadow root after it is mounted. Once its first
+// stop exists, the focus moves there, only if nobody has claimed it meanwhile.
+let contentObserver: MutationObserver | null = null
+function watchForContent(el: HTMLElement, attempt: number) {
+  contentObserver?.disconnect()
+  contentObserver = null
+  if (!el.shadowRoot) return
+  const observer = new MutationObserver(() => {
+    const dialog = dialogEl.value
+    if (attempt !== mountAttempt || !dialog || !initialDialogTarget(dialog)) return
+    observer.disconnect()
+    focusIfUnclaimed()
+  })
+  observer.observe(el.shadowRoot, { childList: true, subtree: true })
+  contentObserver = observer
+}
 // A component that renders after the host focused: only fill an empty focus.
 function focusIfUnclaimed() {
   const dialog = dialogEl.value
@@ -92,6 +108,7 @@ function componentStepDone(event: Event) {
 // Mount the current step's own web component, if it declares one.
 async function mountStep() {
   const attempt = ++mountAttempt
+  contentObserver?.disconnect()
   if (mountedEl) { mountedEl.remove(); mountedEl = null }
   componentLoading.value = false
   componentLoadError.value = ''
@@ -121,11 +138,11 @@ async function mountStep() {
       emit('navigate', detail)
     })
     el.addEventListener('back', () => back())
-    el.addEventListener('load', () => { if (attempt === mountAttempt) focusIfUnclaimed() }, { once: true })
     hostEl.value.replaceChildren(el)
     mountedEl = el
     await nextTick()
     focusInitial()
+    watchForContent(el, attempt)
   } catch {
     if (attempt === mountAttempt) {
       hostEl.value?.replaceChildren()
@@ -148,6 +165,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   mountAttempt++
+  contentObserver?.disconnect()
   if (mountedEl) mountedEl.remove()
 })
 

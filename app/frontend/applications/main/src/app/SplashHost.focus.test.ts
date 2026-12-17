@@ -49,8 +49,10 @@ it('opens a component step with the focus on the component control, never on the
   expect(active.id).toBe('main')
 })
 
-it('leaves the focus with a person who is already in another field when the component finishes loading', async () => {
-  customElements.define('test-late-step', class extends HTMLElement {})
+it('leaves the focus with a person who is already in another field when the component finishes rendering', async () => {
+  customElements.define('test-late-step', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }) }
+  })
   const wrapper = mount(SplashHost, {
     props: { splash: { id: 's', presentation: 'dialog', title: 'Setup', steps: [{ id: 'a', component_tag: 'test-late-step' }] } },
     attachTo: document.body,
@@ -60,8 +62,24 @@ it('leaves the focus with a person who is already in another field when the comp
   const field = document.createElement('input')
   wrapper.get('.sp-content').element.append(field)
   field.focus()
-  wrapper.element.querySelector('test-late-step')!.dispatchEvent(new Event('load'))
+  wrapper.element.querySelector('test-late-step')!.shadowRoot!.innerHTML = '<button id="late" autofocus>Go</button>'
+  await flushPromises()
   expect(document.activeElement).toBe(field)
+})
+
+it('moves the focus to a component control that renders after mounting when nobody has claimed it', async () => {
+  customElements.define('test-slow-step', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }) }
+  })
+  const wrapper = mount(SplashHost, {
+    props: { splash: { id: 's', presentation: 'dialog', title: 'Setup', steps: [{ id: 'a', component_tag: 'test-slow-step' }] } },
+    attachTo: document.body,
+  })
+  wrappers.push(wrapper)
+  await flushPromises()
+  wrapper.element.querySelector('test-slow-step')!.shadowRoot!.innerHTML = '<button id="late" autofocus>Go</button>'
+  await flushPromises()
+  expect((deepActive() as HTMLElement).id).toBe('late')
 })
 
 it('prefers the control the step content marks with autofocus', async () => {
