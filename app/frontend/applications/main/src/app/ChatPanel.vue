@@ -35,6 +35,12 @@ let draftBinding: ReturnType<typeof bindChatDraftComposer> | undefined
 const initialMessage = ref('')
 const blankChat = computed(() => !props.sessionId && !props.startToken)
 const configurableEmptyState = ref(false)
+/**
+ * The configured start screen is still being waited for. The host chat and the
+ * inline start both draw their own start controls, which the configured screen
+ * replaces, so a blank chat offers none of them until the wait ends.
+ */
+const emptyStatePending = ref(false)
 const emptyStateTag = 'kickside-chat-empty-state'
 let emptyState: HTMLElement | undefined
 
@@ -58,6 +64,7 @@ function detachChat() {
   element = null
   emptyState = undefined
   configurableEmptyState.value = false
+  emptyStatePending.value = false
 }
 
 function detach() {
@@ -133,6 +140,7 @@ function syncEmptyState() {
 }
 
 function attachEmptyStateWhenReady(chat: HTMLElement) {
+  emptyStatePending.value = true
   void waitForCustomElement(emptyStateTag, 5000).then(() => {
     if (element !== chat) return
     const constructor = customElements.get(emptyStateTag) as (CustomElementConstructor & {
@@ -144,6 +152,8 @@ function attachEmptyStateWhenReady(chat: HTMLElement) {
     syncEmptyState()
   }).catch(() => {
     // An older Sessions module can still use the Host's original inline start.
+  }).finally(() => {
+    if (element === chat) emptyStatePending.value = false
   })
 }
 
@@ -217,8 +227,8 @@ onBeforeUnmount(() => { attempt++; detach() })
       'chat-panel__body--blank': blankChat && !failure,
       'chat-panel__body--configured': blankChat && !failure && configurableEmptyState,
     }">
-      <ChatEmptyState v-if="blankChat && !failure && !configurableEmptyState" v-model="initialMessage" />
-      <div v-if="mounting && !blankChat && !failure" class="chat-panel__mounting" role="status">
+      <ChatEmptyState v-if="blankChat && !failure && !configurableEmptyState && !emptyStatePending" v-model="initialMessage" />
+      <div v-if="(mounting && !blankChat || blankChat && emptyStatePending) && !failure" class="chat-panel__mounting" role="status">
         <Icon icon="tabler:loader-2" aria-hidden="true" />
         <span>Loading chat…</span>
       </div>
