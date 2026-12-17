@@ -59,3 +59,21 @@
 .p-tag-success {
   color: var(--p-success-800);
 }
+
+/* Tag: the primary look, ink lifted in dark.
+ *
+ * The prestyled sheet paints a plain Tag with `-300` ink on a 15% `-500` wash
+ * in dark. The dark primary ramp is mirrored (`-300` is the dark end), so the
+ * ink lands at 2.1:1 on the wash. `-700` is the light end of that ramp.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not(.w-theme-light) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast),
+  :host(:not(.w-theme-light)) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast) {
+    color: var(--p-primary-700);
+  }
+}
+
+:root.w-theme-dark .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast),
+:host(.w-theme-dark) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast) {
+  color: var(--p-primary-700);
+}
