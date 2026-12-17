@@ -79,7 +79,7 @@ end
 -- ─── contract methods ──────────────────────────────────────────────────
 
 -- register: create a new connection. Reversible via delete.
--- Input:  { provider, name, auth, validate? }
+-- Input:  { provider, name, auth }. The provider always verifies the settings.
 -- Output: { component_id, provider, name, rollback }
 function M.register(args: any): (conn_types.RegisterResult?, error?)
     args = args or {}
@@ -114,7 +114,7 @@ function M.register(args: any): (conn_types.RegisterResult?, error?)
             provider = args.provider,
         },
         secrets = secrets :: { string },
-        validate = args.validate == true,
+        validate = true,
     })
     if rerr then return nil, rerr end
 

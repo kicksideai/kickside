@@ -160,6 +160,8 @@ entries:
     source: file://connection_stubs.lua
     method: test_connection
     modules: [ctx]
+    imports:
+      component: kickside.component:component
 
   - name: stub_connection_discover
     kind: function.lua
