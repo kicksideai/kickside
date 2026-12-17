@@ -63,7 +63,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ku-badge { text-transform: capitalize; }
 .ku-date { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; }
 .ku-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.ku-locked { display: block; text-align: right; font-size: 12px; color: var(--p-text-muted-color); }
+.ku-locked { display: block; text-align: right; white-space: nowrap; font-size: 12px; color: var(--p-text-muted-color); }
 
 .ku-form { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
 .ku-role-help { margin: 0; font-size: 12px; line-height: 1.5; color: var(--p-text-muted-color); }
