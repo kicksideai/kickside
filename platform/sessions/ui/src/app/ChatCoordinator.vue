@@ -28,7 +28,7 @@ import {
   slotFor,
 } from './hostRoute.ts'
 import type { HostRoute, LayoutEvent, LayoutLike } from './hostRoute.ts'
-import { CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
+import { CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
 
 /**
  * Kickside's chat routing for the host `chat` panel (@HOST/chat-wrapper).
@@ -318,8 +318,13 @@ async function finishStart(start: PendingStart) {
   let sessionId: string
   try {
     sessionId = await exchangeStartToken(start.token, start.controller.signal)
-  } catch {
+  } catch (error) {
     if (pending !== start) return
+    if (error instanceof ConnectionLostError) {
+      cancelPending(error.message)
+      if (!start.screen) host?.toast({ severity: 'error', summary: error.message })
+      return
+    }
     cancelPending('Could not start chat. Please try again.')
     if (!start.screen) host?.toast({ severity: 'error', summary: 'Could not start chat' })
     return
