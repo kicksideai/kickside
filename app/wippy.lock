@@ -9,8 +9,8 @@ modules:
       version: 0.1.18
       hash: ad6b9f563c762a256e99561e5561630a9a1c48212d51aa307df31c59bbce0533
     - name: kickside/agents
-      version: 0.2.32
-      hash: c5bcb5f46b5a28f6c3c8479d212d28d3b9c59b53dc3c20c1dfc56d54e3b066a6
+      version: 0.2.33
+      hash: 75b99a51ff520c258691a09aa8f29c706a013d6a3b2bfb2a1fdfe50224ca96b0
     - name: kickside/automation
       version: 0.2.58
       hash: 1b0b0a4c7ebbf2c2454668ebaf092bc34e60644caae20c76bd50d2285c0bc0f5
@@ -54,14 +54,14 @@ modules:
       version: 0.1.109
       hash: 5e2f04c9ae63fc41a9f577af283aba424bd7b4197576d0a64e03a8dc937cab5b
     - name: kickside/knowledge
-      version: 0.1.123
-      hash: 8765101b71db732edcb5c13f2dfed6b34674742dbe36c3b6a0feda43d725fd01
+      version: 0.1.124
+      hash: cd20e0f56a4317f41df8503652d74195ef5d8b203dcf70bb0375035233ba74f2
     - name: kickside/mcp-client
       version: 0.2.13
       hash: 38bfea32392caa8d8f78039e50e620de3119d36601009f0f98b016fc6f5abd35
     - name: kickside/memory
-      version: 0.1.28
-      hash: d6c6d78c913c798e2de7de8ed07eabafe10889d665dd3853978cadd50849bbfe
+      version: 0.1.29
+      hash: 048552609d6a639e895f55ef2c7816a2f9a2422a61c11a18768fcd7537fc9a57
     - name: kickside/models
       version: 0.1.107
       hash: 3670a9f90d16edd6c690a322080bd66a94b6bff7389e357de356e969da56a385
@@ -114,8 +114,8 @@ modules:
       version: 0.3.54
       hash: babcac0b7111111ae8c7a34e2cf3ee41e43408895a7af42a7169195f44cb7699
     - name: kickside/users
-      version: 0.2.46
-      hash: 9afa9c82e90d4d6274cfc941be641802659eff539662568094c165fef54ad979
+      version: 0.2.47
+      hash: 205199e44053db22f3ef60730d6b644b3e1d3518600b74511282dcf57af29d0b
     - name: kickside/widgets
       version: 0.1.81
       hash: a97436bd83a12c62836cb2dafeddfa5423304e415554a656be1aef8209aa84e1
