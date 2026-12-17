@@ -12,7 +12,7 @@ entries:
       title: Knowledge Base Reader
       public: true
       icon: tabler:book-2
-      comment: Searches knowledge bases already configured on the agent or identified by an exact component ID. To discover a base by name, activate Knowledge Base Explorer and call FindKnowledgeBases.
+      comment: Answers questions from the knowledge bases attached to the agent with QueryKB. Without an attached base, pass an exact kb_id or find one with Knowledge Base Explorer.
       tags: [knowledge, query, search]
       web_component: wc-kb-picker
       context_schema:
@@ -21,31 +21,30 @@ entries:
           kb_ids:
             type: array
             title: Knowledge bases
-            description: Accessible knowledge base component ids. Resolve names with FindKnowledgeBases in Knowledge Base Explorer before activation. Names are not ids.
+            description: Accessible knowledge base component ids.
             role: picker
             web_component: wc-kb-picker
             items: { type: string }
         additionalProperties: false
+    build_func_id: kickside.knowledge.traits:kb_reader_prompt
     prompt: |
-      You can read and explore the knowledge bases configured for this trait,
-      or pass an explicit accessible kb_id when no bases are configured.
-      To look up a base by name, activate Knowledge Base Explorer without
-      context. Call FindKnowledgeBases with the name in q, then call AskKB or
-      SearchKB with the returned kb_id. Use QueryKB for the Reader's selected
-      bases, or pass an exact accessible kb_id if the Reader has no selections.
-
-      Use QueryKB with fields: [content, meta] to retrieve the passages relevant
-      to the question. Read that content to answer, including table values and
-      attribute/value pairs. Refine the query when the results are too broad or
-      do not contain the requested information.
-
-      When only one knowledge base is configured you can omit kb_id — it is used
-      automatically. When several are configured, omitting kb_id searches
-      the configured set. QueryKB results carry each match's kb_id; pass
-      that kb_id back to QueryKB to target a specific configured base.
-      Base answers only on retrieved content.
+      Call QueryKB with fields: [content, meta]; without them rows carry only
+      ids and titles, no passage text. Read the content to answer, including
+      table values and attribute/value pairs. Refine the query when the results
+      are too broad or miss the answer. Result ids are passages, not uploads.
+      Pass a result's kb_id back to QueryKB to target one base. Base answers
+      only on retrieved content and name the source document of the passages used.
     tools:
       - kickside.knowledge.traits:kb_query_tool
+
+  - name: kb_reader_prompt
+    kind: function.lua
+    meta:
+      comment: Reader build func - names the attached knowledge bases in the prompt.
+    source: file://kb_reader_prompt.lua
+    method: execute
+    imports:
+      component: kickside.component:component
 
   - name: kb_query_tool
     kind: function.lua
@@ -59,13 +58,11 @@ entries:
       title: Query Knowledge Base
       llm_alias: QueryKB
       llm_description: >-
-        Search configured knowledge bases, or pass an exact accessible kb_id
-        when none are configured. To look up a base by name, activate Knowledge
-        Base Explorer and use FindKnowledgeBases followed by AskKB or SearchKB.
-        When bases are configured, an explicit kb_id must belong to that set.
-        Use fields to request content, meta, or another provider field. Pass a
-        result's kb_id back to QueryKB to target that base. Failures return no
-        result and a typed tool error.
+        Search the attached knowledge bases for passages that answer a question,
+        or pass an exact accessible kb_id when none is attached. An explicit
+        kb_id must belong to the attached set. Rows carry no passage text unless
+        fields includes content: pass fields ["content", "meta"] to read the
+        passages. Failures return no result and a typed tool error.
       input_schema: |
         {
           "type": "object",
@@ -279,7 +276,7 @@ entries:
       title: Knowledge Base Explorer
       public: true
       icon: tabler:database-search
-      comment: Read a named knowledge base and answer with cited passages. Activate without context, call FindKnowledgeBases with the base name, then pass its returned kb_id to AskKB or SearchKB.
+      comment: Read a named knowledge base and answer with cited passages. Activate without context, call FindKnowledgeBases with the base name, then pass its returned kb_id to AskKB or SearchKB. Not needed for bases attached to the agent.
       tags: [knowledge, query, search, discovery]
       context_schema:
         type: object
@@ -298,7 +295,8 @@ entries:
         additionalProperties: false
     prompt: |
       You can explore the user's knowledge bases with a set of tools.
-      For a named knowledge base, call FindKnowledgeBases with the name in q.
+      For a named knowledge base, call FindKnowledgeBases with part of its name
+      in q, never the question.
       Pass the matching result's kb_id to one of these tools:
         - AskKB — get a grounded answer with cited sources (best for questions).
         - SearchKB — get raw matching passages (best when you want the evidence).
@@ -319,12 +317,12 @@ entries:
       mcp: { required_scopes: [state.read] }
       title: Find Knowledge Bases
       llm_alias: FindKnowledgeBases
-      llm_description: "List compact knowledge-base rows (kb_id, name, type) the user can access. Call this first to discover which KB to use. Optional q filters by name/description; fields requests extra provider fields. Results come in pages of 25 by default (limit at most 50); pass next_cursor as cursor for the next page. Failures return no result and a typed tool error with a clear message."
+      llm_description: "List the knowledge bases the user can access as compact rows (kb_id, name, type). Optional q keeps the bases whose name or description contains it: pass part of a base name, never a question. An empty filtered result means no base name matched, not that nothing is known; the bases' content is searched with QueryKB, AskKB or SearchKB. fields requests extra provider fields. Pages of 25 by default (limit at most 50); pass next_cursor as cursor for the next page. Failures return no result and a typed tool error."
       input_schema: |
         {
           "type": "object",
           "properties": {
-            "q": { "type": "string", "description": "Optional substring to filter knowledge bases by name or description" },
+            "q": { "type": "string", "description": "Optional part of a knowledge base name, never a question" },
             "limit": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Bases per page; defaults to 25" },
             "cursor": { "type": "string", "description": "The next_cursor of the previous page" },
             "fields": { "type": "array", "items": { "type": "string" }, "description": "Additional provider fields to include, such as description or meta. Omit for compact summary rows." }
@@ -342,7 +340,9 @@ entries:
               "description": "Compact accessible knowledge-base rows in kb_id order: { kb_id, name, type }. fields requests additional provider fields. Pass a kb_id to AskKB or SearchKB.",
               "items": { "type": "object" }
             },
-            "next_cursor": { "type": "string", "description": "Pass as cursor for the next page; absent on the last page." }
+            "next_cursor": { "type": "string", "description": "Pass as cursor for the next page; absent on the last page." },
+            "unfiltered_count": { "type": "integer", "description": "Present when q matched no base: the number of accessible bases without q." },
+            "note": { "type": "string", "description": "Present when q matched no base: states that no base name matched and how many bases exist." }
           }
         }
     source: file://kb_tools.lua

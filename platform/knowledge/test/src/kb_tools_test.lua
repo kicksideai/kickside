@@ -95,6 +95,36 @@ local function define_tests()
             test.eq(detail.knowledge_bases[1].meta.title, "First")
         end)
 
+        test.it("find states that no base name matched q and counts the unfiltered bases", function()
+            local original = component.get_service
+            component.get_service = function()
+                return {
+                    list = function()
+                        return { success = true, components = {
+                            { component_id = "kb-1", meta = { title = "Harbor Lamp docs", class = "knowledge_base" } },
+                            { component_id = "kb-2", meta = { title = "Port handbook", class = "knowledge_base" } },
+                        } }
+                    end,
+                }
+            end
+            local miss, miss_err = kb_tools.find({ q = "who approves warranty claims" }, {})
+            local hit, hit_err = kb_tools.find({ q = "harbor" }, {})
+            local all, all_err = kb_tools.find({}, {})
+            component.get_service = original
+            test.is_nil(miss_err)
+            test.is_true(miss.success)
+            test.eq(miss.count, 0)
+            test.eq(miss.unfiltered_count, 2)
+            test.contains(miss.note, "No knowledge base name")
+            test.contains(miss.note, "2")
+            test.is_nil(hit_err)
+            test.eq(hit.count, 1)
+            test.is_nil(hit.note)
+            test.is_nil(hit.unfiltered_count)
+            test.is_nil(all_err)
+            test.is_nil(all.note)
+        end)
+
         test.it("search requires a kb_id", function()
             local r, err = executor():call(SEARCH, { query = "anything" })
             test.is_nil(r)
