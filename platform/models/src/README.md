@@ -190,6 +190,10 @@ so no secret passes through the tool. A credential supplied as `api_key`,
 `access_key`, `secret_key`, `session_token`, `google_credentials`,
 `access_token` or `headers` is stored encrypted and never returned.
 
+A setting supplied directly takes precedence over its `*_env` reference: a stored
+`api_key` is used while `api_key_env` names a variable that is not set, and the
+connection check consults only the references no direct setting overrides.
+
 ## Runtime resolution
 
 `kickside.models:model_resolver` binds `wippy.llm:model_resolver`, so
