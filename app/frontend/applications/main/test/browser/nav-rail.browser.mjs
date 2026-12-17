@@ -128,6 +128,27 @@ describe('Chat entry', () => {
   })
 })
 
+describe('Chats list', () => {
+  const centre = async (locator) => { const box = await locator.boundingBox(); return box.y + box.height / 2 }
+
+  test('is titled Chats and starts a chat with the same small "+" as the menu, each centred in its row', async () => {
+    const { context, page } = await session()
+    const frame = await open(page, '/sessions')
+    assert.equal((await frame.locator('.kx-side-title').textContent()).trim(), 'Chats')
+    assert.equal(await frame.locator('.kx-side-head').getByText('New chat', { exact: true }).count(), 0, 'no labelled New chat button')
+    const listPlus = frame.locator('.kx-side-head .kx-side-new')
+    assert.match(await listPlus.getAttribute('title'), /^New chat \((Ctrl\+|\u2318)Shift\+O\)$/)
+    const menuPlus = frame.locator('aside .rail-nav button[aria-label="New chat"]')
+    const [listBox, menuBox] = [await listPlus.boundingBox(), await menuPlus.boundingBox()]
+    assert.ok(Math.abs(listBox.width - menuBox.width) <= 0.5 && Math.abs(listBox.height - menuBox.height) <= 0.5, 'both are one size')
+    assert.ok(Math.abs(await centre(listPlus) - await centre(frame.locator('.kx-side-head'))) <= 0.5, 'centred in the list header')
+    assert.ok(Math.abs(await centre(menuPlus) - await centre(frame.locator('aside .rail-nav .rail-row').first())) <= 0.5, 'centred in the Chat row')
+    await listPlus.click()
+    await page.waitForURL(url => url.pathname === '/sessions')
+    await context.close()
+  })
+})
+
 describe('collapsing and expanding the menu', () => {
   test('icons, the logo, the avatar and the toggle keep their position, and focus stays on the toggle', async () => {
     const { context, page } = await session()
