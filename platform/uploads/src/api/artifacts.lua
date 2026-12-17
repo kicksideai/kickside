@@ -261,7 +261,8 @@ local function safe_filename(value: any): string
     return name
 end
 
-local function send_artifact(res: any, upload: any, artifact_id: string, bearer: boolean)
+-- document is true when the browser can show the response as a page.
+local function send_artifact(res: any, upload: any, artifact_id: string, bearer: boolean, document: boolean)
     local content, content_err, blob, artifact = artifact_content_repo.read_artifact_content(upload.uuid, artifact_id)
     if content_err or type(content) ~= "string" then
         local details = type(content_err) == "userdata" and (content_err :: error):details()
@@ -279,8 +280,8 @@ local function send_artifact(res: any, upload: any, artifact_id: string, bearer:
     local content_type = artifact.mime_type or (blob and blob.mime_type) or "application/octet-stream"
     local disposition = "inline"
     if bearer then
-        local inline
-        content_type, inline = upload_mime.inert_type(content_type)
+        local inert, inline = upload_mime.inert_type(content_type)
+        if document then content_type = inert end
         if not inline then disposition = "attachment" end
         res:set_header("Cache-Control", "private, no-store")
         res:set_header("Referrer-Policy", "no-referrer")
@@ -307,7 +308,7 @@ local function artifact_raw_handler()
 
     local upload = require_readable_upload(req, res, artifact_id)
     if not upload then return end
-    return send_artifact(res, upload, artifact_id, false)
+    return send_artifact(res, upload, artifact_id, false, false)
 end
 
 -- Serve artifact bytes for a read token alone. This handler has no session:
@@ -335,7 +336,7 @@ local function token_artifact_raw_handler()
         json_error(res, http.STATUS.UNAUTHORIZED, "A valid read token is required")
         return
     end
-    return send_artifact(res, upload, artifact_id :: string, true)
+    return send_artifact(res, upload, artifact_id :: string, true, req:header("Sec-Fetch-Dest") ~= "empty")
 end
 
 return {

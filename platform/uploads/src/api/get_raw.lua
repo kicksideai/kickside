@@ -8,7 +8,8 @@ local original_read = require("original_read")
 local types = require("types")
 local upload_mime = require("upload_mime")
 
-local function send(res: any, upload: any, bearer: boolean)
+-- document is true when the browser can show the response as a page.
+local function send(res: any, upload: any, bearer: boolean, document: boolean)
     local storage = uploads_resources.get_storage(upload.storage_id :: string)
     if not storage or not storage:exists(upload.storage_path) then
         res:set_status(http.STATUS.NOT_FOUND)
@@ -26,8 +27,8 @@ local function send(res: any, upload: any, bearer: boolean)
 
     local content_type = upload.mime_type or "application/octet-stream"
     if bearer then
-        local inline
-        content_type, inline = upload_mime.inert_type(upload.mime_type)
+        local inert, inline = upload_mime.inert_type(upload.mime_type)
+        if document then content_type = inert end
         local filename = tostring((upload.metadata or {}).filename or upload.uuid):gsub('[%c"\\]', "_")
         res:set_header("Cache-Control", "private, no-store")
         res:set_header("X-Content-Type-Options", "nosniff")
@@ -102,7 +103,7 @@ local function raw_handler()
         end
     end
 
-    return send(res, upload, false)
+    return send(res, upload, false, false)
 end
 
 -- Stream original bytes for a read token alone. This handler has no session:
@@ -132,7 +133,7 @@ local function token_raw_handler()
         res:write_json({ success = false, error = "A valid read token is required" })
         return
     end
-    return send(res, upload, true)
+    return send(res, upload, true, req:header("Sec-Fetch-Dest") ~= "empty")
 end
 
 return {
