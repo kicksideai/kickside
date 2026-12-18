@@ -94,13 +94,16 @@ function M.new(dependencies: any): any
         if declared_err or not declared then return nil, declared_err end
         local selected = support.copy_map(identity)
         selected.principal = a.principal
-        local root_valid, root_err = authority.check(selected, execution_identity.actor_key(a.principal), { { kind = "component", id = a.component_id, access = "WRITE" } }, M.OWNER)
-        if root_err then return nil, root_err end
-        if not root_valid then
-            -- The round opens the task root as the executor with write access (round/deliver.lua).
-            return nil, errors.new({kind=errors.PERMISSION_DENIED,retryable=false,
-                message="the selected account cannot write to this automation; share the automation with it first",
-                details={error_kind="access", missing="automation_write"}})
+        -- The round opens the task root as the executor with write access (round/deliver.lua), so a
+        -- different executor needs that access; the operator selecting themselves keeps the declared checks.
+        if not execution_identity.same_principal(a.principal, operator) then
+            local root_valid, root_err = authority.check(selected, execution_identity.actor_key(a.principal), { { kind = "component", id = a.component_id, access = "WRITE" } }, M.OWNER)
+            if root_err then return nil, root_err end
+            if not root_valid then
+                return nil, errors.new({kind=errors.PERMISSION_DENIED,retryable=false,
+                    message="the selected account cannot write to this automation; share the automation with it first",
+                    details={error_kind="access", missing="automation_write"}})
+            end
         end
         local valid, selected_err = authority.check(selected, execution_identity.actor_key(a.principal), declared, M.OWNER)
         if selected_err then return nil, selected_err end
