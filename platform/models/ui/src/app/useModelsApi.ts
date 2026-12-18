@@ -186,12 +186,15 @@ export function useModelsApi() {
 
   // Authenticated connection check against the provider. Unlike discovery, this
   // does not create model cards; OpenAI-compatible profiles can use test_model
-  // for a real chat-completions probe.
-  async function testProfile(id: string, generation = false): Promise<CheckResult> {
+  // for a real chat-completions probe. A draft is a save payload tested as the
+  // save would leave the profile: nothing is stored and the lists stay as they are.
+  async function testProfile(id: string, generation = false, draft?: Record<string, unknown>): Promise<CheckResult> {
     error.value = ''
     try {
-      const { data } = await api.post(`/api/v1/models/provider-profiles/${encodeURIComponent(id)}/test`, generation ? { generation: true } : {})
-      await load()
+      const body: Record<string, unknown> = generation ? { generation: true } : {}
+      if (draft) body.profile = draft
+      const { data } = await api.post(`/api/v1/models/provider-profiles/${encodeURIComponent(id)}/test`, body)
+      if (!draft) await load()
       if (data && data.success === false) {
         error.value = data.error || 'connection test failed'
         return { ok: false, message: error.value, errorType: errorTypeOf(data) }
@@ -199,7 +202,7 @@ export function useModelsApi() {
       return { ok: true, message: data?.message || 'Connection test succeeded' }
     } catch (e) {
       const message = messageOf(e, 'connection test failed')
-      await load()
+      if (!draft) await load()
       error.value = message
       return { ok: false, message, errorType: errorTypeFromError(e) }
     }

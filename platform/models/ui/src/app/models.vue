@@ -14,6 +14,7 @@ import ProviderProfileEditor from './ProviderProfileEditor.vue'
 import ExternalProviderEditor from './ExternalProviderEditor.vue'
 import { editorTagFor, isBuiltInEditorTag, specKeyForTag } from '../providerSpecs.ts'
 import { useModelsApi } from './useModelsApi.ts'
+import { connectFailure } from '../providerBilling.ts'
 import { makeLookups } from './presenters.ts'
 
 // kickside-models — the Models settings surface. A borderless rail + main shell:
@@ -113,11 +114,14 @@ function openEditProfile(profile: Profile) {
   stage.value = 'provider'
 }
 
-async function onProfileTest() {
-  if (!editingProfile.value) return
+async function onProfileTest(payloadOrEvent?: any) {
+  const profile = editingProfile.value
+  if (!profile) return
+  const draft = payloadOrEvent instanceof Event ? payloadOrEvent.detail : payloadOrEvent
   testState.value = { status: 'testing' }
-  const result = await store.testProfile(editingProfile.value.id)
-  testState.value = { status: result.ok ? 'ok' : 'fail', message: result.message }
+  const result = await store.testProfile(profile.id, false, draft && typeof draft === 'object' ? draft : undefined)
+  const message = result.ok ? result.message : connectFailure(result.message, result.errorType, profile.provider_id).message
+  testState.value = { status: result.ok ? 'ok' : 'fail', message }
 }
 
 function openEditModel(model: ModelCard) {
