@@ -17,6 +17,23 @@ const serverUrl = ref('')
 const busy = ref(false)
 const error = ref('')
 const copied = ref('')
+const saved = ref(false)
+type Client = 'claude-code' | 'cursor' | 'other'
+const client = ref<Client>('claude-code')
+const CLIENTS: { id: Client; label: string }[] = [
+  { id: 'claude-code', label: 'Claude Code' },
+  { id: 'cursor', label: 'Cursor' },
+  { id: 'other', label: 'Other client' },
+]
+
+// A cloud connector (claude.ai, Claude Desktop connectors) calls the server from the
+// internet, so it reaches this workspace only through a public address.
+const isLocal = computed(() => {
+  try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(serverUrl.value).hostname) } catch { return false }
+})
+
+const claudeCodeCommand = computed(() =>
+  `claude mcp add --transport http kickside ${serverUrl.value} --header "Authorization: Bearer ${token.value}"`)
 
 const clientConfig = computed(() => JSON.stringify(
   { mcpServers: { kickside: { type: 'http', url: serverUrl.value, headers: { Authorization: `Bearer ${token.value}` } } } },
@@ -59,10 +76,11 @@ async function copy(text: string, what: string) {
   <StepFrame
     :count="props.count"
     title="Connect an external agent"
-    lead="An AI client such as Claude can use this workspace's tools, knowledge and automations over MCP with an administrator token."
+    lead="Optional. An AI client such as Claude Code or Cursor can use this workspace's tools, knowledge and automations over MCP with an administrator token. You can skip this and connect later from MCP in the sidebar."
     :error="error"
     :primary="token ? 'Continue' : 'Issue a token'"
     :primary-busy="busy"
+    :primary-disabled="Boolean(token) && !saved"
     can-back
     :skip-label="token ? undefined : props.existingTokens ? 'Continue without a new token' : 'Skip for now'"
     @primary="token ? emit('done') : issue()"
@@ -70,10 +88,10 @@ async function copy(text: string, what: string) {
     @back="emit('back')"
   >
     <Alert v-if="props.existingTokens && !token" tone="info">
-      This workspace already has {{ props.existingTokens }} agent token{{ props.existingTokens === 1 ? '' : 's' }}. Manage tokens in Keeper, MCP.
+      This workspace already has {{ props.existingTokens }} agent token{{ props.existingTokens === 1 ? '' : 's' }}. Manage tokens in MCP, in the sidebar.
     </Alert>
     <template v-if="token">
-      <Alert tone="warn">This token can read and change everything in the workspace. Store it like a password; it is not shown again. Revoke it in Keeper if it leaks.</Alert>
+      <Alert tone="warn">This token can read and change everything in the workspace. Store it like a password; it is not shown again. Revoke it in MCP, in the sidebar, if it leaks.</Alert>
       <div class="fr-secret">
         <div class="fr-secret-row">
           <span class="fr-secret-key">Server URL</span>
@@ -91,14 +109,44 @@ async function copy(text: string, what: string) {
         </div>
       </div>
       <div class="fr-field">
-        <div class="fr-section-head">
-          <span class="fr-field-label">Client configuration</span>
-          <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, 'config')">
-            <Icon :icon="copied === 'config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'config' ? 'Copied' : 'Copy' }}
-          </button>
+        <div role="tablist" aria-label="Your AI client" class="fr-section-head">
+          <button
+            v-for="option in CLIENTS"
+            :key="option.id"
+            type="button"
+            role="tab"
+            class="kx-btn"
+            :class="client === option.id ? 'kx-btn-soft' : 'kx-btn-ghost'"
+            :aria-selected="client === option.id"
+            @click="client = option.id"
+          >{{ option.label }}</button>
         </div>
-        <pre class="fr-code">{{ clientConfig }}</pre>
+        <template v-if="client === 'claude-code'">
+          <div class="fr-section-head">
+            <span class="fr-field-label">Run this once in a terminal</span>
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(claudeCodeCommand, 'command')">
+              <Icon :icon="copied === 'command' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'command' ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          <pre class="fr-code">{{ claudeCodeCommand }}</pre>
+        </template>
+        <template v-else>
+          <div class="fr-section-head">
+            <span class="fr-field-label">{{ client === 'cursor' ? 'Paste into ~/.cursor/mcp.json, or .cursor/mcp.json in a project' : 'Client configuration (the mcpServers format)' }}</span>
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, 'config')">
+              <Icon :icon="copied === 'config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'config' ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          <pre class="fr-code">{{ clientConfig }}</pre>
+        </template>
       </div>
+      <Alert v-if="isLocal" tone="info">
+        This address works for clients on this computer. claude.ai and Claude Desktop connectors call the server from the internet, so they cannot reach it; they need a public address for this workspace.
+      </Alert>
+      <label class="fr-check">
+        <input v-model="saved" type="checkbox">
+        <span>I saved the token. It is not shown again.</span>
+      </label>
       <span class="fr-sr" aria-live="polite">{{ copied ? 'Copied to the clipboard' : '' }}</span>
     </template>
   </StepFrame>

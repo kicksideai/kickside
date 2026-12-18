@@ -52,6 +52,9 @@ export interface Facts {
   pendingSetups: readonly PendingSetup[]
   // Keeper MCP: tokens issued for external agents.
   agentTokens: number
+  // The owner passed the modules step in this browser; the included modules are
+  // installed before setup starts, so the installed facts alone say nothing about it.
+  modulesReviewed: boolean
 }
 
 export function instrumentsReady(facts: Pick<Facts, 'installed' | 'included' | 'pendingSetups'>): boolean {
@@ -64,7 +67,7 @@ export function factComplete(step: WizardStep, facts: Facts): boolean {
     case 'workspace': return facts.appearance.title
     case 'branding': return facts.appearance.logo || facts.appearance.layout
     case 'models': return facts.modelReady
-    case 'instruments': return instrumentsReady(facts)
+    case 'instruments': return facts.modulesReviewed && instrumentsReady(facts)
     case 'agent': return facts.agentTokens > 0
   }
 }

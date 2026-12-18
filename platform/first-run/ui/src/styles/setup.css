@@ -315,3 +315,5 @@ pre.fr-code { white-space: pre; margin: 0; line-height: 1.5; }
 .fr-fill { min-height: 100vh; min-height: 100dvh; }
 a.kx-btn { text-decoration: none; }
 .fr-component:empty { display: none; }
+
+.fr-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--p-text-color); }

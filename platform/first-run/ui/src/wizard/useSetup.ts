@@ -51,6 +51,7 @@ export function useSetup() {
     included: [],
     pendingSetups: [],
     agentTokens: 0,
+    modulesReviewed: false,
   })
   const current = ref<StepId>('workspace')
   const stepError = ref('')
@@ -143,6 +144,7 @@ export function useSetup() {
       }
       skips = skippedStore(owner.value.id)
       skipped.value = skips.read()
+      facts.modulesReviewed = skipped.value.includes('instruments')
       // The Finish setup splash is seen once the owner opens setup; leaving
       // setup unfinished shows it again on the next workspace load.
       await api.delete(`/api/v1/ui/splash/${SETUP_SPLASH}/seen`)
@@ -174,8 +176,10 @@ export function useSetup() {
   }
 
   // skip records that the owner passes an optional step or keeps its defaults.
+  // Passing the modules step is recorded here whether or not modules were added.
   function skip(step: OptionalStep) {
     stepError.value = ''
+    if (step === 'instruments') facts.modulesReviewed = true
     if (!skipped.value.includes(step)) setSkipped([...skipped.value, step])
     advance()
   }

@@ -96,7 +96,7 @@ describe('setup wizard', () => {
     await clickText('Skip for now')
     expect(heading()).toBe('Your workspace is ready')
     expect(backend.loaded).toEqual([BRANDING, MODEL_SETUP, MODULES])
-    expect(storedSkips()).toEqual(['branding', 'models', 'agent'])
+    expect(storedSkips()).toEqual(['branding', 'models', 'instruments', 'agent'])
     expect(backend.calls.filter(c => c.url.startsWith('/api/v1/first-run/') && c.method !== 'GET')).toEqual([])
   })
 
@@ -148,12 +148,15 @@ describe('setup wizard', () => {
     expect(heading()).toBe('Choose your modules')
     backend.state.installed = [CRM]
     await reload()
+    expect(heading()).toBe('Choose your modules')
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['instruments']))
+    await reload()
     expect(heading()).toBe('Connect an external agent')
     backend.state.tokens = [{}]
     await reload()
     expect(heading()).toBe('Your workspace is ready')
     expect(['Workspace', 'Logo and layout', 'AI model', 'Modules', 'External agent'].map(railState).every(c => c.includes('done'))).toBe(true)
-    expect(window.localStorage.getItem(SKIPPED_KEY)).toBeNull()
+    expect(storedSkips()).toEqual(['instruments'])
   })
 
   it('remembers skips per signed-in user in this browser', async () => {
@@ -256,6 +259,7 @@ describe('setup wizard', () => {
   it('keeps an issued token when the owner goes Back and returns', async () => {
     backend.state.appearance = { title: true, logo: false, layout: true }
     backend.state.modelReady = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['instruments']))
     await open()
     expect(heading()).toBe('Connect an external agent')
     await clickText('Issue a token')
@@ -267,9 +271,26 @@ describe('setup wizard', () => {
     expect(wrapper!.text()).toContain('token-1')
   })
 
+  it('says the step is optional, gives a Claude Code command and holds Continue until the token is confirmed saved', async () => {
+    backend.state.appearance = { title: true, logo: false, layout: true }
+    backend.state.modelReady = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['instruments']))
+    await open()
+    expect(wrapper!.text()).toContain('Optional.')
+    await clickText('Issue a token')
+    expect(wrapper!.text()).toContain('claude mcp add --transport http kickside https://example.test/mcp --header "Authorization: Bearer token-1"')
+    const next = () => wrapper!.get('[data-primary]').attributes('disabled')
+    expect(next()).toBeDefined()
+    await wrapper!.get('input[type="checkbox"]').setValue(true)
+    expect(next()).toBeUndefined()
+    await clickText('Cursor')
+    expect(wrapper!.text()).toContain('.cursor/mcp.json')
+  })
+
   it('completes the agent step from the issued token count', async () => {
     backend.state.appearance = { title: true, logo: true, layout: true }
     backend.state.modelReady = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['instruments']))
     await open()
     expect(heading()).toBe('Connect an external agent')
     backend.state.tokens.push({})
@@ -346,12 +367,15 @@ describe('setup wizard', () => {
     backend.state.tokens = [{}]
     backend.state.installed = ['kickside/first-run', CRM]
     backend.state.finishFails = true
+    window.localStorage.setItem(SKIPPED_KEY, JSON.stringify(['instruments']))
     await open()
     await clickText('Enter workspace')
     expect(wrapper!.text()).toContain('You can retry or open the workspace.')
     await reload()
     expect(heading()).toBe('Your workspace is ready')
-    expect(wrapper!.text()).toContain('1 included module installed')
+    expect(wrapper!.text()).toContain('1 built-in module that comes with every workspace is installed')
+    expect(wrapper!.text()).toContain('KickSide runs only while the terminal that started it stays open')
+    expect(wrapper!.text()).toContain('wippy run kickside/kickside -c --profile quickstart')
   })
 
   it('offers Skip when model setup cannot load and records the skip', async () => {
@@ -473,6 +497,8 @@ describe('setup wizard', () => {
     expect(backend.calls.filter(c => c.url === '/api/v1/keeper/registry/entries')).toHaveLength(2)
     backend.state.installed = [CRM]
     await reload()
+    expect(heading()).toBe('Choose your modules')
+    await elementReports(MODULES, 'done', { status: 'completed', installed_count: 1 })
     expect(heading()).toBe('Connect an external agent')
   })
 })
