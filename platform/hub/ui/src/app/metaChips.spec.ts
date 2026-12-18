@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, it } from 'vitest'
 
-// On a phone the version, downloads and licence chips of a module card wrap instead of running past the card.
-it('lets the module card chips wrap on phones', () => {
+// The last chip of a module card ends in an ellipsis (its text is the tooltip) instead of running past the card.
+it('truncates the last module card chip with an ellipsis', () => {
   const css = readFileSync(resolve(__dirname, '../styles.css'), 'utf8')
-  const phone = css.slice(css.indexOf('@media (max-width: 767px)'))
-  expect(phone).toMatch(/\.feat-meta\s*{[^}]*flex-wrap:\s*wrap/)
-  expect(phone).toMatch(/\.feat-meta \.meta-pill:last-child\s*{[^}]*overflow:\s*visible/)
+  const rule = css.split('\n').find(line => line.startsWith('.feat-meta .meta-pill:last-child'))
+  expect(rule).toContain('display: block')
+  expect(rule).toContain('text-overflow: ellipsis')
 })

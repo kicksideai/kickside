@@ -211,7 +211,7 @@ wippy-loading, wippy-error { height: 100%; }
 .feat-desc { font-size: 11px; line-height: 1.5; color: var(--p-text-muted-color); margin: 4px 0 6px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .feat-meta { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: auto; min-width: 0; }
 .feat-meta .meta-pill { flex: none; white-space: nowrap; }
-.feat-meta .meta-pill:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.feat-meta .meta-pill:last-child { flex: 0 1 auto; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; }
 
 /* All-modules grid */
 .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 12px; }
@@ -818,8 +818,3 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-msg { margin: 0; color: var(--p-text-muted-color); flex-basis: 100%; }
 .km-first-boot-installed { color: var(--p-success-600, var(--p-success-500)); }
 .km-first-boot-failed { color: var(--p-danger-600, var(--p-danger-500)); }
-
-@media (max-width: 767px) {
-  .feat-meta { flex-wrap: wrap; }
-  .feat-meta .meta-pill:last-child { overflow: visible; }
-}
