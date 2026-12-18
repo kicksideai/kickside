@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The splash step that offers the checklist of unfinished setup items. The
-// splash host mounts it by tag and opens the path its navigate event names.
+// The welcome element that offers the checklist of unfinished setup items, as a splash step and as the Finish setup
+// surface of the navigation. The host mounts it by tag and opens the path its
+// navigate event names.
 import { define } from '@wippy-fe/proxy'
 import tokens from '@kickside/ui-kit/kx-tokens.css?inline'
 import controls from '@kickside/ui-kit/kx-controls.css?inline'
@@ -14,6 +15,7 @@ section { display: grid; gap: 12px; justify-items: start; font-family: var(--kx-
 h2 { margin: 0; font-family: var(--kx-font-heading); font-size: 20px; line-height: 1.3; }
 p { margin: 0; color: var(--p-text-muted-color); line-height: 1.55; }
 .note { font-size: 13px; }
+:host(:not([splash-id])) [data-action="later"] { display: none; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 `
@@ -35,7 +37,8 @@ export class FirstRunResumeElement extends HTMLElement {
     root.querySelector('[data-action="open"]')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('navigate', { detail: { path: RESUME_PATH } }))
     })
-    // Later closes the dialog; the Finish setup entry of the navigation stays.
+    // Later closes the splash dialog, where the host sets splash-id; the Finish
+    // setup entry of the navigation stays. The navigation surface has no Later.
     root.querySelector('[data-action="later"]')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('done', { detail: { status: 'skipped' } }))
     })

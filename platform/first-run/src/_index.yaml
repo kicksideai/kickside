@@ -194,12 +194,14 @@ entries:
     meta:
       type: ui.nav_item
       section: ""
-      path: /setup/continue
+      path: /finish-setup
       route_name: first_run_setup
       title: Finish setup
-      comment: The checklist of optional setup items.
+      comment: The welcome surface that opens the checklist of optional setup items.
       icon: tabler:sparkles
       order: 5
+      render: component
+      component_tag: kickside-first-run-resume
 
   # Whether the administrator went through the module picker. The included
   # modules are installed before setup starts, so the inventory alone cannot

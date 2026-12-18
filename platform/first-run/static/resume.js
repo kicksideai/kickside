@@ -4,6 +4,7 @@ section { display: grid; gap: 12px; justify-items: start; font-family: var(--kx-
 h2 { margin: 0; font-family: var(--kx-font-heading); font-size: 20px; line-height: 1.3; }
 p { margin: 0; color: var(--p-text-muted-color); line-height: 1.55; }
 .note { font-size: 13px; }
+:host(:not([splash-id])) [data-action="later"] { display: none; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 `;class o extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:"open"});r.innerHTML=`<style>${a}${n}${e}${c}</style>

@@ -30,6 +30,7 @@ describe('setup resume splash step', () => {
     expect(button.textContent).toBe('Open the checklist')
     button.click()
     expect(navigations).toEqual([{ path: '/setup/continue' }])
+    element.setAttribute('splash-id', 'first_run_setup')
     const later = root.querySelector<HTMLButtonElement>('[data-action="later"]')!
     expect(later.textContent).toBe('Later')
     later.click()
