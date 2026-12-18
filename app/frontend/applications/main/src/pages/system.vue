@@ -390,4 +390,9 @@ onUnmounted(() => {
     --kickside-system-surface-gutter: 16px;
   }
 }
+@media (max-width: 767px) {
+  .system-head .kx-head-icon, .system-head .kx-head-text { display: none; }
+  .system-head { padding-block: 8px; }
+  .system-head-links { margin-left: auto; }
+}
 </style>
