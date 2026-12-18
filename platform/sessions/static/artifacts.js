@@ -1,5 +1,5 @@
 import { W as o, m as i } from "./wc-runtime-D-UdhneU.js";
-import { s as r } from "./styles-Ia6fhdTP.js";
+import { s as r } from "./styles-DS5_w1Mk.js";
 import { define as n } from "@wippy-fe/proxy";
 class e extends o {
   static get wippyConfig() {

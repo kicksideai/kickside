@@ -78,13 +78,12 @@
   margin-left: auto;
 }
 
-/* Phones: the shell floats its buttons over the start of the first row (--kx-shell-inset-start),
-   so the header starts after them; the icon stays beside the title and the actions take their own row. */
+/* Phones: the shell's top bar names the page, so the header keeps only its actions and
+   the search takes the rest of the row beside the primary action. */
 @media (max-width: 767px) {
-  .kx-head {
-    padding-inline-start: calc(var(--kx-shell-inset-start, 0px) + 8px);
-    padding-inline-end: 16px;
-    gap: 10px;
-  }
-  .kx-head-text { flex: 1 1 0; min-width: 0; }
+  .kx-head { padding: 12px 16px; gap: 8px; }
+  .kx-head-icon, .kx-head-text { display: none; }
+  .kx-head-actions { flex: 1 1 100%; flex-wrap: nowrap; margin-left: 0; }
+  .kx-head-actions .kx-search { flex: 1 1 0; min-width: 0; width: auto; max-width: none; }
+  .kx-head-actions .kx-count-muted { display: none; }
 }

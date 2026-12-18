@@ -203,11 +203,6 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
         <div class="kx-empty-ico"><Icon icon="tabler:robot" aria-hidden="true" /></div>
         <div class="kx-empty-title">No agents yet</div>
         <div class="kx-empty-sub">Agents are configured assistants — a model, a prompt, and the capabilities and tools they can use. Create one to get started.</div>
-        <Button type="button" data-testid="agents-create" label="New agent" @click="openCreate">
-          <template #icon="{ class: iconClass }">
-            <Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" />
-          </template>
-        </Button>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">

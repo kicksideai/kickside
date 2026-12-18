@@ -443,8 +443,3 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Focus canon: each of these draws a border at rest, so focus lights that
    border and adds the halo - never an outline. See app/facade-src/README.md. */
-
-/* Phones: the page starts after the shell's floating buttons. */
-@media (max-width: 767px) {
-  .kx-side-head { padding-inline-start: calc(var(--kx-shell-inset-start, 0px) + 8px); }
-}

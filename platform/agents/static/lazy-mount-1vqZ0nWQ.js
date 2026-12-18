@@ -1,133 +1,133 @@
 import { j as ne, m as oe, P as se } from "./wc-runtime-BREvwtdZ.js";
-import { defineComponent as F, computed as G, openBlock as _, createElementBlock as f, withModifiers as T, Fragment as q, createElementVNode as i, createTextVNode as N, toDisplayString as S, createCommentVNode as V, createVNode as r, unref as u, watch as Q, onBeforeUnmount as ae, ref as y, withDirectives as ie, vModelText as le, withCtx as R, normalizeClass as M, renderList as de, withKeys as W } from "vue";
-import { s as L, _ as re, e as J } from "./AgentForm.vue_vue_type_script_setup_true_lang-BNgORFMK.js";
+import { defineComponent as J, computed as F, openBlock as _, createElementBlock as f, withModifiers as N, Fragment as q, createElementVNode as a, createTextVNode as L, toDisplayString as S, createCommentVNode as M, createVNode as c, unref as p, watch as G, onBeforeUnmount as ie, ref as y, withDirectives as ae, vModelText as le, withCtx as z, normalizeClass as B, renderList as de, withKeys as K } from "vue";
+import { s as R, _ as re, e as W } from "./AgentForm.vue_vue_type_script_setup_true_lang-BNgORFMK.js";
 import { s as ce } from "./index-C6kCivCd.js";
 import { on as ue, host as pe, api as I, loadByTagName as ve } from "@wippy-fe/proxy";
-import { Icon as h } from "@iconify/vue";
+import { Icon as b } from "@iconify/vue";
 import { l as me } from "./toolCatalog-CJzBi2P8.js";
-const _e = { key: 0 }, fe = /* @__PURE__ */ F({
+const _e = { key: 0 }, fe = /* @__PURE__ */ J({
   __name: "ComponentDeletion",
   props: {
     state: {}
   },
   emits: ["retry"],
   setup(s) {
-    const l = s, g = G(() => l.state.deletion_job === null || ["dead", "cancelled"].includes(l.state.deletion_job?.status || ""));
-    return (d, c) => s.state.deleting_at ? (_(), f("span", {
+    const l = s, h = F(() => l.state.deletion_job === null || ["dead", "cancelled"].includes(l.state.deletion_job?.status || ""));
+    return (d, r) => s.state.deleting_at ? (_(), f("span", {
       key: 0,
       class: "component-deletion",
       role: "status",
-      onClick: c[1] || (c[1] = T(() => {
+      onClick: r[1] || (r[1] = N(() => {
       }, ["stop"])),
-      onKeydown: c[2] || (c[2] = T(() => {
+      onKeydown: r[2] || (r[2] = N(() => {
       }, ["stop"]))
     }, [
-      g.value ? (_(), f(q, { key: 0 }, [
-        i("span", null, [
-          c[3] || (c[3] = N("Deletion failed", -1)),
-          s.state.deletion_job?.last_error ? (_(), f("span", _e, ": " + S(s.state.deletion_job.last_error), 1)) : V("", !0)
+      h.value ? (_(), f(q, { key: 0 }, [
+        a("span", null, [
+          r[3] || (r[3] = L("Deletion failed", -1)),
+          s.state.deletion_job?.last_error ? (_(), f("span", _e, ": " + S(s.state.deletion_job.last_error), 1)) : M("", !0)
         ]),
-        r(u(L), {
+        c(p(R), {
           label: "Retry deletion",
           severity: "secondary",
           size: "small",
           outlined: "",
-          onClick: c[0] || (c[0] = T((a) => d.$emit("retry"), ["stop"]))
+          onClick: r[0] || (r[0] = N((i) => d.$emit("retry"), ["stop"]))
         })
       ], 64)) : (_(), f(q, { key: 1 }, [
-        r(u(ce), {
+        c(p(ce), {
           class: "component-deletion-spinner",
           "aria-label": "Deletion in progress"
         }),
-        c[4] || (c[4] = i("span", null, "Deleting…", -1))
+        r[4] || (r[4] = a("span", null, "Deleting…", -1))
       ], 64))
-    ], 32)) : V("", !0);
+    ], 32)) : M("", !0);
   }
 });
-function O(s) {
+function A(s) {
   return !!s && typeof s == "object" && !Array.isArray(s);
 }
-function ge(s, l) {
+function he(s, l) {
   return s;
 }
-function he(s, l, g) {
-  const d = O(s) ? s : {}, c = [
+function ge(s, l, h) {
+  const d = A(s) ? s : {}, r = [
     d,
-    O(d.data) ? d.data : null,
-    O(d.payload) ? d.payload : null,
-    O(d.detail) ? d.detail : null
+    A(d.data) ? d.data : null,
+    A(d.payload) ? d.payload : null,
+    A(d.detail) ? d.detail : null
   ].filter(Boolean);
-  for (const a of c) {
-    if (a.event !== "component.meta.changed" && a.event !== "component.deleting" && a.event !== "component.deleted") continue;
-    const w = String(a.component_id || ""), j = String(d.topic || a.topic || "");
+  for (const i of r) {
+    if (i.event !== "component.meta.changed" && i.event !== "component.deleting" && i.event !== "component.deleted") continue;
+    const w = String(i.component_id || ""), j = String(d.topic || i.topic || "");
     if (!w && (!j.startsWith("component.") || j === "component.")) continue;
     const D = w || l || j.slice(10);
-    return a.event === "component.deleting" && typeof a.deletion_job_id == "string" && a.deletion_job_id ? { event: a.event, component_id: D, deletion_job_id: a.deletion_job_id } : a.event !== "component.meta.changed" ? { event: a.event, component_id: D } : {
+    return i.event === "component.deleting" && typeof i.deletion_job_id == "string" && i.deletion_job_id ? { event: i.event, component_id: D, deletion_job_id: i.deletion_job_id } : i.event !== "component.meta.changed" ? { event: i.event, component_id: D } : {
       event: "component.meta.changed",
       component_id: D,
-      meta: ge(O(a.meta) ? a.meta : {}),
-      deleted: Array.isArray(a.deleted) ? a.deleted.map(String) : []
+      meta: he(A(i.meta) ? i.meta : {}),
+      deleted: Array.isArray(i.deleted) ? i.deleted.map(String) : []
     };
   }
   return null;
 }
 function be(s, l) {
-  const g = he(s, l);
-  return g && g.event !== "component.meta.changed" ? g : null;
+  const h = ge(s, l);
+  return h && h.event !== "component.meta.changed" ? h : null;
 }
-function ke(s, l, g, d) {
-  const c = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Map();
-  function w(C, v) {
-    const m = s.value.find((x) => l(x) === C), o = a.get(C), p = v?.job_id || o?.state.deletion_job_id || m?.deletion_job_id, $ = o ? o.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
-    if ((o || m?.deleting_at) && p === $ || p && o?.superseded.has(p)) return;
+function ke(s, l, h, d) {
+  const r = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Map();
+  function w(x, v) {
+    const m = s.value.find((C) => l(C) === x), o = i.get(x), u = v?.job_id || o?.state.deletion_job_id || m?.deletion_job_id, $ = o ? o.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
+    if ((o || m?.deleting_at) && u === $ || u && o?.superseded.has(u)) return;
     const k = {
       deleting_at: o?.state.deleting_at || m?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
-      deletion_job_id: p
-    }, z = new Set(o?.superseded);
-    for (const x of [o?.state.deletion_job_id, m?.deletion_job_id])
-      x && x !== p && z.add(x);
-    a.set(C, { state: k, superseded: z }), m && (Object.assign(m, k), m.deletion_job = void 0);
+      deletion_job_id: u
+    }, O = new Set(o?.superseded);
+    for (const C of [o?.state.deletion_job_id, m?.deletion_job_id])
+      C && C !== u && O.add(C);
+    i.set(x, { state: k, superseded: O }), m && (Object.assign(m, k), m.deletion_job = void 0);
   }
-  const j = Q(() => s.value, (C, v = []) => {
-    const m = C.filter((o) => !c.has(l(o)));
+  const j = G(() => s.value, (x, v = []) => {
+    const m = x.filter((o) => !r.has(l(o)));
     for (const o of v)
-      c.has(l(o)) || m.some((p) => l(p) === l(o)) || o.deleting_at && d?.(l(o));
-    if (m.length !== C.length) {
+      r.has(l(o)) || m.some((u) => l(u) === l(o)) || o.deleting_at && d?.(l(o));
+    if (m.length !== x.length) {
       s.value = m;
       return;
     }
-    for (const o of C) {
+    for (const o of x) {
       o.deleting_at && o.deletion_job === void 0 && !v.includes(o) && (o.deletion_job = null);
-      const p = a.get(l(o));
-      if (p) {
+      const u = i.get(l(o));
+      if (u) {
         const k = o.deletion_job_id;
-        o.deleting_at && k && k !== p.state.deletion_job_id && !p.superseded.has(k) && (p.state.deletion_job_id && p.superseded.add(p.state.deletion_job_id), p.state.deletion_job_id = k), k !== p.state.deletion_job_id && (o.deletion_job = void 0), Object.assign(o, p.state);
+        o.deleting_at && k && k !== u.state.deletion_job_id && !u.superseded.has(k) && (u.state.deletion_job_id && u.superseded.add(u.state.deletion_job_id), u.state.deletion_job_id = k), k !== u.state.deletion_job_id && (o.deletion_job = void 0), Object.assign(o, u.state);
       }
       const $ = v.find((k) => l(k) === l(o));
       o.deletion_job === void 0 && $?.deletion_job_id === o.deletion_job_id && (o.deletion_job = $?.deletion_job);
     }
-  }, { immediate: !0 }), D = ue("@message", (C) => {
-    const v = be(C);
+  }, { immediate: !0 }), D = ue("@message", (x) => {
+    const v = be(x);
     if (!v) return;
     const m = s.value.find((o) => l(o) === v.component_id);
-    v.event === "component.deleted" ? (m && !c.has(v.component_id) && d?.(v.component_id), c.add(v.component_id), a.delete(v.component_id), s.value = s.value.filter((o) => l(o) !== v.component_id)) : m && w(v.component_id, { job_id: v.deletion_job_id });
+    v.event === "component.deleted" ? (m && !r.has(v.component_id) && d?.(v.component_id), r.add(v.component_id), i.delete(v.component_id), s.value = s.value.filter((o) => l(o) !== v.component_id)) : m && w(v.component_id, { job_id: v.deletion_job_id });
   });
-  return ae(() => {
+  return ie(() => {
     j(), typeof D == "function" && D();
   }), { acceptDeletion: w };
 }
 const ye = () => ne();
-function Ce() {
+function xe() {
   let s = 0;
   return () => {
     const l = ++s;
     return () => l === s;
   };
 }
-const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-icon" }, $e = { class: "kx-head-actions" }, De = { class: "kx-count-muted" }, Se = { class: "kx-search kx-search-bar" }, Ee = {
+const Ce = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-icon" }, $e = { class: "kx-head-actions" }, De = { class: "kx-count-muted" }, Se = { class: "kx-search kx-search-bar" }, Ee = {
   key: 0,
   class: "kx-err"
-}, Ne = { class: "kx-body" }, Le = {
+}, Le = { class: "kx-body" }, Ne = {
   key: 0,
   class: "kx-loading"
 }, Te = {
@@ -148,34 +148,34 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
 }, He = {
   class: "kx-model kx-model-missing",
   "data-testid": "agent-model-missing"
-}, Ke = { class: "kx-card-desc" }, We = ["disabled", "onClick", "title"], Je = /* @__PURE__ */ F({
+}, Ke = { class: "kx-card-desc" }, We = ["disabled", "onClick", "title"], Je = /* @__PURE__ */ J({
   __name: "agents",
   setup(s) {
-    const l = y(!1), g = y(""), d = y([]), c = y(""), a = y([]), w = y([]), j = y([]), D = ye();
-    function C(e) {
+    const l = y(!1), h = y(""), d = y([]), r = y(""), i = y([]), w = y([]), j = y([]), D = ye();
+    function x(e) {
       return e && e.charAt(0).toUpperCase() + e.slice(1);
     }
     function v(e) {
-      return e ? e.startsWith("class:") ? C(e.slice(6)) : j.value.find((n) => n.name === e)?.title || e : "";
+      return e ? e.startsWith("class:") ? x(e.slice(6)) : j.value.find((n) => n.name === e)?.title || e : "";
     }
     function m(e) {
       return !!e && e.startsWith("class:");
     }
-    const o = G(() => {
-      const e = c.value.trim().toLowerCase();
+    const o = F(() => {
+      const e = r.value.trim().toLowerCase();
       return e ? d.value.filter(
         (n) => (n.title || "").toLowerCase().includes(e) || (n.description || "").toLowerCase().includes(e)
       ) : d.value;
-    }), p = Ce();
+    }), u = xe();
     async function $() {
-      const e = p();
-      l.value = !0, g.value = "";
+      const e = u();
+      l.value = !0, h.value = "";
       try {
         const { data: n } = await I.get("/api/v1/user-agents");
         if (!n?.success) throw new Error(n?.error || "failed to load agents");
         e() && (d.value = n.agents || []);
       } catch (n) {
-        e() && (g.value = J(n, "could not load agents"));
+        e() && (h.value = W(n, "could not load agents"));
       } finally {
         e() && (l.value = !1);
       }
@@ -183,9 +183,9 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
     async function k() {
       try {
         const { data: e } = await I.get("/api/v1/agents/traits");
-        a.value = e?.success ? e.traits || [] : [];
+        i.value = e?.success ? e.traits || [] : [];
       } catch {
-        a.value = [];
+        i.value = [];
       }
       try {
         w.value = await me();
@@ -199,20 +199,20 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
         j.value = [];
       }
     }
-    function z(e) {
+    function O(e) {
       e.start_token && D("kickside-chat-open", { kind: "start", startToken: e.start_token });
     }
-    const x = y(!1), P = y(null);
-    function H() {
-      P.value = null, x.value = !0;
+    const C = y(!1), P = y(null);
+    function Q() {
+      P.value = null, C.value = !0;
     }
-    function B(e) {
-      P.value = e.id, x.value = !0;
+    function V(e) {
+      P.value = e.id, C.value = !0;
     }
     function X() {
-      x.value = !1, $();
+      C.value = !1, $();
     }
-    async function K(e) {
+    async function H(e) {
       if (await pe.confirm({
         header: "Delete agent",
         message: `Delete “${e.title || "(untitled)"}”? This can't be undone.`,
@@ -221,22 +221,22 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
         rejectLabel: "Cancel",
         acceptClass: "p-button-danger"
       })) {
-        g.value = "";
+        h.value = "";
         try {
           const { data: t } = await I.delete(`/api/v1/user-agents/${e.id}`);
           if (!t?.success) throw new Error(t?.error || "delete failed");
           te(e.id, t), await $();
         } catch (t) {
-          g.value = J(t, "delete failed");
+          h.value = W(t, "delete failed");
         }
       }
     }
-    const A = y(!1), U = y(null), E = y(null);
+    const T = y(!1), U = y(null), E = y(null);
     function Y(e) {
-      U.value = e, A.value = !0;
+      U.value = e, T.value = !0;
     }
     function Z() {
-      A.value = !1, U.value = null;
+      T.value = !1, U.value = null;
     }
     async function ee() {
       const e = U.value;
@@ -254,57 +254,57 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
         title: e.title || ""
       })), n.style.display = "block", n.addEventListener("close", Z), E.value.appendChild(n);
     }
-    Q([A, E], async () => {
-      A.value && E.value && await ee();
+    G([T, E], async () => {
+      T.value && E.value && await ee();
     }), oe(async () => {
       await Promise.all([$(), k()]);
     });
     const { acceptDeletion: te } = ke(d, (e) => e.id, void 0, $);
-    return (e, n) => (_(), f("div", xe, [
-      i("header", je, [
-        i("div", we, [
-          r(u(h), {
+    return (e, n) => (_(), f("div", Ce, [
+      a("header", je, [
+        a("div", we, [
+          c(p(b), {
             icon: "tabler:robot",
             "aria-hidden": "true"
           })
         ]),
-        n[3] || (n[3] = i("div", { class: "kx-head-text" }, [
-          i("h1", { class: "kx-title" }, "Agents"),
-          i("p", { class: "kx-head-sub" }, "Configured assistants — a model, a prompt, and the capabilities and tools they use.")
+        n[3] || (n[3] = a("div", { class: "kx-head-text" }, [
+          a("h1", { class: "kx-title" }, "Agents"),
+          a("p", { class: "kx-head-sub" }, "Configured assistants — a model, a prompt, and the capabilities and tools they use.")
         ], -1)),
-        i("div", $e, [
-          i("span", De, [
-            r(u(h), {
+        a("div", $e, [
+          a("span", De, [
+            c(p(b), {
               icon: "tabler:robot",
               "aria-hidden": "true"
             }),
-            N(" " + S(d.value.length) + " agent" + S(d.value.length !== 1 ? "s" : ""), 1)
+            L(" " + S(d.value.length) + " agent" + S(d.value.length !== 1 ? "s" : ""), 1)
           ]),
-          i("div", Se, [
-            r(u(h), {
+          a("div", Se, [
+            c(p(b), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
             }),
-            ie(i("input", {
-              "onUpdate:modelValue": n[0] || (n[0] = (t) => c.value = t),
+            ae(a("input", {
+              "onUpdate:modelValue": n[0] || (n[0] = (t) => r.value = t),
               class: "kx-search-input",
               type: "text",
               placeholder: "Search agents…"
             }, null, 512), [
-              [le, c.value]
+              [le, r.value]
             ])
           ]),
-          r(u(L), {
+          c(p(R), {
             type: "button",
             "data-testid": "agents-create",
             label: "New agent",
-            onClick: H
+            onClick: Q
           }, {
-            icon: R(({ class: t }) => [
-              r(u(h), {
+            icon: z(({ class: t }) => [
+              c(p(b), {
                 icon: "tabler:plus",
-                class: M(t),
+                class: B(t),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -312,120 +312,120 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
           })
         ])
       ]),
-      g.value ? (_(), f("div", Ee, S(g.value), 1)) : V("", !0),
-      i("div", Ne, [
-        l.value && !d.value.length ? (_(), f("div", Le, [
-          r(u(h), {
+      h.value ? (_(), f("div", Ee, S(h.value), 1)) : M("", !0),
+      a("div", Le, [
+        l.value && !d.value.length ? (_(), f("div", Ne, [
+          c(p(b), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
           }),
-          n[4] || (n[4] = N(" Loading… ", -1))
+          n[4] || (n[4] = L(" Loading… ", -1))
         ])) : d.value.length ? o.value.length ? (_(), f("div", Me, [
           (_(!0), f(q, null, de(o.value, (t) => (_(), f("div", {
             key: t.id,
             class: "kx-card kx-focus-halo",
             tabindex: "0",
-            onClick: (b) => !t.deleting_at && B(t),
+            onClick: (g) => !t.deleting_at && V(t),
             onKeydown: [
-              W((b) => !t.deleting_at && B(t), ["enter"]),
-              W(T((b) => !t.deleting_at && B(t), ["prevent"]), ["space"])
+              K((g) => !t.deleting_at && V(t), ["enter"]),
+              K(N((g) => !t.deleting_at && V(t), ["prevent"]), ["space"])
             ]
           }, [
-            r(fe, {
+            c(fe, {
               state: t,
-              onRetry: (b) => K(t)
+              onRetry: (g) => H(t)
             }, null, 8, ["state", "onRetry"]),
-            i("div", Ve, [
-              i("span", ze, [
-                r(u(h), {
+            a("div", Ve, [
+              a("span", ze, [
+                c(p(b), {
                   icon: t.icon || "tabler:robot",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])
               ]),
-              i("div", Be, [
-                i("div", {
+              a("div", Be, [
+                a("div", {
                   class: "kx-card-name",
                   title: t.title || "(untitled)"
                 }, S(t.title || "(untitled)"), 9, Ie),
                 t.model ? (_(), f("div", Pe, [
-                  i("span", {
+                  a("span", {
                     class: "kx-model",
                     title: t.model
                   }, [
-                    r(u(h), {
+                    c(p(b), {
                       icon: m(t.model) ? "tabler:category" : "tabler:cpu",
                       "aria-hidden": "true"
                     }, null, 8, ["icon"]),
-                    N(" " + S(v(t.model)), 1)
+                    L(" " + S(v(t.model)), 1)
                   ], 8, Ue)
-                ])) : t.deleting_at ? V("", !0) : (_(), f("div", qe, [
-                  i("span", He, [
-                    r(u(h), {
+                ])) : t.deleting_at ? M("", !0) : (_(), f("div", qe, [
+                  a("span", He, [
+                    c(p(b), {
                       icon: "tabler:alert-triangle",
                       "aria-hidden": "true"
                     }),
-                    n[8] || (n[8] = N(" Model required ", -1))
+                    n[8] || (n[8] = L(" Model required ", -1))
                   ])
                 ]))
               ]),
-              i("div", {
+              a("div", {
                 class: "kx-card-actions",
-                onClick: n[1] || (n[1] = T(() => {
+                onClick: n[1] || (n[1] = N(() => {
                 }, ["stop"]))
               }, [
-                r(u(L), {
+                c(p(R), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
                   size: "small",
                   title: "Edit",
                   "aria-label": `Edit ${t.title}`,
-                  onClick: (b) => !t.deleting_at && B(t),
+                  onClick: (g) => !t.deleting_at && V(t),
                   disabled: !!t.deleting_at
                 }, {
-                  icon: R(({ class: b }) => [
-                    r(u(h), {
+                  icon: z(({ class: g }) => [
+                    c(p(b), {
                       icon: "tabler:pencil",
-                      class: M(b),
+                      class: B(g),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                r(u(L), {
+                c(p(R), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
                   size: "small",
                   title: "Share",
                   "aria-label": `Share ${t.title}`,
-                  onClick: (b) => Y(t),
+                  onClick: (g) => Y(t),
                   disabled: !!t.deleting_at
                 }, {
-                  icon: R(({ class: b }) => [
-                    r(u(h), {
+                  icon: z(({ class: g }) => [
+                    c(p(b), {
                       icon: "tabler:share",
-                      class: M(b),
+                      class: B(g),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                r(u(L), {
+                c(p(R), {
                   type: "button",
                   severity: "danger",
                   outlined: "",
                   size: "small",
                   title: "Delete",
                   "aria-label": `Delete ${t.title}`,
-                  onClick: (b) => K(t),
+                  onClick: (g) => H(t),
                   disabled: !!t.deleting_at
                 }, {
-                  icon: R(({ class: b }) => [
-                    r(u(h), {
+                  icon: z(({ class: g }) => [
+                    c(p(b), {
                       icon: "tabler:trash",
-                      class: M(b),
+                      class: B(g),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -433,64 +433,49 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
                 }, 8, ["aria-label", "onClick", "disabled"])
               ])
             ]),
-            i("div", Ke, S(t.description || "No description"), 1),
-            i("button", {
+            a("div", Ke, S(t.description || "No description"), 1),
+            a("button", {
               class: "kx-card-chat",
               disabled: !!t.deleting_at || !t.start_token,
-              onClick: T((b) => z(t), ["stop"]),
+              onClick: N((g) => O(t), ["stop"]),
               title: t.start_token ? "Chat with this agent" : t.model ? "Chat unavailable" : "Choose a model to chat with this agent"
             }, [
-              r(u(h), {
+              c(p(b), {
                 icon: "tabler:message",
                 "aria-hidden": "true"
               }),
-              n[9] || (n[9] = N(" Chat ", -1))
+              n[9] || (n[9] = L(" Chat ", -1))
             ], 8, We)
           ], 40, Oe))), 128))
         ])) : (_(), f("div", Re, [...n[7] || (n[7] = [
-          i("div", { class: "kx-empty-title" }, "No matches", -1),
-          i("div", { class: "kx-empty-sub" }, "No agents match the current search.", -1)
+          a("div", { class: "kx-empty-title" }, "No matches", -1),
+          a("div", { class: "kx-empty-sub" }, "No agents match the current search.", -1)
         ])])) : (_(), f("div", Te, [
-          i("div", Ae, [
-            r(u(h), {
+          a("div", Ae, [
+            c(p(b), {
               icon: "tabler:robot",
               "aria-hidden": "true"
             })
           ]),
-          n[5] || (n[5] = i("div", { class: "kx-empty-title" }, "No agents yet", -1)),
-          n[6] || (n[6] = i("div", { class: "kx-empty-sub" }, "Agents are configured assistants — a model, a prompt, and the capabilities and tools they can use. Create one to get started.", -1)),
-          r(u(L), {
-            type: "button",
-            "data-testid": "agents-create",
-            label: "New agent",
-            onClick: H
-          }, {
-            icon: R(({ class: t }) => [
-              r(u(h), {
-                icon: "tabler:plus",
-                class: M(t),
-                "aria-hidden": "true"
-              }, null, 8, ["class"])
-            ]),
-            _: 1
-          })
+          n[5] || (n[5] = a("div", { class: "kx-empty-title" }, "No agents yet", -1)),
+          n[6] || (n[6] = a("div", { class: "kx-empty-sub" }, "Agents are configured assistants — a model, a prompt, and the capabilities and tools they can use. Create one to get started.", -1))
         ]))
       ]),
-      r(re, {
-        open: x.value,
+      c(re, {
+        open: C.value,
         "agent-id": P.value,
-        traits: a.value,
+        traits: i.value,
         tools: w.value,
         models: j.value,
         agents: d.value,
-        onClose: n[2] || (n[2] = (t) => x.value = !1),
+        onClose: n[2] || (n[2] = (t) => C.value = !1),
         onSaved: X
       }, null, 8, ["open", "agent-id", "traits", "tools", "models", "agents"]),
-      A.value ? (_(), f("div", {
+      T.value ? (_(), f("div", {
         key: 1,
         ref_key: "shareHost",
         ref: E
-      }, null, 512)) : V("", !0)
+      }, null, 512)) : M("", !0)
     ]));
   }
 }), tt = {
@@ -500,4 +485,4 @@ const xe = { class: "kx" }, je = { class: "kx-head" }, we = { class: "kx-head-ic
 export {
   tt as mountConfig
 };
-//# sourceMappingURL=lazy-mount-D3XJNcVB.js.map
+//# sourceMappingURL=lazy-mount-1vqZ0nWQ.js.map
