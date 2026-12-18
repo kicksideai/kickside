@@ -147,6 +147,30 @@ describe('empty chat start', () => {
   })
 })
 
+describe('empty chat start without agents', () => {
+  async function renderEmpty(isAdmin: boolean) {
+    mocks.load.mockResolvedValue({ screen: defaultChatScreen('sessions'), groups: [] })
+    mocks.get.mockResolvedValue({ data: { security: { is_admin: isAdmin } } })
+    const wrapper = mount(ChatEmptyState, { global: { plugins: [PrimeVue] } })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('tells an administrator to set up a model and create an agent, with links', async () => {
+    const wrapper = await renderEmpty(true)
+    expect(wrapper.text()).toContain('No agents yet')
+    expect(wrapper.text()).not.toContain('contact your administrator')
+    expect(wrapper.get('a[href="/system/models"]').text()).toContain('Models')
+    expect(wrapper.get('a[href="/agents"]').text()).toContain('Agents')
+  })
+
+  it('keeps the contact line for a user who is not an administrator', async () => {
+    const wrapper = await renderEmpty(false)
+    expect(wrapper.text()).toContain('Please contact your administrator')
+    expect(wrapper.find('a[href="/system/models"]').exists()).toBe(false)
+  })
+})
+
 describe('first message delivery', () => {
   it('accepts the Session receipt for the new session', async () => {
     mocks.sendWithResponse.mockResolvedValue({
