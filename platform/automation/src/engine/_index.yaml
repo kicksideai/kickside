@@ -197,7 +197,6 @@ entries:
       round_provenance: kickside.automation:round_provenance
       delivery_identity: kickside.automation:delivery_identity
       types: kickside.automation:types
-      engine_schema: kickside.automation.engine:schema
       engine_support: kickside.automation.engine:support
 
   - name: recovery

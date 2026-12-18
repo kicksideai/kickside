@@ -37,7 +37,7 @@ local function plan(input)
         source = { source_kind = "timer", schedule = { type = schedule.type, expression = schedule.expression } },
         enabled = enabled,
         state = { title = title, schedule = schedule, target = input.target, enabled = enabled },
-        public_state = { when = when, enabled = enabled },
+        public_state = { when = when },
         metadata = { title = title, icon = "tabler:calendar-repeat", description = when },
     }, nil
 end
@@ -60,7 +60,6 @@ function M.reconfigure(input, options)
     if input.enabled == nil then
         planned.enabled = nil
         planned.state.enabled = nil
-        planned.public_state.enabled = nil
     end
     local meta = planned.public_state
     if input.title ~= nil then meta.title = planned.state.title end

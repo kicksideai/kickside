@@ -574,14 +574,7 @@ local function define_tests()
             local id = uuid.v7()
             seed_drive(id, "main")
             local spy: ComponentSpy = { sets = {}, access = {} }
-            local component = component_stub(spy, { [id] = 15 }, { query = function(): (any, any)
-                return { { component_id = id, impl_id = "test:timer", meta = {} } }, nil
-            end })
-            local engine = engine_with("owner-1", component, {
-                registry = { get = function(): (any, any)
-                    return { id = "test:timer", kind = "contract.binding", meta = { type = "kickside.automation" } }, nil
-                end },
-            })
+            local engine = engine_with("owner-1", component_stub(spy, { [id] = 15 }))
             local function runtime(): any
                 local item, err = engine.get_runtime({ id = id, include_state = true, include_drive_status = true })
                 test.is_nil(err, tostring(err))
@@ -604,30 +597,35 @@ local function define_tests()
             test.is_nil(omitted.drive_status)
         end)
 
-        test.it("publishes the drives' on/off state as the public enabled field on pause and resume", function()
+        test.it("derives the public enabled field from the drives, whichever control changed them", function()
             local id = uuid.v7()
             seed_drive(id, "main")
             local spy: ComponentSpy = { sets = {}, access = {} }
             local component = component_stub(spy, { [id] = 15 }, { query = function(): (any, any)
-                return { { component_id = id, impl_id = "test:timer", meta = { enabled = false } } }, nil
+                return { { component_id = id, impl_id = "test:timer", meta = { when = "hourly", enabled = true } } }, nil
             end })
             local engine = engine_with("owner-1", component, {
                 registry = { get = function(): (any, any)
                     return { id = "test:timer", kind = "contract.binding", meta = { type = "kickside.automation",
-                        public_state_schema = { fields = { { key = "enabled", type = "boolean" } } } } }, nil
+                        public_state_schema = { fields = { { key = "when", type = "text" },
+                            { key = "enabled", type = "boolean" } } } } }, nil
                 end },
             })
-            local resumed, resume_err = engine.generic_action(id, "resume", {})
-            test.is_nil(resume_err, tostring(resume_err))
-            test.eq(resumed.state, "succeeded")
-            test.eq(#spy.metas, 1)
-            test.eq(spy.metas[1].component_id, id)
-            test.is_true(spy.metas[1].fields.enabled)
-            local paused, pause_err = engine.generic_action(id, "pause", {})
+            local function enabled(): any
+                local state, err = engine.read_public_state(id)
+                test.is_nil(err, tostring(err))
+                test.eq(state.when, "hourly")
+                return state.enabled
+            end
+            test.is_true(enabled())
+            local _, pause_err = engine.control(id, { control = "pause", drive_key = "main" })
             test.is_nil(pause_err, tostring(pause_err))
-            test.eq(paused.state, "succeeded")
-            test.eq(#spy.metas, 2)
-            test.is_false(spy.metas[2].fields.enabled)
+            test.is_false(enabled())
+            local _, resume_err = engine.control(id, { control = "resume", drive_key = "main" })
+            test.is_nil(resume_err, tostring(resume_err))
+            test.is_true(enabled())
+            set_drive(id, "main", { enabled = false, phase = "paused" })
+            test.is_false(enabled())
         end)
 
         test.it("lists each automation with the drive status its status action reads", function()
