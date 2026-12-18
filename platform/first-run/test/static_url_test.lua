@@ -20,7 +20,7 @@ return {run = test.run_cases(function()
             test.eq(assert(funcs.call("app:app_public_url")), STATIC_URL)
             -- The harness already declares a loopback setup listener.
             local result = assert(funcs.call("kickside.users:startup_banner"))
-            test.not_nil(result.text:find(STATIC_URL, 1, true))
+            test.not_nil((result.text:find(STATIC_URL, 1, true)))
             -- Setup continues at the configured origin, where the session lives.
             local response = assert(http_client.get(base() .. "/api/public/user/bootstrap", {timeout = "10s"}))
             test.eq(response.status_code, 200, response.body)
