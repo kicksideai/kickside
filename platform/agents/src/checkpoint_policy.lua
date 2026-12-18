@@ -1,4 +1,4 @@
-local llm = require("llm")
+local contract = require("contract")
 local env = require("env")
 local registry = require("registry")
 
@@ -20,6 +20,18 @@ local function session_cap(): (number?, any?)
     local value, read_err = env.get(id)
     if read_err then return nil, read_err end
     return positive_number(value)
+end
+
+local MODEL_RESOLVER = "wippy.llm:model_resolver"
+
+-- The bound model resolver is the catalog's own answer, including its typed
+-- refusals such as an empty model class.
+local function resolve_card(model: string): (any?, any?)
+    local definition, get_err = contract.get(MODEL_RESOLVER)
+    if get_err then return nil, get_err end
+    local resolver, open_err = definition:open()
+    if open_err then return nil, open_err end
+    return resolver:resolve({ model = model })
 end
 
 local function copy_map(value: any): { [string]: any }
@@ -48,7 +60,7 @@ function M.apply(spec: any, default_max_tokens: number?): (any, any?)
     local checkpoint = copy_map(options.checkpoint)
     local card, resolve_err = nil, nil
     if type(spec.model) == "string" and spec.model ~= "" then
-        card, resolve_err = llm.resolve_model(spec.model)
+        card, resolve_err = resolve_card(spec.model)
     end
     if resolve_err then return nil, resolve_err end
     local context_window = type(card) == "table" and positive_number(card.max_tokens) or nil
