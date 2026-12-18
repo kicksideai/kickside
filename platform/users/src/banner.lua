@@ -13,8 +13,8 @@ M.CREATE_ADMIN = "create the administrator account in the browser, then follow t
 M.SIGN_IN = "sign in with your administrator account"
 M.STARTING = "KickSide is starting; the address above is not ready for setup yet"
 
-local STOP = "press Ctrl-C in this window; KickSide runs only while it is open. "
-    .. "Start again with the same command from the same folder"
+local STOP = "press Ctrl-C in this window; KickSide runs only while it is open"
+local START = "run the same command from the same folder"
 local KEEP = "keep it"
 
 -- Info: bootstrap state and listener facts of Users, the PUBLIC_API_URL host
@@ -68,6 +68,7 @@ function M.render(info: Info): (string, boolean)
     local data = data_path(info.data_dir, info.cwd)
     if data then lines[#lines + 1] = "  data: " .. data .. " (" .. KEEP .. ")" end
     lines[#lines + 1] = "  stop: " .. STOP
+    lines[#lines + 1] = "  start: " .. START
     return table.concat(lines, "\n"), ready
 end
 

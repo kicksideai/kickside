@@ -5,11 +5,11 @@ local banner = require("banner")
 local PUBLIC_URL = "http://localhost:8085"
 local PENDING = {state = "pending", loopback_setup = true, setup_scheme = "http", setup_ready = true}
 
-local function with(overrides)
+local function with(overrides): banner.Info
     local info = {}
     for key, value in pairs(PENDING) do info[key] = value end
     for key, value in pairs(overrides) do info[key] = value end
-    return info
+    return info :: banner.Info
 end
 
 local function lines(text)
@@ -26,17 +26,17 @@ return {run = test.run_cases(function()
             test.eq(lines(text)[2], "  url: http://localhost:8085/setup")
         end)
 
-        test.it("is five lines on a pending loopback instance with every fact", function()
+        test.it("is six lines on a pending loopback instance with every fact", function()
             local text, ready = banner.render(with({public_url = PUBLIC_URL, data_dir = "./.wippy/", cwd = "/home/u/ks"}))
             test.is_true(ready)
             local out = lines(text)
-            test.eq(#out, 5)
+            test.eq(#out, 6)
             test.eq(out[1], "KickSide is ready")
             test.eq(out[2], "  url: http://localhost:8085/setup")
             test.eq(out[3], "  next: " .. banner.CREATE_ADMIN)
             test.eq(out[4], "  data: /home/u/ks/.wippy (keep it)")
-            test.not_nil(out[5]:find("stop: press Ctrl-C", 1, true))
-            test.not_nil(out[5]:find("same command from the same folder", 1, true))
+            test.eq(out[5], "  stop: press Ctrl-C in this window; KickSide runs only while it is open")
+            test.eq(out[6], "  start: run the same command from the same folder")
         end)
 
         test.it("keeps a relative data folder when the working directory is unknown", function()
@@ -71,7 +71,7 @@ return {run = test.run_cases(function()
         end)
 
         test.it("is starting, never ready, while the web server does not listen", function()
-            for _, case in ipairs({with({public_url = PUBLIC_URL, listening = false}), {state = "sealed", public_url = PUBLIC_URL, listening = false}}) do
+            for _, case in ipairs({with({public_url = PUBLIC_URL, listening = false}), ({state = "sealed", public_url = PUBLIC_URL, listening = false} :: banner.Info)}) do
                 local text, ready = banner.render(case)
                 test.is_false(ready)
                 test.eq(lines(text)[1], "KickSide is starting")
@@ -85,7 +85,7 @@ return {run = test.run_cases(function()
         end)
 
         test.it("tells an established instance where to sign in", function()
-            local text, ready = banner.render({state = "sealed", public_url = PUBLIC_URL})
+            local text, ready = banner.render(({state = "sealed", public_url = PUBLIC_URL} :: banner.Info))
             test.is_true(ready)
             local out = lines(text)
             test.eq(out[2], "  url: " .. PUBLIC_URL)
