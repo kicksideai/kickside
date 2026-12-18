@@ -47,6 +47,11 @@ export class FirstRunResumeElement extends HTMLElement {
       this.dispatchEvent(new CustomEvent('done', { detail: { status: 'skipped' } }))
     })
   }
+
+  // The navigation surface host waits for this event before it counts the element as mounted.
+  connectedCallback() {
+    this.dispatchEvent(new Event('load'))
+  }
 }
 
 export async function webComponent() {

@@ -38,6 +38,15 @@ describe('setup resume splash step', () => {
     element.remove()
   })
 
+  it('reports that it is ready when it connects, as the navigation surface host expects of an element', () => {
+    const element = document.createElement('kickside-first-run-resume')
+    const loads: Event[] = []
+    element.addEventListener('load', event => loads.push(event))
+    document.body.append(element)
+    expect(loads).toHaveLength(1)
+    element.remove()
+  })
+
   it('asks the Web Host to open the checklist from the navigation surface, where there is no splash host', () => {
     const element = document.createElement('kickside-first-run-resume')
     document.body.append(element)
