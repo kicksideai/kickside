@@ -2317,7 +2317,7 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
   class: "kx-grid"
 }, vo = { class: "kx-card-head" }, yo = { class: "kx-ficon" }, ko = { class: "kx-card-id" }, xo = ["title"], Co = { class: "kx-card-meta" }, wo = {
   key: 0,
-  class: "kx-chip kx-tag-sm kx-ver"
+  class: "kx-tag-sm kx-ver"
 }, _o = { class: "kx-card-desc" }, So = { key: 0 }, $o = { key: 1 }, Lo = { class: "kx-modal-head-icon" }, zo = { class: "kx-modal-head-text" }, Eo = { class: "kx-modal-head-title" }, Ao = { class: "kx-modal-head-sub" }, Do = {
   key: 0,
   class: "kx-modal-body"
@@ -2564,7 +2564,7 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 }, h(a.label || "(unlabeled)"), 9, xo),
                 i("div", Co, [
                   i("span", {
-                    class: $(["kx-chip kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-scope" : "kx-ver"])
+                    class: $(["kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-chip kx-scope" : "kx-ver"])
                   }, [
                     u(r(g), {
                       icon: (a.whitelist_component_ids?.length || 0) > 0 ? "tabler:lock" : "tabler:world",
@@ -3086,4 +3086,4 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
 export {
   hr as mountConfig
 };
-//# sourceMappingURL=lazy-mount-WHG9G8Vq.js.map
+//# sourceMappingURL=lazy-mount-ByvCqQkd.js.map

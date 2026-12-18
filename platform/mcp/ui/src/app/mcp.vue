@@ -192,11 +192,11 @@ useHostVisibilityRefresh(async () => {
             <div class="kx-card-id">
               <div class="kx-card-name" :title="c.label || '(unlabeled)'">{{ c.label || '(unlabeled)' }}</div>
               <div class="kx-card-meta">
-                <span class="kx-chip kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-scope' : 'kx-ver'">
+                <span class="kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-chip kx-scope' : 'kx-ver'">
                   <Icon :icon="(c.whitelist_component_ids?.length || 0) > 0 ? 'tabler:lock' : 'tabler:world'" aria-hidden="true" />
                   {{ (c.whitelist_component_ids?.length || 0) > 0 ? `${c.whitelist_component_ids!.length} scoped` : 'full account' }}
                 </span>
-                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-chip kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
+                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
                 <span class="kx-chip kx-tag-sm kx-status" :class="c.status === 'active' ? 'kx-status-on' : 'kx-status-off'">{{ credentialStatusLabel(c.status) }}</span>
               </div>
             </div>
