@@ -398,7 +398,7 @@ onUnmounted(() => {
   .system-head-links { grid-column: 2; grid-row: 1; margin: 0 8px 0 0; }
   .system-tabs { grid-column: 1; grid-row: 1; min-width: 0; }
   /* The scroll arrows sit beside the strip, so a tab never runs under them. */
-  .system-tabs :deep(.p-tablist-prev-button), .system-tabs :deep(.p-tablist-next-button) { position: static; flex: none; }
+  .system-tabs :deep(.p-tablist-prev-button), .system-tabs :deep(.p-tablist-next-button) { position: static !important; flex: none; }
   .system-tabs :deep(.p-tablist-content) { flex: 1 1 0; min-width: 0; }
 }
 </style>
