@@ -117,7 +117,7 @@ function openEditProfile(profile: Profile) {
 async function onProfileTest(payloadOrEvent?: any) {
   const profile = editingProfile.value
   if (!profile) return
-  const draft = payloadOrEvent instanceof Event ? payloadOrEvent.detail : payloadOrEvent
+  const draft = payloadOrEvent instanceof Event ? (payloadOrEvent as CustomEvent).detail : payloadOrEvent
   testState.value = { status: 'testing' }
   const result = await store.testProfile(profile.id, false, draft && typeof draft === 'object' ? draft : undefined)
   const message = result.ok ? result.message : connectFailure(result.message, result.errorType, profile.provider_id).message
