@@ -11,7 +11,7 @@ function M.install(input: any): (any?, any)
     local enabled = input.enabled ~= false
     return {source = {source_kind = "manual"}, enabled = enabled,
         state = {title = title, target = input.target, enabled = enabled},
-        public_state = {when = "On request", enabled = enabled},
+        public_state = {when = "On request"},
         metadata = {title = title, icon = "tabler:player-play", description = "On request"}}, nil
 end
 
