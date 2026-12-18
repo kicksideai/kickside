@@ -298,9 +298,7 @@ entries:
     meta:
       comment: Derives per-agent checkpoint limits from model cards.
     source: file://checkpoint_policy.lua
-    modules: [env, registry]
-    imports:
-      llm: wippy.llm:llm
+    modules: [contract, env, registry]
 
   - name: agent_resolver_func
     kind: function.lua
