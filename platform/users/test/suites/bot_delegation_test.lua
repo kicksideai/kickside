@@ -155,11 +155,11 @@ local function selectable_root(anchor)
     return id
 end
 
-local function admitted_execution()
-    local id = component_root()
+local function admitted_execution(component_id)
+    local id = component_id or component_root()
     grant(bot, id, {operator_group})
     test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
-    root_access(id, "user", operator, 8)
+    if not component_id then root_access(id, "user", operator, 8) end
     return {version = 2, principal = {kind = "user", id = bot}, authorized_by = {kind = "user", id = operator},
         component_id = id, captured_at = "2026-10-09T00:00:00Z"}
 end
@@ -705,6 +705,51 @@ local function define_delegation_cases()
 end
 
 local function define_effect_cases()
+    for _, revoked in ipairs({"act-as grant", "root ADMIN"}) do
+        test.it("converges a delegated child until the authorizer loses " .. revoked, function()
+            local root = assert(crypto.random.uuid())
+            components[#components + 1] = root
+            local actor = assert(security.new_actor(operator))
+            local scope = assert(security.new_scope({assert(security.policy("app:test_runtime"))}))
+            local registered, err = funcs.new():with_actor(actor):with_scope(scope)
+                :call("kickside.users:delegated_child_register", {component_id = root, impl_id = "app:prepared_bot_task"})
+            assert(registered and registered.success, tostring(err or (registered and registered.error)))
+            local admitted = admitted_execution(root)
+            root_access(root, "user", bot, 2)
+            test.not_nil((groups.set_user_groups(bot, {baseline, "app:convergence_fixture"})))
+            local function register_child()
+                local id = assert(crypto.random.uuid())
+                components[#components + 1] = id
+                local registered, err = identity.run_as(admitted, "kickside.users:delegated_child_register",
+                    {component_id = id, parent_id = root, impl_id = "kickside.users:delegated_child_kind"}, {deferred_owner = owner})
+                assert(registered and registered.success, tostring(err or (registered and registered.error)))
+                local stored = assert(component.get_identity_receipt(id)).execution_identity
+                test.eq(stored.component_id, root)
+                test.eq(stored.principal.id, bot)
+                test.eq(stored.authorized_by.id, operator)
+                return id
+            end
+            local function converge(id)
+                local result, err = funcs.call("kickside.users:delegated_child_converge", {component_id = id})
+                assert(result, tostring(err))
+                return result
+            end
+            local child = register_child()
+            local allowed = converge(child)
+            test.is_nil(allowed.refusal, tostring(allowed.refusal))
+            test.is_true(allowed.has_thread)
+
+            local pending = register_child()
+            if revoked == "act-as grant" then
+                test.not_nil((groups.set_user_groups(operator, {baseline})))
+            else
+                execute("DELETE FROM kickside_component_access WHERE component_id=$1 AND subject_id=$2", {root, operator})
+            end
+            local denied = converge(pending)
+            test.contains(denied.refusal, revoked == "act-as grant" and "delegation is not live" or "no longer has root ADMIN")
+            test.is_false(denied.has_thread)
+        end)
+    end
         test.it("RA-H20 real native dispatch and nested capture retain bot executor, human authorizer and root", function()
             local admitted = admitted_execution()
             local result, err = effect(admitted)
