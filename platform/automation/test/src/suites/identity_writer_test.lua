@@ -40,7 +40,7 @@ local function writer(allowed_root: boolean)
 end
 
 local args = {component_id = root, operator_id = "operator", principal = executor, request_id = "request",
-    expected_identity_generation = 0}
+    expected_identity_generation = 0, require_root_write = true}
 
 return test.run_cases(function()
     test.describe("run-as selection needs write access to the automation itself", function()
@@ -58,11 +58,20 @@ return test.run_cases(function()
         test.it("keeps the declared checks for the operator selecting themselves", function()
             local write, calls = writer(false)
             local result, err = write({component_id = root, operator_id = "operator", principal = {kind = "user", id = "operator"},
-                request_id = "request", expected_identity_generation = 0})
+                request_id = "request", expected_identity_generation = 0, require_root_write = true})
             test.is_nil(err)
             test.eq(result.state, "succeeded")
             test.eq(#calls.refs, 1)
             test.is_true(calls.refs[1][1] == nil or calls.refs[1][1].kind ~= "component")
+        end)
+        test.it("leaves a selected install alone: its root does not exist yet", function()
+            local write, calls = writer(false)
+            local install_args = {component_id = root, operator_id = "operator", principal = executor, request_id = "request",
+                expected_identity_generation = 0}
+            local result, err = write(install_args)
+            test.is_nil(err)
+            test.eq(result.state, "succeeded")
+            test.eq(#calls.refs, 1)
         end)
         test.it("applies the selection once the executor can write to the task root", function()
             local write, calls = writer(true)

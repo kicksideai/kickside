@@ -95,8 +95,9 @@ function M.new(dependencies: any): any
         local selected = support.copy_map(identity)
         selected.principal = a.principal
         -- The round opens the task root as the executor with write access (round/deliver.lua), so a
-        -- different executor needs that access; the operator selecting themselves keeps the declared checks.
-        if not execution_identity.same_principal(a.principal, operator) then
+        -- different executor needs that access when an existing automation is changed (the identity command).
+        -- A selected install names its executor before the root exists, so it cannot hold a grant yet.
+        if a.require_root_write == true and not execution_identity.same_principal(a.principal, operator) then
             local root_valid, root_err = authority.check(selected, execution_identity.actor_key(a.principal), { { kind = "component", id = a.component_id, access = "WRITE" } }, M.OWNER)
             if root_err then return nil, root_err end
             if not root_valid then
