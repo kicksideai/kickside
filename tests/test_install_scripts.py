@@ -18,7 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == 'nt'
 KEY_LINE = re.compile(r'^ENCRYPTION_KEY=[0-9a-f]{64}$')
-EXISTING_KEY = 'ENCRYPTION_KEY=' + 'ab' * 32
+PRESET_HEX = os.urandom(32).hex()
+PRESET_LINE = 'ENCRYPTION_KEY=' + PRESET_HEX
 ARGS = ['--set', 'vars.local_port=9090']
 DEFAULT_ARGS = ['run', 'kickside/kickside', '-c', '--profile', 'quickstart']
 
@@ -215,12 +216,12 @@ class InstallCases:
 
     def test_existing_key_is_never_changed_or_printed(self):
         (self.work / '.wippy').mkdir()
-        content = 'A=1\n' + EXISTING_KEY + '\nB=2\n'
+        content = 'A=1\n' + PRESET_LINE + '\nB=2\n'
         (self.work / '.wippy' / '.env').write_bytes(content.encode())
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.env_file(self.work).read_bytes(), content.encode())
-        self.assertNotIn('ab' * 32, result.stdout + result.stderr)
+        self.assertNotIn(PRESET_HEX, result.stdout + result.stderr)
 
     def test_empty_key_line_is_replaced_and_other_lines_are_kept(self):
         (self.work / '.wippy').mkdir()
