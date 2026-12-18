@@ -83,6 +83,16 @@ local function create_member()
     return sign_in(MEMBER)
 end
 
+-- The Finish setup entry among the navigation items the caller gets.
+local function setup_entry(token)
+    local status, body = request("GET", "/api/v1/nav/list", token)
+    test.eq(status, 200, json.encode(body))
+    for _, item in ipairs(body.items or {}) do
+        if item.route_name == "first_run_setup" then return item end
+    end
+    return nil
+end
+
 local function denied(status)
     return status == 401 or status == 403
 end
@@ -119,6 +129,10 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_true(body.modules_reviewed)
+            local entry = setup_entry(token)
+            test.not_nil(entry)
+            test.eq(entry.path, "/finish-setup")
+            test.eq(entry.component_tag, "kickside-first-run-resume")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
@@ -147,6 +161,7 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_false(body.open)
+            test.is_nil(setup_entry(token))
         end)
 
         test.it("refuses recommendations when setup is closed", function()

@@ -165,7 +165,7 @@ entries:
       - {name: kickside.first-run:web_router, value: app:web}
       - {name: kickside.first-run:api_router, value: app:api.authenticated}
       - {name: kickside.first-run:ui_server, value: app:gateway}
-      - {name: kickside.ui:api_router, value: app:api}
+      - {name: kickside.ui:api_router, value: app:api.authenticated}
       - {name: kickside.ui:public_api_router, value: app:api.public}
       - {name: kickside.ui:ui_server, value: app:gateway}
       - {name: kickside.ui.security:admin_scope, value: app.security:admin}

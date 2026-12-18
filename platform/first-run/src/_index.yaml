@@ -187,21 +187,26 @@ entries:
       base_path: kickside-first-run
       entry_point: resume.js
 
-  # The way back to the checklist after the dialog was dismissed. The entry
-  # lives and goes with this module, so it disappears when setup finishes.
-  - name: nav.setup
-    kind: registry.entry
+  # The way back to the checklist after the dialog was dismissed: a navigation
+  # entry that exists while setup is open for the caller.
+  - name: nav_provider
+    kind: function.lua
     meta:
-      type: ui.nav_item
-      section: ""
-      path: /finish-setup
-      route_name: first_run_setup
-      title: Finish setup
-      comment: Name the workspace, add a logo, connect a model and more. All of it is optional.
-      icon: tabler:sparkles
-      order: 5
-      render: component
-      component_tag: kickside-first-run-resume
+      comment: Contributes the Finish setup navigation entry while setup is open for the caller.
+    source: file://nav_provider.lua
+    method: list
+    modules: [funcs]
+
+  - name: nav_provider_binding
+    kind: contract.binding
+    meta:
+      title: Finish setup navigation
+      comment: Implements kickside.ui:nav_provider with the Finish setup entry.
+      priority: 10
+    contracts:
+      - contract: kickside.ui:nav_provider
+        methods:
+          list: kickside.first-run:nav_provider
 
   # Whether the administrator went through the module picker. The included
   # modules are installed before setup starts, so the inventory alone cannot
