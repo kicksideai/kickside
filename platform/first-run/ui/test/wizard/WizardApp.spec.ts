@@ -78,9 +78,9 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = null; vi.restoreAllMocks() })
 
 describe('setup checklist', () => {
-  it('shows the Finish setup splash again after the owner leaves setup unfinished', async () => {
+  it('leaves the welcome dialog as the owner answered it: opening the checklist clears no splash record', async () => {
     await open()
-    expect(backend.calls).toContainEqual({ method: 'DELETE', url: '/api/v1/ui/splash/first_run_setup/seen', body: undefined })
+    expect(backend.calls.some(c => c.method === 'DELETE')).toBe(false)
   })
 
   it('is one page: a checklist of five optional items, no step sequence', async () => {
@@ -449,7 +449,6 @@ describe('setup checklist', () => {
     await open()
     expect(backend.navigations).toEqual(['/'])
     expect(backend.calls.some(c => c.url === '/api/v1/keeper/hub/dependencies')).toBe(false)
-    expect(backend.calls.some(c => c.url === '/api/v1/ui/splash/first_run_setup/seen')).toBe(false)
   })
 
   it('shows the request message and stops when the setup state read is refused', async () => {
