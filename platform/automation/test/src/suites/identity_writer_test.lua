@@ -5,8 +5,8 @@ local identity_writer = require("identity_writer")
 local root = "automation-root"
 local executor = {kind = "user", id = "bot-executor"}
 
-local function writer(allowed_root: boolean)
-    local calls = {refs = {}, run_as = 0}
+local function writer(can_run: boolean)
+    local calls = {refs = {}, run_as = 0, probes = 0}
     local deps = {
         component = {
             list_system = function() return {{impl_id = "app:kind"}}, nil end,
@@ -19,7 +19,13 @@ local function writer(allowed_root: boolean)
             validate = function() return true, nil end,
             same_principal = function(a, b) return a.id == b.id end,
             actor_key = function(principal) return principal.id end,
-            run_as = function()
+            run_as = function(identity, target)
+                if target == "kickside.automation:round_access_probe" then
+                    calls.probes = calls.probes + 1
+                    calls.probed_as = identity.principal.id
+                    if can_run then return {success = true}, nil end
+                    return {success = false, error = {message = "not allowed to access entry: kickside.automation:db_config"}}, nil
+                end
                 calls.run_as = calls.run_as + 1
                 return {state = "succeeded"}, nil
             end,
@@ -27,7 +33,6 @@ local function writer(allowed_root: boolean)
         references = {collect = function() return {}, nil end},
         authority = {check = function(_, _, refs)
             calls.refs[#calls.refs + 1] = refs
-            if refs[1] and refs[1].kind == "component" then return allowed_root, nil end
             return true, nil
         end},
         registry = {get = function() return {meta = {}}, nil end},
@@ -44,15 +49,14 @@ local args = {component_id = root, operator_id = "operator", principal = executo
 
 return test.run_cases(function()
     test.describe("run-as selection needs write access to the automation itself", function()
-        test.it("refuses an executor without write access to the task root and names the missing share", function()
+        test.it("refuses an executor that cannot open the automation like a round and says what to do", function()
             local write, calls = writer(false)
             local result, err = write(args)
             test.is_nil(result)
             test.is_true(errors.is(err, errors.PERMISSION_DENIED))
-            test.eq(err:details().missing, "automation_write")
-            test.eq(calls.refs[1][1].kind, "component")
-            test.eq(calls.refs[1][1].id, root)
-            test.eq(calls.refs[1][1].access, "WRITE")
+            test.eq(err:details().missing, "executor_access")
+            test.is_true(string.find(err:message(), "give it a role", 1, true) ~= nil)
+            test.eq(calls.probed_as, executor.id)
             test.eq(calls.run_as, 0)
         end)
         test.it("keeps the declared checks for the operator selecting themselves", function()
@@ -61,8 +65,7 @@ return test.run_cases(function()
                 request_id = "request", expected_identity_generation = 0, require_root_write = true})
             test.is_nil(err)
             test.eq(result.state, "succeeded")
-            test.eq(#calls.refs, 1)
-            test.is_true(calls.refs[1][1] == nil or calls.refs[1][1].kind ~= "component")
+            test.eq(calls.probes, 0)
         end)
         test.it("leaves a selected install alone: its root does not exist yet", function()
             local write, calls = writer(false)
@@ -71,13 +74,14 @@ return test.run_cases(function()
             local result, err = write(install_args)
             test.is_nil(err)
             test.eq(result.state, "succeeded")
-            test.eq(#calls.refs, 1)
+            test.eq(calls.probes, 0)
         end)
-        test.it("applies the selection once the executor can write to the task root", function()
+        test.it("applies the selection once the executor can open the automation", function()
             local write, calls = writer(true)
             local result, err = write(args)
             test.is_nil(err)
             test.eq(result.state, "succeeded")
+            test.eq(calls.probes, 1)
             test.eq(calls.run_as, 1)
         end)
     end)

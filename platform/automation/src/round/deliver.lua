@@ -15,6 +15,8 @@ local component = require("component")
 local failure_classification = require("failure_classification")
 
 local drive = require("drive")
+local registry = require("registry")
+local types = require("types")
 
 local M = {}
 
@@ -66,12 +68,30 @@ local function partition(items: { Map }, answer: Map): (Map?, Map?)
     return outcomes, nil
 end
 
+-- The round opens its automation as the executing identity before anything else, with these two
+-- checks; the identity writer asks the same function under a candidate executor (probe) so a selection
+-- that could only end in blocked_access is refused when it is made.
+local function open_consumer(automation_id: string): (any?, any)
+    local _, config_err = registry.get(types.DB_CONFIG)
+    if config_err then return nil, config_err end
+    return component.open(automation_id, component.ACCESS.WRITE, ROUND_CONSUMER)
+end
+
+function M.probe(request: any): (Map?, any)
+    local r = type(request) == "table" and (request :: Map) or {}
+    local instance, open_err = open_consumer(tostring(r.automation_id or ""))
+    if open_err or not instance then
+        return refuse(failure_classification.classify(open_err or "round consumer is unavailable", "round consumer open: ")), nil
+    end
+    return { success = true }, nil
+end
+
 -- deliver({ drive, items, config }) -> the outcome envelope.
 function M.deliver(request: any): (Map?, any)
     local r = type(request) == "table" and (request :: Map) or {}
     local d = type(r.drive) == "table" and (r.drive :: Map) or {}
     local items = type(r.items) == "table" and (r.items :: { Map }) or {}
-    local instance, open_err = component.open(tostring(d.automation_id or ""), component.ACCESS.WRITE, ROUND_CONSUMER)
+    local instance, open_err = open_consumer(tostring(d.automation_id or ""))
     if open_err or not instance then
         return refuse(failure_classification.classify(open_err or "round consumer is unavailable", "round consumer open: ")), nil
     end
