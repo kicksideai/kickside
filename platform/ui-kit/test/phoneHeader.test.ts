@@ -11,7 +11,7 @@ it('drops the icon, title and description of the page header on phones', () => {
   expect(phone).toMatch(/\.kx-head-icon,\s*\.kx-head-text\s*{\s*display:\s*none/)
 })
 
-it('keeps the search and the primary action on one row on phones', () => {
-  expect(phone).toMatch(/\.kx-head-actions\s*{[^}]*flex-wrap:\s*nowrap/)
-  expect(phone).toMatch(/\.kx-head-actions \.kx-search\s*{[^}]*flex:\s*1 1 0/)
+it('lets the search take the rest of the row beside the primary action on phones', () => {
+  expect(phone).toMatch(/\.kx-head-actions\s*{[^}]*flex:\s*1 1 100%/)
+  expect(phone).toMatch(/\.kx-head-actions \.kx-search\s*{[^}]*flex:\s*1 1 140px/)
 })

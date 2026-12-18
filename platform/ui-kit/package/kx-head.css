@@ -83,7 +83,7 @@
 @media (max-width: 767px) {
   .kx-head { padding: 12px 16px; gap: 8px; }
   .kx-head-icon, .kx-head-text { display: none; }
-  .kx-head-actions { flex: 1 1 100%; flex-wrap: nowrap; margin-left: 0; }
-  .kx-head-actions .kx-search { flex: 1 1 0; min-width: 0; width: auto; max-width: none; }
+  .kx-head-actions { flex: 1 1 100%; margin-left: 0; }
+  .kx-head-actions .kx-search { flex: 1 1 140px; min-width: 0; width: auto; max-width: none; }
   .kx-head-actions .kx-count-muted { display: none; }
 }

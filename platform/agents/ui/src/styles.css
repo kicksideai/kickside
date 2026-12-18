@@ -466,8 +466,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   /* Sections wrap onto a second line rather than scrolling out of view. */
   .kx-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; max-width: 100%; }
   .kx-nav-item { flex: 0 0 auto; width: auto; gap: 6px; padding: 7px 9px; }
-  .kx-nav-ico { width: 18px; height: 18px; }
-  .kx-nav-ico svg { width: 16px; height: 16px; }
+  .kx-nav-ico { display: none; }
   .kx-2p-r-head { padding: 12px 16px 4px; }
   .kx-2p-r-body { padding: 10px 16px 16px; }
 }
