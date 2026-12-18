@@ -168,3 +168,9 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-file-row { flex-wrap: wrap; }
   .kx-file-label { flex-basis: calc(100% - 40px); }
 }
+
+/* Phones: the page starts after the shell's floating buttons. */
+@media (max-width: 767px) {
+  .kx-head-bar { padding-inline-start: calc(var(--kx-shell-inset-start, 0px) + 8px); padding-inline-end: 16px; }
+  .kx-head-row .kx-head-text { flex: 1 1 0; min-width: 0; }
+}

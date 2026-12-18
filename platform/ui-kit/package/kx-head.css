@@ -77,3 +77,14 @@
   flex-wrap: wrap;
   margin-left: auto;
 }
+
+/* Phones: the shell floats its buttons over the start of the first row (--kx-shell-inset-start),
+   so the header starts after them; the icon stays beside the title and the actions take their own row. */
+@media (max-width: 767px) {
+  .kx-head {
+    padding-inline-start: calc(var(--kx-shell-inset-start, 0px) + 8px);
+    padding-inline-end: 16px;
+    gap: 10px;
+  }
+  .kx-head-text { flex: 1 1 0; min-width: 0; }
+}
