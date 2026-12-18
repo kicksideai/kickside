@@ -29,8 +29,6 @@ M.OWNER = "kickside.automation:identity_writer"
 local APPLY = "kickside.automation:identity_apply"
 local PROBE = "kickside.automation:round_access_probe"
 local GRANT = "kickside.component.binding:grant_subtree_func"
--- Read and write: what a round needs on the automation root.
-local READ_WRITE = 3
 
 type Map = { [string]: any }
 
@@ -106,8 +104,8 @@ function M.new(dependencies: any): any
         if a.grant_executor_access == true and other_executor then
             local granted, grant_err = execution_identity.run_as(identity, GRANT, {
                 root_component_id = a.component_id,
-                subject = {subject_id = a.principal.id, subject_type = "user"},
-                access_mask = READ_WRITE,
+                subject = {subject_id = a.principal.id, subject_type = a.principal.kind},
+                access_mask = component.ACCESS.READ_WRITE,
             }, { deferred_owner = M.OWNER, execution_root = a.component_id })
             if grant_err then return nil, grant_err end
             if type(granted) ~= "table" or granted.success ~= true then

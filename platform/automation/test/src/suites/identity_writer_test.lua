@@ -11,6 +11,7 @@ local function writer(can_run: boolean, grant_answer: any?)
     local calls = {refs = {}, run_as = 0, probes = 0, grants = {}, order = {}}
     local deps = {
         component = {
+            ACCESS = {READ_WRITE = 3},
             list_system = function() return {{impl_id = "app:kind"}}, nil end,
             get_private_context = function() return {_portable_input = {}}, nil end,
         },
@@ -111,6 +112,16 @@ return test.run_cases(function()
             test.eq(calls.grants[1].input.access_mask, 3)
             test.eq(calls.order[1], "grant")
             test.eq(calls.order[2], "probe")
+        end)
+        test.it("names the executor's own principal kind in the grant", function()
+            local write, calls = writer(true)
+            local service = {kind = "service", id = "service-executor"}
+            local result, err = write({component_id = root, operator_id = "operator", principal = service, request_id = "request",
+                expected_identity_generation = 0, grant_executor_access = true})
+            test.is_nil(err)
+            test.eq(result.state, "succeeded")
+            test.eq(calls.grants[1].input.subject.subject_type, "service")
+            test.eq(calls.grants[1].input.subject.subject_id, "service-executor")
         end)
         test.it("refuses an executor that still cannot open the automation after the grant", function()
             local write, calls = writer(false)
