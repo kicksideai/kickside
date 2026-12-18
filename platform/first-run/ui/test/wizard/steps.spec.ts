@@ -11,6 +11,7 @@ function facts(overrides: Partial<Facts> = {}): Facts {
     included: [],
     pendingSetups: [],
     agentTokens: 0,
+    modulesReviewed: false,
     ...overrides,
   }
 }
@@ -44,7 +45,8 @@ describe('setup sequence', () => {
     const steps = sequence('account')
     const base = facts({ appearance: { title: true, logo: true, layout: false }, modelReady: true, included: ['kickside/crm'] })
     expect(resumeStep(steps, [], base, true)).toBe('instruments')
-    const installed = facts({ ...base, installed: new Set(['kickside/crm']) })
+    expect(resumeStep(steps, [], { ...base, installed: new Set(['kickside/crm']) }, true)).toBe('instruments')
+    const installed = facts({ ...base, installed: new Set(['kickside/crm']), modulesReviewed: true })
     const pending = [{ requirement: 'kickside.crm:required_setup', title: 'Connect the CRM' }]
     expect(resumeStep(steps, [], { ...installed, pendingSetups: pending }, true)).toBe('instruments')
     expect(resumeStep(steps, [], installed, true)).toBe('agent')

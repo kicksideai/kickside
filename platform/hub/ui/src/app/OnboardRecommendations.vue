@@ -133,9 +133,20 @@ function runAction() {
   else finish()
 }
 
-function isPicked(module: HubModuleListItem): boolean {
+function plannedSource(module: HubModuleListItem) {
   const key = candidateKey(module)
-  return selection.value.extras.some(id => id.toLowerCase() === key)
+  return planned.value.find(row => row.component.toLowerCase() === key)?.source ?? null
+}
+
+// A module the plan carries is picked, whichever tab put it there.
+function isPicked(module: HubModuleListItem): boolean {
+  return plannedSource(module) !== null
+}
+
+// Only a pick made in Browse can be removed in Browse; the others are undone where they were made.
+function pickedElsewhere(module: HubModuleListItem): boolean {
+  const source = plannedSource(module)
+  return source !== null && source !== 'extra'
 }
 
 async function start() {
@@ -221,6 +232,7 @@ onBeforeUnmount(() => {
             :notice="recommendationNotice"
             :disabled="advancing"
             :is-picked="isPicked"
+            :picked-elsewhere="pickedElsewhere"
             @recommend="recommend"
             @match-catalog="matchCatalog"
             @toggle="module => change(toggleExtra(selection, moduleComponent(module)))"

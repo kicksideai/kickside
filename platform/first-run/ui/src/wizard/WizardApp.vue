@@ -102,8 +102,7 @@ async function modelsDone(configured: boolean) {
 
 async function instrumentsNext() {
   if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups()]), 'The installed modules')) return
-  if (factComplete('instruments', setup.facts)) setup.complete('instruments')
-  else setup.skip('instruments')
+  setup.skip('instruments')
 }
 
 async function agentDone() {
@@ -118,14 +117,14 @@ const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: Wizard
   switch (step) {
     case 'workspace': return { ...row, detail: identity.saved.name || identity.name }
     case 'branding': return { ...row, detail: `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation` }
-    case 'models': return { ...row, detail: setup.facts.modelReady ? 'A model backs the capabilities you picked' : 'Connect one later in Settings, Models' }
+    case 'models': return { ...row, detail: setup.facts.modelReady ? 'A model backs the capabilities you picked' : 'Connect one later in System → Models' }
     case 'instruments': {
       const pending = setup.facts.pendingSetups.length
-      if (pending) return { ...row, detail: `${pending} required setup${pending === 1 ? '' : 's'} to finish in Settings, Modules` }
+      if (pending) return { ...row, detail: `${pending} required setup${pending === 1 ? '' : 's'} to finish in System → Modules` }
       const included = setup.facts.included.filter(component => setup.facts.installed.has(component)).length
-      return { ...row, detail: included ? `${included} included module${included === 1 ? '' : 's'} installed` : 'Install modules later in Settings, Modules' }
+      return { ...row, detail: included ? `${included} built-in module${included === 1 ? '' : 's'} ${included === 1 ? 'that comes' : 'that come'} with every workspace ${included === 1 ? 'is' : 'are'} installed. Add more in System → Modules.` : 'Install modules later in System → Modules' }
     }
-    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in Keeper, MCP' }
+    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in MCP, in the sidebar' }
   }
 }))
 
