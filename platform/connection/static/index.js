@@ -1,5 +1,5 @@
 import { W as o, l as n } from "./wc-runtime-P07ojyjC.js";
-import { s as i } from "./styles-BNCre7VK.js";
+import { s as i } from "./styles-SgJpduNC.js";
 import { define as s } from "@wippy-fe/proxy";
 const p = { props: { type: "object", properties: {} } }, r = {
   wippy: p

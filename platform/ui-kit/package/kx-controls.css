@@ -46,10 +46,6 @@
 .p-button.p-button-sm:not(.p-button-icon-only) { height: var(--kx-control-height-sm); }
 .p-button.p-button-icon-only.p-button-sm { height: var(--kx-control-height-sm); width: var(--kx-control-height-sm); }
 
-/* PrimeVue danger buttons: white text reads at 4.5:1 on danger step 600 (500 gives 3.76:1), in both schemes. */
-.p-button.p-button-danger:not(.p-button-text):not(.p-button-outlined):not(.p-button-link) { background: var(--p-danger-600); border-color: var(--p-danger-600); color: var(--p-danger-contrast-color, #fff); }
-.p-button.p-button-danger:not(.p-button-text):not(.p-button-outlined):not(.p-button-link):hover:enabled { background: var(--p-danger-700); border-color: var(--p-danger-700); }
-
 /* Search field — icon + input + clear, used by every search shell. */
 .kx-search { position: relative; display: flex; align-items: center; }
 .kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
