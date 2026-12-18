@@ -1,42 +1,39 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api, host } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
-import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
 import Alert from '../components/Alert.vue'
+import ChecklistItem from '../components/ChecklistItem.vue'
 import WorkspaceStep from '../steps/WorkspaceStep.vue'
 import BrandingStep from '../steps/BrandingStep.vue'
 import ModelsStep from '../steps/ModelsStep.vue'
 import InstrumentsStep from '../steps/InstrumentsStep.vue'
 import AgentStep from '../steps/AgentStep.vue'
-import DoneStep, { type SummaryRow } from '../steps/DoneStep.vue'
+import FinishBar from '../steps/FinishBar.vue'
 import { OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { finishSetup } from './finish.ts'
-import { factComplete, type WizardStep } from './steps.ts'
+import { includedInstalled, ITEMS, itemState, type ItemId } from './items.ts'
 import type { NavLayout } from './identity.ts'
 
-// The setup wizard inside the workspace: the host renders it at its own route,
-// so it navigates the same tab and loads components the way the workspace does.
+// The Finish setup checklist inside the workspace: the host renders it at its
+// own route, so it navigates the same tab and loads components the way the
+// workspace does. Every item is optional and holds the step of its owner.
 const setup = useSetup()
 const { identity, load: loadIdentity, save: saveIdentity } = useIdentity()
 const identityError = ref('')
+const openItem = ref<ItemId | null>(null)
 
-const count = computed(() => `Step ${setup.index.value + 1} of ${setup.steps.value.length}`)
-const shellSteps = computed<ShellStep[]>(() => setup.steps.value.map(id => ({
-  id, label: setup.label(id), state: setup.stepState(id), reachable: setup.reachable(id),
-})))
-
-// The steps edit the identity Appearance holds, so they open once it is read;
+// The items edit the identity Appearance holds, so they open once it is read;
 // otherwise a late read would overwrite what the owner already typed.
 const identityRead = ref(false)
 
 async function start() {
   await setup.boot()
   if (setup.view.value === 'closed') return openWorkspace()
-  if (setup.view.value !== 'wizard') return
+  if (setup.view.value !== 'checklist') return
   try {
     await loadIdentity()
   } catch (cause) {
@@ -46,18 +43,20 @@ async function start() {
   }
 }
 
-watch(() => setup.current.value, () => { window.scrollTo({ top: 0 }) })
-
 function openWorkspace() { host.navigate('/') }
 
-// readFacts re-reads one fact from its owner after a step; a failed read keeps
-// the owner on the step with what to do. One read runs at a time, so a repeated
-// click cannot move the wizard twice.
+function toggle(id: ItemId) { openItem.value = openItem.value === id ? null : id }
+function close() { openItem.value = null }
+
+// readFacts re-reads one fact from its owner after an item; a failed read keeps
+// the item open with what to do. One read runs at a time, so a repeated
+// click cannot close the item twice.
 const checking = ref(false)
 
 async function readFacts(read: () => Promise<unknown>, what: string): Promise<boolean> {
   if (checking.value) return false
   checking.value = true
+  setup.stepError.value = ''
   try {
     await read()
     return true
@@ -71,62 +70,64 @@ async function readFacts(read: () => Promise<unknown>, what: string): Promise<bo
 
 async function workspaceSaved() {
   if (!await readFacts(setup.refreshAppearance, 'The workspace settings')) return
-  if (setup.facts.appearance.title) setup.complete('workspace')
+  if (setup.facts.appearance.title) close()
   else setup.stepError.value = 'The workspace name did not save. Try again.'
 }
 
-// The rail shows each logo and layout edit before Appearance saves it; a
-// skipped step shows the saved identity again.
+// The header shows each logo and layout edit before Appearance saves it; a
+// left item shows the saved identity again.
 function brandingEdited(edit: { logoUrl: string; layout: NavLayout }) {
   identity.logoUrl = edit.logoUrl
   identity.layout = edit.layout
 }
 
-function brandingSkipped() {
+function brandingClosed() {
   brandingEdited(identity.saved)
-  setup.skip('branding')
+  close()
 }
 
 async function brandingDone(changed: boolean) {
-  if (!changed) return brandingSkipped()
+  if (!changed) return brandingClosed()
   if (!await readFacts(() => Promise.all([setup.refreshAppearance(), loadIdentity()]), 'The workspace settings')) return
-  if (factComplete('branding', setup.facts)) setup.complete('branding')
-  else setup.skip('branding')
+  close()
 }
 
-async function modelsDone(configured: boolean) {
+async function modelsDone() {
   if (!await readFacts(setup.refreshModels, 'The model setup')) return
-  if (configured && setup.facts.modelReady) setup.complete('models')
-  else setup.skip('models')
+  close()
 }
 
-async function instrumentsNext() {
+async function instrumentsDone() {
   if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups()]), 'The installed modules')) return
-  setup.skip('instruments')
+  setup.markModulesReviewed()
+  close()
 }
 
 async function agentDone() {
   if (!await readFacts(setup.refreshTokens, 'The agent tokens')) return
-  if (setup.facts.agentTokens > 0) setup.complete('agent')
-  else setup.skip('agent')
+  close()
 }
 
-const summary = computed<SummaryRow[]>(() => setup.wizardSteps.map((step: WizardStep) => {
-  const state = setup.stepState(step)
-  const row = { id: step, label: setup.label(step), state: state === 'done' ? 'done' as const : 'skipped' as const }
-  switch (step) {
-    case 'workspace': return { ...row, detail: identity.saved.name || identity.name }
-    case 'branding': return { ...row, detail: `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation` }
-    case 'models': return { ...row, detail: setup.facts.modelReady ? 'A model backs the capabilities you picked' : 'Connect one later in System → Models' }
+function plural(count: number, one: string, many: string) { return count === 1 ? one : many }
+
+function detail(id: ItemId): string {
+  const facts = setup.facts
+  switch (id) {
+    case 'workspace': return identity.saved.name || 'KickSide'
+    case 'branding': return `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation`
+    case 'models': return facts.modelReady ? 'A model backs the capabilities you picked.' : 'No model yet. Connect one in System → Models any time.'
     case 'instruments': {
-      const pending = setup.facts.pendingSetups.length
-      if (pending) return { ...row, detail: `${pending} required setup${pending === 1 ? '' : 's'} to finish in System → Modules` }
-      const included = setup.facts.included.filter(component => setup.facts.installed.has(component)).length
-      return { ...row, detail: included ? `${included} built-in module${included === 1 ? '' : 's'} ${included === 1 ? 'that comes' : 'that come'} with every workspace ${included === 1 ? 'is' : 'are'} installed. Add more in System → Modules.` : 'Install modules later in System → Modules' }
+      const pending = facts.pendingSetups.length
+      if (pending) return `${pending} required ${plural(pending, 'setup', 'setups')} to finish in System → Modules`
+      const included = includedInstalled(facts).length
+      if (!included) return 'Add modules in System → Modules any time.'
+      return `${included} built-in ${plural(included, 'module that comes', 'modules that come')} with every workspace ${plural(included, 'is', 'are')} installed. Add more in System → Modules.`
     }
-    case 'agent': return { ...row, detail: setup.facts.agentTokens ? `${setup.facts.agentTokens} agent token${setup.facts.agentTokens === 1 ? '' : 's'} issued` : 'Issue a token later in MCP, in the sidebar' }
+    case 'agent': return facts.agentTokens
+      ? `${facts.agentTokens} agent ${plural(facts.agentTokens, 'token', 'tokens')} issued`
+      : 'None connected. Issue a token in MCP, in the sidebar, any time.'
   }
-}))
+}
 
 const finish = () => finishSetup(api)
 
@@ -155,78 +156,61 @@ onMounted(start)
     <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
-  <SetupShell
-    v-else
-    :steps="shellSteps"
-    :workspace-name="identity.name"
-    :logo-url="identity.logoUrl"
-    :subtitle="setup.owner.value?.email || 'Workspace setup'"
-    finish-later
-    @go="setup.go"
-    @finish-later="openWorkspace"
-  >
-    <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
-    <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
-    <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
-    <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
-    <Transition v-else name="fr-step" mode="out-in">
-      <KeepAlive>
-        <WorkspaceStep
-          v-if="setup.current.value === 'workspace'"
-          key="workspace"
-          :identity="identity"
-          :count="count"
-          :can-back="false"
-          :save="saveIdentity"
-          @done="workspaceSaved"
-        />
-        <BrandingStep
-          v-else-if="setup.current.value === 'branding'"
-          key="branding"
-          :count="count"
-          @done="brandingDone"
-          @change="brandingEdited"
-          @skip="brandingSkipped"
-          @back="setup.back"
-        />
-        <ModelsStep
-          v-else-if="setup.current.value === 'models'"
-          key="models"
-          :count="count"
-          @done="modelsDone"
-          @skip="setup.skip('models')"
-          @back="setup.back"
-        />
-        <InstrumentsStep
-          v-else-if="setup.current.value === 'instruments'"
-          key="instruments"
-          :count="count"
-          :recommendations-endpoint="`${OWNER_API}/recommendations`"
-          :model-ready="setup.facts.modelReady"
-          @next="instrumentsNext"
-          @back="setup.back"
-        />
-        <AgentStep
-          v-else-if="setup.current.value === 'agent'"
-          key="agent"
-          :count="count"
-          :workspace-name="identity.saved.name || identity.name"
-          :existing-tokens="setup.facts.agentTokens"
-          @done="agentDone"
-          @skip="setup.skip('agent')"
-          @back="setup.back"
-        />
-        <DoneStep
-          v-else
-          key="done"
-          :count="count"
-          :rows="summary"
-          :finish="finish"
-          @back="setup.back"
-          @finished="finished"
-          @open-workspace="openWorkspace"
-        />
-      </KeepAlive>
-    </Transition>
-  </SetupShell>
+  <div v-else class="fr-check-page">
+    <header class="fr-check-top">
+      <div class="fr-identity">
+        <span class="fr-mark"><img v-if="identity.logoUrl" :src="identity.logoUrl" alt=""><template v-else>{{ (identity.name.trim() || 'K').slice(0, 1).toUpperCase() }}</template></span>
+        <span class="fr-identity-text">
+          <span class="fr-identity-name">{{ identity.name || 'Your workspace' }}</span>
+          <span class="fr-identity-sub">{{ setup.owner.value?.email || 'Workspace setup' }}</span>
+        </span>
+      </div>
+    </header>
+    <main class="fr-check-main">
+      <h1 class="fr-title">Finish setting up your workspace</h1>
+      <p class="fr-lead">Your workspace is ready to use. Every item below is optional and can be changed any time in System.</p>
+      <div class="fr-check-body">
+        <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
+        <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
+        <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
+        <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
+        <ul v-else class="fr-items" aria-label="Setup items">
+          <ChecklistItem
+            v-for="item in ITEMS"
+            :key="item.id"
+            :label="item.label"
+            :detail="detail(item.id)"
+            :state="itemState(item.id, setup.facts)"
+            :open="openItem === item.id"
+            @toggle="toggle(item.id)"
+          >
+            <WorkspaceStep v-if="item.id === 'workspace'" :identity="identity" :save="saveIdentity" @done="workspaceSaved" />
+            <BrandingStep
+              v-else-if="item.id === 'branding'"
+              @done="brandingDone"
+              @change="brandingEdited"
+              @skip="brandingClosed"
+              @back="brandingClosed"
+            />
+            <ModelsStep v-else-if="item.id === 'models'" @done="modelsDone" @back="close" />
+            <InstrumentsStep
+              v-else-if="item.id === 'instruments'"
+              :recommendations-endpoint="`${OWNER_API}/recommendations`"
+              :model-ready="setup.facts.modelReady"
+              @next="instrumentsDone"
+              @back="close"
+            />
+            <AgentStep
+              v-else
+              :workspace-name="identity.saved.name || identity.name"
+              :existing-tokens="setup.facts.agentTokens"
+              @done="agentDone"
+              @back="close"
+            />
+          </ChecklistItem>
+        </ul>
+        <FinishBar :finish="finish" @finished="finished" @open-workspace="openWorkspace" />
+      </div>
+    </main>
+  </div>
 </template>

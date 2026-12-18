@@ -14,8 +14,9 @@ workspace.
   `kickside.first-run.instruments` holds the `recommender` agent and the
   recommendation library; `kickside.first-run.security` holds the policies.
 - `splash.setup` offers Finish setup through the workspace splash; its element
-  `kickside-first-run-resume` opens the wizard.
-- Wizard steps read progress from the APIs that own their data.
+  `kickside-first-run-resume` opens the checklist. A second, once-only splash
+  (`first_run_running`) tells the person to keep the terminal open.
+- Checklist items read their state from the APIs that own the data.
 
 The ready line runs as the `kickside.first-run:setup` service actor, which
 reads the bootstrap state through `kickside.users:bootstrap_status` under

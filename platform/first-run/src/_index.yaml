@@ -149,9 +149,39 @@ entries:
       policies:
         - kickside.users.security:bootstrap_read
 
+  # Keep KickSide running: shown once in the workspace, ahead of Finish setup
+  # and dismissible; a declarative step needs no component.
+  - name: splash.running
+    kind: registry.entry
+    meta:
+      type: ui.splash
+      id: first_run_running
+      presentation: dialog
+      title: Keep KickSide running
+      icon: tabler:terminal-2
+      scope: user
+      audience: all
+      priority: 110
+      required_access:
+        - kickside.first-run.api:recommendations.endpoint
+      eligibility: kickside.first-run:setup_open
+
+  - name: splash.running.step.note
+    kind: registry.entry
+    meta:
+      type: ui.splash.step
+      splash: first_run_running
+      id: note
+      order: 10
+      title: Keep KickSide running
+      subtitle: >-
+        KickSide runs only while the terminal that started it stays open: minimize the window, do not close it.
+        Press Ctrl+C in that terminal to stop it. To start it again, open a terminal in the same folder
+        (your data lives there) and run: wippy run kickside/kickside -c --profile quickstart
+
   # Finish setup: a splash ordered before other splashes (higher priority), so
-  # the workspace offers to continue setup first. Its element sends the
-  # administrator to the wizard while Users reports setup is open.
+  # the workspace offers the checklist first. Its element sends the
+  # administrator to the checklist while Users reports setup is open.
   - name: splash.setup
     kind: registry.entry
     meta:

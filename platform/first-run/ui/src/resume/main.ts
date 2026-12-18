@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The splash step that brings an administrator back to unfinished setup. The
+// The splash step that offers the checklist of unfinished setup items. The
 // splash host mounts it by tag and opens the path its navigate event names.
 import { define } from '@wippy-fe/proxy'
 import tokens from '@kickside/ui-kit/kx-tokens.css?inline'
@@ -22,9 +22,9 @@ export class FirstRunResumeElement extends HTMLElement {
     const root = this.attachShadow({ mode: 'open' })
     root.innerHTML = `<style>${tokens}${controls}${focus}${STYLE}</style>
 <section>
-  <h2>Finish setting up your workspace</h2>
-  <p>A few setup steps are still open. Pick up where you left off.</p>
-  <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline">Continue setup</button>
+  <h2>Your workspace is ready</h2>
+  <p>Name it, add a logo, connect an AI model, review the modules or connect an external agent. Every item is optional and can wait.</p>
+  <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline">Open the checklist</button>
 </section>`
     root.querySelector('button')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('navigate', { detail: { path: RESUME_PATH } }))

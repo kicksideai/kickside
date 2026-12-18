@@ -6,7 +6,7 @@ import { usersSession } from './session.ts'
 
 // A hosted owner arrives signed in through the platform's handoff link with a
 // generated password and sets their own first.
-const props = defineProps<{ email: string; count: string }>()
+const props = defineProps<{ email: string }>()
 const emit = defineEmits<{ done: []; signedOut: [] }>()
 
 const form = reactive({ password: '', confirm: '' })
@@ -41,7 +41,6 @@ async function submit() {
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Set your password"
     :lead="`You sign in to this workspace as ${props.email}. Choose the password you will use from now on.`"
     :error="error"
