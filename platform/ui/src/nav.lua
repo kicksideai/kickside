@@ -73,7 +73,7 @@ type Item = {
     -- the merge so effective() takes no component dependency.
     badge: ui_types.Badge?,
     -- One line saying what the surface holds, shown on its card.
-    description: string,
+    description: string?,
 }
 
 type Category = {
