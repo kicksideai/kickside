@@ -335,8 +335,11 @@ local function update(component_id: string, args: table, get_service: any): (any
         delegates = args.delegates ~= nil and args.delegates or existing_ctx.delegates or {},
         -- false is the explicit clear marker: JSON null decodes to nil, which is
         -- indistinguishable from "field not sent" and must keep the stored value.
-        thinking_effort = args.thinking_effort == false and nil
-            or (args.thinking_effort ~= nil and args.thinking_effort or existing_ctx.thinking_effort),
+        thinking_effort = (function(): number?
+            if args.thinking_effort == false then return nil end
+            if args.thinking_effort ~= nil then return args.thinking_effort end
+            return existing_ctx.thinking_effort
+        end)(),
         memory_target_id = args.memory_target_id ~= nil and args.memory_target_id or existing_ctx.memory_target_id or "",
         memory_provider_id = args.memory_provider_id ~= nil and args.memory_provider_id or existing_ctx.memory_provider_id or "",
     }

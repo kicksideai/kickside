@@ -186,6 +186,51 @@ local function define_tests()
             test.eq((after.tools or {})[1], "app:public_tool_probe")
         end)
     end)
+
+    test.describe("user_agents.update extended thinking", function()
+        local function update_with(stored: any, patch: any): any
+            local committed: any = nil
+            local svc = {
+                get_access_context = function(_self: any, _req: any): (any, any)
+                    return { success = true, context = stored }, nil
+                end,
+                update = function(_self: any, req: any): (any, any)
+                    for _, command in ipairs(req.commands) do
+                        if command.type == "SET_CONTEXT" then committed = command.payload.private_context end
+                    end
+                    return { success = true }, nil
+                end,
+            }
+            local instance = user_agents.new(function() return svc, nil end)
+            local result, failure = instance.update("agent-1", patch)
+            test.is_nil(failure, "update: " .. tostring(failure))
+            test.not_nil(result)
+            return committed
+        end
+
+        local stored = { prompt = "Prompt.", model = "claude-4-5-sonnet", thinking_effort = 60, temperature = 1.0 }
+
+        test.it("clears the stored effort when the editor turns thinking off", function()
+            local committed = update_with(stored, { thinking_effort = false })
+            test.not_nil(committed)
+            test.is_nil(committed.thinking_effort)
+        end)
+
+        test.it("clears the stored temperature when the editor turns it off", function()
+            local committed = update_with(stored, { temperature = false })
+            test.is_nil(committed.temperature)
+        end)
+
+        test.it("keeps the stored effort when the field is not sent", function()
+            local committed = update_with(stored, { prompt = "Changed." })
+            test.eq(committed.thinking_effort, 60)
+        end)
+
+        test.it("stores a new effort", function()
+            local committed = update_with(stored, { thinking_effort = 35 })
+            test.eq(committed.thinking_effort, 35)
+        end)
+    end)
 end
 
 local run_cases = test.run_cases(define_tests)
