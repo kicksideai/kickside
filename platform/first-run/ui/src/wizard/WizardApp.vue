@@ -121,7 +121,7 @@ function detail(id: ItemId): string {
       if (pending) return `${pending} required ${plural(pending, 'setup', 'setups')} to finish in System → Modules`
       const included = includedInstalled(facts).length
       if (!included) return 'Add modules in System → Modules any time.'
-      return `${included} built-in ${plural(included, 'module that comes', 'modules that come')} with every workspace ${plural(included, 'is', 'are')} installed. Add more in System → Modules.`
+      return `${included} built-in ${plural(included, 'module', 'modules')} installed. Add more in System → Modules.`
     }
     case 'agent': return facts.agentTokens
       ? `${facts.agentTokens} agent ${plural(facts.agentTokens, 'token', 'tokens')} issued`

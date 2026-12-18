@@ -105,7 +105,7 @@ describe('setup checklist', () => {
       'Workspace name': 'KickSide',
       'Logo and layout': 'Default mark, sidebar navigation',
       'AI model': 'No model yet. Connect one in System → Models any time.',
-      'Modules': '1 built-in module that comes with every workspace is installed. Add more in System → Modules.',
+      'Modules': '1 built-in module installed. Add more in System → Modules.',
       'External agent': 'None connected. Issue a token in MCP, in the sidebar, any time.',
     })
     expect(LABELS.some(expanded)).toBe(false)
