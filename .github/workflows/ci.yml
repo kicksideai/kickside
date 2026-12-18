@@ -59,8 +59,6 @@ jobs:
       run: python3 -m pip install PyYAML lupa
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
-    - name: Test install scripts
-      run: python3 -m unittest discover -s tests -p test_install_scripts.py
     - name: Check assignable permission descriptions
       run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
     - name: Check provider boundaries
@@ -70,6 +68,34 @@ jobs:
     - name: Select module gates
       id: select
       run: python3 scripts/ci_matrix.py
+  install-scripts:
+    name: Install scripts (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: ubuntu
+          os: ubuntu-latest
+          python: python3
+          require: sh,bash,pwsh
+        - name: macos
+          os: macos-latest
+          python: python3
+          require: sh,bash
+        - name: windows
+          os: windows-latest
+          python: python
+          require: pwsh,powershell
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - name: Test install scripts
+      env:
+        INSTALL_TEST_REQUIRE: ${{ matrix.require }}
+      run: ${{ matrix.python }} -m unittest discover -v -s tests -p test_install_scripts.py
   onboarding-public:
     name: Public onboarding packages
     needs: select-modules

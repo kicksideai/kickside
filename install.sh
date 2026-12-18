@@ -67,16 +67,23 @@ generate_key() {
 
 ensure_key() {
   env_file=.wippy/.env
-  if [ -f "$env_file" ] && grep -q '^ENCRYPTION_KEY=' "$env_file"; then
+  if [ -f "$env_file" ] && grep -q '^ENCRYPTION_KEY=.' "$env_file"; then
     return
   fi
   key=$(generate_key)
   umask 077
   mkdir -p .wippy || fail "could not create the folder .wippy."
-  if [ -s "$env_file" ] && [ "$(tail -c 1 "$env_file" | od -An -tx1 | tr -d ' \n')" != 0a ]; then
-    printf '\n' >>"$env_file" || fail "could not write $env_file."
+  if [ -f "$env_file" ] && grep -q '^ENCRYPTION_KEY=$' "$env_file"; then
+    tmp="$env_file.tmp.$$"
+    sed "s/^ENCRYPTION_KEY=\$/ENCRYPTION_KEY=$key/" "$env_file" >"$tmp" && cat "$tmp" >"$env_file" ||
+      { rm -f "$tmp"; fail "could not write $env_file."; }
+    rm -f "$tmp"
+  else
+    if [ -s "$env_file" ] && [ "$(tail -c 1 "$env_file" | od -An -tx1 | tr -d ' \n')" != 0a ]; then
+      printf '\n' >>"$env_file" || fail "could not write $env_file."
+    fi
+    printf 'ENCRYPTION_KEY=%s\n' "$key" >>"$env_file" || fail "could not write $env_file."
   fi
-  printf 'ENCRYPTION_KEY=%s\n' "$key" >>"$env_file" || fail "could not write $env_file."
   printf 'Created the encryption key in %s\n' "$env_file"
 }
 

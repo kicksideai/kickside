@@ -19,7 +19,7 @@ function Stop-Install([string] $Message) {
 function Install-Wippy {
     $url = if ($env:WIPPY_INSTALL_URL) { $env:WIPPY_INSTALL_URL } else { 'https://hub.wippy.ai/install.ps1' }
     try {
-        $installer = (Invoke-WebRequest -Uri $url -UseBasicParsing).Content
+        $installer = (New-Object System.Net.WebClient).DownloadString($url)
     } catch {
         Stop-Install "could not download the Wippy installer from $url ($_). Check the network connection and run this command again."
     }
@@ -89,7 +89,7 @@ function Protect-Path([string] $Path, [bool] $IsFolder) {
 function Initialize-EncryptionKey {
     $dir = '.wippy'
     $file = Join-Path $dir '.env'
-    if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Select-String -LiteralPath $file -Pattern '^ENCRYPTION_KEY=' -Quiet)) {
+    if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Select-String -LiteralPath $file -Pattern '^ENCRYPTION_KEY=\S' -Quiet)) {
         return
     }
     $key = New-EncryptionKey
@@ -104,9 +104,13 @@ function Initialize-EncryptionKey {
             Protect-Path $file $false
         } else {
             $text = [IO.File]::ReadAllText((Join-Path (Get-Location).Path $file))
-            if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += "`n" }
         }
-        $text += "ENCRYPTION_KEY=$key`n"
+        if ($text -match '(?m)^ENCRYPTION_KEY=\r?$') {
+            $text = $text -replace '(?m)^ENCRYPTION_KEY=(?=\r?$)', "ENCRYPTION_KEY=$key"
+        } else {
+            if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += "`n" }
+            $text += "ENCRYPTION_KEY=$key`n"
+        }
         $utf8 = New-Object System.Text.UTF8Encoding($false)
         [IO.File]::WriteAllText((Join-Path (Get-Location).Path $file), $text, $utf8)
     } catch {
