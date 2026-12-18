@@ -161,11 +161,12 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 
 `--profile bootstrap_admin` with `vars.bootstrap_admin_email` and
 `vars.bootstrap_admin_password` starts the workspace with its administrator
-already created. The setup screens (account, workspace, logo, AI model, modules,
-external agent, "Your workspace is ready") are skipped, because the setup module
-is not installed and `/setup` goes to the sign-in page. A person still sees the
-"Your first agent" dialog on their first visit while they own no agent; that is
-first-visit onboarding for every user, not part of setup.
+already created. Setup (the account and workspace screens and the Finish setup
+checklist) is skipped: the setup module is installed only while the workspace
+waits for its first administrator, so it is absent and `/setup` goes to the
+sign-in page. A person still sees the "Your first agent" dialog on their first
+visit while they own no agent; that is first-visit onboarding for every user,
+not part of setup.
 
 ## Silent logging
 
