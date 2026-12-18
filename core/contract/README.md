@@ -2,7 +2,7 @@
 
 Shared contracts for components, providers, and data capabilities.
 
-The `kickside.data:definable`, `kickside.data:loadable`, and `kickside.data:readable`
+The `kickside.data:definable`, `kickside.data:loadable`, `kickside.data:readable`, and `kickside.data:editable`
 family is provisional and has no consumers yet. Further revisions are expected.
 Published contract IDs and existing method names remain available.
 
@@ -87,6 +87,7 @@ Import shared contracts and error, paging, or writable-origin helpers from their
 | [`kickside.data:definable`](src/data/registry/definable_contracts/_index.yaml) | `types`, `define`, `remove` |
 | [`kickside.data:loadable`](src/data/registry/loadable_contracts/_index.yaml) | `list`, `describe`, `describe_scope`, `begin`, `append`, `commit`, `rehearse`, `discard` |
 | [`kickside.data:readable`](src/data/registry/readable_contracts/_index.yaml) | `list`, `describe`, `plan`, `query`, `lookup` |
+| [`kickside.data:editable`](src/data/registry/editable_contracts/_index.yaml) | `save` |
 | [`kickside.data:writable`](src/data/registry/writable_contracts/_index.yaml) | `write` |
 | [`kickside.contract:resource_registry`](src/registry/resource_contracts/_index.yaml) | `list`, `count` |
 | [`kickside.contract:scope_resolver`](src/registry/resource_contracts/_index.yaml) | `resolve` |
