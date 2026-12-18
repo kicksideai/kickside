@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // The checklist state: the facts each item derives from. Every fact is read
 // from the API that owns it, so a reload shows what the owners report.
 import { reactive, ref } from 'vue'
