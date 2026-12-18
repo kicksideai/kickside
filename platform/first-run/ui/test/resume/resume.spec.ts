@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it, vi } from 'vitest'
 
-const proxy = vi.hoisted(() => ({ define: vi.fn() }))
+const proxy = vi.hoisted(() => ({ define: vi.fn(), host: { navigate: vi.fn() } }))
 vi.mock('@wippy-fe/proxy', () => proxy)
 
 const { FirstRunResumeElement, webComponent } = await import('../../src/resume/main.ts')
@@ -17,6 +17,7 @@ describe('setup resume splash step', () => {
     const element = document.createElement('kickside-first-run-resume')
     document.body.append(element)
     const navigations: unknown[] = []
+    element.setAttribute('splash-id', 'first_run_setup')
     const dones: unknown[] = []
     element.addEventListener('done', event => dones.push((event as CustomEvent).detail))
     element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
@@ -30,11 +31,21 @@ describe('setup resume splash step', () => {
     expect(button.textContent).toBe('Open the checklist')
     button.click()
     expect(navigations).toEqual([{ path: '/setup/continue' }])
-    element.setAttribute('splash-id', 'first_run_setup')
     const later = root.querySelector<HTMLButtonElement>('[data-action="later"]')!
     expect(later.textContent).toBe('Later')
     later.click()
     expect(dones).toEqual([{ status: 'skipped' }])
+    element.remove()
+  })
+
+  it('asks the Web Host to open the checklist from the navigation surface, where there is no splash host', () => {
+    const element = document.createElement('kickside-first-run-resume')
+    document.body.append(element)
+    const navigations: unknown[] = []
+    element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
+    element.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="open"]')!.click()
+    expect(proxy.host.navigate).toHaveBeenCalledWith('/setup/continue')
+    expect(navigations).toEqual([])
     element.remove()
   })
 })
