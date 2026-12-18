@@ -64,7 +64,10 @@ function M.process(identifier: string?, body: string?): (integer, any)
         return error_response.status(update_err), error_response.body(update_err)
     end
 
-    return STATUS_OK, { success = true, result = result }
+    -- A password change ends every session of the account, the caller's own included.
+    local actor = security.actor()
+    local own_password_change = update_data.password ~= nil and actor ~= nil and actor:id() == result.user_id
+    return STATUS_OK, { success = true, result = result, reauthentication_required = own_password_change or nil }
 end
 
 function M.handler()

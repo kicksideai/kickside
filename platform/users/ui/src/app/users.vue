@@ -11,6 +11,7 @@ import Dialog from 'primevue/dialog'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { formatDate } from '@widgets/app/datetime'
+import { confirmPasswordChange, endSessionAfterPasswordChange } from './sessionEnd.ts'
 import { grantSummary, grantTitles, type RoleGrant } from './roleGrants.ts'
 
 // Standalone WC: no SPA composables — the authenticated API comes through the
@@ -208,9 +209,19 @@ function openEdit(user: User) {
   showEdit.value = true
 }
 
+async function isOwnAccount(userId: string): Promise<boolean> {
+  try {
+    const { data } = await api.get<{ user?: { id?: string } }>('/api/v1/user/me')
+    return data.user?.id === userId
+  } catch {
+    return false
+  }
+}
+
 async function saveUser() {
   const userId = editForm.value.user_id
   if (!userId) return
+  if (!editingBot.value && editForm.value.password && await isOwnAccount(userId) && !await confirmPasswordChange()) return
   saving.value = true
   error.value = ''
   try {
@@ -219,9 +230,13 @@ async function saveUser() {
     if (editForm.value.full_name) updateData.full_name = editForm.value.full_name
     if (editForm.value.status) updateData.status = editForm.value.status
     if (!editingBot.value && editForm.value.password) updateData.password = editForm.value.password
-    const { data } = await api.put<{ success?: boolean; error?: string }>(`/api/v1/users/${userId}`, { ...updateData, groups: editForm.value.groups })
+    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${userId}`, { ...updateData, groups: editForm.value.groups })
     if (data.success) {
       showEdit.value = false
+      if (data.reauthentication_required) {
+        endSessionAfterPasswordChange()
+        return
+      }
       await fetchUsers()
     } else {
       error.value = data.error || 'failed to update user'
