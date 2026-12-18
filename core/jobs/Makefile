@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: publish lint test
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.core.jobs' --ns 'kickside.core.jobs.*'
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/jobs-test.XXXXXXXX.sqlite")" || exit $$?; \
 	trap 'rm -f "$$database" "$$database-wal" "$$database-shm"' EXIT; \

@@ -12,7 +12,7 @@ test-ui:
 dev:
 	cd ui && npm run dev
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.automation' --ns 'kickside.automation.*'
 test:
 	cd test && bash ./run-tests.sh
 publish: build

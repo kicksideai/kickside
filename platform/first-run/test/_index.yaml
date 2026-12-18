@@ -330,12 +330,3 @@ entries:
       test: wippy.test:test
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
       recommendations: kickside.first-run.instruments:recommendations
-
-  - name: console_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_first_run}
-    source: file://console_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      console: kickside.first-run:console

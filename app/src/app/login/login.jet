@@ -303,22 +303,30 @@
         }
       }
       .bootstrap-pending .login-card { visibility: hidden; }
+      .starting-note { display: none; text-align: center; margin: 0 auto; max-width: 28rem; padding: 2rem; }
+      .setup-starting .starting-note { display: block; }
     </style>
     <script>
       // A fresh installation has no account to sign in with: while Users
-      // reports bootstrap pending and local setup open from this browser, and
-      // the setup page is installed, the page continues at /setup. Otherwise,
-      // a handoff or SSO return leg included, the page signs in.
+      // reports bootstrap pending and local setup open from this browser, the
+      // page continues at /setup, or waits for the setup page to be installed
+      // and then continues. Otherwise, a handoff or SSO return leg included,
+      // the page signs in.
       (function () {
         var setupPage = {{ if setupPage }}true{{ else }}false{{ end }};
         var root = document.documentElement;
-        if (!setupPage || root.dataset.signinLeg || window.location.hash.length > 1) return;
+        if (root.dataset.signinLeg || window.location.hash.length > 1) return;
         root.classList.add("bootstrap-pending");
         fetch("/api/public/user/bootstrap", { headers: { Accept: "application/json" } })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
             if (data && data.state === "pending" && (data.local_setup || data.setup_origin)) {
-              window.location.replace("/setup");
+              if (setupPage) {
+                window.location.replace("/setup");
+                return;
+              }
+              root.classList.add("setup-starting");
+              window.setTimeout(function () { window.location.reload(); }, 2000);
               return;
             }
             root.classList.remove("bootstrap-pending");
@@ -328,6 +336,7 @@
     </script>
   </head>
   <body>
+    <p class="starting-note" id="starting" role="status">KickSide is starting. This page continues to setup when it is ready.</p>
     <main class="login-card p-card p-component">
       <div class="p-card-body">
         <div class="p-card-content">
