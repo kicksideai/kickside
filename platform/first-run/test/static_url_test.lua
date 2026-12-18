@@ -19,9 +19,8 @@ return {run = test.run_cases(function()
         test.it("is read by first-run and by the application alike", function()
             test.eq(assert(funcs.call("app:app_public_url")), STATIC_URL)
             -- The harness already declares a loopback setup listener.
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            local result = assert(funcs.call("kickside.users:startup_banner"))
+            test.not_nil(result.text:find(STATIC_URL .. "/setup", 1, true))
             -- Setup continues at the configured origin, where the session lives.
             local response = assert(http_client.get(base() .. "/api/public/user/bootstrap", {timeout = "10s"}))
             test.eq(response.status_code, 200, response.body)

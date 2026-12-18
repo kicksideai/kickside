@@ -37,6 +37,11 @@ local function execute(statement, params)
     if err then error(tostring(err)) end
 end
 
+-- banner reads the startup banner Users prints once per start.
+local function banner()
+    return assert(funcs.call("kickside.users:startup_banner"))
+end
+
 local function row()
     return query("SELECT * FROM app_bootstrap WHERE id = 1")[1]
 end
@@ -199,7 +204,6 @@ return {run = test.run_cases(function()
             changes:delete("app:dep.kickside.first-run")
             -- Detach harness consumers so the registry can remove their First Run imports.
             changes:delete("app:recommendations_test")
-            changes:delete("app:console_test")
             local removed = 0
             for _, namespace in ipairs(FIRST_RUN_NAMESPACES) do
                 for _, entry in ipairs(assert(registry.find({[".ns"] = namespace}))) do
@@ -238,7 +242,8 @@ return {run = test.run_cases(function()
             assert(registry.apply_version(installed))
             test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
             local splash = assert(registry.get("kickside.first-run:splash.setup"))
-            test.eq(assert(funcs.call("kickside.first-run:ready_line")).message, "first administrator exists")
+            test.is_true(banner().ready)
+            test.not_nil(banner().text:find("next: sign in", 1, true))
             local eligible, err = funcs.call(splash.meta.eligibility)
             test.is_nil(err)
             test.is_false(eligible)
@@ -247,22 +252,23 @@ return {run = test.run_cases(function()
             check_redirects_home()
         end)
 
-        test.it("runs the boot step for every state without changing the bootstrap row", function()
+        test.it("writes the startup banner for every state without changing the bootstrap row", function()
             bind("127.0.0.1:19131")
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            local result = banner()
+            test.is_true(result.ready)
+            test.not_nil(result.text:find("/setup", 1, true))
             test.eq(row().state, "pending")
 
             bind("0.0.0.0:19131")
-            result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            result = banner()
+            test.is_true(result.ready)
+            test.not_nil(result.text:find("Browser setup requires a direct connection", 1, true))
             test.eq(row().state, "pending")
 
             set_state("sealed")
-            result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.message, "first administrator exists")
+            result = banner()
+            test.is_true(result.ready)
+            test.not_nil(result.text:find("next: sign in", 1, true))
             test.eq(row().state, "sealed")
         end)
 
@@ -273,17 +279,16 @@ return {run = test.run_cases(function()
             changes:update({id = entry.id, kind = entry.kind, meta = entry.meta})
             assert(changes:apply())
 
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "error")
+            local result, err = funcs.call("kickside.users:startup_banner")
+            test.is_nil(result)
+            test.not_nil(err)
         end)
 
         test.it("boots and serves setup without PUBLIC_API_URL", function()
             assert(env.set(PUBLIC_API_URL, ""))
             for _, addr in ipairs({"127.0.0.1:19131", "0.0.0.0:19131"}) do
                 bind(addr)
-                local result = assert(funcs.call("kickside.first-run:ready_line"))
-                test.eq(result.status, "success")
-                test.eq(result.message, "first administrator setup is open")
+                test.is_true(banner().ready)
                 test.eq(page().status_code, 200)
             end
             test.eq(row().state, "pending")
@@ -292,8 +297,7 @@ return {run = test.run_cases(function()
         test.it("leaves the application PUBLIC_API_URL lookup intact", function()
             assert(env.set(PUBLIC_API_URL, "http://localhost:18080"))
             test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
+            test.is_true(banner().ready)
             test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
         end)
 
