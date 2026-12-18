@@ -188,6 +188,23 @@ class PublicHarnessTests(unittest.TestCase):
                 checked.append(target)
         self.assertIn(ROOT / 'platform/ui-kit/package/package.json', checked)
 
+    def test_first_run_ci_lints_through_the_module_makefile(self):
+        # The module's own lint target scopes the lint to the module's
+        # namespaces; a bare `wippy lint` walks the whole dependency graph and
+        # takes longer than the job limit on a slow runner.
+        jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
+        makefile = (ROOT / 'platform/first-run/Makefile').read_text()
+        self.assertRegex(makefile, r"(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) --ns ")
+        rows = [row for row in jobs if row['module'] == 'platform/first-run']
+        self.assertEqual({row['engine'] for row in rows}, {'sqlite', 'postgres'})
+        for row in rows:
+            with self.subTest(engine=row['engine']):
+                lines = row['commands'].splitlines()
+                self.assertFalse([line for line in lines if line.startswith('wippy lint')],
+                                 'CI must not run an unscoped wippy lint')
+                self.assertTrue([line for line in lines
+                                 if line.startswith('make -C "$source_root/platform/first-run" lint WIPPY_LINT_ARGS=')])
+
     def test_stateful_postgres_jobs_allocate_and_select_owned_databases(self):
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
         checked = []
