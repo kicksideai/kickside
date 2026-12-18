@@ -30,7 +30,8 @@ function Install-Wippy {
     }
     $wippyHome = if ($env:WIPPY_HOME) { $env:WIPPY_HOME } else { Join-Path $env:USERPROFILE '.wippy' }
     $binDir = Join-Path $wippyHome 'bin'
-    if (($env:Path -split ';') -notcontains $binDir) { $env:Path = "$binDir;$env:Path" }
+    $sep = [IO.Path]::PathSeparator
+    if (($env:PATH -split [regex]::Escape($sep)) -notcontains $binDir) { $env:PATH = "$binDir$sep$env:PATH" }
     if (-not (Get-Command wippy -ErrorAction SilentlyContinue)) {
         Stop-Install 'Wippy was installed but is not found on the PATH. Open a new PowerShell window and run this command again.'
     }
@@ -77,13 +78,10 @@ function Protect-Path([string] $Path, [bool] $IsFolder) {
         if ($LASTEXITCODE -ne 0) { Stop-Install "could not restrict $Path to the current user." }
         return
     }
-    $acl = Get-Acl -LiteralPath $Path
-    $acl.SetAccessRuleProtection($true, $false)
-    $user = [Security.Principal.WindowsIdentity]::GetCurrent().User
-    $inherit = if ($IsFolder) { [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit' } else { [Security.AccessControl.InheritanceFlags]::None }
-    $rule = New-Object Security.AccessControl.FileSystemAccessRule($user, 'FullControl', $inherit, 'None', 'Allow')
-    $acl.AddAccessRule($rule)
-    Set-Acl -LiteralPath $Path -AclObject $acl
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $grant = if ($IsFolder) { "*${sid}:(OI)(CI)F" } else { "*${sid}:F" }
+    $null = & icacls $Path /inheritance:r /grant:r $grant
+    if ($LASTEXITCODE -ne 0) { Stop-Install "could not restrict $Path to the current user." }
 }
 
 function Initialize-EncryptionKey {

@@ -168,14 +168,19 @@ class InstallCases:
     @unittest.skipUnless(WINDOWS, 'Windows ACLs')
     def test_file_and_folder_grant_the_current_user_only(self):
         self.run_script()
-        script = ('$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value;'
-                  'foreach ($p in $args) { $a = Get-Acl -LiteralPath $p;'
-                  'if (-not $a.AreAccessRulesProtected) { "unprotected $p" };'
-                  'foreach ($r in $a.Access) { $sid = $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value;'
-                  'if ($sid -ne $me) { "other $($r.IdentityReference) on $p" } } }; "checked"')
+        script = self.base / 'acl.ps1'
+        script.write_text('$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value\n'
+                          'foreach ($p in $args) {\n'
+                          '  $a = Get-Acl -LiteralPath $p\n'
+                          '  if (-not $a.AreAccessRulesProtected) { "unprotected $p" }\n'
+                          '  foreach ($r in $a.Access) {\n'
+                          '    $sid = $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value\n'
+                          '    if ($sid -ne $me) { "other $($r.IdentityReference) on $p" }\n'
+                          '  }\n}\n"checked"\n')
         env_file = self.env_file()
-        result = subprocess.run([self.runner.executable, '-NoProfile', '-Command', script,
-                                 str(env_file), str(env_file.parent)], capture_output=True, text=True)
+        env = {k: v for k, v in os.environ.items() if k != 'PSModulePath'}
+        result = subprocess.run([self.runner.executable, '-NoProfile', '-File', str(script), str(env_file),
+                                 str(env_file.parent)], env=env, capture_output=True, text=True)
         self.assertEqual(result.stdout.split(), ['checked'], result.stdout + result.stderr)
 
     def test_second_run_changes_nothing(self):
