@@ -41,6 +41,28 @@ entries:
       resources: PUBLIC_API_URL
       effect: allow
 
+  - name: banner_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the banner's configuration, the supervisor state, the working directory and the registered setup page and data directory entries.
+    policy:
+      actions: [registry.get, system.read]
+      resources: [kickside.users:banner_config, supervisor, cwd]
+      effect: allow
+
+  - name: banner_exit
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets the startup banner stop the system when the web server cannot listen.
+    policy:
+      actions: system.exit
+      resources: "*"
+      effect: allow
+
   - name: bootstrap_read
     kind: security.policy
     meta:
