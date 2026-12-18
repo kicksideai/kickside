@@ -22,7 +22,7 @@ entries:
     component: kickside/hub
     version: '*'
     meta:
-      comment: The wizard installs modules through Hub and Keeper.
+      comment: The checklist installs modules through Hub and Keeper.
 
   - name: dep.kickside.ui
     kind: ns.dependency
@@ -50,7 +50,7 @@ entries:
     component: kickside/settings
     version: '*'
     meta:
-      comment: The wizard reads the workspace settings through Settings' API.
+      comment: The checklist reads the workspace settings through Settings' API.
 
   - name: dep.kickside.agents
     kind: ns.dependency
