@@ -33,7 +33,7 @@ async function enter() {
   <StepFrame
     :count="props.count"
     title="Your workspace is ready"
-    lead="Here is what you set up. Everything stays editable in Settings. Entering the workspace completes setup."
+    lead="Here is what you set up. Everything stays editable in System. Entering the workspace completes setup."
     primary="Enter workspace"
     :primary-busy="busy"
     can-back
@@ -52,6 +52,11 @@ async function enter() {
         <span class="fr-list-state" :class="row.state === 'done' ? 'ok' : 'skipped'">{{ row.state === 'done' ? 'Done' : 'Skipped' }}</span>
       </li>
     </ul>
+    <Alert tone="info">
+      <b>Keep KickSide running.</b> KickSide runs only while the terminal that started it stays open: minimize the window, do not close it.
+      Press Ctrl+C in that terminal to stop it. To start it again, open a terminal in the same folder (your data lives there) and run
+      <code>wippy run kickside/kickside -c --profile quickstart</code>.
+    </Alert>
     <Alert v-if="failure">
       {{ failure }} You can retry or open the workspace.
       <template #actions>

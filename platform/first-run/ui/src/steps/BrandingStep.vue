@@ -27,7 +27,7 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-appearanc
   <StepFrame
     :count="props.count"
     title="Add your logo and choose a layout"
-    lead="Both show in the workspace header and on the sign-in page. Settings, Appearance changes them any time."
+    lead="Both show in the workspace header and on the sign-in page. System → Appearance changes them any time."
     :can-back="Boolean(failed)"
     :skip-label="failed ? 'Skip for now' : undefined"
     @back="emit('back')"

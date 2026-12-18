@@ -6,6 +6,7 @@ local http = require("http")
 local security = require("security")
 local repo = require("mcp_repo")
 local public_url = require("public_url")
+local http_headers = require("mcp_http_headers")
 
 -- The public streamable-HTTP MCP endpoint on the configured public domain
 -- (PUBLIC_API_URL, else the request's own host), the same value the create flow
@@ -16,6 +17,7 @@ local function handler()
     local req = http.request()
     local res = http.response()
     if not req or not res then return nil, "no http context" end
+    http_headers.no_store(res)
     res:set_content_type(http.CONTENT.JSON)
 
     local actor = security.actor()

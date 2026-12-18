@@ -608,6 +608,7 @@ entries:
       oauth_repo: kickside.mcp.oauth:repo
       create: app:create_http_fixture
       update: app:update_http_fixture
+      list: app:list_http_fixture
       repo: kickside.mcp.persist:repo
       dispatcher: kickside.mcp:mcp_dispatcher
       subjects: app:subjects
@@ -660,6 +661,15 @@ entries:
     method: migrate
     imports:
       migration: wippy.migration:migration
+  - name: list_http_fixture
+    kind: library.lua
+    source: file://fixtures/list_credentials.lua
+    modules: [security]
+    imports:
+      http: app:oauth_http_state
+      mcp_repo: kickside.mcp.persist:repo
+      public_url: app:transport_public_url
+      mcp_http_headers: kickside.mcp:http_headers
   - name: update_http_fixture
     kind: library.lua
     source: file://fixtures/update_credential.lua

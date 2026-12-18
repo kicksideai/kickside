@@ -133,8 +133,8 @@ local function define_tests()
                 test.is_nil(entry.attachment)
             end
         end)
-        test.it("returns the original parent-rooted identity from public delivery history", function()
-            local env = h.setup("inherited_history")
+        test.it("returns both new child-rooted and stored inherited identities from public delivery history", function()
+            local env = h.setup("child_history")
             environments[#environments+1] = env
             local child, install_err = env.caller:call("kickside.automation:history_install_child", {parent_id = env.thread_id})
             test.is_nil(install_err, tostring(install_err))
@@ -144,21 +144,32 @@ local function define_tests()
             local receipt, receipt_err = component.get_identity_receipt(child.id)
             test.is_nil(receipt_err, tostring(receipt_err))
             local original = receipt.execution_identity
-            test.eq(original.component_id, env.thread_id)
+            test.eq(original.principal.id, env.owner)
+            test.eq(original.authorized_by.id, env.owner)
+            test.eq(original.component_id, child.id)
             h.set_drive(child.id, "main", "next_run_at=$1", {h.PAST})
             local _, run_err = env.run(child.id, "main", execution_identity.run_as)
             test.is_nil(run_err, tostring(run_err))
 
-            local response, read_err = env.caller:call("kickside.automation:history_read_public", {id = child.id})
-            test.is_nil(read_err, tostring(read_err))
-            test.eq(response.status, 200, h.encoded(response.body))
-            test.is_true(response.body.success)
-            test.eq(#response.body.entries, 1)
-            local entry = response.body.entries[1]
-            test.eq(entry.item_key, "board-item")
-            test.eq(entry.state, "resolved")
-            test.eq(entry.evidence_status, "recorded")
-            test.eq(h.encoded(entry.evidence.identity), h.encoded(original))
+            local rows = history(child.id)
+            test.eq(#rows, 1)
+            local inherited = assert(json.decode(rows[1].execution_identity_json))
+            inherited.identity.component_id = env.thread_id
+            h.exec([[INSERT INTO kickside_automation_delivery_history
+                (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,
+                    execution_identity_json,round_at,expires_at)
+                SELECT automation_id,drive_key,round_token,source_port,$1,identity_key,state,$2,round_at,expires_at
+                FROM kickside_automation_delivery_history WHERE automation_id=$3 AND item_key=$4]],
+                {"inherited-item", h.encoded(inherited), child.id, "board-item"})
+
+            local entries = read_history({caller = env.caller, automation_id = child.id})
+            test.eq(#entries, 2)
+            local expected = {["board-item"] = original, ["inherited-item"] = inherited.identity}
+            for _, entry in ipairs(entries) do
+                test.eq(entry.state, "resolved")
+                test.eq(entry.evidence_status, "recorded")
+                test.eq(h.encoded(entry.evidence.identity), h.encoded(expected[entry.item_key]))
+            end
         end)
 
         for _,case in ipairs({{directive="observe_identity",state="resolved"},

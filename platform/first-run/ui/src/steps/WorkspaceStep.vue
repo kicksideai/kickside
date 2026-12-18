@@ -47,7 +47,7 @@ async function submit() {
     <div class="fr-field">
       <label for="fr-workspace">Workspace name</label>
       <input id="fr-workspace" v-model="name" class="fr-input lg" maxlength="80" autocomplete="organization" placeholder="Acme Operations" @keydown.enter.prevent="submit">
-      <span class="fr-hint">You can rename it later in Settings, Appearance.</span>
+      <span class="fr-hint">You can rename it later in System → Appearance.</span>
     </div>
   </StepFrame>
 </template>

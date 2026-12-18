@@ -242,7 +242,8 @@ select.fr-input { appearance: none; padding-right: 36px; cursor: pointer;
   padding: 9px 12px; border-radius: var(--kx-radius-8); background: var(--kx-surface-1); border: 1px solid var(--fr-line);
   overflow-x: auto; white-space: nowrap;
 }
-pre.fr-code { white-space: pre; margin: 0; line-height: 1.5; }
+pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-height: 1.5; }
+.fr-secret-row .fr-code { white-space: normal; overflow-wrap: anywhere; }
 
 /* ─── Summary ───────────────────────────────────────────────────────── */
 .fr-summary .fr-list-state.skipped { color: var(--kx-text-faint); }
@@ -311,3 +312,6 @@ pre.fr-code { white-space: pre; margin: 0; line-height: 1.5; }
 .fr-fill { min-height: 100vh; min-height: 100dvh; }
 a.kx-btn { text-decoration: none; }
 .fr-component:empty { display: none; }
+
+.fr-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--p-text-color); }
+.fr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }

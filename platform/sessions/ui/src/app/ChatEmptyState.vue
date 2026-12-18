@@ -12,7 +12,7 @@ import type { ChatAgent, ChatAgentGroup } from '../types.ts'
 import { isRecord } from './hostRoute.ts'
 import type { LayoutEvent } from './hostRoute.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
-import { CHAT_START_COORDINATOR, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, CONNECTION_LOST_MESSAGE } from './chatStart.ts'
+import { CHAT_START_COORDINATOR, CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, CONNECTION_LOST_MESSAGE } from './chatStart.ts'
 
 const api = useSessionsApi()
 const bus = useLayoutBus()
@@ -34,19 +34,19 @@ const query = ref('')
  */
 const pendingId = ref('')
 const coordinatorBusy = ref(false)
+const coordinatorReady = ref(false)
 const completed = ref(false)
 const starting = computed(() => Boolean(pendingId.value) || coordinatorBusy.value || completed.value)
 const startError = ref('')
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 let requestSequence = 0
-let replyTimer: ReturnType<typeof setTimeout> | undefined
 const stops: (() => void)[] = []
 
 const selected = computed(() => groups.value
   .flatMap(group => group.agents)
   .find(agent => agent.name === (screen.value.show_agent_picker ? selectedId.value : screen.value.default_agent)))
-const canStart = computed(() => !!selected.value && !loading.value && !error.value && !starting.value)
+const canStart = computed(() => !!selected.value && !loading.value && !error.value && coordinatorReady.value && !starting.value)
 
 const hasAgents = computed(() => groups.value.length > 0)
 
@@ -110,11 +110,6 @@ function startChat() {
   pendingId.value = id
   startError.value = ''
   closeMenu()
-  replyTimer = setTimeout(() => {
-    if (pendingId.value !== id) return
-    pendingId.value = ''
-    startError.value = 'Chat did not respond. Please try again.'
-  }, 5000)
   const payload = { id, token, message: screen.value.show_message ? message.value : '' }
   if (bus) bus.send(CHAT_START_COORDINATOR, CHAT_START_REQUEST, payload)
   else host.layout.send(CHAT_START_COORDINATOR, CHAT_START_REQUEST, payload)
@@ -122,9 +117,11 @@ function startChat() {
 
 function onLayoutEvent(event: LayoutEvent) {
   if (event.sourcePanelId !== CHAT_START_COORDINATOR || !isRecord(event.payload)) return
-  if (event.channel === CHAT_START_STATE) coordinatorBusy.value = event.payload.pending === true
+  if (event.channel === CHAT_START_STATE) {
+    coordinatorReady.value = event.payload.ready === true
+    coordinatorBusy.value = event.payload.pending === true
+  }
   if (event.channel !== CHAT_START_RESULT || event.payload.id !== pendingId.value) return
-  clearTimeout(replyTimer)
   if (event.payload.state === 'accepted') return
   pendingId.value = ''
   if (event.payload.state === 'finished') {
@@ -158,12 +155,15 @@ onMounted(() => {
   else {
     stops.push(host.layout.on(CHAT_START_STATE, onLayoutEvent), host.layout.on(CHAT_START_RESULT, onLayoutEvent))
   }
+  // A coordinator that subscribed first announced itself before this element
+  // listened. One probe asks it to announce again.
+  if (bus) bus.send(CHAT_START_COORDINATOR, CHAT_START_PROBE, {})
+  else host.layout.send(CHAT_START_COORDINATOR, CHAT_START_PROBE, {})
   stops.push(on('nav.changed', () => { void load() }), on('welcome', () => { void load() }))
   document.addEventListener('pointerdown', onDocumentPointerDown, true)
 })
 onBeforeUnmount(() => {
   requestSequence++
-  clearTimeout(replyTimer)
   stops.forEach(stop => stop())
   document.removeEventListener('pointerdown', onDocumentPointerDown, true)
 })

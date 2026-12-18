@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.102](https://github.com/kicksideai/kickside/compare/kickside-v0.2.101...kickside-v0.2.102) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** lock the released Agents, Automation, Connection, Inbox, Knowledge, Models, Security, Sessions, UI and Widgets versions ([#1257](https://github.com/kicksideai/kickside/issues/1257)) ([b77dcc3](https://github.com/kicksideai/kickside/commit/b77dcc3454ba5428d91640ae3e716ee15d44b92d))
+
 ## [0.2.101](https://github.com/kicksideai/kickside/compare/kickside-v0.2.100...kickside-v0.2.101) (2026-12-17)
 
 

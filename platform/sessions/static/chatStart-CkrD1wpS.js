@@ -1,13 +1,13 @@
-import { ws as r, on as u } from "@wippy-fe/proxy";
-const p = "@COORDINATOR/chat", m = "kickside:chat-start-request", E = "kickside:chat-start-result", S = "kickside:chat-start", d = 15e3, T = "The connection to KickSide was lost. Reload the page to continue.";
+import { ws as r, on as T } from "@wippy-fe/proxy";
+const p = "@COORDINATOR/chat", m = "kickside:chat-start-request", A = "kickside:chat-start-result", E = "kickside:chat-start", S = "kickside:chat-start-probe", d = 15e3, u = "The connection to KickSide was lost. Reload the page to continue.";
 class h extends Error {
   constructor() {
-    super(T), this.name = "ConnectionLostError";
+    super(u), this.name = "ConnectionLostError";
   }
 }
-function f(e) {
+function _(e) {
   return e.throwIfAborted(), new Promise((n, s) => {
-    const t = u("welcome", () => {
+    const t = T("welcome", () => {
       c(), n();
     }), o = setTimeout(() => {
       c();
@@ -23,18 +23,18 @@ function f(e) {
     e.addEventListener("abort", i, { once: !0 });
   });
 }
-async function w(e, n) {
+async function R(e, n) {
   const s = { type: "session_open", start_token: e }, t = await r.sendWithResponse(s).catch(async (o) => {
     if (!(o instanceof Error) || o.message !== "WebSocket is not connected") throw o;
-    return await f(n), n.throwIfAborted(), r.sendWithResponse(s);
+    return await _(n), n.throwIfAborted(), r.sendWithResponse(s);
   });
   if (t.topic === "session.opened" && t.data.session_id) return t.data.session_id;
   throw new Error("The start request did not return a chat session");
 }
-function A(e) {
+function w(e) {
   r.send({ type: "session_close", session_id: e });
 }
-async function R(e, n) {
+async function k(e, n) {
   try {
     const s = await r.sendWithResponse({ type: "session_message", session_id: e, data: { text: n } }), t = s.data, o = t && "type" in t ? t.type : void 0;
     if (s.topic.startsWith("session:" + e + ":message:") && o === "received") return "sent";
@@ -44,14 +44,15 @@ async function R(e, n) {
   return "unconfirmed";
 }
 export {
-  m as C,
-  E as a,
-  S as b,
-  A as c,
-  h as d,
-  w as e,
-  T as f,
+  E as C,
+  S as a,
+  m as b,
+  w as c,
+  A as d,
+  R as e,
+  h as f,
   p as g,
-  R as s
+  u as h,
+  k as s
 };
-//# sourceMappingURL=chatStart-CLGIvA8O.js.map
+//# sourceMappingURL=chatStart-CkrD1wpS.js.map

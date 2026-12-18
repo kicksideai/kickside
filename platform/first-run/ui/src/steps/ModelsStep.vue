@@ -22,7 +22,7 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-model-set
   <StepFrame
     :count="props.count"
     title="Connect an AI model"
-    lead="Agents, automations and module recommendations think with this model. You can continue without one and connect it later in Settings, Models."
+    lead="Agents, automations and module recommendations think with this model. You can continue without one and connect it later in System → Models."
     :can-back="Boolean(failed)"
     :skip-label="failed ? 'Skip for now' : undefined"
     @back="emit('back')"

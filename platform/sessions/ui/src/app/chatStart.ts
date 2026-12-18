@@ -5,6 +5,7 @@ export const CHAT_START_COORDINATOR = '@COORDINATOR/chat'
 export const CHAT_START_REQUEST = 'kickside:chat-start-request'
 export const CHAT_START_RESULT = 'kickside:chat-start-result'
 export const CHAT_START_STATE = 'kickside:chat-start'
+export const CHAT_START_PROBE = 'kickside:chat-start-probe'
 
 export const WELCOME_WAIT_MS = 15_000
 export const CONNECTION_LOST_MESSAGE = 'The connection to KickSide was lost. Reload the page to continue.'
