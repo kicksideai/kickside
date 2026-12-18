@@ -183,10 +183,26 @@ entries:
       private: true
     source: file://../round/deliver.lua
     method: deliver
+    modules: [registry]
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component
       failure_classification: kickside.automation:failure_classification
+      types: kickside.automation:types
+
+  - name: round_access_probe
+    kind: function.lua
+    meta:
+      comment: The first access checks of a round (runtime configuration and the automation root, write), run under a candidate executor's identity; the identity writer refuses a selection that fails them.
+      private: true
+    source: file://../round/deliver.lua
+    method: probe
+    modules: [registry]
+    imports:
+      drive: kickside.automation:drive
+      component: kickside.component:component
+      failure_classification: kickside.automation:failure_classification
+      types: kickside.automation:types
 
   - name: delivery_identity
     kind: library.lua
