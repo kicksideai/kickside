@@ -134,6 +134,7 @@ const temperatureBlockedReason = computed(() => thinkingOn.value
   : 'The selected models reason instead of sampling, so temperature is not applied.')
 const tokensError = computed(() => {
   const value = maxTokens.value
+  if (value === '') return suggestedMaxTokens.value !== undefined
   return value !== undefined &&
     (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
 })

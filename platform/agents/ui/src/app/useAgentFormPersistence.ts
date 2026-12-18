@@ -84,8 +84,9 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
       memory_target_id: form.value.memory_target_id,
       memory_provider_id: form.value.memory_provider_id,
     }
-    if (typeof maxTokens.value === 'number') payload.max_tokens = maxTokens.value
     const currentId = agentId()
+    if (typeof maxTokens.value === 'number') payload.max_tokens = maxTokens.value
+    else if (currentId) payload.max_tokens = false
     if (currentId) {
       const selfRefs = new Set([currentId, `user_agent:${currentId}`])
       payload.delegates = (payload.delegates as string[]).filter((delegate: string) => !selfRefs.has(delegate))

@@ -6,7 +6,7 @@ import { api } from '@wippy-fe/proxy'
 import AgentForm from './AgentForm.vue'
 
 vi.mock('@wippy-fe/proxy', () => ({
-  api: { post: vi.fn() },
+  api: { post: vi.fn(), get: vi.fn(), put: vi.fn() },
   loadByTagName: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
@@ -91,6 +91,35 @@ it('leaves the response budget unset when the selected model declares no ceiling
     await save.trigger('click')
     await flushPromises()
     expect(vi.mocked(api.post).mock.calls[1]?.[1]).toHaveProperty('max_tokens', 128001)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('clears the stored response cap of an edited agent when the model declares no ceiling', async () => {
+  vi.mocked(api.get).mockResolvedValue({
+    data: { success: true, agent: { title: 'Workshop assistant', model: 'unbounded-output', prompt: '', max_tokens: 1234, traits: [], tools: [], delegates: [] } },
+  } as never)
+  vi.mocked(api.put).mockClear().mockResolvedValue({ data: { success: true } } as never)
+  const wrapper = mount(AgentForm, {
+    props: {
+      open: true, embedded: true, agentId: 'agent-1', traits: [], tools: [], agents: [],
+      models: [{ name: 'unbounded-output' }],
+    },
+    global: { plugins: [PrimeVuePlugin] },
+  })
+  try {
+    await flushPromises()
+    const modelTab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'Model')
+    await modelTab!.trigger('click')
+    const tokens = wrapper.get<HTMLInputElement>('input[type="number"]')
+    expect(tokens.element.value).toBe('1234')
+    await tokens.setValue('')
+    const save = wrapper.get<HTMLButtonElement>('[data-testid="agent-form-save"]')
+    expect(save.element.disabled).toBe(false)
+    await save.trigger('click')
+    await flushPromises()
+    expect(api.put).toHaveBeenCalledWith('/api/v1/user-agents/agent-1', expect.objectContaining({ max_tokens: false }))
   } finally {
     wrapper.unmount()
   }
