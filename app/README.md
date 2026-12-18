@@ -157,6 +157,13 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 (bigger pool and lease limits) or `--profile postgres --profile postgres_enterprise`
 (highest limits). These tuning profiles retain the PostgreSQL history DSN and schema settings.
 
+## Silent logging
+
+By default the application log is published to the event bus so agents can read
+it through Keeper's log tools. Add `--profile silent` to a start that does not
+need that, such as a test run, to stop the streaming and lower CPU use; console
+logging is unchanged.
+
 ## Modules in setup
 
 The **Modules** item of the Finish setup checklist (also System -> Modules
