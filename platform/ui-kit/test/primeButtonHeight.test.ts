@@ -14,3 +14,10 @@ it.each([
   expect(heightOf(text)).toBe(height)
   expect(heightOf(icon)).toBe(height)
 })
+
+// An icon-only button has no padding of its own once it is square, so its icon keeps its width.
+it('keeps the icon of an icon-only button at its full width', () => {
+  const rule = css.split('\n').filter(line => line.startsWith('.p-button.p-button-icon-only'))
+  expect(rule.length).toBeGreaterThan(0)
+  for (const line of rule) expect(line).toContain('padding: 0')
+})
