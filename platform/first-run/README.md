@@ -11,9 +11,11 @@ Setup is two screens.
 1. `/setup` creates the administrator account on a local instance, or asks an
    owner who signs in through a hosted sign-in link with a generated password
    to set one.
-2. The workspace opens. It offers **Finish setup**: a dialog that opens the
-   checklist, and, once, a note that KickSide runs only while its terminal
-   stays open.
+2. The workspace opens with one dialog, **Your workspace is ready**: a line
+   that KickSide runs only while its terminal stays open (Ctrl+C stops it),
+   **Open the checklist** and **Later**. After **Later**, a **Finish setup**
+   entry of the navigation leads back to the checklist for as long as setup is
+   open.
 
 The checklist is a workspace page. Every item is optional and runs on a
 default until the person sets it:
@@ -34,16 +36,16 @@ An item opens in place and holds its owner's element: Appearance's
 `kickside-appearance-branding`, Models' `kickside-model-setup`, Hub's
 `kickside-onboard-modules`. The checklist uses the administrator's session and
 the API that owns the data: Settings, Models, Keeper and Hub; each owner's
-policies decide access. **Back to workspace** leaves setup open and the
-workspace offers **Finish setup** again on its next load.
+policies decide access. **Back to workspace** leaves setup open; the navigation entry and the dialog stay until **Finish setup** removes this module.
 
 An item's state derives from those owners' data and nothing else: the saved
 workspace name, logo and layout (Appearance), a usable model (Models), the
 installed modules (Keeper) against the profiles placed as included and their
 pending required setup (Hub), and issued agent tokens (Keeper). A reload shows
 what they report. Only whether the person went through the module picker is
-remembered, in that browser, because the included modules are installed before
-setup starts.
+stored, in the workspace (the `kickside.first-run` `modules_reviewed` setting,
+read through `GET /first-run/setup`), because the included modules are
+installed before setup starts. It survives sign-out and restarts.
 
 Known limitation: Keeper's token listing does not yet say which tokens are
 still active, so a revoked or expired token still completes the External agent

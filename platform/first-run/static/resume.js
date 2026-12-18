@@ -3,10 +3,16 @@ import{define as t}from"@wippy-fe/proxy";const a=':host,:root{--kx-surface-1: co
 section { display: grid; gap: 12px; justify-items: start; font-family: var(--kx-font-body); color: var(--p-text-color); }
 h2 { margin: 0; font-family: var(--kx-font-heading); font-size: 20px; line-height: 1.3; }
 p { margin: 0; color: var(--p-text-muted-color); line-height: 1.55; }
-.kx-btn { margin-top: 4px; }
+.note { font-size: 13px; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 `;class o extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:"open"});r.innerHTML=`<style>${a}${n}${e}${c}</style>
 <section>
   <h2>Your workspace is ready</h2>
   <p>Name it, add a logo, connect an AI model, review the modules or connect an external agent. Every item is optional and can wait.</p>
-  <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline">Open the checklist</button>
-</section>`,r.querySelector("button").addEventListener("click",()=>{this.dispatchEvent(new CustomEvent("navigate",{detail:{path:i}}))})}}async function x(){return o}t(import.meta.url,o);export{o as FirstRunResumeElement,i as RESUME_PATH,x as webComponent};
+  <p class="note">Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it. To start it again, run <code>wippy run kickside/kickside -c --profile quickstart</code> in the same folder.</p>
+  <div class="actions">
+    <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline" data-action="open">Open the checklist</button>
+    <button type="button" class="kx-btn kx-btn-ghost lg kx-focus-outline" data-action="later">Later</button>
+  </div>
+</section>`,r.querySelector('[data-action="open"]').addEventListener("click",()=>{this.dispatchEvent(new CustomEvent("navigate",{detail:{path:i}}))}),r.querySelector('[data-action="later"]').addEventListener("click",()=>{this.dispatchEvent(new CustomEvent("done",{detail:{status:"skipped"}}))})}}async function l(){return o}t(import.meta.url,o);export{o as FirstRunResumeElement,i as RESUME_PATH,l as webComponent};

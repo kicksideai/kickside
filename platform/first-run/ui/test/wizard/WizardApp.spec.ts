@@ -15,7 +15,6 @@ const CRM_SETUP = 'example.crm:required_setup'
 const BRANDING = 'kickside-appearance-branding'
 const MODEL_SETUP = 'kickside-model-setup'
 const MODULES = 'kickside-onboard-modules'
-const REVIEWED_KEY = 'kickside.first-run.skipped:owner-1'
 const LABELS = ['Workspace name', 'Logo and layout', 'AI model', 'Modules', 'External agent']
 
 let wrapper: VueWrapper | null = null
@@ -197,7 +196,7 @@ describe('setup checklist', () => {
     backend.state.installed = [CRM]
     await reload()
     expect(state('Modules')).toBe('optional')
-    window.localStorage.setItem(REVIEWED_KEY, JSON.stringify(['instruments']))
+    backend.state.modulesReviewed = true
     await reload()
     expect(state('Modules')).toBe('done')
     backend.state.tokens = [{}]
@@ -270,7 +269,7 @@ describe('setup checklist', () => {
     expect(expanded('Modules')).toBe(false)
   })
 
-  it('marks the modules done once the owner went through the picker, and remembers it in this browser', async () => {
+  it('marks the modules done once the owner went through the picker, and stores it in the workspace', async () => {
     includeCrm()
     backend.state.installed = [CRM]
     await open()
@@ -278,22 +277,23 @@ describe('setup checklist', () => {
     await openItem('Modules')
     await elementReports(MODULES, 'done', { status: 'completed', installed_count: 0 })
     expect(state('Modules')).toBe('done')
-    expect(JSON.parse(window.localStorage.getItem(REVIEWED_KEY)!)).toEqual(['instruments'])
+    expect(backend.calls).toContainEqual({ method: 'PUT', url: '/api/v1/settings', body: { namespace: 'kickside.first-run', key: 'modules_reviewed', value: true } })
+    expect(backend.state.modulesReviewed).toBe(true)
+    window.localStorage.clear()
     await reload()
     expect(state('Modules')).toBe('done')
-    backend.state.me.id = 'owner-2'
-    await reload()
-    expect(state('Modules')).toBe('optional')
   })
 
-  it('keeps the modules reviewed when the browser refuses storage, for the session', async () => {
+  it('keeps the module item open with the error when the progress cannot be stored', async () => {
     includeCrm()
     backend.state.installed = [CRM]
-    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('storage is disabled', 'SecurityError') })
     await open()
     await openItem('Modules')
+    vi.spyOn(api, 'put').mockRejectedValueOnce(new Error('Connection reset by peer'))
     await elementReports(MODULES, 'done', { status: 'completed' })
-    expect(state('Modules')).toBe('done')
+    expect(expanded('Modules')).toBe(true)
+    expect(wrapper!.get('[role="alert"]').text()).toContain('Connection reset by peer')
+    expect(state('Modules')).toBe('optional')
   })
 
   it('asks for attention while an installed module has a required setup open', async () => {
@@ -500,7 +500,7 @@ describe('setup checklist', () => {
     expect(state('Modules')).toBe('optional')
     expect(backend.calls.filter(c => c.url === '/api/v1/keeper/registry/entries')).toHaveLength(2)
     backend.state.installed = [CRM]
-    window.localStorage.setItem(REVIEWED_KEY, JSON.stringify(['instruments']))
+    backend.state.modulesReviewed = true
     await reload()
     expect(state('Modules')).toBe('done')
   })

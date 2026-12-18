@@ -5,7 +5,6 @@ import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
-import { reviewedStore, type ReviewedStore } from './reviewed.ts'
 import type { Facts } from './items.ts'
 
 // closed: setup does not continue on this instance; the workspace takes over.
@@ -15,6 +14,8 @@ export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' |
 export const OWNER_API = '/api/v1/first-run'
 // The splash first-run declares for Finish setup (kickside.first-run:splash.setup).
 export const SETUP_SPLASH = 'first_run_setup'
+// The settings namespace first-run declares for the setup progress.
+const SETTINGS_NAMESPACE = 'kickside.first-run'
 
 export interface Owner {
   id: string
@@ -45,7 +46,6 @@ export function useSetup() {
     agentTokens: 0,
     modulesReviewed: false,
   })
-  let reviewed: ReviewedStore = reviewedStore('')
   const stepError = ref('')
 
   async function refreshAppearance() {
@@ -89,9 +89,9 @@ export function useSetup() {
       const passwordPending = me.user?.current_password_required === false
       // The first setup read: the setup endpoint policy refuses an account
       // without setup access, and an established instance has no setup to continue.
-      let state: { open?: boolean }
+      let state: { open?: boolean; modules_reviewed?: boolean }
       try {
-        state = (await api.get<{ open?: boolean }>(`${OWNER_API}/setup`)).data
+        state = (await api.get<{ open?: boolean; modules_reviewed?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
         const status = (cause as { response?: { status?: number } } | null)?.response?.status
         if (status === 403) {
@@ -115,8 +115,7 @@ export function useSetup() {
       }
       // The Finish setup splash is seen once the owner opens the checklist; leaving
       // setup unfinished shows it again on the next workspace load.
-      reviewed = reviewedStore(owner.value.id)
-      facts.modulesReviewed = reviewed.read()
+      facts.modulesReviewed = state.modules_reviewed === true
       await api.delete(`/api/v1/ui/splash/${SETUP_SPLASH}/seen`)
       await loadFacts()
       view.value = 'checklist'
@@ -126,9 +125,12 @@ export function useSetup() {
     }
   }
 
-  // markModulesReviewed records that the owner went through the module picker.
-  function markModulesReviewed() {
-    reviewed.write()
+  // markModulesReviewed stores in the workspace that the owner went through the
+  // module picker.
+  async function markModulesReviewed() {
+    if (facts.modulesReviewed) return
+    const { data } = await api.put<{ success?: boolean; error?: string }>('/api/v1/settings', { namespace: SETTINGS_NAMESPACE, key: 'modules_reviewed', value: true })
+    if (data?.success !== true) throw new Error(data?.error || 'The setup progress could not be saved.')
     facts.modulesReviewed = true
   }
 

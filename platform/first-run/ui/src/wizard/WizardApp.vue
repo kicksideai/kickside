@@ -98,8 +98,7 @@ async function modelsDone() {
 }
 
 async function instrumentsDone() {
-  if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups()]), 'The installed modules')) return
-  setup.markModulesReviewed()
+  if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups(), setup.markModulesReviewed()]), 'The installed modules')) return
   close()
 }
 

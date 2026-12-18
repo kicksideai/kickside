@@ -17,14 +17,23 @@ describe('setup resume splash step', () => {
     const element = document.createElement('kickside-first-run-resume')
     document.body.append(element)
     const navigations: unknown[] = []
+    const dones: unknown[] = []
+    element.addEventListener('done', event => dones.push((event as CustomEvent).detail))
     element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
     const root = element.shadowRoot!
     expect(root.querySelector('h2')!.textContent).toBe('Your workspace is ready')
     expect(root.querySelector('p')!.textContent).toContain('Every item is optional')
-    const button = root.querySelector('button')!
+    const note = root.querySelector('.note')!.textContent!
+    expect(note).toContain('Ctrl+C')
+    expect(note).toContain('wippy run kickside/kickside -c --profile quickstart')
+    const button = root.querySelector<HTMLButtonElement>('[data-action="open"]')!
     expect(button.textContent).toBe('Open the checklist')
     button.click()
     expect(navigations).toEqual([{ path: '/setup/continue' }])
+    const later = root.querySelector<HTMLButtonElement>('[data-action="later"]')!
+    expect(later.textContent).toBe('Later')
+    later.click()
+    expect(dones).toEqual([{ status: 'skipped' }])
     element.remove()
   })
 })

@@ -149,36 +149,6 @@ entries:
       policies:
         - kickside.users.security:bootstrap_read
 
-  # Keep KickSide running: shown once in the workspace, ahead of Finish setup
-  # and dismissible; a declarative step needs no component.
-  - name: splash.running
-    kind: registry.entry
-    meta:
-      type: ui.splash
-      id: first_run_running
-      presentation: dialog
-      title: Keep KickSide running
-      icon: tabler:terminal-2
-      scope: user
-      audience: all
-      priority: 110
-      required_access:
-        - kickside.first-run.api:recommendations.endpoint
-      eligibility: kickside.first-run:setup_open
-
-  - name: splash.running.step.note
-    kind: registry.entry
-    meta:
-      type: ui.splash.step
-      splash: first_run_running
-      id: note
-      order: 10
-      title: Keep KickSide running
-      subtitle: >-
-        KickSide runs only while the terminal that started it stays open: minimize the window, do not close it.
-        Press Ctrl+C in that terminal to stop it. To start it again, open a terminal in the same folder
-        (your data lives there) and run: wippy run kickside/kickside -c --profile quickstart
-
   # Finish setup: a splash ordered before other splashes (higher priority), so
   # the workspace offers the checklist first. Its element sends the
   # administrator to the checklist while Users reports setup is open.
@@ -216,6 +186,38 @@ entries:
       tag_name: kickside-first-run-resume
       base_path: kickside-first-run
       entry_point: resume.js
+
+  # The way back to the checklist after the dialog was dismissed. The entry
+  # lives and goes with this module, so it disappears when setup finishes.
+  - name: nav.setup
+    kind: registry.entry
+    meta:
+      type: ui.nav_item
+      section: ""
+      path: /setup/continue
+      route_name: first_run_setup
+      title: Finish setup
+      comment: The checklist of optional setup items.
+      icon: tabler:sparkles
+      order: 5
+
+  # Whether the administrator went through the module picker. The included
+  # modules are installed before setup starts, so the inventory alone cannot
+  # say it. Stored in the workspace, so it survives sign-out and restarts.
+  - name: setting.modules_reviewed
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+      comment: The administrator went through the module picker of the setup checklist.
+    namespace: kickside.first-run
+    key: modules_reviewed
+    value_type: bool
+    default: false
+    scope: global
+    editable: true
+    visible: false
+    read_access: admin
+    description: The administrator went through the module picker of the setup checklist.
 
   - name: wizard_page
     kind: registry.entry
