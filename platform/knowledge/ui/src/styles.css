@@ -101,6 +101,21 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .kx-card .kx-ficon { width: 38px; height: 38px; border-radius: 11px; flex: none; }
 .kx-card .kx-ficon svg { width: 20px; height: 20px; }
+/* What a name says about its knowledge base, on hover and on focus (KbTip). */
+.kx-tip-trigger { display: flex; min-width: 0; max-width: 100%; }
+.kx-tip-trigger > .kx-card-open { max-width: 100%; }
+.kx-tip-trigger > .kx-title:focus-visible { outline: 2px solid var(--p-focus-ring-color); outline-offset: 2px; border-radius: 4px; }
+.kx-tip {
+  display: grid; gap: 4px; padding: 9px 12px;
+  border: 1px solid var(--p-content-border-color); border-radius: 8px;
+  background: var(--p-content-background); color: var(--p-text-color);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--p-text-color) 14%, transparent);
+  font-size: 12.5px; font-weight: 400; line-height: 1.5; letter-spacing: normal;
+  overflow-wrap: anywhere; white-space: normal;
+}
+.kx-tip strong { font-weight: 700; }
+/* The tip hangs over the cards after its own. */
+.kx-card:has(.kx-tip) { z-index: 2; }
 .kx-card-open { text-align: start; }
 .kx-card-open:not(:disabled)::after { content: ''; position: absolute; inset: 0; }
 .kx-card-actions { z-index: 1; }
@@ -247,7 +262,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 @media (max-width: 720px) {
   .kx-bar-l { width: 100%; flex-wrap: wrap; }
-  .kx-bar-l .kx-title { flex: 1; }
+  .kx-bar-l .kx-tip-trigger { flex: 1; }
   .kx-bar-l .kx-header-stats { flex-basis: 100%; order: 1; }
   /* Stacked: the identity pane keeps its full height and the configuration
      pane scrolls in the rest, so the type list is never clipped. */

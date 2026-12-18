@@ -8,6 +8,7 @@ import Tag from 'primevue/tag'
 import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import KbDialog from './KbDialog.vue'
+import KbTip from './KbTip.vue'
 import KnowledgeStats from './KnowledgeStats.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
@@ -297,7 +298,9 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
             <div class="kx-card-head">
               <span class="kx-ficon"><Icon :icon="k.icon || k.badge?.icon || 'tabler:books'" aria-hidden="true" /></span>
               <div class="kx-card-id">
-                <button type="button" class="kx-card-name kx-card-open" :title="k.name || '(untitled)'" :aria-label="`Open ${k.name || 'knowledge base'}`" :disabled="!!k.deleting_at" @click="openDetail(k)">{{ k.name || '(untitled)' }}</button>
+                <KbTip v-slot="{ describedby }" :name="k.name || '(untitled)'" :description="k.description">
+                  <button type="button" data-kb-name class="kx-card-name kx-card-open" :aria-label="`Open ${k.name || 'knowledge base'}`" :aria-describedby="describedby" :disabled="!!k.deleting_at" @click="openDetail(k)">{{ k.name || '(untitled)' }}</button>
+                </KbTip>
                 <span v-if="readOnly(k)" class="kx-sub">Read only</span>
                 <div v-if="k.badge" class="kx-card-meta">
                   <Tag :severity="badgeSeverity(k.badge.tone)" class="kx-pill kx-tag-caps">
@@ -339,7 +342,9 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
       <div class="kx-bar">
         <div class="kx-bar-l">
           <button class="kx-back" @click="backDetail()"><Icon icon="tabler:arrow-left" aria-hidden="true" /> Back</button>
-          <h1 class="kx-title" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
+          <KbTip v-slot="{ describedby }" :name="detail.name || '(untitled)'" :description="detail.description">
+            <h1 data-kb-name class="kx-title" tabindex="0" :aria-describedby="describedby">{{ detail.name || '(untitled)' }}</h1>
+          </KbTip>
           <span v-if="readOnly(detail)" class="kx-sub">Read only</span>
           <Tag v-if="detail.badge" :severity="badgeSeverity(detail.badge.tone)" class="kx-pill kx-tag-caps">
             <Icon :icon="detail.badge.icon" aria-hidden="true" />{{ detail.badge.label }}
