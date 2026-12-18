@@ -31,3 +31,14 @@ entries:
   imports:
     test: wippy.test:test
     component: kickside.component:component
+- name: probe_config_blind_open
+  kind: security.policy
+  policy:
+    resources: '*'
+    actions: '*'
+    effect: allow
+    conditions:
+      - field: resource
+        operator: nin
+        value:
+          - kickside.automation:db_config
