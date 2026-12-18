@@ -1,7 +1,7 @@
 import { computed as i, defineComponent as _, ref as o, onMounted as h, openBlock as I, createBlock as y, unref as w } from "vue";
 import { api as u } from "@wippy-fe/proxy";
 import { u as C, j as P } from "./wc-runtime-BREvwtdZ.js";
-import { _ as b } from "./AgentForm.vue_vue_type_script_setup_true_lang-B4lgHicd.js";
+import { _ as b } from "./AgentForm.vue_vue_type_script_setup_true_lang-CEpvn5sl.js";
 import { l as k } from "./toolCatalog-W6OjlU7E.js";
 function x(d) {
   return i(() => {
@@ -65,4 +65,4 @@ const S = /* @__PURE__ */ _({
 export {
   S as default
 };
-//# sourceMappingURL=AgentEdit-C_BJtF6Q.js.map
+//# sourceMappingURL=AgentEdit-Bb9I2X-h.js.map
