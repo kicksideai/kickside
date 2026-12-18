@@ -192,7 +192,7 @@ entries:
       - {name: kickside.users:login_role_resource, value: 'app.security:*'}
       - {name: kickside.settings:process_host, value: app:processes}
       - {name: kickside.settings:target_db, value: app:db}
-      - {name: kickside.settings:api_router, value: app:api}
+      - {name: kickside.settings:api_router, value: app:api.authenticated}
       - {name: kickside.settings:ui_server, value: app:gateway}
       - {name: kickside.core:target_db, value: app:db}
       - {name: kickside.core.lifecycle:process_host, value: app:processes}

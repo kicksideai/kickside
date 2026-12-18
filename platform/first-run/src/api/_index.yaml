@@ -87,7 +87,7 @@ entries:
       comment: Answers whether setup continues on this instance and whether the modules were reviewed.
     source: file://setup.lua
     method: handler
-    modules: [http, funcs, contract, errors]
+    modules: [http, funcs, contract]
     imports:
       setup_http: kickside.first-run.api:http
 
@@ -105,7 +105,7 @@ entries:
       comment: Completes workspace setup through the Users bootstrap API.
     source: file://setup.lua
     method: finish
-    modules: [http, funcs]
+    modules: [http, funcs, contract]
     imports:
       setup_http: kickside.first-run.api:http
     security:

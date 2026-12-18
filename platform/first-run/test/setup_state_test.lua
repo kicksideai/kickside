@@ -112,6 +112,13 @@ return {run = test.run_cases(function()
             test.eq(status, 200, json.encode(body))
             test.is_true(body.success)
             test.is_true(body.open)
+            test.is_false(body.modules_reviewed)
+            local saved, saved_body = request("PUT", "/api/v1/settings", token,
+                {namespace = "kickside.first-run", key = "modules_reviewed", value = true})
+            test.eq(saved, 200, json.encode(saved_body))
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.modules_reviewed)
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
