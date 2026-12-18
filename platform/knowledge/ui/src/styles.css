@@ -9,6 +9,7 @@
 @import "@kickside/ui-kit/kx-icon-field.css";
 @import "@widgets/app/anchored-panel.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-catalog.css";
 @import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -221,7 +222,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-cat-ico svg { width: 18px; height: 18px; }
 .kx-cat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .kx-cat-name { font-size: 13px; font-weight: 600; }
-.kx-cat-desc { font-size: 11.5px; line-height: 1.4; color: var(--p-text-muted-color); }
 .kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--p-primary-color); visibility: hidden; }
 .kx-cat-card.sel .kx-cat-check { visibility: visible; }
 .kx-cat-empty { font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 2px; }

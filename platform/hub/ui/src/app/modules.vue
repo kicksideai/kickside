@@ -198,7 +198,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="feat-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" v-cut-title class="feat-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="feat-desc kx-clamp-2">{{ m.description }}</span>
                     <span class="feat-meta">
                       <span class="meta-pill"><Icon icon="tabler:tag" class="km-i-xs" aria-hidden="true" /> {{ m.latest_version || '?' }}</span>
                       <span class="meta-pill"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
@@ -229,7 +229,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="mod-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" v-cut-title class="mod-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="mod-desc kx-clamp-2">{{ m.description }}</span>
                     <span class="mod-foot">
                       <span class="foot-stat"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
                       <span v-if="m.favorites_count" class="foot-stat"><Icon icon="tabler:star" class="km-i-xs" aria-hidden="true" /> {{ m.favorites_count }}</span>

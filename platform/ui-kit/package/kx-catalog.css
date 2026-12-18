@@ -1,0 +1,13 @@
+/* Catalog card description: muted, two lines, then an ellipsis. Pair it with
+   `v-cut-title` so the full text is the tooltip. */
+.kx-cat-desc {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--p-text-muted-color);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
