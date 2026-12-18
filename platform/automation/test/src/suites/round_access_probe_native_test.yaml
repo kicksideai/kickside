@@ -24,6 +24,9 @@ entries:
   source: file://round_access_probe_native_test.lua
   method: register
   modules:
+  - funcs
+  - security
+  - uuid
   - contract
   imports:
     test: wippy.test:test
