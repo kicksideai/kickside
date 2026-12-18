@@ -1,5 +1,5 @@
 import { W as o, l as n } from "./wc-runtime-CPT3aEO7.js";
-import { s as i } from "./styles-B76WTJnM.js";
+import { s as i } from "./styles-CK_4m3gd.js";
 import { define as p } from "@wippy-fe/proxy";
 const s = { props: { type: "object", properties: { route: { type: "string", default: "", description: "Deep-link sub-path under /knowledge: a kb id, optionally followed by an in-KB node path (kbId/nodeId)." } } } }, r = {
   wippy: s
