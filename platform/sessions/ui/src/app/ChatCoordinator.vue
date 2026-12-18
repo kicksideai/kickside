@@ -28,7 +28,7 @@ import {
   slotFor,
 } from './hostRoute.ts'
 import type { HostRoute, LayoutEvent, LayoutLike } from './hostRoute.ts'
-import { CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
+import { CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
 
 /**
  * Kickside's chat routing for the host `chat` panel (@HOST/chat-wrapper).
@@ -284,13 +284,18 @@ function reportStart(screen: StartScreenRequest, state: 'accepted' | 'finished' 
   bus?.send(screen.target, CHAT_START_RESULT, { id: screen.id, state, error })
 }
 
+/** Tells every chat start screen that requests are accepted, and whether one is in flight. */
+function announce(ready = true) {
+  bus?.broadcast(CHAT_START_STATE, { ready, pending: ready && pending !== null })
+}
+
 function setPending(next: PendingStart | null, result: 'finished' | 'failed' = 'failed', error = 'Chat start was cancelled.') {
   const changed = (pending !== null) !== (next !== null)
   const previous = pending
   previous?.controller.abort()
   pending = next
   if (previous?.screen) reportStart(previous.screen, result, result === 'failed' ? error : undefined)
-  if (changed) bus?.broadcast(CHAT_START_STATE, { pending: next !== null })
+  if (changed) announce()
 }
 
 function cancelPending(error?: string) {
@@ -425,6 +430,10 @@ async function onDraft(event: LayoutEvent) {
 }
 
 function onLayoutEvent(event: LayoutEvent) {
+  if (event.channel === CHAT_START_PROBE) {
+    announce()
+    return
+  }
   if (event.channel === CHAT_START_REQUEST) {
     const target = event.sourcePanelId
     if ((target !== MAIN_PANEL_ID && target !== CHAT_PANEL_ID) || !isRecord(event.payload)) return
@@ -596,6 +605,7 @@ onMounted(() => {
   }
   syncDrawerDraft(layout)
   stops.push(bus.subscribe(onLayoutEvent))
+  announce()
   stops.push(manager.on('change', sync))
   stops.push(manager.on('breakpoint', onBreakpoint))
   stops.push(on('@history', ({ path }) => {
@@ -607,6 +617,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stops.forEach(stop => stop())
   stops.length = 0
+  announce(false)
   drawerObserver?.disconnect()
   drawerDraft?.dispose()
   cancelPending()

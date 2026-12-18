@@ -38,13 +38,25 @@ afterEach(() => vi.clearAllMocks())
 const agent = { name: 'app:agent', title: 'Researcher', start_token: 'fixture-token' }
 const groups = [{ title: 'Agents', agents: [agent] }]
 
-async function renderScreen(screen: Partial<ChatScreen>) {
+const startRequests = () => mocks.send.mock.calls.filter(call => call[1] === 'kickside:chat-start-request')
+
+const stateEvent = (payload: Record<string, unknown>) => ({
+  channel: 'kickside:chat-start', sourcePanelId: '@COORDINATOR/chat', payload,
+})
+
+async function announceCoordinator(ready = true) {
+  mocks.subscribe.mock.calls[0]?.[0](stateEvent({ ready, pending: false }))
+  await flushPromises()
+}
+
+async function renderScreen(screen: Partial<ChatScreen>, options: { coordinatorReady?: boolean } = {}) {
   mocks.load.mockResolvedValue({
     screen: { ...defaultChatScreen('sessions'), show_agent_picker: false, default_agent: agent.name, ...screen },
     groups,
   })
   const wrapper = mount(ChatEmptyState, { global: { plugins: [PrimeVue] } })
   await flushPromises()
+  if (options.coordinatorReady !== false) await announceCoordinator()
   return wrapper
 }
 
@@ -56,10 +68,31 @@ describe('empty chat start', () => {
     const start = wrapper.get('button.kx-chat-start-submit')
     await start.trigger('click')
     await start.trigger('click')
-    expect(mocks.send).toHaveBeenCalledTimes(1)
+    expect(startRequests()).toHaveLength(1)
     expect(mocks.send).toHaveBeenCalledWith('@COORDINATOR/chat', 'kickside:chat-start-request', {
       id: expect.any(String), token: 'fixture-token', message: 'Look up this topic',
     })
+  })
+
+  it('keeps Start chat disabled until the chat coordinator announces it is ready', async () => {
+    const wrapper = await renderScreen({}, { coordinatorReady: false })
+    const start = wrapper.get('button.kx-chat-start-submit')
+    expect(start.attributes('disabled')).toBeDefined()
+    await start.trigger('click')
+    expect(mocks.send).not.toHaveBeenCalledWith('@COORDINATOR/chat', 'kickside:chat-start-request', expect.anything())
+    await announceCoordinator()
+    expect(start.attributes('disabled')).toBeUndefined()
+  })
+
+  it('asks a coordinator that subscribed earlier to announce itself', async () => {
+    await renderScreen({}, { coordinatorReady: false })
+    expect(mocks.send).toHaveBeenCalledWith('@COORDINATOR/chat', 'kickside:chat-start-probe', {})
+  })
+
+  it('locks Start chat again when the coordinator goes away', async () => {
+    const wrapper = await renderScreen({})
+    await announceCoordinator(false)
+    expect(wrapper.get('button.kx-chat-start-submit').attributes('disabled')).toBeDefined()
   })
 
   it('offers a reload when the start failed because the connection was lost', async () => {
@@ -67,7 +100,7 @@ describe('empty chat start', () => {
     vi.stubGlobal('location', { ...window.location, reload })
     const wrapper = await renderScreen({})
     await wrapper.get('button.kx-chat-start-submit').trigger('click')
-    const { id } = mocks.send.mock.calls[0]?.[2]
+    const { id } = startRequests()[0]?.[2]
     mocks.subscribe.mock.calls[0]?.[0]({
       channel: 'kickside:chat-start-result', sourcePanelId: '@COORDINATOR/chat',
       payload: { id, state: 'failed', error: CONNECTION_LOST_MESSAGE },
@@ -83,7 +116,7 @@ describe('empty chat start', () => {
     const wrapper = await renderScreen({ show_message })
     expect(wrapper.find('textarea').exists()).toBe(show_message)
     await wrapper.get('button.kx-chat-start-submit').trigger('click')
-    expect(mocks.send.mock.calls[0]?.[2].message).toBe('')
+    expect(startRequests()[0]?.[2].message).toBe('')
   })
 
   it('keeps Start Chat disabled if the hidden picker has no permitted default', async () => {
