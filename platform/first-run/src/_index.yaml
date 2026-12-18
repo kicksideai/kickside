@@ -31,13 +31,6 @@ entries:
     meta:
       comment: Shows Finish setup through the workspace splash, ordered before other splashes.
 
-  - name: dep.wippy.migration
-    kind: ns.dependency
-    component: wippy/migration
-    version: '*'
-    meta:
-      comment: The ready-line bootloader runs after migrations create the bootstrap row.
-
   - name: dep.kickside.contract
     kind: ns.dependency
     component: kickside/contract
@@ -108,35 +101,6 @@ entries:
     meta:
       comment: Boundary shapes of first-run.
     source: file://types.lua
-
-  - name: console
-    kind: library.lua
-    meta:
-      comment: Console lines for each bootstrap state.
-    source: file://console.lua
-    imports:
-      local_request: kickside.users:local_request
-
-  # ─── Boot ─────────────────────────────────────────────────
-
-  - name: ready_line
-    kind: function.lua
-    meta:
-      type: bootloader
-      order: 90
-      requires: [wippy.migration:migration_bootloader]
-      comment: Prints the setup address on a pending loopback instance, or how to set up an exposed one.
-    source: file://ready_line.lua
-    method: run
-    modules: [funcs]
-    imports:
-      console: kickside.first-run:console
-      local_request: kickside.users:local_request
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies:
-        - kickside.users.security:bootstrap_read
-        - kickside.first-run.security:public_url_read
 
   - name: setup_open
     kind: function.lua

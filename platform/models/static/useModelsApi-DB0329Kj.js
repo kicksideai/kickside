@@ -1,11 +1,11 @@
-import { openBlock as h, createElementBlock as y, mergeProps as b, createElementVNode as I, renderSlot as T, resolveComponent as W, Fragment as Y, renderList as ae, createCommentVNode as E, createVNode as g, resolveDirective as ot, createTextVNode as J, toDisplayString as D, normalizeClass as ee, createBlock as Z, resolveDynamicComponent as Fe, withCtx as $, Transition as rt, normalizeProps as lt, createSlots as at, withDirectives as ye, withModifiers as $e, defineComponent as ne, unref as O, ref as A, computed as ve, vModelText as je, reactive as dt, watch as ge, onMounted as ut, onBeforeUnmount as ct, vShow as pt } from "vue";
-import { a as fe, B as ie, s as Ie, f as le, z as Ue, p as be, c as se, T as oe, j as ft, R as ht, g as me, F as mt, M as Ae, k as vt, q as gt, b as q, Y as bt, t as yt, w as It, v as Ot, D as wt, x as we, S as St, O as kt, L as Ct, d as Lt, $ as xt, J as Vt, y as te } from "./wc-runtime-DYOSFvWw.js";
-import { Icon as de } from "@iconify/vue";
-import { g as zt, h as _e, j as B, k as N, f as Me, a as Pe, l as $t } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-Bp65wQ0Y.js";
+import { openBlock as h, createElementBlock as y, mergeProps as b, createElementVNode as I, renderSlot as T, resolveComponent as q, Fragment as Q, renderList as de, createCommentVNode as E, createVNode as g, resolveDirective as ot, createTextVNode as Y, toDisplayString as D, normalizeClass as te, createBlock as J, resolveDynamicComponent as Fe, withCtx as $, Transition as rt, normalizeProps as lt, createSlots as at, withDirectives as ye, withModifiers as $e, defineComponent as ie, unref as O, ref as M, computed as ve, vModelText as je, reactive as dt, watch as ge, onMounted as ut, onBeforeUnmount as ct, vShow as pt } from "vue";
+import { a as he, B as se, s as Ie, f as ae, z as Ue, p as be, c as oe, T as re, j as ft, R as ht, g as me, F as mt, M as Ae, k as vt, q as gt, b as Z, Y as bt, t as yt, w as It, v as Ot, D as wt, x as we, S as St, O as kt, L as Ct, d as Lt, $ as xt, J as Vt, y as ne } from "./wc-runtime-DYOSFvWw.js";
+import { Icon as ue } from "@iconify/vue";
+import { g as zt, h as _e, j as B, k as G, f as Me, a as Pe, l as $t } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-fPIC5aAP.js";
 import { loadByTagName as Tt, api as H } from "@wippy-fe/proxy";
 var Ne = {
   name: "BlankIcon",
-  extends: fe
+  extends: he
 };
 function Ft(e) {
   return Et(e) || Pt(e) || Mt(e) || At();
@@ -49,7 +49,7 @@ function Bt(e, t, n, s, o, i) {
 Ne.render = Bt;
 var Ge = {
   name: "CheckIcon",
-  extends: fe
+  extends: he
 };
 function Dt(e) {
   return jt(e) || Ht(e) || Rt(e) || Kt();
@@ -91,7 +91,7 @@ function Ut(e, t, n, s, o, i) {
 Ge.render = Ut;
 var We = {
   name: "ChevronDownIcon",
-  extends: fe
+  extends: he
 };
 function _t(e) {
   return qt(e) || Wt(e) || Gt(e) || Nt();
@@ -133,7 +133,7 @@ function Zt(e, t, n, s, o, i) {
 We.render = Zt;
 var qe = {
   name: "SearchIcon",
-  extends: fe
+  extends: he
 };
 function Jt(e) {
   return en(e) || Xt(e) || Qt(e) || Yt();
@@ -177,7 +177,7 @@ function tn(e, t, n, s, o, i) {
 qe.render = tn;
 var Ze = {
   name: "TimesIcon",
-  extends: fe
+  extends: he
 };
 function nn(e) {
   return ln(e) || rn(e) || on(e) || sn();
@@ -264,7 +264,7 @@ var dn = `
     }
 `, un = {
   root: "p-iconfield"
-}, cn = ie.extend({
+}, cn = se.extend({
   name: "iconfield",
   style: dn,
   classes: un
@@ -291,7 +291,7 @@ function fn(e, t, n, s, o, i) {
 Je.render = fn;
 var hn = {
   root: "p-inputicon"
-}, mn = ie.extend({
+}, mn = se.extend({
   name: "inputicon",
   classes: hn
 }), vn = {
@@ -454,7 +454,7 @@ var Qe = {
       "p-inputtext-fluid": n.$fluid
     }];
   }
-}, In = ie.extend({
+}, In = se.extend({
   name: "inputtext",
   style: bn,
   classes: yn
@@ -469,27 +469,27 @@ var Qe = {
     };
   }
 };
-function ue(e) {
+function ce(e) {
   "@babel/helpers - typeof";
-  return ue = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return ce = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, ue(e);
+  }, ce(e);
 }
 function wn(e, t, n) {
   return (t = Sn(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
 function Sn(e) {
   var t = kn(e, "string");
-  return ue(t) == "symbol" ? t : t + "";
+  return ce(t) == "symbol" ? t : t + "";
 }
 function kn(e, t) {
-  if (ue(e) != "object" || !e) return e;
+  if (ce(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
     var s = n.call(e, t);
-    if (ue(s) != "object") return s;
+    if (ce(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -513,7 +513,7 @@ var Xe = {
       }), this.formField);
     },
     dataP: function() {
-      return le(wn({
+      return ae(wn({
         invalid: this.$invalid,
         fluid: this.$fluid,
         filled: this.$variant === "filled"
@@ -605,7 +605,7 @@ var xn = `
     inset-block-start: 0;
     inset-inline-start: 0;
 }
-`, Ee = ie.extend({
+`, Ee = se.extend({
   name: "virtualscroller",
   css: Vn,
   style: xn
@@ -708,13 +708,13 @@ var xn = `
     });
   }
 };
-function ce(e) {
+function pe(e) {
   "@babel/helpers - typeof";
-  return ce = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return pe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, ce(e);
+  }, pe(e);
 }
 function Be(e, t) {
   var n = Object.keys(e);
@@ -726,7 +726,7 @@ function Be(e, t) {
   }
   return n;
 }
-function re(e) {
+function le(e) {
   for (var t = 1; t < arguments.length; t++) {
     var n = arguments[t] != null ? arguments[t] : {};
     t % 2 ? Be(Object(n), !0).forEach(function(s) {
@@ -742,14 +742,14 @@ function et(e, t, n) {
 }
 function $n(e) {
   var t = Tn(e, "string");
-  return ce(t) == "symbol" ? t : t + "";
+  return pe(t) == "symbol" ? t : t + "";
 }
 function Tn(e, t) {
-  if (ce(e) != "object" || !e) return e;
+  if (pe(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
     var s = n.call(e, t);
-    if (ce(s) != "object") return s;
+    if (pe(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -846,7 +846,7 @@ var tt = {
   },
   methods: {
     viewInit: function() {
-      be(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = se(this.element), this.defaultHeight = oe(this.element), this.defaultContentWidth = se(this.content), this.defaultContentHeight = oe(this.content), this.initialized = !0), this.element && this.bindResizeListener();
+      be(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = oe(this.element), this.defaultHeight = re(this.element), this.defaultContentWidth = oe(this.content), this.defaultContentHeight = re(this.content), this.initialized = !0), this.element && this.bindResizeListener();
     },
     init: function() {
       this.disabled || (this.setSize(), this.calculateOptions(), this.setSpacerSize());
@@ -868,40 +868,40 @@ var tt = {
         return x > -1;
       }) : t > -1;
       if (r) {
-        var p = this.first, c = this.element, f = c.scrollTop, d = f === void 0 ? 0 : f, a = c.scrollLeft, l = a === void 0 ? 0 : a, u = this.calculateNumItems(), C = u.numToleratedItems, V = this.getContentPosition(), k = this.itemSize, w = function() {
-          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 ? arguments[1] : void 0;
-          return z <= _ ? 0 : z;
-        }, M = function(z, _, U) {
-          return z * _ + U;
+        var p = this.first, c = this.element, f = c.scrollTop, d = f === void 0 ? 0 : f, a = c.scrollLeft, l = a === void 0 ? 0 : a, u = this.calculateNumItems(), k = u.numToleratedItems, V = this.getContentPosition(), S = this.itemSize, w = function() {
+          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, N = arguments.length > 1 ? arguments[1] : void 0;
+          return z <= N ? 0 : z;
+        }, P = function(z, N, _) {
+          return z * N + _;
         }, K = function() {
-          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, N = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
             left: z,
-            top: _,
+            top: N,
             behavior: s
           });
-        }, L = o ? {
+        }, C = o ? {
           rows: 0,
           cols: 0
-        } : 0, G = !1, R = !1;
-        o ? (L = {
-          rows: w(t[0], C[0]),
-          cols: w(t[1], C[1])
-        }, K(M(L.cols, k[1], V.left), M(L.rows, k[0], V.top)), R = this.lastScrollPos.top !== d || this.lastScrollPos.left !== l, G = L.rows !== p.rows || L.cols !== p.cols) : (L = w(t, C), i ? K(M(L, k, V.left), d) : K(l, M(L, k, V.top)), R = this.lastScrollPos !== (i ? l : d), G = L !== p), this.isRangeChanged = G, R && (this.first = L);
+        } : 0, W = !1, R = !1;
+        o ? (C = {
+          rows: w(t[0], k[0]),
+          cols: w(t[1], k[1])
+        }, K(P(C.cols, S[1], V.left), P(C.rows, S[0], V.top)), R = this.lastScrollPos.top !== d || this.lastScrollPos.left !== l, W = C.rows !== p.rows || C.cols !== p.cols) : (C = w(t, k), i ? K(P(C, S, V.left), d) : K(l, P(C, S, V.top)), R = this.lastScrollPos !== (i ? l : d), W = C !== p), this.isRangeChanged = W, R && (this.first = C);
       }
     },
     scrollInView: function(t, n) {
       var s = this, o = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : "auto";
       if (n) {
-        var i = this.isBoth(), r = this.isHorizontal(), p = i ? t.every(function(k) {
-          return k > -1;
+        var i = this.isBoth(), r = this.isHorizontal(), p = i ? t.every(function(S) {
+          return S > -1;
         }) : t > -1;
         if (p) {
           var c = this.getRenderedRange(), f = c.first, d = c.viewport, a = function() {
-            var w = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, M = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+            var w = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, P = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
             return s.scrollTo({
               left: w,
-              top: M,
+              top: P,
               behavior: o
             });
           }, l = n === "to-start", u = n === "to-end";
@@ -909,8 +909,8 @@ var tt = {
             if (i)
               d.first.rows - f.rows > t[0] ? a(d.first.cols * this.itemSize[1], (d.first.rows - 1) * this.itemSize[0]) : d.first.cols - f.cols > t[1] && a((d.first.cols - 1) * this.itemSize[1], d.first.rows * this.itemSize[0]);
             else if (d.first - f > t) {
-              var C = (d.first - 1) * this.itemSize;
-              r ? a(C, 0) : a(0, C);
+              var k = (d.first - 1) * this.itemSize;
+              r ? a(k, 0) : a(0, k);
             }
           } else if (u) {
             if (i)
@@ -999,7 +999,7 @@ var tt = {
         if (t.content) {
           var n = t.isBoth(), s = t.isHorizontal(), o = t.isVertical();
           t.content.style.minHeight = t.content.style.minWidth = "auto", t.content.style.position = "relative", t.element.style.contain = "none";
-          var i = [se(t.element), oe(t.element)], r = i[0], p = i[1];
+          var i = [oe(t.element), re(t.element)], r = i[0], p = i[1];
           (n || s) && (t.element.style.width = r < t.defaultWidth ? r + "px" : t.scrollWidth || t.defaultWidth + "px"), (n || o) && (t.element.style.height = p < t.defaultHeight ? p + "px" : t.scrollHeight || t.defaultHeight + "px"), t.content.style.minHeight = t.content.style.minWidth = "", t.content.style.position = "", t.element.style.contain = "";
         }
       });
@@ -1043,7 +1043,7 @@ var tt = {
       if (n) {
         var s = this.isBoth(), o = this.isHorizontal(), i = this.getContentPosition(), r = function(c, f, d) {
           var a = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
-          return t.spacerStyle = re(re({}, t.spacerStyle), et({}, "".concat(c), (f || []).length * d + a + "px"));
+          return t.spacerStyle = le(le({}, t.spacerStyle), et({}, "".concat(c), (f || []).length * d + a + "px"));
         };
         s ? (r("height", n, this.itemSize[0], i.y), r("width", this.columns || n[1], this.itemSize[1], i.x)) : o ? r("width", this.columns || n, this.itemSize, i.x) : r("height", n, this.itemSize, i.y);
       }
@@ -1055,7 +1055,7 @@ var tt = {
           return d * a;
         }, p = function() {
           var d = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, a = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
-          return n.contentStyle = re(re({}, n.contentStyle), {
+          return n.contentStyle = le(le({}, n.contentStyle), {
             transform: "translate3d(".concat(d, "px, ").concat(a, "px, 0)")
           });
         };
@@ -1072,36 +1072,36 @@ var tt = {
         return F ? F > j ? F - j : F : 0;
       }, c = function(F, j) {
         return Math.floor(F / (j || F));
-      }, f = function(F, j, v, m, S, P) {
-        return F <= S ? S : P ? v - m - S : j + S - 1;
-      }, d = function(F, j, v, m, S, P, he, st) {
-        if (F <= P) return 0;
-        var Oe = Math.max(0, he ? F < j ? v : F - P : F > j ? v : F - 2 * P), Te = n.getLast(Oe, st);
-        return Oe > Te ? Te - S : Oe;
-      }, a = function(F, j, v, m, S, P) {
-        var he = j + m + 2 * S;
-        return F >= S && (he += S + 1), n.getLast(he, P);
-      }, l = p(s.scrollTop, r.top), u = p(s.scrollLeft, r.left), C = o ? {
+      }, f = function(F, j, v, m, L, A) {
+        return F <= L ? L : A ? v - m - L : j + L - 1;
+      }, d = function(F, j, v, m, L, A, U, st) {
+        if (F <= A) return 0;
+        var Oe = Math.max(0, U ? F < j ? v : F - A : F > j ? v : F - 2 * A), Te = n.getLast(Oe, st);
+        return Oe > Te ? Te - L : Oe;
+      }, a = function(F, j, v, m, L, A) {
+        var U = j + m + 2 * L;
+        return F >= L && (U += L + 1), n.getLast(U, A);
+      }, l = p(s.scrollTop, r.top), u = p(s.scrollLeft, r.left), k = o ? {
         rows: 0,
         cols: 0
-      } : 0, V = this.last, k = !1, w = this.lastScrollPos;
+      } : 0, V = this.last, S = !1, w = this.lastScrollPos;
       if (o) {
-        var M = this.lastScrollPos.top <= l, K = this.lastScrollPos.left <= u;
-        if (!this.appendOnly || this.appendOnly && (M || K)) {
-          var L = {
+        var P = this.lastScrollPos.top <= l, K = this.lastScrollPos.left <= u;
+        if (!this.appendOnly || this.appendOnly && (P || K)) {
+          var C = {
             rows: c(l, this.itemSize[0]),
             cols: c(u, this.itemSize[1])
-          }, G = {
-            rows: f(L.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], M),
-            cols: f(L.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], K)
+          }, W = {
+            rows: f(C.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], P),
+            cols: f(C.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], K)
           };
-          C = {
-            rows: d(L.rows, G.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], M),
-            cols: d(L.cols, G.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], K, !0)
+          k = {
+            rows: d(C.rows, W.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], P),
+            cols: d(C.cols, W.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], K, !0)
           }, V = {
-            rows: a(L.rows, C.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
-            cols: a(L.cols, C.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
-          }, k = C.rows !== this.first.rows || V.rows !== this.last.rows || C.cols !== this.first.cols || V.cols !== this.last.cols || this.isRangeChanged, w = {
+            rows: a(C.rows, k.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
+            cols: a(C.cols, k.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
+          }, S = k.rows !== this.first.rows || V.rows !== this.last.rows || k.cols !== this.first.cols || V.cols !== this.last.cols || this.isRangeChanged, w = {
             top: l,
             left: u
           };
@@ -1109,14 +1109,14 @@ var tt = {
       } else {
         var R = i ? u : l, x = this.lastScrollPos <= R;
         if (!this.appendOnly || this.appendOnly && x) {
-          var z = c(R, this.itemSize), _ = f(z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x);
-          C = d(z, _, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x), V = a(z, C, this.last, this.numItemsInViewport, this.d_numToleratedItems), k = C !== this.first || V !== this.last || this.isRangeChanged, w = R;
+          var z = c(R, this.itemSize), N = f(z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x);
+          k = d(z, N, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x), V = a(z, k, this.last, this.numItemsInViewport, this.d_numToleratedItems), S = k !== this.first || V !== this.last || this.isRangeChanged, w = R;
         }
       }
       return {
-        first: C,
+        first: k,
         last: V,
-        isRangeChanged: k,
+        isRangeChanged: S,
         scrollPos: w
       };
     },
@@ -1155,8 +1155,8 @@ var tt = {
       var t = this;
       this.resizeTimeout && clearTimeout(this.resizeTimeout), this.resizeTimeout = setTimeout(function() {
         if (be(t.element)) {
-          var n = t.isBoth(), s = t.isVertical(), o = t.isHorizontal(), i = [se(t.element), oe(t.element)], r = i[0], p = i[1], c = r !== t.defaultWidth, f = p !== t.defaultHeight, d = n ? c || f : o ? c : s ? f : !1;
-          d && (t.d_numToleratedItems = t.numToleratedItems, t.defaultWidth = r, t.defaultHeight = p, t.defaultContentWidth = se(t.content), t.defaultContentHeight = oe(t.content), t.init());
+          var n = t.isBoth(), s = t.isVertical(), o = t.isHorizontal(), i = [oe(t.element), re(t.element)], r = i[0], p = i[1], c = r !== t.defaultWidth, f = p !== t.defaultHeight, d = n ? c || f : o ? c : s ? f : !1;
+          d && (t.d_numToleratedItems = t.numToleratedItems, t.defaultWidth = r, t.defaultHeight = p, t.defaultContentWidth = oe(t.content), t.defaultContentHeight = re(t.content), t.init());
         }
       }, this.resizeDelay);
     },
@@ -1182,7 +1182,7 @@ var tt = {
     },
     getLoaderOptions: function(t, n) {
       var s = this.loaderArr.length;
-      return re({
+      return le({
         index: t,
         count: s,
         first: t === 0,
@@ -1248,8 +1248,8 @@ var tt = {
   }
 }, Fn = ["tabindex"];
 function An(e, t, n, s, o, i) {
-  var r = W("SpinnerIcon");
-  return e.disabled ? (h(), y(Y, {
+  var r = q("SpinnerIcon");
+  return e.disabled ? (h(), y(Q, {
     key: 1
   }, [T(e.$slots, "default"), T(e.$slots, "content", {
     items: e.items,
@@ -1284,7 +1284,7 @@ function An(e, t, n, s, o, i) {
       ref: i.contentRef,
       class: i.contentClass,
       style: o.contentStyle
-    }, e.ptm("content")), [(h(!0), y(Y, null, ae(i.loadedItems, function(p, c) {
+    }, e.ptm("content")), [(h(!0), y(Q, null, de(i.loadedItems, function(p, c) {
       return T(e.$slots, "item", {
         key: c,
         item: p,
@@ -1298,9 +1298,9 @@ function An(e, t, n, s, o, i) {
   }, e.ptm("spacer")), null, 16)) : E("", !0), !e.loaderDisabled && e.showLoader && o.d_loading ? (h(), y("div", b({
     key: 1,
     class: i.loaderClass
-  }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (h(!0), y(Y, {
+  }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (h(!0), y(Q, {
     key: 0
-  }, ae(o.loaderArr, function(p, c) {
+  }, de(o.loaderArr, function(p, c) {
     return T(e.$slots, "loader", {
       key: c,
       options: i.getLoaderOptions(c, i.isBoth() && {
@@ -1602,7 +1602,7 @@ var Mn = `
   optionCheckIcon: "p-select-option-check-icon",
   optionBlankIcon: "p-select-option-blank-icon",
   emptyMessage: "p-select-empty-message"
-}, En = ie.extend({
+}, En = se.extend({
   name: "select",
   style: Mn,
   classes: Pn
@@ -1782,13 +1782,13 @@ var Mn = `
     };
   }
 };
-function pe(e) {
+function fe(e) {
   "@babel/helpers - typeof";
-  return pe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return fe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, pe(e);
+  }, fe(e);
 }
 function Dn(e) {
   return jn(e) || Hn(e) || Rn(e) || Kn();
@@ -1829,26 +1829,26 @@ function Ke(e) {
   for (var t = 1; t < arguments.length; t++) {
     var n = arguments[t] != null ? arguments[t] : {};
     t % 2 ? De(Object(n), !0).forEach(function(s) {
-      X(e, s, n[s]);
+      ee(e, s, n[s]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : De(Object(n)).forEach(function(s) {
       Object.defineProperty(e, s, Object.getOwnPropertyDescriptor(n, s));
     });
   }
   return e;
 }
-function X(e, t, n) {
+function ee(e, t, n) {
   return (t = Un(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
 function Un(e) {
   var t = _n(e, "string");
-  return pe(t) == "symbol" ? t : t + "";
+  return fe(t) == "symbol" ? t : t + "";
 }
 function _n(e, t) {
-  if (pe(e) != "object" || !e) return e;
+  if (fe(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
     var s = n.call(e, t);
-    if (pe(s) != "object") return s;
+    if (fe(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -1901,13 +1901,13 @@ var nt = {
       return this.virtualScrollerDisabled ? t : n && n(t).index;
     },
     getOptionLabel: function(t) {
-      return this.optionLabel ? te(t, this.optionLabel) : t;
+      return this.optionLabel ? ne(t, this.optionLabel) : t;
     },
     getOptionValue: function(t) {
-      return this.optionValue ? te(t, this.optionValue) : t;
+      return this.optionValue ? ne(t, this.optionValue) : t;
     },
     getOptionRenderKey: function(t, n) {
-      return (this.dataKey ? te(t, this.dataKey) : this.getOptionLabel(t)) + "_" + n;
+      return (this.dataKey ? ne(t, this.dataKey) : this.getOptionLabel(t)) + "_" + n;
     },
     getPTItemOptions: function(t, n, s, o) {
       return this.ptm(o, {
@@ -1921,16 +1921,16 @@ var nt = {
       });
     },
     isOptionDisabled: function(t) {
-      return this.optionDisabled ? te(t, this.optionDisabled) : !1;
+      return this.optionDisabled ? ne(t, this.optionDisabled) : !1;
     },
     isOptionGroup: function(t) {
       return this.optionGroupLabel && t.optionGroup && t.group;
     },
     getOptionGroupLabel: function(t) {
-      return te(t, this.optionGroupLabel);
+      return ne(t, this.optionGroupLabel);
     },
     getOptionGroupChildren: function(t) {
-      return te(t, this.optionGroupChildren);
+      return ne(t, this.optionGroupChildren);
     },
     getAriaPosInset: function(t) {
       var n = this;
@@ -1939,11 +1939,11 @@ var nt = {
       }).length : t) + 1;
     },
     show: function(t) {
-      this.$emit("before-show"), this.overlayVisible = !0, this.focusedOptionIndex = this.focusedOptionIndex !== -1 ? this.focusedOptionIndex : this.autoOptionFocus ? this.findFirstFocusedOptionIndex() : this.editable ? -1 : this.findSelectedOptionIndex(), t && q(this.$refs.focusInput);
+      this.$emit("before-show"), this.overlayVisible = !0, this.focusedOptionIndex = this.focusedOptionIndex !== -1 ? this.focusedOptionIndex : this.autoOptionFocus ? this.findFirstFocusedOptionIndex() : this.editable ? -1 : this.findSelectedOptionIndex(), t && Z(this.$refs.focusInput);
     },
     hide: function(t) {
       var n = this, s = function() {
-        n.$emit("before-hide"), n.overlayVisible = !1, n.clicked = !1, n.focusedOptionIndex = -1, n.searchValue = "", n.resetFilterOnHide && (n.filterValue = null), t && q(n.$refs.focusInput);
+        n.$emit("before-hide"), n.overlayVisible = !1, n.clicked = !1, n.focusedOptionIndex = -1, n.searchValue = "", n.resetFilterOnHide && (n.filterValue = null), t && Z(n.$refs.focusInput);
       };
       setTimeout(function() {
         s();
@@ -2023,7 +2023,7 @@ var nt = {
           break;
         default:
           !s && Vt(t.key) && (!this.overlayVisible && this.show(), !this.editable && this.searchOptions(t, t.key), this.filter && this.$nextTick(function() {
-            n.$refs.filterInput && q(n.$refs.filterInput.$el);
+            n.$refs.filterInput && Z(n.$refs.filterInput.$el);
           }));
           break;
       }
@@ -2043,11 +2043,11 @@ var nt = {
     },
     onFirstHiddenFocus: function(t) {
       var n = t.relatedTarget === this.$refs.focusInput ? Lt(this.overlay, ':not([data-p-hidden-focusable="true"])') : this.$refs.focusInput;
-      q(n);
+      Z(n);
     },
     onLastHiddenFocus: function(t) {
       var n = t.relatedTarget === this.$refs.focusInput ? Ct(this.overlay, ':not([data-p-hidden-focusable="true"])') : this.$refs.focusInput;
-      q(n);
+      Z(n);
     },
     onOptionSelect: function(t, n) {
       var s = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : !0;
@@ -2179,7 +2179,7 @@ var nt = {
     },
     onTabKey: function(t) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1;
-      n || (this.overlayVisible && this.hasFocusableElements() ? (q(this.$refs.firstHiddenFocusableElementOnOverlay), t.preventDefault()) : (this.focusedOptionIndex !== -1 && this.onOptionSelect(t, this.visibleOptions[this.focusedOptionIndex]), this.overlayVisible && this.hide(this.filter)));
+      n || (this.overlayVisible && this.hasFocusableElements() ? (Z(this.$refs.firstHiddenFocusableElementOnOverlay), t.preventDefault()) : (this.focusedOptionIndex !== -1 && this.onOptionSelect(t, this.visibleOptions[this.focusedOptionIndex]), this.overlayVisible && this.hide(this.filter)));
     },
     onBackspaceKey: function(t) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1;
@@ -2191,7 +2191,7 @@ var nt = {
         position: "absolute",
         top: "0"
       }), this.alignOverlay(), this.scrollInView(), this.$attrSelector && t.setAttribute(this.$attrSelector, ""), setTimeout(function() {
-        n.autoFilterFocus && n.filter && q(n.$refs.filterInput.$el), n.autoUpdateModel();
+        n.autoFilterFocus && n.filter && Z(n.$refs.filterInput.$el), n.autoUpdateModel();
       }, 1);
     },
     onOverlayAfterEnter: function() {
@@ -2200,7 +2200,7 @@ var nt = {
     onOverlayLeave: function(t) {
       var n = this;
       t.style.pointerEvents = "none", this.unbindOutsideClickListener(), this.unbindScrollListener(), this.unbindResizeListener(), this.autoFilterFocus && this.filter && !this.editable && this.$nextTick(function() {
-        n.$refs.filterInput && q(n.$refs.filterInput.$el);
+        n.$refs.filterInput && Z(n.$refs.filterInput.$el);
       }), this.$emit("hide"), this.overlay = null;
     },
     onOverlayAfterLeave: function(t) {
@@ -2242,7 +2242,7 @@ var nt = {
       if (!this.editable && !this.labelClickListener) {
         var n = document.querySelector('label[for="'.concat(this.labelId, '"]'));
         n && be(n) && (this.labelClickListener = function() {
-          q(t.$refs.focusInput);
+          Z(t.$refs.focusInput);
         }, n.addEventListener("click", this.labelClickListener));
       }
     },
@@ -2391,7 +2391,7 @@ var nt = {
             var p = t.getOptionGroupChildren(r), c = p.filter(function(f) {
               return s.includes(f);
             });
-            c.length > 0 && i.push(Ke(Ke({}, r), {}, X({}, typeof t.optionGroupChildren == "string" ? t.optionGroupChildren : "items", Dn(c))));
+            c.length > 0 && i.push(Ke(Ke({}, r), {}, ee({}, typeof t.optionGroupChildren == "string" ? t.optionGroupChildren : "items", Dn(c))));
           }), this.flatOptions(i);
         }
         return s;
@@ -2453,7 +2453,7 @@ var nt = {
       return !this.virtualScrollerOptions;
     },
     containerDataP: function() {
-      return le(X({
+      return ae(ee({
         invalid: this.$invalid,
         disabled: this.disabled,
         focus: this.focused,
@@ -2462,7 +2462,7 @@ var nt = {
       }, this.size, this.size));
     },
     labelDataP: function() {
-      return le(X(X({
+      return ae(ee(ee({
         placeholder: !this.editable && this.label === this.placeholder,
         clearable: this.showClear,
         disabled: this.disabled,
@@ -2470,10 +2470,10 @@ var nt = {
       }, this.size, this.size), "empty", !this.editable && !this.$slots.value && (this.label === "p-emptylabel" || this.label.length === 0)));
     },
     dropdownIconDataP: function() {
-      return le(X({}, this.size, this.size));
+      return ae(ee({}, this.size, this.size));
     },
     overlayDataP: function() {
-      return le(X({}, "portal-" + this.appendTo, "portal-" + this.appendTo));
+      return ae(ee({}, "portal-" + this.appendTo, "portal-" + this.appendTo));
     }
   },
   directives: {
@@ -2494,7 +2494,7 @@ var nt = {
   }
 }, Nn = ["id", "data-p"], Gn = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Wn = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], qn = ["data-p"], Zn = ["id"], Jn = ["id"], Yn = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function Qn(e, t, n, s, o, i) {
-  var r = W("SpinnerIcon"), p = W("InputText"), c = W("SearchIcon"), f = W("InputIcon"), d = W("IconField"), a = W("CheckIcon"), l = W("BlankIcon"), u = W("VirtualScroller"), C = W("Portal"), V = ot("ripple");
+  var r = q("SpinnerIcon"), p = q("InputText"), c = q("SearchIcon"), f = q("InputIcon"), d = q("IconField"), a = q("CheckIcon"), l = q("BlankIcon"), u = q("VirtualScroller"), k = q("Portal"), V = ot("ripple");
   return h(), y("div", b({
     ref: "container",
     id: e.$id,
@@ -2568,14 +2568,14 @@ function Qn(e, t, n, s, o, i) {
     value: e.d_value,
     placeholder: e.placeholder
   }, function() {
-    var k;
-    return [J(D(i.label === "p-emptylabel" ? " " : (k = i.label) !== null && k !== void 0 ? k : "empty"), 1)];
+    var S;
+    return [Y(D(i.label === "p-emptylabel" ? " " : (S = i.label) !== null && S !== void 0 ? S : "empty"), 1)];
   })], 16, Wn)), i.isClearIconVisible ? T(e.$slots, "clearicon", {
     key: 2,
-    class: ee(e.cx("clearIcon")),
+    class: te(e.cx("clearIcon")),
     clearCallback: i.onClearClick
   }, function() {
-    return [(h(), Z(Fe(e.clearIcon ? "i" : "TimesIcon"), b({
+    return [(h(), J(Fe(e.clearIcon ? "i" : "TimesIcon"), b({
       ref: "clearIcon",
       class: [e.cx("clearIcon"), e.clearIcon],
       onClick: i.onClearClick
@@ -2586,13 +2586,13 @@ function Qn(e, t, n, s, o, i) {
     class: e.cx("dropdown")
   }, e.ptm("dropdown")), [e.loading ? T(e.$slots, "loadingicon", {
     key: 0,
-    class: ee(e.cx("loadingIcon"))
+    class: te(e.cx("loadingIcon"))
   }, function() {
     return [e.loadingIcon ? (h(), y("span", b({
       key: 0,
       class: [e.cx("loadingIcon"), "pi-spin", e.loadingIcon],
       "aria-hidden": "true"
-    }, e.ptm("loadingIcon")), null, 16)) : (h(), Z(r, b({
+    }, e.ptm("loadingIcon")), null, 16)) : (h(), J(r, b({
       key: 1,
       class: e.cx("loadingIcon"),
       spin: "",
@@ -2600,14 +2600,14 @@ function Qn(e, t, n, s, o, i) {
     }, e.ptm("loadingIcon")), null, 16, ["class"]))];
   }) : T(e.$slots, "dropdownicon", {
     key: 1,
-    class: ee(e.cx("dropdownIcon"))
+    class: te(e.cx("dropdownIcon"))
   }, function() {
-    return [(h(), Z(Fe(e.dropdownIcon ? "span" : "ChevronDownIcon"), b({
+    return [(h(), J(Fe(e.dropdownIcon ? "span" : "ChevronDownIcon"), b({
       class: [e.cx("dropdownIcon"), e.dropdownIcon],
       "aria-hidden": "true",
       "data-p": i.dropdownIconDataP
     }, e.ptm("dropdownIcon")), null, 16, ["class", "data-p"]))];
-  })], 16), g(C, {
+  })], 16), g(k, {
     appendTo: e.appendTo
   }, {
     default: $(function() {
@@ -2660,7 +2660,7 @@ function Qn(e, t, n, s, o, i) {
                 value: o.filterValue,
                 onVnodeMounted: i.onFilterUpdated,
                 onVnodeUpdated: i.onFilterUpdated,
-                class: ee(e.cx("pcFilter")),
+                class: te(e.cx("pcFilter")),
                 placeholder: e.filterPlaceholder,
                 variant: e.variant,
                 unstyled: e.unstyled,
@@ -2684,7 +2684,7 @@ function Qn(e, t, n, s, o, i) {
                     return [e.filterIcon ? (h(), y("span", b({
                       key: 0,
                       class: e.filterIcon
-                    }, e.ptm("filterIcon")), null, 16)) : (h(), Z(c, lt(b({
+                    }, e.ptm("filterIcon")), null, 16)) : (h(), J(c, lt(b({
                       key: 1
                     }, e.ptm("filterIcon"))), null, 16))];
                   })];
@@ -2715,22 +2715,22 @@ function Qn(e, t, n, s, o, i) {
             disabled: i.virtualScrollerDisabled,
             pt: e.ptm("virtualScroller")
           }), at({
-            content: $(function(k) {
-              var w = k.styleClass, M = k.contentRef, K = k.items, L = k.getItemOptions, G = k.contentStyle, R = k.itemSize;
+            content: $(function(S) {
+              var w = S.styleClass, P = S.contentRef, K = S.items, C = S.getItemOptions, W = S.contentStyle, R = S.itemSize;
               return [I("ul", b({
                 ref: function(z) {
-                  return i.listRef(z, M);
+                  return i.listRef(z, P);
                 },
                 id: e.$id + "_list",
                 class: [e.cx("list"), w],
-                style: G,
+                style: W,
                 role: "listbox"
-              }, e.ptm("list")), [(h(!0), y(Y, null, ae(K, function(x, z) {
-                return h(), y(Y, {
-                  key: i.getOptionRenderKey(x, i.getOptionIndex(z, L))
+              }, e.ptm("list")), [(h(!0), y(Q, null, de(K, function(x, z) {
+                return h(), y(Q, {
+                  key: i.getOptionRenderKey(x, i.getOptionIndex(z, C))
                 }, [i.isOptionGroup(x) ? (h(), y("li", b({
                   key: 0,
-                  id: e.$id + "_" + i.getOptionIndex(z, L),
+                  id: e.$id + "_" + i.getOptionIndex(z, C),
                   style: {
                     height: R ? R + "px" : void 0
                   },
@@ -2740,7 +2740,7 @@ function Qn(e, t, n, s, o, i) {
                   ref_for: !0
                 }, e.ptm("optionGroup")), [T(e.$slots, "optiongroup", {
                   option: x.optionGroup,
-                  index: i.getOptionIndex(z, L)
+                  index: i.getOptionIndex(z, C)
                 }, function() {
                   return [I("span", b({
                     class: e.cx("optionGroupLabel")
@@ -2749,10 +2749,10 @@ function Qn(e, t, n, s, o, i) {
                   }, e.ptm("optionGroupLabel")), D(i.getOptionGroupLabel(x.optionGroup)), 17)];
                 })], 16, Jn)) : ye((h(), y("li", b({
                   key: 1,
-                  id: e.$id + "_" + i.getOptionIndex(z, L),
+                  id: e.$id + "_" + i.getOptionIndex(z, C),
                   class: e.cx("option", {
                     option: x,
-                    focusedOption: i.getOptionIndex(z, L)
+                    focusedOption: i.getOptionIndex(z, C)
                   }),
                   style: {
                     height: R ? R + "px" : void 0
@@ -2762,28 +2762,28 @@ function Qn(e, t, n, s, o, i) {
                   "aria-selected": i.isSelected(x),
                   "aria-disabled": i.isOptionDisabled(x),
                   "aria-setsize": i.ariaSetSize,
-                  "aria-posinset": i.getAriaPosInset(i.getOptionIndex(z, L)),
-                  onMousedown: function(U) {
-                    return i.onOptionSelect(U, x);
+                  "aria-posinset": i.getAriaPosInset(i.getOptionIndex(z, C)),
+                  onMousedown: function(_) {
+                    return i.onOptionSelect(_, x);
                   },
-                  onMousemove: function(U) {
-                    return i.onOptionMouseMove(U, i.getOptionIndex(z, L));
+                  onMousemove: function(_) {
+                    return i.onOptionMouseMove(_, i.getOptionIndex(z, C));
                   },
                   onClick: t[8] || (t[8] = $e(function() {
                   }, ["stop"])),
                   "data-p-selected": !e.checkmark && i.isSelected(x),
-                  "data-p-focused": o.focusedOptionIndex === i.getOptionIndex(z, L),
+                  "data-p-focused": o.focusedOptionIndex === i.getOptionIndex(z, C),
                   "data-p-disabled": i.isOptionDisabled(x)
                 }, {
                   ref_for: !0
-                }, i.getPTItemOptions(x, L, z, "option")), [e.checkmark ? (h(), y(Y, {
+                }, i.getPTItemOptions(x, C, z, "option")), [e.checkmark ? (h(), y(Q, {
                   key: 0
-                }, [i.isSelected(x) ? (h(), Z(a, b({
+                }, [i.isSelected(x) ? (h(), J(a, b({
                   key: 0,
                   class: e.cx("optionCheckIcon")
                 }, {
                   ref_for: !0
-                }, e.ptm("optionCheckIcon")), null, 16, ["class"])) : (h(), Z(l, b({
+                }, e.ptm("optionCheckIcon")), null, 16, ["class"])) : (h(), J(l, b({
                   key: 1,
                   class: e.cx("optionBlankIcon")
                 }, {
@@ -2791,7 +2791,7 @@ function Qn(e, t, n, s, o, i) {
                 }, e.ptm("optionBlankIcon")), null, 16, ["class"]))], 64)) : E("", !0), T(e.$slots, "option", {
                   option: x,
                   selected: i.isSelected(x),
-                  index: i.getOptionIndex(z, L)
+                  index: i.getOptionIndex(z, C)
                 }, function() {
                   return [I("span", b({
                     class: e.cx("optionLabel")
@@ -2806,7 +2806,7 @@ function Qn(e, t, n, s, o, i) {
               }, e.ptm("emptyMessage"), {
                 "data-p-hidden-accessible": !0
               }), [T(e.$slots, "emptyfilter", {}, function() {
-                return [J(D(i.emptyFilterMessageText), 1)];
+                return [Y(D(i.emptyFilterMessageText), 1)];
               })], 16)) : !e.options || e.options && e.options.length === 0 ? (h(), y("li", b({
                 key: 1,
                 class: e.cx("emptyMessage"),
@@ -2814,14 +2814,14 @@ function Qn(e, t, n, s, o, i) {
               }, e.ptm("emptyMessage"), {
                 "data-p-hidden-accessible": !0
               }), [T(e.$slots, "empty", {}, function() {
-                return [J(D(i.emptyMessageText), 1)];
+                return [Y(D(i.emptyMessageText), 1)];
               })], 16)) : E("", !0)], 16, Zn)];
             }),
             _: 2
           }, [e.$slots.loader ? {
             name: "loader",
-            fn: $(function(k) {
-              var w = k.options;
+            fn: $(function(S) {
+              var w = S.options;
               return [T(e.$slots, "loader", {
                 options: w
               })];
@@ -2864,7 +2864,7 @@ function Qn(e, t, n, s, o, i) {
   }, 8, ["appendTo"])], 16, Nn);
 }
 nt.render = Qn;
-const Xn = /* @__PURE__ */ ne({
+const Xn = /* @__PURE__ */ ie({
   __name: "SelectField",
   props: {
     modelValue: {},
@@ -2875,7 +2875,7 @@ const Xn = /* @__PURE__ */ ne({
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
     const n = t;
-    return (s, o) => (h(), Z(O(nt), {
+    return (s, o) => (h(), J(O(nt), {
       class: "km-select",
       "model-value": e.modelValue,
       options: e.options,
@@ -2889,7 +2889,7 @@ const Xn = /* @__PURE__ */ ne({
 }), ei = { class: "km-taginput-wrap" }, ti = { class: "km-tag-label" }, ni = ["title", "aria-label", "disabled", "onClick"], ii = ["placeholder", "disabled"], si = {
   key: 0,
   class: "km-tag-sug"
-}, oi = ["disabled", "onClick"], Re = /* @__PURE__ */ ne({
+}, oi = ["disabled", "onClick"], Re = /* @__PURE__ */ ie({
   __name: "TagInput",
   props: {
     modelValue: {},
@@ -2899,7 +2899,7 @@ const Xn = /* @__PURE__ */ ne({
   },
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
-    const n = e, s = t, o = A(""), i = A(null), r = ve(() => {
+    const n = e, s = t, o = M(""), i = M(null), r = ve(() => {
       const d = o.value.trim().toLowerCase();
       return n.suggestions.filter((a) => !n.modelValue.includes(a)).filter((a) => !d || a.toLowerCase().includes(d));
     });
@@ -2919,10 +2919,10 @@ const Xn = /* @__PURE__ */ ne({
     }
     return (d, a) => (h(), y("div", ei, [
       I("div", {
-        class: ee(["km-taginput", { disabled: e.disabled }]),
+        class: te(["km-taginput", { disabled: e.disabled }]),
         onClick: a[1] || (a[1] = (l) => i.value?.focus())
       }, [
-        (h(!0), y(Y, null, ae(e.modelValue, (l) => (h(), y("span", {
+        (h(!0), y(Q, null, de(e.modelValue, (l) => (h(), y("span", {
           key: l,
           class: "km-tag"
         }, [
@@ -2935,7 +2935,7 @@ const Xn = /* @__PURE__ */ ne({
             disabled: e.disabled,
             onClick: $e((u) => c(l), ["stop"])
           }, [
-            g(O(de), {
+            g(O(ue), {
               icon: "tabler:x",
               "aria-hidden": "true"
             })
@@ -2957,23 +2957,23 @@ const Xn = /* @__PURE__ */ ne({
         ])
       ], 2),
       r.value.length ? (h(), y("div", si, [
-        (h(!0), y(Y, null, ae(r.value, (l) => (h(), y("button", {
+        (h(!0), y(Q, null, de(r.value, (l) => (h(), y("button", {
           key: l,
           type: "button",
           class: "km-tag-sug-item",
           disabled: e.disabled,
           onClick: (u) => p(l)
         }, [
-          g(O(de), {
+          g(O(ue), {
             icon: "tabler:plus",
             "aria-hidden": "true"
           }),
-          J(" " + D(l), 1)
+          Y(" " + D(l), 1)
         ], 8, oi))), 128))
       ])) : E("", !0)
     ]));
   }
-}), ri = { class: "km-notice-text" }, li = /* @__PURE__ */ ne({
+}), ri = { class: "km-notice-text" }, li = /* @__PURE__ */ ie({
   __name: "Notice",
   props: {
     severity: { default: "info" }
@@ -2982,10 +2982,10 @@ const Xn = /* @__PURE__ */ ne({
   setup(e, { emit: t }) {
     const n = t;
     return (s, o) => (h(), y("div", {
-      class: ee(["km-notice", `is-${e.severity}`]),
+      class: te(["km-notice", `is-${e.severity}`]),
       role: "status"
     }, [
-      g(O(de), {
+      g(O(ue), {
         icon: e.severity === "danger" ? "tabler:alert-triangle" : "tabler:info-circle",
         "aria-hidden": "true"
       }, null, 8, ["icon"]),
@@ -2997,7 +2997,7 @@ const Xn = /* @__PURE__ */ ne({
         "aria-label": "Dismiss",
         onClick: o[0] || (o[0] = (i) => n("dismiss"))
       }, [
-        g(O(de), {
+        g(O(ue), {
           icon: "tabler:x",
           "aria-hidden": "true"
         })
@@ -3082,7 +3082,7 @@ var ai = `
   root: "p-progressspinner",
   spin: "p-progressspinner-spin",
   circle: "p-progressspinner-circle"
-}, ui = ie.extend({
+}, ui = se.extend({
   name: "progressspinner",
   style: ai,
   classes: di
@@ -3141,7 +3141,7 @@ function fi(e, t, n, s, o, i) {
   }, e.ptm("circle")), null, 16, pi)], 16))], 16);
 }
 it.render = fi;
-const hi = { class: "km-loading" }, mi = { key: 0 }, Hi = /* @__PURE__ */ ne({
+const hi = { class: "km-loading" }, mi = { key: 0 }, Hi = /* @__PURE__ */ ie({
   __name: "Spinner",
   props: {
     label: {}
@@ -3229,7 +3229,7 @@ function Xi(e, t) {
 const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class: "km-form-sec" }, wi = { class: "km-form-grid" }, Si = { class: "km-form-sec" }, ki = { class: "km-form-sec" }, Ci = { class: "km-form-grid" }, Li = { class: "km-form-grid" }, xi = { class: "km-form-sec" }, Vi = {
   key: 0,
   class: "km-adv-body"
-}, zi = { class: "km-form-grid" }, $i = ["disabled"], Ti = { class: "km-form-foot" }, es = /* @__PURE__ */ ne({
+}, zi = { class: "km-form-grid" }, $i = ["disabled"], Ti = { class: "km-form-foot" }, es = /* @__PURE__ */ ie({
   __name: "ModelEditor",
   props: {
     model: {},
@@ -3240,7 +3240,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
   },
   emits: ["save", "cancel"],
   setup(e, { emit: t }) {
-    const n = e, s = t, o = A(""), i = A(!1), r = dt({
+    const n = e, s = t, o = M(""), i = M(!1), r = dt({
       name: "",
       title: "",
       description: "",
@@ -3281,12 +3281,12 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       r.reasoning_model_request ? a.reasoning_model_request = !0 : delete a.reasoning_model_request;
       const l = String(r.thinking_effort).trim(), u = Number(l);
       if (l === "" || Number.isFinite(u) && u <= 0 ? delete a.thinking_effort : a.thinking_effort = Number.isFinite(u) ? u : l, r.temperature !== "") {
-        const C = Number(r.temperature);
-        if (!Number.isFinite(C) || C < 0 || C > 2) {
+        const k = Number(r.temperature);
+        if (!Number.isFinite(k) || k < 0 || k > 2) {
           o.value = "temperature must be between 0 and 2";
           return;
         }
-        a.temperature = C;
+        a.temperature = k;
       } else
         delete a.temperature;
       s("save", {
@@ -3311,13 +3311,13 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       class: "km-form",
       onSubmit: $e(d, ["prevent"])
     }, [
-      o.value ? (h(), Z(O(li), {
+      o.value ? (h(), J(O(li), {
         key: 0,
         severity: "danger",
         onDismiss: l[0] || (l[0] = (u) => o.value = "")
       }, {
         default: $(() => [
-          J(D(o.value), 1)
+          Y(D(o.value), 1)
         ]),
         _: 1
       })) : E("", !0),
@@ -3325,7 +3325,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         l[20] || (l[20] = I("div", { class: "km-form-sec-title" }, "Identity", -1)),
         g(O(B), { label: "Title" }, {
           default: $(() => [
-            g(O(N), {
+            g(O(G), {
               modelValue: r.title,
               "onUpdate:modelValue": l[1] || (l[1] = (u) => r.title = u),
               disabled: e.saving
@@ -3335,7 +3335,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         }),
         g(O(B), { label: "Description" }, {
           default: $(() => [
-            g(O(N), {
+            g(O(G), {
               modelValue: r.description,
               "onUpdate:modelValue": l[2] || (l[2] = (u) => r.description = u),
               disabled: e.saving
@@ -3361,7 +3361,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           }),
           g(O(B), { label: "Provider model" }, {
             default: $(() => [
-              g(O(N), {
+              g(O(G), {
                 modelValue: r.provider_model,
                 "onUpdate:modelValue": l[4] || (l[4] = (u) => r.provider_model = u),
                 disabled: e.saving
@@ -3409,7 +3409,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         I("div", Ci, [
           g(O(B), { label: "Thinking effort" }, {
             default: $(() => [
-              g(O(N), {
+              g(O(G), {
                 modelValue: r.thinking_effort,
                 "onUpdate:modelValue": l[8] || (l[8] = (u) => r.thinking_effort = u),
                 disabled: e.saving
@@ -3422,7 +3422,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
             help: "0–2; blank to leave unset."
           }, {
             default: $(() => [
-              g(O(N), {
+              g(O(G), {
                 modelValue: r.temperature,
                 "onUpdate:modelValue": l[9] || (l[9] = (u) => r.temperature = u),
                 type: "number",
@@ -3438,7 +3438,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         I("div", Li, [
           g(O(B), { label: "Context" }, {
             default: $(() => [
-              g(O(N), {
+              g(O(G), {
                 modelValue: r.max_tokens,
                 "onUpdate:modelValue": l[10] || (l[10] = (u) => r.max_tokens = u),
                 type: "number",
@@ -3451,7 +3451,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           }),
           g(O(B), { label: "Output" }, {
             default: $(() => [
-              g(O(N), {
+              g(O(G), {
                 modelValue: r.output_tokens,
                 "onUpdate:modelValue": l[11] || (l[11] = (u) => r.output_tokens = u),
                 type: "number",
@@ -3467,21 +3467,21 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       I("section", xi, [
         I("button", {
           type: "button",
-          class: ee(["km-adv-toggle", { open: i.value }]),
+          class: te(["km-adv-toggle", { open: i.value }]),
           onClick: l[12] || (l[12] = (u) => i.value = !i.value)
         }, [
-          g(O(de), {
+          g(O(ue), {
             icon: "tabler:chevron-right",
             class: "km-adv-chev",
             "aria-hidden": "true"
           }),
-          l[24] || (l[24] = J(" Advanced ", -1))
+          l[24] || (l[24] = Y(" Advanced ", -1))
         ], 2),
         i.value ? (h(), y("div", Vi, [
           I("div", zi, [
             g(O(B), { label: "Provider id" }, {
               default: $(() => [
-                g(O(N), {
+                g(O(G), {
                   modelValue: r.provider_id,
                   "onUpdate:modelValue": l[13] || (l[13] = (u) => r.provider_id = u),
                   disabled: e.saving
@@ -3491,7 +3491,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
             }),
             g(O(B), { label: "Source" }, {
               default: $(() => [
-                g(O(N), {
+                g(O(G), {
                   modelValue: r.source,
                   "onUpdate:modelValue": l[14] || (l[14] = (u) => r.source = u),
                   disabled: e.saving
@@ -3501,7 +3501,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
             }),
             g(O(B), { label: "Priority" }, {
               default: $(() => [
-                g(O(N), {
+                g(O(G), {
                   modelValue: r.priority,
                   "onUpdate:modelValue": l[15] || (l[15] = (u) => r.priority = u),
                   type: "number",
@@ -3512,7 +3512,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
             }),
             g(O(B), { label: "Dimensions" }, {
               default: $(() => [
-                g(O(N), {
+                g(O(G), {
                   modelValue: r.dimensions,
                   "onUpdate:modelValue": l[16] || (l[16] = (u) => r.dimensions = u),
                   type: "number",
@@ -3554,7 +3554,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           onClick: l[19] || (l[19] = (u) => s("cancel"))
         }, {
           default: $(() => [...l[25] || (l[25] = [
-            J("Cancel", -1)
+            Y("Cancel", -1)
           ])]),
           _: 1
         }, 8, ["disabled"]),
@@ -3564,7 +3564,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           loading: e.saving
         }, {
           default: $(() => [
-            J(D(e.saving ? "Saving" : "Save model"), 1)
+            Y(D(e.saving ? "Saving" : "Save model"), 1)
           ]),
           _: 1
         }, 8, ["loading"])
@@ -3577,7 +3577,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
 }, Mi = {
   key: 1,
   class: "km-test-result fail"
-}, ts = /* @__PURE__ */ ne({
+}, ts = /* @__PURE__ */ ie({
   __name: "ExternalProviderEditor",
   props: {
     tag: {},
@@ -3590,10 +3590,10 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
   },
   emits: ["save", "cancel", "test"],
   setup(e, { emit: t }) {
-    const n = e, s = t, o = A(null), i = A(!1), r = A(""), p = A("");
+    const n = e, s = t, o = M(null), i = M(!1), r = M(""), p = M("");
     let c = null, f = 0;
-    function d(k) {
-      s("save", { ...k.detail || {}, icon: p.value });
+    function d(S) {
+      s("save", { ...S.detail || {}, icon: p.value });
     }
     function a() {
       s("cancel");
@@ -3604,7 +3604,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
     function u() {
       c && (c.removeEventListener("save", d), c.removeEventListener("cancel", a), c.removeEventListener("test", l), c.remove(), c = null);
     }
-    function C() {
+    function k() {
       c && Object.assign(c, {
         mode: n.mode,
         adapter: n.adapter,
@@ -3615,25 +3615,25 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       });
     }
     async function V() {
-      const k = ++f;
+      const S = ++f;
       if (u(), r.value = "", !(!o.value || !n.tag)) {
         i.value = !0;
         try {
-          if (await Tt(n.tag, { timeoutMs: 8e3 }), k !== f || !o.value) return;
+          if (await Tt(n.tag, { timeoutMs: 8e3 }), S !== f || !o.value) return;
           const w = document.createElement(n.tag);
-          w.addEventListener("save", d), w.addEventListener("cancel", a), w.addEventListener("test", l), c = w, C(), o.value.replaceChildren(w);
+          w.addEventListener("save", d), w.addEventListener("cancel", a), w.addEventListener("test", l), c = w, k(), o.value.replaceChildren(w);
         } catch (w) {
-          k === f && (r.value = w instanceof Error ? w.message : String(w));
+          S === f && (r.value = w instanceof Error ? w.message : String(w));
         } finally {
-          k === f && (i.value = !1);
+          S === f && (i.value = !1);
         }
       }
     }
     return ge(() => [n.mode, n.profile, n.preset], () => {
       p.value = n.mode === "edit" ? n.profile?.icon || "" : n.preset?.icon || "";
-    }, { immediate: !0 }), ut(V), ge(() => n.tag, V), ge(() => [n.mode, n.adapter, n.preset, n.profile, n.saving, n.testState], C), ct(() => {
+    }, { immediate: !0 }), ut(V), ge(() => n.tag, V), ge(() => [n.mode, n.adapter, n.preset, n.profile, n.saving, n.testState], k), ct(() => {
       f++, u();
-    }), (k, w) => (h(), y("div", Fi, [
+    }), (S, w) => (h(), y("div", Fi, [
       i.value ? (h(), y("div", Ai, "Loading provider editor…")) : E("", !0),
       r.value ? (h(), y("div", Mi, [
         I("span", null, "Provider editor failed to load: " + D(r.value), 1),
@@ -3643,10 +3643,10 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           onClick: V
         }, "Retry")
       ])) : E("", !0),
-      !i.value && !r.value ? (h(), Z($t, {
+      !i.value && !r.value ? (h(), J($t, {
         key: 2,
         modelValue: p.value,
-        "onUpdate:modelValue": w[0] || (w[0] = (M) => p.value = M),
+        "onUpdate:modelValue": w[0] || (w[0] = (P) => p.value = P),
         fallback: e.adapter?.icon,
         disabled: e.saving
       }, null, 8, ["modelValue", "fallback", "disabled"])) : E("", !0),
@@ -3674,7 +3674,7 @@ function ns(e, t, n) {
     billingUrl: Pi[n]
   } : t === "invalid_key" ? { message: "The provider does not accept this API key. Check the key and try again.", errorType: t } : t === "rate_limited" ? { message: "The provider is rate limiting requests. Wait a moment and try again.", errorType: t } : { message: e };
 }
-function Q(e, t) {
+function X(e, t) {
   const n = e?.response?.data ?? e?.data;
   return typeof n?.error == "string" && n.error ? n.error : typeof n?.message == "string" && n.message ? n.message : e instanceof Error ? e.message : t;
 }
@@ -3682,9 +3682,9 @@ function He(e) {
   return ze(e?.response?.data ?? e?.data);
 }
 function is() {
-  const e = A([]), t = A([]), n = A([]), s = A([]), o = A([]), i = A(null), r = A(!0), p = A(!1), c = A(""), f = A(""), d = A("");
+  const e = M([]), t = M([]), n = M([]), s = M([]), o = M([]), i = M(null), r = M(!0), p = M(!1), c = M(""), f = M(""), d = M("");
   let a = 0, l = 0, u = 0;
-  async function C() {
+  async function k() {
     const v = ++u;
     try {
       const { data: m } = await H.get("/api/v1/models/readiness");
@@ -3693,7 +3693,7 @@ function is() {
       i.value = { ready: m.ready, ...m.fast ? { fast: m.fast } : {} };
     } catch (m) {
       if (v !== u) return;
-      i.value = null, d.value = Q(m, "failed to read model readiness");
+      i.value = null, d.value = X(m, "failed to read model readiness");
     }
   }
   async function V() {
@@ -3702,14 +3702,14 @@ function is() {
     try {
       const { data: m } = await H.get("/api/v1/models/admin");
       if (v !== a) return;
-      e.value = m.adapters ?? [], t.value = m.presets ?? [], n.value = m.profiles ?? [], s.value = m.models ?? [], await C();
+      e.value = m.adapters ?? [], t.value = m.presets ?? [], n.value = m.profiles ?? [], s.value = m.models ?? [], await k();
     } catch (m) {
-      v === a && (d.value = Q(m, "failed to load models"));
+      v === a && (d.value = X(m, "failed to load models"));
     } finally {
       v === a && (r.value = !1);
     }
   }
-  async function k() {
+  async function S() {
     const v = ++l;
     try {
       const { data: m } = await H.get("/api/v1/models/classes");
@@ -3717,39 +3717,39 @@ function is() {
     } catch {
       v === l && (o.value = []);
     }
-    await C();
+    await k();
   }
   async function w(v, m) {
     p.value = !0, d.value = "";
     try {
       return await v(), await V(), !0;
-    } catch (S) {
-      return d.value = Q(S, m), !1;
+    } catch (L) {
+      return d.value = X(L, m), !1;
     } finally {
       p.value = !1;
     }
   }
-  async function M(v, m = !1) {
-    let S;
+  async function P(v, m = !1) {
+    let L;
     return await w(async () => {
-      const { data: P } = await H.post(
+      const { data: A } = await H.post(
         "/api/v1/models/provider-profiles",
         m ? { ...v, test_generation: !0 } : v
       );
-      if (!P?.profile?.id) throw new Error("Provider profile creation returned no profile");
-      S = { profile: P.profile, check: P.connection_test };
-    }, "failed to save profile"), S;
+      if (!A?.profile?.id) throw new Error("Provider profile creation returned no profile");
+      L = { profile: A.profile, check: A.connection_test };
+    }, "failed to save profile"), L;
   }
-  async function K(v, m, S) {
-    return v === "create" ? !!await M(S) : w(async () => {
-      await H.put(`/api/v1/models/provider-profiles/${encodeURIComponent(m)}`, S);
+  async function K(v, m, L) {
+    return v === "create" ? !!await P(L) : w(async () => {
+      await H.put(`/api/v1/models/provider-profiles/${encodeURIComponent(m)}`, L);
     }, "failed to save profile");
   }
-  function L(v) {
+  function C(v) {
     return w(() => H.delete(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}`).then(() => {
     }), "failed to delete profile");
   }
-  function G(v) {
+  function W(v) {
     return w(() => H.put("/api/v1/models/cards", v).then(() => {
     }), "failed to save model");
   }
@@ -3768,35 +3768,37 @@ function is() {
       const { data: v } = await H.get("/api/v1/models/export");
       return v;
     } catch (v) {
-      return d.value = Q(v, "failed to export models"), null;
+      return d.value = X(v, "failed to export models"), null;
     }
   }
-  async function _(v) {
+  async function N(v) {
     let m = null;
     return await w(async () => {
-      const { data: P } = await H.post("/api/v1/models/import", v);
-      m = P;
+      const { data: A } = await H.post("/api/v1/models/import", v);
+      m = A;
     }, "failed to import models") ? m : null;
   }
-  async function U(v) {
+  async function _(v) {
     c.value = v, d.value = "";
     try {
       const { data: m } = await H.post(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}/discover`, {});
       return await V(), m && m.success === !1 ? (d.value = m.error || "connection failed", { ok: !1, message: d.value, errorType: ze(m) }) : { ok: !0, message: "Connection succeeded" };
     } catch (m) {
-      return d.value = Q(m, "connection failed"), { ok: !1, message: d.value, errorType: He(m) };
+      return d.value = X(m, "connection failed"), { ok: !1, message: d.value, errorType: He(m) };
     } finally {
       c.value = "";
     }
   }
-  async function F(v, m = !1) {
+  async function F(v, m = !1, L) {
     d.value = "";
     try {
-      const { data: S } = await H.post(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}/test`, m ? { generation: !0 } : {});
-      return await V(), S && S.success === !1 ? (d.value = S.error || "connection test failed", { ok: !1, message: d.value, errorType: ze(S) }) : { ok: !0, message: S?.message || "Connection test succeeded" };
-    } catch (S) {
-      const P = Q(S, "connection test failed");
-      return await V(), d.value = P, { ok: !1, message: P, errorType: He(S) };
+      const A = m ? { generation: !0 } : {};
+      L && (A.profile = L);
+      const { data: U } = await H.post(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}/test`, A);
+      return L || await V(), U && U.success === !1 ? (d.value = U.error || "connection test failed", { ok: !1, message: d.value, errorType: ze(U) }) : { ok: !0, message: U?.message || "Connection test succeeded" };
+    } catch (A) {
+      const U = X(A, "connection test failed");
+      return L || await V(), d.value = U, { ok: !1, message: U, errorType: He(A) };
     }
   }
   async function j(v) {
@@ -3804,13 +3806,13 @@ function is() {
     try {
       const { data: m } = await H.post("/api/v1/models/cards/test", { name: v });
       if (m && m.success === !1) {
-        const S = m.error || m.message || "model probe failed";
-        return { ok: !1, message: S, data: { ...m, error: m.error || m.message || S } };
+        const L = m.error || m.message || "model probe failed";
+        return { ok: !1, message: L, data: { ...m, error: m.error || m.message || L } };
       }
       return { ok: !0, message: "Model works", data: m };
     } catch (m) {
-      const S = Q(m, "model probe failed");
-      return { ok: !1, message: S, data: { success: !1, model: v, error: S } };
+      const L = X(m, "model probe failed");
+      return { ok: !1, message: L, data: { success: !1, model: v, error: L } };
     } finally {
       f.value = "";
     }
@@ -3828,19 +3830,19 @@ function is() {
     probing: f,
     error: d,
     load: V,
-    loadClasses: k,
-    loadReadiness: C,
-    createProfile: M,
+    loadClasses: S,
+    loadReadiness: k,
+    createProfile: P,
     saveProfile: K,
-    deleteProfile: L,
-    saveCard: G,
+    deleteProfile: C,
+    saveCard: W,
     saveCards: R,
     deleteCard: x,
-    discover: U,
+    discover: _,
     testProfile: F,
     testModel: j,
     exportSetup: z,
-    importSetup: _
+    importSetup: N
   };
 }
 export {
@@ -3865,4 +3867,4 @@ export {
   Ze as s,
   is as u
 };
-//# sourceMappingURL=useModelsApi-BfkM7kXC.js.map
+//# sourceMappingURL=useModelsApi-DB0329Kj.js.map

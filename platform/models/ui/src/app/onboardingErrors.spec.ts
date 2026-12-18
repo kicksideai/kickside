@@ -27,6 +27,14 @@ describe('onboarding connection failure', () => {
     expect(result.errorType).toBe('invalid_key')
   })
 
+  it('tests the form values of a draft and leaves the profile lists untouched', async () => {
+    post.mockResolvedValue({ data: { success: true, message: 'ok' } })
+    const result = await useModelsApi().testProfile('p1', false, { api_key: 'typed' })
+    expect(post).toHaveBeenCalledWith('/api/v1/models/provider-profiles/p1/test', { profile: { api_key: 'typed' } })
+    expect(result.ok).toBe(true)
+    expect(get).not.toHaveBeenCalled()
+  })
+
   it('ignores an unknown error type', async () => {
     post.mockRejectedValue({ response: { data: { error: 'boom', diagnostics: { error_type: 'other' } } } })
     const result = await useModelsApi().testProfile('p1')
