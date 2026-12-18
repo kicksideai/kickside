@@ -188,22 +188,44 @@ class PublicHarnessTests(unittest.TestCase):
                 checked.append(target)
         self.assertIn(ROOT / 'platform/ui-kit/package/package.json', checked)
 
-    def test_first_run_ci_lints_through_the_module_makefile(self):
-        # The module's own lint target scopes the lint to the module's
-        # namespaces; a bare `wippy lint` walks the whole dependency graph and
-        # takes longer than the job limit on a slow runner.
+    def test_module_jobs_lint_through_the_module_makefile_and_the_app_job_lints_everything(self):
+        # A bare `wippy lint` in a module's harness walks the whole dependency
+        # graph, so every module job paid for the lint of every other module.
+        # Module jobs lint their own namespaces through the module's lint
+        # target; the application job keeps the one lint of the full graph.
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
-        makefile = (ROOT / 'platform/first-run/Makefile').read_text()
-        self.assertRegex(makefile, r"(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) --ns ")
-        rows = [row for row in jobs if row['module'] == 'platform/first-run']
-        self.assertEqual({row['engine'] for row in rows}, {'sqlite', 'postgres'})
-        for row in rows:
-            with self.subTest(engine=row['engine']):
+        full_graph = {'app', 'platform/ui-kit'}
+        scoped_lint = re.compile(r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) .*--ns ')
+        for row in jobs:
+            module = row['module']
+            if module in full_graph:
+                continue
+            with self.subTest(module=module, engine=row['engine']):
                 lines = row['commands'].splitlines()
-                self.assertFalse([line for line in lines if line.startswith('wippy lint')],
-                                 'CI must not run an unscoped wippy lint')
-                self.assertTrue([line for line in lines
-                                 if line.startswith('make -C "$source_root/platform/first-run" lint WIPPY_LINT_ARGS=')])
+                own_harness = f'cd {module}/test'
+                cwd = None
+                for line in lines:
+                    if line.startswith('cd '):
+                        cwd = line
+                    self.assertFalse(line.startswith('wippy lint') and cwd == own_harness,
+                                     'the module harness lint must be scoped to the module')
+                calls = [re.match(r'make -C "\$source_root/' + re.escape(module) + r'" (lint\S*) WIPPY_LINT_ARGS=', line)
+                         for line in lines]
+                calls = [call for call in calls if call]
+                self.assertEqual(len(calls), 1, 'the job lints its harness through the module Makefile once')
+                target = calls[0][1]
+                makefile = (ROOT / module / 'Makefile').read_text()
+                expected = next(name for name in ('lint-backend', 'lint-test', 'lint')
+                                if re.search(r'(?m)^' + name + r':', makefile))
+                self.assertEqual(target, expected)
+                self.assertRegex(makefile, r'(?m)^' + re.escape(target) + r':')
+                recipe = re.search(r'(?m)^' + re.escape(target) + r':[^\n]*\n((?:\t[^\n]*\n)*)', makefile)[1]
+                self.assertRegex(recipe, scoped_lint)
+                self.assertLess(next(i for i, line in enumerate(lines) if line.startswith('source_root=')),
+                                next(i for i, line in enumerate(lines) if line.startswith('make -C "$source_root/' + module + '" ' + target)))
+        full = [row for row in jobs if row['module'] == 'app'
+                and any(line.startswith('wippy lint') for line in row['commands'].splitlines())]
+        self.assertTrue(full, 'one job must lint the full dependency graph')
 
     def test_stateful_postgres_jobs_allocate_and_select_owned_databases(self):
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
