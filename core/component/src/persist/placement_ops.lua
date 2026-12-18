@@ -130,7 +130,13 @@ local function create_component(tx: Executor, db: Executor, command: component_t
                 captured_at = now_ts,
             }
         end
-        if initial_identity.component_id == nil then initial_identity.component_id = component_id end
+        if initial_identity.component_id == nil
+            or execution_identity.same_principal(initial_identity.principal, initial_identity.authorized_by) then
+            local rooted = {}
+            for key, value in pairs(initial_identity) do rooted[key] = value end
+            rooted.component_id = component_id
+            initial_identity = rooted
+        end
         initial_hash = identity.canonical_identity(initial_identity.principal, initial_identity.authorized_by,
             initial_identity.component_id, initial_identity.captured_at,
             initial_identity.link_id, initial_identity.workload_scope)
