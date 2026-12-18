@@ -43,7 +43,7 @@ function Get-PhysicalPath([string] $Path) {
     $full = [IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
     if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
         Push-Location -LiteralPath $full
-        try { $full = (& pwd -P) } finally { Pop-Location }
+        try { $full = (& /bin/pwd -P) } finally { Pop-Location }
     }
     return $full
 }
@@ -91,7 +91,8 @@ function Protect-Path([string] $Path, [bool] $IsFolder) {
     }
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     $grant = if ($IsFolder) { "*${sid}:(OI)(CI)F" } else { "*${sid}:F" }
-    $null = & icacls $Path /inheritance:r /grant:r $grant
+    $null = & icacls $Path /reset
+    if ($LASTEXITCODE -eq 0) { $null = & icacls $Path /inheritance:r /grant:r $grant }
     if ($LASTEXITCODE -ne 0) { Stop-Install "could not restrict $Path to the current user." }
 }
 
