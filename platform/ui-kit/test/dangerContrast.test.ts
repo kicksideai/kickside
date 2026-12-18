@@ -86,3 +86,14 @@ describe.each(Object.entries(schemes))('count chip in the %s scheme', (_, tokens
     expect(ratio(fg, wash)).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe.each(Object.entries(schemes))('PrimeVue danger button in the %s scheme', (_, tokens) => {
+  it('paints white text on danger step 600 at rest and 700 on hover, at 4.5:1', () => {
+    const rule = css.split('\n').filter(line => line.startsWith('.p-button.p-button-danger'))
+    expect(rule.length).toBe(2)
+    for (const line of rule) {
+      const bg = resolve(line.match(/background:\s*(var\([^)]+\))/)![1], tokens)
+      expect(ratio(tokens['--p-danger-contrast-color'], bg)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
