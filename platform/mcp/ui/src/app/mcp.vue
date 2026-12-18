@@ -175,9 +175,6 @@ useHostVisibilityRefresh(async () => {
         <div class="kx-empty-ico"><Icon icon="tabler:plug-connected" aria-hidden="true" /></div>
         <div class="kx-empty-title">No credentials yet</div>
         <div class="kx-empty-sub">Mint a token an agent can use to act as you — scoped to the components and capabilities you choose.</div>
-        <div class="kx-empty-actions"><Button type="button" label="New credential" @click="openCreate">
-          <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
-        </Button></div>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">

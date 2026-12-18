@@ -1,6 +1,6 @@
-import { s as _t, B as St, a as nn, b as en, c as Vt, f as it, R as on, L as hn, d as Q, v as rt, e as gn, U as vn, I as Zt, g as yn, r as rn, h as kn, i as xn, j as Cn, C as wn, k as _n, S as Sn, _ as $n, x as Ot, m as Ln, u as zn, P as En } from "./wc-runtime-D7LwCPSS.js";
-import { openBlock as c, createElementBlock as b, mergeProps as w, createElementVNode as i, renderSlot as O, createTextVNode as B, toDisplayString as g, resolveComponent as wt, resolveDirective as an, withDirectives as Z, createBlock as Y, resolveDynamicComponent as Tt, withCtx as C, createCommentVNode as E, normalizeClass as S, computed as M, createVNode as u, Transition as An, Fragment as W, ref as z, defineComponent as Dn, unref as r, vModelText as kt, renderList as xt, withModifiers as Pn, isRef as In, withKeys as Bn } from "vue";
-import { Icon as m } from "@iconify/vue";
+import { s as _t, B as St, a as nn, b as en, c as Vt, f as it, R as on, L as gn, d as Q, v as rt, e as hn, U as vn, I as Zt, g as yn, r as rn, h as kn, i as xn, j as Cn, C as wn, k as _n, S as Sn, _ as $n, x as Ot, m as Ln, u as zn, P as En } from "./wc-runtime-D7LwCPSS.js";
+import { openBlock as c, createElementBlock as b, mergeProps as C, createElementVNode as i, renderSlot as O, createTextVNode as B, toDisplayString as h, resolveComponent as wt, resolveDirective as an, withDirectives as W, createBlock as Z, resolveDynamicComponent as Tt, withCtx as w, createCommentVNode as z, normalizeClass as $, computed as M, createVNode as u, Transition as An, Fragment as K, ref as L, defineComponent as Dn, unref as r, vModelText as kt, renderList as xt, withModifiers as Pn, isRef as In, withKeys as Bn } from "vue";
+import { Icon as g } from "@iconify/vue";
 import { api as bt, host as V } from "@wippy-fe/proxy";
 const at = "data-kx-cut-title";
 function On(t) {
@@ -58,7 +58,7 @@ function jt(t, n) {
   return o;
 }
 function Hn(t, n, e, o, d, s) {
-  return c(), b("svg", w({
+  return c(), b("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -230,11 +230,11 @@ var sn = {
   }
 }, Xn = ["data-p"];
 function Gn(t, n, e, o, d, s) {
-  return c(), b("span", w({
+  return c(), b("span", C({
     class: t.cx("root"),
     "data-p": s.dataP
   }, t.ptmi("root")), [O(t.$slots, "default", {}, function() {
-    return [B(g(t.value), 1)];
+    return [B(h(t.value), 1)];
   })], 16, Xn);
 }
 sn.render = Gn;
@@ -1056,7 +1056,7 @@ function re(t, n) {
   }
   return (n === "string" ? String : Number)(t);
 }
-var L = {
+var A = {
   name: "Button",
   extends: ee,
   inheritAttrs: !1,
@@ -1086,7 +1086,7 @@ var L = {
       return this.icon || this.$slots.icon;
     },
     attrs: function() {
-      return w(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
+      return C(this.asAttrs, this.a11yAttrs, this.getPTOptions("root"));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -1124,58 +1124,58 @@ var L = {
   }
 }, ae = ["data-p"], ie = ["data-p"];
 function le(t, n, e, o, d, s) {
-  var k = wt("SpinnerIcon"), v = wt("Badge"), h = an("ripple");
+  var k = wt("SpinnerIcon"), v = wt("Badge"), m = an("ripple");
   return t.asChild ? O(t.$slots, "default", {
     key: 1,
-    class: S(t.cx("root")),
+    class: $(t.cx("root")),
     a11yAttrs: s.a11yAttrs
-  }) : Z((c(), Y(Tt(t.as), w({
+  }) : W((c(), Z(Tt(t.as), C({
     key: 0,
     class: t.cx("root"),
     "data-p": s.dataP
   }, s.attrs), {
-    default: C(function() {
+    default: w(function() {
       return [O(t.$slots, "default", {}, function() {
-        return [t.loading ? O(t.$slots, "loadingicon", w({
+        return [t.loading ? O(t.$slots, "loadingicon", C({
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (c(), b("span", w({
+          return [t.loadingIcon ? (c(), b("span", C({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
-          }, t.ptm("loadingIcon")), null, 16)) : (c(), Y(k, w({
+          }, t.ptm("loadingIcon")), null, 16)) : (c(), Z(k, C({
             key: 1,
             class: [t.cx("loadingIcon"), t.cx("icon")],
             spin: ""
           }, t.ptm("loadingIcon")), null, 16, ["class"]))];
-        }) : O(t.$slots, "icon", w({
+        }) : O(t.$slots, "icon", C({
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (c(), b("span", w({
+          return [t.icon ? (c(), b("span", C({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": s.dataIconP
-          }, t.ptm("icon")), null, 16, ae)) : E("", !0)];
-        }), t.label ? (c(), b("span", w({
+          }, t.ptm("icon")), null, 16, ae)) : z("", !0)];
+        }), t.label ? (c(), b("span", C({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": s.dataLabelP
-        }), g(t.label), 17, ie)) : E("", !0), t.badge ? (c(), Y(v, {
+        }), h(t.label), 17, ie)) : z("", !0), t.badge ? (c(), Z(v, {
           key: 3,
           value: t.badge,
-          class: S(t.badgeClass),
+          class: $(t.badgeClass),
           severity: t.badgeSeverity,
           unstyled: t.unstyled,
           pt: t.ptm("pcBadge")
-        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : E("", !0)];
+        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : z("", !0)];
       })];
     }),
     _: 3
-  }, 16, ["class", "data-p"])), [[h]]);
+  }, 16, ["class", "data-p"])), [[m]]);
 }
-L.render = le;
+A.render = le;
 var dn = {
   name: "TimesIcon",
   extends: _t
@@ -1206,7 +1206,7 @@ function Ft(t, n) {
   return o;
 }
 function pe(t, n, e, o, d, s) {
-  return c(), b("svg", w({
+  return c(), b("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -1223,20 +1223,20 @@ var un = {
   extends: _t
 };
 function fe(t) {
-  return ve(t) || ge(t) || he(t) || me();
+  return ve(t) || he(t) || ge(t) || me();
 }
 function me() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function he(t, n) {
+function ge(t, n) {
   if (t) {
     if (typeof t == "string") return Rt(t, n);
     var e = {}.toString.call(t).slice(8, -1);
     return e === "Object" && t.constructor && (e = t.constructor.name), e === "Map" || e === "Set" ? Array.from(t) : e === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(e) ? Rt(t, n) : void 0;
   }
 }
-function ge(t) {
+function he(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
 function ve(t) {
@@ -1248,7 +1248,7 @@ function Rt(t, n) {
   return o;
 }
 function ye(t, n, e, o, d, s) {
-  return c(), b("svg", w({
+  return c(), b("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -1292,7 +1292,7 @@ function Ut(t, n) {
   return o;
 }
 function Se(t, n, e, o, d, s) {
-  return c(), b("svg", w({
+  return c(), b("svg", C({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -1308,7 +1308,7 @@ function Se(t, n, e, o, d, s) {
 cn.render = Se;
 var $e = St.extend({
   name: "focustrap-directive"
-}), Le = gn.extend({
+}), Le = hn.extend({
   style: $e
 });
 function ut(t) {
@@ -1376,13 +1376,13 @@ var De = Le.extend("focustrap", {
     bind: function(n, e) {
       var o = this, d = e.value || {}, s = d.onFocusIn, k = d.onFocusOut;
       n.$_pfocustrap_mutationobserver = new MutationObserver(function(v) {
-        v.forEach(function(h) {
-          if (h.type === "childList" && !n.contains(document.activeElement)) {
+        v.forEach(function(m) {
+          if (m.type === "childList" && !n.contains(document.activeElement)) {
             var p = function(_) {
-              var A = Zt(_) ? Zt(_, o.getComputedSelector(n.$_pfocustrap_focusableselector)) ? _ : rt(n, o.getComputedSelector(n.$_pfocustrap_focusableselector)) : rt(_);
-              return en(A) ? A : _.nextSibling && p(_.nextSibling);
+              var E = Zt(_) ? Zt(_, o.getComputedSelector(n.$_pfocustrap_focusableselector)) ? _ : rt(n, o.getComputedSelector(n.$_pfocustrap_focusableselector)) : rt(_);
+              return en(E) ? E : _.nextSibling && p(_.nextSibling);
             };
-            Q(p(h.nextSibling));
+            Q(p(m.nextSibling));
           }
         });
       }), n.$_pfocustrap_mutationobserver.disconnect(), n.$_pfocustrap_mutationobserver.observe(n, {
@@ -1404,19 +1404,19 @@ var De = Le.extend("focustrap", {
       });
     },
     autoElementFocus: function(n, e) {
-      var o = e.value || {}, d = o.autoFocusSelector, s = d === void 0 ? "" : d, k = o.firstFocusableSelector, v = k === void 0 ? "" : k, h = o.autoFocus, p = h === void 0 ? !1 : h, $ = rt(n, "[autofocus]".concat(this.getComputedSelector(s)));
-      p && !$ && ($ = rt(n, this.getComputedSelector(v))), Q($);
+      var o = e.value || {}, d = o.autoFocusSelector, s = d === void 0 ? "" : d, k = o.firstFocusableSelector, v = k === void 0 ? "" : k, m = o.autoFocus, p = m === void 0 ? !1 : m, S = rt(n, "[autofocus]".concat(this.getComputedSelector(s)));
+      p && !S && (S = rt(n, this.getComputedSelector(v))), Q(S);
     },
     onFirstHiddenElementFocus: function(n) {
       var e, o = n.currentTarget, d = n.relatedTarget, s = d === o.$_pfocustrap_lasthiddenfocusableelement || !((e = this.$el) !== null && e !== void 0 && e.contains(d)) ? rt(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_lasthiddenfocusableelement;
       Q(s);
     },
     onLastHiddenElementFocus: function(n) {
-      var e, o = n.currentTarget, d = n.relatedTarget, s = d === o.$_pfocustrap_firsthiddenfocusableelement || !((e = this.$el) !== null && e !== void 0 && e.contains(d)) ? hn(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_firsthiddenfocusableelement;
+      var e, o = n.currentTarget, d = n.relatedTarget, s = d === o.$_pfocustrap_firsthiddenfocusableelement || !((e = this.$el) !== null && e !== void 0 && e.contains(d)) ? gn(o.parentElement, this.getComputedSelector(o.$_pfocustrap_focusableselector)) : o.$_pfocustrap_firsthiddenfocusableelement;
       Q(s);
     },
     createHiddenFocusableElements: function(n, e) {
-      var o = this, d = e.value || {}, s = d.tabIndex, k = s === void 0 ? 0 : s, v = d.firstFocusableSelector, h = v === void 0 ? "" : v, p = d.lastFocusableSelector, $ = p === void 0 ? "" : p, _ = function(j) {
+      var o = this, d = e.value || {}, s = d.tabIndex, k = s === void 0 ? 0 : s, v = d.firstFocusableSelector, m = v === void 0 ? "" : v, p = d.lastFocusableSelector, S = p === void 0 ? "" : p, _ = function(j) {
         return vn("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: k,
@@ -1426,8 +1426,8 @@ var De = Le.extend("focustrap", {
           "data-p-hidden-focusable": !0,
           onFocus: j?.bind(o)
         });
-      }, A = _(this.onFirstHiddenElementFocus), P = _(this.onLastHiddenElementFocus);
-      A.$_pfocustrap_lasthiddenfocusableelement = P, A.$_pfocustrap_focusableselector = h, A.setAttribute("data-pc-section", "firstfocusableelement"), P.$_pfocustrap_firsthiddenfocusableelement = A, P.$_pfocustrap_focusableselector = $, P.setAttribute("data-pc-section", "lastfocusableelement"), n.prepend(A), n.append(P);
+      }, E = _(this.onFirstHiddenElementFocus), P = _(this.onLastHiddenElementFocus);
+      E.$_pfocustrap_lasthiddenfocusableelement = P, E.$_pfocustrap_focusableselector = m, E.setAttribute("data-pc-section", "firstfocusableelement"), P.$_pfocustrap_firsthiddenfocusableelement = E, P.$_pfocustrap_focusableselector = S, P.setAttribute("data-pc-section", "lastfocusableelement"), n.prepend(E), n.append(P);
     }
   }
 });
@@ -1871,8 +1871,8 @@ var Pe = `
       var n = this;
       this.documentDragListener = function(e) {
         if (n.dragging) {
-          var o = Cn(n.container), d = wn(n.container), s = e.pageX - n.lastPageX, k = e.pageY - n.lastPageY, v = n.container.getBoundingClientRect(), h = v.left + s, p = v.top + k, $ = _n(), _ = getComputedStyle(n.container), A = parseFloat(_.marginLeft), P = parseFloat(_.marginTop);
-          n.container.style.position = "fixed", n.keepInViewport ? (h >= n.minX && h + o < $.width && (n.lastPageX = e.pageX, n.container.style.left = h - A + "px"), p >= n.minY && p + d < $.height && (n.lastPageY = e.pageY, n.container.style.top = p - P + "px")) : (n.lastPageX = e.pageX, n.container.style.left = h - A + "px", n.lastPageY = e.pageY, n.container.style.top = p - P + "px");
+          var o = Cn(n.container), d = wn(n.container), s = e.pageX - n.lastPageX, k = e.pageY - n.lastPageY, v = n.container.getBoundingClientRect(), m = v.left + s, p = v.top + k, S = _n(), _ = getComputedStyle(n.container), E = parseFloat(_.marginLeft), P = parseFloat(_.marginTop);
+          n.container.style.position = "fixed", n.keepInViewport ? (m >= n.minX && m + o < S.width && (n.lastPageX = e.pageX, n.container.style.left = m - E + "px"), p >= n.minY && p + d < S.height && (n.lastPageY = e.pageY, n.container.style.top = p - P + "px")) : (n.lastPageX = e.pageX, n.container.style.left = m - E + "px", n.lastPageY = e.pageY, n.container.style.top = p - P + "px");
         }
       }, window.document.addEventListener("mousemove", this.documentDragListener);
     },
@@ -1911,7 +1911,7 @@ var Pe = `
     focustrap: De
   },
   components: {
-    Button: L,
+    Button: A,
     Portal: xn,
     WindowMinimizeIcon: cn,
     WindowMaximizeIcon: un,
@@ -1966,12 +1966,12 @@ function Fe(t, n) {
 }
 var Re = ["data-p"], Ue = ["aria-labelledby", "aria-modal", "data-p"], He = ["id"], Ve = ["data-p"];
 function Ne(t, n, e, o, d, s) {
-  var k = wt("Button"), v = wt("Portal"), h = an("focustrap");
-  return c(), Y(v, {
+  var k = wt("Button"), v = wt("Portal"), m = an("focustrap");
+  return c(), Z(v, {
     appendTo: t.appendTo
   }, {
-    default: C(function() {
-      return [d.containerVisible ? (c(), b("div", w({
+    default: w(function() {
+      return [d.containerVisible ? (c(), b("div", C({
         key: 0,
         ref: s.maskRef,
         class: t.cx("mask"),
@@ -1986,7 +1986,7 @@ function Ne(t, n, e, o, d, s) {
           return s.onMaskMouseUp && s.onMaskMouseUp.apply(s, arguments);
         }),
         "data-p": s.dataP
-      }, t.ptm("mask")), [u(An, w({
+      }, t.ptm("mask")), [u(An, C({
         name: "p-dialog",
         onEnter: s.onEnter,
         onAfterEnter: s.onAfterEnter,
@@ -1995,8 +1995,8 @@ function Ne(t, n, e, o, d, s) {
         onAfterLeave: s.onAfterLeave,
         appear: ""
       }, t.ptm("transition")), {
-        default: C(function() {
-          return [t.visible ? Z((c(), b("div", w({
+        default: w(function() {
+          return [t.visible ? W((c(), b("div", C({
             key: 0,
             ref: s.containerRef,
             class: t.cx("root"),
@@ -2008,13 +2008,13 @@ function Ne(t, n, e, o, d, s) {
           }, t.ptmi("root")), [t.$slots.container ? O(t.$slots, "container", {
             key: 0,
             closeCallback: s.close,
-            maximizeCallback: function($) {
-              return s.maximize($);
+            maximizeCallback: function(S) {
+              return s.maximize(S);
             },
             initDragCallback: s.initDrag
-          }) : (c(), b(W, {
+          }) : (c(), b(K, {
             key: 1
-          }, [t.showHeader ? (c(), b("div", w({
+          }, [t.showHeader ? (c(), b("div", C({
             key: 0,
             ref: s.headerContainerRef,
             class: t.cx("header"),
@@ -2022,23 +2022,23 @@ function Ne(t, n, e, o, d, s) {
               return s.initDrag && s.initDrag.apply(s, arguments);
             })
           }, t.ptm("header")), [O(t.$slots, "header", {
-            class: S(t.cx("title"))
+            class: $(t.cx("title"))
           }, function() {
-            return [t.header ? (c(), b("span", w({
+            return [t.header ? (c(), b("span", C({
               key: 0,
               id: s.ariaLabelledById,
               class: t.cx("title")
-            }, t.ptm("title")), g(t.header), 17, He)) : E("", !0)];
-          }), i("div", w({
+            }, t.ptm("title")), h(t.header), 17, He)) : z("", !0)];
+          }), i("div", C({
             class: t.cx("headerActions")
           }, t.ptm("headerActions")), [t.maximizable ? O(t.$slots, "maximizebutton", {
             key: 0,
             maximized: d.maximized,
-            maximizeCallback: function($) {
-              return s.maximize($);
+            maximizeCallback: function(S) {
+              return s.maximize(S);
             }
           }, function() {
-            return [u(k, w({
+            return [u(k, C({
               ref: s.maximizableRef,
               autofocus: d.focusableMax,
               class: t.cx("pcMaximizeButton"),
@@ -2049,22 +2049,22 @@ function Ne(t, n, e, o, d, s) {
               pt: t.ptm("pcMaximizeButton"),
               "data-pc-group-section": "headericon"
             }), {
-              icon: C(function(p) {
+              icon: w(function(p) {
                 return [O(t.$slots, "maximizeicon", {
                   maximized: d.maximized
                 }, function() {
-                  return [(c(), Y(Tt(s.maximizeIconComponent), w({
+                  return [(c(), Z(Tt(s.maximizeIconComponent), C({
                     class: [p.class, d.maximized ? t.minimizeIcon : t.maximizeIcon]
                   }, t.ptm("pcMaximizeButton").icon), null, 16, ["class"]))];
                 })];
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "tabindex", "unstyled", "pt"])];
-          }) : E("", !0), t.closable ? O(t.$slots, "closebutton", {
+          }) : z("", !0), t.closable ? O(t.$slots, "closebutton", {
             key: 1,
             closeCallback: s.close
           }, function() {
-            return [u(k, w({
+            return [u(k, C({
               ref: s.closeButtonRef,
               autofocus: d.focusableClose,
               class: t.cx("pcCloseButton"),
@@ -2075,32 +2075,32 @@ function Ne(t, n, e, o, d, s) {
               pt: t.ptm("pcCloseButton"),
               "data-pc-group-section": "headericon"
             }), {
-              icon: C(function(p) {
+              icon: w(function(p) {
                 return [O(t.$slots, "closeicon", {}, function() {
-                  return [(c(), Y(Tt(t.closeIcon ? "span" : "TimesIcon"), w({
+                  return [(c(), Z(Tt(t.closeIcon ? "span" : "TimesIcon"), C({
                     class: [t.closeIcon, p.class]
                   }, t.ptm("pcCloseButton").icon), null, 16, ["class"]))];
                 })];
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "aria-label", "unstyled", "pt"])];
-          }) : E("", !0)], 16)], 16)) : E("", !0), i("div", w({
+          }) : z("", !0)], 16)], 16)) : z("", !0), i("div", C({
             ref: s.contentRef,
             class: [t.cx("content"), t.contentClass],
             style: t.contentStyle,
             "data-p": s.dataP
-          }, tn(tn({}, t.contentProps), t.ptm("content"))), [O(t.$slots, "default")], 16, Ve), t.footer || t.$slots.footer ? (c(), b("div", w({
+          }, tn(tn({}, t.contentProps), t.ptm("content"))), [O(t.$slots, "default")], 16, Ve), t.footer || t.$slots.footer ? (c(), b("div", C({
             key: 1,
             ref: s.footerContainerRef,
             class: t.cx("footer")
           }, t.ptm("footer")), [O(t.$slots, "footer", {}, function() {
-            return [B(g(t.footer), 1)];
-          })], 16)) : E("", !0)], 64))], 16, Ue)), [[h, {
+            return [B(h(t.footer), 1)];
+          })], 16)) : z("", !0)], 64))], 16, Ue)), [[m, {
             disabled: !t.modal
-          }]]) : E("", !0)];
+          }]]) : z("", !0)];
         }),
         _: 3
-      }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, Re)) : E("", !0)];
+      }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, Re)) : z("", !0)];
     }),
     _: 3
   }, 8, ["appendTo"]);
@@ -2178,30 +2178,30 @@ const qe = {
   inbox: "tabler:inbox"
 };
 function Je({ credentials: t, reload: n }) {
-  const e = z(!1), o = z(!1), d = z(""), s = z(null), k = z({ label: "", ttl: "", traits: [] }), v = z({}), h = z([]), p = z([]), $ = z([]), _ = z(!1), A = z(""), P = M(() => {
+  const e = L(!1), o = L(!1), d = L(""), s = L(null), k = L({ label: "", ttl: "", traits: [] }), v = L({}), m = L([]), p = L([]), S = L([]), _ = L(!1), E = L(""), P = M(() => {
     const f = typeof location < "u" ? location.origin : "";
     return f && f !== "null" ? `${f.replace(/\/$/, "")}/api/public/mcp` : "/api/public/mcp";
-  }), T = M(() => s.value?.mcp_url || t.value.find((f) => f.mcp_url)?.mcp_url || A.value || P.value), j = M(() => s.value ? JSON.stringify({ type: "streamable-http", url: T.value, headers: { Authorization: `Bearer ${s.value.token}` } }, null, 2) : ""), pt = M(() => s.value ? `claude mcp add --transport http kickside ${T.value} --header "Authorization: Bearer ${s.value.token}"` : ""), $t = M(() => JSON.stringify({
+  }), T = M(() => s.value?.mcp_url || t.value.find((f) => f.mcp_url)?.mcp_url || E.value || P.value), j = M(() => s.value ? JSON.stringify({ type: "streamable-http", url: T.value, headers: { Authorization: `Bearer ${s.value.token}` } }, null, 2) : ""), pt = M(() => s.value ? `claude mcp add --transport http kickside ${T.value} --header "Authorization: Bearer ${s.value.token}"` : ""), $t = M(() => JSON.stringify({
     traits: k.value.traits,
     trait_contexts: v.value
   }));
   async function H(f, x) {
     _.value = !0;
     try {
-      $.value = await Ze(f), x && p.value.push(x);
+      S.value = await Ze(f), x && p.value.push(x);
     } catch (U) {
-      $.value = [], d.value = R(U, "could not load components");
+      S.value = [], d.value = R(U, "could not load components");
     } finally {
       _.value = !1;
     }
   }
   function Lt() {
-    k.value = { label: "", ttl: "", traits: [] }, v.value = {}, h.value = [], p.value = [], d.value = "", s.value = null, e.value = !0, H(void 0, null);
+    k.value = { label: "", ttl: "", traits: [] }, v.value = {}, m.value = [], p.value = [], d.value = "", s.value = null, e.value = !0, H(void 0, null);
   }
   function zt() {
     e.value = !1, s.value = null, d.value = "";
   }
-  function X(f) {
+  function Y(f) {
     const x = p.value[f];
     p.value = p.value.slice(0, f), H(x?.id, x || null);
   }
@@ -2211,19 +2211,19 @@ function Je({ credentials: t, reload: n }) {
   function mt(f) {
     H(f.id, { id: f.id, name: f.name || "" });
   }
-  const G = M(() => p.value.length ? p.value[p.value.length - 1] : null);
-  function N(f) {
-    return h.value.some((x) => x.id === f);
+  const X = M(() => p.value.length ? p.value[p.value.length - 1] : null);
+  function G(f) {
+    return m.value.some((x) => x.id === f);
   }
-  const K = M(() => p.value.length === 0), Et = M(() => K.value ? h.value.length === 0 : N(G.value.id)), ht = M(() => K.value ? h.value.length === 0 ? "Home — full account" : "Scope to home" : N(G.value.id) ? "Added" : "Add this folder");
+  const N = M(() => p.value.length === 0), Et = M(() => N.value ? m.value.length === 0 : G(X.value.id)), gt = M(() => N.value ? m.value.length === 0 ? "Home — full account" : "Scope to home" : G(X.value.id) ? "Added" : "Add this folder");
   function At() {
-    K.value ? h.value = [] : tt(G.value);
+    N.value ? m.value = [] : tt(X.value);
   }
   function tt(f) {
-    N(f.id) ? h.value = h.value.filter((x) => x.id !== f.id) : h.value.push({ id: f.id, name: f.name || "" });
+    G(f.id) ? m.value = m.value.filter((x) => x.id !== f.id) : m.value.push({ id: f.id, name: f.name || "" });
   }
   function q(f) {
-    h.value = h.value.filter((x) => x.id !== f);
+    m.value = m.value.filter((x) => x.id !== f);
   }
   function Dt(f) {
     return f.class && qe[f.class] || "tabler:box";
@@ -2232,7 +2232,7 @@ function Je({ credentials: t, reload: n }) {
     const x = f.detail;
     !Array.isArray(x?.traits) || !x.trait_contexts || typeof x.trait_contexts != "object" || Array.isArray(x.trait_contexts) || (k.value.traits = x.traits.filter((U) => typeof U == "string"), v.value = x.trait_contexts);
   }
-  async function gt() {
+  async function ht() {
     const f = k.value.label.trim();
     if (!f) {
       d.value = "A label is required so you can recognize this credential later.";
@@ -2241,7 +2241,7 @@ function Je({ credentials: t, reload: n }) {
     o.value = !0, d.value = "";
     try {
       const x = parseInt(k.value.ttl, 10), U = await Ye({
-        whitelist_component_ids: h.value.map((Pt) => Pt.id),
+        whitelist_component_ids: m.value.map((Pt) => Pt.id),
         label: f,
         allowed_trait_ids: k.value.traits,
         default_active_trait_ids: k.value.traits,
@@ -2261,11 +2261,11 @@ function Je({ credentials: t, reload: n }) {
     formError: d,
     minted: s,
     form: k,
-    whitelist: h,
+    whitelist: m,
     crumbs: p,
-    children: $,
+    children: S,
     browsing: _,
-    serverMcpUrl: A,
+    serverMcpUrl: E,
     browserOrigin: P,
     mcpUrl: T,
     snippet: j,
@@ -2274,20 +2274,20 @@ function Je({ credentials: t, reload: n }) {
     openCreate: Lt,
     closeCreate: zt,
     browse: H,
-    crumbTo: X,
+    crumbTo: Y,
     crumbRoot: ft,
     openFolder: mt,
-    currentFolder: G,
-    inWhitelist: N,
-    atRoot: K,
+    currentFolder: X,
+    inWhitelist: G,
+    atRoot: N,
     scopeActive: Et,
-    scopeLabel: ht,
+    scopeLabel: gt,
     addScope: At,
     toggleWhitelist: tt,
     removeWhitelist: q,
     classIcon: Dt,
     onTraitPickerChange: nt,
-    submit: gt
+    submit: ht
   };
 }
 const Qe = {
@@ -2309,57 +2309,57 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
 }, bo = {
   key: 1,
   class: "kx-empty"
-}, po = { class: "kx-empty-ico" }, fo = { class: "kx-empty-actions" }, mo = {
+}, po = { class: "kx-empty-ico" }, fo = {
   key: 2,
   class: "kx-empty"
-}, ho = { class: "kx-empty-ico" }, go = { class: "kx-empty-actions" }, vo = {
+}, mo = { class: "kx-empty-ico" }, go = { class: "kx-empty-actions" }, ho = {
   key: 3,
   class: "kx-grid"
-}, yo = { class: "kx-card-head" }, ko = { class: "kx-ficon" }, xo = { class: "kx-card-id" }, Co = ["title"], wo = { class: "kx-card-meta" }, _o = {
+}, vo = { class: "kx-card-head" }, yo = { class: "kx-ficon" }, ko = { class: "kx-card-id" }, xo = ["title"], Co = { class: "kx-card-meta" }, wo = {
   key: 0,
   class: "kx-chip kx-tag-sm kx-ver"
-}, So = { class: "kx-card-desc" }, $o = { key: 0 }, Lo = { key: 1 }, zo = { class: "kx-modal-head-icon" }, Eo = { class: "kx-modal-head-text" }, Ao = { class: "kx-modal-head-title" }, Do = { class: "kx-modal-head-sub" }, Po = {
+}, _o = { class: "kx-card-desc" }, So = { key: 0 }, $o = { key: 1 }, Lo = { class: "kx-modal-head-icon" }, zo = { class: "kx-modal-head-text" }, Eo = { class: "kx-modal-head-title" }, Ao = { class: "kx-modal-head-sub" }, Do = {
   key: 0,
   class: "kx-modal-body"
-}, Io = { class: "kx-field-row" }, Bo = { class: "kx-field" }, Oo = { class: "kx-field" }, Mo = { class: "kx-field" }, To = {
+}, Po = { class: "kx-field-row" }, Io = { class: "kx-field" }, Bo = { class: "kx-field" }, Oo = { class: "kx-field" }, Mo = {
   key: 0,
   class: "kx-scope-chips"
-}, jo = { class: "kx-scope-chip-name kx-cut" }, Fo = {
+}, To = { class: "kx-scope-chip-name kx-cut" }, jo = {
   key: 0,
   class: "kx-id"
-}, Ro = ["onClick"], Uo = {
+}, Fo = ["onClick"], Ro = {
   key: 1,
   class: "kx-scope-note"
-}, Ho = { key: 0 }, Vo = { key: 1 }, No = { class: "kx-browser" }, Ko = { class: "kx-crumbs" }, Wo = { key: 0 }, Zo = ["title", "onClick"], Yo = { class: "kx-browser-list" }, Xo = {
+}, Uo = { key: 0 }, Ho = { key: 1 }, Vo = { class: "kx-browser" }, No = { class: "kx-crumbs" }, Ko = { key: 0 }, Wo = ["title", "onClick"], Zo = { class: "kx-browser-list" }, Yo = {
   key: 0,
   class: "kx-tool-empty"
-}, Go = {
+}, Xo = {
   key: 1,
   class: "kx-tool-empty"
-}, qo = ["onClick"], Jo = {
+}, Go = ["onClick"], qo = {
   key: 0,
   class: "kx-id"
-}, Qo = ["value", "refresh-key"], tr = {
+}, Jo = ["value", "refresh-key"], Qo = {
   key: 0,
   class: "kx-err inline"
-}, nr = {
+}, tr = {
   key: 1,
   class: "kx-modal-body"
-}, er = { class: "kx-field" }, or = { class: "kx-token" }, rr = { class: "kx-field" }, ar = { class: "kx-token" }, ir = { class: "kx-field" }, lr = { class: "kx-snip" }, sr = { class: "kx-field" }, dr = { class: "kx-snip" }, ur = { class: "kx-connect-note" }, cr = { class: "kx-modal-body" }, br = { class: "kx-field" }, pr = /* @__PURE__ */ Dn({
+}, nr = { class: "kx-field" }, er = { class: "kx-token" }, or = { class: "kx-field" }, rr = { class: "kx-token" }, ar = { class: "kx-field" }, ir = { class: "kx-snip" }, lr = { class: "kx-field" }, sr = { class: "kx-snip" }, dr = { class: "kx-connect-note" }, ur = { class: "kx-modal-body" }, cr = { class: "kx-field" }, br = /* @__PURE__ */ Dn({
   __name: "mcp",
   setup(t) {
     const n = {
       header: { class: "kx-dialog-header" },
       content: { class: "kx-dialog-content" },
       footer: { class: "kx-dialog-footer" }
-    }, e = z(!1), o = z(""), d = z([]), s = z(""), k = z(0);
-    let v = 0, h = !1;
+    }, e = L(!1), o = L(""), d = L([]), s = L(""), k = L(0);
+    let v = 0, m = !1;
     const p = M(() => {
       const y = s.value.trim().toLowerCase();
       return y ? d.value.filter((l) => (l.label || "").toLowerCase().includes(y)) : d.value;
-    }), $ = Je({ credentials: d, reload: () => vt() }), {
+    }), S = Je({ credentials: d, reload: () => vt() }), {
       createOpen: _,
-      saving: A,
+      saving: E,
       formError: P,
       minted: T,
       form: j,
@@ -2368,27 +2368,27 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
       children: H,
       browsing: Lt,
       serverMcpUrl: zt,
-      mcpUrl: X,
+      mcpUrl: Y,
       snippet: ft,
       claudeCodeCmd: mt,
-      traitPickerValue: G,
-      openCreate: N,
-      closeCreate: K,
+      traitPickerValue: X,
+      openCreate: G,
+      closeCreate: N,
       crumbTo: Et,
-      crumbRoot: ht,
+      crumbRoot: gt,
       openFolder: At,
       currentFolder: tt,
       inWhitelist: q,
       atRoot: Dt,
       scopeActive: nt,
-      scopeLabel: gt,
+      scopeLabel: ht,
       addScope: f,
       toggleWhitelist: x,
       removeWhitelist: U,
       classIcon: Pt,
       onTraitPickerChange: Nt,
       submit: bn
-    } = $;
+    } = S;
     async function vt() {
       const y = ++v;
       e.value = !0, o.value = "";
@@ -2412,7 +2412,7 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
       const Bt = Math.round(D / 24);
       return Bt < 30 ? `${Bt}d ago` : new Date(y * 1e3).toLocaleDateString();
     }
-    const yt = z(null), J = z(""), et = z(!1);
+    const yt = L(null), J = L(""), et = L(!1);
     function fn(y) {
       yt.value = y, J.value = y.label || "";
     }
@@ -2463,11 +2463,11 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
       }
     });
     return zn(async () => {
-      h && (k.value += 1), h = !0, await vt();
+      m && (k.value += 1), m = !0, await vt();
     }), (y, l) => (c(), b("div", no, [
       i("header", eo, [
         i("div", oo, [
-          u(r(m), {
+          u(r(g), {
             icon: "tabler:plug-connected",
             "aria-hidden": "true"
           })
@@ -2478,12 +2478,12 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
         ], -1)),
         i("div", ro, [
           i("div", ao, [
-            u(r(m), {
+            u(r(g), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
             }),
-            Z(i("input", {
+            W(i("input", {
               "onUpdate:modelValue": l[0] || (l[0] = (a) => s.value = a),
               class: "kx-search-input",
               type: "text",
@@ -2493,15 +2493,15 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
               [kt, s.value]
             ])
           ]),
-          u(r(L), {
+          u(r(A), {
             type: "button",
             label: "New credential",
-            onClick: r(N)
+            onClick: r(G)
           }, {
-            icon: C(({ class: a }) => [
-              u(r(m), {
+            icon: w(({ class: a }) => [
+              u(r(g), {
                 icon: "tabler:plus",
-                class: S(a),
+                class: $(a),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -2510,25 +2510,25 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
         ])
       ]),
       i("div", io, [
-        u(r(m), {
+        u(r(g), {
           icon: "tabler:world",
           "aria-hidden": "true"
         }),
         l[16] || (l[16] = i("span", { class: "kx-connect-lbl" }, "Endpoint", -1)),
-        i("code", lo, g(r(X)), 1),
-        u(r(L), {
+        i("code", lo, h(r(Y)), 1),
+        u(r(A), {
           type: "button",
           severity: "secondary",
           outlined: "",
           size: "small",
           title: "Copy endpoint URL",
           "aria-label": "Copy endpoint URL",
-          onClick: l[1] || (l[1] = (a) => ot(r(X), "endpoint URL"))
+          onClick: l[1] || (l[1] = (a) => ot(r(Y), "endpoint URL"))
         }, {
-          icon: C(({ class: a }) => [
-            u(r(m), {
+          icon: w(({ class: a }) => [
+            u(r(g), {
               icon: "tabler:copy",
-              class: S(a),
+              class: $(a),
               "aria-hidden": "true"
             }, null, 8, ["class"])
           ]),
@@ -2536,52 +2536,52 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
         }),
         l[17] || (l[17] = i("span", { class: "kx-connect-hint" }, "Claude (claude.ai): Settings → Connectors → Add custom connector → paste this URL — sign-in happens here via OAuth, no token needed. Tokens below are for clients without OAuth.", -1))
       ]),
-      o.value ? (c(), b("div", so, g(o.value), 1)) : E("", !0),
+      o.value ? (c(), b("div", so, h(o.value), 1)) : z("", !0),
       i("div", uo, [
         e.value && !d.value.length ? (c(), b("div", co, [
-          u(r(m), {
+          u(r(g), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
           }),
           l[18] || (l[18] = B(" Loading…", -1))
-        ])) : d.value.length ? p.value.length ? (c(), b("div", vo, [
-          (c(!0), b(W, null, xt(p.value, (a) => (c(), b("div", {
+        ])) : d.value.length ? p.value.length ? (c(), b("div", ho, [
+          (c(!0), b(K, null, xt(p.value, (a) => (c(), b("div", {
             key: a.credential_id,
             class: "kx-card"
           }, [
-            i("div", yo, [
-              i("span", ko, [
-                u(r(m), {
+            i("div", vo, [
+              i("span", yo, [
+                u(r(g), {
                   icon: "tabler:plug-connected",
                   "aria-hidden": "true"
                 })
               ]),
-              i("div", xo, [
+              i("div", ko, [
                 i("div", {
                   class: "kx-card-name",
                   title: a.label || "(unlabeled)"
-                }, g(a.label || "(unlabeled)"), 9, Co),
-                i("div", wo, [
+                }, h(a.label || "(unlabeled)"), 9, xo),
+                i("div", Co, [
                   i("span", {
-                    class: S(["kx-chip kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-scope" : "kx-ver"])
+                    class: $(["kx-chip kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-scope" : "kx-ver"])
                   }, [
-                    u(r(m), {
+                    u(r(g), {
                       icon: (a.whitelist_component_ids?.length || 0) > 0 ? "tabler:lock" : "tabler:world",
                       "aria-hidden": "true"
                     }, null, 8, ["icon"]),
-                    B(" " + g((a.whitelist_component_ids?.length || 0) > 0 ? `${a.whitelist_component_ids.length} scoped` : "full account"), 1)
+                    B(" " + h((a.whitelist_component_ids?.length || 0) > 0 ? `${a.whitelist_component_ids.length} scoped` : "full account"), 1)
                   ], 2),
-                  (a.allowed_trait_ids?.length || 0) > 0 ? (c(), b("span", _o, [
-                    u(r(m), {
+                  (a.allowed_trait_ids?.length || 0) > 0 ? (c(), b("span", wo, [
+                    u(r(g), {
                       icon: "tabler:puzzle",
                       "aria-hidden": "true"
                     }),
-                    B(" " + g(a.allowed_trait_ids.length) + " " + g(a.allowed_trait_ids.length === 1 ? "capability" : "capabilities"), 1)
-                  ])) : E("", !0),
+                    B(" " + h(a.allowed_trait_ids.length) + " " + h(a.allowed_trait_ids.length === 1 ? "capability" : "capabilities"), 1)
+                  ])) : z("", !0),
                   i("span", {
-                    class: S(["kx-chip kx-tag-sm kx-status", a.status === "active" ? "kx-status-on" : "kx-status-off"])
-                  }, g(r(to)(a.status)), 3)
+                    class: $(["kx-chip kx-tag-sm kx-status", a.status === "active" ? "kx-status-on" : "kx-status-off"])
+                  }, h(r(to)(a.status)), 3)
                 ])
               ]),
               i("div", {
@@ -2589,7 +2589,7 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 onClick: l[3] || (l[3] = Pn(() => {
                 }, ["stop"]))
               }, [
-                u(r(L), {
+                u(r(A), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -2598,16 +2598,16 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   "aria-label": "Rename",
                   onClick: (D) => fn(a)
                 }, {
-                  icon: C(({ class: D }) => [
-                    u(r(m), {
+                  icon: w(({ class: D }) => [
+                    u(r(g), {
                       icon: "tabler:pencil",
-                      class: S(D),
+                      class: $(D),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
                   _: 1
                 }, 8, ["onClick"]),
-                u(r(L), {
+                u(r(A), {
                   type: "button",
                   severity: "danger",
                   outlined: "",
@@ -2616,10 +2616,10 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   "aria-label": "Delete",
                   onClick: (D) => mn(a)
                 }, {
-                  icon: C(({ class: D }) => [
-                    u(r(m), {
+                  icon: w(({ class: D }) => [
+                    u(r(g), {
                       icon: "tabler:trash",
-                      class: S(D),
+                      class: $(D),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -2627,32 +2627,32 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 }, 8, ["onClick"])
               ])
             ]),
-            i("div", So, [
-              i("code", null, g(a.token_prefix) + "…", 1),
-              a.last_used_at ? (c(), b("span", $o, " · used " + g(pn(a.last_used_at)), 1)) : E("", !0),
-              a.expires_at ? (c(), b("span", Lo, " · expires " + g(new Date(a.expires_at * 1e3).toLocaleDateString()), 1)) : E("", !0)
+            i("div", _o, [
+              i("code", null, h(a.token_prefix) + "…", 1),
+              a.last_used_at ? (c(), b("span", So, " · used " + h(pn(a.last_used_at)), 1)) : z("", !0),
+              a.expires_at ? (c(), b("span", $o, " · expires " + h(new Date(a.expires_at * 1e3).toLocaleDateString()), 1)) : z("", !0)
             ])
           ]))), 128))
-        ])) : (c(), b("div", mo, [
-          i("div", ho, [
-            u(r(m), {
+        ])) : (c(), b("div", fo, [
+          i("div", mo, [
+            u(r(g), {
               icon: "tabler:mood-empty",
               "aria-hidden": "true"
             })
           ]),
           l[21] || (l[21] = i("div", { class: "kx-empty-title" }, "No matches", -1)),
           i("div", go, [
-            u(r(L), {
+            u(r(A), {
               type: "button",
               severity: "secondary",
               outlined: "",
               label: "Clear search",
               onClick: l[2] || (l[2] = (a) => s.value = "")
             }, {
-              icon: C(({ class: a }) => [
-                u(r(m), {
+              icon: w(({ class: a }) => [
+                u(r(g), {
                   icon: "tabler:x",
-                  class: S(a),
+                  class: $(a),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -2661,29 +2661,13 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
           ])
         ])) : (c(), b("div", bo, [
           i("div", po, [
-            u(r(m), {
+            u(r(g), {
               icon: "tabler:plug-connected",
               "aria-hidden": "true"
             })
           ]),
           l[19] || (l[19] = i("div", { class: "kx-empty-title" }, "No credentials yet", -1)),
-          l[20] || (l[20] = i("div", { class: "kx-empty-sub" }, "Mint a token an agent can use to act as you — scoped to the components and capabilities you choose.", -1)),
-          i("div", fo, [
-            u(r(L), {
-              type: "button",
-              label: "New credential",
-              onClick: r(N)
-            }, {
-              icon: C(({ class: a }) => [
-                u(r(m), {
-                  icon: "tabler:plus",
-                  class: S(a),
-                  "aria-hidden": "true"
-                }, null, 8, ["class"])
-              ]),
-              _: 1
-            }, 8, ["onClick"])
-          ])
+          l[20] || (l[20] = i("div", { class: "kx-empty-sub" }, "Mint a token an agent can use to act as you — scoped to the components and capabilities you choose.", -1))
         ]))
       ]),
       u(r(Ht), {
@@ -2694,53 +2678,53 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
         "aria-label": "New MCP credential",
         pt: n
       }, {
-        header: C(() => [
-          i("span", zo, [
-            u(r(m), {
+        header: w(() => [
+          i("span", Lo, [
+            u(r(g), {
               icon: "tabler:plug-connected",
               "aria-hidden": "true"
             })
           ]),
-          i("span", Eo, [
-            i("span", Ao, g(r(T) ? "Credential created" : "New credential"), 1),
-            i("span", Do, g(r(T) ? "Copy the token now — it is shown once." : "Scope it, name it, pick its capabilities."), 1)
+          i("span", zo, [
+            i("span", Eo, h(r(T) ? "Credential created" : "New credential"), 1),
+            i("span", Ao, h(r(T) ? "Copy the token now — it is shown once." : "Scope it, name it, pick its capabilities."), 1)
           ])
         ]),
-        footer: C(() => [
-          r(T) ? (c(), Y(r(L), {
+        footer: w(() => [
+          r(T) ? (c(), Z(r(A), {
             key: 1,
             type: "button",
             label: "Done",
-            onClick: r(K)
+            onClick: r(N)
           }, {
-            icon: C(({ class: a }) => [
-              u(r(m), {
+            icon: w(({ class: a }) => [
+              u(r(g), {
                 icon: "tabler:check",
-                class: S(a),
+                class: $(a),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
             _: 1
-          }, 8, ["onClick"])) : (c(), b(W, { key: 0 }, [
-            u(r(L), {
+          }, 8, ["onClick"])) : (c(), b(K, { key: 0 }, [
+            u(r(A), {
               type: "button",
               label: "Cancel",
               severity: "secondary",
               outlined: "",
-              disabled: r(A),
-              onClick: r(K)
+              disabled: r(E),
+              onClick: r(N)
             }, null, 8, ["disabled", "onClick"]),
-            u(r(L), {
+            u(r(A), {
               type: "button",
               label: "Create credential",
-              loading: r(A),
-              disabled: r(A) || !r(j).label.trim(),
+              loading: r(E),
+              disabled: r(E) || !r(j).label.trim(),
               onClick: r(bn)
             }, {
-              icon: C(({ class: a }) => [
-                u(r(m), {
+              icon: w(({ class: a }) => [
+                u(r(g), {
                   icon: "tabler:check",
-                  class: S(a),
+                  class: $(a),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -2748,28 +2732,28 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
             }, 8, ["loading", "disabled", "onClick"])
           ], 64))
         ]),
-        default: C(() => [
-          r(T) ? (c(), b("div", nr, [
-            i("div", er, [
+        default: w(() => [
+          r(T) ? (c(), b("div", tr, [
+            i("div", nr, [
               l[26] || (l[26] = i("span", { class: "kx-field-lbl" }, [
                 B("Endpoint URL "),
                 i("span", { class: "kx-field-hint-inline" }, "— public MCP endpoint")
               ], -1)),
-              i("div", or, [
-                i("code", null, g(r(X)), 1),
-                u(r(L), {
+              i("div", er, [
+                i("code", null, h(r(Y)), 1),
+                u(r(A), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
                   size: "small",
                   title: "Copy URL",
                   "aria-label": "Copy URL",
-                  onClick: l[8] || (l[8] = (a) => ot(r(X), "endpoint URL"))
+                  onClick: l[8] || (l[8] = (a) => ot(r(Y), "endpoint URL"))
                 }, {
-                  icon: C(({ class: a }) => [
-                    u(r(m), {
+                  icon: w(({ class: a }) => [
+                    u(r(g), {
                       icon: "tabler:copy",
-                      class: S(a),
+                      class: $(a),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -2777,14 +2761,14 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 })
               ])
             ]),
-            i("div", rr, [
+            i("div", or, [
               l[27] || (l[27] = i("span", { class: "kx-field-lbl" }, [
                 B("Bearer token "),
                 i("span", { class: "kx-field-hint-inline" }, "— shown once")
               ], -1)),
-              i("div", ar, [
-                i("code", null, g(r(T).token), 1),
-                u(r(L), {
+              i("div", rr, [
+                i("code", null, h(r(T).token), 1),
+                u(r(A), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -2793,10 +2777,10 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   "aria-label": "Copy token",
                   onClick: l[9] || (l[9] = (a) => ot(r(T).token, "token"))
                 }, {
-                  icon: C(({ class: a }) => [
-                    u(r(m), {
+                  icon: w(({ class: a }) => [
+                    u(r(g), {
                       icon: "tabler:copy",
-                      class: S(a),
+                      class: $(a),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -2804,14 +2788,14 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 })
               ])
             ]),
-            i("div", ir, [
+            i("div", ar, [
               l[28] || (l[28] = i("span", { class: "kx-field-lbl" }, [
                 B("Claude Code "),
                 i("span", { class: "kx-field-hint-inline" }, "— one command")
               ], -1)),
-              i("div", lr, [
-                i("pre", null, g(r(mt)), 1),
-                u(r(L), {
+              i("div", ir, [
+                i("pre", null, h(r(mt)), 1),
+                u(r(A), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -2820,10 +2804,10 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   "aria-label": "Copy command",
                   onClick: l[10] || (l[10] = (a) => ot(r(mt), "command"))
                 }, {
-                  icon: C(({ class: a }) => [
-                    u(r(m), {
+                  icon: w(({ class: a }) => [
+                    u(r(g), {
                       icon: "tabler:copy",
-                      class: S(a),
+                      class: $(a),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -2831,14 +2815,14 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 })
               ])
             ]),
-            i("div", sr, [
+            i("div", lr, [
               l[29] || (l[29] = i("span", { class: "kx-field-lbl" }, [
                 B("Other clients "),
                 i("span", { class: "kx-field-hint-inline" }, "— streamable-http config")
               ], -1)),
-              i("div", dr, [
-                i("pre", null, g(r(ft)), 1),
-                u(r(L), {
+              i("div", sr, [
+                i("pre", null, h(r(ft)), 1),
+                u(r(A), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -2847,10 +2831,10 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   "aria-label": "Copy config",
                   onClick: l[11] || (l[11] = (a) => ot(r(ft), "config"))
                 }, {
-                  icon: C(({ class: a }) => [
-                    u(r(m), {
+                  icon: w(({ class: a }) => [
+                    u(r(g), {
                       icon: "tabler:copy",
-                      class: S(a),
+                      class: $(a),
                       "aria-hidden": "true"
                     }, null, 8, ["class"])
                   ]),
@@ -2858,18 +2842,18 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 })
               ])
             ]),
-            i("div", ur, [
-              u(r(m), {
+            i("div", dr, [
+              u(r(g), {
                 icon: "tabler:info-circle",
                 "aria-hidden": "true"
               }),
               l[30] || (l[30] = i("span", null, "Connecting from Claude (claude.ai)? You don't need this token — add the endpoint URL as a custom connector and approve the OAuth consent instead.", -1))
             ])
-          ])) : (c(), b("div", Po, [
-            i("div", Io, [
-              i("label", Bo, [
+          ])) : (c(), b("div", Do, [
+            i("div", Po, [
+              i("label", Io, [
                 l[22] || (l[22] = i("span", { class: "kx-field-lbl" }, "Label", -1)),
-                Z(i("input", {
+                W(i("input", {
                   "onUpdate:modelValue": l[4] || (l[4] = (a) => r(j).label = a),
                   class: "kx-input",
                   type: "text",
@@ -2878,12 +2862,12 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                   [kt, r(j).label]
                 ])
               ]),
-              i("label", Oo, [
+              i("label", Bo, [
                 l[23] || (l[23] = i("span", { class: "kx-field-lbl" }, [
                   B("Expires "),
                   i("span", { class: "kx-field-hint-inline" }, "— days")
                 ], -1)),
-                Z(i("input", {
+                W(i("input", {
                   "onUpdate:modelValue": l[5] || (l[5] = (a) => r(j).ttl = a),
                   class: "kx-input",
                   type: "number",
@@ -2894,23 +2878,23 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                 ])
               ])
             ]),
-            i("div", Mo, [
+            i("div", Oo, [
               l[25] || (l[25] = i("span", { class: "kx-field-lbl" }, [
                 B("Scope "),
                 i("span", { class: "kx-field-hint-inline" }, "— leave empty for full account, or add components to confine it")
               ], -1)),
-              r(pt).length ? (c(), b("div", To, [
-                (c(!0), b(W, null, xt(r(pt), (a) => (c(), b("span", {
+              r(pt).length ? (c(), b("div", Mo, [
+                (c(!0), b(K, null, xt(r(pt), (a) => (c(), b("span", {
                   key: a.id,
                   class: "kx-scope-chip"
                 }, [
-                  u(r(m), {
+                  u(r(g), {
                     icon: "tabler:lock",
                     "aria-hidden": "true"
                   }),
-                  Z((c(), b("span", jo, [
-                    B(g(r(Ct)(a)), 1),
-                    a.name ? E("", !0) : (c(), b("span", Fo, g(a.id), 1))
+                  W((c(), b("span", To, [
+                    B(h(r(Ct)(a)), 1),
+                    a.name ? z("", !0) : (c(), b("span", jo, h(a.id), 1))
                   ])), [
                     [r(Mn)]
                   ]),
@@ -2920,37 +2904,37 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                     "aria-label": "Remove",
                     onClick: (D) => r(U)(a.id)
                   }, [
-                    u(r(m), {
+                    u(r(g), {
                       icon: "tabler:x",
                       "aria-hidden": "true"
                     })
-                  ], 8, Ro)
+                  ], 8, Fo)
                 ]))), 128))
-              ])) : (c(), b("div", Uo, [
-                u(r(m), {
+              ])) : (c(), b("div", Ro, [
+                u(r(g), {
                   icon: "tabler:world",
                   "aria-hidden": "true"
                 }),
-                r(tt) ? (c(), b("span", Ho, 'Full account so far — nothing scoped yet. Use "' + g(r(gt)) + '" to confine it to ' + g(r(Ct)(r(tt))) + ".", 1)) : (c(), b("span", Vo, "Full account — reaches everything you can."))
+                r(tt) ? (c(), b("span", Uo, 'Full account so far — nothing scoped yet. Use "' + h(r(ht)) + '" to confine it to ' + h(r(Ct)(r(tt))) + ".", 1)) : (c(), b("span", Ho, "Full account — reaches everything you can."))
               ])),
-              i("div", No, [
-                i("div", Ko, [
+              i("div", Vo, [
+                i("div", No, [
                   i("button", {
                     class: "kx-crumb",
                     "aria-label": "Home",
                     onClick: l[6] || (l[6] = //@ts-ignore
-                    (...a) => r(ht) && r(ht)(...a))
+                    (...a) => r(gt) && r(gt)(...a))
                   }, [
-                    u(r(m), {
+                    u(r(g), {
                       icon: "tabler:home",
                       "aria-hidden": "true"
                     }),
-                    r(Dt) ? (c(), b("span", Wo, "Home")) : E("", !0)
+                    r(Dt) ? (c(), b("span", Ko, "Home")) : z("", !0)
                   ]),
-                  (c(!0), b(W, null, xt(r($t), (a, D) => (c(), b(W, {
+                  (c(!0), b(K, null, xt(r($t), (a, D) => (c(), b(K, {
                     key: a.id
                   }, [
-                    u(r(m), {
+                    u(r(g), {
                       icon: "tabler:chevron-right",
                       class: "kx-crumb-sep",
                       "aria-hidden": "true"
@@ -2959,37 +2943,37 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                       class: "kx-crumb",
                       title: a.name ? void 0 : a.id,
                       onClick: (Bt) => r(Et)(D)
-                    }, g(r(Ct)(a)), 9, Zo)
+                    }, h(r(Ct)(a)), 9, Wo)
                   ], 64))), 128)),
-                  u(r(L), {
+                  u(r(A), {
                     type: "button",
                     size: "small",
                     class: "kx-crumb-add",
                     severity: r(nt) ? void 0 : "secondary",
                     outlined: !r(nt),
-                    label: r(gt),
+                    label: r(ht),
                     onClick: r(f)
                   }, {
-                    icon: C(({ class: a }) => [
-                      u(r(m), {
+                    icon: w(({ class: a }) => [
+                      u(r(g), {
                         icon: r(nt) ? "tabler:check" : "tabler:plus",
-                        class: S(a),
+                        class: $(a),
                         "aria-hidden": "true"
                       }, null, 8, ["icon", "class"])
                     ]),
                     _: 1
                   }, 8, ["severity", "outlined", "label", "onClick"])
                 ]),
-                i("div", Yo, [
-                  r(Lt) ? (c(), b("div", Xo, [
-                    u(r(m), {
+                i("div", Zo, [
+                  r(Lt) ? (c(), b("div", Yo, [
+                    u(r(g), {
                       icon: "tabler:loader-2",
                       class: "spin",
                       "aria-hidden": "true"
                     }),
                     l[24] || (l[24] = B(" Loading…", -1))
-                  ])) : r(H).length ? E("", !0) : (c(), b("div", Go, "Nothing here.")),
-                  (c(!0), b(W, null, xt(r(H), (a) => (c(), b("div", {
+                  ])) : r(H).length ? z("", !0) : (c(), b("div", Xo, "Nothing here.")),
+                  (c(!0), b(K, null, xt(r(H), (a) => (c(), b("div", {
                     key: a.id,
                     class: "kx-browse-row"
                   }, [
@@ -2998,16 +2982,16 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                       onClick: (D) => r(At)(a),
                       title: "Open"
                     }, [
-                      u(r(m), {
+                      u(r(g), {
                         icon: r(Pt)(a),
                         "aria-hidden": "true"
                       }, null, 8, ["icon"]),
                       i("span", null, [
-                        B(g(r(Ct)(a)), 1),
-                        a.name?.trim() ? E("", !0) : (c(), b("span", Jo, g(a.id), 1))
+                        B(h(r(Ct)(a)), 1),
+                        a.name?.trim() ? z("", !0) : (c(), b("span", qo, h(a.id), 1))
                       ])
-                    ], 8, qo),
-                    u(r(L), {
+                    ], 8, Go),
+                    u(r(A), {
                       type: "button",
                       size: "small",
                       severity: r(q)(a.id) ? void 0 : "secondary",
@@ -3015,10 +2999,10 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
                       label: r(q)(a.id) ? "Added" : "Add",
                       onClick: (D) => r(x)(a)
                     }, {
-                      icon: C(({ class: D }) => [
-                        u(r(m), {
+                      icon: w(({ class: D }) => [
+                        u(r(g), {
                           icon: r(q)(a.id) ? "tabler:check" : "tabler:plus",
-                          class: S(D),
+                          class: $(D),
                           "aria-hidden": "true"
                         }, null, 8, ["icon", "class"])
                       ]),
@@ -3029,13 +3013,13 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
               ])
             ]),
             i("wc-agent-trait-picker", {
-              value: r(G),
+              value: r(X),
               "refresh-key": k.value,
               "keep-menu-open-on-add": "",
               onChange: l[7] || (l[7] = //@ts-ignore
               (...a) => r(Nt) && r(Nt)(...a))
-            }, null, 40, Qo),
-            r(P) ? (c(), b("div", tr, g(r(P)), 1)) : E("", !0)
+            }, null, 40, Jo),
+            r(P) ? (c(), b("div", Qo, h(r(P)), 1)) : z("", !0)
           ]))
         ]),
         _: 1
@@ -3049,8 +3033,8 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
         "aria-label": "Rename credential",
         pt: n
       }, {
-        footer: C(() => [
-          u(r(L), {
+        footer: w(() => [
+          u(r(A), {
             type: "button",
             label: "Cancel",
             severity: "secondary",
@@ -3058,28 +3042,28 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
             disabled: et.value,
             onClick: It
           }, null, 8, ["disabled"]),
-          u(r(L), {
+          u(r(A), {
             type: "button",
             label: "Save",
             loading: et.value,
             disabled: et.value || !J.value.trim(),
             onClick: Kt
           }, {
-            icon: C(({ class: a }) => [
-              u(r(m), {
+            icon: w(({ class: a }) => [
+              u(r(g), {
                 icon: "tabler:check",
-                class: S(a),
+                class: $(a),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
             _: 1
           }, 8, ["loading", "disabled"])
         ]),
-        default: C(() => [
-          i("div", cr, [
-            i("div", br, [
+        default: w(() => [
+          i("div", ur, [
+            i("div", cr, [
               l[31] || (l[31] = i("span", { class: "kx-field-lbl" }, "Label", -1)),
-              Z(i("input", {
+              W(i("input", {
                 "onUpdate:modelValue": l[13] || (l[13] = (a) => J.value = a),
                 class: "kx-input",
                 type: "text",
@@ -3095,11 +3079,11 @@ const no = { class: "kx" }, eo = { class: "kx-head" }, oo = { class: "kx-head-ic
       }, 8, ["visible"])
     ]));
   }
-}), vr = {
-  rootComponent: pr,
+}), hr = {
+  rootComponent: br,
   plugins: [En]
 };
 export {
-  vr as mountConfig
+  hr as mountConfig
 };
-//# sourceMappingURL=lazy-mount-Bvo8cyP-.js.map
+//# sourceMappingURL=lazy-mount-WHG9G8Vq.js.map

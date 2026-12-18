@@ -1742,7 +1742,7 @@ const Tn = { class: "km-pool kx-system-pane" }, Bn = { class: "km-pool-head kx-s
       r("header", Bn, [
         r("div", Sn, [
           r("div", Pn, [
-            b[8] || (b[8] = r("span", null, "Model pool", -1)),
+            b[7] || (b[7] = r("span", null, "Model pool", -1)),
             r("span", _n, [
               k(n(q), { severity: "info" }, {
                 default: S(() => [
@@ -1805,7 +1805,7 @@ const Tn = { class: "km-pool kx-system-pane" }, Bn = { class: "km-pool-head kx-s
         ])
       ]),
       e.models.length ? n(s).filtered.value.length ? (i(), d("div", On, [
-        b[9] || (b[9] = r("div", { class: "km-pool-cols" }, [
+        b[8] || (b[8] = r("div", { class: "km-pool-cols" }, [
           r("span"),
           r("span", null, "Model"),
           r("span", null, "Capabilities & classes"),
@@ -1832,7 +1832,7 @@ const Tn = { class: "km-pool kx-system-pane" }, Bn = { class: "km-pool-head kx-s
           k(n($e), {
             variant: "ghost",
             icon: "tabler:chevron-down",
-            onClick: b[7] || (b[7] = (u) => n(s).more())
+            onClick: b[6] || (b[6] = (u) => n(s).more())
           }, {
             default: S(() => [
               T(" Show more (" + h(n(s).filtered.value.length - n(s).visible.value.length) + ") ", 1)
@@ -1850,10 +1850,7 @@ const Tn = { class: "km-pool kx-system-pane" }, Bn = { class: "km-pool-head kx-s
         k(n(he), {
           icon: "tabler:cpu",
           title: "No models yet",
-          hint: "Connect a provider and discover its models, or add one manually.",
-          cta: "Add provider",
-          "cta-icon": "tabler:plus",
-          onCta: b[6] || (b[6] = (u) => o("add"))
+          hint: "Connect a provider and discover its models, or add one manually."
         })
       ]))
     ]));
@@ -2323,4 +2320,4 @@ const Tn = { class: "km-pool kx-system-pane" }, Bn = { class: "km-pool-head kx-s
 export {
   xo as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CxWc9TVD.js.map
+//# sourceMappingURL=lazy-mount-CuKwM_xk.js.map

@@ -1,4 +1,4 @@
-import { B as ae, R as Se, s as K, f as de, k as Be, b as pe, Q as ee, z as ge, c as J, d as Ie, T as Ae, C as kt, K as Ce, v as le, V as zt, e as fe, g as Pt, h as br, F as jt, M as Ln, i as go, Y as gr, j as yr, I as yo, D as vr, x as Ee, S as It, O as Re, L as vo, m as wr, $ as wo, J as Co, p as V, n as wt, o as An, q as Vt, r as So, _ as Cr, t as ko, w as je, y as En, A as Ve, E as ht, H as Ct, G as Po, N as Io, U as Ro, X as Et, Z as Dt, a0 as Dn, a1 as Rt, a2 as $n, a3 as Bn, a4 as xe, a5 as De, a6 as xt, a7 as Ot, a8 as Fn, a9 as xo, P as Oo } from "./wc-runtime-Bo5yC9Bh.js";
+import { B as ae, R as Se, s as K, f as de, k as Be, b as pe, Q, z as ge, c as J, d as Ie, T as Ae, C as kt, K as Ce, v as le, V as zt, e as fe, g as Pt, h as br, F as jt, M as Ln, i as go, Y as gr, j as yr, I as yo, D as vr, x as Ee, S as It, O as Re, L as vo, m as wr, $ as wo, J as Co, p as V, n as wt, o as An, q as Vt, r as So, _ as Cr, t as ko, w as je, y as En, A as Ve, E as ht, H as Ct, G as Po, N as Io, U as Ro, X as Et, Z as Dt, a0 as Dn, a1 as Rt, a2 as $n, a3 as Bn, a4 as xe, a5 as De, a6 as xt, a7 as Ot, a8 as Fn, a9 as xo, P as Oo } from "./wc-runtime-Bo5yC9Bh.js";
 import { defineComponent as Cn, openBlock as l, createElementBlock as h, createElementVNode as g, normalizeClass as D, createVNode as F, unref as j, toDisplayString as z, renderSlot as P, createTextVNode as ye, createCommentVNode as w, createBlock as y, createSlots as $e, withCtx as O, mergeProps as c, resolveDirective as ve, withDirectives as _, resolveDynamicComponent as E, Fragment as $, renderList as Y, resolveComponent as T, Transition as Sn, normalizeProps as Tt, withModifiers as pt, normalizeStyle as To, toHandlers as mt, withKeys as $t, ref as ie, computed as Bt, vModelText as Me, vModelCheckbox as Ft, vModelSelect as Mo } from "vue";
 import { Icon as me } from "@iconify/vue";
 import { a as we, b as kn, c as Pn, F as Lo, d as Ao, v as zn, s as Eo } from "./index-C-jp7hTE.js";
@@ -162,11 +162,11 @@ var Vo = {
     },
     findNextTab: function(e) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = n ? e : e.nextElementSibling;
-      return o ? ee(o, "data-p-disabled") || ee(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : ge(o, '[data-pc-name="tab"]') : null;
+      return o ? Q(o, "data-p-disabled") || Q(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : ge(o, '[data-pc-name="tab"]') : null;
     },
     findPrevTab: function(e) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = n ? e : e.previousElementSibling;
-      return o ? ee(o, "data-p-disabled") || ee(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : ge(o, '[data-pc-name="tab"]') : null;
+      return o ? Q(o, "data-p-disabled") || Q(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : ge(o, '[data-pc-name="tab"]') : null;
     },
     findFirstTab: function() {
       return this.findNextTab(this.$pcTabList.$refs.tabs.firstElementChild, !0);
@@ -2423,15 +2423,15 @@ var Rn = {
         return N ? N > U ? N - U : N : 0;
       }, d = function(N, U) {
         return Math.floor(N / (U || N));
-      }, u = function(N, U, ce, X, W, te) {
-        return N <= W ? W : te ? ce - X - W : U + W - 1;
-      }, m = function(N, U, ce, X, W, te, Q, ke) {
-        if (N <= te) return 0;
-        var he = Math.max(0, Q ? N < U ? ce : N - te : N > U ? ce : N - 2 * te), ze = n.getLast(he, ke);
+      }, u = function(N, U, ce, X, W, ee) {
+        return N <= W ? W : ee ? ce - X - W : U + W - 1;
+      }, m = function(N, U, ce, X, W, ee, te, ke) {
+        if (N <= ee) return 0;
+        var he = Math.max(0, te ? N < U ? ce : N - ee : N > U ? ce : N - 2 * ee), ze = n.getLast(he, ke);
         return he > ze ? ze - W : he;
-      }, b = function(N, U, ce, X, W, te) {
-        var Q = U + X + 2 * W;
-        return N >= W && (Q += W + 1), n.getLast(Q, te);
+      }, b = function(N, U, ce, X, W, ee) {
+        var te = U + X + 2 * W;
+        return N >= W && (te += W + 1), n.getLast(te, ee);
       }, f = s(o.scrollTop, a.top), p = s(o.scrollLeft, a.left), R = i ? {
         rows: 0,
         cols: 0
@@ -8853,20 +8853,20 @@ function We() {
   function r(p, R, L, k) {
     var S = R && R.prototype instanceof s ? R : s, M = Object.create(S.prototype);
     return ue(M, "_invoke", (function(G, x, re) {
-      var H, A, B, Z = 0, oe = re || [], N = !1, U = { p: 0, n: 0, v: t, a: ce, f: ce.bind(t, 4), d: function(W, te) {
-        return H = W, A = 0, B = t, U.n = te, a;
+      var H, A, B, Z = 0, oe = re || [], N = !1, U = { p: 0, n: 0, v: t, a: ce, f: ce.bind(t, 4), d: function(W, ee) {
+        return H = W, A = 0, B = t, U.n = ee, a;
       } };
       function ce(X, W) {
-        for (A = X, B = W, e = 0; !N && Z && !te && e < oe.length; e++) {
-          var te, Q = oe[e], ke = U.p, he = Q[2];
-          X > 3 ? (te = he === W) && (B = Q[(A = Q[4]) ? 5 : (A = 3, 3)], Q[4] = Q[5] = t) : Q[0] <= ke && ((te = X < 2 && ke < Q[1]) ? (A = 0, U.v = W, U.n = Q[1]) : ke < he && (te = X < 3 || Q[0] > W || W > he) && (Q[4] = X, Q[5] = W, U.n = he, A = 0));
+        for (A = X, B = W, e = 0; !N && Z && !ee && e < oe.length; e++) {
+          var ee, te = oe[e], ke = U.p, he = te[2];
+          X > 3 ? (ee = he === W) && (B = te[(A = te[4]) ? 5 : (A = 3, 3)], te[4] = te[5] = t) : te[0] <= ke && ((ee = X < 2 && ke < te[1]) ? (A = 0, U.v = W, U.n = te[1]) : ke < he && (ee = X < 3 || te[0] > W || W > he) && (te[4] = X, te[5] = W, U.n = he, A = 0));
         }
-        if (te || X > 1) return a;
+        if (ee || X > 1) return a;
         throw N = !0, W;
       }
-      return function(X, W, te) {
+      return function(X, W, ee) {
         if (Z > 1) throw TypeError("Generator is already running");
-        for (N && W === 1 && ce(W, te), A = W, B = te; (e = A < 2 ? t : B) || !N; ) {
+        for (N && W === 1 && ce(W, ee), A = W, B = ee; (e = A < 2 ? t : B) || !N; ) {
           H || (A ? A < 3 ? (A > 1 && (U.n = -1), ce(A, B)) : U.n = B : U.v = B);
           try {
             if (Z = 2, H) {
@@ -8877,8 +8877,8 @@ function We() {
               } else A === 1 && (e = H.return) && e.call(H), A < 2 && (B = TypeError("The iterator does not provide a '" + X + "' method"), A = 1);
               H = t;
             } else if ((e = (N = U.n < 0) ? B : G.call(x, U)) !== a) break;
-          } catch (Q) {
-            H = t, A = 1, B = Q;
+          } catch (te) {
+            H = t, A = 1, B = te;
           } finally {
             Z = 1;
           }
@@ -9215,7 +9215,7 @@ var ao = {
     },
     findCell: function(e) {
       if (e) {
-        for (var n = e; n && !ee(n, "data-p-cell-editing"); )
+        for (var n = e; n && !Q(n, "data-p-cell-editing"); )
           n = n.parentElement;
         return n;
       } else
@@ -9227,7 +9227,7 @@ var ao = {
         var o = e.parentElement.previousElementSibling;
         o && (n = o.lastElementChild);
       }
-      return n ? ee(n, "data-p-editable-column") ? n : this.findPreviousEditableColumn(n) : null;
+      return n ? Q(n, "data-p-editable-column") ? n : this.findPreviousEditableColumn(n) : null;
     },
     findNextEditableColumn: function(e) {
       var n = e.nextElementSibling;
@@ -9235,7 +9235,7 @@ var ao = {
         var o = e.parentElement.nextElementSibling;
         o && (n = o.firstElementChild);
       }
-      return n ? ee(n, "data-p-editable-column") ? n : this.findNextEditableColumn(n) : null;
+      return n ? Q(n, "data-p-editable-column") ? n : this.findNextEditableColumn(n) : null;
     },
     onRowEditInit: function(e) {
       this.$emit("row-edit-init", {
@@ -11342,11 +11342,11 @@ var On = {
     },
     findNextItem: function(e) {
       var n = e.nextElementSibling;
-      return n ? ee(n, "data-pc-section") === "filterconstraintseparator" ? this.findNextItem(n) : n : e.parentElement.firstElementChild;
+      return n ? Q(n, "data-pc-section") === "filterconstraintseparator" ? this.findNextItem(n) : n : e.parentElement.firstElementChild;
     },
     findPrevItem: function(e) {
       var n = e.previousElementSibling;
-      return n ? ee(n, "data-pc-section") === "filterconstraintseparator" ? this.findPrevItem(n) : n : e.parentElement.lastElementChild;
+      return n ? Q(n, "data-pc-section") === "filterconstraintseparator" ? this.findPrevItem(n) : n : e.parentElement.lastElementChild;
     },
     hide: function() {
       this.overlayVisible = !1, this.showMenuButton && pe(this.$refs.icon.$el);
@@ -12231,7 +12231,7 @@ var fo = {
       });
     },
     onKeyDown: function(e) {
-      (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") && e.currentTarget.nodeName === "TH" && ee(e.currentTarget, "data-p-sortable-column") && (this.$emit("column-click", {
+      (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") && e.currentTarget.nodeName === "TH" && Q(e.currentTarget, "data-p-sortable-column") && (this.$emit("column-click", {
         originalEvent: e,
         column: this.column
       }), e.preventDefault());
@@ -13228,7 +13228,7 @@ var mo = {
       var n = this, o = e.originalEvent, i = e.column;
       if (this.columnProp(i, "sortable")) {
         var r = o.target, a = this.columnProp(i, "sortField") || this.columnProp(i, "field");
-        if (ee(r, "data-p-sortable-column") === !0 || ee(r, "data-pc-section") === "columntitle" || ee(r, "data-pc-section") === "columnheadercontent" || ee(r, "data-pc-section") === "sorticon" || ee(r.parentElement, "data-pc-section") === "sorticon" || ee(r.parentElement.parentElement, "data-pc-section") === "sorticon" || r.closest('[data-p-sortable-column="true"]') && !r.closest('[data-pc-section="columnfilterbutton"]') && !Dt(o.target)) {
+        if (Q(r, "data-p-sortable-column") === !0 || Q(r, "data-pc-section") === "columntitle" || Q(r, "data-pc-section") === "columnheadercontent" || Q(r, "data-pc-section") === "sorticon" || Q(r.parentElement, "data-pc-section") === "sorticon" || Q(r.parentElement.parentElement, "data-pc-section") === "sorticon" || r.closest('[data-p-sortable-column="true"]') && !r.closest('[data-pc-section="columnfilterbutton"]') && !Dt(o.target)) {
           if (wt(), this.sortMode === "single")
             this.d_sortField === a ? this.removableSort && this.d_sortOrder * -1 === this.defaultSortOrder ? (this.d_sortOrder = null, this.d_sortField = null) : this.d_sortOrder = this.d_sortOrder * -1 : (this.d_sortOrder = this.defaultSortOrder, this.d_sortField = a), this.$emit("update:sortField", this.d_sortField), this.$emit("update:sortOrder", this.d_sortOrder), this.resetPage();
           else if (this.sortMode === "multiple") {
@@ -13563,11 +13563,11 @@ var mo = {
     },
     findNextSelectableRow: function(e) {
       var n = e.nextElementSibling;
-      return n ? ee(n, "data-p-selectable-row") === !0 ? n : this.findNextSelectableRow(n) : null;
+      return n ? Q(n, "data-p-selectable-row") === !0 ? n : this.findNextSelectableRow(n) : null;
     },
     findPrevSelectableRow: function(e) {
       var n = e.previousElementSibling;
-      return n ? ee(n, "data-p-selectable-row") === !0 ? n : this.findPrevSelectableRow(n) : null;
+      return n ? Q(n, "data-p-selectable-row") === !0 ? n : this.findPrevSelectableRow(n) : null;
     },
     findFirstSelectableRow: function() {
       var e = ge(this.$refs.table, 'tr[data-p-selectable-row="true"]');
@@ -13799,7 +13799,7 @@ var mo = {
     },
     onColumnHeaderMouseDown: function(e) {
       var n = e.originalEvent, o = e.column;
-      this.reorderableColumns && this.columnProp(o, "reorderableColumn") !== !1 && (n.target.nodeName === "INPUT" || n.target.nodeName === "TEXTAREA" || ee(n.target, '[data-pc-section="columnresizer"]') ? n.currentTarget.draggable = !1 : n.currentTarget.draggable = !0);
+      this.reorderableColumns && this.columnProp(o, "reorderableColumn") !== !1 && (n.target.nodeName === "INPUT" || n.target.nodeName === "TEXTAREA" || Q(n.target, '[data-pc-section="columnresizer"]') ? n.currentTarget.draggable = !1 : n.currentTarget.draggable = !0);
     },
     onColumnHeaderDragStart: function(e) {
       var n = e.originalEvent, o = e.column;
@@ -13870,7 +13870,7 @@ var mo = {
       return null;
     },
     onRowMouseDown: function(e) {
-      ee(e.target, "data-pc-section") === "reorderablerowhandle" || ee(e.target.parentElement, "data-pc-section") === "reorderablerowhandle" ? e.currentTarget.draggable = !0 : e.currentTarget.draggable = !1;
+      Q(e.target, "data-pc-section") === "reorderablerowhandle" || Q(e.target.parentElement, "data-pc-section") === "reorderablerowhandle" ? e.currentTarget.draggable = !0 : e.currentTarget.draggable = !1;
     },
     onRowDragStart: function(e) {
       var n = e.originalEvent, o = e.index;
@@ -15168,10 +15168,10 @@ const zc = { class: "ku" }, jc = { class: "kx-system-pane" }, Vc = { class: "kx-
         a.value = [], u.value = I instanceof Error ? I.message : "failed to load roles";
       }
     }
-    async function te(I) {
+    async function ee(I) {
       i.value = I, f.value = !1, k.value = !1, await X();
     }
-    function Q() {
+    function te() {
       p.value = { email: "", full_name: "", password: "", groups: [] }, R.value = !0, k.value = !1, f.value = !0;
     }
     async function ke() {
@@ -15253,7 +15253,7 @@ const zc = { class: "ku" }, jc = { class: "kx-system-pane" }, Vc = { class: "kx-
           { value: "users", label: "All users", controls: "users-accounts" },
           { value: "bots", label: "Bots", controls: "users-bots" }
         ],
-        "onUpdate:value": C[0] || (C[0] = (v) => te(v))
+        "onUpdate:value": C[0] || (C[0] = (v) => ee(v))
       }, null, 8, ["value"]),
       g("div", jc, [
         g("div", Vc, [
@@ -15264,7 +15264,7 @@ const zc = { class: "ku" }, jc = { class: "kx-system-pane" }, Vc = { class: "kx-
               "aria-label": i.value === "bots" ? "Create bot" : "Create user",
               class: "ku-btn-primary",
               label: i.value === "bots" ? "Create bot" : "Create user",
-              onClick: Q
+              onClick: te
             }, {
               icon: O(({ class: v }) => [
                 F(j(me), {
@@ -15431,11 +15431,8 @@ const zc = { class: "ku" }, jc = { class: "kx-system-pane" }, Vc = { class: "kx-
             key: 1,
             icon: i.value === "bots" ? "tabler:robot" : "tabler:users",
             title: i.value === "bots" ? "No bots yet" : "No users yet",
-            hint: i.value === "bots" ? "Create a bot account and choose its roles." : "Create your first user to grant access to the workspace.",
-            cta: i.value === "bots" ? "Create bot" : "Create user",
-            "cta-icon": "tabler:user-plus",
-            onCta: Q
-          }, null, 8, ["icon", "title", "hint", "cta"]))
+            hint: i.value === "bots" ? "Create a bot account and choose its roles." : "Create your first user to grant access to the workspace."
+          }, null, 8, ["icon", "title", "hint"]))
         ], 8, Uc)
       ]),
       F(j(Eo), {
@@ -15685,4 +15682,4 @@ const zc = { class: "ku" }, jc = { class: "kx-system-pane" }, Vc = { class: "kx-
 export {
   $p as mountConfig
 };
-//# sourceMappingURL=index-mount-BunXC2FN.js.map
+//# sourceMappingURL=index-mount-CPbThJh3.js.map

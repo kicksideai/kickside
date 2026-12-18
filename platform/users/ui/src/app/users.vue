@@ -295,8 +295,7 @@ useHostVisibilityRefresh(async () => {
         <EmptyState v-else-if="!users.length"
           :icon="accountTab === 'bots' ? 'tabler:robot' : 'tabler:users'"
           :title="accountTab === 'bots' ? 'No bots yet' : 'No users yet'"
-          :hint="accountTab === 'bots' ? 'Create a bot account and choose its roles.' : 'Create your first user to grant access to the workspace.'"
-          :cta="accountTab === 'bots' ? 'Create bot' : 'Create user'" cta-icon="tabler:user-plus" @cta="openCreate" />
+          :hint="accountTab === 'bots' ? 'Create a bot account and choose its roles.' : 'Create your first user to grant access to the workspace.'" />
 
         <DataTable v-else :value="users" data-key="user_id" class="ku-list" :row-class="() => 'ku-row'"
           :pt="{ table: { 'aria-label': accountTab === 'bots' ? 'Bots' : 'All users' } }">
