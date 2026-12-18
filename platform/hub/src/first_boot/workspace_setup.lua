@@ -17,6 +17,13 @@ function M.install_confirmed(result: unknown, component: string): boolean
         and type(result.dependency) == "table" and result.dependency.component == component
 end
 
+-- pending says whether the workspace-setup install may still be applying. The setup page's entry is visible
+-- while the install that registers it is still running, so the entry alone does not tell it is over; the
+-- first-boot service is finished once its status is not starting or running.
+function M.pending(needed: boolean?, err: unknown?, service_status: string?): boolean
+    return needed == true or err ~= nil or service_status == "starting" or service_status == "running"
+end
+
 function M.needed(): (boolean?, error?)
     local page, page_err = registry.get(SETUP_PAGE)
     if page then return false, nil end

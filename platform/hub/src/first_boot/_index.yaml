@@ -163,7 +163,7 @@ entries:
       comment: First-boot install readiness for the public readiness probe.
     source: file://readiness.lua
     method: readiness
-    modules: [env, contract]
+    modules: [env, contract, system]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state

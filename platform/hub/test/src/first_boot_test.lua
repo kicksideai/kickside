@@ -390,6 +390,16 @@ local function define_readiness_tests()
             test.eq(installer.readiness("Not Valid", nil), "setup_failed")
         end)
 
+        test.it("keeps the setup pending while the first-boot service still runs", function()
+            -- The setup page entry is visible while the install that registers it is still applying.
+            test.is_true(workspace_setup.pending(false, nil, "running"))
+            test.is_true(workspace_setup.pending(false, nil, "starting"))
+            test.is_true(workspace_setup.pending(true, nil, "exited"))
+            test.is_true(workspace_setup.pending(nil, errors.new({kind = errors.UNAVAILABLE, message = "registry"}), "exited"))
+            test.is_false(workspace_setup.pending(false, nil, "exited"))
+            test.is_false(workspace_setup.pending(false, nil, nil))
+        end)
+
         test.it("reports ready through the readiness function when nothing is configured", function()
             local result = assert(funcs.call("kickside.hub.first_boot:readiness"))
             test.is_true(result.ready)

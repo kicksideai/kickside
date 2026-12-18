@@ -1,13 +1,19 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local env = require("env")
+local system = require("system")
 local installer = require("installer")
 local state = require("state")
 local workspace_setup = require("workspace_setup")
 
+local SERVICE = "kickside.hub.first_boot:service"
+
 -- Returns { ready, reason? } for the public readiness probe.
 local function readiness(): { ready: boolean, reason: string? }
     local setup_needed, setup_err = workspace_setup.needed()
-    if setup_needed or setup_err then return { ready = false, reason = "installing_modules" } end
+    local service = system.supervisor.state(SERVICE)
+    if workspace_setup.pending(setup_needed, setup_err, service and service.status) then
+        return { ready = false, reason = "installing_modules" }
+    end
     local raw, env_err = env.get("kickside.hub.first_boot:install_modules")
     local modules = installer.parse(raw)
     local stored = nil
