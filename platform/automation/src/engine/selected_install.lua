@@ -75,7 +75,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local selected, selection_err = executor:call(IDENTITY, {
                 component_id = pending.automation_id, operator_id = input.operator_id, principal = input.principal,
                 request_id = pending.request_id, expected_identity_generation = input.expected_identity_generation,
-                command_generation = pending.generation,
+                command_generation = pending.generation, grant_executor_access = true,
             })
             if selection_err or not selected then return defer(selection_err or unavailable("selected install identity returns no proof")) end
             identity_generation = selected.identity_generation
