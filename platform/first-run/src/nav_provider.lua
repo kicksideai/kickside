@@ -7,6 +7,7 @@ local funcs = require("funcs")
 local ITEM = {
     id = "first_run_setup",
     title = "Finish setup",
+    description = "Name your workspace, add a model, modules or an external agent.",
     icon = "tabler:sparkles",
     path = "/finish-setup",
     route_name = "first_run_setup",

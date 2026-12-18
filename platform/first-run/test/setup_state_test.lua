@@ -133,6 +133,7 @@ return {run = test.run_cases(function()
             test.not_nil(entry)
             test.eq(entry.path, "/finish-setup")
             test.eq(entry.component_tag, "kickside-first-run-resume")
+            test.eq(entry.description, "Name your workspace, add a model, modules or an external agent.")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
