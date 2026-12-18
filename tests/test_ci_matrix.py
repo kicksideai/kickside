@@ -102,7 +102,7 @@ class MatrixTests(unittest.TestCase):
         self.base = self.commit()
         self.write('platform/other/src/maintenance_actors/_index.yaml', 'entries: []\nversion: "1.0"\n')
         self.commit()
-        self.assert_modules(self.paths[1:])
+        self.assert_modules(['platform/other', 'platform/middle'])
 
     def test_symlinked_directories_select_consumers(self):
         self.write('platform/other/src/policies/policy.lua', 'return {}')
@@ -125,6 +125,22 @@ class MatrixTests(unittest.TestCase):
         self.commit()
         self.assert_modules(['platform/other', 'platform/leaf'])
 
+    def test_harness_dependencies_select_the_harness_owner_only(self):
+        self.dependency('platform/middle', 'other', directory='test')
+        self.write('platform/leaf/test/wippy.lock', yaml.safe_dump({
+            'modules': [{'name': 'example/middle'}]}))
+        self.base = self.commit()
+        self.write('platform/other/source.lua', 'return {}')
+        self.commit()
+        self.assert_modules(['platform/other', 'platform/middle'])
+
+    def test_source_dependencies_of_a_harness_dependent_stay_transitive(self):
+        self.dependency('platform/middle', 'other', directory='test')
+        self.base = self.commit()
+        self.write('core/base/source.lua', 'return {}')
+        self.commit()
+        self.assert_modules(self.paths[:3])
+
     def test_lockfile_local_modules_select_consumers_through_external_dependencies(self):
         self.dependency('platform/middle', 'external')
         self.write('platform/middle/test/wippy.lock', yaml.safe_dump({
@@ -132,7 +148,7 @@ class MatrixTests(unittest.TestCase):
         self.base = self.commit()
         self.write('platform/other/source.lua', 'return {}')
         self.commit()
-        self.assert_modules(self.paths[1:])
+        self.assert_modules(['platform/middle', 'platform/other'])
 
     def test_unresolved_external_chain_selects_consumer_and_its_dependents(self):
         for index, locked_modules in enumerate((None, [{'name': 'example/base'}])):
@@ -248,12 +264,20 @@ class WorkflowTests(unittest.TestCase):
     def test_repository_harness_inputs_have_dependency_edges(self):
         modules = sorted({row['module'] for row in json.loads(
             (ROOT / '.github/module-matrix.json').read_text())['include']})
-        graph = dependency_graph(ROOT, modules)
+        source, harness = dependency_graph(ROOT, modules)
+        graph = {module: source[module] | harness[module] for module in modules}
         for dependency, consumer in (('core/core', 'core/execution'),
                                      ('platform/workflows', 'core/component'),
                                      ('platform/oauth', 'platform/sync')):
             with self.subTest(dependency=dependency, consumer=consumer):
                 self.assertIn(consumer, graph[dependency])
+
+    def test_harness_only_dependencies_do_not_widen_consumers(self):
+        modules = sorted({row['module'] for row in json.loads(
+            (ROOT / '.github/module-matrix.json').read_text())['include']})
+        source, harness = dependency_graph(ROOT, modules)
+        self.assertNotIn('platform/identity', source['platform/automation'])
+        self.assertIn('platform/identity', harness['platform/automation'])
 
     def test_workflow_consumes_selection_and_keeps_check_names(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']

@@ -33,11 +33,14 @@ def dependency_graph(repository, modules):
         manifest = yaml.safe_load((repository / module / 'wippy.yaml').read_text())
         identities[manifest['organization'] + '/' + manifest['module']] = module
     consumers = {module: set() for module in modules}
+    harness_consumers = {module: set() for module in modules}
     external = {module: set() for module in [*modules, None]}
     resolved = {module: set() for module in [*modules, None]}
     for path in git_paths(repository, 'ls-files', '-z'):
         source = repository / path
         module = owner(path, modules)
+        # A harness dependency feeds that module's own tests, not the modules built on it.
+        harness = module and path[len(module) + 1:].startswith('test')
         dependencies = set()
         if source.is_symlink():
             dependency = target_owner(source, repository, modules)
@@ -75,13 +78,13 @@ def dependency_graph(repository, modules):
                     dependencies.add(dependency)
         for dependency in dependencies:
             # A declaration outside a module belongs to shared infrastructure.
-            consumers[dependency].add(module)
+            (harness_consumers if harness else consumers)[dependency].add(module)
     for module in external:
         if external[module] - resolved[module]:
             # Without a resolved closure, any local module can feed the external chain.
             for dependency in modules:
                 consumers[dependency].add(module)
-    return consumers
+    return consumers, harness_consumers
 
 
 def select_matrix(repository, event_name, event):
@@ -96,7 +99,7 @@ def select_matrix(repository, event_name, event):
     selected = {owner(path, modules) for path in changed}
     if None in selected:
         return matrix
-    consumers = dependency_graph(repository, modules)
+    consumers, harness_consumers = dependency_graph(repository, modules)
     pending = list(selected)
     while pending:
         for consumer in consumers[pending.pop()]:
@@ -105,6 +108,8 @@ def select_matrix(repository, event_name, event):
             if consumer not in selected:
                 selected.add(consumer)
                 pending.append(consumer)
+    for module in list(selected):
+        selected.update(harness_consumers[module])
     return {'include': [row for row in matrix['include'] if row['module'] in selected]}
 
 
