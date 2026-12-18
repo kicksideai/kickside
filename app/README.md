@@ -161,8 +161,8 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 
 By default the application log is published to the event bus so agents can read
 it through Keeper's log tools. Add `--profile silent` to a start that does not
-need that, such as a test run, to stop the streaming and lower CPU use; console
-logging is unchanged.
+need that, such as a test run. The log is then not published, so agents cannot
+read it through Keeper's log tools in that start; console logging is unchanged.
 
 ## Modules in setup
 
