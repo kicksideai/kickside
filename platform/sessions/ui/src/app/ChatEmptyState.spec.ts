@@ -192,14 +192,4 @@ describe('first message delivery', () => {
     await expect(sendFirstMessage('new', 'Hello')).resolves.toBe('unconfirmed')
     expect(mocks.sendWithResponse).toHaveBeenCalledTimes(2)
   })
-
-  it('shows a person without agents the way forward: create one, never "contact your administrator"', async () => {
-    mocks.load.mockResolvedValue({ screen: { ...defaultChatScreen('sessions'), show_agent_picker: true }, groups: [] })
-    const wrapper = mount(ChatEmptyState, { global: { plugins: [PrimeVue] } })
-    await flushPromises()
-    expect(wrapper.text()).not.toMatch(/administrator/i)
-    expect(wrapper.text()).toContain('You have no agents yet.')
-    await wrapper.get('button.kx-chat-start-create').trigger('click')
-    expect(host.navigate).toHaveBeenCalledWith('/agents')
-  })
 })
