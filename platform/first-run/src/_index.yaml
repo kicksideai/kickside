@@ -197,7 +197,7 @@ entries:
       path: /finish-setup
       route_name: first_run_setup
       title: Finish setup
-      comment: The welcome surface that opens the checklist of optional setup items.
+      comment: Name the workspace, add a logo, connect a model and more. All of it is optional.
       icon: tabler:sparkles
       order: 5
       render: component
