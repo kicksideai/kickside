@@ -11,6 +11,7 @@ import CommandPalette from './CommandPalette.vue'
 import SplashHost from './SplashHost.vue'
 import AppNavigation from './AppNavigation.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
+import { activeNavLabel } from './navTitle'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
 import ChatPanel from './ChatPanel.vue'
 import { useInlineChatDrafts } from './chatDrafts'
@@ -32,6 +33,7 @@ import {
   NAV_TARGET,
   SURFACE_TARGET,
   SESSIONS_TARGET,
+  MOBILEBAR_TARGET,
   CHAT_TARGET,
 } from './shellLayout'
 
@@ -65,6 +67,7 @@ const panelComponents = {
   surface: markRaw(LayoutPortalTarget),
   sessions: markRaw(LayoutPortalTarget),
   chat: markRaw(LayoutPortalTarget),
+  mobilebar: markRaw(LayoutPortalTarget),
 }
 const {
   renderableCategories, navItems, layout, newChat, home, splash, splashError, splashSaving,
@@ -85,6 +88,8 @@ const {
   selectSession, selectArtifactFromSessions, newSessionChat, openChatEntry, openArtifactsWorkspace,
   recordStartedSession,
 } = sessionWorkspace
+
+const pageTitle = computed(() => activeNavLabel(navItems.value, route.path))
 
 let lastNavResumeRefresh = 0
 const { schedule: scheduleRegistryRefresh, clear: clearRegistryRefreshTimers } = createRefreshLadder(() => {
@@ -349,14 +354,18 @@ onUnmounted(() => {
   />
   <div class="managed-app-shell h-full" :class="[rail.animating.value && 'managed-app-shell--rail-motion', isSessionsRoute && 'managed-app-shell--sessions']" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
     <LayoutManagerView :manager="layoutManager" />
-    <div v-if="!mobileNavOpen" class="managed-mobile-actions">
-      <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
-        <Icon icon="tabler:menu-2" aria-hidden="true" />
-      </button>
-      <button v-if="isSessionsRoute" type="button" aria-label="Open chats" title="Open chats" @click="openMobileSessions">
-        <Icon icon="tabler:messages" aria-hidden="true" />
-      </button>
-    </div>
+    <Teleport v-if="portalsReady && !mobileNavOpen" :to="`#${MOBILEBAR_TARGET}`">
+      <div class="managed-mobile-actions">
+        <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
+          <Icon icon="tabler:menu-2" aria-hidden="true" />
+        </button>
+        <button v-if="isSessionsRoute" type="button" aria-label="Open chats" title="Open chats" @click="openMobileSessions">
+          <Icon icon="tabler:messages" aria-hidden="true" />
+        </button>
+        <span v-if="pageTitle" class="managed-mobile-title">{{ pageTitle }}</span>
+        <button v-if="currentUser" type="button" class="managed-mobile-avatar" aria-label="Account" title="Account" @click="openProfile">{{ userInitials(currentUser) }}</button>
+      </div>
+    </Teleport>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
     <AppNavigation
       :layout="layout"
@@ -459,48 +468,11 @@ onUnmounted(() => {
     transition: left 160ms ease-out, width 160ms ease-out;
   }
 }
-.managed-mobile-actions { display: none; }
-/* On a phone the shell's buttons float over the start of the page's first row. Pages pad their
-   first row by --kx-shell-inset-start so the buttons sit beside the header instead of on it. */
-.managed-app-shell { --kx-shell-inset-start: 0px; }
-@media (max-width: 767px) {
-  .managed-app-shell { --kx-shell-inset-start: 2.75rem; }
-  .managed-app-shell--sessions { --kx-shell-inset-start: 5rem; }
-  .managed-mobile-actions { position: absolute; z-index: 900; top: .25rem; left: .5rem; display: flex; gap: .25rem; }
-  .managed-mobile-actions button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
-}
-.managed-surface {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-}
-.managed-app-shell {
-  position: relative;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: clip;
-  --wippy-layout-splitter-bg: var(--p-content-border-color);
-  --wippy-layout-splitter-hover-bg: var(--p-primary-color);
-  --wippy-layout-splitter-hit-size: 14px;
-  /* @wippy-fe/layout keeps the circle off at 0; a non-zero size is the opt-in. */
-  --wippy-layout-splitter-handle-size: 15px;
-  /* Semantic tokens change with the host theme, so the handle cannot retain a
-     light-only fill when the browser or explicit facade mode switches dark. */
-  --wippy-layout-splitter-handle-bg: var(--p-content-background);
-  --wippy-layout-splitter-handle-border: 1px solid var(--p-content-border-color);
-  --wippy-layout-splitter-handle-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 18%, transparent);
-  --wippy-layout-splitter-handle-icon-color: var(--p-text-muted-color);
-}
-/* The menu width change moves the panels with one easing, so the content
-   follows the menu edge. Dragging a divider and window resizes stay immediate. */
-@media (prefers-reduced-motion: no-preference) {
-  .managed-app-shell--rail-motion :deep(.wippy-layout-panel-mount) {
-    transition: left 160ms ease-out, width 160ms ease-out;
-  }
-}
 .managed-mobile-actions { display: flex; align-items: center; gap: .4rem; height: 100%; padding: 0 .5rem; }
-.managed-mobile-actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
+.managed-mobile-actions button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--kx-radius-8); background: transparent; color: var(--p-text-color); }
+.managed-mobile-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 15px; color: var(--p-text-color); }
+.managed-mobile-actions .managed-mobile-avatar { margin-left: auto; border-radius: 50%; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.managed-app-shell { --kx-shell-inset-start: 0px; }
 .managed-surface {
   overflow: hidden;
 }
