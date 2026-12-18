@@ -9,8 +9,8 @@ import Alert from '../components/Alert.vue'
 
 // Issues a Keeper administrator token so an external AI client can connect to
 // this workspace over MCP. The token shows once and never enters setup progress.
-const props = defineProps<{ count: string; workspaceName: string; existingTokens: number }>()
-const emit = defineEmits<{ done: []; skip: []; back: [] }>()
+const props = defineProps<{ workspaceName: string; existingTokens: number }>()
+const emit = defineEmits<{ done: []; back: [] }>()
 
 const token = ref('')
 const serverUrl = ref('')
@@ -74,17 +74,14 @@ async function copy(text: string, what: string) {
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Connect an external agent"
-    lead="Optional. An AI client such as Claude Code or Cursor can use this workspace's tools, knowledge and automations over MCP with an administrator token. You can skip this and connect later from MCP in the sidebar."
+    lead="Optional. An AI client such as Claude Code or Cursor can use this workspace's tools, knowledge and automations over MCP with an administrator token. You can connect later from MCP in the sidebar."
     :error="error"
     :primary="token ? 'Continue' : 'Issue a token'"
     :primary-busy="busy"
     :primary-disabled="Boolean(token) && !saved"
     can-back
-    :skip-label="token ? undefined : props.existingTokens ? 'Continue without a new token' : 'Skip for now'"
     @primary="token ? emit('done') : issue()"
-    @skip="props.existingTokens ? emit('done') : emit('skip')"
     @back="emit('back')"
   >
     <Alert v-if="props.existingTokens && !token" tone="info">
