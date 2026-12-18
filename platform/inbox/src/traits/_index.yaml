@@ -44,7 +44,39 @@ entries:
           "properties": {
             "title": { "type": "string", "description": "Short summary shown in the inbox" },
             "files": {"type": "array", "description": "File references resolved by content_provider under the viewer identity.", "items": {"type": "object", "additionalProperties": false, "properties": {"component_id": {"type": "string", "minLength": 1}, "context": {"type": "object"}, "title": {"type": "string"}}, "required": ["component_id"]}},
-            "content": { "type": "string", "description": "Detail and context for the reviewer" },
+            "content": { "type": "string", "description": "Detail and context for the reviewer, as Markdown. Write things to do as a numbered list, one action each, with its link or address in the item: the reviewer gets rows to tick and buttons to open. Put background under its own heading." },
+            "metadata": {
+              "type": "object",
+              "description": "Optional structured detail shown beside the content.",
+              "properties": {
+                "thread": {
+                  "type": "array",
+                  "description": "The email conversation this item is about, oldest first.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": "string" },
+                      "date": { "type": "string", "description": "ISO 8601" },
+                      "subject": { "type": "string" },
+                      "body": { "type": "string", "description": "Plain text" },
+                      "url": { "type": "string", "description": "Opens this email" }
+                    },
+                    "required": ["body"]
+                  }
+                },
+                "draft": {
+                  "type": "object",
+                  "description": "The reply you suggest. Inbox shows it and never sends it.",
+                  "properties": {
+                    "to": { "type": "string" },
+                    "subject": { "type": "string" },
+                    "body": { "type": "string", "description": "Plain text" },
+                    "url": { "type": "string", "description": "Opens the saved draft" }
+                  },
+                  "required": ["body"]
+                }
+              }
+            },
             "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"], "description": "Defaults to normal" },
             "item_type": { "type": "string", "description": "Declared inbox item type; defaults to notice" },
             "trace_context": {

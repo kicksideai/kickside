@@ -61,6 +61,20 @@ local function run()
             test.is_true(errors.is(err, errors.PERMISSION_DENIED))
         end)
 
+        test.it("delivers an email thread and a suggested reply as they were given", function()
+            local thread = { { from = "Ada North", date = "2026-01-05T09:00:00Z", subject = "Scope",
+                body = "Could you resend it?", url = "https://mail.example/1" } }
+            local draft = { to = "ada@acme.test", subject = "Re: Scope", body = "Here it is." }
+            local res, err = executor(TEST_ACTOR_ID):call(TOOL_ID,
+                { title = "Reply to Acme", content = "Reply needed.", metadata = { thread = thread, draft = draft } })
+            test.is_nil(err)
+            local item = wait_item(TEST_ACTOR_ID, res.id)
+            test.eq(item.metadata.thread[1].body, "Could you resend it?")
+            test.eq(item.metadata.thread[1].url, "https://mail.example/1")
+            test.eq(item.metadata.draft.to, "ada@acme.test")
+            test.eq(item.metadata.draft.body, "Here it is.")
+        end)
+
         test.it("enqueues an item under the security actor", function()
             local res, err = executor(TEST_ACTOR_ID):call(TOOL_ID,
                 { title = "Review needed", content = "ctx", priority = "high",

@@ -62,6 +62,36 @@ Modules can also enqueue in-process via the `inbox_writer` library. Terminal
 resolution always goes through `inbox_resolve`, which owns action validation and
 callbacks before committing the event.
 
+### What a notice shows
+
+The `notice` body, also used by item types that declare no component, reads `content`
+as Markdown and adds to it only what it recognises:
+
+- A numbered list, a `- [ ]` list, or a bulleted list under a heading such as "Next
+  steps" becomes rows to tick off. Ticks belong to the reader (profile field
+  `inbox.ticked_rows`); they do not change the item.
+- Each web address, email address, or in-app path in a row becomes a button on that row.
+- A headed section of background longer than about 600 characters starts folded.
+- The unchanged text is one click away under "Original text".
+
+Content with none of these renders as plain Markdown. Two optional metadata keys show
+an email conversation and a suggested reply:
+
+```lua
+metadata = {
+  thread = { -- oldest first; only body is required
+    { from = "Ada North <ada@acme.test>", date = "2026-01-05T09:00:00Z",
+      subject = "Scope", body = "Plain text", url = "https://mail.example/1" },
+  },
+  draft = { to = "ada@acme.test", subject = "Re: Scope", body = "Plain text",
+    url = "https://mail.example/draft/1" }, -- only body is required
+}
+```
+
+Bodies are plain text. `url` opens a web address or an in-app path; anything else is
+ignored, as is a malformed message or draft. The producer supplies these values: Inbox
+reads no mailbox and sends nothing.
+
 ### Aggregate notices
 
 The writable sink accepts optional `input.aggregate_key` and `input.source_id`
