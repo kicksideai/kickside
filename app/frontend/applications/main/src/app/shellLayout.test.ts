@@ -59,3 +59,11 @@ describe('buildShellLayout narrow screens', () => {
     }
   })
 })
+
+describe('buildShellLayout phone breakpoint', () => {
+  it('declares the small layout itself, the same as the default, so the layout engine derives none', () => {
+    const layout = buildShellLayout(options, components)
+    expect(layout.layouts.sm).toBeDefined()
+    expect(layout.layouts.sm).toEqual(layout.layouts.default)
+  })
+})
