@@ -5234,7 +5234,7 @@ const Qi = { class: "kx-modal-head-icon" }, tr = { class: "kx-modal-head-text" }
 }, ar = {
   key: 0,
   class: "kx-cat-empty"
-}, lr = { class: "kx-cat-grp-lbl" }, sr = { class: "kx-cat" }, dr = ["data-provider-key", "disabled", "onClick"], ur = { class: "kx-cat-ico" }, cr = { class: "kx-cat-text" }, pr = { class: "kx-cat-name" }, fr = { class: "kx-cat-desc kx-clamp-2" }, hr = { class: "kx-2p-r" }, br = { class: "kx-2p-r-head" }, mr = { class: "kx-2p-r-body" }, gr = {
+}, lr = { class: "kx-cat-grp-lbl" }, sr = { class: "kx-cat" }, dr = ["data-provider-key", "disabled", "onClick"], ur = { class: "kx-cat-ico" }, cr = { class: "kx-cat-text" }, pr = { class: "kx-cat-name" }, fr = { class: "kx-cat-desc" }, hr = { class: "kx-2p-r" }, br = { class: "kx-2p-r-head" }, mr = { class: "kx-2p-r-body" }, gr = {
   key: 0,
   class: "kx-cfg-empty"
 }, vr = {
@@ -5704,4 +5704,4 @@ export {
   Rt as s,
   ge as v
 };
-//# sourceMappingURL=ConnectionPicker.vue_vue_type_script_setup_true_lang-0kuTVvI8.js.map
+//# sourceMappingURL=ConnectionPicker.vue_vue_type_script_setup_true_lang-BXlBMrLz.js.map

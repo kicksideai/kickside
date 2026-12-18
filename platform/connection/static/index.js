@@ -1,5 +1,5 @@
 import { W as o, l as n } from "./wc-runtime-P07ojyjC.js";
-import { s as i } from "./styles-EFvcF_mk.js";
+import { s as i } from "./styles-DHSDFM5w.js";
 import { define as s } from "@wippy-fe/proxy";
 const p = { props: { type: "object", properties: {} } }, r = {
   wippy: p
@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...n(() => import("./lazy-mount-Bxu-E9ZW.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the connections page. Reload the page to try again.", timeout: 3e4 })
+      ...n(() => import("./lazy-mount-0_Bluvg0.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the connections page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

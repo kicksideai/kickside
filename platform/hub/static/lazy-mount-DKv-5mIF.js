@@ -1,4 +1,4 @@
-import { s as Et, B as Ot, a as Yo, b as Jt, c as sn, f as ct, R as ko, L as Xo, d as Te, v as Xt, e as $i, U as xi, I as $o, g as Oi, r as Jo, h as Li, i as Qo, j as ei, C as zi, k as Ai, S as ti, _ as Mi, x as Qt, m as Ti, z as ni, n as Vn, o as dn, T as cn, F as Ei, M as xo, p as Pi, q as Ri, Y as Di, t as Vi, u as Bi, D as Fi, O as Ui, $ as Hi, J as ji, w as Yt, y as Ni, P as Ki } from "./wc-runtime-D9o8nEJ7.js";
+import { s as Et, B as Ot, a as Yo, b as Jt, c as sn, f as ct, R as ko, L as Xo, d as Te, v as Xt, e as xi, U as $i, I as xo, g as Oi, r as Jo, h as Li, i as Qo, j as ei, C as zi, k as Ai, S as ti, _ as Mi, x as Qt, m as Ti, z as ni, n as Vn, o as dn, T as cn, F as Ei, M as $o, p as Pi, q as Ri, Y as Di, t as Vi, u as Bi, D as Fi, O as Ui, $ as Hi, J as ji, w as Yt, y as Ni, P as Ki } from "./wc-runtime-D9o8nEJ7.js";
 import { openBlock as a, createElementBlock as r, mergeProps as W, createElementVNode as u, renderSlot as ue, createTextVNode as I, toDisplayString as c, resolveComponent as Me, resolveDirective as wo, withDirectives as be, createBlock as he, resolveDynamicComponent as gn, withCtx as ee, createCommentVNode as b, normalizeClass as ie, computed as j, createVNode as m, Transition as oi, Fragment as X, renderList as de, normalizeProps as qi, createSlots as Wi, withModifiers as Tn, defineComponent as Pt, ref as B, watch as We, nextTick as tn, onBeforeUnmount as qn, normalizeStyle as Ht, onUnmounted as So, onMounted as zn, unref as n, useId as Gi, vModelText as En, vShow as pn, vModelCheckbox as Zi, isRef as Mt, withKeys as Yi } from "vue";
 import { Icon as w } from "@iconify/vue";
 import { s as Xi, m as yn, r as pt, a as Bn, b as nn, c as Fn, K as Tt, d as Oo, e as Ee, f as so, p as Un, g as en, i as Hn, h as Lo, j as zo, k as Ji, l as jn, n as Qi, o as es, q as ts, t as ns, u as os, v as ii, w as on, x as kn, y as Co, z as is, A as Mn, B as me, C as ss, D as as, E as ls, F as rs, G as us, H as hn, I as wn, J as Nn, L as vn, _ as ds } from "./SystemTabs.vue_vue_type_script_setup_true_lang-CM_lWZVs.js";
@@ -230,7 +230,7 @@ var li = {
     }
   }
 }, Is = ["data-p"];
-function $s(e, t, o, s, i, l) {
+function xs(e, t, o, s, i, l) {
   return a(), r("span", W({
     class: e.cx("root"),
     "data-p": l.dataP
@@ -238,8 +238,8 @@ function $s(e, t, o, s, i, l) {
     return [I(c(e.value), 1)];
   })], 16, Is);
 }
-li.render = $s;
-var xs = `
+li.render = xs;
+var $s = `
     .p-button {
         display: inline-flex;
         cursor: pointer;
@@ -933,7 +933,7 @@ var zs = {
   label: "p-button-label"
 }, As = Ot.extend({
   name: "button",
-  style: xs,
+  style: $s,
   classes: zs
 }), Ms = {
   name: "BaseButton",
@@ -1309,7 +1309,7 @@ function ta(e, t, o, s, i, l) {
 ui.render = ta;
 var na = Ot.extend({
   name: "focustrap-directive"
-}), oa = $i.extend({
+}), oa = xi.extend({
   style: na
 });
 function In(e) {
@@ -1379,9 +1379,9 @@ var la = oa.extend("focustrap", {
       t.$_pfocustrap_mutationobserver = new MutationObserver(function(h) {
         h.forEach(function(v) {
           if (v.type === "childList" && !t.contains(document.activeElement)) {
-            var y = function(x) {
-              var C = $o(x) ? $o(x, s.getComputedSelector(t.$_pfocustrap_focusableselector)) ? x : Xt(t, s.getComputedSelector(t.$_pfocustrap_focusableselector)) : Xt(x);
-              return Jt(C) ? C : x.nextSibling && y(x.nextSibling);
+            var y = function($) {
+              var C = xo($) ? xo($, s.getComputedSelector(t.$_pfocustrap_focusableselector)) ? $ : Xt(t, s.getComputedSelector(t.$_pfocustrap_focusableselector)) : Xt($);
+              return Jt(C) ? C : $.nextSibling && y($.nextSibling);
             };
             Te(y(v.nextSibling));
           }
@@ -1417,8 +1417,8 @@ var la = oa.extend("focustrap", {
       Te(l);
     },
     createHiddenFocusableElements: function(t, o) {
-      var s = this, i = o.value || {}, l = i.tabIndex, f = l === void 0 ? 0 : l, h = i.firstFocusableSelector, v = h === void 0 ? "" : h, y = i.lastFocusableSelector, S = y === void 0 ? "" : y, x = function(H) {
-        return xi("span", {
+      var s = this, i = o.value || {}, l = i.tabIndex, f = l === void 0 ? 0 : l, h = i.firstFocusableSelector, v = h === void 0 ? "" : h, y = i.lastFocusableSelector, S = y === void 0 ? "" : y, $ = function(H) {
+        return $i("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: f,
           role: "presentation",
@@ -1427,7 +1427,7 @@ var la = oa.extend("focustrap", {
           "data-p-hidden-focusable": !0,
           onFocus: H?.bind(s)
         });
-      }, C = x(this.onFirstHiddenElementFocus), T = x(this.onLastHiddenElementFocus);
+      }, C = $(this.onFirstHiddenElementFocus), T = $(this.onLastHiddenElementFocus);
       C.$_pfocustrap_lasthiddenfocusableelement = T, C.$_pfocustrap_focusableselector = v, C.setAttribute("data-pc-section", "firstfocusableelement"), T.$_pfocustrap_firsthiddenfocusableelement = C, T.$_pfocustrap_focusableselector = S, T.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(C), t.append(T);
     }
   }
@@ -1872,7 +1872,7 @@ var ra = `
       var t = this;
       this.documentDragListener = function(o) {
         if (t.dragging) {
-          var s = ei(t.container), i = zi(t.container), l = o.pageX - t.lastPageX, f = o.pageY - t.lastPageY, h = t.container.getBoundingClientRect(), v = h.left + l, y = h.top + f, S = Ai(), x = getComputedStyle(t.container), C = parseFloat(x.marginLeft), T = parseFloat(x.marginTop);
+          var s = ei(t.container), i = zi(t.container), l = o.pageX - t.lastPageX, f = o.pageY - t.lastPageY, h = t.container.getBoundingClientRect(), v = h.left + l, y = h.top + f, S = Ai(), $ = getComputedStyle(t.container), C = parseFloat($.marginLeft), T = parseFloat($.marginTop);
           t.container.style.position = "fixed", t.keepInViewport ? (v >= t.minX && v + s < S.width && (t.lastPageX = o.pageX, t.container.style.left = v - C + "px"), y >= t.minY && y + i < S.height && (t.lastPageY = o.pageY, t.container.style.top = y - T + "px")) : (t.lastPageX = o.pageX, t.container.style.left = v - C + "px", t.lastPageY = o.pageY, t.container.style.top = y - T + "px");
         }
       }, window.document.addEventListener("mousemove", this.documentDragListener);
@@ -1919,13 +1919,13 @@ var ra = `
     TimesIcon: _o
   }
 };
-function $n(e) {
+function xn(e) {
   "@babel/helpers - typeof";
-  return $n = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return xn = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, $n(e);
+  }, xn(e);
 }
 function Ro(e, t) {
   var o = Object.keys(e);
@@ -1953,14 +1953,14 @@ function fa(e, t, o) {
 }
 function ma(e) {
   var t = ba(e, "string");
-  return $n(t) == "symbol" ? t : t + "";
+  return xn(t) == "symbol" ? t : t + "";
 }
 function ba(e, t) {
-  if ($n(e) != "object" || !e) return e;
+  if (xn(e) != "object" || !e) return e;
   var o = e[Symbol.toPrimitive];
   if (o !== void 0) {
     var s = o.call(e, t);
-    if ($n(s) != "object") return s;
+    if (xn(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -2136,7 +2136,7 @@ function co(e, t) {
   for (var o = 0, s = Array(t); o < t; o++) s[o] = e[o];
   return s;
 }
-function $a(e, t, o, s, i, l) {
+function xa(e, t, o, s, i, l) {
   return a(), r("svg", W({
     width: "14",
     height: "14",
@@ -2150,12 +2150,12 @@ function $a(e, t, o, s, i, l) {
     "fill-opacity": "0"
   }, null, -1)])), 16);
 }
-ci.render = $a;
+ci.render = xa;
 var pi = {
   name: "CheckIcon",
   extends: Et
 };
-function xa(e) {
+function $a(e) {
   return Aa(e) || za(e) || La(e) || Oa();
 }
 function Oa() {
@@ -2187,7 +2187,7 @@ function Ma(e, t, o, s, i, l) {
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, e.pti()), xa(t[0] || (t[0] = [u("path", {
+  }, e.pti()), $a(t[0] || (t[0] = [u("path", {
     d: "M4.86199 11.5948C4.78717 11.5923 4.71366 11.5745 4.64596 11.5426C4.57826 11.5107 4.51779 11.4652 4.46827 11.4091L0.753985 7.69483C0.683167 7.64891 0.623706 7.58751 0.580092 7.51525C0.536478 7.44299 0.509851 7.36177 0.502221 7.27771C0.49459 7.19366 0.506156 7.10897 0.536046 7.03004C0.565935 6.95111 0.613367 6.88 0.674759 6.82208C0.736151 6.76416 0.8099 6.72095 0.890436 6.69571C0.970973 6.67046 1.05619 6.66385 1.13966 6.67635C1.22313 6.68886 1.30266 6.72017 1.37226 6.76792C1.44186 6.81567 1.4997 6.8786 1.54141 6.95197L4.86199 10.2503L12.6397 2.49483C12.7444 2.42694 12.8689 2.39617 12.9932 2.40745C13.1174 2.41873 13.2343 2.47141 13.3251 2.55705C13.4159 2.64268 13.4753 2.75632 13.4938 2.87973C13.5123 3.00315 13.4888 3.1292 13.4271 3.23768L5.2557 11.4091C5.20618 11.4652 5.14571 11.5107 5.07801 11.5426C5.01031 11.5745 4.9368 11.5923 4.86199 11.5948Z",
     fill: "currentColor"
   }, null, -1)])), 16);
@@ -2531,27 +2531,27 @@ var vi = {
     };
   }
 };
-function xn(e) {
+function $n(e) {
   "@babel/helpers - typeof";
-  return xn = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return $n = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, xn(e);
+  }, $n(e);
 }
 function il(e, t, o) {
   return (t = sl(t)) in e ? Object.defineProperty(e, t, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = o, e;
 }
 function sl(e) {
   var t = al(e, "string");
-  return xn(t) == "symbol" ? t : t + "";
+  return $n(t) == "symbol" ? t : t + "";
 }
 function al(e, t) {
-  if (xn(e) != "object" || !e) return e;
+  if ($n(e) != "object" || !e) return e;
   var o = e[Symbol.toPrimitive];
   if (o !== void 0) {
     var s = o.call(e, t);
-    if (xn(s) != "object") return s;
+    if ($n(s) != "object") return s;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -2930,7 +2930,7 @@ var ki = {
         return p > -1;
       }) : t > -1;
       if (f) {
-        var h = this.first, v = this.element, y = v.scrollTop, S = y === void 0 ? 0 : y, x = v.scrollLeft, C = x === void 0 ? 0 : x, T = this.calculateNumItems(), M = T.numToleratedItems, H = this.getContentPosition(), z = this.itemSize, V = function() {
+        var h = this.first, v = this.element, y = v.scrollTop, S = y === void 0 ? 0 : y, $ = v.scrollLeft, C = $ === void 0 ? 0 : $, T = this.calculateNumItems(), M = T.numToleratedItems, H = this.getContentPosition(), z = this.itemSize, V = function() {
           var g = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, O = arguments.length > 1 ? arguments[1] : void 0;
           return g <= O ? 0 : g;
         }, D = function(g, O, pe) {
@@ -2959,7 +2959,7 @@ var ki = {
           return z > -1;
         }) : t > -1;
         if (h) {
-          var v = this.getRenderedRange(), y = v.first, S = v.viewport, x = function() {
+          var v = this.getRenderedRange(), y = v.first, S = v.viewport, $ = function() {
             var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, D = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
             return s.scrollTo({
               left: V,
@@ -2969,17 +2969,17 @@ var ki = {
           }, C = o === "to-start", T = o === "to-end";
           if (C) {
             if (l)
-              S.first.rows - y.rows > t[0] ? x(S.first.cols * this.itemSize[1], (S.first.rows - 1) * this.itemSize[0]) : S.first.cols - y.cols > t[1] && x((S.first.cols - 1) * this.itemSize[1], S.first.rows * this.itemSize[0]);
+              S.first.rows - y.rows > t[0] ? $(S.first.cols * this.itemSize[1], (S.first.rows - 1) * this.itemSize[0]) : S.first.cols - y.cols > t[1] && $((S.first.cols - 1) * this.itemSize[1], S.first.rows * this.itemSize[0]);
             else if (S.first - y > t) {
               var M = (S.first - 1) * this.itemSize;
-              f ? x(M, 0) : x(0, M);
+              f ? $(M, 0) : $(0, M);
             }
           } else if (T) {
             if (l)
-              S.last.rows - y.rows <= t[0] + 1 ? x(S.first.cols * this.itemSize[1], (S.first.rows + 1) * this.itemSize[0]) : S.last.cols - y.cols <= t[1] + 1 && x((S.first.cols + 1) * this.itemSize[1], S.first.rows * this.itemSize[0]);
+              S.last.rows - y.rows <= t[0] + 1 ? $(S.first.cols * this.itemSize[1], (S.first.rows + 1) * this.itemSize[0]) : S.last.cols - y.cols <= t[1] + 1 && $((S.first.cols + 1) * this.itemSize[1], S.first.rows * this.itemSize[0]);
             else if (S.last - y <= t + 1) {
               var H = (S.first + 1) * this.itemSize;
-              f ? x(H, 0) : x(0, H);
+              f ? $(H, 0) : $(0, H);
             }
           }
         }
@@ -2987,8 +2987,8 @@ var ki = {
         this.scrollToIndex(t, i);
     },
     getRenderedRange: function() {
-      var t = function(x, C) {
-        return Math.floor(x / (C || x));
+      var t = function($, C) {
+        return Math.floor($ / (C || $));
       }, o = this.first, s = 0;
       if (this.element) {
         var i = this.isBoth(), l = this.isHorizontal(), f = this.element, h = f.scrollTop, v = f.scrollLeft;
@@ -3029,9 +3029,9 @@ var ki = {
       };
     },
     calculateOptions: function() {
-      var t = this, o = this.isBoth(), s = this.first, i = this.calculateNumItems(), l = i.numItemsInViewport, f = i.numToleratedItems, h = function(S, x, C) {
+      var t = this, o = this.isBoth(), s = this.first, i = this.calculateNumItems(), l = i.numItemsInViewport, f = i.numToleratedItems, h = function(S, $, C) {
         var T = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : !1;
-        return t.getLast(S + x + (S < C ? 2 : 3) * C, T);
+        return t.getLast(S + $ + (S < C ? 2 : 3) * C, T);
       }, v = o ? {
         rows: h(s.rows, l.rows, f[0]),
         cols: h(s.cols, l.cols, f[1], !0)
@@ -3104,8 +3104,8 @@ var ki = {
       var t = this, o = this.items;
       if (o) {
         var s = this.isBoth(), i = this.isHorizontal(), l = this.getContentPosition(), f = function(v, y, S) {
-          var x = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
-          return t.spacerStyle = mn(mn({}, t.spacerStyle), yi({}, "".concat(v), (y || []).length * S + x + "px"));
+          var $ = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
+          return t.spacerStyle = mn(mn({}, t.spacerStyle), yi({}, "".concat(v), (y || []).length * S + $ + "px"));
         };
         s ? (f("height", o, this.itemSize[0], l.y), f("width", this.columns || o[1], this.itemSize[1], l.x)) : i ? f("width", this.columns || o, this.itemSize, l.x) : f("height", o, this.itemSize, l.y);
       }
@@ -3113,12 +3113,12 @@ var ki = {
     setContentPosition: function(t) {
       var o = this;
       if (this.content && !this.appendOnly) {
-        var s = this.isBoth(), i = this.isHorizontal(), l = t ? t.first : this.first, f = function(S, x) {
-          return S * x;
+        var s = this.isBoth(), i = this.isHorizontal(), l = t ? t.first : this.first, f = function(S, $) {
+          return S * $;
         }, h = function() {
-          var S = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, x = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var S = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, $ = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return o.contentStyle = mn(mn({}, o.contentStyle), {
-            transform: "translate3d(".concat(S, "px, ").concat(x, "px, 0)")
+            transform: "translate3d(".concat(S, "px, ").concat($, "px, 0)")
           });
         };
         if (s)
@@ -3140,7 +3140,7 @@ var ki = {
         if (N <= A) return 0;
         var ne = Math.max(0, U ? N < te ? q : N - A : N > te ? q : N - 2 * A), J = o.getLast(ne, Z);
         return ne > J ? J - ae : ne;
-      }, x = function(N, te, q, G, ae, A) {
+      }, $ = function(N, te, q, G, ae, A) {
         var U = te + G + 2 * ae;
         return N >= ae && (U += ae + 1), o.getLast(U, A);
       }, C = h(s.scrollTop, f.top), T = h(s.scrollLeft, f.left), M = i ? {
@@ -3161,8 +3161,8 @@ var ki = {
             rows: S(E.rows, d.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], D),
             cols: S(E.cols, d.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], P, !0)
           }, H = {
-            rows: x(E.rows, M.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
-            cols: x(E.cols, M.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
+            rows: $(E.rows, M.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
+            cols: $(E.cols, M.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
           }, z = M.rows !== this.first.rows || H.rows !== this.last.rows || M.cols !== this.first.cols || H.cols !== this.last.cols || this.isRangeChanged, V = {
             top: C,
             left: T
@@ -3172,7 +3172,7 @@ var ki = {
         var Y = l ? T : C, p = this.lastScrollPos <= Y;
         if (!this.appendOnly || this.appendOnly && p) {
           var g = v(Y, this.itemSize), O = y(g, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, p);
-          M = S(g, O, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, p), H = x(g, M, this.last, this.numItemsInViewport, this.d_numToleratedItems), z = M !== this.first || H !== this.last || this.isRangeChanged, V = Y;
+          M = S(g, O, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, p), H = $(g, M, this.last, this.numItemsInViewport, this.d_numToleratedItems), z = M !== this.first || H !== this.last || this.isRangeChanged, V = Y;
         }
       }
       return {
@@ -3193,8 +3193,8 @@ var ki = {
           var v, y, S = {
             first: this.step ? Math.min(this.getPageByFirst(s) * this.step, (((v = this.items) === null || v === void 0 ? void 0 : v.length) || 0) - this.step) : s,
             last: Math.min(this.step ? (this.getPageByFirst(s) + 1) * this.step : i, ((y = this.items) === null || y === void 0 ? void 0 : y.length) || 0)
-          }, x = this.lazyLoadState.first !== S.first || this.lazyLoadState.last !== S.last;
-          x && this.$emit("lazy-load", S), this.lazyLoadState = S;
+          }, $ = this.lazyLoadState.first !== S.first || this.lazyLoadState.last !== S.last;
+          $ && this.$emit("lazy-load", S), this.lazyLoadState = S;
         }
       }
     },
@@ -3902,10 +3902,10 @@ function Ut(e, t, o) {
   return (t = Il(t)) in e ? Object.defineProperty(e, t, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = o, e;
 }
 function Il(e) {
-  var t = $l(e, "string");
+  var t = xl(e, "string");
   return Ln(t) == "symbol" ? t : t + "";
 }
-function $l(e, t) {
+function xl(e, t) {
   if (Ln(e) != "object" || !e) return e;
   var o = e[Symbol.toPrimitive];
   if (o !== void 0) {
@@ -4354,7 +4354,7 @@ var Pn = {
     },
     findLastOptionIndex: function() {
       var t = this;
-      return xo(this.visibleOptions, function(o) {
+      return $o(this.visibleOptions, function(o) {
         return t.isValidOption(o);
       });
     },
@@ -4365,7 +4365,7 @@ var Pn = {
       return s > -1 ? s + t + 1 : t;
     },
     findPrevOptionIndex: function(t) {
-      var o = this, s = t > 0 ? xo(this.visibleOptions.slice(0, t), function(i) {
+      var o = this, s = t > 0 ? $o(this.visibleOptions.slice(0, t), function(i) {
         return o.isValidOption(i);
       }) : -1;
       return s > -1 ? s : t;
@@ -4554,9 +4554,9 @@ var Pn = {
     CheckIcon: pi,
     BlankIcon: ci
   }
-}, xl = ["id", "data-p"], Ol = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Ll = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], zl = ["data-p"], Al = ["id"], Ml = ["id"], Tl = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
+}, $l = ["id", "data-p"], Ol = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Ll = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], zl = ["data-p"], Al = ["id"], Ml = ["id"], Tl = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function El(e, t, o, s, i, l) {
-  var f = Me("SpinnerIcon"), h = Me("InputText"), v = Me("SearchIcon"), y = Me("InputIcon"), S = Me("IconField"), x = Me("CheckIcon"), C = Me("BlankIcon"), T = Me("VirtualScroller"), M = Me("Portal"), H = wo("ripple");
+  var f = Me("SpinnerIcon"), h = Me("InputText"), v = Me("SearchIcon"), y = Me("InputIcon"), S = Me("IconField"), $ = Me("CheckIcon"), C = Me("BlankIcon"), T = Me("VirtualScroller"), M = Me("Portal"), H = wo("ripple");
   return a(), r("div", W({
     ref: "container",
     id: e.$id,
@@ -4840,7 +4840,7 @@ function El(e, t, o, s, i, l) {
                   ref_for: !0
                 }, l.getPTItemOptions(p, E, g, "option")), [e.checkmark ? (a(), r(X, {
                   key: 0
-                }, [l.isSelected(p) ? (a(), he(x, W({
+                }, [l.isSelected(p) ? (a(), he($, W({
                   key: 0,
                   class: e.cx("optionCheckIcon")
                 }, {
@@ -4923,17 +4923,17 @@ function El(e, t, o, s, i, l) {
       }, 16, ["onEnter", "onAfterEnter", "onLeave", "onAfterLeave"])];
     }),
     _: 3
-  }, 8, ["appendTo"])], 16, xl);
+  }, 8, ["appendTo"])], 16, $l);
 }
 Pn.render = El;
 const Pl = 2e3;
 function Ho(e) {
-  const t = e.margin ?? 8, o = e.gap ?? 4, s = Math.max(0, e.viewportWidth), i = Math.max(0, e.viewportHeight), l = Math.max(0, s - t * 2), f = Math.min(Math.max(0, e.requestedWidth), l), h = e.align === "right" ? e.anchor.right - f : e.anchor.left, v = Math.max(t, Math.min(h, s - t - f)), y = Math.max(0, i - e.anchor.bottom - o - t), S = Math.max(0, e.anchor.top - o - t), x = y < e.requestedMaxHeight && S > y ? "above" : "below", C = x === "above" ? S : y, T = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), C)), M = Math.min(Math.max(0, e.panelHeight ?? T), T), H = x === "above" ? e.anchor.top - o - M : e.anchor.bottom + o, z = e.containingBlockOrigin ?? { left: 0, top: 0 };
+  const t = e.margin ?? 8, o = e.gap ?? 4, s = Math.max(0, e.viewportWidth), i = Math.max(0, e.viewportHeight), l = Math.max(0, s - t * 2), f = Math.min(Math.max(0, e.requestedWidth), l), h = e.align === "right" ? e.anchor.right - f : e.anchor.left, v = Math.max(t, Math.min(h, s - t - f)), y = Math.max(0, i - e.anchor.bottom - o - t), S = Math.max(0, e.anchor.top - o - t), $ = y < e.requestedMaxHeight && S > y ? "above" : "below", C = $ === "above" ? S : y, T = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), C)), M = Math.min(Math.max(0, e.panelHeight ?? T), T), H = $ === "above" ? e.anchor.top - o - M : e.anchor.bottom + o, z = e.containingBlockOrigin ?? { left: 0, top: 0 };
   return {
     left: Math.round(v - z.left),
     width: Math.round(f),
     maxHeight: T,
-    side: x,
+    side: $,
     top: Math.round(H - z.top)
   };
 }
@@ -5000,11 +5000,11 @@ const wi = /* @__PURE__ */ Pt({
     function S() {
       typeof ResizeObserver > "u" || (h = new ResizeObserver(y), i.value && h.observe(i.value), o.anchor instanceof HTMLElement && h.observe(o.anchor));
     }
-    function x() {
+    function $() {
       h?.disconnect(), h = null, v = !1;
     }
     We(() => o.open, async (H) => {
-      x(), H && (l.value = { position: "fixed", visibility: "hidden" }, await tn(), f(), S());
+      $(), H && (l.value = { position: "fixed", visibility: "hidden" }, await tn(), f(), S());
     }, { immediate: !0 });
     function C(H) {
       if (!o.open) return;
@@ -5018,7 +5018,7 @@ const wi = /* @__PURE__ */ Pt({
       o.open && f();
     }
     return document.addEventListener("click", C), document.addEventListener("keydown", T, !0), window.addEventListener("resize", M), window.addEventListener("scroll", M, !0), qn(() => {
-      x(), document.removeEventListener("click", C), document.removeEventListener("keydown", T, !0), window.removeEventListener("resize", M), window.removeEventListener("scroll", M, !0);
+      $(), document.removeEventListener("click", C), document.removeEventListener("keydown", T, !0), window.removeEventListener("resize", M), window.removeEventListener("scroll", M, !0);
     }), (H, z) => e.open ? (a(), r("div", {
       key: 0,
       ref_key: "panel",
@@ -5049,7 +5049,7 @@ function Rl(e) {
 function Kn(e, t) {
   const o = Rl(e);
   if (o === null) return "";
-  const s = t?.now ?? Date.now(), i = t?.suffix ?? !0, l = t?.maxUnit ?? "day", f = t?.future ?? !1, h = 6e4, v = 60 * h, y = 24 * v, S = 30 * y, x = 365 * y, C = s - o;
+  const s = t?.now ?? Date.now(), i = t?.suffix ?? !0, l = t?.maxUnit ?? "day", f = t?.future ?? !1, h = 6e4, v = 60 * h, y = 24 * v, S = 30 * y, $ = 365 * y, C = s - o;
   if (f && C < 0) {
     const H = -C;
     return H < h ? "in <1m" : H < v ? `in ${Math.floor(H / h)}m` : H < y ? `in ${Math.floor(H / v)}h` : `in ${Math.floor(H / y)}d`;
@@ -5057,7 +5057,7 @@ function Kn(e, t) {
   const T = Math.max(0, C);
   if (T < h) return "just now";
   const M = i ? " ago" : "";
-  return T < v ? `${Math.floor(T / h)}m${M}` : T < y ? `${Math.floor(T / v)}h${M}` : l === "year" ? T < S ? `${Math.floor(T / y)}d${M}` : T < x ? `${Math.floor(T / S)}mo${M}` : `${Math.floor(T / x)}y${M}` : `${Math.floor(T / y)}d${M}`;
+  return T < v ? `${Math.floor(T / h)}m${M}` : T < y ? `${Math.floor(T / v)}h${M}` : l === "year" ? T < S ? `${Math.floor(T / y)}d${M}` : T < $ ? `${Math.floor(T / S)}mo${M}` : `${Math.floor(T / $)}y${M}` : `${Math.floor(T / y)}d${M}`;
 }
 const ho = {
   tool: { label: "Tools", icon: "tabler:tool" },
@@ -5141,9 +5141,9 @@ function jo(e) {
   return o > 0 && i.push(`${o} applied`), s > 0 && i.push(`${s} pending`), i.join(", ") || `${t.length} migrations`;
 }
 function Hl({ hub: e, installed: t, catalog: o, installedDepFor: s, installedCanUpdate: i, installedUpdateDisabledReason: l, installedCanUninstall: f, installedIsPrivate: h }) {
-  const v = B(null), y = B(null), S = B(""), x = B([]), C = B(!1), T = B("readme"), M = B([]), H = j(() => x.value.filter((q) => q.kind === "env.variable")), z = j(() => x.value.filter((q) => q.kind === "ns.requirement")), V = j(() => {
+  const v = B(null), y = B(null), S = B(""), $ = B([]), C = B(!1), T = B("readme"), M = B([]), H = j(() => $.value.filter((q) => q.kind === "env.variable")), z = j(() => $.value.filter((q) => q.kind === "ns.requirement")), V = j(() => {
     const q = {};
-    for (const G of x.value) {
+    for (const G of $.value) {
       if (G.kind === "env.variable" || G.kind === "ns.requirement") continue;
       const ae = Dl(G);
       (q[ae] ||= []).push(G);
@@ -5183,7 +5183,7 @@ function Hl({ hub: e, installed: t, catalog: o, installedDepFor: s, installedCan
       version: ae ? pt(ae) : String(A?.latest_version || ""),
       installed: !!ae,
       installedId: ae?.id
-    }, y.value = A || null, S.value = "", x.value = [], M.value = [], T.value = "readme", C.value = !0;
+    }, y.value = A || null, S.value = "", $.value = [], M.value = [], T.value = "readme", C.value = !0;
     try {
       const [U, Z, ne, J] = await Promise.all([
         O(G, A),
@@ -5191,7 +5191,7 @@ function Hl({ hub: e, installed: t, catalog: o, installedDepFor: s, installedCan
         ae ? g(G) : Promise.resolve([]),
         e.listVersions(G).then((se) => se.items || []).catch(() => [])
       ]);
-      y.value = U, S.value = Z, x.value = ne, M.value = J, v.value && (v.value = {
+      y.value = U, S.value = Z, $.value = ne, M.value = J, v.value && (v.value = {
         ...v.value,
         label: nn(U),
         description: U.description || v.value.description,
@@ -5212,13 +5212,13 @@ function Hl({ hub: e, installed: t, catalog: o, installedDepFor: s, installedCan
       installed: !!G,
       installedId: G?.id,
       version: G ? pt(G) : v.value.version
-    }, x.value = G ? await g(q) : [];
+    }, $.value = G ? await g(q) : [];
   }
   return {
     selected: v,
     selectedModule: y,
     detailReadme: S,
-    detailEntries: x,
+    detailEntries: $,
     detailLoading: C,
     detailTab: T,
     detailVersions: M,
@@ -5260,15 +5260,15 @@ function Nl(e, t) {
   return { phase: f, elapsedSec: h };
 }
 function Kl({ hub: e, selected: t, selectedInstalledDep: o, installedIsRoot: s, installedUninstallDisabledReason: i, installedCanUninstall: l, refreshAll: f, refreshSelectedDetail: h, showToast: v, notifyModulesChanged: y }) {
-  const S = B(!1), x = B(null), C = B("block"), T = B(!1), M = B(!1), H = B(null), z = B([]), V = B(null), D = B(null), P = B([]), { phase: E, elapsedSec: d } = Nl(T, jl), Y = j(() => {
+  const S = B(!1), $ = B(null), C = B("block"), T = B(!1), M = B(!1), H = B(null), z = B([]), V = B(null), D = B(null), P = B([]), { phase: E, elapsedSec: d } = Nl(T, jl), Y = j(() => {
     const te = o.value;
     return !t.value?.installed || !te || s(te) ? "" : i(te);
-  }), p = j(() => x.value ? T.value ? "Uninstall is running." : M.value ? "Waiting for uninstall preview to finish." : P.value.length > 0 ? `Still required by: ${P.value.join(", ")}. Uninstall those root modules first.` : V.value === "MIGRATIONS_APPLIED" ? 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.' : D.value && !H.value ? D.value : H.value ? "" : "Run Preview first so Keeper can show what will be removed." : ""), g = j(() => x.value ? T.value ? "Uninstall is running." : M.value ? "Waiting for uninstall preview to finish." : P.value.length > 0 ? `Still required by: ${P.value.join(", ")}. Uninstall those root modules first.` : V.value === "MIGRATIONS_APPLIED" ? 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.' : "" : "No module selected.");
+  }), p = j(() => $.value ? T.value ? "Uninstall is running." : M.value ? "Waiting for uninstall preview to finish." : P.value.length > 0 ? `Still required by: ${P.value.join(", ")}. Uninstall those root modules first.` : V.value === "MIGRATIONS_APPLIED" ? 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.' : D.value && !H.value ? D.value : H.value ? "" : "Run Preview first so Keeper can show what will be removed." : ""), g = j(() => $.value ? T.value ? "Uninstall is running." : M.value ? "Waiting for uninstall preview to finish." : P.value.length > 0 ? `Still required by: ${P.value.join(", ")}. Uninstall those root modules first.` : V.value === "MIGRATIONS_APPLIED" ? 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.' : "" : "No module selected.");
   async function O(te) {
-    l(te) && (x.value = te, C.value = "block", V.value = null, D.value = null, P.value = [], H.value = null, z.value = [], S.value = !0, pe());
+    l(te) && ($.value = te, C.value = "block", V.value = null, D.value = null, P.value = [], H.value = null, z.value = [], S.value = !0, pe());
   }
   async function pe() {
-    const te = x.value;
+    const te = $.value;
     if (te) {
       M.value = !0, V.value = null, D.value = null, P.value = [], H.value = null, z.value = [];
       try {
@@ -5276,7 +5276,7 @@ function Kl({ hub: e, selected: t, selectedInstalledDep: o, installedIsRoot: s, 
         H.value = q.preview || q.payload?.preview || null, H.value || (D.value = "Uninstall preview returned no preview data.");
       } catch (q) {
         if (ft("modules:uninstall-preview", q), q instanceof Tt && (V.value = q.code, P.value = Oo(q.details), q.code === "NOT_FOUND")) {
-          S.value = !1, x.value = null, v("ok", "Module already removed; refreshed installed modules"), await f(), await h();
+          S.value = !1, $.value = null, v("ok", "Module already removed; refreshed installed modules"), await f(), await h();
           return;
         }
         D.value = Ee(q, "uninstall preview failed");
@@ -5286,7 +5286,7 @@ function Kl({ hub: e, selected: t, selectedInstalledDep: o, installedIsRoot: s, 
     }
   }
   async function N() {
-    const te = x.value;
+    const te = $.value;
     if (!(!te || g.value)) {
       T.value = !0, V.value = null, D.value = null, z.value = [];
       try {
@@ -5294,7 +5294,7 @@ function Kl({ hub: e, selected: t, selectedInstalledDep: o, installedIsRoot: s, 
         z.value = so(q), v("ok", `Module uninstalled: ${te.id}`), y(), await f(), await h();
       } catch (q) {
         if (ft("modules:uninstall", q), q instanceof Tt && (V.value = q.code, P.value = Oo(q.details), z.value = so(q.details), q.code === "NOT_FOUND")) {
-          S.value = !1, x.value = null, v("ok", "Module already removed; refreshed installed modules"), await f(), await h();
+          S.value = !1, $.value = null, v("ok", "Module already removed; refreshed installed modules"), await f(), await h();
           return;
         }
         D.value = Ee(q, "uninstall failed");
@@ -5304,10 +5304,10 @@ function Kl({ hub: e, selected: t, selectedInstalledDep: o, installedIsRoot: s, 
     }
   }
   return We(C, () => {
-    S.value && x.value && !T.value && pe();
+    S.value && $.value && !T.value && pe();
   }), {
     uninstallDialogOpen: S,
-    uninstallDep: x,
+    uninstallDep: $,
     uninstallPolicy: C,
     uninstallRunning: T,
     uninstallPreviewLoading: M,
@@ -5369,8 +5369,8 @@ async function Gl(e, t, o) {
     migration_policy: "up"
   }), f = l.plans?.[0], h = f && en(f);
   if (h) throw new Error(`Keeper: ${h}`);
-  const v = l.install_payload?.dependencies, y = v?.[0], S = f?.graph?.find((C) => C.module === at)?.version, x = new Map(t.state.modules?.map((C) => [C.name, C.version]));
-  if (!l.applicable || l.plans?.length !== 1 || v?.length !== 1 || y?.component !== at || y.id !== s.id || y.version !== i || !Wl(s.parameters, y.parameters) || !Rn(S) || f?.graph?.some((C) => C.module !== at && x.get(C.module) !== C.version))
+  const v = l.install_payload?.dependencies, y = v?.[0], S = f?.graph?.find((C) => C.module === at)?.version, $ = new Map(t.state.modules?.map((C) => [C.name, C.version]));
+  if (!l.applicable || l.plans?.length !== 1 || v?.length !== 1 || y?.component !== at || y.id !== s.id || y.version !== i || !Wl(s.parameters, y.parameters) || !Rn(S) || f?.graph?.some((C) => C.module !== at && $.get(C.module) !== C.version))
     throw new Error(`The Keeper prerequisite needs a separate review. ${Ii}`);
   await Hn(e, l);
   for (let C = 0; C < 12; C++) {
@@ -5384,7 +5384,7 @@ async function Gl(e, t, o) {
   throw new Error("Keeper was installed but its active version could not be verified. Check the installed modules before retrying.");
 }
 function Zl({ hub: e, installed: t, installedError: o, installedCanUpdate: s, installedIsRoot: i, showToast: l, notifyModulesChanged: f, refreshAll: h, refreshSelectedDetail: v }) {
-  const y = B({}), S = B(!1), x = B(!1), C = B(null);
+  const y = B({}), S = B(!1), $ = B(!1), C = B(null);
   let T = !1;
   const M = j(() => t.value.filter((A) => {
     const U = E(A);
@@ -5489,7 +5489,7 @@ function Zl({ hub: e, installed: t, installedError: o, installedCanUpdate: s, in
     }
   }
   async function te(A) {
-    if (!e || !A.component || x.value || T) return !1;
+    if (!e || !A.component || $.value || T) return !1;
     T = !0;
     let U = !1;
     try {
@@ -5565,8 +5565,8 @@ function Zl({ hub: e, installed: t, installedError: o, installedCanUpdate: s, in
     return Z;
   }
   async function ae() {
-    if (x.value || T || M.value.length === 0) return;
-    x.value = !0, C.value = null;
+    if ($.value || T || M.value.length === 0) return;
+    $.value = !0, C.value = null;
     let A = [...M.value], U = !1, Z = !1, ne = "plan";
     try {
       const J = A.some((ge) => ge.component === go) ? await yo(e) : null;
@@ -5589,14 +5589,14 @@ function Zl({ hub: e, installed: t, installedError: o, installedCanUpdate: s, in
       try {
         (U || Z) && f(), await q();
       } finally {
-        x.value = !1;
+        $.value = !1;
       }
     }
   }
   return {
     updateScan: y,
     updateScanLoading: S,
-    updateAllRunning: x,
+    updateAllRunning: $,
     updateAllError: C,
     availableUpdates: M,
     updateInfoForDep: E,
@@ -5609,7 +5609,7 @@ function Zl({ hub: e, installed: t, installedError: o, installedCanUpdate: s, in
   };
 }
 function Yl({ hub: e, loadCatalog: t }) {
-  const o = B(!1), s = B(!1), i = B(!1), l = B(!1), f = B(null), h = B(""), v = B(!1), y = B(!1), S = B(null), x = j(() => f.value?.orgs || []), C = j(() => f.value?.username || f.value?.user_id || ""), T = j(() => !!f.value?.authenticated), M = j(() => !!(f.value?.authenticated && f.value?.expired)), H = j(() => i.value ? "tabler:key" : M.value ? "tabler:alert-triangle" : "tabler:key-off"), z = j(() => i.value ? "Hub token set" : M.value ? "Hub token expired" : "Set Hub token"), V = j(() => {
+  const o = B(!1), s = B(!1), i = B(!1), l = B(!1), f = B(null), h = B(""), v = B(!1), y = B(!1), S = B(null), $ = j(() => f.value?.orgs || []), C = j(() => f.value?.username || f.value?.user_id || ""), T = j(() => !!f.value?.authenticated), M = j(() => !!(f.value?.authenticated && f.value?.expired)), H = j(() => i.value ? "tabler:key" : M.value ? "tabler:alert-triangle" : "tabler:key-off"), z = j(() => i.value ? "Hub token set" : M.value ? "Hub token expired" : "Set Hub token"), V = j(() => {
     const p = f.value?.expires_at;
     if (!p) return "";
     const g = new Date(p);
@@ -5674,7 +5674,7 @@ function Yl({ hub: e, loadCatalog: t }) {
     showTokenPanel: v,
     hubConnecting: y,
     hubError: S,
-    hubOrgs: x,
+    hubOrgs: $,
     hubIdentity: C,
     hubTokenStored: T,
     hubTokenExpired: M,
@@ -5702,7 +5702,7 @@ function er() {
     hubStatus: v,
     hubToken: y,
     showTokenPanel: S,
-    hubConnecting: x,
+    hubConnecting: $,
     hubError: C,
     hubOrgs: T,
     hubIdentity: M,
@@ -5719,8 +5719,8 @@ function er() {
     hub: e,
     installed: g,
     catalog: G,
-    installedDepFor: xt,
-    installedCanUpdate: $t,
+    installedDepFor: $t,
+    installedCanUpdate: xt,
     installedUpdateDisabledReason: Gt,
     installedCanUninstall: At,
     installedIsPrivate: Lt
@@ -5742,7 +5742,7 @@ function er() {
     selectedCanUninstall: et,
     selectedIsPrivate: Ye,
     openDetail: lt,
-    closeDetail: xe,
+    closeDetail: $e,
     refreshSelectedDetail: Ve
   } = ne, ht = Kl({
     hub: e,
@@ -5753,7 +5753,7 @@ function er() {
     installedCanUninstall: At,
     refreshAll: Ft,
     refreshSelectedDetail: Ve,
-    showToast: $,
+    showToast: x,
     notifyModulesChanged: vo
   }), {
     uninstallDialogOpen: Be,
@@ -5778,9 +5778,9 @@ function er() {
     hub: e,
     installed: g,
     installedError: te,
-    installedCanUpdate: $t,
+    installedCanUpdate: xt,
     installedIsRoot: Ne,
-    showToast: $,
+    showToast: x,
     notifyModulesChanged: vo,
     refreshAll: Ft,
     refreshSelectedDetail: Ve
@@ -5803,17 +5803,17 @@ function er() {
         for (const Ie of zo(le)) R.add(Ie);
     return R;
   }), wt = j(() => Ji(G.value, U.value)), _e = j(() => wt.value.filter((R) => !Zt(R))), St = j(() => U.value.trim() || _e.value.length < 7 ? [] : [..._e.value].sort((R, le) => (le.total_downloads || 0) - (R.total_downloads || 0)).slice(0, 6)), Ct = j(() => new Set(St.value.map(jn))), un = j(() => Qi(_e.value.filter((R) => !Ct.value.has(jn(R))), Z.value)), it = j(() => g.value.filter((R) => R.installed !== !1).length), _t = j(() => {
-    const R = O.value.trim().toLowerCase(), le = pe.value, Ie = g.value.filter(($e) => $e.installed === !1 || le === "root" && !Ne($e) || le === "transitive" && Ne($e) || le === "local" && $e.source !== "local" ? !1 : R ? [
-      $e.component,
-      $e.id,
-      $e.name,
-      $e.namespace,
-      $e.version,
-      $e.source,
-      Ke($e),
-      zt($e),
-      jo($e),
-      pt($e)
+    const R = O.value.trim().toLowerCase(), le = pe.value, Ie = g.value.filter((xe) => xe.installed === !1 || le === "root" && !Ne(xe) || le === "transitive" && Ne(xe) || le === "local" && xe.source !== "local" ? !1 : R ? [
+      xe.component,
+      xe.id,
+      xe.name,
+      xe.namespace,
+      xe.version,
+      xe.source,
+      Ke(xe),
+      zt(xe),
+      jo(xe),
+      pt(xe)
     ].filter(Boolean).join(" ").toLowerCase().includes(R) : !0);
     return es(Ie, je);
   }), ut = j(() => g.value.filter((R) => R.installed !== !1 && !!je(R.component)).length), ze = j(() => _t.value.filter((R) => !!je(R.component)).length), Ae = j(() => l.value && !i.value), Ce = B(null), st = j(() => Ce.value !== null);
@@ -5844,7 +5844,7 @@ function er() {
     const le = zt(R);
     return le ? `Installed as a dependency; ${le}` : "Installed as a dependency of another module";
   }
-  function $t(R) {
+  function xt(R) {
     return !!(R?.component && R.source !== "local");
   }
   function Gt(R) {
@@ -5856,10 +5856,10 @@ function er() {
   function Zt(R) {
     return zo(R).some((le) => Xe.value.has(le));
   }
-  function xt(R) {
+  function $t(R) {
     return g.value.find((le) => Fn(le, R));
   }
-  function $(R, le) {
+  function x(R, le) {
     const Ie = ai?.toast;
     typeof Ie == "function" ? Ie({ severity: R === "ok" ? "success" : "error", summary: le }) : (o.value = { kind: R, message: le }, setTimeout(() => {
       o.value?.message === le && (o.value = null);
@@ -5873,11 +5873,11 @@ function er() {
     });
   }
   function Je() {
-    const R = J.value && xt(J.value.component);
-    R && $t(R) && K(R);
+    const R = J.value && $t(J.value.component);
+    R && xt(R) && K(R);
   }
   function Zn() {
-    const R = J.value && xt(J.value.component);
+    const R = J.value && $t(J.value.component);
     R && At(R) && ye(R);
   }
   async function Yn() {
@@ -5914,7 +5914,7 @@ function er() {
     };
   }
   function K(R) {
-    $t(R) && (Ce.value = {
+    xt(R) && (Ce.value = {
       mode: "update",
       component: R.component,
       // Let the dialog load and select the newest published release. Seeding
@@ -5953,7 +5953,7 @@ function er() {
     hubStatus: v,
     hubToken: y,
     showTokenPanel: S,
-    hubConnecting: x,
+    hubConnecting: $,
     hubError: C,
     hubOrgs: T,
     hubIdentity: M,
@@ -6010,7 +6010,7 @@ function er() {
     installedIsRoot: Ne,
     installedRole: Ke,
     installedUsedBy: zt,
-    installedCanUpdate: $t,
+    installedCanUpdate: xt,
     installedUpdateDisabledReason: Gt,
     installedCanUninstall: At,
     installedMigrationSummary: jo,
@@ -6042,7 +6042,7 @@ function er() {
     previewUninstall: yt,
     executionStepLabel: ii,
     openDetail: lt,
-    closeDetail: xe,
+    closeDetail: $e,
     detailInstall: k,
     detailUpdate: Je,
     detailUninstall: Zn,
@@ -6194,7 +6194,7 @@ const eo = {
       }
       let D = 0;
       return [...V.entries()].sort((P, E) => P[0].localeCompare(E[0])).map(([P, E]) => ({ group: P, items: E.map((d) => ({ item: d, index: D++ })) }));
-    }), x = j(() => S.value.flatMap((z) => z.items)), C = j(() => o.items.find((z) => z.id === o.modelValue)), T = j(() => x.value[v.value] ? `${y}-${v.value}` : void 0);
+    }), $ = j(() => S.value.flatMap((z) => z.items)), C = j(() => o.items.find((z) => z.id === o.modelValue)), T = j(() => $.value[v.value] ? `${y}-${v.value}` : void 0);
     We(h, () => {
       v.value = 0;
     }), We([f, h], ([z, V]) => {
@@ -6206,7 +6206,7 @@ const eo = {
         i.value?.focus();
         return;
       }
-      h.value = "", v.value = Math.max(0, x.value.findIndex(({ item: V }) => V.id === o.modelValue)), await tn(), l.value?.focus();
+      h.value = "", v.value = Math.max(0, $.value.findIndex(({ item: V }) => V.id === o.modelValue)), await tn(), l.value?.focus();
     });
     function M(z) {
       o.disabled || o.loading || (s("update:modelValue", z.id), f.value = !1);
@@ -6222,11 +6222,11 @@ const eo = {
         return;
       }
       if (z.key === "Enter") {
-        const P = x.value[v.value];
+        const P = $.value[v.value];
         P && M(P.item);
         return;
       }
-      const V = x.value.length - 1;
+      const V = $.value.length - 1;
       v.value = z.key === "Home" ? 0 : z.key === "End" ? V : Math.max(0, Math.min(V, v.value + (z.key === "ArrowDown" ? 1 : -1))), await tn(), i.value?.getRootNode()?.querySelector(`[id="${T.value}"]`)?.scrollIntoView({ block: "nearest" });
     }
     return (z, V) => (a(), r(X, null, [
@@ -6325,7 +6325,7 @@ const eo = {
                   ])
                 ], 42, br))), 128))
               ], 64))), 128)),
-              e.loading ? (a(), r("li", yr, "Loading…")) : !x.value.length && !e.error ? (a(), r("li", kr, "No matches")) : b("", !0)
+              e.loading ? (a(), r("li", yr, "Loading…")) : !$.value.length && !e.error ? (a(), r("li", kr, "No matches")) : b("", !0)
             ], 8, fr),
             e.error ? (a(), r("div", wr, c(e.error), 1)) : b("", !0),
             e.more ? (a(), r("button", {
@@ -6363,24 +6363,24 @@ function _r(e) {
 function Ir(e) {
   return e.severity === "info";
 }
-const $r = ["clean", "warnings", "critical", "error", "unavailable", "skipped"];
+const xr = ["clean", "warnings", "critical", "error", "unavailable", "skipped"];
 function Go(e) {
-  return $r.includes(e) ? e : "clean";
+  return xr.includes(e) ? e : "clean";
 }
-function xr(e) {
+function $r(e) {
   return e === "critical" ? "critical" : e === "warning" ? "warning" : "info";
 }
 function Or(e) {
   const t = e && typeof e == "object" ? e : {}, o = [], s = [];
   let i;
   for (const v of t.modules || []) {
-    const y = String(v.module || ""), S = v.version ? String(v.version) : void 0, x = v.outcome_code === "TIMEOUT";
-    x && (i ??= v.findings?.[0]?.detail || "The reviewer reached the scan deadline.");
-    const C = (x ? [] : v.findings || []).map((T, M) => ({
+    const y = String(v.module || ""), S = v.version ? String(v.version) : void 0, $ = v.outcome_code === "TIMEOUT";
+    $ && (i ??= v.findings?.[0]?.detail || "The reviewer reached the scan deadline.");
+    const C = ($ ? [] : v.findings || []).map((T, M) => ({
       id: `${y}#${M}`,
       module: y,
       version: S,
-      severity: xr(T.severity),
+      severity: $r(T.severity),
       title: String(T.title || "Issue"),
       detail: T.detail ? String(T.detail) : void 0,
       location: T.location ? String(T.location) : void 0
@@ -6415,7 +6415,7 @@ function zr({ props: e, plan: t, plannedRequest: o, activeSection: s, invalidate
       _.has(F) || _.set(F, []), _.get(F).push(L);
     }
     return Array.from(_.entries()).map(([L, F]) => ({ module: L, items: F, direct: !F.every((Q) => Mn(Q, e.component)) })).sort((L, F) => L.direct === F.direct ? L.module.localeCompare(F.module) : L.direct ? -1 : 1);
-  }), x = j(() => h.value.filter((_) => !Mn(_, e.component))), C = j(() => h.value.filter((_) => !J(_))), T = j(() => h.value.length - x.value.length), M = j(() => h.value.filter((_) => _.missing === !0).map(me).filter(Boolean)), H = j(() => h.value.filter((_) => !g(_.value)).length), z = j(() => Rt().length), V = B(!1), D = B(null);
+  }), $ = j(() => h.value.filter((_) => !Mn(_, e.component))), C = j(() => h.value.filter((_) => !J(_))), T = j(() => h.value.length - $.value.length), M = j(() => h.value.filter((_) => _.missing === !0).map(me).filter(Boolean)), H = j(() => h.value.filter((_) => !g(_.value)).length), z = j(() => Rt().length), V = B(!1), D = B(null);
   let P = null;
   const E = B(0), d = B({}), Y = j(() => Object.keys(d.value).length);
   let p = 0;
@@ -6592,7 +6592,7 @@ function zr({ props: e, plan: t, plannedRequest: o, activeSection: s, invalidate
     for (const F of _) delete L[F];
     d.value = L;
   }
-  function xe(_) {
+  function $e(_) {
     !f.value || V.value || et(_);
   }
   async function Ve(_) {
@@ -6675,11 +6675,11 @@ function zr({ props: e, plan: t, plannedRequest: o, activeSection: s, invalidate
     pendingCount: Y,
     acceptSuggestions: Ye,
     rejectSuggestions: lt,
-    editSuggestions: xe,
+    editSuggestions: $e,
     displayValue: O,
     requirements: h,
     requirementGroups: S,
-    rootRequirements: x,
+    rootRequirements: $,
     editableRequirements: C,
     transitiveRequirementCount: T,
     missingRequirements: M,
@@ -6715,7 +6715,7 @@ function no(e) {
 function Ar({ props: e, hub: t, plan: o, planCurrent: s }) {
   const i = B(Dn()), l = B(/* @__PURE__ */ new Set()), f = B(!1);
   let h = 0, v = null;
-  const y = j(() => i.value.findings.filter(_r)), S = j(() => i.value.findings.filter(Ir)), x = j(() => y.value.filter((D) => !l.value.has(D.id)));
+  const y = j(() => i.value.findings.filter(_r)), S = j(() => i.value.findings.filter(Ir)), $ = j(() => y.value.filter((D) => !l.value.has(D.id)));
   function C(D) {
     const P = new Set(l.value);
     P.add(D.id), l.value = P;
@@ -6762,7 +6762,7 @@ function Ar({ props: e, hub: t, plan: o, planCurrent: s }) {
   function V() {
     h++;
   }
-  return { scan: i, acknowledged: l, criticalConfirmed: f, softFindings: y, notes: S, unacknowledgedSoft: x, acknowledge: C, acknowledgeAllSoft: T, resetScanForPlan: M, runScanNow: H, skipScan: z, cancelScan: V };
+  return { scan: i, acknowledged: l, criticalConfirmed: f, softFindings: y, notes: S, unacknowledgedSoft: $, acknowledge: C, acknowledgeAllSoft: T, resetScanForPlan: M, runScanNow: H, skipScan: z, cancelScan: V };
 }
 const Mr = {
   "hub.install.started": "Publishing changeset",
@@ -6792,7 +6792,7 @@ function Er(e, t) {
     if (K)
       return l.value === "track" ? `>=${K}` : K;
   }
-  const x = j(() => e.installedDep ? pt(e.installedDep) : ""), C = B(""), T = B(!1), M = B(null), H = B(null), z = B(!1), V = B(!1), D = B(null), P = B(null), E = B(null), d = j(() => (M.value?.graph || []).filter((K) => K.direct || K.module === e.component)), Y = j(() => (M.value?.graph || []).filter((K) => !K.direct && K.module !== e.component)), p = j(() => ss(M.value?.graph || [])), g = j(() => {
+  const $ = j(() => e.installedDep ? pt(e.installedDep) : ""), C = B(""), T = B(!1), M = B(null), H = B(null), z = B(!1), V = B(!1), D = B(null), P = B(null), E = B(null), d = j(() => (M.value?.graph || []).filter((K) => K.direct || K.module === e.component)), Y = j(() => (M.value?.graph || []).filter((K) => !K.direct && K.module !== e.component)), p = j(() => ss(M.value?.graph || [])), g = j(() => {
     const K = [], ke = (Se, R) => {
       for (const le of Se)
         K.push({ ...le, level: R }), ke(le.children, R + 1);
@@ -6800,9 +6800,9 @@ function Er(e, t) {
     return ke(p.value, 0), K;
   }), O = j(() => M.value?.module_count || M.value?.graph?.length || 0), pe = j(() => (M.value?.graph || []).reduce((K, ke) => K + (ke.size_bytes || 0), 0));
   function N(K) {
-    return rs(K, { currentVersion: x.value, targetModule: e.component });
+    return rs(K, { currentVersion: $.value, targetModule: e.component });
   }
-  const te = zr({ props: e, plan: M, plannedRequest: H, activeSection: s, invalidatePlan: k, refreshPlan: xt, planCurrent: V }), {
+  const te = zr({ props: e, plan: M, plannedRequest: H, activeSection: s, invalidatePlan: k, refreshPlan: $t, planCurrent: V }), {
     pendingSuggestions: q,
     pendingCount: G,
     acceptSuggestions: ae,
@@ -6827,7 +6827,7 @@ function Er(e, t) {
     requirementMissing: et,
     requirementReadOnly: Ye,
     requirementOptions: lt,
-    typeInvalidRequirements: xe,
+    typeInvalidRequirements: $e,
     requirementTypeInvalid: Ve,
     requirementTypeHint: ht,
     canAutoFitRequirement: Be,
@@ -6856,7 +6856,7 @@ function Er(e, t) {
     skipScan: ln,
     cancelScan: Bt
   } = Fe, rt = j(() => ye.value.findings.length - Ue.value.length), rn = j(() => {
-    const K = z.value || De.value ? { tone: "loading" } : G.value ? { tone: "warn", badge: String(G.value) } : Re.value.length || xe.value.length ? { tone: "danger", badge: String(Re.value.length + xe.value.length) } : ne.value.length ? { tone: "ok" } : { tone: "none" }, ke = {
+    const K = z.value || De.value ? { tone: "loading" } : G.value ? { tone: "warn", badge: String(G.value) } : Re.value.length || $e.value.length ? { tone: "danger", badge: String(Re.value.length + $e.value.length) } : ne.value.length ? { tone: "ok" } : { tone: "none" }, ke = {
       scanning: "loading",
       clean: "ok",
       warnings: "warn",
@@ -6930,13 +6930,13 @@ function Er(e, t) {
       const Ie = await Hn(o, ke, K);
       if (!R() || (K || await us(o, fe.value, {
         isCurrent: R,
-        onPhase: ($e) => {
-          it.value = $e;
+        onPhase: (xe) => {
+          it.value = xe;
         }
       }), !R())) return;
       if (wt.value = Ie, !K) {
-        const $e = e.mode === "update" ? "updated" : "installed";
-        Lt("ok", `Module ${$e}: ${Ie.dependency?.id || e.component}`), vo(), le = !0;
+        const xe = e.mode === "update" ? "updated" : "installed";
+        Lt("ok", `Module ${xe}: ${Ie.dependency?.id || e.component}`), vo(), le = !0;
       }
     } catch (Ie) {
       if (!R()) return;
@@ -6946,13 +6946,13 @@ function Er(e, t) {
     }
     le && t("changed");
   }
-  const Ke = j(() => !M.value || D.value ? "modules" : G.value || De.value || Re.value.length || xe.value.length || !V.value || en(M.value) ? "requirements" : ye.value.status === "idle" || ye.value.status === "scanning" || ye.value.status === "critical" && !kt.value || nt.value.length ? "scan" : null), zt = j(() => He.value || Xe.value || z.value || !M.value || !!D.value || !V.value || G.value > 0 || De.value || ye.value.status === "scanning" || s.value === "scan" && ye.value.status === "idle"), Wt = j(() => {
+  const Ke = j(() => !M.value || D.value ? "modules" : G.value || De.value || Re.value.length || $e.value.length || !V.value || en(M.value) ? "requirements" : ye.value.status === "idle" || ye.value.status === "scanning" || ye.value.status === "critical" && !kt.value || nt.value.length ? "scan" : null), zt = j(() => He.value || Xe.value || z.value || !M.value || !!D.value || !V.value || G.value > 0 || De.value || ye.value.status === "scanning" || s.value === "scan" && ye.value.status === "idle"), Wt = j(() => {
     if (G.value) return `Review ${G.value} AI suggestion${G.value === 1 ? "" : "s"}`;
     if (De.value) return "Resolving settings…";
     if (!V.value) return "Validating settings…";
     const K = Re.value.length;
     return K ? `${K} required setting${K === 1 ? "" : "s"} missing` : "Review requirement errors";
-  }), $t = j(() => He.value || Xe.value || z.value || !M.value || !!D.value || !V.value || G.value > 0 || De.value), Gt = j(() => He.value ? e.mode === "update" ? "Updating…" : "Installing…" : ye.value.status === "scanning" ? "Waiting for security scan…" : Ke.value === "scan" && ye.value.status === "idle" ? s.value === "scan" ? "Choose scan option" : "Review scan choice" : ye.value.status === "timed_out" && (!Ke.value || Ke.value === "scan") ? Ke.value === "scan" && s.value !== "scan" ? "Review scan findings" : "Install anyway" : Ke.value === "scan" && s.value === "scan" && (ye.value.status === "warnings" || ye.value.status === "critical") ? "Install anyway" : e.mode === "update" ? "Update" : "Install");
+  }), xt = j(() => He.value || Xe.value || z.value || !M.value || !!D.value || !V.value || G.value > 0 || De.value), Gt = j(() => He.value ? e.mode === "update" ? "Updating…" : "Installing…" : ye.value.status === "scanning" ? "Waiting for security scan…" : Ke.value === "scan" && ye.value.status === "idle" ? s.value === "scan" ? "Choose scan option" : "Review scan choice" : ye.value.status === "timed_out" && (!Ke.value || Ke.value === "scan") ? Ke.value === "scan" && s.value !== "scan" ? "Review scan findings" : "Install anyway" : Ke.value === "scan" && s.value === "scan" && (ye.value.status === "warnings" || ye.value.status === "critical") ? "Install anyway" : e.mode === "update" ? "Update" : "Install");
   function At() {
     if (zt.value) return;
     const K = Ke.value;
@@ -6974,15 +6974,15 @@ function Er(e, t) {
     Ne(!1);
   }
   function Zt() {
-    if (!M.value || !V.value || en(M.value) || G.value || De.value || xe.value.length) {
+    if (!M.value || !V.value || en(M.value) || G.value || De.value || $e.value.length) {
       s.value = "requirements", Ze.value++;
       return;
     }
     s.value = "review", Ne(!0);
   }
-  async function xt() {
+  async function $t() {
     if (!o || !e.component) return;
-    $ && (clearTimeout($), $ = null);
+    x && (clearTimeout(x), x = null);
     const K = ++Ae;
     V.value = !1, z.value = !0, D.value = null, P.value = null, E.value = null;
     const ke = qt();
@@ -6991,7 +6991,7 @@ function Er(e, t) {
       if (K !== Ae || !e.open) return;
       const R = ls(Se.requirements || []);
       if (fe.value = R, K !== Ae) return;
-      H.value = ke, F(Se), V.value = xe.value.length === 0, Kt(Se.graph || []);
+      H.value = ke, F(Se), V.value = $e.value.length === 0, Kt(Se.graph || []);
     } catch (Se) {
       if (K !== Ae || !e.open) return;
       ft("install:plan", Se), M.value = null, H.value = null, ye.value = Dn(), D.value = Ee(Se, "failed to plan install"), Se instanceof Tt && (P.value = Se.code, E.value = Se.details);
@@ -6999,13 +6999,13 @@ function Er(e, t) {
       K === Ae && (z.value = !1);
     }
   }
-  let $ = null;
+  let x = null;
   function k() {
     Ae++, V.value = !1, oe(), Je();
   }
   function Je() {
-    $ && clearTimeout($), $ = setTimeout(() => {
-      xt();
+    x && clearTimeout(x), x = setTimeout(() => {
+      $t();
     }, 350);
   }
   async function Zn() {
@@ -7038,20 +7038,20 @@ function Er(e, t) {
   }
   async function Ft() {
     const K = ++Ce;
-    An(), i.value = e.mode === "update" ? "" : e.version || "", l.value = "track", await Promise.all([Zn(), Yn()]), !(!e.open || K !== Ce) && (e.mode === "update" && !i.value && f.value.length && (i.value = String(f.value[0].version || "")), await xt());
+    An(), i.value = e.mode === "update" ? "" : e.version || "", l.value = "track", await Promise.all([Zn(), Yn()]), !(!e.open || K !== Ce) && (e.mode === "update" && !i.value && f.value.length && (i.value = String(f.value[0].version || "")), await $t());
   }
   We(() => e.open, (K) => {
     if (K) {
       Ft();
       return;
     }
-    oe(), It(), st++, He.value = !1, Xe.value = !1, Ce++, Ae++, Bt(), $ && (clearTimeout($), $ = null);
+    oe(), It(), st++, He.value = !1, Xe.value = !1, Ce++, Ae++, Bt(), x && (clearTimeout(x), x = null);
   }, { immediate: !0 }), We([i, l], () => {
     e.open && o && k();
   }, { flush: "sync" }), We(tt, () => {
     e.open && o && (M.value || z.value) && k();
   }, { flush: "sync" }), So(() => {
-    st++, oe(), It(), Ce++, Ae++, Bt(), $ && clearTimeout($);
+    st++, oe(), It(), Ce++, Ae++, Bt(), x && clearTimeout(x);
   });
   function Xn() {
     oe(), st++, He.value = !1, Xe.value = !1, It(), t("close");
@@ -7067,7 +7067,7 @@ function Er(e, t) {
     versionOptions: v,
     versionsLoading: h,
     versionMeta: y,
-    currentVersion: x,
+    currentVersion: $,
     // overview
     readme: C,
     readmeLoading: T,
@@ -7111,7 +7111,7 @@ function Er(e, t) {
     requirementReadOnly: Ye,
     requirementOptions: lt,
     requirementConfiguredBy: as,
-    typeInvalidRequirements: xe,
+    typeInvalidRequirements: $e,
     requirementTypeInvalid: Ve,
     requirementTypeHint: ht,
     canAutoFitRequirement: Be,
@@ -7149,11 +7149,11 @@ function Er(e, t) {
     elapsedSec: _t,
     requirementStatusMessage: Wt,
     primaryDisabled: zt,
-    previewDisabled: $t,
+    previewDisabled: xt,
     primaryLabel: Gt,
     primaryAction: At,
     preview: Zt,
-    refreshPlan: xt,
+    refreshPlan: $t,
     close: Xn
   };
 }
@@ -7220,11 +7220,11 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, _u = { class: "km-sec-title" }, Iu = {
   key: 0,
   class: "km-dim"
-}, $u = {
+}, xu = {
   key: 1,
   class: "km-tree-spacer",
   "aria-hidden": "true"
-}, xu = { class: "km-mrow-badge kx-tag-caps" }, Ou = { class: "km-mrow-name km-mono kx-cut" }, Lu = {
+}, $u = { class: "km-mrow-badge kx-tag-caps" }, Ou = { class: "km-mrow-name km-mono kx-cut" }, Lu = {
   key: 2,
   class: "km-mrow-ver km-mono"
 }, zu = {
@@ -7311,10 +7311,10 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, Id = {
   key: 1,
   class: "km-scan-overall"
-}, $d = {
+}, xd = {
   key: 2,
   class: "kx-notice error km-gap"
-}, xd = { class: "km-scan-mod-head" }, Od = { class: "km-mono km-scan-mod-name" }, Ld = { class: "km-chip" }, zd = {
+}, $d = { class: "km-scan-mod-head" }, Od = { class: "km-mono km-scan-mod-name" }, Ld = { class: "km-chip" }, zd = {
   key: 0,
   class: "km-scan-mod-sum"
 }, Ad = { class: "km-grow km-min0" }, Md = { class: "km-finding-head" }, Td = { class: "km-finding-title" }, Ed = {
@@ -7371,10 +7371,10 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, Cc = {
   key: 0,
   class: "km-running km-2p-progress"
-}, _c = { class: "km-grow km-running-label" }, Ic = { class: "km-dim" }, $c = {
+}, _c = { class: "km-grow km-running-label" }, Ic = { class: "km-dim" }, xc = {
   key: 0,
   class: "km-foot-note"
-}, xc = /* @__PURE__ */ Pt({
+}, $c = /* @__PURE__ */ Pt({
   __name: "InstallDialog",
   props: {
     open: { type: Boolean },
@@ -7401,7 +7401,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
     function S(E) {
       return `km-req-options-${me(E).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
     }
-    function x(E) {
+    function $(E) {
       return {
         provided: "you set this",
         provided_bare: "you set this",
@@ -7479,7 +7479,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             u("span", _c, c(P.value), 1),
             u("span", Ic, c(n(i).elapsedSec.value) + "s", 1)
           ])) : (a(), r(X, { key: 1 }, [
-            n(i).blockingSection.value === "requirements" ? (a(), r("span", $c, [
+            n(i).blockingSection.value === "requirements" ? (a(), r("span", xc, [
               m(n(w), {
                 icon: "tabler:alert-triangle",
                 class: "km-i-sm",
@@ -7780,8 +7780,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                       icon: "tabler:corner-down-right",
                       class: "km-i-sm km-dim",
                       "aria-hidden": "true"
-                    })) : (a(), r("span", $u)),
-                    u("span", xu, c(p.direct || p.module === o.component ? "direct" : "transitive"), 1),
+                    })) : (a(), r("span", xu)),
+                    u("span", $u, c(p.direct || p.module === o.component ? "direct" : "transitive"), 1),
                     be((a(), r("span", Ou, [
                       I(c(p.module), 1)
                     ])), [
@@ -7966,13 +7966,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                         ], 8, Xu)) : b("", !0)
                       ], 64)),
                       u("div", ed, [
-                        x(g) ? (a(), r("span", td, [
+                        $(g) ? (a(), r("span", td, [
                           m(n(w), {
                             icon: "tabler:wand",
                             class: "km-i-xs",
                             "aria-hidden": "true"
                           }),
-                          I(" " + c(x(g)), 1)
+                          I(" " + c($(g)), 1)
                         ])) : b("", !0),
                         n(i).requirementTypeInvalid(g) ? (a(), r("span", nd, [
                           m(n(w), {
@@ -8230,7 +8230,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                       _: 1
                     }, 8, ["disabled"])
                   ])) : n(i).scan.value.summary ? (a(), r("p", Id, c(n(i).scan.value.summary), 1)) : b("", !0),
-                  n(i).scan.value.status === "critical" ? (a(), r("div", $d, [
+                  n(i).scan.value.status === "critical" ? (a(), r("div", xd, [
                     m(n(w), {
                       icon: "tabler:shield-x",
                       class: "km-i",
@@ -8242,7 +8242,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     key: p.module,
                     class: "km-scan-mod"
                   }, [
-                    u("div", xd, [
+                    u("div", $d, [
                       u("span", {
                         class: ie(["km-dot", z(p.status)]),
                         "aria-hidden": "true"
@@ -8473,8 +8473,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       let S = v.length;
       if (v.length && v[v.length - 1].offsetLeft + v[v.length - 1].offsetWidth > y) {
         S = 0;
-        for (const x of v) {
-          if (x.offsetLeft + x.offsetWidth > y - Lc) break;
+        for (const $ of v) {
+          if ($.offsetLeft + $.offsetWidth > y - Lc) break;
           S++;
         }
       }
@@ -8561,7 +8561,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, kp = {
   key: 2,
   class: "km-stack-lg"
-}, wp = { key: 0 }, Sp = { class: "d-block-title d-accent" }, Cp = { class: "km-dim" }, _p = { class: "km-2col" }, Ip = { class: "d-field-i" }, $p = { class: "km-grow km-min0" }, xp = { class: "d-cfg-name" }, Op = {
+}, wp = { key: 0 }, Sp = { class: "d-block-title d-accent" }, Cp = { class: "km-dim" }, _p = { class: "km-2col" }, Ip = { class: "d-field-i" }, xp = { class: "km-grow km-min0" }, $p = { class: "d-cfg-name" }, Op = {
   key: 0,
   class: "d-cfg-desc"
 }, Lp = { key: 1 }, zp = { class: "d-block-title" }, Ap = { class: "km-2col" }, Mp = { class: "d-field-i d-field-i-req" }, Tp = { class: "km-grow km-min0" }, Ep = { class: "d-cfg-name" }, Pp = {
@@ -8613,7 +8613,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       detailUpdate: v,
       detailUninstall: y,
       detailInstall: S,
-      closeDetail: x,
+      closeDetail: $,
       versionMeta: C,
       detailTab: T,
       detailReadme: M,
@@ -8635,7 +8635,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
         u("button", {
           class: "d-back",
           onClick: O[0] || (O[0] = //@ts-ignore
-          (...N) => n(x) && n(x)(...N))
+          (...N) => n($) && n($)(...N))
         }, [
           m(n(w), {
             icon: "tabler:arrow-left",
@@ -8950,8 +8950,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                           "aria-hidden": "true"
                         }, null, 8, ["icon"])
                       ]),
-                      u("span", $p, [
-                        u("span", xp, c(n(E)(N)), 1),
+                      u("span", xp, [
+                        u("span", $p, c(n(E)(N)), 1),
                         n(d)(N) ? (a(), r("span", Op, c(n(d)(N)), 1)) : b("", !0)
                       ])
                     ]))), 128))
@@ -9123,8 +9123,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
         const S = await t.firstBootStatus();
         if (i) return;
         o.value = S;
-        const x = S.retryable === !1 && S.modules.length === 0;
-        S.configured && S.status !== "completed" && !x ? (l = !0, f = S.status === "failed" ? Math.min(3e4, f * 2) : Zo, s = setTimeout(y, f)) : l && (l = !1, window.dispatchEvent(new CustomEvent("kickside:modules-changed")));
+        const $ = S.retryable === !1 && S.modules.length === 0;
+        S.configured && S.status !== "completed" && !$ ? (l = !0, f = S.status === "failed" ? Math.min(3e4, f * 2) : Zo, s = setTimeout(y, f)) : l && (l = !1, window.dispatchEvent(new CustomEvent("kickside:modules-changed")));
       } catch {
         if (i) return;
         s = setTimeout(y, f), f = Math.min(3e4, f * 2);
@@ -9132,7 +9132,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
     }
     return zn(y), qn(() => {
       i = !0, s && clearTimeout(s);
-    }), (S, x) => o.value?.configured && o.value.status !== "completed" ? (a(), r("section", af, [
+    }), (S, $) => o.value?.configured && o.value.status !== "completed" ? (a(), r("section", af, [
       u("p", lf, c(o.value.status === "failed" ? "Review the modules chosen at signup" : "Installing the modules chosen at signup"), 1),
       o.value.message ? (a(), r("p", rf, c(o.value.message), 1)) : b("", !0),
       u("ul", uf, [
@@ -9167,10 +9167,10 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, Cf = {
   key: 1,
   class: "km-list"
-}, _f = { class: "km-sec-bar km-sec-bar-toolbar" }, If = { class: "km-controls" }, $f = {
+}, _f = { class: "km-sec-bar km-sec-bar-toolbar" }, If = { class: "km-controls" }, xf = {
   key: 0,
   class: "km-btn-count"
-}, xf = { class: "km-hub-auth-panel" }, Of = { class: "km-hub-auth-row" }, Lf = {
+}, $f = { class: "km-hub-auth-panel" }, Of = { class: "km-hub-auth-row" }, Lf = {
   key: 0,
   class: "km-hub-auth-meta"
 }, zf = {
@@ -9210,7 +9210,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
   class: "badge-warn kx-tag-caps"
 }, tm = { class: "feat-org" }, nm = {
   key: 0,
-  class: "feat-desc"
+  class: "feat-desc kx-clamp-2"
 }, om = { class: "feat-meta" }, im = { class: "meta-pill" }, sm = { class: "meta-pill" }, am = ["title"], lm = { class: "hub-section-head" }, rm = { class: "hub-section-title" }, um = { class: "hub-section-sub" }, dm = { class: "mod-grid" }, cm = ["onClick"], pm = { class: "mod-icon" }, fm = { class: "mod-body" }, mm = { class: "km-row-wrap" }, bm = { class: "mod-name" }, hm = { class: "mod-version" }, vm = {
   key: 0,
   class: "badge-app kx-tag-caps"
@@ -9223,14 +9223,14 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
   class: "badge-warn kx-tag-caps"
 }, km = { class: "mod-org" }, wm = {
   key: 0,
-  class: "mod-desc"
+  class: "mod-desc kx-clamp-2"
 }, Sm = { class: "mod-foot" }, Cm = { class: "foot-stat" }, _m = {
   key: 0,
   class: "foot-stat"
-}, Im = ["title"], $m = {
+}, Im = ["title"], xm = {
   key: 2,
   class: "foot-stat km-dim km-ml-auto"
-}, xm = {
+}, $m = {
   key: 6,
   class: "kx-empty"
 }, Om = { class: "kx-empty-ico" }, Lm = { class: "kx-empty-sub" }, zm = { class: "km-mono" }, Am = {
@@ -9300,10 +9300,10 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 }, Cb = {
   key: 1,
   class: "km-preview-block"
-}, _b = { class: "km-mono" }, Ib = { class: "km-dim" }, $b = {
+}, _b = { class: "km-mono" }, Ib = { class: "km-dim" }, xb = {
   key: 2,
   class: "km-preview-block"
-}, xb = { class: "km-mono" }, Ob = { class: "km-dim" }, Lb = {
+}, $b = { class: "km-mono" }, Ob = { class: "km-dim" }, Lb = {
   key: 3,
   class: "km-preview-block"
 }, zb = { class: "km-mono" }, Ab = { class: "km-dim" }, Mb = {
@@ -9328,7 +9328,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       hubConnected: v,
       hubStatus: y,
       hubToken: S,
-      showTokenPanel: x,
+      showTokenPanel: $,
       hubConnecting: C,
       hubError: T,
       hubOrgs: M,
@@ -9370,7 +9370,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       updateScanLoading: et,
       updateAllRunning: Ye,
       updateAllError: lt,
-      availableUpdates: xe,
+      availableUpdates: $e,
       installedLoading: Ve,
       installedError: ht,
       installedOpen: Be,
@@ -9424,11 +9424,11 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       uninstallPhase: Ke,
       uninstallElapsedSec: zt,
       openUninstallDialog: Wt,
-      previewUninstall: $t,
+      previewUninstall: xt,
       executionStepLabel: Gt,
       runUninstall: At
     } = t, Zt = B(null);
-    return (xt, $) => (a(), r("div", vf, [
+    return ($t, x) => (a(), r("div", vf, [
       n(h) ? (a(), r("div", {
         key: 0,
         class: ie(["kx-notice km-banner", n(h).kind === "ok" ? "info" : "error"])
@@ -9440,7 +9440,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             class: "km-i spin",
             "aria-hidden": "true"
           }),
-          $[12] || ($[12] = I(" Loading modules…", -1))
+          x[12] || (x[12] = I(" Loading modules…", -1))
         ])
       ])) : n(f) ? (a(), r("div", kf, [
         u("div", wf, [
@@ -9449,8 +9449,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             class: "km-denied-icon",
             "aria-hidden": "true"
           }),
-          $[13] || ($[13] = u("p", { class: "km-denied-title" }, "Admins only", -1)),
-          $[14] || ($[14] = u("p", { class: "km-denied-sub" }, "You need admin access to manage modules.", -1))
+          x[13] || (x[13] = u("p", { class: "km-denied-title" }, "Admins only", -1)),
+          x[14] || (x[14] = u("p", { class: "km-denied-sub" }, "You need admin access to manage modules.", -1))
         ])
       ])) : (a(), r("div", Sf, [
         n(p) ? (a(), he(sf, {
@@ -9474,7 +9474,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                       class: ie(["km-i", (n(Ve) || n(_)) && "spin"]),
                       "aria-hidden": "true"
                     }, null, 8, ["icon", "class"]),
-                    $[15] || ($[15] = I(" Refresh ", -1))
+                    x[15] || (x[15] = I(" Refresh ", -1))
                   ]),
                   _: 1
                 }, 8, ["disabled", "onClick"]),
@@ -9491,13 +9491,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                       class: ie(["km-i", n(et) && "spin"]),
                       "aria-hidden": "true"
                     }, null, 8, ["icon", "class"]),
-                    $[16] || ($[16] = I(" Scan updates ", -1))
+                    x[16] || (x[16] = I(" Scan updates ", -1))
                   ]),
                   _: 1
                 }, 8, ["disabled", "onClick"]),
                 m(n(re), {
                   size: "small",
-                  disabled: n(Ye) || n(et) || n(xe).length === 0,
+                  disabled: n(Ye) || n(et) || n($e).length === 0,
                   onClick: n(Xe)
                 }, {
                   default: ee(() => [
@@ -9506,13 +9506,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                       class: ie(["km-i", n(Ye) && "spin"]),
                       "aria-hidden": "true"
                     }, null, 8, ["icon", "class"]),
-                    $[17] || ($[17] = I(" Update all ", -1)),
-                    n(xe).length ? (a(), r("span", $f, c(n(xe).length), 1)) : b("", !0)
+                    x[17] || (x[17] = I(" Update all ", -1)),
+                    n($e).length ? (a(), r("span", xf, c(n($e).length), 1)) : b("", !0)
                   ]),
                   _: 1
                 }, 8, ["disabled", "onClick"]),
                 be(u("input", {
-                  "onUpdate:modelValue": $[0] || ($[0] = (k) => Mt(oe) ? oe.value = k : null),
+                  "onUpdate:modelValue": x[0] || (x[0] = (k) => Mt(oe) ? oe.value = k : null),
                   class: "km-input km-filter",
                   placeholder: "Filter…"
                 }, null, 512), [
@@ -9520,7 +9520,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 ]),
                 m(n(Pn), {
                   modelValue: n(ce),
-                  "onUpdate:modelValue": $[1] || ($[1] = (k) => Mt(ce) ? ce.value = k : null),
+                  "onUpdate:modelValue": x[1] || (x[1] = (k) => Mt(ce) ? ce.value = k : null),
                   class: "km-sort",
                   options: [
                     { label: "Top downloads", value: "downloads" },
@@ -9541,7 +9541,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     severity: n(v) ? "secondary" : n(V) ? "warn" : void 0,
                     outlined: n(v) || n(V),
                     disabled: n(C),
-                    onClick: $[2] || ($[2] = (k) => x.value = !n(x))
+                    onClick: x[2] || (x[2] = (k) => $.value = !n($))
                   }, {
                     default: ee(() => [
                       m(n(w), {
@@ -9559,15 +9559,15 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     _: 1
                   }, 8, ["severity", "outlined", "disabled"]),
                   m(wi, {
-                    open: n(x),
-                    "onUpdate:open": $[5] || ($[5] = (k) => Mt(x) ? x.value = k : null),
+                    open: n($),
+                    "onUpdate:open": x[5] || (x[5] = (k) => Mt($) ? $.value = k : null),
                     anchor: Zt.value,
                     align: "right",
                     width: 300
                   }, {
                     default: ee(() => [
-                      u("div", xf, [
-                        $[21] || ($[21] = u("div", { class: "km-hub-auth-title" }, "Wippy Hub token", -1)),
+                      u("div", $f, [
+                        x[21] || (x[21] = u("div", { class: "km-hub-auth-title" }, "Wippy Hub token", -1)),
                         n(z) ? (a(), r("div", {
                           key: 0,
                           class: ie(["km-hub-auth-active", n(V) && "is-expired"])
@@ -9581,7 +9581,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                             u("span", null, [
                               I(c(n(V) ? "Token expired" : "Token active"), 1),
                               n(H) ? (a(), r(X, { key: 0 }, [
-                                $[18] || ($[18] = I(" — ", -1)),
+                                x[18] || (x[18] = I(" — ", -1)),
                                 u("strong", null, c(n(H)), 1)
                               ], 64)) : b("", !0)
                             ])
@@ -9589,7 +9589,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                           n(y)?.registry ? (a(), r("div", Lf, c(n(y).registry), 1)) : b("", !0),
                           n(E) ? (a(), r("div", zf, "Expires " + c(n(E)), 1)) : b("", !0),
                           n(M).length ? (a(), r("div", Af, [
-                            $[19] || ($[19] = u("div", { class: "km-hub-auth-orgs-label" }, "Organizations", -1)),
+                            x[19] || (x[19] = u("div", { class: "km-hub-auth-orgs-label" }, "Organizations", -1)),
                             (a(!0), r(X, null, de(n(M), (k) => (a(), r("div", {
                               key: k.id || k.name,
                               class: "km-hub-auth-org"
@@ -9620,12 +9620,12 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                           }, c(n(z) ? "↗" : "Create one →"), 9, Pf)
                         ]),
                         be(u("input", {
-                          "onUpdate:modelValue": $[3] || ($[3] = (k) => Mt(S) ? S.value = k : null),
+                          "onUpdate:modelValue": x[3] || (x[3] = (k) => Mt(S) ? S.value = k : null),
                           type: "password",
                           class: "km-input km-hub-auth-input",
                           placeholder: "wpy_…",
                           autocomplete: "off",
-                          onKeyup: $[4] || ($[4] = Yi(
+                          onKeyup: x[4] || (x[4] = Yi(
                             //@ts-ignore
                             (...k) => n(d) && n(d)(...k),
                             ["enter"]
@@ -9662,7 +9662,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                                 class: "km-i",
                                 "aria-hidden": "true"
                               }),
-                              $[20] || ($[20] = I(" Clear ", -1))
+                              x[20] || (x[20] = I(" Clear ", -1))
                             ]),
                             _: 1
                           }, 8, ["onClick"])) : b("", !0)
@@ -9688,7 +9688,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                   class: "km-i spin",
                   "aria-hidden": "true"
                 }),
-                $[22] || ($[22] = I(" Loading modules…", -1))
+                x[22] || (x[22] = I(" Loading modules…", -1))
               ])
             ])) : n(fe).length > 0 ? (a(), r(X, { key: 5 }, [
               n(Le).length ? (a(), r("div", Nf, [
@@ -9698,8 +9698,8 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     class: "km-i km-flame",
                     "aria-hidden": "true"
                   }),
-                  $[23] || ($[23] = u("span", { class: "hub-section-title" }, "Most popular", -1)),
-                  $[24] || ($[24] = u("span", { class: "hub-section-sub" }, "by downloads", -1))
+                  x[23] || (x[23] = u("span", { class: "hub-section-title" }, "Most popular", -1)),
+                  x[24] || (x[24] = u("span", { class: "hub-section-sub" }, "by downloads", -1))
                 ]),
                 u("div", qf, [
                   (a(!0), r(X, null, de(n(Le), (k) => (a(), r("button", {
@@ -9708,7 +9708,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     style: Ht({ "--accent": n(kn)(k) }),
                     onClick: (Je) => n(Ge)(k)
                   }, [
-                    $[26] || ($[26] = u("span", { class: "feat-strip" }, null, -1)),
+                    x[26] || (x[26] = u("span", { class: "feat-strip" }, null, -1)),
                     u("span", Gf, [
                       m(n(w), {
                         icon: n(on)(k),
@@ -9726,7 +9726,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                             class: "km-i-xs",
                             "aria-hidden": "true"
                           }),
-                          $[25] || ($[25] = I(" private", -1))
+                          x[25] || (x[25] = I(" private", -1))
                         ])) : b("", !0),
                         k.deprecated ? (a(), r("span", em, "deprecated")) : b("", !0)
                       ]),
@@ -9809,7 +9809,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                             class: "km-i-xs",
                             "aria-hidden": "true"
                           }),
-                          $[27] || ($[27] = I(" private", -1))
+                          x[27] || (x[27] = I(" private", -1))
                         ])) : b("", !0),
                         k.deprecated ? (a(), r("span", ym, "deprecated")) : b("", !0)
                       ]),
@@ -9841,13 +9841,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                           class: "foot-stat km-dim",
                           title: k.license
                         }, c(n(Nn)(k.license)), 9, Im)) : b("", !0),
-                        k.update_time ? (a(), r("span", $m, c(n(Kn)(k.update_time, { maxUnit: "year" })), 1)) : b("", !0)
+                        k.update_time ? (a(), r("span", xm, c(n(Kn)(k.update_time, { maxUnit: "year" })), 1)) : b("", !0)
                       ])
                     ])
                   ], 12, cm))), 128))
                 ])
               ], 2)
-            ], 64)) : !n(L) && n(Dt).length === 0 ? (a(), r("div", xm, [
+            ], 64)) : !n(L) && n(Dt).length === 0 ? (a(), r("div", $m, [
               u("div", Om, [
                 m(n(w), {
                   icon: "tabler:package-off",
@@ -9855,11 +9855,11 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 })
               ]),
               u("p", Lm, [
-                $[28] || ($[28] = I(" No modules tagged ", -1)),
+                x[28] || (x[28] = I(" No modules tagged ", -1)),
                 u("code", zm, c(n(o)), 1),
-                $[29] || ($[29] = I(" are published yet. ", -1))
+                x[29] || (x[29] = I(" are published yet. ", -1))
               ])
-            ])) : !n(L) && n(oe) ? (a(), r("div", Am, [...$[30] || ($[30] = [
+            ])) : !n(L) && n(oe) ? (a(), r("div", Am, [...x[30] || (x[30] = [
               u("p", { class: "kx-empty-sub" }, "No available modules match this filter.", -1)
             ])])) : n(L) ? b("", !0) : (a(), r("div", Mm, [
               u("div", Tm, [
@@ -9869,9 +9869,9 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 })
               ]),
               u("p", Em, [
-                $[31] || ($[31] = I(" All ", -1)),
+                x[31] || (x[31] = I(" All ", -1)),
                 u("code", Pm, c(n(o)), 1),
-                $[32] || ($[32] = I(" modules are installed — manage them under Installed below. ", -1))
+                x[32] || (x[32] = I(" modules are installed — manage them under Installed below. ", -1))
               ])
             ]))
           ]),
@@ -9879,14 +9879,14 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             u("button", {
               class: "km-collapse-head",
               "aria-expanded": n(Be),
-              onClick: $[6] || ($[6] = (k) => Be.value = !n(Be))
+              onClick: x[6] || (x[6] = (k) => Be.value = !n(Be))
             }, [
               m(n(w), {
                 icon: n(Be) ? "tabler:chevron-down" : "tabler:chevron-right",
                 class: "km-i",
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
-              $[33] || ($[33] = u("span", { class: "km-h2" }, "Installed", -1)),
+              x[33] || (x[33] = u("span", { class: "km-h2" }, "Installed", -1)),
               u("span", Vm, [
                 I(c(n(Oe).length), 1),
                 n(Oe).length !== n(Qe) ? (a(), r(X, { key: 0 }, [
@@ -9895,13 +9895,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 I(" module" + c(n(Oe).length === 1 ? "" : "s"), 1)
               ]),
               n(F) > 0 && n(F) !== n(Qe) ? (a(), r("span", Bm, c(n(Q)) + " of " + c(n(F)) + " hub module" + c(n(F) === 1 ? "" : "s"), 1)) : b("", !0),
-              n(xe).length ? (a(), r("span", Fm, c(n(xe).length) + " update" + c(n(xe).length === 1 ? "" : "s"), 1)) : b("", !0)
+              n($e).length ? (a(), r("span", Fm, c(n($e).length) + " update" + c(n($e).length === 1 ? "" : "s"), 1)) : b("", !0)
             ], 8, Dm),
             n(Be) ? (a(), r(X, { key: 0 }, [
               n(ht) ? (a(), r("div", Um, c(n(ht)), 1)) : b("", !0),
               n(mt).length > 0 ? (a(), r("div", Hm, [
                 be(u("input", {
-                  "onUpdate:modelValue": $[7] || ($[7] = (k) => Mt(Ze) ? Ze.value = k : null),
+                  "onUpdate:modelValue": x[7] || (x[7] = (k) => Mt(Ze) ? Ze.value = k : null),
                   class: "km-input km-filter inst-filter",
                   placeholder: "Search installed…",
                   "aria-label": "Search installed modules"
@@ -9910,7 +9910,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 ]),
                 m(n(Pn), {
                   modelValue: n(bt),
-                  "onUpdate:modelValue": $[8] || ($[8] = (k) => Mt(bt) ? bt.value = k : null),
+                  "onUpdate:modelValue": x[8] || (x[8] = (k) => Mt(bt) ? bt.value = k : null),
                   class: "km-sort",
                   options: [
                     { label: "All installed", value: "all" },
@@ -9930,7 +9930,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                   style: Ht({ "--accent": n(gt)(k) }),
                   onClick: (Je) => n(Ge)(k)
                 }, [
-                  $[35] || ($[35] = u("span", {
+                  x[35] || (x[35] = u("span", {
                     class: "inst-strip",
                     "aria-hidden": "true"
                   }, null, -1)),
@@ -9958,7 +9958,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                           class: "km-i-xs",
                           "aria-hidden": "true"
                         }),
-                        $[34] || ($[34] = I(" private", -1))
+                        x[34] || (x[34] = I(" private", -1))
                       ])) : b("", !0),
                       k.source ? (a(), r("span", Xm, c(k.source), 1)) : b("", !0),
                       n(ot)(k) && n(ot)(k)?.status !== "current" ? (a(), r("span", {
@@ -10060,13 +10060,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     "aria-hidden": "true"
                   })
                 ]),
-                $[36] || ($[36] = u("p", { class: "kx-empty-sub" }, "No installed modules match this filter.", -1))
+                x[36] || (x[36] = u("p", { class: "kx-empty-sub" }, "No installed modules match this filter.", -1))
               ])) : b("", !0)
             ], 64)) : b("", !0)
           ])) : b("", !0)
         ]))
       ])),
-      n(_e) ? (a(), he(xc, {
+      n(_e) ? (a(), he($c, {
         key: 4,
         open: !0,
         mode: n(_e).mode,
@@ -10080,7 +10080,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
       }, null, 8, ["mode", "component", "version", "current-id", "catalog-item", "installed-dep", "onClose", "onChanged"])) : b("", !0),
       m(n(di), {
         visible: n(it),
-        "onUpdate:visible": $[11] || ($[11] = (k) => Mt(it) ? it.value = k : null),
+        "onUpdate:visible": x[11] || (x[11] = (k) => Mt(it) ? it.value = k : null),
         modal: "",
         closable: !n(ze),
         "dismissable-mask": !n(ze),
@@ -10089,7 +10089,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
         pt: { header: { class: "km-modal-head" }, content: { class: "km-dialog-content" }, footer: { class: "km-modal-foot" } },
         style: { width: "min(560px, calc(100vw - 40px))" }
       }, {
-        header: ee(() => [...$[37] || ($[37] = [
+        header: ee(() => [...x[37] || (x[37] = [
           u("span", null, "Uninstall module", -1)
         ])]),
         footer: ee(() => [
@@ -10098,9 +10098,9 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             severity: "secondary",
             text: "",
             disabled: n(ze),
-            onClick: $[10] || ($[10] = (k) => it.value = !1)
+            onClick: x[10] || (x[10] = (k) => it.value = !1)
           }, {
-            default: ee(() => [...$[50] || ($[50] = [
+            default: ee(() => [...x[50] || (x[50] = [
               I("Cancel", -1)
             ])]),
             _: 1
@@ -10110,7 +10110,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
             severity: "secondary",
             outlined: "",
             disabled: n(ze) || n(Ae),
-            onClick: n($t)
+            onClick: n(xt)
           }, {
             default: ee(() => [
               m(n(w), {
@@ -10118,7 +10118,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 class: ie(["km-i", n(Ae) && "spin"]),
                 "aria-hidden": "true"
               }, null, 8, ["icon", "class"]),
-              $[51] || ($[51] = I(" Preview ", -1))
+              x[51] || (x[51] = I(" Preview ", -1))
             ]),
             _: 1
           }, 8, ["disabled", "onClick"]),
@@ -10135,7 +10135,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 class: ie(["km-i", n(ze) && "spin"]),
                 "aria-hidden": "true"
               }, null, 8, ["icon", "class"]),
-              $[52] || ($[52] = I(" Uninstall ", -1))
+              x[52] || (x[52] = I(" Uninstall ", -1))
             ]),
             _: 1
           }, 8, ["disabled", "title", "onClick"])
@@ -10143,22 +10143,22 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
         default: ee(() => [
           u("div", pb, [
             u("p", fb, [
-              $[38] || ($[38] = I(" Uninstall ", -1)),
+              x[38] || (x[38] = I(" Uninstall ", -1)),
               u("code", mb, c(n(_t)?.component), 1),
               u("span", bb, "(" + c(n(_t)?.id) + ")", 1)
             ]),
             u("div", null, [
-              $[39] || ($[39] = u("label", { class: "km-label" }, "Migration policy", -1)),
+              x[39] || (x[39] = u("label", { class: "km-label" }, "Migration policy", -1)),
               m(n(Pn), {
                 modelValue: n(ut),
-                "onUpdate:modelValue": $[9] || ($[9] = (k) => Mt(ut) ? ut.value = k : null),
+                "onUpdate:modelValue": x[9] || (x[9] = (k) => Mt(ut) ? ut.value = k : null),
                 class: "km-sort km-w-full",
                 options: n(i),
                 "option-label": "label",
                 "option-value": "value",
                 "aria-label": "Uninstall migration policy"
               }, null, 8, ["modelValue", "options"]),
-              $[40] || ($[40] = u("p", { class: "km-req-desc" }, [
+              x[40] || (x[40] = u("p", { class: "km-req-desc" }, [
                 I("Default "),
                 u("code", { class: "km-mono" }, "block"),
                 I(". Choose "),
@@ -10172,7 +10172,7 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
               n(qt).length ? (a(), r("div", gb, "required by: " + c(n(qt).join(", ")), 1)) : b("", !0)
             ])) : b("", !0),
             n(Lt) ? (a(), r("div", yb, [
-              $[41] || ($[41] = u("strong", null, "Uninstall blocked:", -1)),
+              x[41] || (x[41] = u("strong", null, "Uninstall blocked:", -1)),
               I(" " + c(n(Lt)), 1)
             ])) : b("", !0),
             n(Ae) ? (a(), r("div", kb, [
@@ -10181,13 +10181,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                 class: "km-i spin km-accent",
                 "aria-hidden": "true"
               }),
-              $[42] || ($[42] = u("span", { class: "km-grow km-running-label" }, "Previewing uninstall", -1))
+              x[42] || (x[42] = u("span", { class: "km-grow km-running-label" }, "Previewing uninstall", -1))
             ])) : n(Ce) ? (a(), r("div", wb, [
               n(Ce).warnings?.length ? (a(), r("div", Sb, [
                 (a(!0), r(X, null, de(n(Ce).warnings, (k) => (a(), r("div", { key: k }, c(k), 1))), 128))
               ])) : b("", !0),
               n(Ce).removed?.length ? (a(), r("div", Cb, [
-                $[44] || ($[44] = u("div", { class: "km-preview-title" }, "Removed", -1)),
+                x[44] || (x[44] = u("div", { class: "km-preview-title" }, "Removed", -1)),
                 (a(!0), r(X, null, de(n(Ce).removed, (k) => (a(), r("div", {
                   key: k.name || k.component,
                   class: "km-preview-row"
@@ -10198,12 +10198,12 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     "aria-hidden": "true"
                   }),
                   u("span", _b, c(k.name || k.component), 1),
-                  $[43] || ($[43] = u("span", { class: "km-grow" }, null, -1)),
+                  x[43] || (x[43] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", Ib, c(k.version), 1)
                 ]))), 128))
               ])) : b("", !0),
-              n(Ce).kept?.length ? (a(), r("div", $b, [
-                $[46] || ($[46] = u("div", { class: "km-preview-title" }, "Kept, still needed", -1)),
+              n(Ce).kept?.length ? (a(), r("div", xb, [
+                x[46] || (x[46] = u("div", { class: "km-preview-title" }, "Kept, still needed", -1)),
                 (a(!0), r(X, null, de(n(Ce).kept, (k) => (a(), r("div", {
                   key: k.name || k.component,
                   class: "km-preview-row"
@@ -10213,13 +10213,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     class: "km-i-xs km-dim",
                     "aria-hidden": "true"
                   }),
-                  u("span", xb, c(k.name || k.component), 1),
-                  $[45] || ($[45] = u("span", { class: "km-grow" }, null, -1)),
+                  u("span", $b, c(k.name || k.component), 1),
+                  x[45] || (x[45] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", Ob, c(k.version), 1)
                 ]))), 128))
               ])) : b("", !0),
               n(Ce).kept_under_uncertainty?.length ? (a(), r("div", Lb, [
-                $[48] || ($[48] = u("div", { class: "km-preview-title" }, "Kept because usage is unclear", -1)),
+                x[48] || (x[48] = u("div", { class: "km-preview-title" }, "Kept because usage is unclear", -1)),
                 (a(!0), r(X, null, de(n(Ce).kept_under_uncertainty, (k) => (a(), r("div", {
                   key: k.name || k.component,
                   class: "km-preview-row"
@@ -10230,13 +10230,13 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
                     "aria-hidden": "true"
                   }),
                   u("span", zb, c(k.name || k.component), 1),
-                  $[47] || ($[47] = u("span", { class: "km-grow" }, null, -1)),
+                  x[47] || (x[47] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", Ab, c(k.reason || k.version), 1)
                 ]))), 128))
               ])) : b("", !0)
             ])) : b("", !0),
             n(st).length ? (a(), r("div", Mb, [
-              $[49] || ($[49] = u("div", { class: "km-panel-title" }, "Uninstall steps", -1)),
+              x[49] || (x[49] = u("div", { class: "km-panel-title" }, "Uninstall steps", -1)),
               (a(!0), r(X, null, de(n(st), (k, Je) => (a(), r("div", {
                 key: `${k.step}-${Je}`,
                 class: ie(["km-ledger-row", k.status === "failed" || k.status === "rollback_failed" ? "km-ledger-bad" : k.status === "rolled_back" ? "km-ledger-warn" : "km-ledger-ok"])
@@ -10269,4 +10269,4 @@ const Pr = { class: "km-2p-head-icon" }, Rr = { class: "km-2p-head-text" }, Dr =
 export {
   Wb as mountConfig
 };
-//# sourceMappingURL=lazy-mount-C1MRUAeD.js.map
+//# sourceMappingURL=lazy-mount-DKv-5mIF.js.map

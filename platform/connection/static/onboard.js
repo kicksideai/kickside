@@ -1,5 +1,5 @@
 import { W as o, l as n, P as i } from "./wc-runtime-P07ojyjC.js";
-import { s } from "./styles-EFvcF_mk.js";
+import { s } from "./styles-DHSDFM5w.js";
 import { define as r } from "@wippy-fe/proxy";
 class e extends o {
   static get wippyConfig() {
@@ -10,7 +10,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./Onboard-DnWqyq5Q.js").then((t) => ({ rootComponent: t.default, plugins: [i] })), { surface: "compact", loading: "Loading services…", failed: "Could not load the connections step. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./Onboard-L_RT0m0P.js").then((t) => ({ rootComponent: t.default, plugins: [i] })), { surface: "compact", loading: "Loading services…", failed: "Could not load the connections step. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {
