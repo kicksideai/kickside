@@ -38,12 +38,23 @@ function Install-Wippy {
 }
 
 # The Wippy home directory is also named .wippy; it does not make its parent an installation.
+# The physical path, so that a link in the path cannot hide that two folders are the same.
+function Get-PhysicalPath([string] $Path) {
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
+    if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
+        Push-Location -LiteralPath $full
+        try { $full = (& pwd -P) } finally { Pop-Location }
+    }
+    return $full
+}
+
 function Test-Installation {
     $local = Join-Path (Get-Location).Path '.wippy'
     if (-not (Test-Path -LiteralPath $local -PathType Container)) { return $false }
     $wippyHome = if ($env:WIPPY_HOME) { $env:WIPPY_HOME } else { Join-Path $env:USERPROFILE '.wippy' }
-    $a = [IO.Path]::GetFullPath($local).TrimEnd('\', '/')
-    $b = [IO.Path]::GetFullPath($wippyHome).TrimEnd('\', '/')
+    if (-not (Test-Path -LiteralPath $wippyHome -PathType Container)) { return $true }
+    $a = Get-PhysicalPath $local
+    $b = Get-PhysicalPath $wippyHome
     return -not [string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)
 }
 
