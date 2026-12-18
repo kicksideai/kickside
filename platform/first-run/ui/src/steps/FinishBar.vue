@@ -38,7 +38,7 @@ async function enter() {
     <div class="fr-actions">
       <button type="button" class="kx-btn kx-btn-text" :disabled="busy" @click="emit('openWorkspace')">Back to workspace</button>
       <div class="fr-actions-end">
-        <button type="button" class="kx-btn kx-btn-primary lg" data-primary :disabled="busy" :aria-busy="busy || undefined" @click="enter">
+        <button type="button" class="kx-btn kx-btn-primary lg" :disabled="busy" :aria-busy="busy || undefined" @click="enter">
           <span v-if="busy" class="kx-spin" aria-hidden="true" />
           Finish setup
         </button>
