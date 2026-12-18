@@ -178,7 +178,7 @@ class InstallCases:
                           '    if ($sid -ne $me) { "other $($r.IdentityReference) on $p" }\n'
                           '  }\n}\n"checked"\n')
         env_file = self.env_file()
-        env = {k: v for k, v in os.environ.items() if k != 'PSModulePath'}
+        env = {k: v for k, v in os.environ.items() if k.upper() != 'PSMODULEPATH'}
         result = subprocess.run([self.runner.executable, '-NoProfile', '-File', str(script), str(env_file),
                                  str(env_file.parent)], env=env, capture_output=True, text=True)
         self.assertEqual(result.stdout.split(), ['checked'], result.stdout + result.stderr)
