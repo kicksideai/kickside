@@ -254,7 +254,7 @@ return {run = test.run_cases(function()
         test.it("writes the startup banner for every state without changing the bootstrap row", function()
             bind("127.0.0.1:19131")
             local result = banner()
-            test.not_nil(result.text:find("/setup", 1, true))
+            test.not_nil(result.text:find("^KickSide is "))
             test.eq(row().state, "pending")
 
             bind("0.0.0.0:19131")
