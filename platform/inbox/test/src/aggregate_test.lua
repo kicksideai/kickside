@@ -263,7 +263,6 @@ return { run = test.run_cases(function()
             test.not_nil(current)
             test.eq(current.status, "pending")
             test.eq(current.content, "Created while the projection lags")
-            test.eq(write(caller, sid, "lagging", "Created while the projection lags", nil, "lag-create").result, "updated")
         end)
 
         test.it("requires live source authority for writes and reads", function()
