@@ -157,8 +157,9 @@ wippy-loading, wippy-error { height: 100%; }
   .km-controls .km-filter { flex: 1 1 100px; width: auto; min-width: 80px; }
 }
 @media (max-width: 720px) {
-  .km-controls .km-filter { flex: 1 1 140px; width: auto; order: 4; }
-  .km-controls > .km-hub-auth { order: 5; }
+  .km-controls .km-filter { flex: 1 1 100%; width: auto; order: 5; }
+  .km-controls > .km-sort { order: 3; }
+  .km-controls > .km-hub-auth { order: 4; }
 }
 .km-toggle, .km-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-muted-color); cursor: pointer; }
 .km-toggle input, .km-check input {
