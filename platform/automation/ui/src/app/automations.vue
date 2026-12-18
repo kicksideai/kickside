@@ -326,9 +326,6 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <div class="kx-empty-ico"><Icon icon="tabler:bolt" aria-hidden="true" /></div>
         <div class="kx-empty-title">No automations yet</div>
         <div class="kx-empty-sub">Choose an automation type to get started.</div>
-        <Button type="button" data-testid="automations-add" label="Add automation" @click="install.openPreferredInstall()">
-          <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
-        </Button>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">

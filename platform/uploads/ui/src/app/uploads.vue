@@ -460,16 +460,6 @@ onBeforeUnmount(() => {
           <div class="kx-empty-ico"><Icon icon="tabler:cloud-upload" aria-hidden="true" /></div>
           <div class="kx-empty-title">No uploads yet</div>
           <div class="kx-empty-sub">Upload a document, image, or text file to make it available to your agents.</div>
-          <Button
-            type="button"
-            class="kx-empty-cta"
-            data-testid="uploads-empty-upload"
-            label="Upload files"
-            @click="pickFiles">
-            <template #icon="{ class: iconClass }">
-              <Icon icon="tabler:upload" :class="iconClass" aria-hidden="true" />
-            </template>
-          </Button>
         </div>
 
         <div v-else-if="!listError && !uploads.length" class="kx-empty">
