@@ -6,6 +6,7 @@ import Dialog from 'primevue/dialog'
 import { useProps, useEvents } from '@wippy-fe/webcomponent-vue'
 import { errMsg as baseErrMsg } from '@kickside/ui-kit/errMsg'
 import { formatDate } from '@widgets/app/datetime'
+import { confirmPasswordChange, endSessionAfterPasswordChange } from './sessionEnd.ts'
 
 // kickside-profile — self-service account popup. Reads GET /user/me and writes
 // editable fields via PUT /user/me. Two modes in one component: a read-only
@@ -142,6 +143,8 @@ async function save() {
   }
   if (!Object.keys(body).length) { editing.value = false; return }
 
+  if (body.password && !await confirmPasswordChange()) return
+
   saving.value = true
   try {
     const { data } = await api.put('/api/v1/user/me', body)
@@ -152,8 +155,7 @@ async function save() {
     if (body.password) {
       // The server signs out every session after a password change.
       me.value.current_password_required = true
-      host.toast?.({ severity: 'success', summary: 'Password changed', detail: 'Sign in again with your new password.' })
-      host.logout?.()
+      endSessionAfterPasswordChange()
     } else {
       host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
     }
