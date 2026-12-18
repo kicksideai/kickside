@@ -238,6 +238,34 @@ return { run = test.run_cases(function()
             test.is_nil(item(recipient, id), "the deleted item must not return with restored access")
         end)
 
+        test.it("keeps a created item durable while the projection lags and shows it once the projection resumes", function()
+            local caller, service = frame("aggregate-lag-" .. uuid.v4())
+            local sid = source(service)
+            for index = 1, 100 do write(caller, sid, "history-" .. index, "Historic " .. index) end
+            local _, caught_up_err = caller:call("app:inbox_catchup_probe", {})
+            test.is_nil(caught_up_err, tostring(caught_up_err))
+
+            local paused, pause_err = caller:call("app:inbox_projection_control_probe", { op = "pause" })
+            test.is_nil(pause_err, tostring(pause_err))
+            test.eq(paused.status, "paused")
+
+            local created = write(caller, sid, "lagging", "Created while the projection lags", nil, "lag-create")
+            test.eq(created.result, "created")
+            local id = created.dest_ref.item_id
+            test.is_nil(caller:call("app:inbox_read_probe", { id = id }), "a lagging projection must not return a creation it has not applied")
+            local _, behind_err = caller:call("app:inbox_catchup_probe", {})
+            test.not_nil(behind_err, "a paused projection does not report the read model as current")
+
+            local resumed, resume_err = caller:call("app:inbox_projection_control_probe", { op = "resume" })
+            test.is_nil(resume_err, tostring(resume_err))
+            test.eq(resumed.status, "active")
+            local current = item(caller, id)
+            test.not_nil(current)
+            test.eq(current.status, "pending")
+            test.eq(current.content, "Created while the projection lags")
+            test.eq(write(caller, sid, "lagging", "Created while the projection lags", nil, "lag-create").result, "updated")
+        end)
+
         test.it("requires live source authority for writes and reads", function()
             local owner_id, recipient_id = "aggregate-owner-" .. uuid.v4(), "aggregate-reader-" .. uuid.v4()
             local owner, service = frame(owner_id)
