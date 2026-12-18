@@ -2,7 +2,7 @@ import { onMounted, ref, watch } from 'vue'
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { config, enableAutoUnmount, flushPromises as flushDom, mount } from '@vue/test-utils'
+import { config, enableAutoUnmount, flushPromises as flushDom, mount, type VueWrapper } from '@vue/test-utils'
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import { api as proxyApi } from '@wippy-fe/proxy'
 import InstallDialog from './InstallDialog.vue'
