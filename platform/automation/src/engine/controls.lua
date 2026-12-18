@@ -24,6 +24,7 @@
 
 local automation_types = require("types")
 local support = require("engine_support")
+local schema_lib = require("engine_schema")
 local errors = require("errors")
 
 type Map = { [string]: any }
@@ -543,6 +544,21 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return result_of(ran :: Map)
     end
 
+    -- mirror_enabled publishes the drives' on/off state as the automation's public
+    -- `enabled` field when its type declares one, so every reader of the public
+    -- surface sees what the timers do.
+    local function mirror_enabled(component_id: string, enabled: boolean): error?
+        local component = dependencies.component :: automation_types.ComponentModule
+        local schema, _, schema_err = P.public_state_component(component,
+            dependencies.registry :: automation_types.RegistryModule, component_id, component.ACCESS.WRITE)
+        if schema_err then return schema_err end
+        local fields, fields_err = schema_lib.public_state_field_map(schema)
+        if fields_err then return fields_err end
+        if not fields or fields.enabled == nil then return nil end
+        local _, write_err = M.write_public_state(component_id, { enabled = enabled })
+        return write_err
+    end
+
     -- generic_action(component_id, method, args) -> the generic control of an
     -- automation: all controls use this reserved path on every automation kind.
     function M.generic_action(component_id: string, method: string, args: any): (Map?, any)
@@ -562,7 +578,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if not keys or #(keys :: { string }) == 0 then
             return nil, automation_error("automation " .. component_id .. " holds no drives", errors.INVALID)
         end
-        return M.control(component_id, { control = method, drive_keys = keys, request_id = a.request_id })
+        local result, control_err = M.control(component_id, { control = method, drive_keys = keys, request_id = a.request_id })
+        if control_err or not result then return nil, control_err end
+        if (result :: Map).state == "succeeded" then
+            local mirror_err = mirror_enabled(component_id, method == "resume")
+            if mirror_err then return nil, mirror_err end
+        end
+        return result, nil
     end
 end
 

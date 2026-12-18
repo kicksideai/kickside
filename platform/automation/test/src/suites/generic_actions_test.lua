@@ -113,7 +113,9 @@ local function define_tests(): ()
                 component = {
                     ACCESS = { WRITE = 2 },
                     validate_access = function(): (any, any) return nil, nil end,
+                    query = function(): (any, any) return { { component_id = "auto-1", impl_id = "test:kind", meta = {} } }, nil end,
                 },
+                registry = { get = function(): (any, any) return entry({ "pause" }), nil end },
                 drive = {
                     PHASE = { PAUSED = "paused", BLOCKED_SOURCE_DELETED = "source_deleted" },
                     keys = function(): ({ string }, any) return { "main", "timer" }, nil end,

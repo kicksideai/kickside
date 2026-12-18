@@ -75,7 +75,7 @@ function M.actor_frame(actor_id: string?): Map
     }
 end
 
-type ComponentSpy = { sets: { Map }, access: { Map } }
+type ComponentSpy = { sets: { Map }, access: { Map }, metas: { Map }? }
 M.ComponentSpy = ComponentSpy
 
 -- component_stub models the component service: validate_access answers the
@@ -113,6 +113,11 @@ function M.component_stub(spy: ComponentSpy, levels: { [string]: integer }, opts
                 identity_generation = stored.identity_generation, identity_hash = stored.identity_hash,
                 declaration_hash = stored.declaration_hash }, nil end
             return stored, nil
+        end,
+        set_meta = function(component_id: string, fields: Map): (any?, any)
+            spy.metas = spy.metas or {}
+            spy.metas[#spy.metas + 1] = { component_id = component_id, fields = fields }
+            return true, nil
         end,
         list_system = function(filter: Map): (any?, any)
             if o.list_error then return nil, o.list_error end
