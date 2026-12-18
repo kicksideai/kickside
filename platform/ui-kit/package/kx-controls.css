@@ -40,6 +40,12 @@
 .kx-btn-danger { background: var(--p-danger-600); color: var(--p-danger-contrast-color); border-color: var(--p-danger-600); }
 .kx-btn-danger:hover:not(:disabled) { background: var(--p-danger-700); border-color: var(--p-danger-700); }
 
+/* PrimeVue buttons: a text button and an icon-only button in one row share the control height. */
+.p-button:not(.p-button-icon-only):not(.p-button-sm):not(.p-button-lg) { height: var(--kx-control-height); }
+.p-button.p-button-icon-only:not(.p-button-sm):not(.p-button-lg) { height: var(--kx-control-height); width: var(--kx-control-height); }
+.p-button.p-button-sm:not(.p-button-icon-only) { height: var(--kx-control-height-sm); }
+.p-button.p-button-icon-only.p-button-sm { height: var(--kx-control-height-sm); width: var(--kx-control-height-sm); }
+
 /* Search field — icon + input + clear, used by every search shell. */
 .kx-search { position: relative; display: flex; align-items: center; }
 .kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
