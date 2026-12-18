@@ -54,10 +54,10 @@ local function writer(can_run: boolean, grant_answer: any?)
 end
 
 local args = {component_id = root, operator_id = "operator", principal = executor, request_id = "request",
-    expected_identity_generation = 0, require_root_write = true}
+    expected_identity_generation = 0, grant_executor_access = true}
 
 return test.run_cases(function()
-    test.describe("run-as selection needs write access to the automation itself", function()
+    test.describe("run-as selection gives the executor access and needs it to open the automation", function()
         test.it("refuses an executor that cannot open the automation like a round and says what to do", function()
             local write, calls = writer(false)
             local result, err = write(args)
@@ -71,7 +71,7 @@ return test.run_cases(function()
         test.it("keeps the declared checks for the operator selecting themselves", function()
             local write, calls = writer(false)
             local result, err = write({component_id = root, operator_id = "operator", principal = {kind = "user", id = "operator"},
-                request_id = "request", expected_identity_generation = 0, require_root_write = true})
+                request_id = "request", expected_identity_generation = 0, grant_executor_access = true})
             test.is_nil(err)
             test.eq(result.state, "succeeded")
             test.eq(calls.probes, 0)
@@ -93,6 +93,7 @@ return test.run_cases(function()
             test.eq(result.state, "succeeded")
             test.eq(calls.probes, 1)
             test.eq(calls.run_as, 1)
+            test.eq(#calls.grants, 1)
         end)
     end)
     test.describe("a selected install gives its executor write access to the new automation", function()
