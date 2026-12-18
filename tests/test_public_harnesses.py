@@ -191,11 +191,11 @@ class PublicHarnessTests(unittest.TestCase):
     def test_module_jobs_lint_through_the_module_makefile_and_the_app_job_lints_everything(self):
         # A bare `wippy lint` in a module's harness walks the whole dependency
         # graph, so every module job paid for the lint of every other module.
-        # Module jobs lint their own namespaces through the module's lint
+        # Module jobs lint the namespaces their own tree declares through the module's lint
         # target; the application job keeps the one lint of the full graph.
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
         full_graph = {'app', 'platform/ui-kit'}
-        scoped_lint = re.compile(r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) .*--ns ')
+        scoped_lint = re.compile(r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) \$\$\(python3 \.\./\.\./\.\./scripts/lint_namespaces\.py \.\.\)$')
         for row in jobs:
             module = row['module']
             if module in full_graph:

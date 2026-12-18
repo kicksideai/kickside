@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: publish lint test
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.core' --ns 'kickside.core.*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/core-test.XXXXXXXX.sqlite")" || exit $$?; \
 	trap 'rm -f "$$database" "$$database-wal" "$$database-shm"' EXIT; \
