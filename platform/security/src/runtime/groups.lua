@@ -6,7 +6,23 @@ local group_sets = require("group_sets")
 local consts = require("security_consts")
 local key = require("scope_key")
 local composition = require("policy_composition")
+local registry_memo = require("registry_memo")
 local M = {}
+
+-- Both callers read under a fixed Security scope, so the declarations they see
+-- do not depend on who asked and one answer serves every call until the
+-- registry version changes.
+local declarations_memo = registry_memo.new()
+
+-- declarations(find?, memo?) -> the group composition index for the current
+-- registry version; find and memo default to the live registry and this
+-- process's memo.
+function M.declarations(find: any, memo: any): (any?, error?)
+    local source = find or registry.find
+    return (memo or declarations_memo).get("composition_index", function()
+        return composition.composition_index(source)
+    end)
+end
 local function invalid(message: string): error
     return errors.new({kind = errors.INVALID, retryable = false, message = message})
 end
@@ -25,7 +41,7 @@ end
 function M.resolve(groups: any): (any?, error?)
     local input_err = list_error(groups, "groups")
     if input_err then return nil, input_err end
-    local declarations, declaration_err = composition.composition_index(registry.find)
+    local declarations, declaration_err = M.declarations()
     if declaration_err then return nil, declaration_err end
     local native, policies, authored, source_policies, slugs, visited, active, live = {}, {}, {}, {}, {}, {}, {}, {}
     local function read(id)

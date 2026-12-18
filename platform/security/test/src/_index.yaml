@@ -616,6 +616,16 @@ entries:
       test: wippy.test:test
       composition: kickside.security:policy_composition
 
+  - name: group_declarations_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://group_declarations_test.lua
+    method: run
+    imports:
+      groups: kickside.security.runtime:groups
+      registry_memo: kickside.contract:registry_memo
+      test: wippy.test:test
+
   - name: security_persistence_native_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}

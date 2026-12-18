@@ -2,6 +2,7 @@
 local registry = require("registry")
 local security = require("security")
 local funcs = require("funcs")
+local registry_memo = require("registry_memo")
 local M = {}
 local TYPE = "kickside.execution.maintenance_actor"
 type Keys = {[string]: boolean}
@@ -35,18 +36,11 @@ local function trusted_read(): (Keys?, error?)
 end
 
 function M.new(entries: any): any
-    local cached_version: string? = nil
-    local keys: Keys = {}
+    local memo = registry_memo.new(entries)
     return {contains = function(actor_id: string): (boolean?, error?)
-        local version, version_err = entries.current_version()
-        if version_err then return nil, version_err :: error end
-        local id = tostring(version:id())
-        if cached_version ~= id then
-            local next_keys, read_err = entries.read()
-            if read_err then return nil, read_err :: error end
-            keys, cached_version = next_keys, id
-        end
-        return keys[actor_id] == true, nil
+        local keys, read_err = memo.get("inventory", function() return entries.read() end)
+        if read_err then return nil, read_err :: error end
+        return (keys :: Keys)[actor_id] == true, nil
     end}
 end
 

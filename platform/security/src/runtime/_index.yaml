@@ -12,6 +12,7 @@ entries:
       security_consts: kickside.security:security_consts
       scope_key: kickside.security.projection:scope_key
       policy_composition: kickside.security:policy_composition
+      registry_memo: kickside.contract:registry_memo
   - name: resolve_groups
     kind: function.lua
     meta:

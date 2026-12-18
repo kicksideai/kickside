@@ -74,6 +74,7 @@ entries:
     meta: {private: true}
     source: file://maintenance_inventory.lua
     modules: [registry, security, funcs]
+    imports: {registry_memo: kickside.contract:registry_memo}
 
   - name: maintenance_actor
     kind: function.lua
