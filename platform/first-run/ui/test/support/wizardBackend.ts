@@ -107,7 +107,6 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
     if (namespace === 'kickside.first-run' && key === 'modules_reviewed') s.modulesReviewed = value
     return reply({ success: true })
   }
-  if (url === '/api/v1/ui/splash/first_run_setup/seen' && method === 'DELETE') return reply({ success: true })
   if (url === '/api/v1/nav/list') {
     const overridden = [
       ...(s.appearance.title ? ['title'] : []),

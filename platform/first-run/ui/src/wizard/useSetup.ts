@@ -12,8 +12,6 @@ export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' |
 
 // The setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
-// The splash first-run declares for Finish setup (kickside.first-run:splash.setup).
-export const SETUP_SPLASH = 'first_run_setup'
 // The settings namespace first-run declares for the setup progress.
 const SETTINGS_NAMESPACE = 'kickside.first-run'
 
@@ -113,10 +111,7 @@ export function useSetup() {
         openSetupPage()
         return
       }
-      // The Finish setup splash is seen once the owner opens the checklist; leaving
-      // setup unfinished shows it again on the next workspace load.
       facts.modulesReviewed = state.modules_reviewed === true
-      await api.delete(`/api/v1/ui/splash/${SETUP_SPLASH}/seen`)
       await loadFacts()
       view.value = 'checklist'
     } catch (cause) {
