@@ -7,7 +7,7 @@ namespace: app.ui
 # nothing about the surface set is hardcoded in the frontend bundle.
 entries:
   # Tabbed System page (users, modules, appearance, settings) in src/pages/system.vue;
-  # shown to callers that may list System tabs.
+  # shown to callers that may list System tabs and have at least one.
   - name: system
     kind: registry.entry
     meta:
@@ -19,4 +19,5 @@ entries:
       comment: Users, modules, appearance, and configuration.
       icon: tabler:settings
       order: 100
+      visible_when_any: ui.settings_tab
     access: kickside.ui.api:list_settings_tabs.endpoint

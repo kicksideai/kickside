@@ -284,7 +284,7 @@ entries:
     access: kickside.ui:fixture_management
   - name: nav.system_fixture
     kind: registry.entry
-    meta: {type: ui.nav_item, path: /system, route_name: system, title: System}
+    meta: {type: ui.nav_item, path: /system, route_name: system, title: System, visible_when_any: ui.settings_tab}
     access: kickside.ui.api:list_settings_tabs.endpoint
   - name: shell_access_deny
     kind: security.policy
