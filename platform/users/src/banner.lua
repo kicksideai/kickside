@@ -20,7 +20,7 @@ local KEEP = "keep it"
 -- Info: bootstrap state and listener facts of Users, the PUBLIC_API_URL host
 -- setting, whether the setup page is installed, the data directory entry value
 -- and the working directory of the process when the host provides it.
-export type Info = {
+type Info = {
     state: string,
     loopback_setup: boolean?,
     setup_scheme: string?,
@@ -30,6 +30,8 @@ export type Info = {
     data_dir: string?,
     cwd: string?,
 }
+
+M.Info = Info
 
 -- data_path writes the data folder: absolute when the working directory is
 -- known and the configured directory is relative.
