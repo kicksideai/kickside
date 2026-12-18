@@ -1,5 +1,4 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-local env = require("env")
 local funcs = require("funcs")
 local registry = require("registry")
 local system = require("system")
@@ -51,7 +50,7 @@ local function read(): ({text: string, ready: boolean, failed: boolean}?, error?
     if url_err then return nil, url_err end
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
-    local cwd = env.get("PWD")
+    local cwd = system.process.cwd()
     local text, ready = banner.render({
         state = state.state,
         loopback_setup = state.loopback_setup,

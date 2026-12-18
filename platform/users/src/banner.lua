@@ -34,14 +34,16 @@ type Info = {
 M.Info = Info
 
 -- data_path writes the data folder: absolute when the working directory is
--- known and the configured directory is relative.
+-- known and the configured directory is relative. The separator is the one the
+-- working directory uses.
 local function data_path(data_dir: string?, cwd: string?): string?
     if type(data_dir) ~= "string" or data_dir == "" then return nil end
-    local trimmed = data_dir:gsub("/+$", "")
+    local trimmed = data_dir:gsub("[/\\]+$", "")
     if trimmed:sub(1, 1) == "/" or trimmed:match("^%a:[/\\]") then return trimmed end
-    local relative = trimmed:gsub("^%./", "")
-    if type(cwd) == "string" and cwd ~= "" then return (cwd:gsub("/+$", "")) .. "/" .. relative end
-    return "./" .. relative
+    local relative = trimmed:gsub("^%.[/\\]", "")
+    if type(cwd) ~= "string" or cwd == "" then return "./" .. relative end
+    local sep = cwd:find("\\", 1, true) and "\\" or "/"
+    return (cwd:gsub("[/\\]+$", "")) .. sep .. (sep == "\\" and relative:gsub("/", "\\") or relative)
 end
 
 -- plan decides the address and the next step for a state, and whether the

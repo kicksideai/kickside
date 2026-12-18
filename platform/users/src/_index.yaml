@@ -545,7 +545,7 @@ entries:
       comment: Reads the state the startup banner describes and whether the instance is ready for the step it names.
     source: file://banner_state.lua
     method: read
-    modules: [env, funcs, registry, system]
+    modules: [funcs, registry, system]
     imports:
       banner: kickside.users:banner
       local_request: kickside.users:local_request
