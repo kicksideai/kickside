@@ -10,4 +10,6 @@ it('hides the System header icon and title on phones and puts the links in the t
   expect(phone).toMatch(/\.system-head \.kx-head-icon,\s*\.system-head \.kx-head-text\s*{\s*display:\s*none/)
   expect(phone).toMatch(/\.system-head\s*{\s*display:\s*contents/)
   expect(phone).toMatch(/\.system-head-links\s*{[^}]*grid-row:\s*1/)
+
+  expect(phone).toMatch(/\.p-tablist-prev-button\)[^}]*position:\s*static/)
 })
