@@ -818,3 +818,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-msg { margin: 0; color: var(--p-text-muted-color); flex-basis: 100%; }
 .km-first-boot-installed { color: var(--p-success-600, var(--p-success-500)); }
 .km-first-boot-failed { color: var(--p-danger-600, var(--p-danger-500)); }
+
+@media (max-width: 767px) {
+  .feat-meta { flex-wrap: wrap; }
+  .feat-meta .meta-pill:last-child { overflow: visible; }
+}

@@ -391,8 +391,11 @@ onUnmounted(() => {
   }
 }
 @media (max-width: 767px) {
+  /* The shell's top bar names the page: the head links sit at the end of the tab row. */
+  .system-chrome-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .system-head { display: contents; }
   .system-head .kx-head-icon, .system-head .kx-head-text { display: none; }
-  .system-head { padding-block: 8px; }
-  .system-head-links { margin-left: auto; }
+  .system-head-links { grid-column: 2; grid-row: 1; margin: 0 8px 0 0; }
+  .system-tabs { grid-column: 1; grid-row: 1; min-width: 0; }
 }
 </style>
