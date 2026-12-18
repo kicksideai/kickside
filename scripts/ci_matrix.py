@@ -20,6 +20,30 @@ def owner(path, modules):
     return next((module for module in modules if path.startswith(module + '/')), None)
 
 
+def test_source(path):
+    """Whether a path inside a module only feeds that module's own test runs."""
+    parts = path.split('/')
+    return (parts[0].startswith('test') or parts[-1].startswith('vitest.config.')
+            or any(part in ('test', 'tests', '__tests__') for part in parts[:-1]))
+
+
+MATRIX = '.github/module-matrix.json'
+
+
+def changed_matrix_modules(repository, base, head):
+    """Modules whose rows differ between two revisions of the matrix, or None when more than rows differ."""
+    def rows(revision):
+        content = subprocess.check_output(['git', 'show', f'{revision}:{MATRIX}'], cwd=repository)
+        matrix = json.loads(content)
+        if set(matrix) != {'include'}:
+            return None
+        return {(row['module'], row['engine']): row for row in matrix['include']}
+    before, after = rows(base), rows(head)
+    if before is None or after is None:
+        return None
+    return {key[0] for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+
+
 def target_owner(path, repository, modules):
     target = path.resolve()
     if target.is_relative_to(repository):
@@ -40,7 +64,7 @@ def dependency_graph(repository, modules):
         source = repository / path
         module = owner(path, modules)
         # A harness dependency feeds that module's own tests, not the modules built on it.
-        harness = module and path[len(module) + 1:].startswith('test')
+        harness = module and test_source(path[len(module) + 1:])
         dependencies = set()
         if source.is_symlink():
             dependency = target_owner(source, repository, modules)
@@ -96,9 +120,19 @@ def select_matrix(repository, event_name, event):
     changed = git_paths(repository, 'diff', '--name-only', '-z', '--no-renames',
                         pull_request['base']['sha'] + '...' + pull_request['head']['sha'], '--')
     modules = sorted({row['module'] for row in matrix['include']})
+    # A matrix row only runs the commands of its own module, so a row change selects that module and no consumer.
+    rows = MATRIX in changed
+    changed = [path for path in changed if path != MATRIX]
     selected = {owner(path, modules) for path in changed}
     if None in selected:
         return matrix
+    matrix_modules = set()
+    if rows:
+        base = subprocess.check_output(['git', 'merge-base', pull_request['base']['sha'],
+                                        pull_request['head']['sha']], cwd=repository, text=True).strip()
+        matrix_modules = changed_matrix_modules(repository, base, pull_request['head']['sha'])
+        if matrix_modules is None:
+            return matrix
     consumers, harness_consumers = dependency_graph(repository, modules)
     pending = list(selected)
     while pending:
@@ -110,6 +144,7 @@ def select_matrix(repository, event_name, event):
                 pending.append(consumer)
     for module in list(selected):
         selected.update(harness_consumers[module])
+    selected.update(matrix_modules)
     return {'include': [row for row in matrix['include'] if row['module'] in selected]}
 
 
