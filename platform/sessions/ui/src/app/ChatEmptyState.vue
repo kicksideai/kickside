@@ -267,7 +267,8 @@ onBeforeUnmount(() => {
       </p>
       <p v-else-if="!hasAgents" class="kx-chat-start-note" role="status">
         <Icon icon="tabler:alert-circle" aria-hidden="true" />
-        No agents available. Please contact your administrator.
+        <span>You have no agents yet.</span>
+        <button type="button" class="kx-btn kx-btn-primary sm kx-chat-start-create" @click="host.navigate('/agents')">Create an agent</button>
       </p>
       <p v-if="startError" class="kx-chat-start-note is-error" role="alert">
         {{ startError }}
