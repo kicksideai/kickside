@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
-import { host, on } from '@wippy-fe/proxy'
+import { api as hostApi, host, on } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh, useLayoutBus, useProps } from '@wippy-fe/webcomponent-vue'
 import { defaultChatScreen, type ChatSurface } from '@widgets/chatAppearance'
 import { followChatIntroLink, renderChatIntro } from '@widgets/chatIntroMarkdown'
@@ -49,6 +49,18 @@ const selected = computed(() => groups.value
 const canStart = computed(() => !!selected.value && !loading.value && !error.value && coordinatorReady.value && !starting.value)
 
 const hasAgents = computed(() => groups.value.length > 0)
+const isAdmin = ref(false)
+
+// An administrator with no agents is the one who can create them: the empty
+// state names the next step for them, and leaves the contact line to everyone else.
+async function loadRole() {
+  try {
+    const { data } = await hostApi.get<{ security?: { is_admin?: boolean } }>('/api/v1/user/me')
+    isAdmin.value = data?.security?.is_admin === true
+  } catch {
+    isAdmin.value = false
+  }
+}
 
 const visibleGroups = computed(() => {
   const needle = query.value.trim().toLowerCase()
@@ -72,6 +84,7 @@ async function load() {
       groups.value = result.groups
       screen.value = result.screen
       if (!result.screen.show_agent_picker) closeMenu()
+      if (result.groups.length === 0) void loadRole()
       if (!result.groups.some(group => group.agents.some(agent => agent.name === selectedId.value))) selectedId.value = ''
     }
   } catch (cause) {
@@ -264,6 +277,15 @@ onBeforeUnmount(() => {
       <p v-else-if="loading" class="kx-chat-start-note" role="status">Loading agents…</p>
       <p v-else-if="!screen.show_agent_picker && !selected" class="kx-chat-start-note" role="status">
         The default agent is unavailable for your account.
+      </p>
+      <p v-else-if="!hasAgents && isAdmin" class="kx-chat-start-note" role="status">
+        <Icon icon="tabler:alert-circle" aria-hidden="true" />
+        <span>
+          No agents yet. Set up a model in
+          <a href="/system/models" @click.prevent="host.navigate('/system/models')">System → Models</a>,
+          then create an agent in
+          <a href="/agents" @click.prevent="host.navigate('/agents')">Agents</a>.
+        </span>
       </p>
       <p v-else-if="!hasAgents" class="kx-chat-start-note" role="status">
         <Icon icon="tabler:alert-circle" aria-hidden="true" />

@@ -1,30 +1,30 @@
-import { openBlock as l, createElementBlock as c, mergeProps as v, createElementVNode as u, renderSlot as S, createTextVNode as N, toDisplayString as _, resolveComponent as Z, resolveDirective as ct, withDirectives as bt, createBlock as k, resolveDynamicComponent as pt, withCtx as y, createCommentVNode as f, normalizeClass as A, defineComponent as V, computed as $, unref as s, createVNode as p, ref as tt, onMounted as gt, watch as nt, onBeforeUnmount as ht, reactive as vt, withModifiers as mt, Fragment as R, renderList as U } from "vue";
-import { Icon as j } from "@iconify/vue";
-import { G as et, E as ft } from "./provider-tags-uLXIRTkp.js";
-import { a as yt, B as H, o as ot, i as D, s as J, f as T, R as kt } from "./wc-runtime-DbNRIFJ8.js";
-import { loadByTagName as wt } from "@wippy-fe/proxy";
-var rt = {
+import { openBlock as l, createElementBlock as b, mergeProps as v, createElementVNode as u, renderSlot as S, createTextVNode as N, toDisplayString as _, resolveComponent as Z, resolveDirective as pt, withDirectives as gt, createBlock as k, resolveDynamicComponent as ht, withCtx as y, createCommentVNode as f, normalizeClass as A, defineComponent as V, computed as $, unref as s, createVNode as p, ref as nt, onMounted as vt, watch as et, onBeforeUnmount as mt, reactive as ft, withModifiers as yt, Fragment as L, renderList as U } from "vue";
+import { Icon as R } from "@iconify/vue";
+import { G as ot, E as kt } from "./provider-tags-uLXIRTkp.js";
+import { a as wt, B as q, o as rt, i as D, s as H, f as T, R as xt } from "./wc-runtime-DbNRIFJ8.js";
+import { loadByTagName as $t } from "@wippy-fe/proxy";
+var dt = {
   name: "SpinnerIcon",
-  extends: yt
+  extends: wt
 };
-function xt(t) {
-  return Pt(t) || St(t) || _t(t) || $t();
+function _t(t) {
+  return Vt(t) || Ct(t) || Pt(t) || St();
 }
-function $t() {
+function St() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function _t(t, e) {
+function Pt(t, e) {
   if (t) {
     if (typeof t == "string") return M(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? M(t, e) : void 0;
   }
 }
-function St(t) {
+function Ct(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Pt(t) {
+function Vt(t) {
   if (Array.isArray(t)) return M(t);
 }
 function M(t, e) {
@@ -32,20 +32,20 @@ function M(t, e) {
   for (var n = 0, o = Array(e); n < e; n++) o[n] = t[n];
   return o;
 }
-function Ct(t, e, n, o, d, r) {
-  return l(), c("svg", v({
+function It(t, e, n, o, d, r) {
+  return l(), b("svg", v({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), xt(e[0] || (e[0] = [u("path", {
+  }, t.pti()), _t(e[0] || (e[0] = [u("path", {
     d: "M6.99701 14C5.85441 13.999 4.72939 13.7186 3.72012 13.1832C2.71084 12.6478 1.84795 11.8737 1.20673 10.9284C0.565504 9.98305 0.165424 8.89526 0.041387 7.75989C-0.0826496 6.62453 0.073125 5.47607 0.495122 4.4147C0.917119 3.35333 1.59252 2.4113 2.46241 1.67077C3.33229 0.930247 4.37024 0.413729 5.4857 0.166275C6.60117 -0.0811796 7.76026 -0.0520535 8.86188 0.251112C9.9635 0.554278 10.9742 1.12227 11.8057 1.90555C11.915 2.01493 11.9764 2.16319 11.9764 2.31778C11.9764 2.47236 11.915 2.62062 11.8057 2.73C11.7521 2.78503 11.688 2.82877 11.6171 2.85864C11.5463 2.8885 11.4702 2.90389 11.3933 2.90389C11.3165 2.90389 11.2404 2.8885 11.1695 2.85864C11.0987 2.82877 11.0346 2.78503 10.9809 2.73C9.9998 1.81273 8.73246 1.26138 7.39226 1.16876C6.05206 1.07615 4.72086 1.44794 3.62279 2.22152C2.52471 2.99511 1.72683 4.12325 1.36345 5.41602C1.00008 6.70879 1.09342 8.08723 1.62775 9.31926C2.16209 10.5513 3.10478 11.5617 4.29713 12.1803C5.48947 12.7989 6.85865 12.988 8.17414 12.7157C9.48963 12.4435 10.6711 11.7264 11.5196 10.6854C12.3681 9.64432 12.8319 8.34282 12.8328 7C12.8328 6.84529 12.8943 6.69692 13.0038 6.58752C13.1132 6.47812 13.2616 6.41667 13.4164 6.41667C13.5712 6.41667 13.7196 6.47812 13.8291 6.58752C13.9385 6.69692 14 6.84529 14 7C14 8.85651 13.2622 10.637 11.9489 11.9497C10.6356 13.2625 8.85432 14 6.99701 14Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-rt.render = Ct;
-var Vt = `
+dt.render = It;
+var At = `
     .p-badge {
         display: inline-flex;
         border-radius: dt('badge.border.radius');
@@ -120,12 +120,12 @@ var Vt = `
         min-width: dt('badge.xl.min.width');
         height: dt('badge.xl.height');
     }
-`, It = {
+`, Ft = {
   root: function(e) {
     var n = e.props, o = e.instance;
     return ["p-badge p-component", {
       "p-badge-circle": D(n.value) && String(n.value).length === 1,
-      "p-badge-dot": ot(n.value) && !o.$slots.default,
+      "p-badge-dot": rt(n.value) && !o.$slots.default,
       "p-badge-sm": n.size === "small",
       "p-badge-lg": n.size === "large",
       "p-badge-xl": n.size === "xlarge",
@@ -137,13 +137,13 @@ var Vt = `
       "p-badge-contrast": n.severity === "contrast"
     }];
   }
-}, At = H.extend({
+}, Bt = q.extend({
   name: "badge",
-  style: Vt,
-  classes: It
-}), Ft = {
+  style: At,
+  classes: Ft
+}), Tt = {
   name: "BaseBadge",
-  extends: J,
+  extends: H,
   props: {
     value: {
       type: [String, Number],
@@ -158,7 +158,7 @@ var Vt = `
       default: null
     }
   },
-  style: At,
+  style: Bt,
   provide: function() {
     return {
       $pcBadge: this,
@@ -175,13 +175,13 @@ function E(t) {
   }, E(t);
 }
 function Q(t, e, n) {
-  return (e = Bt(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = Et(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Bt(t) {
-  var e = Tt(t, "string");
+function Et(t) {
+  var e = Ot(t, "string");
   return E(e) == "symbol" ? e : e + "";
 }
-function Tt(t, e) {
+function Ot(t, e) {
   if (E(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -191,9 +191,9 @@ function Tt(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var dt = {
+var at = {
   name: "Badge",
-  extends: Ft,
+  extends: Tt,
   inheritAttrs: !1,
   computed: {
     dataP: function() {
@@ -203,17 +203,17 @@ var dt = {
       }, this.severity, this.severity), this.size, this.size));
     }
   }
-}, Et = ["data-p"];
-function Ot(t, e, n, o, d, r) {
-  return l(), c("span", v({
+}, zt = ["data-p"];
+function Nt(t, e, n, o, d, r) {
+  return l(), b("span", v({
     class: t.cx("root"),
     "data-p": r.dataP
   }, t.ptmi("root")), [S(t.$slots, "default", {}, function() {
     return [N(_(t.value), 1)];
-  })], 16, Et);
+  })], 16, zt);
 }
-dt.render = Ot;
-var zt = `
+at.render = Nt;
+var Rt = `
     .p-button {
         display: inline-flex;
         cursor: pointer;
@@ -873,13 +873,13 @@ function O(t) {
   }, O(t);
 }
 function x(t, e, n) {
-  return (e = Nt(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = jt(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Nt(t) {
-  var e = jt(t, "string");
+function jt(t) {
+  var e = Lt(t, "string");
   return O(e) == "symbol" ? e : e + "";
 }
-function jt(t, e) {
+function Lt(t, e) {
   if (O(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -889,7 +889,7 @@ function jt(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var Lt = {
+var Ut = {
   root: function(e) {
     var n = e.instance, o = e.props;
     return ["p-button p-component", x(x(x(x(x(x(x(x(x({
@@ -905,13 +905,13 @@ var Lt = {
     return ["p-button-icon", x({}, "p-button-icon-".concat(n.iconPos), n.label)];
   },
   label: "p-button-label"
-}, Rt = H.extend({
+}, Gt = q.extend({
   name: "button",
-  style: zt,
-  classes: Lt
-}), Ut = {
+  style: Rt,
+  classes: Ut
+}), Kt = {
   name: "BaseButton",
-  extends: J,
+  extends: H,
   props: {
     label: {
       type: String,
@@ -998,7 +998,7 @@ var Lt = {
       default: null
     }
   },
-  style: Rt,
+  style: Gt,
   provide: function() {
     return {
       $pcButton: this,
@@ -1015,13 +1015,13 @@ function z(t) {
   }, z(t);
 }
 function h(t, e, n) {
-  return (e = Gt(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = Dt(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Gt(t) {
-  var e = Kt(t, "string");
+function Dt(t) {
+  var e = Mt(t, "string");
   return z(e) == "symbol" ? e : e + "";
 }
-function Kt(t, e) {
+function Mt(t, e) {
   if (z(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -1031,9 +1031,9 @@ function Kt(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var at = {
+var lt = {
   name: "Button",
-  extends: Ut,
+  extends: Kt,
   inheritAttrs: !1,
   inject: {
     $pcFluid: {
@@ -1078,7 +1078,7 @@ var at = {
       };
     },
     hasFluid: function() {
-      return ot(this.fluid) ? !!this.$pcFluid : this.fluid;
+      return rt(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
       return T(h(h(h(h(h(h(h(h(h(h({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
@@ -1091,20 +1091,20 @@ var at = {
     }
   },
   components: {
-    SpinnerIcon: rt,
-    Badge: dt
+    SpinnerIcon: dt,
+    Badge: at
   },
   directives: {
-    ripple: kt
+    ripple: xt
   }
-}, Dt = ["data-p"], Mt = ["data-p"];
-function Wt(t, e, n, o, d, r) {
-  var g = Z("SpinnerIcon"), m = Z("Badge"), w = ct("ripple");
+}, Wt = ["data-p"], Yt = ["data-p"];
+function qt(t, e, n, o, d, r) {
+  var g = Z("SpinnerIcon"), m = Z("Badge"), w = pt("ripple");
   return t.asChild ? S(t.$slots, "default", {
     key: 1,
     class: A(t.cx("root")),
     a11yAttrs: r.a11yAttrs
-  }) : bt((l(), k(pt(t.as), v({
+  }) : gt((l(), k(ht(t.as), v({
     key: 0,
     class: t.cx("root"),
     "data-p": r.dataP
@@ -1115,7 +1115,7 @@ function Wt(t, e, n, o, d, r) {
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (l(), c("span", v({
+          return [t.loadingIcon ? (l(), b("span", v({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
           }, t.ptm("loadingIcon")), null, 16)) : (l(), k(g, v({
@@ -1127,17 +1127,17 @@ function Wt(t, e, n, o, d, r) {
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (l(), c("span", v({
+          return [t.icon ? (l(), b("span", v({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": r.dataIconP
-          }, t.ptm("icon")), null, 16, Dt)) : f("", !0)];
-        }), t.label ? (l(), c("span", v({
+          }, t.ptm("icon")), null, 16, Wt)) : f("", !0)];
+        }), t.label ? (l(), b("span", v({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": r.dataLabelP
-        }), _(t.label), 17, Mt)) : f("", !0), t.badge ? (l(), k(m, {
+        }), _(t.label), 17, Yt)) : f("", !0), t.badge ? (l(), k(m, {
           key: 3,
           value: t.badge,
           class: A(t.badgeClass),
@@ -1150,7 +1150,7 @@ function Wt(t, e, n, o, d, r) {
     _: 3
   }, 16, ["class", "data-p"])), [[w]]);
 }
-at.render = Wt;
+lt.render = qt;
 const G = /* @__PURE__ */ V({
   __name: "KxButton",
   props: {
@@ -1166,7 +1166,7 @@ const G = /* @__PURE__ */ V({
     const n = t, o = e, d = $(
       () => n.variant === "danger" ? "danger" : n.variant === "primary" ? void 0 : "secondary"
     );
-    return (r, g) => (l(), k(s(at), {
+    return (r, g) => (l(), k(s(lt), {
       type: t.type,
       severity: d.value,
       outlined: t.variant === "ghost",
@@ -1176,7 +1176,7 @@ const G = /* @__PURE__ */ V({
       onClick: g[0] || (g[0] = (m) => o("click"))
     }, {
       default: y(() => [
-        t.icon && !t.loading ? (l(), k(s(j), {
+        t.icon && !t.loading ? (l(), k(s(R), {
           key: 0,
           icon: t.icon,
           "aria-hidden": "true"
@@ -1187,9 +1187,9 @@ const G = /* @__PURE__ */ V({
     }, 8, ["type", "severity", "outlined", "loading", "disabled", "size"]));
   }
 });
-var Yt = {
+var Ht = {
   name: "BaseEditableHolder",
-  extends: J,
+  extends: H,
   emits: ["update:modelValue", "value-change"],
   props: {
     modelValue: {
@@ -1324,7 +1324,7 @@ var Yt = {
     }
   }
 };
-const Ht = { class: "kx-formfield" }, Jt = { class: "kx-formfield-label" }, qt = {
+const Jt = { class: "kx-formfield" }, Xt = { class: "kx-formfield-label" }, Zt = {
   key: 0,
   class: "kx-formfield-help"
 }, P = /* @__PURE__ */ V({
@@ -1334,13 +1334,13 @@ const Ht = { class: "kx-formfield" }, Jt = { class: "kx-formfield-label" }, qt =
     help: {}
   },
   setup(t) {
-    return (e, n) => (l(), c("label", Ht, [
-      u("span", Jt, _(t.label), 1),
+    return (e, n) => (l(), b("label", Jt, [
+      u("span", Xt, _(t.label), 1),
       S(e.$slots, "default"),
-      t.help ? (l(), c("small", qt, _(t.help), 1)) : f("", !0)
+      t.help ? (l(), b("small", Zt, _(t.help), 1)) : f("", !0)
     ]));
   }
-}), Xt = ["type", "value", "placeholder", "readonly", "disabled", "autocomplete", "min", "max", "step"], C = /* @__PURE__ */ V({
+}), Qt = ["type", "value", "placeholder", "readonly", "disabled", "autocomplete", "min", "max", "step"], C = /* @__PURE__ */ V({
   __name: "KxTextInput",
   props: {
     modelValue: {},
@@ -1360,7 +1360,7 @@ const Ht = { class: "kx-formfield" }, Jt = { class: "kx-formfield-label" }, qt =
     function o(d) {
       n("update:modelValue", d.target.value);
     }
-    return (d, r) => (l(), c("input", {
+    return (d, r) => (l(), b("input", {
       class: A(["kx-textinput", t.mono && "mono"]),
       type: t.type,
       value: t.modelValue,
@@ -1372,10 +1372,10 @@ const Ht = { class: "kx-formfield" }, Jt = { class: "kx-formfield-label" }, qt =
       max: t.max,
       step: t.step,
       onInput: o
-    }, null, 42, Xt));
+    }, null, 42, Qt));
   }
 });
-var Zt = `
+var tn = `
     .p-toggleswitch {
         display: inline-block;
         width: dt('toggleswitch.width');
@@ -1489,11 +1489,11 @@ var Zt = `
     .p-toggleswitch.p-disabled .p-toggleswitch-handle {
         background: dt('toggleswitch.handle.disabled.background');
     }
-`, Qt = {
+`, nn = {
   root: {
     position: "relative"
   }
-}, tn = {
+}, en = {
   root: function(e) {
     var n = e.instance, o = e.props;
     return ["p-toggleswitch p-component", {
@@ -1505,14 +1505,14 @@ var Zt = `
   input: "p-toggleswitch-input",
   slider: "p-toggleswitch-slider",
   handle: "p-toggleswitch-handle"
-}, nn = H.extend({
+}, on = q.extend({
   name: "toggleswitch",
-  style: Zt,
-  classes: tn,
-  inlineStyles: Qt
-}), en = {
+  style: tn,
+  classes: en,
+  inlineStyles: nn
+}), rn = {
   name: "BaseToggleSwitch",
-  extends: Yt,
+  extends: Ht,
   props: {
     trueValue: {
       type: null,
@@ -1551,16 +1551,16 @@ var Zt = `
       default: null
     }
   },
-  style: nn,
+  style: on,
   provide: function() {
     return {
       $pcToggleSwitch: this,
       $parentInstance: this
     };
   }
-}, lt = {
+}, it = {
   name: "ToggleSwitch",
-  extends: en,
+  extends: rn,
   inheritAttrs: !1,
   emits: ["change", "focus", "blur"],
   methods: {
@@ -1599,9 +1599,9 @@ var Zt = `
       });
     }
   }
-}, on = ["data-p-checked", "data-p-disabled", "data-p"], rn = ["id", "checked", "tabindex", "disabled", "readonly", "aria-checked", "aria-labelledby", "aria-label", "aria-invalid"], dn = ["data-p"], an = ["data-p"];
-function ln(t, e, n, o, d, r) {
-  return l(), c("div", v({
+}, dn = ["data-p-checked", "data-p-disabled", "data-p"], an = ["id", "checked", "tabindex", "disabled", "readonly", "aria-checked", "aria-labelledby", "aria-label", "aria-invalid"], ln = ["data-p"], sn = ["data-p"];
+function un(t, e, n, o, d, r) {
+  return l(), b("div", v({
     class: t.cx("root"),
     style: t.sx("root")
   }, r.getPTOptions("root"), {
@@ -1631,7 +1631,7 @@ function ln(t, e, n, o, d, r) {
     onChange: e[2] || (e[2] = function() {
       return r.onChange && r.onChange.apply(r, arguments);
     })
-  }, r.getPTOptions("input")), null, 16, rn), u("div", v({
+  }, r.getPTOptions("input")), null, 16, an), u("div", v({
     class: t.cx("slider")
   }, r.getPTOptions("slider"), {
     "data-p": r.dataP
@@ -1641,13 +1641,13 @@ function ln(t, e, n, o, d, r) {
     "data-p": r.dataP
   }), [S(t.$slots, "handle", {
     checked: r.checked
-  })], 16, an)], 16, dn)], 16, on);
+  })], 16, sn)], 16, ln)], 16, dn);
 }
-lt.render = ln;
-const sn = {
+it.render = un;
+const cn = {
   key: 0,
   class: "km-switch-label"
-}, un = /* @__PURE__ */ V({
+}, bn = /* @__PURE__ */ V({
   __name: "Toggle",
   props: {
     modelValue: { type: Boolean },
@@ -1660,28 +1660,28 @@ const sn = {
       get: () => n.modelValue,
       set: (r) => o("update:modelValue", r)
     });
-    return (r, g) => (l(), c("label", {
+    return (r, g) => (l(), b("label", {
       class: A(["km-switch", { disabled: t.disabled }])
     }, [
-      p(s(lt), {
+      p(s(it), {
         modelValue: d.value,
         "onUpdate:modelValue": g[0] || (g[0] = (m) => d.value = m),
         disabled: t.disabled
       }, null, 8, ["modelValue", "disabled"]),
-      t.label ? (l(), c("span", sn, _(t.label), 1)) : f("", !0)
+      t.label ? (l(), b("span", cn, _(t.label), 1)) : f("", !0)
     ], 2));
   }
-}), cn = /* @__PURE__ */ V({
+}), pn = /* @__PURE__ */ V({
   __name: "Avatar",
   props: {
     icon: {},
     size: { default: "md" }
   },
   setup(t) {
-    return (e, n) => (l(), c("span", {
+    return (e, n) => (l(), b("span", {
       class: A(["km-avatar", t.size !== "md" && t.size])
     }, [
-      p(s(j), {
+      p(s(R), {
         icon: t.icon,
         "aria-hidden": "true"
       }, null, 8, ["icon"])
@@ -1710,7 +1710,7 @@ const sn = {
     defaultProviderId: "wippy.llm.openai:provider",
     icon: "tabler:brand-openai",
     fields: [
-      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0 },
+      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0, help: "Required unless the server reads it from the environment variable named under Advanced settings." },
       { key: "base_url", label: "Base URL", placeholder: "https://api.openai.com/v1", section: "advanced" },
       { key: "test_model", label: "Test model", placeholder: "gpt-4o-mini", section: "advanced", help: "Probe model for Test connection; auto-picked when blank." },
       { key: "api_key_env", label: "API key env", placeholder: "OPENAI_API_KEY", section: "advanced" },
@@ -1725,7 +1725,7 @@ const sn = {
     defaultProviderId: "wippy.llm.claude:provider",
     icon: "tabler:hexagon-letter-c",
     fields: [
-      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0 },
+      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0, help: "Required unless the server reads it from the environment variable named under Advanced settings." },
       { key: "base_url", label: "Base URL", placeholder: "https://api.anthropic.com", section: "advanced" },
       { key: "api_key_env", label: "API key env", placeholder: "ANTHROPIC_API_KEY", section: "advanced" },
       { key: "api_version", label: "API version", placeholder: "2023-06-01", section: "advanced" },
@@ -1739,7 +1739,7 @@ const sn = {
     defaultProviderId: "wippy.llm.google.generative_ai:provider",
     icon: "tabler:brand-google",
     fields: [
-      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0 },
+      { key: "api_key", label: "API key", type: "password", section: "auth", secret: !0, help: "Required unless the server reads it from the environment variable named under Advanced settings." },
       { key: "base_url", label: "Base URL", placeholder: "https://generativelanguage.googleapis.com/v1beta/models", section: "advanced" },
       { key: "api_key_env", label: "API key env", placeholder: "GEMINI_API_KEY", section: "advanced" },
       { key: "timeout", label: "Timeout", type: "number", section: "advanced" }
@@ -1784,28 +1784,28 @@ const sn = {
       { key: "timeout", label: "Timeout", type: "number", section: "advanced" }
     ]
   }
-}, Y = ft;
-function bn(t) {
-  return t && Y[t] || Y[et];
+}, Y = kt;
+function gn(t) {
+  return t && Y[t] || Y[ot];
 }
 function Ln(t, e) {
-  return t?.profile_editor_tag || e?.profile_editor_tag || et;
-}
-function Rn(t) {
-  return !!(t && Y[t]);
+  return t?.profile_editor_tag || e?.profile_editor_tag || ot;
 }
 function Un(t) {
-  return W[bn(t)];
+  return !!(t && Y[t]);
+}
+function Gn(t) {
+  return W[gn(t)];
 }
 function K(t) {
   return t.section ?? "endpoint";
 }
-function pn(t, e) {
+function hn(t, e) {
   if (t.secret) return "";
   const n = e[t.key];
   return typeof n == "number" || typeof n == "string" ? n : "";
 }
-function gn({ spec: t, mode: e, preset: n, adapter: o, profile: d }) {
+function vn({ spec: t, mode: e, preset: n, adapter: o, profile: d }) {
   const r = d?.config || n?.config || {}, g = {
     id: d?.id || "",
     name: d?.name || n?.title || t.title,
@@ -1816,10 +1816,10 @@ function gn({ spec: t, mode: e, preset: n, adapter: o, profile: d }) {
     enabled: d?.enabled !== !1,
     fields: {}
   };
-  for (const m of t.fields) g.fields[m.key] = pn(m, r);
+  for (const m of t.fields) g.fields[m.key] = hn(m, r);
   return g;
 }
-function hn(t, e, n, o) {
+function mn(t, e, n, o) {
   const d = e.fields[n.key];
   if (n.secret) {
     typeof d == "string" && d.trim() && (t[n.key] = d);
@@ -1836,7 +1836,7 @@ function hn(t, e, n, o) {
   }
   d !== void 0 && (t[n.key] = d);
 }
-function vn(t, e, n) {
+function tt(t, e, n) {
   const o = {
     id: t.id || void 0,
     name: t.name,
@@ -1844,11 +1844,11 @@ function vn(t, e, n) {
     icon: t.icon,
     enabled: t.enabled
   };
-  for (const r of e.fields) hn(o, t, r, n);
+  for (const r of e.fields) mn(o, t, r, n);
   const d = {};
   return t.retry_attempts !== "" && (d.attempts = Number(t.retry_attempts)), t.retry_backoff_ms !== "" && (d.backoff_ms = Number(t.retry_backoff_ms)), o.retry = d, o;
 }
-const mn = /* @__PURE__ */ V({
+const fn = /* @__PURE__ */ V({
   __name: "IconField",
   props: {
     modelValue: {},
@@ -1856,7 +1856,7 @@ const mn = /* @__PURE__ */ V({
   },
   emits: ["update:modelValue"],
   setup(t, { emit: e }) {
-    const n = t, o = e, d = tt(null);
+    const n = t, o = e, d = nt(null);
     let r = null;
     function g(w) {
       o("update:modelValue", w.detail || "");
@@ -1865,36 +1865,36 @@ const mn = /* @__PURE__ */ V({
       if (d.value) {
         r && r.removeEventListener("select", g), d.value.innerHTML = "";
         try {
-          customElements.get("wc-icon-picker") || await wt("wc-icon-picker", { timeoutMs: 8e3 });
+          customElements.get("wc-icon-picker") || await $t("wc-icon-picker", { timeoutMs: 8e3 });
         } catch {
         }
         d.value && (r = document.createElement("wc-icon-picker"), r.setAttribute("value", n.modelValue || ""), n.fallback && r.setAttribute("fallback", n.fallback), r.addEventListener("select", g), d.value.appendChild(r));
       }
     }
-    return gt(m), nt(() => n.modelValue, (w) => {
+    return vt(m), et(() => n.modelValue, (w) => {
       r && r.getAttribute("value") !== w && r.setAttribute("value", w || "");
-    }), ht(() => {
+    }), mt(() => {
       r && r.removeEventListener("select", g);
-    }), (w, L) => (l(), c("div", {
+    }), (w, j) => (l(), b("div", {
       ref_key: "host",
       ref: d,
       class: "wc-iconfield"
     }, null, 512));
   }
-}), fn = { class: "km-editor-head" }, yn = { class: "km-editor-head-text" }, kn = { class: "km-editor-head-title" }, wn = { class: "km-editor-head-sub" }, xn = { class: "km-form-sec" }, $n = { class: "km-form-grid" }, _n = { class: "kx-name-row" }, Sn = {
+}), yn = { class: "km-editor-head" }, kn = { class: "km-editor-head-text" }, wn = { class: "km-editor-head-title" }, xn = { class: "km-editor-head-sub" }, $n = { class: "km-form-sec" }, _n = { class: "km-form-grid" }, Sn = { class: "kx-name-row" }, Pn = {
   key: 0,
   class: "km-form-sec"
-}, Pn = { class: "km-form-grid" }, Cn = {
+}, Cn = { class: "km-form-grid" }, Vn = {
   key: 1,
   class: "km-form-sec"
-}, Vn = { class: "km-form-grid" }, In = ["aria-expanded"], An = {
+}, In = { class: "km-form-grid" }, An = ["aria-expanded"], Fn = {
   key: 2,
   class: "km-form-sec"
-}, Fn = { class: "km-form-grid" }, Bn = {
+}, Bn = { class: "km-form-grid" }, Tn = {
   key: 0,
   class: "km-spin",
   "aria-hidden": "true"
-}, Tn = { class: "km-form-foot" }, Gn = /* @__PURE__ */ V({
+}, En = { class: "km-form-foot" }, Kn = /* @__PURE__ */ V({
   __name: "ProviderProfileEditor",
   props: {
     mode: {},
@@ -1907,9 +1907,9 @@ const mn = /* @__PURE__ */ V({
   },
   emits: ["save", "cancel", "test"],
   setup(t, { emit: e }) {
-    const n = t, o = e, d = $(() => W[n.specKey] ?? W.openai_compat), r = $(() => n.mode === "edit"), g = $(() => r.value), m = $(() => n.testState?.status === "testing"), w = $(() => d.value.fields), L = $(() => w.value.filter((I) => K(I) === "endpoint")), q = $(() => w.value.filter((I) => K(I) === "auth")), it = $(() => w.value.filter((I) => K(I) === "advanced")), F = tt(!1);
+    const n = t, o = e, d = $(() => W[n.specKey] ?? W.openai_compat), r = $(() => n.mode === "edit"), g = $(() => r.value), m = $(() => n.testState?.status === "testing"), w = $(() => d.value.fields), j = $(() => w.value.filter((I) => K(I) === "endpoint")), J = $(() => w.value.filter((I) => K(I) === "auth")), st = $(() => w.value.filter((I) => K(I) === "advanced")), F = nt(!1);
     function X() {
-      return gn({
+      return vn({
         spec: d.value,
         mode: n.mode,
         preset: n.preset,
@@ -1917,43 +1917,46 @@ const mn = /* @__PURE__ */ V({
         profile: n.profile
       });
     }
-    const b = vt(X());
-    function st() {
-      Object.assign(b, X());
-    }
-    nt(() => [n.profile, n.preset, n.adapter, n.mode, n.specKey], st, { immediate: !0 });
+    const c = ft(X());
     function ut() {
-      o("save", vn(b, d.value, n.profile));
+      Object.assign(c, X());
     }
-    return (I, i) => (l(), c("form", {
+    et(() => [n.profile, n.preset, n.adapter, n.mode, n.specKey], ut, { immediate: !0 });
+    function ct() {
+      o("save", tt(c, d.value, n.profile));
+    }
+    function bt() {
+      o("test", tt(c, d.value, n.profile));
+    }
+    return (I, i) => (l(), b("form", {
       class: "km-form",
-      onSubmit: mt(ut, ["prevent"])
+      onSubmit: yt(ct, ["prevent"])
     }, [
-      u("div", fn, [
-        p(s(cn), {
-          icon: b.icon || n.adapter?.icon || d.value.icon
+      u("div", yn, [
+        p(s(pn), {
+          icon: c.icon || n.adapter?.icon || d.value.icon
         }, null, 8, ["icon"]),
-        u("div", yn, [
-          u("div", kn, _(n.preset?.title || d.value.title), 1),
-          u("div", wn, _(d.value.subtitle), 1)
+        u("div", kn, [
+          u("div", wn, _(n.preset?.title || d.value.title), 1),
+          u("div", xn, _(d.value.subtitle), 1)
         ])
       ]),
-      u("section", xn, [
-        i[9] || (i[9] = u("div", { class: "km-form-sec-title" }, "Identity", -1)),
-        u("div", $n, [
+      u("section", $n, [
+        i[8] || (i[8] = u("div", { class: "km-form-sec-title" }, "Identity", -1)),
+        u("div", _n, [
           p(s(P), { label: "Name" }, {
             default: y(() => [
-              u("div", _n, [
-                p(mn, {
-                  modelValue: b.icon,
-                  "onUpdate:modelValue": i[0] || (i[0] = (a) => b.icon = a),
+              u("div", Sn, [
+                p(fn, {
+                  modelValue: c.icon,
+                  "onUpdate:modelValue": i[0] || (i[0] = (a) => c.icon = a),
                   class: "kx-name-icon",
                   fallback: n.adapter?.icon || "tabler:cpu",
                   inert: n.saving
                 }, null, 8, ["modelValue", "fallback", "inert"]),
                 p(s(C), {
-                  modelValue: b.name,
-                  "onUpdate:modelValue": i[1] || (i[1] = (a) => b.name = a),
+                  modelValue: c.name,
+                  "onUpdate:modelValue": i[1] || (i[1] = (a) => c.name = a),
                   disabled: n.saving
                 }, null, 8, ["modelValue", "disabled"])
               ])
@@ -1962,18 +1965,18 @@ const mn = /* @__PURE__ */ V({
           })
         ])
       ]),
-      L.value.length ? (l(), c("section", Sn, [
-        i[10] || (i[10] = u("div", { class: "km-form-sec-title" }, "Endpoint", -1)),
-        u("div", Pn, [
-          (l(!0), c(R, null, U(L.value, (a) => (l(), k(s(P), {
+      j.value.length ? (l(), b("section", Pn, [
+        i[9] || (i[9] = u("div", { class: "km-form-sec-title" }, "Endpoint", -1)),
+        u("div", Cn, [
+          (l(!0), b(L, null, U(j.value, (a) => (l(), k(s(P), {
             key: a.key,
             label: a.label,
             help: a.help
           }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.fields[a.key],
-                "onUpdate:modelValue": (B) => b.fields[a.key] = B,
+                modelValue: c.fields[a.key],
+                "onUpdate:modelValue": (B) => c.fields[a.key] = B,
                 type: a.type === "number" ? "number" : "text",
                 placeholder: a.placeholder,
                 disabled: n.saving
@@ -1983,18 +1986,18 @@ const mn = /* @__PURE__ */ V({
           }, 1032, ["label", "help"]))), 128))
         ])
       ])) : f("", !0),
-      q.value.length ? (l(), c("section", Cn, [
-        i[11] || (i[11] = u("div", { class: "km-form-sec-title" }, "Authentication", -1)),
-        u("div", Vn, [
-          (l(!0), c(R, null, U(q.value, (a) => (l(), k(s(P), {
+      J.value.length ? (l(), b("section", Vn, [
+        i[10] || (i[10] = u("div", { class: "km-form-sec-title" }, "Authentication", -1)),
+        u("div", In, [
+          (l(!0), b(L, null, U(J.value, (a) => (l(), k(s(P), {
             key: a.key,
             label: a.label,
             help: a.help
           }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.fields[a.key],
-                "onUpdate:modelValue": (B) => b.fields[a.key] = B,
+                modelValue: c.fields[a.key],
+                "onUpdate:modelValue": (B) => c.fields[a.key] = B,
                 type: a.type === "password" ? "password" : "text",
                 placeholder: a.placeholder,
                 autocomplete: a.secret ? "new-password" : void 0,
@@ -2011,14 +2014,14 @@ const mn = /* @__PURE__ */ V({
         "aria-expanded": F.value,
         onClick: i[2] || (i[2] = (a) => F.value = !F.value)
       }, [
-        p(s(j), {
+        p(s(R), {
           icon: F.value ? "tabler:chevron-down" : "tabler:chevron-right",
           "aria-hidden": "true"
         }, null, 8, ["icon"]),
-        i[12] || (i[12] = u("span", null, "Advanced settings", -1))
-      ], 8, In),
-      F.value ? (l(), c("section", An, [
-        u("div", Fn, [
+        i[11] || (i[11] = u("span", null, "Advanced settings", -1))
+      ], 8, An),
+      F.value ? (l(), b("section", Fn, [
+        u("div", Bn, [
           r.value ? f("", !0) : (l(), k(s(P), {
             key: 0,
             label: "ID",
@@ -2026,23 +2029,23 @@ const mn = /* @__PURE__ */ V({
           }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.id,
-                "onUpdate:modelValue": i[3] || (i[3] = (a) => b.id = a),
+                modelValue: c.id,
+                "onUpdate:modelValue": i[3] || (i[3] = (a) => c.id = a),
                 disabled: n.saving,
                 placeholder: "auto"
               }, null, 8, ["modelValue", "disabled"])
             ]),
             _: 1
           })),
-          (l(!0), c(R, null, U(it.value, (a) => (l(), k(s(P), {
+          (l(!0), b(L, null, U(st.value, (a) => (l(), k(s(P), {
             key: a.key,
             label: a.label,
             help: a.help
           }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.fields[a.key],
-                "onUpdate:modelValue": (B) => b.fields[a.key] = B,
+                modelValue: c.fields[a.key],
+                "onUpdate:modelValue": (B) => c.fields[a.key] = B,
                 type: a.type === "number" ? "number" : a.type === "password" ? "password" : "text",
                 step: a.type === "number" ? "any" : void 0,
                 placeholder: a.placeholder,
@@ -2055,8 +2058,8 @@ const mn = /* @__PURE__ */ V({
           p(s(P), { label: "Retry attempts" }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.retry_attempts,
-                "onUpdate:modelValue": i[4] || (i[4] = (a) => b.retry_attempts = a),
+                modelValue: c.retry_attempts,
+                "onUpdate:modelValue": i[4] || (i[4] = (a) => c.retry_attempts = a),
                 type: "number",
                 step: "any",
                 disabled: n.saving
@@ -2067,8 +2070,8 @@ const mn = /* @__PURE__ */ V({
           p(s(P), { label: "Retry backoff (ms)" }, {
             default: y(() => [
               p(s(C), {
-                modelValue: b.retry_backoff_ms,
-                "onUpdate:modelValue": i[5] || (i[5] = (a) => b.retry_backoff_ms = a),
+                modelValue: c.retry_backoff_ms,
+                "onUpdate:modelValue": i[5] || (i[5] = (a) => c.retry_backoff_ms = a),
                 type: "number",
                 step: "any",
                 disabled: n.saving
@@ -2078,45 +2081,45 @@ const mn = /* @__PURE__ */ V({
           })
         ])
       ])) : f("", !0),
-      r.value ? (l(), k(s(un), {
+      r.value ? (l(), k(s(bn), {
         key: 3,
-        modelValue: b.enabled,
-        "onUpdate:modelValue": i[6] || (i[6] = (a) => b.enabled = a),
+        modelValue: c.enabled,
+        "onUpdate:modelValue": i[6] || (i[6] = (a) => c.enabled = a),
         label: "Enabled",
         disabled: n.saving
       }, null, 8, ["modelValue", "disabled"])) : f("", !0),
-      n.testState && n.testState.status !== "idle" ? (l(), c("div", {
+      n.testState && n.testState.status !== "idle" ? (l(), b("div", {
         key: 4,
         class: A(["km-test-result", n.testState.status])
       }, [
-        m.value ? (l(), c("span", Bn)) : (l(), k(s(j), {
+        m.value ? (l(), b("span", Tn)) : (l(), k(s(R), {
           key: 1,
           icon: n.testState.status === "ok" ? "tabler:circle-check" : "tabler:circle-x",
           "aria-hidden": "true"
         }, null, 8, ["icon"])),
         u("span", null, _(m.value ? "Testing connection…" : n.testState.message), 1)
       ], 2)) : f("", !0),
-      u("div", Tn, [
+      u("div", En, [
         g.value ? (l(), k(s(G), {
           key: 0,
           variant: "soft",
           icon: "tabler:plug-connected",
           loading: m.value,
           disabled: n.saving,
-          onClick: i[7] || (i[7] = (a) => o("test"))
+          onClick: bt
         }, {
-          default: y(() => [...i[13] || (i[13] = [
+          default: y(() => [...i[12] || (i[12] = [
             N(" Test connection ", -1)
           ])]),
           _: 1
         }, 8, ["loading", "disabled"])) : f("", !0),
-        i[15] || (i[15] = u("span", { class: "km-form-foot-sp" }, null, -1)),
+        i[14] || (i[14] = u("span", { class: "km-form-foot-sp" }, null, -1)),
         p(s(G), {
           variant: "ghost",
           disabled: n.saving,
-          onClick: i[8] || (i[8] = (a) => o("cancel"))
+          onClick: i[7] || (i[7] = (a) => o("cancel"))
         }, {
-          default: y(() => [...i[14] || (i[14] = [
+          default: y(() => [...i[13] || (i[13] = [
             N("Cancel", -1)
           ])]),
           _: 1
@@ -2136,19 +2139,19 @@ const mn = /* @__PURE__ */ V({
   }
 });
 export {
-  cn as _,
+  pn as _,
   G as a,
-  bn as b,
-  Gn as c,
-  Un as d,
+  gn as b,
+  Kn as c,
+  Gn as d,
   Ln as e,
-  un as f,
-  Yt as g,
-  rt as h,
-  Rn as i,
+  bn as f,
+  Ht as g,
+  dt as h,
+  Un as i,
   P as j,
   C as k,
-  mn as l,
-  at as s
+  fn as l,
+  lt as s
 };
-//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-J3rY7-8S.js.map
+//# sourceMappingURL=ProviderProfileEditor.vue_vue_type_script_setup_true_lang-B11468vc.js.map

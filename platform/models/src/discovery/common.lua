@@ -50,7 +50,7 @@ local function has_text(value: any): boolean
 end
 
 -- The first *_env reference of the profile config, in key order, whose variable
--- does not resolve to a value, described with the reason; nil when all resolve.
+-- does not resolve to a value, described in plain words; nil when all resolve.
 -- A setting stored directly (a secret or a config value) takes precedence over its
 -- reference in resolve_value, so a reference it overrides is not consulted.
 function M.unresolved_env(profile: any): string?
@@ -67,8 +67,12 @@ function M.unresolved_env(profile: any): string?
     for _, key in ipairs(keys) do
         local name = config[key]
         local value, err = env.get(name)
-        if err then return key .. " " .. name .. " does not resolve: " .. tostring(err) end
-        if type(value) ~= "string" or value == "" then return key .. " " .. name .. " does not resolve: the variable holds no value" end
+        if err or type(value) ~= "string" or value == "" then
+            if key == "api_key_env" then
+                return "The API key is missing. Enter a key, or set the environment variable " .. name .. " on the server."
+            end
+            return "The environment variable " .. name .. " (" .. key:sub(1, -5) .. ") is not set on the server."
+        end
     end
     return nil
 end

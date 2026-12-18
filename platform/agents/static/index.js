@@ -1,28 +1,28 @@
-import { W as o, l as s } from "./wc-runtime-BREvwtdZ.js";
-import { s as i } from "./styles-CMmLe2Tl.js";
-import { define as n } from "@wippy-fe/proxy";
-const p = { props: { type: "object", properties: {} } }, r = {
-  wippy: p
+import { W as o, l as i } from "./wc-runtime-BREvwtdZ.js";
+import { s as n } from "./styles-CMmLe2Tl.js";
+import { define as s } from "@wippy-fe/proxy";
+const r = { props: { type: "object", properties: { route: { type: "string", description: "Path after the Agents navigation base: empty for the list, or an agent id to open in the editor.", default: "" } } } }, p = {
+  wippy: r
 };
 class e extends o {
   static get wippyConfig() {
     return {
-      propsSchema: r.wippy.props,
+      propsSchema: p.wippy.props,
       hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"],
-      inlineCss: i
+      inlineCss: n
     };
   }
   static get vueConfig() {
     return {
-      ...s(() => import("./lazy-mount-1vqZ0nWQ.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Agents. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-Cm-LNL1_.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Agents. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
-async function u() {
+async function f() {
   return e;
 }
-n(import.meta.url, e);
+s(import.meta.url, e);
 export {
-  u as webComponent
+  f as webComponent
 };
 //# sourceMappingURL=index.js.map

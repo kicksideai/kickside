@@ -1,8 +1,8 @@
 import { ref as E, computed as b, defineComponent as Te, onMounted as Ae, openBlock as o, createElementBlock as i, unref as e, createBlock as ee, withCtx as ke, createTextVNode as L, toDisplayString as M, createCommentVNode as S, Fragment as J, createVNode as y, createElementVNode as r, renderList as ue, isRef as De, withDirectives as he, normalizeClass as Be } from "vue";
-import { u as Ve, m as Ie, n as Ne, g as Ue, j as Ce, k as Le, l as ze, v as ye, p as Ge, s as Oe, a as je, _ as we } from "./useModelsApi-DtnaFQ5j.js";
+import { u as Ve, m as Ie, n as Ne, g as Ue, j as Ce, k as Le, l as ze, v as ye, p as Ge, s as Oe, a as je, _ as we } from "./useModelsApi-jM0j-5FQ.js";
 import { Icon as te } from "@iconify/vue";
 import { e as Re } from "./wc-runtime-DbNRIFJ8.js";
-import { e as qe, d as He, i as Ke, f as We, c as Ye, a as Me, _ as Je } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-J3rY7-8S.js";
+import { e as qe, d as He, i as Ke, f as We, c as Ye, a as Me, _ as Je } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-B11468vc.js";
 const Qe = () => Re();
 function Se(n) {
   return ["embed", "embedding", "embeddings"].includes(n.toLowerCase());
@@ -567,4 +567,4 @@ const nt = { class: "ob" }, st = {
 export {
   Ot as default
 };
-//# sourceMappingURL=ModelSetup-CseRJEgL.js.map
+//# sourceMappingURL=ModelSetup-B64BrjsJ.js.map

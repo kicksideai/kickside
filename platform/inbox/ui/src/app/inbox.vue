@@ -17,6 +17,8 @@ import { relativeTime as relativeTimeBase } from '@widgets/app/datetime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { statusLabel, INBOX_META_FIELD_TYPES } from './labels'
 import { previewText } from './preview'
+import { useComponentEvents, useComponentProps } from '../constants'
+import { folderOf, routeItemId, useItemLink } from './useItemLink'
 
 // Inbox host (the container). A Gmail-style master/detail: a filter strip across
 // folders (Pending / Resolved / All), a compact native list, and a detail pane
@@ -66,8 +68,13 @@ let disposed = false
 const resolutions = new Map<string, Item>()
 let resolvedCountFloor = 0
 
+const hostProps = useComponentProps()
+const emit = useComponentEvents()
+const { linkedItem, linkError, linkPending, open: openLink, clear: clearLink } = useItemLink()
+
 const hasSnapshot = computed(() => loadedFolder.value === filter.value)
-const selected = computed(() => items.value.find(i => i.id === selectedId.value) || null)
+const selected = computed(() => items.value.find(i => i.id === selectedId.value)
+  || (linkedItem.value?.id === selectedId.value ? linkedItem.value : null))
 const previews = computed(() => new Map(items.value.map(item => [item.id, previewText(item.content)])))
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
@@ -146,7 +153,7 @@ function reconcile(projected: Item[], counts: Stats, total: number, acknowledge 
   const resolved = Math.min(counts.item_count || 0, Math.max(counts.resolved_count || 0, resolvedCountFloor))
   stats.value = { ...counts, resolved_count: resolved, pending_count: (counts.item_count || 0) - resolved }
   totalCount.value = total
-  if (!items.value.some(item => item.id === selectedId.value)) selectedId.value = items.value[0]?.id || ''
+  if (!selected.value && !linkPending.value && !linkError.value) selectedId.value = items.value[0]?.id || ''
 }
 
 async function load() {
@@ -182,7 +189,34 @@ async function load() {
   }
 }
 
-watch(filter, () => { selectedId.value = ''; listError.value = ''; void load() })
+watch(filter, () => { selectedId.value = linkedItem.value?.id || ''; listError.value = ''; void load() })
+
+function selectItem(id: string) {
+  clearLink()
+  selectedId.value = id
+}
+
+function selectFolder(key: string) {
+  clearLink()
+  filter.value = key
+}
+
+// The address follows the open item, so a copied link opens the item shown.
+watch(selectedId, (id) => {
+  if (id && id !== routeItemId(hostProps.value.route)) emit('navigate', { path: id })
+})
+
+// A link opens its item in the folder that holds it.
+watch(() => hostProps.value.route, async (route) => {
+  const id = routeItemId(route)
+  if (!id) { clearLink(); return }
+  if (id === selectedId.value && !linkError.value) return
+  selectedId.value = ''
+  const item = await openLink(id)
+  if (!item) return
+  selectedId.value = item.id
+  filter.value = folderOf(item)
+}, { immediate: true })
 
 async function resolve(payload: { id: string; action: string; form?: Record<string, unknown> }) {
   error.value = ''
@@ -198,6 +232,7 @@ async function resolve(payload: { id: string; action: string; form?: Record<stri
       throw new Error('Invalid inbox resolution response.')
     }
     ++requestId
+    clearLink()
     resolutions.set(payload.id, data.item)
     resolvedCountFloor = Math.max(resolvedCountFloor + 1, initialResolvedCount + 1)
     reconcile(items.value, stats.value, totalCount.value, false)
@@ -216,6 +251,7 @@ async function del(id: string) {
     await api.delete(`/api/v1/inbox/${encodeURIComponent(id)}`)
     resolutions.delete(id)
     if (!resolutions.size) resolvedCountFloor = 0
+    clearLink()
     if (selectedId.value === id) selectedId.value = ''
     await load()
   } catch (e) {
@@ -261,7 +297,7 @@ onUnmounted(() => {
           <p v-if="hasSnapshot && !listError" class="kx-sub">{{ headerCount }} {{ filter }}<template v-if="connectedComponentId"> · live</template></p>
         </div>
       </div>
-      <Tabs :value="filter" data-kx-separator="surface" @update:value="filter = String($event)">
+      <Tabs :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
         <TabList aria-label="Inbox folders" :pt="{ tabList: { class: 'kx-tabs-list' } }">
           <Tab class="kx-tab" v-for="f in FILTERS" :key="f.key" :value="f.key" :data-testid="`inbox-tab-${f.key}`">
             <Icon :icon="f.icon" aria-hidden="true" />
@@ -289,7 +325,7 @@ onUnmounted(() => {
           :key="item.id"
           class="kx-item"
           :class="{ active: selectedId === item.id }"
-          @click="selectedId = item.id"
+          @click="selectItem(item.id)"
         >
           <span class="kx-priority-dot" :class="priorityClass(item.priority)" />
           <div class="kx-item-main">
@@ -311,7 +347,10 @@ onUnmounted(() => {
       </aside>
 
       <section class="kx-detail-pane">
-        <div v-if="hasSnapshot && items.length && !selected" class="kx-detail-empty">
+        <div v-if="linkError" class="kx-detail-empty" role="alert" data-testid="inbox-link-error">
+          {{ linkError }}
+        </div>
+        <div v-else-if="hasSnapshot && items.length && !selected" class="kx-detail-empty">
           Select an item to view it.
         </div>
         <div v-else-if="hasSnapshot && selected" class="kx-detail-card">
