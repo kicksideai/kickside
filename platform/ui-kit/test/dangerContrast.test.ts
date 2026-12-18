@@ -73,3 +73,16 @@ describe.each(Object.entries(schemes))('danger actions in the %s scheme', (_, to
     expect(ratio(fg, tokens['--p-content-background'])).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe.each(Object.entries(schemes))('count chip in the %s scheme', (_, tokens) => {
+  it('reads at 4.5:1 on its primary wash', () => {
+    const primary = mix(hex('#d63a22'), tokens['--p-content-background'][0] > 128 ? 88 : 100, tokens['--p-content-background'][0] > 128 ? [0, 0, 0] : [0, 0, 0])
+    const withPrimary = { ...tokens, '--p-primary-color': primary }
+    const rule = css.split('\n')
+    const start = rule.findIndex(line => line.startsWith('.kx-count {'))
+    const block = rule.slice(start, start + 6).join(' ')
+    const fg = resolve(block.match(/;\s*color:\s*(color-mix\([^;]+\));/)![1], withPrimary)
+    const wash = mix(primary, 14, tokens['--p-content-background'])
+    expect(ratio(fg, wash)).toBeGreaterThanOrEqual(4.5)
+  })
+})

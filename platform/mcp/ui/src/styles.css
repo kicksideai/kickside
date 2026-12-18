@@ -139,7 +139,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Status pill: green when active, danger tint when revoked (overrides kx-status). */
 .kx-status-on {
-  color: var(--p-success-600, var(--p-success-500));
+  color: color-mix(in srgb, var(--p-success-500) 60%, var(--p-text-color));
   background: color-mix(in srgb, var(--p-success-500) 14%, transparent);
 }
 .kx-status-off {
