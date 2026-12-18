@@ -48,8 +48,19 @@ entries:
       service_only: true
       comment: Reads the banner's configuration, the working directory and the registered setup page and data directory entries.
     policy:
-      actions: [registry.get, env.get]
-      resources: [kickside.users:banner_config, PWD]
+      actions: [registry.get, env.get, system.read]
+      resources: [kickside.users:banner_config, PWD, supervisor]
+      effect: allow
+
+  - name: banner_exit
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets the startup banner stop the system when the web server cannot listen.
+    policy:
+      actions: system.exit
+      resources: "*"
       effect: allow
 
   - name: bootstrap_read

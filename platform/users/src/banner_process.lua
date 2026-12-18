@@ -3,6 +3,7 @@ local channel = require("channel")
 local funcs = require("funcs")
 local logger = require("logger")
 local process = require("process")
+local system = require("system")
 local time = require("time")
 
 local log = logger:named("kickside.users.banner")
@@ -20,6 +21,11 @@ local function main(): number
         if err then
             log:warn("startup banner is unavailable", {error = tostring(err)})
             return 0
+        end
+        if banner.failed then
+            print(banner.text)
+            system.exit(1)
+            return 1
         end
         if banner.ready or waited >= WAIT_LIMIT_SECONDS then
             print(banner.text)

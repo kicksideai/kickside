@@ -70,6 +70,20 @@ return {run = test.run_cases(function()
             test.eq(lines(text)[2], "  next: " .. banner.NO_URL)
         end)
 
+        test.it("is starting, never ready, while the web server does not listen", function()
+            for _, case in ipairs({with({public_url = PUBLIC_URL, listening = false}), {state = "sealed", public_url = PUBLIC_URL, listening = false}}) do
+                local text, ready = banner.render(case)
+                test.is_false(ready)
+                test.eq(lines(text)[1], "KickSide is starting")
+            end
+        end)
+
+        test.it("names the address of a web server that cannot listen", function()
+            local text = banner.failure("127.0.0.1:8085", "address already in use")
+            test.eq(lines(text)[1], "KickSide cannot start its web server on 127.0.0.1:8085: address already in use")
+            test.not_nil(lines(text)[2]:find("next:", 1, true))
+        end)
+
         test.it("tells an established instance where to sign in", function()
             local text, ready = banner.render({state = "sealed", public_url = PUBLIC_URL})
             test.is_true(ready)

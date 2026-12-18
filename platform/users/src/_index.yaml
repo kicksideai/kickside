@@ -436,6 +436,8 @@ entries:
         path: .meta.server
       - entry: kickside.users.security:setup_server_read
         path: ".policy.resources +="
+      - entry: kickside.users.security:banner_read
+        path: ".policy.resources +="
 
   # ─── First administrator ─────────────────────────────────────────────
   # The account entry (kickside.users.api:setup_account) and the bootstrap read
@@ -543,7 +545,7 @@ entries:
       comment: Reads the state the startup banner describes and whether the instance is ready for the step it names.
     source: file://banner_state.lua
     method: read
-    modules: [env, funcs, registry]
+    modules: [env, funcs, registry, system]
     imports:
       banner: kickside.users:banner
       local_request: kickside.users:local_request
@@ -553,6 +555,7 @@ entries:
         - kickside.users.security:bootstrap_read
         - kickside.users.security:public_url_read
         - kickside.users.security:banner_read
+        - kickside.users.security:setup_server_read
 
   - name: banner_process
     kind: process.lua
@@ -560,7 +563,7 @@ entries:
       comment: Prints the startup banner once the instance is ready for the step it names.
     source: file://banner_process.lua
     method: main
-    modules: [channel, funcs, logger, process, time]
+    modules: [channel, funcs, logger, process, system, time]
 
   - name: banner_call
     kind: security.policy
@@ -595,6 +598,7 @@ entries:
         groups: []
         policies:
           - kickside.users:banner_call
+          - kickside.users.security:banner_exit
 
   - name: ui_fs
     kind: fs.directory

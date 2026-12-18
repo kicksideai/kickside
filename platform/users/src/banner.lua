@@ -26,6 +26,7 @@ export type Info = {
     setup_scheme: string?,
     public_url: string?,
     setup_ready: boolean?,
+    listening: boolean?,
     data_dir: string?,
     cwd: string?,
 }
@@ -58,6 +59,7 @@ end
 -- step it names. The block is key: value lines.
 function M.render(info: Info): (string, boolean)
     local url, next_step, ready = plan(info)
+    ready = ready and info.listening ~= false
     local lines = {"KickSide " .. (ready and "is ready" or "is starting")}
     if url then lines[#lines + 1] = "  url: " .. url end
     lines[#lines + 1] = "  next: " .. next_step
@@ -65,6 +67,14 @@ function M.render(info: Info): (string, boolean)
     if data then lines[#lines + 1] = "  data: " .. data .. " (" .. KEEP .. ")" end
     lines[#lines + 1] = "  stop: " .. STOP
     return table.concat(lines, "\n"), ready
+end
+
+-- failure names a web server that cannot listen.
+function M.failure(address: string?, detail: string?): string
+    local where = address and (" on " .. address) or ""
+    local why = detail and detail ~= "" and (": " .. detail) or ""
+    return "KickSide cannot start its web server" .. where .. why
+        .. "\n  next: free this port or stop the program that uses it, then start KickSide again"
 end
 
 return M
