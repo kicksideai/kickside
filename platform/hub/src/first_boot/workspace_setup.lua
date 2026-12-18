@@ -19,9 +19,14 @@ end
 
 -- pending says whether the workspace-setup install may still be applying. The setup page's entry is visible
 -- while the install that registers it is still running, so the entry alone does not tell it is over; the
--- first-boot service is finished once its status is not starting or running.
-function M.pending(needed: boolean?, err: unknown?, service_status: string?): boolean
-    return needed == true or err ~= nil or service_status == "starting" or service_status == "running"
+-- first-boot service is finished once its status is not starting or running. A page state or a service read
+-- that failed leaves the install unconfirmed, which counts as pending.
+function M.pending(needed: boolean?, err: unknown?, read_service: () -> (unknown?, unknown?)): boolean
+    if needed == true or err ~= nil then return true end
+    local service, service_err = read_service()
+    if service_err ~= nil then return true end
+    local status = type(service) == "table" and (service :: {status: string?}).status or nil
+    return status == "starting" or status == "running"
 end
 
 function M.needed(): (boolean?, error?)

@@ -390,14 +390,16 @@ local function define_readiness_tests()
             test.eq(installer.readiness("Not Valid", nil), "setup_failed")
         end)
 
-        test.it("keeps the setup pending while the first-boot service still runs", function()
+        test.it("keeps the setup pending while the first-boot service still runs or cannot be read", function()
             -- The setup page entry is visible while the install that registers it is still applying.
-            test.is_true(workspace_setup.pending(false, nil, "running"))
-            test.is_true(workspace_setup.pending(false, nil, "starting"))
-            test.is_true(workspace_setup.pending(true, nil, "exited"))
-            test.is_true(workspace_setup.pending(nil, errors.new({kind = errors.UNAVAILABLE, message = "registry"}), "exited"))
-            test.is_false(workspace_setup.pending(false, nil, "exited"))
-            test.is_false(workspace_setup.pending(false, nil, nil))
+            local function service(status) return function() return {status = status} end end
+            local failing = function() return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "supervisor"}) end
+            test.is_true(workspace_setup.pending(false, nil, service("running")))
+            test.is_true(workspace_setup.pending(false, nil, service("starting")))
+            test.is_true(workspace_setup.pending(true, nil, service("exited")))
+            test.is_true(workspace_setup.pending(nil, errors.new({kind = errors.UNAVAILABLE, message = "registry"}), service("exited")))
+            test.is_true(workspace_setup.pending(false, nil, failing))
+            test.is_false(workspace_setup.pending(false, nil, service("exited")))
         end)
 
         test.it("reports ready through the readiness function when nothing is configured", function()
