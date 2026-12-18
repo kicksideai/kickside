@@ -208,7 +208,7 @@ local function define_tests()
             return committed
         end
 
-        local stored = { prompt = "Prompt.", model = "claude-4-5-sonnet", thinking_effort = 60, temperature = 1.0 }
+        local stored = { prompt = "Prompt.", model = "claude-4-5-sonnet", thinking_effort = 60, temperature = 1.0, max_tokens = 4096 }
 
         test.it("clears the stored effort when the editor turns thinking off", function()
             local committed = update_with(stored, { thinking_effort = false })
@@ -219,6 +219,16 @@ local function define_tests()
         test.it("clears the stored temperature when the editor turns it off", function()
             local committed = update_with(stored, { temperature = false })
             test.is_nil(committed.temperature)
+        end)
+
+        test.it("clears the stored response cap when the editor sends the clear marker", function()
+            local committed = update_with(stored, { max_tokens = false })
+            test.is_nil(committed.max_tokens)
+        end)
+
+        test.it("keeps the stored response cap when the field is not sent and stores a new one", function()
+            test.eq(update_with(stored, { prompt = "Changed." }).max_tokens, 4096)
+            test.eq(update_with(stored, { max_tokens = 1234 }).max_tokens, 1234)
         end)
 
         test.it("keeps the stored effort when the field is not sent", function()
