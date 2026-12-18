@@ -317,3 +317,4 @@ a.kx-btn { text-decoration: none; }
 .fr-component:empty { display: none; }
 
 .fr-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--p-text-color); }
+.fr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }

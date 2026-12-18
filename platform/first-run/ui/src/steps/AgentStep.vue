@@ -109,7 +109,7 @@ async function copy(text: string, what: string) {
         </div>
       </div>
       <div class="fr-field">
-        <div role="tablist" aria-label="Your AI client" class="fr-section-head">
+        <div role="tablist" aria-label="Your AI client" class="fr-tabs">
           <button
             v-for="option in CLIENTS"
             :key="option.id"
