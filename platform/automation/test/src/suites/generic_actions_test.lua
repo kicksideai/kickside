@@ -115,7 +115,14 @@ local function define_tests(): ()
                     validate_access = function(): (any, any) return nil, nil end,
                 },
                 drive = {
-                    PHASE = { PAUSED = "paused", BLOCKED_SOURCE_DELETED = "source_deleted" },
+                    PHASE = {
+                        ACTIVE = "active",
+                        PAUSED = "paused",
+                        BLOCKED_DECLARATION = "blocked_declaration",
+                        BLOCKED_ACCESS = "blocked_access",
+                        BLOCKED_IDENTITY = "blocked_identity",
+                        BLOCKED_SOURCE_DELETED = "blocked_source_deleted",
+                    },
                     keys = function(): ({ string }, any) return { "main", "timer" }, nil end,
                     update_cas_tx = function(_tx: any, _id: string, key: string, _fence: any, _fields: Map): (boolean, any)
                         updates[#updates + 1] = key
