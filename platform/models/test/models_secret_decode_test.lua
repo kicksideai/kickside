@@ -141,6 +141,8 @@ local function define_tests()
                 local card, err = resolve()
                 test.is_nil(card)
                 test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
+                test.eq(err:details().code, "model_class_unavailable")
+                test.contains(tostring(err), "System > Models")
 
                 update("UPDATE kickside_model_cards SET classes_json=$1 WHERE name=$2",
                     { '["secret-decode-fixture"]', "valid-profile-fixture-card" })

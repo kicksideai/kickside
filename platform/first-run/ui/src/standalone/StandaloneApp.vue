@@ -1,24 +1,22 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { SetupConfig } from '../config.ts'
 import SetupShell, { type ShellStep } from '../components/SetupShell.vue'
 import SoloView from '../components/SoloView.vue'
 import AccountStep from './AccountStep.vue'
 import PasswordStep from './PasswordStep.vue'
 import { usersSession, type UsersSession } from './session.ts'
-import { sequence, STEPS } from '../wizard/steps.ts'
+import { screens, SCREEN_LABELS } from './screens.ts'
 
-// The setup page before the workspace opens: it creates the owner on a fresh
-// local instance, or lets a hosted owner set a password. A signed-in owner
-// continues in the workspace's setup wizard.
+// The setup page, the first of two screens: it creates the owner on a fresh
+// local instance, or lets a hosted owner set a password. The workspace is the
+// second screen; a signed-in owner goes straight to it.
 type View = 'loading' | 'account' | 'accountReady' | 'password' | 'exposed' | 'signin' | 'error'
 
 // Users' bootstrap read: whether the instance is set up, whether this browser
 // may create the administrator here, and the origin where setup continues.
 interface Bootstrap { state: 'pending' | 'sealed'; local_setup: boolean; setup_origin?: string }
 
-const props = defineProps<{ config: SetupConfig }>()
 const view = ref<View>('loading')
 const email = ref('')
 const loadError = ref('')
@@ -27,12 +25,13 @@ let session: UsersSession
 let bootstrap: Bootstrap
 
 const lead = computed(() => view.value === 'password' ? 'password' as const : 'account' as const)
-const steps = computed<ShellStep[]>(() => sequence(lead.value).map((id, index) => ({
-  id, label: STEPS[id].label, state: index === 0 ? 'current' : 'upcoming', reachable: false,
+const steps = computed<ShellStep[]>(() => screens(lead.value).map((id, index) => ({
+  id, label: SCREEN_LABELS[id], state: index === 0 ? 'current' : 'upcoming',
 })))
 
-function continueSetup() {
-  window.location.replace(props.config.wizardPath)
+// Opens the workspace, where the Finish setup checklist holds the rest.
+function openWorkspace() {
+  window.location.replace('/')
 }
 
 function signedOut() {
@@ -68,7 +67,7 @@ async function boot() {
       view.value = 'password'
       return
     }
-    continueSetup()
+    openWorkspace()
   } catch {
     loadError.value = 'Setup could not load. Check the connection and try again.'
     view.value = 'error'
@@ -77,7 +76,7 @@ async function boot() {
 
 function accountCreated(token: string) {
   session.storeToken(token)
-  continueSetup()
+  openWorkspace()
 }
 
 onMounted(boot)
@@ -109,11 +108,9 @@ onMounted(boot)
     workspace-name=""
     logo-url=""
     :subtitle="email || 'Workspace setup'"
-    :finish-later="false"
   >
     <AccountStep
       v-if="view === 'account'"
-      :count="`Step 1 of ${steps.length}`"
       @created="accountCreated"
       @created-sign-in="view = 'accountReady'"
       @sealed="view = 'signin'"
@@ -122,8 +119,7 @@ onMounted(boot)
     <PasswordStep
       v-else
       :email="email"
-      :count="`Step 1 of ${steps.length}`"
-      @done="continueSetup"
+      @done="openWorkspace"
       @signed-out="signedOut"
     />
   </SetupShell>

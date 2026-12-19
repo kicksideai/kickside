@@ -4,44 +4,56 @@
 Sets up a fresh KickSide instance from the browser, from the administrator
 account to the workspace.
 
-## Setup page
+## Setup
 
-`/setup` is one full-screen page. Its steps are:
+Setup is two screens.
 
-1. **Your account** on a local instance, or **Your password** for an owner who
-   signs in through a hosted sign-in link with a generated password.
-2. **Workspace**: the workspace name.
-3. **Logo and layout**: the logo and the navigation layout.
-4. **AI model**: connect a provider and choose a model for each capability.
-5. **Modules**: the Hub's picker offers jobs with add-ons, apps to connect and
-   the catalog in one review list; Keeper plans each module and the page
-   installs the payload Keeper returns, then runs the module's required setup.
-   The step answers the picker's model capability question from Models'
-   `GET /models/list?capability=` read.
-6. **External agent**: an administrator MCP token for an external AI client.
-7. **Ready**: a summary and **Enter workspace**.
+1. `/setup` creates the administrator account on a local instance, or asks an
+   owner who signs in through a hosted sign-in link with a generated password
+   to set one.
+2. The workspace opens with one dialog, **Your workspace is ready**: a line
+   that KickSide runs only while its terminal stays open (Ctrl+C stops it),
+   **Open the checklist** and **Later**. After **Later**, a **Finish setup**
+   entry of the navigation leads back to the checklist for as long as setup is
+   open.
 
-Every step after the account uses the administrator's session and the API that
-owns the data: Settings, Models, Keeper and Hub; each owner's policies decide
-access. Optional steps offer **Skip for now**, and **Finish later** opens the
-workspace at any point. While setup is open, the workspace offers **Finish
-setup** to callers who can reach the recommendation endpoint. The splash opens
-the wizard in the same tab.
+The checklist is a workspace page. Every item is optional and runs on a
+default until the person sets it:
 
-Progress derives from those owners' data and nothing else: the saved workspace
-name, logo and layout (Appearance), a usable model (Models), the installed
-modules (Keeper) against the profiles placed as included, their pending
-required setup (Hub), and issued agent
-tokens (Keeper). A reload or restart resumes on the first step those facts do
-not cover. Skipping an optional step is remembered only in that browser.
+- **Workspace name**: the name Appearance holds today.
+- **Logo and layout**: the logo and the navigation layout.
+- **AI model**: connect a provider and choose a model for each capability.
+  Without one, agents wait until the person adds it.
+- **Modules**: the modules every workspace includes are installed already. The
+  Hub's picker offers jobs with add-ons, apps to connect and the catalog in one
+  review list; Keeper plans each module and the page installs the payload
+  Keeper returns, then runs the module's required setup. The item answers the
+  picker's model capability question from Models' `GET /models/list?capability=`
+  read.
+- **External agent**: an administrator MCP token for an external AI client.
+
+An item opens in place and holds its owner's element: Appearance's
+`kickside-appearance-branding`, Models' `kickside-model-setup`, Hub's
+`kickside-onboard-modules`. The checklist uses the administrator's session and
+the API that owns the data: Settings, Models, Keeper and Hub; each owner's
+policies decide access. **Back to workspace** leaves setup open; the navigation entry and the dialog stay until **Finish setup** removes this module.
+
+An item's state derives from those owners' data and nothing else: the saved
+workspace name, logo and layout (Appearance), a usable model (Models), the
+installed modules (Keeper) against the profiles placed as included and their
+pending required setup (Hub), and issued agent tokens (Keeper). A reload shows
+what they report. Only whether the person went through the module picker is
+stored, in the workspace (the `kickside.first-run` `modules_reviewed` setting,
+read through `GET /first-run/setup`), because the included modules are
+installed before setup starts. It survives sign-out and restarts.
 
 Known limitation: Keeper's token listing does not yet say which tokens are
 still active, so a revoked or expired token still completes the External agent
-step. wippyai/keeper#191 adds that state; first-run reads it once released.
+item. wippyai/keeper#191 adds that state; first-run reads it once released.
 
-**Enter workspace** clears the local setup claim through Users and then
-uninstalls First Run through Keeper. The wizard checks Users and Keeper after
-a lost response and offers Retry if completion is still pending.
+**Finish setup** on the checklist clears the local setup claim through Users
+and then uninstalls First Run through Keeper. The checklist checks Users and
+Keeper after a lost response and offers Retry if completion is still pending.
 
 ## Who may continue
 
@@ -83,9 +95,9 @@ create the administrator, and restore the original network settings.
 
 The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. First-run needs the `kickside/users` release
-with the first-administrator endpoints. The Models step loads
-the `kickside-model-setup` element when Models is installed and offers Skip when
-it is not, and the wizard starts without Models' readiness route; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
+with the first-administrator endpoints. The AI model item loads
+the `kickside-model-setup` element when Models is installed and offers Close when
+it is not, and the checklist starts without Models' readiness route; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
 prints how to configure it and Users keeps the account form closed.
 
@@ -103,9 +115,8 @@ make build-ui
 ```
 
 The page is a Vue application under `ui/`, built into `static/`. The signed-in
-wizard is a workspace page rendered in its own document, so it registers the
+checklist is a workspace page rendered in its own document, so it registers the
 Tabler icon collection itself; the shell's registration does not reach that
-realm. Each step mounts its owner's published element by tag (Appearance's
-`kickside-appearance-branding`, Models' `kickside-model-setup`, Hub's
-`kickside-onboard-modules`) and reads facts through the owners' HTTP APIs,
-such as Models' `GET /models/readiness` and Hub's `GET /hub/required-setups`.
+realm. Each item mounts its owner's published element by tag and reads facts
+through the owners' HTTP APIs, such as Models' `GET /models/readiness` and
+Hub's `GET /hub/required-setups`.

@@ -22,7 +22,7 @@ entries:
     component: kickside/hub
     version: '*'
     meta:
-      comment: The wizard installs modules through Hub and Keeper.
+      comment: The checklist installs modules through Hub and Keeper.
 
   - name: dep.kickside.ui
     kind: ns.dependency
@@ -30,13 +30,6 @@ entries:
     version: '*'
     meta:
       comment: Shows Finish setup through the workspace splash, ordered before other splashes.
-
-  - name: dep.wippy.migration
-    kind: ns.dependency
-    component: wippy/migration
-    version: '*'
-    meta:
-      comment: The ready-line bootloader runs after migrations create the bootstrap row.
 
   - name: dep.kickside.contract
     kind: ns.dependency
@@ -50,7 +43,7 @@ entries:
     component: kickside/settings
     version: '*'
     meta:
-      comment: The wizard reads the workspace settings through Settings' API.
+      comment: The checklist reads the workspace settings through Settings' API.
 
   - name: dep.kickside.agents
     kind: ns.dependency
@@ -109,35 +102,6 @@ entries:
       comment: Boundary shapes of first-run.
     source: file://types.lua
 
-  - name: console
-    kind: library.lua
-    meta:
-      comment: Console lines for each bootstrap state.
-    source: file://console.lua
-    imports:
-      local_request: kickside.users:local_request
-
-  # ─── Boot ─────────────────────────────────────────────────
-
-  - name: ready_line
-    kind: function.lua
-    meta:
-      type: bootloader
-      order: 90
-      requires: [wippy.migration:migration_bootloader]
-      comment: Prints the setup address on a pending loopback instance, or how to set up an exposed one.
-    source: file://ready_line.lua
-    method: run
-    modules: [funcs]
-    imports:
-      console: kickside.first-run:console
-      local_request: kickside.users:local_request
-    security:
-      actor: {id: kickside.first-run:setup}
-      policies:
-        - kickside.users.security:bootstrap_read
-        - kickside.first-run.security:public_url_read
-
   - name: setup_open
     kind: function.lua
     meta:
@@ -150,8 +114,8 @@ entries:
         - kickside.users.security:bootstrap_read
 
   # Finish setup: a splash ordered before other splashes (higher priority), so
-  # the workspace offers to continue setup first. Its element sends the
-  # administrator to the wizard while Users reports setup is open.
+  # the workspace offers the checklist first. Its element sends the
+  # administrator to the checklist while Users reports setup is open.
   - name: splash.setup
     kind: registry.entry
     meta:
@@ -186,6 +150,45 @@ entries:
       tag_name: kickside-first-run-resume
       base_path: kickside-first-run
       entry_point: resume.js
+
+  # The way back to the checklist after the dialog was dismissed: a navigation
+  # entry that exists while setup is open for the caller.
+  - name: nav_provider
+    kind: function.lua
+    meta:
+      comment: Contributes the Finish setup navigation entry while setup is open for the caller.
+    source: file://nav_provider.lua
+    method: list
+    modules: [funcs]
+
+  - name: nav_provider_binding
+    kind: contract.binding
+    meta:
+      title: Finish setup navigation
+      comment: Implements kickside.ui:nav_provider with the Finish setup entry.
+      priority: 10
+    contracts:
+      - contract: kickside.ui:nav_provider
+        methods:
+          list: kickside.first-run:nav_provider
+
+  # Whether the administrator went through the module picker. The included
+  # modules are installed before setup starts, so the inventory alone cannot
+  # say it. Stored in the workspace, so it survives sign-out and restarts.
+  - name: setting.modules_reviewed
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+      comment: The administrator went through the module picker of the setup checklist.
+    namespace: kickside.first-run
+    key: modules_reviewed
+    value_type: bool
+    default: false
+    scope: global
+    editable: true
+    visible: false
+    read_access: admin
+    description: The administrator went through the module picker of the setup checklist.
 
   - name: wizard_page
     kind: registry.entry

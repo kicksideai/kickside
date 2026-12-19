@@ -145,6 +145,21 @@ describe('Hub setup step: choosing modules', () => {
   })
 })
 
+describe('Hub setup step: one selection across tabs', () => {
+  beforeEach(() => seed())
+
+  it('shows a module chosen under an offer as selected in Browse everything and leaves its removal to the offer', async () => {
+    const w = await open()
+    await named(w, 'Browse everything').trigger('click')
+    const row = w.find('[aria-label="Remove work"]')
+    expect(row.text()).toContain('Selected')
+    expect(row.attributes('disabled')).toBeDefined()
+    await w.findAll('.obm-offer-head').find(b => b.text().includes('Track work'))!.trigger('click')
+    expect(w.find('[aria-label="Add work"]').text()).toContain('Add')
+    expect(w.find('[aria-label="Add work"]').attributes('disabled')).toBeUndefined()
+  })
+})
+
 describe('Hub setup step: installing', () => {
   beforeEach(() => seed())
 

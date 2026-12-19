@@ -67,3 +67,11 @@ entries:
     test: wippy.test:test
     declaration_authority: kickside.automation:declaration_authority
     execution_identity: kickside.execution:execution_identity
+- name: identity_writer_test
+  kind: function.lua
+  meta: {type: test, suite: kickside_automation}
+  source: file://../identity_writer_test.lua
+  method: run
+  imports:
+    test: wippy.test:test
+    identity_writer: kickside.automation:identity_writer

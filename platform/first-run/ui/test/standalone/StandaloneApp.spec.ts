@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import type { SetupConfig } from '../../src/config.ts'
 
 vi.mock('@iconify/vue', () => ({ Icon: { name: 'Icon', props: ['icon'], render: () => null }, addCollection: () => true }))
 
@@ -16,7 +15,6 @@ let passwordSaves: unknown[]
 let me: { status: number; body: unknown }
 let bootstrap: { status: number; body: unknown }
 
-const CONFIG: SetupConfig = { wizardPath: '/setup/continue' }
 const BOOTSTRAP = {
   local: { state: 'pending', local_setup: true },
   exposed: { state: 'pending', local_setup: false },
@@ -25,7 +23,7 @@ const BOOTSTRAP = {
 
 async function open(mode: keyof typeof BOOTSTRAP | Record<string, unknown>) {
   bootstrap = { status: 200, body: typeof mode === 'string' ? { success: true, ...BOOTSTRAP[mode] } : mode }
-  wrapper = mount(StandaloneApp, { props: { config: CONFIG }, attachTo: document.body })
+  wrapper = mount(StandaloneApp, { attachTo: document.body })
   // Boot first loads Users' served session helper.
   await vi.waitFor(() => { if (wrapper!.find('[role="status"]').exists() && !replace.mock.calls.length) throw new Error('loading') })
   for (let i = 0; i < 6; i++) await flushPromises()
@@ -59,9 +57,11 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = null; localStorage.clear(); vi.unstubAllGlobals() })
 
 describe('setup page', () => {
-  it('creates the owner on a local instance and continues in the workspace wizard', async () => {
+  it('creates the owner on a local instance and opens the workspace', async () => {
     await open('local')
     expect(heading()).toBe('Create your administrator account')
+    expect(wrapper!.findAll('.fr-step-label').map(label => label.text())).toEqual(['Your account', 'Your workspace'])
+    expect(wrapper!.find('.fr-step-count').exists()).toBe(false)
     expect(wrapper!.text()).toContain('This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later.')
     await wrapper!.get('#fr-name').setValue('Owner')
     await wrapper!.get('#fr-email').setValue('owner@example.com')
@@ -70,7 +70,7 @@ describe('setup page', () => {
     await wrapper!.get('[data-primary]').trigger('click')
     for (let i = 0; i < 6; i++) await flushPromises()
     expect(JSON.parse(localStorage.getItem(TOKEN_KEY)!)).toEqual({ token: 'new-session' })
-    expect(replace).toHaveBeenCalledWith('/setup/continue')
+    expect(replace).toHaveBeenCalledWith('/')
     expect(wrapper!.get('[data-primary]').attributes('aria-busy')).toBe('true')
   })
 
@@ -139,7 +139,7 @@ describe('setup page', () => {
 
   it('offers a retry when the bootstrap state cannot be read', async () => {
     bootstrap = { status: 503, body: {} }
-    wrapper = mount(StandaloneApp, { props: { config: CONFIG }, attachTo: document.body })
+    wrapper = mount(StandaloneApp, { attachTo: document.body })
     await vi.waitFor(() => { if (wrapper!.find('[role="status"]').exists()) throw new Error('loading') })
     expect(heading()).toBe('Setup could not load')
   })
@@ -150,10 +150,10 @@ describe('setup page', () => {
     expect(wrapper!.get('a.kx-btn').attributes('href')).toBe('/login')
   })
 
-  it('continues a signed-in owner in the workspace wizard', async () => {
+  it('opens the workspace for a signed-in owner', async () => {
     localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: 'owner-session' }))
     await open('sealed')
-    expect(replace).toHaveBeenCalledWith('/setup/continue')
+    expect(replace).toHaveBeenCalledWith('/')
   })
 
   it('asks a hosted owner for a password, then continues with the new session', async () => {
@@ -161,14 +161,14 @@ describe('setup page', () => {
     me = { status: 200, body: { user: { email: 'owner@example.com', current_password_required: false } } }
     await open('sealed')
     expect(heading()).toBe('Set your password')
-    expect(wrapper!.findAll('.fr-step-label')[0].text()).toBe('Your password')
+    expect(wrapper!.findAll('.fr-step-label').map(label => label.text())).toEqual(['Your password', 'Your workspace'])
     await wrapper!.get('#fr-new-password').setValue('owner-password')
     await wrapper!.get('#fr-new-confirm').setValue('owner-password')
     await wrapper!.get('[data-primary]').trigger('click')
     for (let i = 0; i < 6; i++) await flushPromises()
     expect(passwordSaves).toEqual([{ authorization: 'Bearer handoff-session', body: { password: 'owner-password' } }])
     expect(JSON.parse(localStorage.getItem(TOKEN_KEY)!)).toEqual({ token: 'fresh-session' })
-    expect(replace).toHaveBeenCalledWith('/setup/continue')
+    expect(replace).toHaveBeenCalledWith('/')
   })
 
   it('drops an expired session and offers sign-in', async () => {

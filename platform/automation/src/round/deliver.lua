@@ -15,6 +15,8 @@ local component = require("component")
 local failure_classification = require("failure_classification")
 
 local drive = require("drive")
+local registry = require("registry")
+local types = require("types")
 
 local M = {}
 
@@ -66,12 +68,41 @@ local function partition(items: { Map }, answer: Map): (Map?, Map?)
     return outcomes, nil
 end
 
+-- The access every run of an automation starts from, under the executing identity: the runtime
+-- configuration is readable and the automation root grants WRITE.
+local function check_access(automation_id: string): any
+    local _, config_err = registry.get(types.DB_CONFIG)
+    if config_err then return config_err end
+    local _, access_err = component.validate_access(automation_id, component.ACCESS.WRITE)
+    return access_err
+end
+
+-- A round opens its automation as the consumer of its kind, after those checks.
+local function open_consumer(automation_id: string): (any?, any)
+    local access_err = check_access(automation_id)
+    if access_err then return nil, access_err end
+    return component.open(automation_id, component.ACCESS.WRITE, ROUND_CONSUMER)
+end
+
+-- probe({ automation_id }) -> success when the executing identity has the access every run of any kind
+-- starts from. The identity writer asks it under a candidate executor so a selection that could only end
+-- in blocked_access is refused when it is made. How a kind runs (a round consumer, a channel
+-- session) is the kind's own contract, the same for every executor.
+function M.probe(request: any): (Map?, any)
+    local r = type(request) == "table" and (request :: Map) or {}
+    local access_err = check_access(tostring(r.automation_id or ""))
+    if access_err then
+        return refuse(failure_classification.classify(access_err, "automation access: ")), nil
+    end
+    return { success = true }, nil
+end
+
 -- deliver({ drive, items, config }) -> the outcome envelope.
 function M.deliver(request: any): (Map?, any)
     local r = type(request) == "table" and (request :: Map) or {}
     local d = type(r.drive) == "table" and (r.drive :: Map) or {}
     local items = type(r.items) == "table" and (r.items :: { Map }) or {}
-    local instance, open_err = component.open(tostring(d.automation_id or ""), component.ACCESS.WRITE, ROUND_CONSUMER)
+    local instance, open_err = open_consumer(tostring(d.automation_id or ""))
     if open_err or not instance then
         return refuse(failure_classification.classify(open_err or "round consumer is unavailable", "round consumer open: ")), nil
     end

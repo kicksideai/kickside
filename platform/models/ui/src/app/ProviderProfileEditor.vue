@@ -17,13 +17,13 @@ const props = defineProps<ProviderEditorProps & { specKey: string }>()
 const emit = defineEmits<{
   save: [payload: Record<string, unknown>]
   cancel: []
-  test: []
+  test: [payload: Record<string, unknown>]
 }>()
 
 const spec = computed<ProviderEditorSpec>(() => PROVIDER_SPECS[props.specKey] ?? PROVIDER_SPECS.openai_compat)
 const isEdit = computed(() => props.mode === 'edit')
-// Connection testing is a saved-profile operation because secrets are resolved
-// server-side from encrypted profile storage or explicit *_env references.
+// Connection testing runs on the form values; settings the form leaves out come
+// from the saved profile, and the typed key is never stored by a test.
 const canTest = computed(() => isEdit.value)
 const testing = computed(() => props.testState?.status === 'testing')
 const visibleFields = computed(() => spec.value.fields)
@@ -51,6 +51,10 @@ watch(() => [props.profile, props.preset, props.adapter, props.mode, props.specK
 
 function submit() {
   emit('save', profilePayload(form, spec.value, props.profile))
+}
+
+function runTest() {
+  emit('test', profilePayload(form, spec.value, props.profile))
 }
 </script>
 
@@ -149,7 +153,7 @@ function submit() {
     </div>
 
     <div class="km-form-foot">
-      <Button v-if="canTest" variant="soft" icon="tabler:plug-connected" :loading="testing" :disabled="props.saving" @click="emit('test')">
+      <Button v-if="canTest" variant="soft" icon="tabler:plug-connected" :loading="testing" :disabled="props.saving" @click="runTest">
         Test connection
       </Button>
       <span class="km-form-foot-sp" />

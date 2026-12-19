@@ -141,6 +141,15 @@ entries:
       comment: Harness-owned durable lifecycle reporter probe.
     source: file://lifecycle_report_stub.lua
 
+  - name: banner_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://banner_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      banner: kickside.users:banner
+
   - name: bootstrap_password_log_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}

@@ -110,9 +110,10 @@ export function buildShellLayout(
   }
 
   return {
-    breakpoints: { md: 768, lg: 1024 },
+    breakpoints: { sm: 640, md: 768, lg: 1024 },
     layouts: {
       default: pageTree(true),
+      sm: pageTree(true),
       md: pageTree(false),
       lg: pageTree(false),
     },

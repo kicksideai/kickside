@@ -91,8 +91,8 @@ local function exercise(args)
     local row = query("SELECT deleting_at,delete_intent FROM kickside_components WHERE component_id=$1", {id})[1]
     test.not_nil(row); test.is_nil(row.deleting_at); test.is_nil(row.delete_intent)
     test.eq(#query("SELECT id FROM kickside_job WHERE owner_kind='component' AND owner_id=$1", {id}), 0)
-    test.eq(json.encode(query("SELECT * FROM workflow_runs WHERE run_id=$1", {rid})), json.encode(before_run))
-    test.eq(json.encode(query("SELECT * FROM kickside_components WHERE component_id=$1", {installed.id})), json.encode(before_automation))
+    test.eq(json.encode(query("SELECT * FROM workflow_runs WHERE run_id=$1", {rid})), (json.encode(before_run)))
+    test.eq(json.encode(query("SELECT * FROM kickside_components WHERE component_id=$1", {installed.id})), (json.encode(before_automation)))
     test.eq(#query("SELECT workflow_id FROM workflow_def_state WHERE workflow_id=$1", {id}), 1)
     -- Terminal state alone is insufficient; publication acknowledgement admits deletion.
     execute("UPDATE workflow_runs SET status='completed',terminal_event_pending=TRUE WHERE run_id=$1", {rid})

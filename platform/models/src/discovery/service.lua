@@ -212,13 +212,23 @@ function M.served(profile_id: string): ({ string }?, any?, any?)
     return out
 end
 
+-- test probes the profile profile_id. opts.profile, a save payload, tests the profile as that
+-- save would leave it, typed secrets included, and records nothing; opts.model scopes the probe
+-- to one model and leaves the profile status unchanged.
 function M.test(profile_id: string, opts: any): (any?, any?, any?)
-    local profile, profile_err = models_repo.get_profile(profile_id)
+    local draft = type(opts) == "table" and type(opts.profile) == "table" and opts.profile or nil
+    local profile, profile_err
+    if draft then
+        profile, profile_err = models_repo.draft_profile(profile_id, draft)
+    else
+        profile, profile_err = models_repo.get_profile(profile_id)
+    end
     if profile_err then return nil, profile_err end
     if not profile then return nil, "profile not found" end
     local scoped_model = type(opts) == "table" and type(opts.model) == "string" and opts.model ~= ""
+    local record = draft == nil and not scoped_model
 
-    local refused, refused_err = unresolved(profile_id, profile, "connection test failed", not scoped_model)
+    local refused, refused_err = unresolved(profile_id, profile, "connection test failed", record)
     if refused_err then return nil, refused_err end
     if refused then return nil, refused end
 
@@ -259,7 +269,7 @@ function M.test(profile_id: string, opts: any): (any?, any?, any?)
             diagnostics = classified
         end
         err = common.failure_message("connection test failed", diagnostics)
-        if not scoped_model then
+        if record then
             local _, status_err = models_repo.set_profile_status(profile_id, "unhealthy", err or "connection test failed", nil)
             if status_err then return nil, status_err end
         end
@@ -267,7 +277,7 @@ function M.test(profile_id: string, opts: any): (any?, any?, any?)
     end
 
     local message = result.message or "Connection test succeeded"
-    if not scoped_model then
+    if record then
         local _, status_err = models_repo.set_profile_status(profile_id, "healthy", message, nil)
         if status_err then return nil, status_err end
     end

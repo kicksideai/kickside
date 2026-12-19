@@ -219,16 +219,14 @@ local function provision_scope(actor: any, scope: any, scope_key: string, want_s
     return ids, nil
 end
 
--- The frame a component converges under: the component's own stored execution
--- identity, resolved by this trusted owner (the converge entry) for the
--- component root, or the opener's framework frame for a framework-created
--- component that carries none. A parked or unresolvable identity is returned as
--- the error and the component is skipped visibly.
+-- Resolve the stored identity at its recorded root. A rootless identity checks
+-- ADMIN on the component, and a component without an identity uses the opener's
+-- framework frame. An unresolvable identity is reported as a skipped component.
 local function converge_executor(component_id: string, opener_actor: any, opener_scope: any): (any?, error?)
     local stored, load_err = component_identity.execution_identity_of(component_id)
     if load_err then return nil, load_err end
     if stored ~= nil then
-        return execution_identity.bind(stored, { deferred_owner = CONVERGE_OWNER, execution_root = component_id })
+        return execution_identity.bind(stored, { deferred_owner = CONVERGE_OWNER, execution_root = stored.component_id or component_id })
     end
     -- with_actor returns (nil, err) when the process lacks the funcs.security
     -- capability; chaining onto nil would crash the whole provisioner.
@@ -400,7 +398,7 @@ local function repair_transitions(db: sql.DB, impl_id: string, indexes: table, c
             message = "projection transition requires the stored component identity"})
     end
     local authorized, auth_err = execution_identity.authorize(stored,
-        {deferred_owner = CONVERGE_OWNER, execution_root = component_id})
+        {deferred_owner = CONVERGE_OWNER, execution_root = stored.component_id or component_id})
     if auth_err then return auth_err end
     if not authorized then return missing_result("transition.authority") end
     local row, row_err = execution_identity.to_row(stored)

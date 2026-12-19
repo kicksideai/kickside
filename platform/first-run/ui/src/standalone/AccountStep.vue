@@ -8,7 +8,6 @@ import StepFrame from '../components/StepFrame.vue'
 // the same transaction.
 const ACCOUNT_URL = '/api/public/user/setup/account'
 
-const props = defineProps<{ count: string }>()
 const emit = defineEmits<{ created: [token: string]; createdSignIn: []; sealed: []; exposed: [] }>()
 
 const form = reactive({ fullName: '', email: '', password: '', confirm: '' })
@@ -55,7 +54,6 @@ async function submit() {
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Create your administrator account"
     lead="This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later."
     :error="error"

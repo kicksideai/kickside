@@ -177,6 +177,14 @@ local function define_tests()
             test.eq(#r.categories, 0)
         end)
 
+        test.it("normalize_provided keeps a bounded description for the surface card", function()
+            local item = nav.normalize_provided({ id = "d", title = "D", path = "/d", description = "What it holds." }, "p")
+            test.eq(item.description, "What it holds.")
+            local long = nav.normalize_provided({ id = "l", title = "L", path = "/l", description = string.rep("x", 400) }, "p")
+            test.eq(#long.description, 200)
+            test.eq(nav.normalize_provided({ id = "n", title = "N", path = "/n" }, "p").description, "")
+        end)
+
         test.it("normalize_provided demands a stable id and an intact path", function()
             local ok = nav.normalize_provided({
                 id = "example.objects:kind.product", title = "Products", path = "/product",

@@ -100,7 +100,7 @@ return {run = test.run_cases(function()
                 http_fixture.prepare({status_code = 200, body = '{"data":[]}'}, nil)
                 local result, failure = discovery.discover(saved.id)
                 test.is_nil(result)
-                test.contains(tostring(failure), "model discovery failed: api_key_env MODELS_UNDECLARED_KEY does not resolve")
+                test.contains(tostring(failure), "model discovery failed: The API key is missing. Enter a key, or set the environment variable MODELS_UNDECLARED_KEY on the server.")
                 test.eq(assert(repo.get_profile(saved.id)).status, "unhealthy")
             end)
             discovery.adapter_for = original
@@ -132,6 +132,51 @@ return {run = test.run_cases(function()
             if not ok then error(err, 0) end
         end)
 
+        test.it("tests the typed key of a draft over the saved profile and records no status", function()
+            local saved = assert(repo.create_profile({name = "Provider draft test",
+                provider_id = "wippy.llm.openai_compat:provider",
+                config = {base_url = "https://example.invalid", api_key_env = "MODELS_UNDECLARED_KEY"}}))
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ok, err = pcall(function()
+                local refused, refusal = discovery.test(saved.id, {})
+                test.is_nil(refused)
+                test.contains(tostring(refusal), "The API key is missing")
+                local recorded = assert(repo.get_profile(saved.id))
+
+                http_fixture.prepare({status_code = 200, body = '{"data":[{"id":"draft-a"}]}'}, nil)
+                local result, failure = discovery.test(saved.id, {profile = {api_key = "typed-draft-key"}})
+                test.is_nil(failure)
+                test.not_nil(result)
+                test.eq(http_fixture.last_get().headers.Authorization, "Bearer typed-draft-key")
+
+                local after = assert(repo.get_profile(saved.id))
+                test.eq(after.status, "unhealthy", "the draft test leaves the recorded status")
+                test.eq(after.message, recorded.message)
+                test.eq(after.updated_at, recorded.updated_at)
+                test.is_nil(after.secret_config.api_key, "the typed key is not saved")
+            end)
+            discovery.adapter_for = original
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+
+        test.it("keeps the stored key of a profile when a draft names only a reference", function()
+            local saved = assert(repo.create_profile({name = "Provider draft without key",
+                provider_id = "wippy.llm.openai_compat:provider", api_key = "stored-key",
+                config = {base_url = "https://example.invalid"}}))
+            local original = discovery.adapter_for
+            discovery.adapter_for = function() return openai end
+            local ok, err = pcall(function()
+                http_fixture.prepare({status_code = 200, body = '{"data":[]}'}, nil)
+                local result = discovery.test(saved.id, {profile = {api_key_env = "MODELS_UNDECLARED_KEY"}})
+                test.not_nil(result, "the stored key still counts")
+            end)
+            discovery.adapter_for = original
+            assert(repo.delete_profile(saved.id))
+            if not ok then error(err, 0) end
+        end)
+
         test.it("still names another reference that does not resolve when the key is stored", function()
             local saved = assert(repo.create_profile({name = "Provider typed key with unset organization reference",
                 provider_id = "wippy.llm.openai_compat:provider", api_key = "typed-key",
@@ -140,7 +185,7 @@ return {run = test.run_cases(function()
             local ok, err = pcall(function()
                 local result, failure = discovery.test(saved.id, {})
                 test.is_nil(result)
-                test.contains(tostring(failure), "connection test failed: organization_env MODELS_UNDECLARED_ORGANIZATION does not resolve")
+                test.contains(tostring(failure), "connection test failed: The environment variable MODELS_UNDECLARED_ORGANIZATION (organization) is not set on the server.")
             end)
             assert(repo.delete_profile(saved.id))
             if not ok then error(err, 0) end

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The setup wizard as a workspace page. Vue, Iconify and the host proxy come
+// The Finish setup checklist as a workspace page. Vue, Iconify and the host proxy come
 // from the workspace host, which also injects the theme and fonts; the page
 // registers the icon set it uses.
 import { createApp } from 'vue'

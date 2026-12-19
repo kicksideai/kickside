@@ -5,14 +5,15 @@ TYPE   := library
 VIS    := public
 EMBED  := --embed ui_fs
 
-.PHONY: build dev lint test publish
+.PHONY: build dev lint lint-test test publish
 build:
 	$(MAKE) -C ../.. build MOD=$(MODULE)
 dev:
 	cd ui && npm run dev
-lint:
+lint-test:
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+lint: lint-test
 	cd lint-harness && wippy lint $(CHANNEL_LINT_ARGS)
-	cd test && wippy lint $(WIPPY_LINT_ARGS)
 test:
 	cd test && wippy test $(WIPPY_TEST_ARGS) $(if $(PROFILE),--profile $(PROFILE))
 publish: build

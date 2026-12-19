@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app.execution_root
+
+entries:
+  - name: component_execution_root_test
+    kind: function.lua
+    meta: {type: test, suite: component_execution_root}
+    source: file://suite.lua
+    method: run
+    modules: [security, funcs, sql, uuid, registry, time, json]
+    security:
+      actor: {id: 'system:kickside.automation.declaration'}
+      policies: [app:test_runtime]
+    imports:
+      test: wippy.test:test
+      component: kickside.component:component
+      execution_identity: kickside.execution:execution_identity
+      users: kickside.users.persist:user_repo
+      lifecycle: kickside.users.persist:user_lifecycle_repo
+      groups: kickside.users.persist:user_group_sources_repo
+      reconcile: kickside.security:trigger_reconcile
+      provision: kickside.core.threads:provision
+      component_command: kickside.component:component_command
+      identity_ops: kickside.component.persist:identity_ops
+      autoinit: kickside.component:autoinit
+      natural_key: kickside.core.threads.persist:natural_key
+
+  - name: create
+    kind: function.lua
+    source: file://targets.lua
+    method: create
+    modules: [contract, funcs, json, uuid]
+    imports: &target_imports
+      child: kickside.component.binding:child_registration
+      round_write: kickside.automation:round_write
+      execution_identity: kickside.execution:execution_identity
+
+  - name: work
+    kind: function.lua
+    source: file://targets.lua
+    method: work
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: write_meta
+    kind: function.lua
+    source: file://targets.lua
+    method: write_meta
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: prepare
+    kind: function.lua
+    source: file://targets.lua
+    method: prepare
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: projection
+    kind: function.lua
+    source: file://targets.lua
+    method: projection
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: plain
+    kind: contract.binding
+    meta:
+      class: [execution-root]
+      portable_schema: {context: true}
+    contracts: &component
+      - contract: kickside.contract:component
+        methods: {get_status: kickside.core.threads:thread_status}
+
+  - name: child
+    kind: contract.binding
+    meta:
+      class: [execution-root-child]
+      placement: {parents: ['app.execution_root:custodian']}
+    contracts: *component
+
+  - name: custodian
+    kind: contract.binding
+    meta:
+      class: [execution-root-custodian]
+      owned_child_producers:
+        'app.execution_root:child': ['app.execution_root:create']
+      root_attachment_producers:
+        app.execution_root.plugin: ['app.execution_root:create']
+    contracts: *component
+
+  - name: plugin
+    kind: registry.entry
+    meta: {type: app.execution_root.plugin, attachment: 'app.execution_root:plain'}
+
+  - name: projected
+    kind: contract.binding
+    meta:
+      class: [execution-root-projected]
+      thread: {class: execution.root.thread}
+      projections:
+        - {kind: execution.root.projection, worker_ref: 'func://app.execution_root:projection'}
+      events:
+        input:
+          - {type: 'app.execution_root:probe_event'}
+    contracts: *component
+
+  - name: singleton
+    kind: contract.binding
+    meta:
+      class: [execution-root-singleton]
+      provision: {scope: user}
+      thread: {class: execution.root.thread}
+      events:
+        input:
+          - {type: 'app.execution_root:probe_event'}
+    contracts: *component
+
+  - name: probe_event
+    kind: registry.entry
+    meta: {type: kickside.core.threads.event}
+    schema: {type: object}
+
+  - name: automation
+    kind: contract.binding
+    meta:
+      type: kickside.automation
+      title: Deferred work
+      inputs:
+        type: object
+        properties: {timer: {type: boolean}, spawn: {type: boolean}}
+    contracts:
+      - contract: kickside.contract:installable
+        methods: {install: 'app.execution_root:prepare'}
+      - contract: kickside.trigger:round_consumer
+        methods: {deliver: 'app.execution_root:deliver'}
+      - contract: kickside.contract:deletable
+        methods: {delete: 'kickside.automation:noop_delete'}
+
+  - name: deliver
+    kind: function.lua
+    source: file://targets.lua
+    method: deliver
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: write
+    kind: function.lua
+    source: file://targets.lua
+    method: write
+    imports: *target_imports
+    modules: [contract, funcs, json, uuid]
+
+  - name: sink_binding
+    kind: contract.binding
+    meta: {delivery: exactly_once, input_shape: record}
+    contracts:
+      - contract: kickside.data:writable
+        methods: {write: 'app.execution_root:write'}
+
+  - name: sink
+    kind: registry.entry
+    meta: {type: kickside.automation.port, title: Deferred work sink}
+    binding: app.execution_root:sink_binding
+    input_schema: '{"type":"object"}'
+    operations: {upsert: {}}
+
+  - name: fixture_access
+    kind: security.policy
+    groups: ['app.security:user']
+    policy:
+      actions: [funcs.call, registry.get, contract.get]
+      resources: ['app.execution_root:*', 'kickside.automation:*', 'kickside.data:writable',
+        'kickside.automation.agent:automations_manage']
+      effect: allow
+
+  - name: delegation
+    kind: security.scope
+    policies: []
+
+  - name: delegation_group_access
+    kind: security.policy
+    groups: ['app.execution_root:delegation']
+    policy: {actions: access, resources: 'app.execution_root:delegation', effect: allow}
