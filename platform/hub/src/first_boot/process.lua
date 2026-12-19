@@ -11,6 +11,7 @@ local planner = require("planner")
 local required_setup = require("required_setup")
 local failure = require("failure")
 local workspace_setup = require("workspace_setup")
+local migrations = require("migrations")
 
 local log = logger:named("kickside.hub.first_boot")
 local RETRY_FIRST_SECONDS = 10
@@ -96,6 +97,10 @@ local function main(): number
         now = function(): number return time.now():unix() end,
         stopping = function() return stopping end,
     }
+    local migrated, migrated_err = migrations.ready()
+    if migrated_err or not migrated then
+        error(migrated_err or errors.new({ kind = errors.UNAVAILABLE, message = "first boot migrations not applied" }))
+    end
     local _, setup_err = retry(function()
         local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install)
         local pending = failure.temporary(failure.inspect(err))
