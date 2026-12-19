@@ -204,6 +204,15 @@ entries:
       test: wippy.test:test
       banner: kickside.users:banner
 
+  - name: banner_await_policy_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://banner_await_policy_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+
   - name: banner_loop_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}

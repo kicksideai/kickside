@@ -86,15 +86,7 @@ entries:
         - kickside.models.catalog:catalog_read
         - kickside.models.catalog:catalog_database
         - kickside.models.providers.google_vertex:token_cache_access
-        - kickside.models.providers.google_vertex:migration_await
-
-  - name: migration_await
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      resources: [wippy.migration:await_ready]
-      actions: [funcs.call]
-      effect: allow
+        - wippy.migration:await_caller
 
   - name: vertex_token_supervisor.service
     kind: process.service

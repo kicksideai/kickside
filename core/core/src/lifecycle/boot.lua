@@ -22,8 +22,8 @@ local READY, STOPPED, OUTDATED = "ready", "stopped", "outdated"
 -- Registry publication precedes a hot install's migrations. The shared wait
 -- answers once every migration of the convergence namespaces is applied; it
 -- runs beside this loop, which keeps reading lifecycle events: CANCEL and
--- channel closure end boot, OUTDATED upgrades it. A wait that failed resumes at
--- its namespace, at once after its deadline and after a pause otherwise.
+-- channel closure end boot, OUTDATED upgrades it. The wait continues while the
+-- migrations are pending; a wait that failed resumes at its namespace after a pause.
 local function wait_for_schema(events: any): string
     local cancel = channel.new(1)
     local answer = channel.new(1)
@@ -56,11 +56,7 @@ local function wait_for_schema(events: any): string
             if not result.err then return READY end
             from = result.index
             logger:error("system lifecycle migration wait failed", {namespace = namespaces[from], reason = tostring(result.err)})
-            if errors.is(result.err, errors.TIMEOUT) then
-                start()
-            else
-                retry = time.after(tostring(consts.SCHEMA_RETRY_MS) .. "ms")
-            end
+            retry = time.after(tostring(consts.SCHEMA_RETRY_MS) .. "ms")
         elseif selected.channel == retry then
             retry = nil
             start()

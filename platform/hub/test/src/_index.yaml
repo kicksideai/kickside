@@ -453,6 +453,15 @@ entries:
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_migrations_workspace
 
+  - name: first_boot_await_policy_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_hub}
+    source: file://first_boot_await_policy_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+
   - name: first_boot_migrations_test
     kind: function.lua
     meta: {type: test, suite: kickside_hub}

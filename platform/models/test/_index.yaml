@@ -103,6 +103,15 @@ entries:
     imports:
       models_repo: kickside.models.persist:repo
 
+  - name: token_supervisor_await_policy_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_models}
+    source: file://token_supervisor_await_policy_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+
   - name: token_supervisor_test
     kind: function.lua
     meta: { type: test, suite: kickside_models }

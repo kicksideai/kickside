@@ -87,7 +87,7 @@ return {run = test.run_cases(function()
             test.eq(fixture.calls.migrations, #consts.CONVERGE_SCHEMA, "boot waits once for each convergence namespace")
         end)
         test.it("a failed migration wait resumes and convergence follows once the migrations are applied", function()
-            fixture.reset("", nil); fixture.script_ledger({"unavailable", "pending", "applied"})
+            fixture.reset("", nil); fixture.script_ledger({"unavailable", "unavailable", "applied"})
             local out = boot.main(nil); test.is_true(out.ok); test.eq(out.count, 1)
             test.eq(fixture.calls.migrations, 2 + #consts.CONVERGE_SCHEMA, "a failed wait resumes at its namespace")
             for _, step in ipairs({"actor", "scope", "provision", "converge"}) do test.eq(fixture.calls[step], 1) end

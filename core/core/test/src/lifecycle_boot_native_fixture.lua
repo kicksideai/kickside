@@ -6,7 +6,7 @@ function M.reset(stage: string, source: error?, override: any?, pending: boolean
     M.calls, M.ledger, M.events_ch, M.pages = {}, nil, nil, nil
 end
 -- Scripts successive migration waits: "unavailable" fails the wait to start,
--- "pending" ends it at its deadline, "applied" answers.
+-- "applied" answers.
 function M.script_ledger(reads: { string }): () M.ledger = reads end
 -- A closed events channel ends the resident loop the way runtime channel closure does.
 function M.finish(): () if M.events_ch then M.events_ch:close() end end
@@ -53,9 +53,6 @@ function M.wait(_options: any, deps: any): (boolean?, error?)
     local read = M.ledger and M.ledger[M.calls.migrations] or "applied"
     if read == "unavailable" then
         return nil, errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "migration wait could not start"})
-    end
-    if read == "pending" then
-        return nil, errors.new({kind = errors.TIMEOUT, retryable = true, message = "migrations still pending"})
     end
     return true, nil
 end
