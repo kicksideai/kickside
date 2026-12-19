@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local refresh_schedule = require("refresh_schedule")
 local await = require("await")
 local process = require("process")
