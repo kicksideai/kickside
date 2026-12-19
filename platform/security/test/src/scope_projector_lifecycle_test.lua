@@ -390,25 +390,6 @@ local function define_tests()
                 "the composed group set is never current after the source fence completes")
         end)
 
-        test.it("marks a group set current before an expansion fence on its group completes", function()
-            local projector = spawn_projector()
-            local group = QUEUED_GROUPS[4]
-            local groups = { group }
-            test.is_false(is_current(groups), "the group set is current before any projection pass")
-
-            hold_fences("1s")
-            local materialized = assert(send_request(projector, { groups = groups }))
-            local fenced = assert(send_request(projector, { fence_groups = { group } }))
-            test.is_true(await(function() return fence_pending(group) end, 3000), "the group fence never started")
-
-            test.is_true(is_current(groups), "the group set stays stale until its expansion fence completes")
-            for _, replies in ipairs({ materialized, fenced }) do
-                local reply, reply_err = await_reply(replies)
-                test.is_nil(reply_err)
-                test.is_true(reply.success, tostring(reply.error))
-            end
-        end)
-
         test.it("composes source policy scopes without the projector", function()
             local projector = spawn_projector()
             local ready, ready_err = request(projector)

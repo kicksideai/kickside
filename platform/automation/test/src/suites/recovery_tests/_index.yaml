@@ -31,3 +31,4 @@ entries:
     slot: kickside.automation:slot
     automation_test_engine: kickside.automation:automation_test_engine
     recovery_shared: kickside.automation:recovery_shared
+    control_fixture: kickside.automation:control_fixture
