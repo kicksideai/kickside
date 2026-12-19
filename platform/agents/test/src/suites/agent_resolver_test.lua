@@ -290,6 +290,37 @@ local function define_tests()
             test.eq(221529, resolved.agent_options.checkpoint.token_threshold)
         end)
 
+        test.it("derives the checkpoint threshold from the caller's model for a registry agent whose own model class is empty", function()
+            local resolved, err = new_executor(owner):call(RESOLVER, {
+                agent_id = "app:fixture_unavailable_model_agent",
+                model = "checkpoint-policy-model",
+            })
+
+            test.is_nil(err)
+            test.not_nil(resolved)
+            test.eq(resolved.model, "checkpoint-policy-model")
+            test.eq(221529, resolved.agent_options.checkpoint.token_threshold)
+        end)
+
+        test.it("derives the checkpoint threshold from the caller's model for a saved agent whose own model class is empty", function()
+            local cid = register_agent({
+                prompt = "Caller model prompt.",
+                model = "class:no-model-fixture",
+                max_tokens = 8000,
+                agent_options = { checkpoint = { token_threshold = 240000 } },
+            }, "Resolver Caller Model Agent")
+
+            local resolved, err = new_executor(owner):call(RESOLVER, {
+                agent_id = cid,
+                model = "checkpoint-policy-model",
+            })
+
+            test.is_nil(err)
+            test.not_nil(resolved)
+            test.eq(resolved.model, "checkpoint-policy-model")
+            test.eq(221529, resolved.agent_options.checkpoint.token_threshold)
+        end)
+
         test.it("retains a smaller configured checkpoint threshold", function()
             local cid = register_agent({
                 prompt = "Checkpoint policy lower threshold prompt.",
