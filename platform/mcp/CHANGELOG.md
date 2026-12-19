@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.23](https://github.com/kicksideai/kickside/compare/mcp-v0.2.22...mcp-v0.2.23) (2026-12-19)
+
+
+### Bug Fixes
+
+* **mcp:** the credential list response is not cacheable ([#1271](https://github.com/kicksideai/kickside/issues/1271)) ([919f902](https://github.com/kicksideai/kickside/commit/919f902fc558a4747dab0498d199fbecfbc68266))
+
 ## [0.2.22](https://github.com/kicksideai/kickside/compare/mcp-v0.2.21...mcp-v0.2.22) (2026-12-17)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.71](https://github.com/kicksideai/kickside/compare/core-v0.3.70...core-v0.3.71) (2026-12-19)
+
+
+### Bug Fixes
+
+* **component:** store the new execution root for self-authorized creation ([#1226](https://github.com/kicksideai/kickside/issues/1226)) ([20197a2](https://github.com/kicksideai/kickside/commit/20197a2af9437526364d528272686be1068c25f4))
+* honor stored execution roots during recovery ([#1227](https://github.com/kicksideai/kickside/issues/1227)) ([ebc73cb](https://github.com/kicksideai/kickside/commit/ebc73cb200396dc5e5794340fee47fb23bf1cc9b))
+* **platform:** oauth, models, hub and core retention wait for their migrations ([#1308](https://github.com/kicksideai/kickside/issues/1308)) ([6f10d84](https://github.com/kicksideai/kickside/commit/6f10d84d8f8b216b3a6896cf230c4f2ea3299033))
+
 ## [0.3.70](https://github.com/kicksideai/kickside/compare/core-v0.3.69...core-v0.3.70) (2026-12-13)
 
 
