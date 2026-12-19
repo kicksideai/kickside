@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// The setup wizard as a workspace page (`kickside.first-run:wizard_page`). The
+// The Finish setup checklist as a workspace page (`kickside.first-run:wizard_page`). The
 // workspace host injects its import map, so Vue, Iconify and the host proxy
 // stay external and the page shares them with the components it mounts.
 export default defineConfig({

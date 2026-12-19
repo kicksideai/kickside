@@ -26,6 +26,8 @@ export interface BackendState {
   absent: string[]
   // First-run: setup continues on this instance.
   setupOpen: boolean
+  // First-run's stored setup progress: the owner went through the module picker.
+  modulesReviewed: boolean
   // Profile entries whose detail read fails.
   unreadableProfiles: string[]
   finishFails: boolean
@@ -50,6 +52,7 @@ function initialState(): BackendState {
     forbidden: [],
     absent: [],
     setupOpen: true,
+    modulesReviewed: false,
     unreadableProfiles: [],
     finishFails: false,
     keeperApplying: false,
@@ -98,8 +101,12 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (s.absent.includes(url)) return refuse('Request failed with status code 404', 404, { success: false, error: `No route matches ${url}` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
-  if (url === '/api/v1/first-run/setup') return reply({ success: true, open: s.setupOpen })
-  if (url === '/api/v1/ui/splash/first_run_setup/seen' && method === 'DELETE') return reply({ success: true })
+  if (url === '/api/v1/first-run/setup') return reply({ success: true, open: s.setupOpen, modules_reviewed: s.modulesReviewed })
+  if (url === '/api/v1/settings' && method === 'PUT') {
+    const { namespace, key, value } = body as { namespace: string; key: string; value: boolean }
+    if (namespace === 'kickside.first-run' && key === 'modules_reviewed') s.modulesReviewed = value
+    return reply({ success: true })
+  }
   if (url === '/api/v1/nav/list') {
     const overridden = [
       ...(s.appearance.title ? ['title'] : []),
