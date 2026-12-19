@@ -6106,7 +6106,7 @@ const ql = ["aria-label", "aria-busy"], Wl = /* @__PURE__ */ Ut({
 }, Ql = { class: "p-select-dropdown" }, er = { class: "p-select-overlay kx-ps-panel" }, tr = {
   key: 0,
   class: "p-select-header"
-}, nr = ["aria-label", "aria-controls", "aria-activedescendant"], or = ["id", "aria-label"], ir = {
+}, nr = ["aria-label", "aria-controls", "placeholder", "aria-activedescendant"], or = ["id", "aria-label"], ir = {
   key: 0,
   class: "p-select-option-group",
   role: "presentation"
@@ -6131,6 +6131,7 @@ const ql = ["aria-label", "aria-busy"], Wl = /* @__PURE__ */ Ut({
     items: {},
     modelValue: {},
     placeholder: {},
+    searchPlaceholder: {},
     ariaLabel: {},
     disabled: { type: Boolean },
     remote: { type: Boolean },
@@ -6233,6 +6234,7 @@ const ql = ["aria-label", "aria-busy"], Wl = /* @__PURE__ */ Ut({
                 class: "p-inputtext p-select-filter",
                 "aria-label": `Search ${e.ariaLabel || e.placeholder || "options"}`,
                 "aria-controls": n(k),
+                placeholder: e.searchPlaceholder,
                 "aria-activedescendant": U.value,
                 onKeydown: N
               }, null, 40, nr), [
@@ -7586,6 +7588,7 @@ const $r = { class: "km-2p-head-icon" }, xr = { class: "km-2p-head-text" }, Or =
                       "onUpdate:modelValue": d[1] || (d[1] = (p) => n(i).version.value = p),
                       items: n(i).versionOptions.value.map((p) => ({ id: p.value, title: p.label })),
                       placeholder: "latest",
+                      "search-placeholder": "Search versions",
                       "aria-label": "Version"
                     }, null, 8, ["modelValue", "items"]),
                     l("div", Qr, [
@@ -10149,4 +10152,4 @@ const $r = { class: "km-2p-head-icon" }, xr = { class: "km-2p-head-text" }, Or =
 export {
   Vb as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DDC-PhFO.js.map
+//# sourceMappingURL=lazy-mount-BgXDXIZ7.js.map
