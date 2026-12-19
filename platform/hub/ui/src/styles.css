@@ -627,7 +627,7 @@ wippy-loading, wippy-error { height: 100%; }
   .km-2p-foot > .p-button { flex: 1 1 auto; }
   .km-mrow { flex-wrap: nowrap; padding: 6px 10px; }
   .km-mrow-transitive { margin-left: calc(var(--tree-level, 0) * 8px); }
-  .km-mrow-badge, .km-mrow-extra { display: none; }
+  .km-mrow > .km-mrow-badge, .km-mrow > .km-mrow-extra { display: none; }
 }
 
 /* Hub-owned setup Modules step. These styles live in the web-component inline
