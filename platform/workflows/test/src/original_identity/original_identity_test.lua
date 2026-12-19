@@ -57,7 +57,7 @@ local function live_probe(args: any): any
         test.eq(#rows,1)
         test.is_true(rows[1].identity_parked == false or rows[1].identity_parked == 0)
         test.eq(rows[1].state,"parked")
-        test.eq(rows[1].execution_identity_json,json.encode(original))
+        test.eq(rows[1].execution_identity_json,(json.encode(original)))
         original = json.decode(rows[1].execution_identity_json)
     end
     local result, call_err = identity.run_as(original, "app:original_delivery_identity_live_loader", {id = installed.id})

@@ -6,9 +6,8 @@ import { useMountedElement } from '../components/useMountedElement.ts'
 import type { NavLayout } from '../wizard/identity.ts'
 
 // Appearance owns the logo and layout form: the step mounts its element, shows
-// each edit in the rail, and moves on when it reports done or skip. When the
-// element cannot load, the step itself offers Back and Skip.
-const props = defineProps<{ count: string }>()
+// each edit in the page header, and reports done or skip. When the element
+// cannot load, the step itself offers Close.
 // done reports whether a setting changed; an unchanged step keeps the defaults.
 const emit = defineEmits<{ done: [changed: boolean]; skip: []; back: []; change: [edit: { logoUrl: string; layout: NavLayout }] }>()
 
@@ -25,13 +24,10 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-appearanc
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Add your logo and choose a layout"
     lead="Both show in the workspace header and on the sign-in page. System → Appearance changes them any time."
     :can-back="Boolean(failed)"
-    :skip-label="failed ? 'Skip for now' : undefined"
     @back="emit('back')"
-    @skip="emit('skip')"
   >
     <div v-if="loading" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the logo and layout settings</div>
     <Alert v-if="failed">

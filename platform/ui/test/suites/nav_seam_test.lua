@@ -67,6 +67,8 @@ local function define_tests()
             test.eq(surface.id, "kickside.ui:nav_item.ui_test_surface")
             test.eq(surface.title, "UI Test Surface")
             test.eq(surface.component_tag, "ui-test-surface")
+            -- A declared entry's comment reaches the navigation as its description.
+            test.eq(surface.description, "Harness surface the seam suite reads.")
             test.eq(surface.category, TEST_CATEGORY)
             -- Discovery bookkeeping stays out of the contribution.
             test.is_nil(surface.type)

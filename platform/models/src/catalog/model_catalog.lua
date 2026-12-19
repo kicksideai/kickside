@@ -186,10 +186,13 @@ function M.resolve(model_identifier: string): (any?, any?)
     end
     if unavailable then
         return nil, errors.new({ kind = errors.UNAVAILABLE,
-            message = "Model provider profile is unavailable for class: " .. requested_class })
+            message = 'The provider behind the "' .. requested_class .. '" model class is unavailable. Check its connection in System > Models.',
+            details = { code = "model_class_unavailable", class = requested_class } })
     end
     if class_name then
-        return nil, errors.new({ kind = errors.NOT_FOUND, message = "No models found for class: " .. class_name })
+        return nil, errors.new({ kind = errors.NOT_FOUND,
+            message = 'No model is set up for the "' .. class_name .. '" class. Add a model provider in System > Models.',
+            details = { code = "model_class_empty", class = class_name } })
     end
     return nil, "Model or class not found: " .. model_identifier
 end

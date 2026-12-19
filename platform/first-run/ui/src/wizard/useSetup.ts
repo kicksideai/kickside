@@ -1,25 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The wizard state: the facts each step derives from and the current step.
-// Every fact is read from the API that owns it, so a reload resumes where the
-// facts say. Skips of optional steps are a per-browser convenience.
-import { computed, reactive, ref } from 'vue'
+// The checklist state: the facts each item derives from. Every fact is read
+// from the API that owns it, so a reload shows what the owners report.
+import { reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
-import { skippedStore, type SkippedStore } from './skipped.ts'
-import {
-  factComplete, isOptionalStep, resumeStep, sequence, STEPS, stepComplete, WIZARD_STEPS,
-  type Facts, type OptionalStep, type StepId, type WizardStep,
-} from './steps.ts'
+import type { Facts } from './items.ts'
 
 // closed: setup does not continue on this instance; the workspace takes over.
-export type View = 'loading' | 'password' | 'wizard' | 'error' | 'finished' | 'closed'
+export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' | 'closed'
 
 // The setup endpoints on the application API router.
 export const OWNER_API = '/api/v1/first-run'
-// The splash first-run declares for Finish setup (kickside.first-run:splash.setup).
-export const SETUP_SPLASH = 'first_run_setup'
+// The settings namespace first-run declares for the setup progress.
+const SETTINGS_NAMESPACE = 'kickside.first-run'
 
 export interface Owner {
   id: string
@@ -41,10 +36,7 @@ export function useSetup() {
   const view = ref<View>('loading')
   const loadError = ref('')
   const owner = ref<Owner | null>(null)
-  const skipped = ref<OptionalStep[]>([])
-  let skips: SkippedStore = skippedStore('')
   const facts = reactive<Facts>({
-    passwordPending: false,
     appearance: { title: false, logo: false, layout: false },
     modelReady: false,
     installed: new Set<string>(),
@@ -53,29 +45,7 @@ export function useSetup() {
     agentTokens: 0,
     modulesReviewed: false,
   })
-  const current = ref<StepId>('workspace')
   const stepError = ref('')
-
-  // The account step is behind the owner once the wizard opens.
-  const steps = computed(() => sequence('account'))
-  const index = computed(() => steps.value.indexOf(current.value))
-  const resume = computed(() => resumeStep(steps.value, skipped.value, facts, true))
-
-  function stepState(step: StepId): 'done' | 'skipped' | 'current' | 'upcoming' {
-    if (step === 'account' || step === 'password') return 'done'
-    if (step === current.value) return 'current'
-    if (step === 'done') return 'upcoming'
-    if (factComplete(step, facts)) return 'done'
-    return stepComplete(step, skipped.value, facts) ? 'skipped' : 'upcoming'
-  }
-
-  // Reachable steps are the ones up to the first incomplete step; the owner
-  // moves back freely and forward only through the flow.
-  function reachable(step: StepId): boolean {
-    const target = steps.value.indexOf(step)
-    if (target < 0 || step === 'account' || step === 'password') return false
-    return target <= Math.max(steps.value.indexOf(resume.value), index.value)
-  }
 
   async function refreshAppearance() {
     const { data } = await api.get<NavManageResponse>('/api/v1/nav/list', { params: { manage: 1 } })
@@ -115,12 +85,12 @@ export function useSetup() {
     try {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
-      facts.passwordPending = me.user?.current_password_required === false
+      const passwordPending = me.user?.current_password_required === false
       // The first setup read: the setup endpoint policy refuses an account
       // without setup access, and an established instance has no setup to continue.
-      let state: { open?: boolean }
+      let state: { open?: boolean; modules_reviewed?: boolean }
       try {
-        state = (await api.get<{ open?: boolean }>(`${OWNER_API}/setup`)).data
+        state = (await api.get<{ open?: boolean; modules_reviewed?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
         const status = (cause as { response?: { status?: number } } | null)?.response?.status
         if (status === 403) {
@@ -137,70 +107,32 @@ export function useSetup() {
       await refreshAppearance()
       // An owner still on the generated password sets one on the setup page,
       // which returns here afterwards.
-      if (facts.passwordPending) {
+      if (passwordPending) {
         view.value = 'password'
         openSetupPage()
         return
       }
-      skips = skippedStore(owner.value.id)
-      skipped.value = skips.read()
-      facts.modulesReviewed = skipped.value.includes('instruments')
-      // The Finish setup splash is seen once the owner opens setup; leaving
-      // setup unfinished shows it again on the next workspace load.
-      await api.delete(`/api/v1/ui/splash/${SETUP_SPLASH}/seen`)
+      facts.modulesReviewed = state.modules_reviewed === true
       await loadFacts()
-      current.value = resume.value
-      view.value = 'wizard'
+      view.value = 'checklist'
     } catch (cause) {
       loadError.value = errMsg(cause, 'Setup could not load. Check the connection and try again.')
       view.value = 'error'
     }
   }
 
-  function setSkipped(next: OptionalStep[]) {
-    skipped.value = next
-    skips.write(next)
-  }
-
-  function advance() {
-    const next = steps.value[index.value + 1]
-    if (next) current.value = next
-  }
-
-  // complete moves on after a step saved its result through its owner's API.
-  // A step its facts complete no longer counts as skipped.
-  function complete(step: WizardStep) {
-    stepError.value = ''
-    if (isOptionalStep(step) && skipped.value.includes(step)) setSkipped(skipped.value.filter(s => s !== step))
-    advance()
-  }
-
-  // skip records that the owner passes an optional step or keeps its defaults.
-  // Passing the modules step is recorded here whether or not modules were added.
-  function skip(step: OptionalStep) {
-    stepError.value = ''
-    if (step === 'instruments') facts.modulesReviewed = true
-    if (!skipped.value.includes(step)) setSkipped([...skipped.value, step])
-    advance()
-  }
-
-  function back() {
-    stepError.value = ''
-    for (let i = index.value - 1; i >= 0; i--) {
-      if (reachable(steps.value[i])) { current.value = steps.value[i]; return }
-    }
-  }
-
-  function go(step: StepId) {
-    if (!reachable(step)) return
-    stepError.value = ''
-    current.value = step
+  // markModulesReviewed stores in the workspace that the owner went through the
+  // module picker.
+  async function markModulesReviewed() {
+    if (facts.modulesReviewed) return
+    const { data } = await api.put<{ success?: boolean; error?: string }>('/api/v1/settings', { namespace: SETTINGS_NAMESPACE, key: 'modules_reviewed', value: true })
+    if (data?.success !== true) throw new Error(data?.error || 'The setup progress could not be saved.')
+    facts.modulesReviewed = true
   }
 
   return {
-    view, loadError, owner, skipped, facts, current, steps, index, resume, stepError,
-    stepState, reachable, boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens,
-    complete, skip, back, go, label: (step: StepId) => STEPS[step].label, wizardSteps: WIZARD_STEPS,
+    view, loadError, owner, facts, stepError,
+    boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens, markModulesReviewed,
   }
 }
 

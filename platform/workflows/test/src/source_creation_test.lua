@@ -67,12 +67,12 @@ local function exercise(args: any): any
             action = "catalog_entry", direction = "source", id = args.source_context.source, config = args.source_context.config,
         })
         if read_err then return nil, read_err end
-        test.eq(canonical_json.encode(source.entry.output_schema), canonical_json.encode(expected))
+        test.eq(canonical_json.encode(source.entry.output_schema), (canonical_json.encode(expected)))
     end
     local delivery = nil
     local published_schema = nil
     if args.item then
-        local owner = security.actor():id()
+        local owner = assert(security.actor()):id()
         local _, user_err = users.create_passwordless({user_id = owner, email = owner .. "@test.local", full_name = "Workflow author", status = "active"})
         if user_err then return nil, user_err end
         local _, group_err = groups.assign_user_to_group(owner, "app:automation_test")
@@ -131,7 +131,7 @@ local function define_tests()
             test.eq(result.state.counts.nodes, 2, "a repeated create seeds the definition once")
             local start = result.state.nodes[1]
             test.eq(start.kind, "start")
-            test.eq(canonical_json.encode(start.config.input_schema.required), canonical_json.encode({"customer_id", "region"}))
+            test.eq(canonical_json.encode(start.config.input_schema.required), (canonical_json.encode({"customer_id", "region"})))
         end)
         test.it("lowers binding assist into the destination expression environment", function()
             local result = require("assist").assist_binding({
@@ -158,7 +158,7 @@ local function define_tests()
                 })
                 test.is_nil(err, tostring(err))
                 test.not_nil(result)
-                test.eq(canonical_json.encode(result.published_schema), canonical_json.encode(result.expected))
+                test.eq(canonical_json.encode(result.published_schema), (canonical_json.encode(result.expected)))
                 test.eq(result.delivery.success, not mismatch, canonical_json.encode(result.delivery))
                 if mismatch then test.eq(result.delivery.error.code, "invalid_request")
                 else test.not_nil(result.delivery.dest_ref.run_id) end
@@ -181,7 +181,7 @@ local function define_tests()
                         if node.kind == "start" then start = node end
                     end
                     test.not_nil(start, "creation writes the Start contract")
-                    test.eq(canonical_json.encode(start.config.input_schema), canonical_json.encode(result.expected))
+                    test.eq(canonical_json.encode(start.config.input_schema), (canonical_json.encode(result.expected)))
                 end)
             end
         end

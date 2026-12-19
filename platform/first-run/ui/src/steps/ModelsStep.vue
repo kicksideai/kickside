@@ -6,11 +6,10 @@ import { useMountedElement } from '../components/useMountedElement.ts'
 
 // Models owns model setup: its element connects any provider the Models page
 // offers, built-in or with its own editor, assigns the model for each
-// capability and configures an imported model. The step mounts it and moves on
-// when it reports done. When the element cannot load, the step itself offers
-// Back and Skip, so the optional step never blocks setup.
-const props = defineProps<{ count: string }>()
-const emit = defineEmits<{ done: [configured: boolean]; back: []; skip: [] }>()
+// capability and configures an imported model. The step mounts it and reports
+// when it is done. When the element cannot load, the step itself offers
+// Close.
+const emit = defineEmits<{ done: [configured: boolean]; back: [] }>()
 
 const { hostEl, loading, failed, mount } = useMountedElement('kickside-model-setup', {
   done: event => emit('done', (event as CustomEvent<{ model_configured?: boolean }>).detail?.model_configured === true),
@@ -20,13 +19,10 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-model-set
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Connect an AI model"
-    lead="Agents, automations and module recommendations think with this model. You can continue without one and connect it later in System → Models."
+    lead="Agents, automations and module recommendations think with this model. Connect one now, or later in System → Models."
     :can-back="Boolean(failed)"
-    :skip-label="failed ? 'Skip for now' : undefined"
     @back="emit('back')"
-    @skip="emit('skip')"
   >
     <div v-if="loading" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading model setup</div>
     <Alert v-if="failed">

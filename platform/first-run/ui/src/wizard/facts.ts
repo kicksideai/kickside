@@ -2,7 +2,7 @@
 // The facts setup progress derives from, each read from the HTTP API of the
 // module that owns it. A read that fails rejects: an unreadable fact is never
 // an empty or completed one.
-import type { PendingSetup } from './steps.ts'
+import type { PendingSetup } from './items.ts'
 
 export interface FactApi {
   get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: T }>

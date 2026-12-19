@@ -3,9 +3,10 @@ MODULE := component
 TYPE   := library
 VIS    := public
 
-.PHONY: publish lint test
-lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS)
+.PHONY: publish lint lint-test test
+lint-test:
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+lint: lint-test
 	cd test-key-errors && wippy lint $(WIPPY_LINT_ARGS)
 test:
 	cd test && wippy test $(WIPPY_TEST_ARGS)
