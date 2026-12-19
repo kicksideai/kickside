@@ -820,6 +820,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 .km-dialog:modal { margin: auto; padding: 0; display: flex; flex-direction: column; color: var(--p-text-color); background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-14); box-shadow: var(--p-dialog-shadow); }
+.km-dialog:focus { outline: none; }
 .km-dialog::backdrop { background: var(--p-mask-background); }
 .km-ai-proposal { margin-top: 12px; padding: 12px; border: 1px solid var(--p-primary-color); border-radius: var(--kx-radius-8); background: color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)); }
 .km-ai-proposal p { margin: 8px 0; color: var(--p-text-muted-color); }
