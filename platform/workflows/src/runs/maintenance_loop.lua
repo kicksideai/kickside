@@ -10,6 +10,8 @@ local policy = require("policy")
 local run_time = require("run_time")
 local schedule = require("maintenance_schedule")
 local maintenance_wake = require("maintenance_wake")
+local types = require("types")
+local migration_runner = require("migration_runner")
 
 local M = {}
 
@@ -19,6 +21,14 @@ type OrphanCursor = { handler_index: integer, after: string }
 local function retry_deadline(time_module: any, settings: any): string
     return (time_module.now():utc():add((settings :: any).completion_initial_ms * time_module.MILLISECOND)
         :format(time_module.RFC3339))
+end
+
+local MIGRATIONS_NAMESPACE = "kickside.workflows.migrations"
+
+local function migrations_applied(): (boolean?, error?)
+    local db_id, db_err = types.db_id()
+    if db_err or not db_id then return nil, db_err end
+    return migration_runner.setup(db_id):await({ namespace = MIGRATIONS_NAMESPACE })
 end
 
 local function run(dependencies: any): ()
@@ -32,12 +42,18 @@ local function run(dependencies: any): ()
     local runtime_time = dependencies.run_time or run_time
     local deadlines = dependencies.schedule or schedule
     local wake = dependencies.maintenance_wake or maintenance_wake
+    local migrations_ready = dependencies.migrations_ready or migrations_applied
 
     local subscription, subscribe_err = events.subscribe("registry", "registry.commit")
     if subscribe_err or not subscription then
         error("workflow maintenance registry subscription unavailable: " .. tostring(subscribe_err), 0)
     end
     local registry_channel = (subscription :: any):channel()
+    local ready, ready_err = migrations_ready()
+    if ready_err or not ready then
+        subscription:close()
+        error("workflow maintenance migrations not applied: " .. tostring(ready_err), 0)
+    end
     local registered, register_err, cancelled = wake.register()
     if cancelled then
         subscription:close()

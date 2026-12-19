@@ -256,6 +256,8 @@ entries:
       run_time: kickside.workflows.runs:run_time
       maintenance_schedule: kickside.workflows.runs:maintenance_schedule
       maintenance_wake: kickside.workflows.runs:maintenance_wake
+      types: kickside.workflows:types
+      migration_runner: wippy.migration:runner
 
   - name: maintenance_process
     kind: process.lua
