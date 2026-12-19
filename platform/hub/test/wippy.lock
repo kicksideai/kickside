@@ -38,8 +38,8 @@ modules:
       version: 0.5.32
       hash: 8ec18342e1958f8f02f6e51269edb5d79f328210910a6e98511509b2fed50bb4
     - name: wippy/migration
-      version: 0.3.27
-      hash: fa597b3764f4bc34b929df0e67f0f1da6c7f536b379b90564e14c4f5fbcaa4d5
+      version: 0.3.29
+      hash: ac116df297b54599a3169a836fcf7035f357974bdea1b0ac69e01b51107ce306
     - name: wippy/security
       version: 0.4.3
       hash: f636859979e88b23647a78fb9aa8a553799de18750b0fb5fb085cbe21542c86c

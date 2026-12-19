@@ -89,14 +89,6 @@ entries:
       actions: [funcs.call, registry.get]
       effect: allow
 
-  - name: migration_await
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      resources: [wippy.migration:await_ready]
-      actions: [funcs.call]
-      effect: allow
-
   - name: migrations
     kind: library.lua
     meta:
@@ -141,7 +133,7 @@ entries:
         groups: []
         policies:
           - kickside.hub.first_boot:workspace_setup_read
-          - kickside.hub.first_boot:migration_await
+          - wippy.migration:await_caller
 
   - name: status
     kind: function.lua
