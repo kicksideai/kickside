@@ -24,6 +24,11 @@ entries:
     component: keeper/keeper
     version: ">=0.5.110"
 
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    version: '*'
+    component: wippy/migration
+
   - name: api_router
     kind: ns.requirement
     meta:
@@ -47,6 +52,18 @@ entries:
         path: .meta.router
       - entry: kickside.hub.first_boot:status.endpoint
         path: .meta.router
+
+  - name: target_db
+    kind: ns.requirement
+    default: app:db
+    meta:
+      value_kind: db.sql
+      description: SQL database whose Settings and Users migrations the first-boot installer waits for.
+    targets:
+      - entry: kickside.hub.first_boot:db_config
+        path: .meta.db_id
+      - entry: kickside.hub.first_boot:migration_db
+        path: ".policy.resources +="
 
   - name: process_host
     kind: ns.requirement

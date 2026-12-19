@@ -60,16 +60,25 @@ entries:
           operator: matches
           value: '(?i)^http://'
 
+  - name: token_supervisor_loop
+    kind: library.lua
+    meta:
+      comment: Vertex token supervisor loop; waits for the models migrations before the first profile snapshot.
+    source: file://token_supervisor_loop.lua
+    modules: [channel, logger, process, time]
+    imports:
+      token_engine: kickside.models.providers.google_vertex:token_engine
+      models_types: kickside.models:models_types
+      migration_runner: wippy.migration:runner
+
   - name: vertex_token_supervisor
     kind: process.lua
     meta:
       comment: Event-driven Google Vertex token supervisor for model provider profiles.
     source: file://token_supervisor.lua
     method: main
-    modules: [channel, logger, process, time]
     imports:
-      token_engine: kickside.models.providers.google_vertex:token_engine
-      models_types: kickside.models:models_types
+      token_supervisor_loop: kickside.models.providers.google_vertex:token_supervisor_loop
     security:
       policies:
         - kickside.models:reload_profiles_call

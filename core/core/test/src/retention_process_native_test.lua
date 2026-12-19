@@ -8,6 +8,7 @@ local cases = {
     {stage = "claim", registers = 0, subscribes = 0, acquisitions = 0, recoveries = 0, unregisters = 0, unlistens = 1, closes = 0, releases = 0},
     {stage = "register", registers = 1, subscribes = 0, acquisitions = 0, recoveries = 0, unregisters = 2, unlistens = 2, closes = 0, releases = 0},
     {stage = "subscribe", registers = 1, subscribes = 1, acquisitions = 0, recoveries = 0, unregisters = 2, unlistens = 2, closes = 0, releases = 0},
+    {stage = "migrations", registers = 1, subscribes = 1, acquisitions = 0, recoveries = 0, unregisters = 2, unlistens = 2, closes = 1, releases = 0},
     {stage = "acquire", registers = 1, subscribes = 1, acquisitions = 1, recoveries = 0, unregisters = 2, unlistens = 2, closes = 1, releases = 0},
     {stage = "recover", registers = 1, subscribes = 1, acquisitions = 1, recoveries = 1, unregisters = 2, unlistens = 2, closes = 1, releases = 1},
 }
@@ -83,6 +84,21 @@ return {run = test.run_cases(function()
                 end
             end
         end
+        test.it("waits for the Core migrations after claiming its name and before opening the database", function()
+            fixture.reset("", nil)
+            local result, err = source.main()
+            test.is_nil(result)
+            test.is_nil(err)
+            test.eq(fixture.order, "claim,migrations,acquire,recover,")
+        end)
+        test.it("answers the migration error without a database read", function()
+            fixture.reset("migrations", errors.new({kind = errors.TIMEOUT, message = "migrations pending"}))
+            local result, err = source.main()
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.TIMEOUT))
+            test.eq(fixture.order, "claim,migrations,")
+            test.eq(fixture.acquisitions, 0)
+        end)
         for _, stage in ipairs({"cancel", ""}) do
             test.it("retains cancellation and cleanup/" .. stage, function()
                 fixture.reset(stage, nil)

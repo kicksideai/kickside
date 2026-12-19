@@ -369,11 +369,78 @@ entries:
       required_setup: kickside.hub.api:required_setup_runtime
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_retry_workspace_setup
+      migrations: app:first_boot_retry_migrations
+
+  - name: first_boot_retry_migrations
+    kind: library.lua
+    source: |
+      return {ready = function() return true, nil end}
 
   - name: first_boot_retry_workspace_setup
     kind: library.lua
     source: |
       return {ensure = function() return nil end}
+
+  - name: first_boot_migrations_ok
+    kind: library.lua
+    source: file://first_boot_migrations_ok.lua
+    modules: [process]
+
+  - name: first_boot_migrations_failing
+    kind: library.lua
+    source: file://first_boot_migrations_failing.lua
+    modules: [process]
+
+  - name: first_boot_migrations_workspace
+    kind: library.lua
+    source: file://first_boot_migrations_workspace.lua
+    modules: [process]
+
+  - name: first_boot_migrations_installer
+    kind: library.lua
+    source: file://first_boot_migrations_installer.lua
+    modules: [process]
+    imports:
+      installer: kickside.hub.first_boot:installer
+
+  - name: first_boot_migrations_ok_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_ok
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_migrations_workspace
+
+  - name: first_boot_migrations_failing_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_failing
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_migrations_workspace
+
+  - name: first_boot_migrations_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_hub}
+    source: file://first_boot_migrations_test.lua
+    method: run
+    modules: [channel, process, time]
+    imports:
+      test: wippy.test:test
 
   - name: first_boot_state_probe
     kind: function.lua

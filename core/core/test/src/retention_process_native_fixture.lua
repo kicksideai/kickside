@@ -1,5 +1,5 @@
 local M = {stage = "", source = nil, claims = 0, registers = 0, subscribes = 0,
-    acquisitions = 0, recoveries = 0, unregisters = 0, unlistens = 0, closes = 0, releases = 0, selects = 0, wakes = 0, responses = {}}
+    acquisitions = 0, recoveries = 0, migrations = 0, order = "", unregisters = 0, unlistens = 0, closes = 0, releases = 0, selects = 0, wakes = 0, responses = {}}
 local function mailbox(): any
     return {case_receive = function(self: any): table return {channel = self} end,
         receive = function(): (any, boolean) return nil, false end, close = function() end}
@@ -11,10 +11,12 @@ function M.reset(stage: string, source: any)
     M.responses, M.wakes = {}, 0
     M.deadlines, M.deadlines_at_wake, M.timer_retained = 0, nil, false
     M.claims, M.registers, M.subscribes, M.acquisitions, M.recoveries = 0, 0, 0, 0, 0
+    M.migrations, M.order = 0, ""
     M.unregisters, M.unlistens, M.closes, M.releases, M.selects = 0, 0, 0, 0, 0
 end
 function M.claim(name: string, events: any): (boolean?, boolean, error?)
     M.claims = M.claims + 1
+    M.order = M.order .. "claim,"
     if M.responses.claim then return M.responses.claim.value, M.responses.claim.cancel == true, M.responses.claim.error end
     if M.stage == "claim" then return nil, false, M.source end
     if M.stage == "cancel" then return nil, true, nil end
@@ -42,14 +44,22 @@ function M.subscribe(source: string, event: string): (any, error?)
     if M.stage == "subscribe" then return nil, M.source end
     return M.subscription(), nil
 end
+function M.ready(): (boolean?, error?)
+    M.migrations = M.migrations + 1
+    M.order = M.order .. "migrations,"
+    if M.stage == "migrations" then return nil, M.source end
+    return true, nil
+end
 function M.get(id: string): (any, error?)
     M.acquisitions = M.acquisitions + 1
+    M.order = M.order .. "acquire,"
     if M.responses.acquire then return M.responses.acquire.value, nil end
     if M.stage == "acquire" then return nil, M.source end
     return {release = function(self: any): () M.releases = M.releases + 1 end}, nil
 end
 function M.recover(db: any, pid: string, _traversal: table?): (any, error?)
     M.recoveries = M.recoveries + 1
+    M.order = M.order .. "recover,"
     if M.responses.recover then return M.responses.recover.value, nil end
     if M.stage == "recover" then return nil, M.source end
     return {}, nil

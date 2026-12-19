@@ -2456,6 +2456,17 @@ entries:
     imports:
       fixture: app:retention_process_native_fixture
 
+  - name: retention_process_native_migrations_adapter
+    kind: library.lua
+    source: file://retention_process_native_migrations_adapter.lua
+    imports:
+      fixture: app:retention_process_native_fixture
+
+  - name: retention_migrations_ready
+    kind: library.lua
+    source: |
+      return {ready = function() return true, nil end}
+
   - name: retention_process_native_source
     kind: library.lua
     source: file://retention_process_native_source.lua
@@ -2467,6 +2478,7 @@ entries:
       events: app:retention_process_native_events_adapter
       proc_supervisor: app:retention_process_native_supervisor_adapter
       runner: app:retention_process_native_runner_adapter
+      migrations: app:retention_process_native_migrations_adapter
       core_db: kickside.core:db
       notifier: kickside.core.retention:notifier
       lease_release: kickside.core.jobs:lease_release
@@ -2497,6 +2509,7 @@ entries:
     imports:
       process: app:retention_shutdown_process_adapter
       runner: app:retention_shutdown_fixture
+      migrations: app:retention_migrations_ready
       proc_supervisor: kickside.core.jobs:proc_supervisor
       core_db: kickside.core:db
       notifier: kickside.core.retention:notifier

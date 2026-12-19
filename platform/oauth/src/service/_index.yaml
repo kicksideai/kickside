@@ -105,13 +105,22 @@ entries:
       policies:
         - kickside.oauth:secret_key_access
 
+  - name: refresh_bootstrap_loop
+    kind: library.lua
+    meta: { comment: "Waits for the oauth migrations, bootstraps refresh deadlines, then serves lifecycle events." }
+    source: file://refresh_bootstrap_loop.lua
+    modules: [process, channel]
+    imports:
+      refresh_schedule: kickside.oauth:refresh_schedule
+      oauth_types: kickside.oauth:oauth_types
+      migration_runner: wippy.migration:runner
+
   - name: refresh_bootstrap
     kind: process.lua
     source: file://refresh_bootstrap.lua
     method: run
-    modules: [process, channel]
     imports:
-      refresh_schedule: kickside.oauth:refresh_schedule
+      refresh_bootstrap_loop: kickside.oauth.service:refresh_bootstrap_loop
 
   - name: refresh_bootstrap.service
     kind: process.service

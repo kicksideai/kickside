@@ -182,6 +182,19 @@ entries:
       test: wippy.test:test
       refresh_schedule: kickside.oauth:refresh_schedule
 
+  - name: refresh_bootstrap_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_oauth
+      group: KickSide OAuth
+      comment: The refresh bootstrap service waits for its migrations before reading deadlines.
+    source: file://refresh_bootstrap_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      refresh_bootstrap_loop: kickside.oauth.service:refresh_bootstrap_loop
+
   - name: refresh_install_integration_test
     kind: function.lua
     meta:

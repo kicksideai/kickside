@@ -1,0 +1,63 @@
+local test = require("test")
+local token_supervisor_loop = require("token_supervisor_loop")
+
+local function make_driver(): any
+    local trace: { string } = {}
+    local events = { case_receive = function(): any return {} end }
+    local messages = { case_receive = function(): any return {} end }
+    local deps = {
+        process = {
+            event = { CANCEL = "cancel" },
+            registry = {
+                LOCAL = "local",
+                register = function(_name: string, _pid: any, _scope: any): (boolean, nil)
+                    trace[#trace + 1] = "register"
+                    return true, nil
+                end,
+            },
+            events = function(): any return events end,
+            listen = function(_topic: string, _options: any): any return messages end,
+            unlisten = function(_channel: any): () end,
+        },
+        channel = { select = function(_cases: any): any
+            return { channel = events, value = { kind = "cancel" } }
+        end },
+        engine = { refresh_once = function(): (any, nil)
+            trace[#trace + 1] = "refresh_once"
+            return { deadlines = {} }, nil
+        end },
+        migrations_ready = function(): (boolean, nil)
+            trace[#trace + 1] = "migrations_ready"
+            return true, nil
+        end,
+    }
+    return { deps = deps, trace = trace }
+end
+
+local function define_tests()
+    test.describe("Vertex token supervisor start", function()
+        test.it("registers its name, waits for its migrations, then reads the first profile snapshot", function()
+            local driver = make_driver()
+            local result, err = token_supervisor_loop.run(driver.deps)
+            test.is_nil(err, tostring(err))
+            test.not_nil(result)
+            test.eq(driver.trace[1], "register")
+            test.eq(driver.trace[2], "migrations_ready")
+            test.eq(driver.trace[3], "refresh_once")
+        end)
+        test.it("answers the migration error without reading profiles when its migrations are not applied", function()
+            local driver = make_driver()
+            driver.deps.migrations_ready = function(): (nil, any)
+                return nil, errors.new({ kind = errors.TIMEOUT, message = "migrations pending" })
+            end
+            local result, err = token_supervisor_loop.run(driver.deps)
+            test.is_nil(result)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.TIMEOUT))
+            test.eq(#driver.trace, 1)
+            test.eq(driver.trace[1], "register")
+        end)
+    end)
+end
+
+return { run = test.run_cases(define_tests) }
