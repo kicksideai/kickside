@@ -28,6 +28,7 @@ local M = {}
 M.OWNER = "kickside.automation:identity_writer"
 local APPLY = "kickside.automation:identity_apply"
 local PROBE = "kickside.automation:round_access_probe"
+local GRANT = "kickside.component.binding:grant_subtree_func"
 
 type Map = { [string]: any }
 
@@ -96,9 +97,25 @@ function M.new(dependencies: any): any
         local selected = support.copy_map(identity)
         selected.principal = a.principal
         -- A different executor must be able to open the automation the way a round does (round/deliver.lua):
-        -- the same function runs under its identity, so the two cannot drift. A selected install names its
-        -- executor before the root exists, so only the identity command asks.
-        if a.require_root_write == true and not execution_identity.same_principal(a.principal, operator) then
+        -- the same function runs under its identity, so the two cannot drift.
+        local other_executor = not execution_identity.same_principal(a.principal, operator)
+        -- A selected install names its executor when the root has just been created: the operator, who holds ADMIN on
+        -- it, gives the executor the access a round opens the root with, through the component's own grant.
+        if a.grant_executor_access == true and other_executor then
+            local granted, grant_err = execution_identity.run_as(identity, GRANT, {
+                root_component_id = a.component_id,
+                subject = {subject_id = a.principal.id, subject_type = a.principal.kind},
+                access_mask = component.ACCESS.READ_WRITE,
+            }, { deferred_owner = M.OWNER, execution_root = a.component_id })
+            if grant_err then return nil, grant_err end
+            if type(granted) ~= "table" or granted.success ~= true then
+                return nil, errors.new({kind=errors.PERMISSION_DENIED,retryable=false,
+                    message="the selected account cannot be given access to the automation: "
+                        .. tostring(type(granted) == "table" and granted.error or "no answer"),
+                    details={error_kind="access", missing="executor_access"}})
+            end
+        end
+        if (a.require_root_write == true or a.grant_executor_access == true) and other_executor then
             local probed, probe_err = execution_identity.run_as(selected, PROBE, { automation_id = a.component_id },
                 { deferred_owner = M.OWNER, execution_root = a.component_id })
             if probe_err or type(probed) ~= "table" or probed.success ~= true then

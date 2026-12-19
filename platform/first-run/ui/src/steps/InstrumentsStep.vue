@@ -10,10 +10,9 @@ import { handleModelCapabilityRequest, type ModelCapabilityRequest } from '../in
 // The Hub owns module choice: its picker element offers capability bundles, an
 // AI shortlist and the catalog, installs the reviewed list and runs installed
 // modules' required setup. The step mounts it, answers its recommendation and
-// model capability requests, and asks to leave when it reports done; the wizard then decides
-// from Keeper's inventory and the Hub's setup status whether the step is
-// complete or skipped.
-const props = defineProps<{ count: string; recommendationsEndpoint: string; modelReady: boolean }>()
+// model capability requests, and asks to leave when it reports done; the
+// checklist then reads Keeper's inventory and the Hub's setup status.
+const props = defineProps<{ recommendationsEndpoint: string; modelReady: boolean }>()
 const emit = defineEmits<{ next: []; back: [] }>()
 
 const { hostEl, loading, failed, mount } = useMountedElement('kickside-onboard-modules', {
@@ -33,13 +32,10 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-onboard-m
 <template>
   <StepFrame
     wide
-    :count="props.count"
     title="Choose your modules"
     lead="Pick the capabilities this workspace needs. You review the full list before anything installs."
     :can-back="Boolean(failed)"
-    :skip-label="failed ? 'Skip for now' : undefined"
     @back="emit('back')"
-    @skip="emit('next')"
   >
     <div v-if="loading" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the module picker</div>
     <Alert v-if="failed">

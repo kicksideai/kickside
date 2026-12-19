@@ -1,14 +1,16 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { nextTick, onActivated, onMounted, ref } from 'vue'
+import { inject, nextTick, onActivated, onMounted, ref, useId } from 'vue'
 import Alert from './Alert.vue'
+import { EMBEDDED } from './embedded.ts'
 
 // One step: a heading, a short lead, the step's content, an inline error and
-// one primary action. Back and Skip appear where the step allows them.
+// one primary action. Back and Skip appear where the step allows them. Inside
+// a checklist item the heading is for assistive technology only and Back reads
+// Close.
 const props = defineProps<{
   title: string
   lead?: string
-  count?: string
   error?: string
   primary?: string
   primaryBusy?: boolean
@@ -20,6 +22,8 @@ const props = defineProps<{
   wide?: boolean
 }>()
 const emit = defineEmits<{ primary: []; back: []; skip: [] }>()
+const embedded = inject(EMBEDDED, false)
+const titleId = useId()
 const heading = ref<HTMLElement | null>(null)
 const frame = ref<HTMLElement | null>(null)
 
@@ -40,16 +44,15 @@ onActivated(focusStep)
 </script>
 
 <template>
-  <section ref="frame" class="fr-frame" :class="{ 'is-wide': props.wide }" aria-labelledby="fr-step-title">
-    <p v-if="props.count" class="fr-step-count">{{ props.count }}</p>
-    <h1 id="fr-step-title" ref="heading" class="fr-title" tabindex="-1">{{ props.title }}</h1>
+  <section ref="frame" class="fr-frame" :class="{ 'is-wide': props.wide, 'is-embedded': embedded }" :aria-labelledby="titleId">
+    <component :is="embedded ? 'h2' : 'h1'" :id="titleId" ref="heading" class="fr-title" :class="{ 'fr-sr': embedded }" tabindex="-1">{{ props.title }}</component>
     <p v-if="props.lead" class="fr-lead">{{ props.lead }}</p>
     <div class="fr-body">
       <slot />
       <Alert v-if="props.error">{{ props.error }}</Alert>
     </div>
     <div v-if="props.primary || props.canBack || props.skipLabel" class="fr-actions">
-      <button v-if="props.canBack" type="button" class="kx-btn kx-btn-text" :disabled="props.busy" @click="emit('back')">Back</button>
+      <button v-if="props.canBack" type="button" class="kx-btn kx-btn-text" :disabled="props.busy" @click="emit('back')">{{ embedded ? 'Close' : 'Back' }}</button>
       <div class="fr-actions-end">
         <button v-if="props.skipLabel" type="button" class="kx-btn kx-btn-ghost" :disabled="props.busy" @click="emit('skip')">{{ props.skipLabel }}</button>
         <button

@@ -99,8 +99,6 @@ a { color: var(--p-primary-color); }
   padding: 9px 10px; margin: 0; border: 0; border-radius: var(--kx-radius-8);
   background: transparent; text-align: left; cursor: default; color: var(--p-text-muted-color);
 }
-.fr-step.reachable { cursor: pointer; }
-.fr-step.reachable:hover { background: var(--kx-overlay-subtle); color: var(--p-text-color); }
 .fr-step.current { background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--kx-shadow-sm); }
 .fr-marker {
   width: 22px; height: 22px; flex: none; border-radius: 50%;
@@ -109,16 +107,11 @@ a { color: var(--p-primary-color); }
 }
 .fr-marker svg { width: 13px; height: 13px; }
 .fr-step.current .fr-marker { border-color: var(--p-primary-color); background: var(--p-primary-color); color: var(--p-primary-contrast-color); }
-.fr-step.done .fr-marker { border-color: transparent; background: var(--kx-wash-success); color: var(--fr-ok); }
-.fr-step.skipped .fr-marker { border-style: dashed; }
 .fr-step-label { flex: 1; font-size: 13.5px; font-weight: 500; }
-.fr-step-note { font-size: 11.5px; color: var(--kx-text-faint); }
-.fr-rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12.5px; color: var(--p-text-muted-color); }
 
 .fr-topbar { display: none; }
 
 /* ─── Step frame ────────────────────────────────────────────────────── */
-.fr-step-count { font-size: 12.5px; color: var(--p-text-muted-color); margin-bottom: 10px; }
 .fr-title { font-size: clamp(25px, 3.2vw, 31px); line-height: 1.18; font-weight: 600; letter-spacing: -.012em; }
 .fr-lead { margin-top: 10px; color: var(--p-text-muted-color); font-size: 15px; max-width: 54ch; }
 .fr-body { margin-top: 32px; display: flex; flex-direction: column; gap: 22px; }
@@ -245,8 +238,47 @@ select.fr-input { appearance: none; padding-right: 36px; cursor: pointer;
 pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-height: 1.5; }
 .fr-secret-row .fr-code { white-space: normal; overflow-wrap: anywhere; }
 
-/* ─── Summary ───────────────────────────────────────────────────────── */
-.fr-summary .fr-list-state.skipped { color: var(--kx-text-faint); }
+/* ─── Checklist ─────────────────────────────────────────────────────── */
+.fr-check-page { --fr-check-measure: 720px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--fr-page); }
+.fr-check-top { padding: 16px var(--fr-gutter); background: var(--fr-rail); border-bottom: 1px solid var(--fr-line); }
+.fr-check-top .fr-identity { max-width: calc(var(--fr-check-measure) + 2 * var(--fr-gutter)); margin-inline: auto; padding-inline: 0; }
+.fr-check-main {
+  flex: 1; width: 100%; max-width: calc(var(--fr-check-measure) + 2 * var(--fr-gutter)); margin-inline: auto;
+  padding: clamp(28px, 7vh, 72px) var(--fr-gutter) 32px;
+}
+.fr-check-page:has(.fr-item.open .fr-frame.is-wide) { --fr-check-measure: 960px; }
+.fr-check-body { margin-top: 28px; display: flex; flex-direction: column; gap: 18px; }
+.fr-items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--fr-line); border-radius: var(--kx-radius-14); overflow: hidden; }
+.fr-item + .fr-item { border-top: 1px solid var(--fr-line); }
+.fr-item-head {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  background: transparent; border: 0; text-align: left; cursor: pointer; color: var(--p-text-color);
+}
+.fr-item-head:hover { background: var(--kx-overlay-subtle); }
+.fr-item-head:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: calc(-1 * var(--p-focus-ring-width)); box-shadow: none;
+}
+.fr-item-marker {
+  width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px dashed var(--kx-border-strong); color: var(--p-text-muted-color);
+}
+.fr-item-marker svg { width: 15px; height: 15px; }
+.fr-item.done .fr-item-marker { border: 0; background: var(--kx-wash-success); color: var(--fr-ok); }
+.fr-item.attention .fr-item-marker { border: 0; background: var(--kx-wash-warn); color: var(--p-warn-700, #92400e); }
+.fr-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fr-item-label { font-weight: 600; font-size: 14.5px; }
+.fr-item-detail { font-size: 12.5px; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-item-chip { flex: none; font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; }
+.fr-item.done .fr-item-chip { color: var(--fr-ok); }
+.fr-item.attention .fr-item-chip { color: var(--p-warn-700, #92400e); }
+.fr-item-chevron { width: 18px; height: 18px; flex: none; color: var(--p-text-muted-color); }
+.fr-item-body { padding: 4px 16px 20px 56px; }
+.fr-item-body .fr-lead { margin-top: 0; }
+.fr-item-body .fr-body { margin-top: 18px; }
+.fr-item-body .fr-actions { margin-top: 24px; padding-top: 16px; }
+.fr-finish { display: flex; flex-direction: column; gap: 12px; }
+.fr-finish .fr-actions { margin-top: 4px; }
 
 /* ─── Centered states (account, sign-in, messages) ──────────────────── */
 .fr-solo { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
@@ -279,6 +311,13 @@ pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-he
   .fr-segments span.done { background: color-mix(in srgb, var(--p-primary-color) 45%, var(--kx-surface-3)); }
   .fr-segments span.current { background: var(--p-primary-color); }
   .fr-main-inner { padding: 24px 16px 0; }
+  .fr-check-top { padding: 12px 16px; }
+  .fr-check-main { padding: 24px 16px 24px; }
+  .fr-item-head { padding: 12px; }
+  .fr-item-body { padding: 4px 12px 16px; }
+  .fr-item-chip { display: none; }
+  .fr-item-detail { white-space: normal; }
+  .fr-finish .fr-actions { position: static; margin: 4px 0 0; padding: 12px 0 0; flex-wrap: wrap; }
   .fr-actions {
     position: sticky; bottom: 0; margin: 32px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: var(--fr-page); flex-wrap: wrap;
