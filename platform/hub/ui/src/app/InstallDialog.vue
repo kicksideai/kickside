@@ -157,19 +157,21 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
 
             <div class="km-field">
               <label class="km-label">Version</label>
-              <PickerSelect
-                v-model="c.version.value"
-                :items="c.versionOptions.value.map(o => ({ id: o.value, title: o.label }))"
-                placeholder="latest"
-                aria-label="Version"
-              />
-              <div class="km-seg" role="group" aria-label="Version mode">
-                <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
-                  <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> Pin {{ c.version.value || 'latest' }}
-                </button>
-                <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
-                  <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates
-                </button>
+              <div class="km-ver-row">
+                <PickerSelect
+                  v-model="c.version.value"
+                  :items="c.versionOptions.value.map(o => ({ id: o.value, title: o.label }))"
+                  placeholder="latest"
+                  aria-label="Version"
+                />
+                <div class="km-seg" role="group" aria-label="Version mode">
+                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
+                    <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> Pin {{ c.version.value || 'latest' }}
+                  </button>
+                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
+                    <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates
+                  </button>
+                </div>
               </div>
               <p class="km-hint">
                 {{ c.versionMode.value === 'pin'
@@ -209,7 +211,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
               <p class="km-hint">Includes these dependencies at the versions shown.</p>
 
-              <div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }">
+              <div class="km-mlist"><div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }">
                 <Icon v-if="n.level > 0" icon="tabler:corner-down-right" class="km-i-sm km-dim" aria-hidden="true" />
                 <span v-else class="km-tree-spacer" aria-hidden="true" />
                 <span class="km-mrow-badge kx-tag-caps">{{ n.direct || n.module === props.component ? 'direct' : 'transitive' }}</span>
@@ -219,7 +221,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 <span class="km-grow" />
                 <span v-for="b in c.badgesForNode(n)" :key="b.label" :class="planBadgeClass(b.tone)">{{ b.label }}</span>
                 <span v-if="n.size_bytes" class="km-dim">{{ fmtBytes(n.size_bytes) }}</span>
-              </div>
+              </div></div>
             </template>
           </section>
 
