@@ -326,6 +326,16 @@ entries:
       scope_catalog: kickside.security.api:scope_catalog
       policy_grants: kickside.security.api:policy_grants
 
+  - name: scope_loop_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_security, group: KickSide Security }
+    source: file://scope_loop_test.lua
+    method: run
+    modules: [process]
+    imports:
+      test: wippy.test:test
+      scope_loop: kickside.security.service:scope_loop
+
   - name: scope_projection_test
     kind: function.lua
     meta:
