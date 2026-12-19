@@ -495,7 +495,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-field { display: flex; flex-direction: column; gap: 4px; }
 .km-field > .km-label { margin-bottom: 0; }
 .km-ver-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
-.km-ver-row > .kx-ps { flex: 1 1 200px; width: auto; min-width: 0; }
+.km-ver-row > .kx-ps { flex: 1 1 200px; width: auto; min-width: 0; min-height: 36px; font-size: 13px; }
 
 /* Overview */
 .km-ov-hero { display: flex; align-items: center; gap: 12px; }
