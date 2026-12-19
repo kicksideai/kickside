@@ -524,7 +524,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-tree-spacer { width: 16px; flex-shrink: 0; }
 /* Sizing is .kx-tag-caps. */
 .km-mrow-badge { background: color-mix(in srgb, var(--accent, var(--p-primary-color)) 16%, transparent); color: var(--accent, var(--p-primary-color)); }
-.km-mrow-name { min-width: 0; flex: 1 1 120px; color: var(--p-text-color); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-mrow-name { min-width: 0; flex: 0 1 auto; color: var(--p-text-color); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .km-mrow-ver { flex: none; white-space: nowrap; font-size: 11px; padding: 1px 6px; border-radius: var(--kx-radius-tag); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-color); }
 .km-mrow-diff { display: inline-flex; align-items: center; gap: 3px; color: var(--p-text-muted-color); }
 
