@@ -166,7 +166,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 />
                 <div class="km-seg" role="group" aria-label="Version mode">
                   <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
-                    <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> Pin {{ c.version.value || 'latest' }}
+                    <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> <span class="km-seg-label" :title="c.version.value || 'latest'">Pin {{ c.version.value || 'latest' }}</span>
                   </button>
                   <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
                     <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates

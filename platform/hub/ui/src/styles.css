@@ -510,8 +510,9 @@ wippy-loading, wippy-error { height: 100%; }
 .km-ov-readme { border-top: 1px solid var(--p-content-border-color); padding-top: 12px; max-height: none; }
 
 /* Segmented pin/track toggle */
-.km-seg { display: inline-flex; flex: none; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-8); overflow: hidden; }
+.km-seg { display: inline-flex; flex: none; max-width: 100%; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-8); overflow: hidden; }
 .km-seg-btn { display: inline-flex; align-items: center; min-height: 36px; gap: 4px; padding: 0 12px; border: 0; white-space: nowrap; background: var(--p-content-background); color: var(--p-text-muted-color); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.km-seg-label { min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .km-seg-btn + .km-seg-btn { border-left: 1px solid var(--p-content-border-color); }
 .km-seg-btn.active { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
 
