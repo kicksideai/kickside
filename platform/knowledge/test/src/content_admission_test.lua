@@ -159,6 +159,8 @@ local function content_request(user: string, method: string, path: string, body:
     return response
 end
 
+local last_response: any = nil
+
 local function admit(user: string, id: string, caller: string, refused: boolean?, fixture: any?): any
     local args = { kb_id = id, content = CONTENT, content_type = "text/plain", title = "Reference", external_id = "admission:" .. caller, external_version = "v1" }
     if caller == "content" or caller == "existing_upload" then
@@ -170,6 +172,7 @@ local function admit(user: string, id: string, caller: string, refused: boolean?
         local response = content_request(user, "POST", "/api/knowledge/" .. id .. path, assert(json.encode(args)))
         test.eq(response.status_code, refused and caller == "content" and 500 or 200, response.body)
         local body = assert(json.decode(response.body))
+        last_response = body
         return caller == "existing_upload" and body.results[1] or body
     elseif caller == "callback" then
         local result, err = executor(user):call("kickside.knowledge.injection:on_upload_complete", { upload_id = upload(user), params = { kb_id = id } })
@@ -558,6 +561,8 @@ local function define_tests()
                 kind = "table", mime = "application/octet-stream", filename = "inventory.tsv", content = content,
             })
             test.is_true(result.success, assert(json.encode(result)))
+            test.eq(last_response.queued, 1)
+            test.eq(last_response.total, 1)
             local events = rows("SELECT body FROM kickside_event WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted'", { id })
             test.eq(#events, 1)
             local body = assert(json.decode(events[1].body))
