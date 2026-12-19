@@ -17,8 +17,9 @@ import { humanizeKey, formatContext, decisionFields, defaultFormValues, missingR
 
 // Full reading view for one item. The HOST owns the chrome — header (icon, title,
 // priority, time) and the action footer — so every item type looks consistent. The
-// COMPONENT (if declared) fills the body and may be rich (charts, API calls); types
-// without a component fall back to a native body (content + metadata fields). A
+// COMPONENT (if declared) fills the body and may be rich (charts, API calls); a type
+// without a component gets the notice body, and the native body below (content +
+// metadata fields) stands in when a component cannot load. A
 // flow_decision item never declares a component, so it always renders through
 // the native body's workflow review branch below.
 
@@ -31,10 +32,14 @@ const props = defineProps<{
   actionOwner?: 'component'
   resolving?: boolean
   resolvingAction?: string
+  /** Where the item stands in the open folder, from 1; 0 when it is not listed there. */
+  position?: number
+  count?: number
 }>()
 const emit = defineEmits<{
   (e: 'resolve', payload: { id: string; action: string; form?: Record<string, unknown> }): void
   (e: 'delete', id: string): void
+  (e: 'step', by: 1 | -1): void
 }>()
 
 const host = ref<HTMLElement | null>(null)
@@ -80,6 +85,11 @@ function canResolve(action: string): boolean {
   return pending.value && (action !== 'approve' || formValid.value)
 }
 
+// Any item may list work or carry a conversation, so the notice body serves every type
+// that declares no component of its own. A decision collects a form and keeps its own.
+const NOTICE_TAG = 'kickside-inbox-notice'
+const bodyTag = computed(() => props.tag || (isDecision.value ? '' : NOTICE_TAG))
+
 function textValue(value: unknown): string | undefined { return typeof value === 'string' ? value : undefined }
 function numberValue(value: unknown): number | undefined { return typeof value === 'number' ? value : undefined }
 
@@ -123,17 +133,26 @@ function unmountWc() {
   }
 }
 
+// What the component reads of the item. A live update writes it again in place.
+function describe(el: HTMLElement) {
+  el.setAttribute('item-id', props.item.id)
+  el.setAttribute('item-title', props.item.title)
+  el.setAttribute('content', props.item.content || '')
+  if (props.item.metadata) el.setAttribute('data-meta', JSON.stringify(props.item.metadata))
+  else el.removeAttribute('data-meta')
+}
+
 async function mountWc() {
-  if (!props.tag || !host.value) return
+  const tag = bodyTag.value
+  if (!tag || !host.value) return
   unmountWc()
   try {
-    await loadByTagName(props.tag, { timeoutMs: 8000 })
-    const el = document.createElement(props.tag)
+    await loadByTagName(tag, { timeoutMs: 8000 })
+    if (!host.value) return
+    const el = document.createElement(tag)
     el.style.display = 'block'
     el.style.height = '100%'
-    el.setAttribute('item-id', props.item.id)
-    el.setAttribute('content', props.item.content || '')
-    if (props.item.metadata) el.setAttribute('data-meta', JSON.stringify(props.item.metadata))
+    describe(el)
     el.addEventListener('inbox-resolve', onResolve)
     host.value.innerHTML = ''
     host.value.appendChild(el)
@@ -145,7 +164,8 @@ async function mountWc() {
 // body references it, so agent prose renders formatted rather than as raw text.
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {}); void mountWc() })
 onUnmounted(unmountWc)
-watch(() => [props.tag, props.item.id], () => { wcFailed.value = false; void mountWc() })
+watch(() => [bodyTag.value, props.item.id], () => { wcFailed.value = false; void mountWc() })
+watch(() => [props.item.title, props.item.content, JSON.stringify(props.item.metadata)], () => { if (mountedEl) describe(mountedEl) })
 </script>
 
 <template>
@@ -163,10 +183,19 @@ watch(() => [props.tag, props.item.id], () => { wcFailed.value = false; void mou
           <Tag v-if="!pending" severity="secondary" :value="statusLabel(item.status)" class="kx-pill kx-tag-sm" />
         </div>
       </div>
+      <nav v-if="count && count > 1" class="kx-steps" aria-label="Inbox items">
+        <span v-if="position" class="kx-step-count">{{ position }} of {{ count }}</span>
+        <Button type="button" class="kx-tip-below" data-tip="Previous item" data-testid="inbox-previous" aria-label="Previous item" severity="secondary" text size="small" :disabled="!position || position <= 1" @click="emit('step', -1)">
+          <template #icon="{ class: iconClass }"><Icon icon="tabler:chevron-up" :class="iconClass" aria-hidden="true" /></template>
+        </Button>
+        <Button type="button" class="kx-tip-below" data-tip="Next item" data-testid="inbox-next" aria-label="Next item" severity="secondary" text size="small" :disabled="!!position && position >= count" @click="emit('step', 1)">
+          <template #icon="{ class: iconClass }"><Icon icon="tabler:chevron-down" :class="iconClass" aria-hidden="true" /></template>
+        </Button>
+      </nav>
     </header>
 
     <div class="kx-detail-body">
-      <div v-if="tag && !wcFailed" ref="host" class="kx-wc-host" />
+      <div v-if="bodyTag && !wcFailed" ref="host" class="kx-wc-host" />
       <div v-else-if="isDecision" class="kx-native-body">
         <wc-render-markdown v-if="decisionPrompt" class="kx-md" :source="decisionPrompt"></wc-render-markdown>
         <wc-render-markdown v-if="decisionContextView.kind === 'text'" class="kx-md" :source="decisionContextView.text"></wc-render-markdown>
