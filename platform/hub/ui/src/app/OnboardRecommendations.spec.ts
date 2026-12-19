@@ -230,7 +230,7 @@ describe('Hub setup step: recommendations', () => {
     fixture.emit.mockImplementation((name: string, payload: { accept: () => void; respond: (value: unknown) => void }) => {
       if (name !== 'instrumentRecommendations') return
       payload.accept()
-      payload.respond({ success: true, component_ids: ['kickside/notes', 'kickside/invented', 'EXAMPLE/JOURNAL'] })
+      payload.respond({ success: true, component_ids: ['kickside/notes', 'kickside/invented', 'KICKSIDE/JOURNAL'] })
     })
     const w = await open()
     await recommend(w)
