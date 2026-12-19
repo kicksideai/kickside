@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.27](https://github.com/kicksideai/kickside/compare/ui-v0.2.26...ui-v0.2.27) (2026-12-19)
+
+
+### Features
+
+* **first-run:** setup is two screens, the rest is the Finish setup checklist ([#1282](https://github.com/kicksideai/kickside/issues/1282)) ([7f2aadb](https://github.com/kicksideai/kickside/commit/7f2aadb15c6e02580dc4952dcde427039e858cea))
+
 ## [0.2.26](https://github.com/kicksideai/kickside/compare/ui-v0.2.25...ui-v0.2.26) (2026-12-17)
 
 

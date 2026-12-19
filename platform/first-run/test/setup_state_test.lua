@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local http_client = require("http_client")
 local json = require("json")
@@ -41,7 +42,9 @@ local function base()
     return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
 end
 
+-- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
 local function bind(addr)
+    test.not_nil((trigger_reconcile.trigger()))
     local entry = assert(registry.get(LISTENER))
     local changes = assert(registry.snapshot()):changes()
     entry.data.addr = addr
@@ -80,6 +83,16 @@ local function create_member()
     return sign_in(MEMBER)
 end
 
+-- The Finish setup entry among the navigation items the caller gets.
+local function setup_entry(token)
+    local status, body = request("GET", "/api/v1/nav/list", token)
+    test.eq(status, 200, json.encode(body))
+    for _, item in ipairs(body.items or {}) do
+        if item.route_name == "first_run_setup" then return item end
+    end
+    return nil
+end
+
 local function denied(status)
     return status == 401 or status == 403
 end
@@ -109,6 +122,18 @@ return {run = test.run_cases(function()
             test.eq(status, 200, json.encode(body))
             test.is_true(body.success)
             test.is_true(body.open)
+            test.is_false(body.modules_reviewed)
+            local saved, saved_body = request("PUT", "/api/v1/settings", token,
+                {namespace = "kickside.first-run", key = "modules_reviewed", value = true})
+            test.eq(saved, 200, json.encode(saved_body))
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.modules_reviewed)
+            local entry = setup_entry(token)
+            test.not_nil(entry)
+            test.eq(entry.path, "/finish-setup")
+            test.eq(entry.component_tag, "kickside-first-run-resume")
+            test.eq(entry.description, "Name your workspace, add a model, modules or an external agent.")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
@@ -137,6 +162,7 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_false(body.open)
+            test.is_nil(setup_entry(token))
         end)
 
         test.it("refuses recommendations when setup is closed", function()

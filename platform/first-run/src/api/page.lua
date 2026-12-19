@@ -56,7 +56,7 @@ local function account_document(res)
     local script_nonce, nonce_err = nonce()
     if nonce_err then return nil, nonce_err end
 
-    local html, render_err = render({wizardPath = "/setup/continue", nonce = script_nonce})
+    local html, render_err = render({nonce = script_nonce})
     if render_err then return nil, render_err end
 
     res:set_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'nonce-" .. script_nonce

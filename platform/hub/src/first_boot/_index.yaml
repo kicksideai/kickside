@@ -89,6 +89,22 @@ entries:
       actions: [funcs.call, registry.get]
       effect: allow
 
+  - name: migration_await
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [wippy.migration:await_ready]
+      actions: [funcs.call]
+      effect: allow
+
+  - name: migrations
+    kind: library.lua
+    meta:
+      comment: Waits for the Settings and Users migrations the first-boot path reads.
+    source: file://migrations.lua
+    imports:
+      await: wippy.migration:await
+
   - name: process
     kind: process.lua
     meta:
@@ -97,6 +113,7 @@ entries:
     method: main
     modules: [env, time, logger, contract, channel, process]
     imports:
+      migrations: kickside.hub.first_boot:migrations
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
       hub_service: keeper.hub:service
@@ -124,6 +141,7 @@ entries:
         groups: []
         policies:
           - kickside.hub.first_boot:workspace_setup_read
+          - kickside.hub.first_boot:migration_await
 
   - name: status
     kind: function.lua
@@ -163,7 +181,7 @@ entries:
       comment: First-boot install readiness for the public readiness probe.
     source: file://readiness.lua
     method: readiness
-    modules: [env, contract]
+    modules: [env, contract, system]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state

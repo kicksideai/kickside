@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app.empty_endpoint_policy
+entries:
+  - name: member_access
+    kind: security.policy
+    groups: []
+    policy:
+      actions: [registry.get]
+      resources: ['app.empty_endpoint_policy:*']
+      effect: allow
+  - name: empty_endpoint_policy_test
+    kind: function.lua
+    meta: {type: test, suite: endpoint_policy, comment: A module without member endpoints declares runtime grants and grants no endpoint access.}
+    source: file://empty_endpoint_policy_test.lua
+    method: run
+    modules: [security, registry]
+    imports:
+      test: wippy.test:test

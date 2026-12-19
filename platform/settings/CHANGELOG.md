@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.26](https://github.com/kicksideai/kickside/compare/settings-v0.3.25...settings-v0.3.26) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** settings, users, security and channel services wait for their migrations ([#1307](https://github.com/kicksideai/kickside/issues/1307)) ([1dfbaa0](https://github.com/kicksideai/kickside/commit/1dfbaa0f9397d696a40861ad7e34863ddf4aed9a))
+
 ## [0.3.25](https://github.com/kicksideai/kickside/compare/settings-v0.3.24...settings-v0.3.25) (2026-12-13)
 
 

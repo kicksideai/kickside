@@ -10,6 +10,7 @@ local policy = require("policy")
 local run_time = require("run_time")
 local schedule = require("maintenance_schedule")
 local maintenance_wake = require("maintenance_wake")
+local migration_await = require("migration_await")
 
 local M = {}
 
@@ -19,6 +20,12 @@ type OrphanCursor = { handler_index: integer, after: string }
 local function retry_deadline(time_module: any, settings: any): string
     return (time_module.now():utc():add((settings :: any).completion_initial_ms * time_module.MILLISECOND)
         :format(time_module.RFC3339))
+end
+
+local MIGRATIONS_NAMESPACE = "kickside.workflows.migrations"
+
+local function migrations_applied(): (boolean?, error?)
+    return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
 local function run(dependencies: any): ()
@@ -32,6 +39,7 @@ local function run(dependencies: any): ()
     local runtime_time = dependencies.run_time or run_time
     local deadlines = dependencies.schedule or schedule
     local wake = dependencies.maintenance_wake or maintenance_wake
+    local migrations_ready = dependencies.migrations_ready or migrations_applied
 
     local subscription, subscribe_err = events.subscribe("registry", "registry.commit")
     if subscribe_err or not subscription then
@@ -45,6 +53,12 @@ local function run(dependencies: any): ()
     end
     if register_err or not registered then
         error("workflow maintenance process registration failed: " .. tostring(register_err), 0)
+    end
+
+    local ready, ready_err = migrations_ready()
+    if ready_err or not ready then
+        subscription:close()
+        error("workflow maintenance migrations not applied: " .. tostring(ready_err), 0)
     end
 
     local inbox = proc.inbox()

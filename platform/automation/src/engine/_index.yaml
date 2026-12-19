@@ -245,5 +245,7 @@ entries:
     kind: library.lua
     source: file://selected_install.lua
     imports:
+      canonical_json: kickside.contract:canonical_json
+      identity_ops: kickside.component.persist:identity_ops
       engine_slot_repair: kickside.automation.engine:slot_repair
       engine_support: kickside.automation.engine:support

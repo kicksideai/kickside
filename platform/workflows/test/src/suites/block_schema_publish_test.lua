@@ -33,7 +33,7 @@ local function run()
             local decoded = json.decode(encoded) :: Map
             test.eq(json.encode((decoded.config :: Map).properties), "{}")
             test.eq(json.encode((decoded.config_schema :: Map).properties), "{}")
-            test.eq(json.encode((((decoded.declaration :: Map).data :: Map).block :: Map).config), json.encode(row.config))
+            test.eq(json.encode((((decoded.declaration :: Map).data :: Map).block :: Map).config), (json.encode(row.config)))
         end)
 
         test.it("publishes an empty-properties Block through the management tool", function()
@@ -101,14 +101,14 @@ local function run()
             test.is_nil(version_err)
             local stored = version :: Map
             local node = ((stored.document :: Map).nodes :: { Map })[1] :: Map
-            test.eq(json.encode((node.config :: Map).schema), json.encode(schema))
+            test.eq(json.encode((node.config :: Map).schema), (json.encode(schema)))
             local artifact, artifact_err = flow_contract.build({ key = "schema-flow", title = "Schema flow", version = 1,
                 document = stored.document, refs = {} })
             test.is_nil(artifact_err)
             local materialized, materialize_err = flow_contract.materialize(artifact, {})
             test.is_nil(materialize_err)
             local imported = ((materialized :: Map).document :: Map).nodes :: { Map }
-            test.eq(json.encode((imported[1].config :: Map).schema), json.encode(schema))
+            test.eq(json.encode((imported[1].config :: Map).schema), (json.encode(schema)))
             local commands, _, remint_err = compiler.remint(stored.compiled_commands, uuid.v4, {})
             test.is_nil(remint_err)
             local found = false
@@ -116,7 +116,7 @@ local function run()
                 local payload = command.payload :: Map
                 if command.type == "CREATE_NODE" and ((payload.metadata or {}) :: Map).def_node_id == "step" then
                     found = true
-                    test.eq(json.encode((((payload.config :: Map).args :: Map).config :: Map).schema), json.encode(schema))
+                    test.eq(json.encode((((payload.config :: Map).args :: Map).config :: Map).schema), (json.encode(schema)))
                 end
             end
             test.is_true(found)
@@ -128,7 +128,7 @@ local function run()
             test.is_nil(descriptor_err)
             local plan, plan_err = blocks.plan_descriptor(descriptor, { def_node_id = "step", config = { schema = schema } })
             test.is_nil(plan_err)
-            test.eq(json.encode(((((plan :: Map).config :: Map).args :: Map).config :: Map).schema), json.encode(schema))
+            test.eq(json.encode(((((plan :: Map).config :: Map).args :: Map).config :: Map).schema), (json.encode(schema)))
         end)
 
         test.it("retains schema objects while reminting compiled commands", function()
@@ -137,7 +137,7 @@ local function run()
                 node_id = "step", node_type = "function", config = { schema = schema }, metadata = { def_node_id = "step" },
             } } }, uuid.v4, {})
             test.is_nil(remint_err)
-            test.eq(json.encode(((((commands :: { Map })[1] :: Map).payload :: Map).config :: Map).schema), json.encode(schema))
+            test.eq(json.encode(((((commands :: { Map })[1] :: Map).payload :: Map).config :: Map).schema), (json.encode(schema)))
         end)
 
         test.it("preserves historical v1 checksums while retaining object data", function()
@@ -167,7 +167,7 @@ local function run()
             })
             test.is_nil(artifact_err)
             local node = ((((artifact :: Map).document :: Map).nodes :: { Map })[1] :: Map)
-            test.eq(json.encode((node.config :: Map).schema), json.encode(schema))
+            test.eq(json.encode((node.config :: Map).schema), (json.encode(schema)))
         end)
     end)
 end

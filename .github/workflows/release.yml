@@ -70,7 +70,7 @@ jobs:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
       with:
-        version: 0.3.66a
+        version: 0.3.76a
         hub-url: https://hub.wippy.ai
     - name: Publish companion artifacts from their release tags
       env:
@@ -99,7 +99,7 @@ jobs:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
       with:
-        version: 0.3.66a
+        version: 0.3.76a
         hub-url: https://hub.wippy.ai
     - name: Verify companion module artifacts
       env:

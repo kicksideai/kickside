@@ -731,6 +731,7 @@ entries:
     test: wippy.test:test
     automation_test_engine: kickside.automation:automation_test_engine
     recovery_shared: kickside.automation:recovery_shared
+    identity_ops: kickside.component.persist:identity_ops
     command: kickside.automation:command
     drive: kickside.automation:drive
 

@@ -268,6 +268,73 @@ local function define_tests()
             test.eq(err.code, "SETUP_LIST_UNAVAILABLE")
         end)
     end)
+    test.describe("Hub required setup endpoints", function()
+        local DESCRIPTOR = "example.setup:required_setup_contract"
+        type Reply = { status: number, body: any }
+
+        local function call(verb: string, descriptor_id: string?, state: { ready: boolean }, entries: any): Reply
+            local reply: Reply = { status = 0, body = nil }
+            local response = {}
+            function response:set_content_type(_value: any): () end
+            function response:set_status(value: number): () reply.status = value end
+            function response:write_json(value: any): () reply.body = value end
+            setup._http = {
+                request = function()
+                    return {
+                        query = function(_self: any, _name: string): string? return descriptor_id end,
+                        body = function(_self: any): (string, nil) return "{}", nil end,
+                    }
+                end,
+                response = function() return response end,
+                CONTENT = { JSON = "application/json" },
+                STATUS = { OK = 200, BAD_REQUEST = 400, UNAUTHORIZED = 401, NOT_FOUND = 404, INTERNAL_ERROR = 500 },
+            }
+            setup._json = { decode = function() return { descriptor = descriptor_id }, nil end }
+            setup._security = { actor = function() return {} end }
+            setup._registry = { get = function(id: string) return entries[id], entries[id] == nil and "not found" or nil end }
+            setup._funcs = { call = function(target: string)
+                if target:match("required_setup_apply$") then state.ready = true end
+                return { contract = "example:v1", ready = state.ready, status = state.ready and "ready" or "pending" }, nil
+            end }
+            if verb == "status" then setup.status() else setup.apply() end
+            setup._http = nil
+            setup._json = nil
+            setup._security = nil
+            setup._registry = nil
+            setup._funcs = nil
+            return reply
+        end
+
+        test.it("reads a pending setup, then applies it to ready", function()
+            local state = { ready = false }
+            local entries = { [DESCRIPTOR] = descriptor() }
+            local before = call("status", DESCRIPTOR, state, entries)
+            test.eq(before.status, 200)
+            test.eq(before.body.status, "pending")
+            test.eq(before.body.ready, false)
+            local applied = call("apply", DESCRIPTOR, state, entries)
+            test.eq(applied.status, 200)
+            test.eq(applied.body.status, "ready")
+            test.eq(applied.body.ready, true)
+            local after = call("status", DESCRIPTOR, state, entries)
+            test.eq(after.body.status, "ready")
+        end)
+
+        for _, verb in ipairs({ "status", "apply" }) do
+            test.it("answers 400 INVALID_SETUP_DESCRIPTOR on " .. verb .. " for a cross-namespace function", function()
+                local entries = { [DESCRIPTOR] = descriptor({ status_func = "other.module:required_setup_status" }) }
+                local reply = call(verb, DESCRIPTOR, { ready = false }, entries)
+                test.eq(reply.status, 400)
+                test.eq(reply.body.code, "INVALID_SETUP_DESCRIPTOR")
+            end)
+
+            test.it("answers 404 SETUP_DESCRIPTOR_NOT_FOUND on " .. verb .. " for an unregistered descriptor", function()
+                local reply = call(verb, DESCRIPTOR, { ready = false }, {})
+                test.eq(reply.status, 404)
+                test.eq(reply.body.code, "SETUP_DESCRIPTOR_NOT_FOUND")
+            end)
+        end
+    end)
 end
 
 local run_cases = test.run_cases(define_tests)

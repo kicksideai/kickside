@@ -29,30 +29,18 @@ local retention_schedule = require("retention_schedule")
 local claim_refusal = require("claim_refusal")
 local job_class = require("job_class")
 local clock = require("clock")
-local migration_runner = require("migration_runner")
+local migration_await = require("migration_await")
 local runtime_policy = require("runtime_policy")
+
+local MIGRATIONS_NAMESPACE = "kickside.core.jobs.migrations"
 
 -- Registry publication can replace this pool before the install's migrations
 -- run. The migration owner supplies readiness; Jobs never executes migrations.
-local function schema_ready(): (boolean, error?)
-    local rows, err = migration_runner.setup(cfg.db_id()):find_migrations()
-    if err or not rows then
-        return false, errors.new({kind = errors.UNAVAILABLE, retryable = true,
-            message = "Jobs migration status unavailable: " .. tostring(err)})
-    end
-    local found = false
-    local prefix = "kickside.core.jobs.migrations:"
-    for _, row in ipairs(rows) do
-        if string.sub(tostring(row.id), 1, #prefix) == prefix then
-            found = true
-            if row.applied ~= true then return false, nil end
-        end
-    end
-    if not found then
-        return false, errors.new({kind = errors.INTERNAL, retryable = false,
-            message = "Jobs migrations are absent from the configured database"})
-    end
-    return true, nil
+-- The wait reads lifecycle events from `cancel`, so the pool keeps its own
+-- event stream.
+local function migrations_applied(cancel: any): (boolean?, error?)
+    return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE },
+        { process = { events = function() return cancel end, event = process.event } })
 end
 
 local function construct(dependencies: any): any
@@ -109,7 +97,7 @@ local pool_claim_execution = dependencies.claim_execution or claim_execution
 local pool_jobs = dependencies.jobs or jobs
 local pool_retention_schedule = dependencies.retention_schedule or retention_schedule
 local pool_job_class = dependencies.job_class or job_class
-local pool_schema_ready = dependencies.schema_ready or schema_ready
+local pool_migrations_ready = dependencies.migrations_ready or migrations_applied
 -- Admin policy overrides live in Settings; a host without Settings runs on its
 -- registry and host policy.
 local pool_settings = dependencies.settings
@@ -247,6 +235,26 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
     local draining = false
     local admitted = false
     local waiting_for_schema = false
+    -- The migrations wait runs beside the pool loop, which keeps serving its
+    -- lifecycle events. Its answer arrives on schema_ch.
+    local schema_ch = dependencies.schema_channel or channel.new(1)
+    local schema_done = false
+    local schema_cancel: any = nil
+    local function start_schema_wait(): ()
+        if schema_cancel ~= nil or shutdown.requested() then return end
+        local cancel = channel.new(1)
+        schema_cancel = cancel
+        coroutine.spawn(function()
+            local ok, err = pool_migrations_ready(cancel)
+            schema_ch:send({ ok = ok == true, err = err })
+        end)
+    end
+    local function stop_schema_wait(): ()
+        local cancel = schema_cancel
+        if cancel == nil then return end
+        schema_cancel = nil
+        cancel:send({ kind = pool_process.event.CANCEL })
+    end
     local started_ns: { [integer]: number } = {}
     local due_ns: { [integer]: number } = {}
     local idle: { [string]: string } = {}
@@ -617,6 +625,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
 
     local function drain(): error?
         draining = true
+        stop_schema_wait()
         local deadline = shutdown.begin()
         if not native_lifecycle then
             for child_pid in pairs(children) do
@@ -683,15 +692,12 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         if shutdown.requested() then return nil end
         if not admitted then
             if size_retry_ns ~= nil and now < size_retry_ns then return nil end
-            local ready, schema_err = pool_schema_ready()
-            if ready ~= true or schema_err then
-                if schema_err then
-                    logger:error("job_worker pool: schema readiness failed: " .. tostring(schema_err))
-                elseif not waiting_for_schema then
+            if not schema_done then
+                if not waiting_for_schema then
                     logger:info("job_worker pool waiting for Jobs migrations")
+                    waiting_for_schema = true
                 end
-                waiting_for_schema = true
-                size_retry_ns = now + delay_ns
+                start_schema_wait()
                 return nil
             end
             admitted = true
@@ -819,6 +825,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         if admitted then consider(retention_driver.deadline()) end
         local cases = { events_ch:case_receive(), registry_ch:case_receive(), idle_ch:case_receive(), wake_ch:case_receive() }
         if settings_ch then cases[#cases + 1] = settings_ch:case_receive() end
+        if not schema_done then cases[#cases + 1] = schema_ch:case_receive() end
         if wait_ns ~= nil then
             local at = now + (wait_ns :: number)
             if wait_timer == nil or wait_timer_at ~= at then
@@ -848,6 +855,29 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                 dispatch_idle(false)
             end
         end
+        if selected.channel == schema_ch then
+            local result = selected.value
+            schema_cancel = nil
+            if type(result) == "table" and result.ok == true then
+                schema_done = true
+                local was_admitted = admitted
+                -- The policy resolved at start sizes the pool; a pending one is resolved again.
+                local apply_err: error? = nil
+                if owner_policy ~= nil and not policy_pending then
+                    apply_err = refresh_size(pool_time.now():unix_nano(), owner_policy)
+                else
+                    apply_err = apply_policy(false)
+                end
+                if apply_err then fail_policy(apply_err) end
+                if admitted and not was_admitted then
+                    dispatch_idle(true)
+                    retention_driver.run(pool_time.now():unix_nano())
+                end
+            elseif type(result) == "table" and not errors.is(result.err, errors.CANCELED) then
+                logger:error("job_worker pool: Jobs migrations wait failed: " .. tostring(result.err))
+                size_retry_ns = pool_time.now():unix_nano() + delay_ns
+            end
+        end
         local event = selected.channel == events_ch and selected.value or nil
         if selected.channel == idle_ch then
             if policy_pending then
@@ -865,6 +895,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                 return nil, drain_err
             elseif event.kind == pool_process.event.OUTDATED then
                 logger:info("job_worker pool root is outdated, upgrading in place with its slots")
+                stop_schema_wait()
                 if not native_lifecycle then
                     subscription:close()
                     pool_process.unlisten(idle_ch)

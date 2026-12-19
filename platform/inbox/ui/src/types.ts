@@ -1,2 +1,4 @@
-// No host-driven props: the inbox surface fetches its own data.
-export interface ComponentProps {}
+export interface ComponentProps {
+  /** Path after the Inbox navigation base: empty for the list, or an item id. */
+  route?: string
+}

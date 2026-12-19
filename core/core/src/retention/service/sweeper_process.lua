@@ -12,6 +12,7 @@ local core_db = require("core_db")
 local runner = require("runner")
 local notifier = require("notifier")
 local lease_release = require("lease_release")
+local migrations = require("migrations")
 
 local MAX_WAKE_BATCH = 100
 
@@ -96,6 +97,12 @@ local function main(): (any?, error?)
     if not has_methods(registry_events, {"case_receive"}) then
         close(nil, subscription, changes, releases)
         return nil, response_failure("Core retention subscription returns no channel", "events.channel")
+    end
+
+    local ready, ready_err = migrations.ready()
+    if ready_err or not ready then
+        close(nil, subscription, changes, releases)
+        return nil, unavailable("Core migrations not applied", ready_err)
     end
 
     local db, db_err = sql.get(core_db.id() :: string)

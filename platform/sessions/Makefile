@@ -22,6 +22,6 @@ test-backend:
 	cd test && wippy test $(WIPPY_TEST_ARGS)
 lint: lint-backend
 lint-backend:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns kickside.sessions --ns "kickside.sessions.*"
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)

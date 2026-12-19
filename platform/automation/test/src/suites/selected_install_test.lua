@@ -5,6 +5,7 @@ local harness = require("automation_test_engine")
 local shared = require("recovery_shared")
 local command = require("command")
 local drive = require("drive")
+local identity_ops = require("identity_ops")
 
 local TYPE = "fixture:selected_type"
 local PREPARE = "fixture:prepare"
@@ -17,6 +18,7 @@ local principal = {kind = "user", id = "selected_executor"}
 type State = {
     prepares: integer, creates: integer, identities: integer, slots: integer, bodies: integer, checks: integer,
     created: boolean, identity: boolean, workload_scope: any?, link_id: string?, target_field: string?, inherited_root: string?,
+    creation_root: string?,
     denied: boolean?, preflight_denied: boolean?, preflight_unavailable: boolean?, failure: string?, concurrent: (() -> ())?,
 }
 
@@ -31,15 +33,27 @@ local function fixture(inherited_root: string?)
             {contract = "kickside.automation:prepared_installable", methods = {prepare_install = PREPARE}}}}}
     local function receipt()
         local stored = {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = principal, authorized_by = operator,
-            component_id = inherited_root or id, captured_at = "2026-10-10T00:00:00Z", link_id = state.link_id}
+            component_id = state.creation_root or inherited_root or id, captured_at = "2026-10-10T00:00:00Z", link_id = state.link_id}
+        local hash = identity_ops.canonical_identity(stored.principal, stored.authorized_by, stored.component_id,
+            stored.captured_at, stored.link_id, stored.workload_scope)
         if state.target_field == "authorized_by" then stored.authorized_by = {kind = "user", id = "other-operator"} end
         if state.target_field == "component_id" then stored.component_id = "other-root" end
         if state.target_field == "workload_scope" then stored.workload_scope = {kind = "mcp"} end
         if state.target_field == "link_id" then stored.link_id = nil end
-        return {execution_identity = stored, component_id = id, principal = state.identity and principal or operator,
-            identity_generation = state.identity and 1 or 0, identity_hash = state.identity and "selected-hash" or "operator-hash",
+        if state.target_field == "principal" then stored.principal = {kind = "user", id = "other-executor"} end
+        if state.target_field == "credential_id" then stored.credential_id = "raw-credential" end
+        if state.target_field == "captured_at" then stored.captured_at = "2026-10-11T00:00:00Z" end
+        if state.target_field == "version" then stored.version = 2 end
+        local target = {execution_identity = stored, component_id = id, principal = state.identity and principal or operator,
+            identity_generation = state.identity and 1 or 0, identity_hash = hash,
             declaration_hash = shared.command_state(id).pending.digest,
             declaration_command_id = args.request_id, declaration_command_generation = 1}
+        local mutations = {identity_hash = "different-hash", identity_generation = 1,
+            declaration_hash = "different-digest", declaration_command_id = "different-command",
+            declaration_command_generation = 2}
+        local field = state.target_field
+        if field and mutations[field] ~= nil then (target :: any)[field] = mutations[field] end
+        return target
     end
     local overrides = {
         registry = {get = function() return entry, nil end},
@@ -47,7 +61,8 @@ local function fixture(inherited_root: string?)
         execution_identity = {
             check_principal = function(value) return value, nil end,
             capture_workload = function(input) return {version = state.workload_scope and 3 or 2, workload_scope = state.workload_scope, principal = input and input.principal or operator, authorized_by = operator,
-                component_id = inherited_root or (input and input.component_id or nil), captured_at = "2026-10-10T00:00:00Z", link_id = state.link_id}, nil end,
+                component_id = inherited_root or (input and input.component_id or nil),
+                captured_at = input and "2026-10-12T00:00:00Z" or "2026-10-10T00:00:00Z", link_id = state.link_id}, nil end,
             authorize = function(identity)
                 test.eq(identity.component_id, inherited_root or id)
                 test.eq(identity.authorized_by.id, operator.id)
@@ -164,8 +179,28 @@ return {run = test.run_cases(function()
                 test.is_true(errors.is(changed_err, errors.CONFLICT))
             end)
         end
-        for _, field in ipairs({"component_id", "link_id", "workload_scope"}) do
-            test.it("checks inherited " .. field .. " in the final creation receipt", function()
+        test.it("recovers an own-root creation after restarting before finalization", function()
+            local root = uuid.v7()
+            local id, args, state, _, engine = fixture(root)
+            args.parent_id = root
+            state.creation_root = id
+            state.workload_scope, state.link_id = {kind = "mcp", prefixes = {"approved/"}}, "inherited-link"
+            state.failure = APPLY
+            local result, err = engine().install_type_selected(TYPE, {}, args)
+            test.is_nil(result)
+            test.not_nil(err)
+            test.not_nil(shared.op_of(id, args.request_id).target_receipts.creation)
+            test.eq(shared.read_drive(id, "main").enabled, false)
+            state.failure = nil
+            local recovered, recovery_err = engine().recover_command(id)
+            test.is_nil(recovery_err, tostring(recovery_err))
+            test.eq(recovered.state, "succeeded", tostring(recovered.error))
+            installed(id, args, state)
+        end)
+        for _, field in ipairs({"component_id", "principal", "authorized_by", "link_id", "workload_scope",
+            "credential_id", "captured_at", "version", "identity_hash", "identity_generation",
+            "declaration_hash", "declaration_command_id", "declaration_command_generation"}) do
+            test.it("checks " .. field .. " in the final creation receipt", function()
                 local id, args, state, _, engine = fixture(uuid.v7())
                 state.workload_scope, state.link_id = {kind = "mcp", prefixes = {"approved/"}}, "inherited-link"
                 state.target_field = field
@@ -174,6 +209,7 @@ return {run = test.run_cases(function()
                 test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
                 test.eq(state.slots, 0)
                 test.eq(shared.read_drive(id, "main").enabled, false)
+                test.is_nil(shared.op_of(id, args.request_id).target_receipts.identity)
                 state.target_field = nil
                 test.eq(engine().recover_command(id).state, "succeeded")
                 installed(id, args, state)

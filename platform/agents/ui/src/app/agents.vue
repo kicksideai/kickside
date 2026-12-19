@@ -7,7 +7,7 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
-import { useComponentEvents } from '../constants.ts'
+import { useComponentEvents, useComponentProps } from '../constants.ts'
 import AgentForm from './AgentForm.vue'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
@@ -42,6 +42,7 @@ const traits = ref<Trait[]>([])
 const tools = ref<Tool[]>([])
 const models = ref<Model[]>([])
 const emit = useComponentEvents()
+const hostProps = useComponentProps()
 
 function cap(s: string): string { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s }
 
@@ -63,6 +64,7 @@ const filtered = computed(() => {
   )
 })
 
+const loaded = ref(false)
 const beginLoad = latestRequest()
 async function load() {
   const current = beginLoad()
@@ -71,7 +73,7 @@ async function load() {
   try {
     const { data } = await api.get('/api/v1/user-agents')
     if (!data?.success) throw new Error(data?.error || 'failed to load agents')
-    if (current()) agents.value = (data.agents || []) as Agent[]
+    if (current()) { agents.value = (data.agents || []) as Agent[]; loaded.value = true }
   } catch (e) {
     if (current()) error.value = errMsg(e, 'could not load agents')
   } finally {
@@ -103,8 +105,34 @@ function startChat(a: Agent) {
 const formOpen = ref(false)
 const formAgentId = ref<string | null>(null)
 function openCreate() { formAgentId.value = null; formOpen.value = true }
-function openEdit(a: Agent) { formAgentId.value = a.id; formOpen.value = true }
-function onSaved() { formOpen.value = false; load() }
+function openEdit(a: Agent) {
+  formAgentId.value = a.id
+  formOpen.value = true
+  emit('navigate', { path: a.id })
+}
+function closeForm() {
+  formOpen.value = false
+  if (routedId.value) emit('navigate', { path: '' })
+}
+function onSaved() { closeForm(); load() }
+
+// A link to an agent opens it in the editor once the list is read; an id that
+// is not listed is reported and opens nothing.
+const routedId = computed(() => {
+  const id = (hostProps.value.route ?? '').replace(/^\/+|\/+$/g, '')
+  try { return decodeURIComponent(id) } catch { return id }
+})
+const linkError = ref('')
+watch([routedId, loaded], ([id, ready]) => {
+  linkError.value = ''
+  if (!ready) return
+  if (!id) { if (formAgentId.value) formOpen.value = false; return }
+  if (formOpen.value && formAgentId.value === id) return
+  const agent = agents.value.find(a => a.id === id && !a.deleting_at)
+  if (!agent) { formOpen.value = false; linkError.value = 'This agent does not exist, or you cannot open it.'; return }
+  formAgentId.value = id
+  formOpen.value = true
+}, { immediate: true })
 
 // ── delete ──
 // The destructive confirm runs in the host layer via host.confirm (rendered
@@ -192,6 +220,7 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
     </header>
 
     <div v-if="error" class="kx-err">{{ error }}</div>
+    <div v-if="linkError" class="kx-err" role="alert" data-testid="agent-link-error">{{ linkError }}</div>
 
 
     <div class="kx-body">
@@ -270,7 +299,7 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
       :tools="tools"
       :models="models"
       :agents="agents"
-      @close="formOpen = false"
+      @close="closeForm"
       @saved="onSaved"
     />
 

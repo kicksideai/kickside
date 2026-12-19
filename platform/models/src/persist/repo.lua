@@ -284,6 +284,18 @@ function M.create_profile(input: any): (any?, any?)
     return M.get_profile_public(id)
 end
 
+-- The profile id would become with input applied, resolved like a save and not
+-- persisted: stored settings and secrets stay where input names none.
+function M.draft_profile(id: string, input: any): (any?, any?)
+    local existing, read_err = M.get_profile(id)
+    if read_err then return nil, read_err end
+    if not existing then return nil, "profile not found" end
+    local cleaned, cerr = policy.clean_profile_input(input, existing)
+    if not cleaned then return nil, cerr end
+    cleaned.id = id
+    return cleaned
+end
+
 function M.update_profile(id: string, input: any): (any?, any?)
     local existing, read_err = M.get_profile(id)
     if read_err then return nil, read_err end

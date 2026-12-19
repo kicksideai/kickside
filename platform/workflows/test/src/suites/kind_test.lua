@@ -145,7 +145,7 @@ local function define_tests()
 
             local entry = select(1, registry.get(policy_id)) :: Map
             test.not_nil(entry)
-            test.eq((entry.data.policy :: Map).resources, types.db_id())
+            test.eq((entry.data.policy :: Map).resources, (types.db_id()))
         end)
     end)
 end

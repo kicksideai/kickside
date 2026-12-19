@@ -387,6 +387,7 @@ entries:
       channel_persist: app:persist
       channel_turn_supervisor: app:turn_supervisor
       channel_publication: app:publication
+      await: wippy.migration:await
 
   - name: proc_supervisor
     kind: library.lua

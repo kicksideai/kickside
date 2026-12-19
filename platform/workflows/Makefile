@@ -12,7 +12,7 @@ dev:
 	$(MAKE) -C ../.. watch MOD=$(MODULE)
 watch: dev
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.$(subst -,_,$(MODULE))' --ns 'kickside.$(subst -,_,$(MODULE)).*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	cd test && ./run-tests.sh
 test-ui:

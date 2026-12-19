@@ -50,7 +50,9 @@ local function define_tests()
             local clock_base = time.now()
             local now_ns, selection = 0, 0
             local sends: table[] = {}
+            local gate = job_fixture.schema_gate()
             local root = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return {
                     type = function() return db:type() end,
@@ -77,6 +79,7 @@ local function define_tests()
                     after = function() return timer_ch end,
                 },
                 channel = { select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     selection = selection + 1
                     if selection > 5 then
