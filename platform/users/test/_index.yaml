@@ -153,16 +153,17 @@ entries:
       resources: [security]
       actions: [contract.security, funcs.security]
       effect: allow
-  # The component reader requires registry.get on the implementation entry of a component it returns. A product kind
-  # gets it from its module's module_access policy (platform/automation/src/security/module_access/_index.yaml,
-  # module_access: registry.get on kickside.automation.manual:* and siblings), which the role lists. The harness task
-  # kind lives in the test app, so its entry is granted the same way, to the same group.
+  # The component reader requires registry.get on the implementation entry of a component it returns, and opening
+  # that component's binding requires contract.open on it. A product kind gets both from its module's module_access
+  # policy (platform/automation/src/security/module_access/_index.yaml: registry.get on kickside.automation.manual:*
+  # and siblings, contract.open through module_runtime), which the role lists. The harness task kind lives in the
+  # test app, so its entry is granted the same way, to the same group.
   - name: bot_executor_role.task_kind
     kind: security.policy
     groups: [app.security:bot_executor_role]
     policy:
       resources: [app:prepared_bot_task]
-      actions: [registry.get]
+      actions: [registry.get, contract.open]
       effect: allow
   - name: bot_executor_role.runtime_data_access
     kind: security.policy
