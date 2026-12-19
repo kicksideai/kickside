@@ -162,6 +162,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                   v-model="c.version.value"
                   :items="c.versionOptions.value.map(o => ({ id: o.value, title: o.label }))"
                   placeholder="latest"
+                  search-placeholder="Search versions"
                   aria-label="Version"
                 />
                 <div class="km-seg" role="group" aria-label="Version mode">

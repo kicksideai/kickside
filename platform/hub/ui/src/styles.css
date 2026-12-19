@@ -618,9 +618,9 @@ wippy-loading, wippy-error { height: 100%; }
 @media (max-width: 620px) {
   .km-dialog-2p { height: 92vh; }
   .km-2p { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .km-2p-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--p-content-border-color); padding: 8px; }
-  .km-2p-navitem { flex-direction: column; gap: 3px; padding: 6px 8px; font-size: 11px; }
-  .km-2p-navlabel { max-width: 68px; text-align: center; }
+  .km-2p-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--p-content-border-color); padding: 8px; }
+  .km-2p-navitem { width: auto; flex: 0 0 auto; gap: 6px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+  .km-2p-navlabel { flex: none; overflow: visible; text-overflow: clip; }
   .km-ov-meta { grid-template-columns: 1fr; }
   .km-2p-foot > .km-foot-note { flex: 1 0 100%; }
   .km-2p-foot > .km-grow { display: none; }

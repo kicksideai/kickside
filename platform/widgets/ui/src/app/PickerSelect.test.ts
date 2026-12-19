@@ -27,8 +27,9 @@ it('lists a short ungrouped, iconless set as plain rows without search or headin
 
 it('offers search for a long list and for a remote list', async () => {
   const many = Array.from({ length: 12 }, (_, i) => ({ id: `v${i}`, title: `v${i}` }))
-  const long = await open({ items: many })
+  const long = await open({ items: many, searchPlaceholder: 'Search versions' })
   expect(document.body.querySelector('.p-select-filter')).not.toBeNull()
+  expect(document.body.querySelector('.p-select-filter')?.getAttribute('placeholder')).toBe('Search versions')
   long.unmount()
   const remote = await open({ items: versions, remote: true })
   expect(document.body.querySelector('.p-select-filter')).not.toBeNull()

@@ -4,7 +4,7 @@ import { Icon } from '@iconify/vue'
 import AnchoredPanel from './AnchoredPanel.vue'
 import type { PickerItem } from './ports'
 
-const props = defineProps<{ items: PickerItem[]; modelValue: string; placeholder?: string; ariaLabel?: string; disabled?: boolean;
+const props = defineProps<{ items: PickerItem[]; modelValue: string; placeholder?: string; searchPlaceholder?: string; ariaLabel?: string; disabled?: boolean;
   remote?: boolean; loading?: boolean; more?: boolean; error?: string }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
@@ -95,6 +95,7 @@ async function onKey(event: KeyboardEvent) {
       <div v-if="searchable" class="p-select-header">
         <input ref="search" v-model="query" type="search" class="p-inputtext p-select-filter"
           :aria-label="`Search ${ariaLabel || placeholder || 'options'}`" :aria-controls="listId"
+          :placeholder="searchPlaceholder"
           :aria-activedescendant="activeId" @keydown="onKey" />
       </div>
       <ul :id="listId" class="p-select-list kx-ps-options" role="listbox" :aria-label="ariaLabel || placeholder || 'Options'">
