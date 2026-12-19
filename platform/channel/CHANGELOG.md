@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.23](https://github.com/kicksideai/kickside/compare/channel-v0.2.22...channel-v0.2.23) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** settings, users, security and channel services wait for their migrations ([#1307](https://github.com/kicksideai/kickside/issues/1307)) ([1dfbaa0](https://github.com/kicksideai/kickside/commit/1dfbaa0f9397d696a40861ad7e34863ddf4aed9a))
+
 ## [0.2.22](https://github.com/kicksideai/kickside/compare/channel-v0.2.21...channel-v0.2.22) (2026-12-15)
 
 

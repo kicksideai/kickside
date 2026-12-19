@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.88](https://github.com/kicksideai/kickside/compare/inbox-v0.1.87...inbox-v0.1.88) (2026-12-19)
+
+
+### Bug Fixes
+
+* **inbox:** a link to an item opens that item, or says it cannot be opened ([#1279](https://github.com/kicksideai/kickside/issues/1279)) ([4a570fa](https://github.com/kicksideai/kickside/commit/4a570fa902353bd8002a4dfc54357c9dafe2b3cf))
+
 ## [0.1.87](https://github.com/kicksideai/kickside/compare/inbox-v0.1.86...inbox-v0.1.87) (2026-12-17)
 
 
