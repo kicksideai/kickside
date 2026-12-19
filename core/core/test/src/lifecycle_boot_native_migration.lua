@@ -1,3 +1,3 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local fixture = require("fixture")
-return {setup = fixture.setup}
+return {wait = fixture.wait}

@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- migrations_applied: the bootloader that follows the migration bootloader. It
--- tells the resident boot process that the install's schema is in place, so
--- convergence of the installed code runs against the schema that code reads.
--- At cold boot the resident process starts after this barrier. Materialize
--- system components and apply their grants here before releasing callers.
+-- migrations_applied: the bootloader that follows the migration bootloader.
+-- It wakes the retention owner and, at cold boot, materializes system
+-- components and applies their grants before callers are released; the
+-- resident boot process starts after this barrier and converges the installed
+-- code through its own migration wait.
 
 local process = require("process")
 local security = require("security")
@@ -42,11 +42,7 @@ local function run(_: any?): any
     if not pid then
         return provision_at_startup()
     end
-    local _, send_err = process.send(tostring(pid), consts.MIGRATIONS_APPLIED_TOPIC, {})
-    if send_err then
-        return { status = "error", message = "lifecycle boot message failed: " .. tostring(send_err) }
-    end
-    return { status = "success", message = "lifecycle convergence requested" }
+    return { status = "success", message = "lifecycle boot is resident" }
 end
 
 return { run = run }
