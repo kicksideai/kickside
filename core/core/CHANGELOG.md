@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.72](https://github.com/kicksideai/kickside/compare/core-v0.3.71...core-v0.3.72) (2026-12-19)
+
+
+### Bug Fixes
+
+* **core:** jobs worker and lifecycle boot wait for migrations through wippy.migration:await ([#1314](https://github.com/kicksideai/kickside/issues/1314)) ([55acd11](https://github.com/kicksideai/kickside/commit/55acd11cf4808a22c8f8b5344685c75694e9447e))
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
 ## [0.3.71](https://github.com/kicksideai/kickside/compare/core-v0.3.70...core-v0.3.71) (2026-12-19)
 
 

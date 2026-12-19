@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.49](https://github.com/kicksideai/kickside/compare/users-v0.2.48...users-v0.2.49) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
 ## [0.2.48](https://github.com/kicksideai/kickside/compare/users-v0.2.47...users-v0.2.48) (2026-12-19)
 
 

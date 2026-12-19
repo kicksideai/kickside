@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.104](https://github.com/kicksideai/kickside/compare/kickside-v0.2.103...kickside-v0.2.104) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+* **ui:** success ink on a success tint reaches 4.5:1 ([#1316](https://github.com/kicksideai/kickside/issues/1316)) ([47c9aac](https://github.com/kicksideai/kickside/commit/47c9aac511a094939c4b346dc6a0b8ff0b5820b5))
+
 ## [0.2.103](https://github.com/kicksideai/kickside/compare/kickside-v0.2.102...kickside-v0.2.103) (2026-12-19)
 
 

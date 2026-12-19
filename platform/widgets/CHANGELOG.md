@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.83](https://github.com/kicksideai/kickside/compare/widgets-v0.1.82...widgets-v0.1.83) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hub:** setup offers only installable modules, review action stays in view, catalog match by name, install dialog shows a failed plan ([#1311](https://github.com/kicksideai/kickside/issues/1311)) ([883be11](https://github.com/kicksideai/kickside/commit/883be11ff3de2295cb2e70764428303dd2a287ed))
+
 ## [0.1.82](https://github.com/kicksideai/kickside/compare/widgets-v0.1.81...widgets-v0.1.82) (2026-12-17)
 
 
