@@ -4257,6 +4257,16 @@ entries:
       runtime_policy: kickside.core.jobs.policy:runtime
       policy_settings_fixture: app:policy_settings_fixture
 
+  - name: settings_binding_authority_test
+    kind: function.lua
+    meta: {type: test, suite: jobs_settings_binding_authority, comment: Resolves Jobs policy through the declared default Settings binding without caller Settings authority.}
+    source: file://settings_binding_authority_test.lua
+    method: run
+    modules: [security, funcs, registry]
+    imports:
+      test: wippy.test:test
+      policy_settings_fixture: app:policy_settings_fixture
+
   # Capacity limits the capacity suites read through Settings.
   - name: capacity_global_limit
     kind: registry.entry
