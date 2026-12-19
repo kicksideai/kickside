@@ -6,6 +6,12 @@ import { TestPreviewWorker } from '../preview/testWorker'
 import { ROWS_PER_PAGE } from '../preview/protocol'
 import RenderMarkdown from './RenderMarkdown.vue'
 
+const mermaid = vi.hoisted(() => ({
+  initialize: vi.fn(),
+  render: vi.fn(),
+}))
+vi.mock('mermaid', () => ({ default: mermaid }))
+
 const source = ref('')
 vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({ useProps: () => ref({ source: source.value }) }))
@@ -34,7 +40,14 @@ function rowsOf(element: Element): string[] {
 }
 
 let view: VueWrapper | undefined
-beforeEach(() => { vi.stubGlobal('Worker', TestPreviewWorker) })
+beforeEach(() => {
+  vi.stubGlobal('Worker', TestPreviewWorker)
+  mermaid.initialize.mockReset()
+  mermaid.render.mockReset()
+  mermaid.render.mockImplementation(async (_id: string, diagram: string) => ({
+    svg: `<svg data-source="${diagram.split('\n')[0]}"></svg>`,
+  }))
+})
 afterEach(() => { view?.unmount(); view = undefined; vi.unstubAllGlobals() })
 
 it('renders small tables in place between their paragraphs without a pager', async () => {
@@ -92,4 +105,37 @@ it('pages one table without touching the others and keeps the pager control in p
   expect(document.activeElement).toBe(next.element)
   expect(page.get('input[aria-label="Table 1 row page"]').element).toHaveProperty('value', '2')
   expect(page.get('input[aria-label="Table 2 row page"]').element).toHaveProperty('value', '1')
+})
+
+it('renders a Mermaid fence with strict security and automatic start disabled', async () => {
+  const page = await render('# Plan\n\n```mermaid\ngantt\n  title Plan\n```')
+  expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({
+    startOnLoad: false, securityLevel: 'strict',
+  }))
+  expect(mermaid.render).toHaveBeenCalledWith(expect.any(String), 'gantt\n  title Plan\n')
+  expect(page.get('.md-mermaid svg').attributes('data-source')).toBe('gantt')
+})
+
+it('uses the host text and surface colors for diagrams', async () => {
+  const styles = document.createElement('style')
+  styles.textContent = '.md-mermaid { color: rgb(30, 41, 59); --p-content-background: #f8fafc; --p-content-border-color: #cbd5e1; }'
+  document.head.appendChild(styles)
+  try {
+    await render('```mermaid\ngraph TD; A-->B\n```')
+    expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({
+      theme: 'base', themeVariables: expect.objectContaining({
+        primaryColor: '#f8fafc', primaryTextColor: 'rgb(30, 41, 59)', lineColor: 'rgb(30, 41, 59)',
+      }),
+    }))
+  } finally {
+    styles.remove()
+  }
+})
+
+it('keeps the diagram source and shows the reason when rendering fails', async () => {
+  mermaid.render.mockRejectedValueOnce(new Error('Parse error on line 1'))
+  const page = await render('```mermaid\nnot a diagram\n```')
+  expect(page.find('.md-mermaid svg').exists()).toBe(false)
+  expect(page.get('.md-mermaid').text()).toContain('not a diagram')
+  expect(page.get('.md-mermaid-error').text()).toContain('Parse error on line 1')
 })
