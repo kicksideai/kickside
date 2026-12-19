@@ -160,7 +160,7 @@ end
 
 local function set_name(groups: { string }): string
     local set, set_err = projection.group_set(groups)
-    test.is_nil(set_err)
+    if not set then error("group set unavailable: " .. tostring(set_err)) end
     return set.scope_name
 end
 
