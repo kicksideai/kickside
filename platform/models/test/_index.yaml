@@ -103,6 +103,15 @@ entries:
     imports:
       models_repo: kickside.models.persist:repo
 
+  - name: token_supervisor_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_models }
+    source: file://token_supervisor_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      token_supervisor_loop: kickside.models.providers.google_vertex:token_supervisor_loop
+
   - name: profile_change_signal_test
     kind: function.lua
     meta: { type: test, suite: kickside_models }

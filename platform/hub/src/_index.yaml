@@ -24,6 +24,11 @@ entries:
     component: keeper/keeper
     version: ">=0.5.110"
 
+  - name: dep.wippy.migration
+    kind: ns.dependency
+    version: '*'
+    component: wippy/migration
+
   - name: api_router
     kind: ns.requirement
     meta:
