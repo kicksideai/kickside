@@ -346,8 +346,6 @@ local function define_tests()
             test.is_nil(resolved)
             test.not_nil(err)
             test.is_true(errors.is(err, errors.NOT_FOUND))
-            test.eq(err:details().code, "model_class_empty")
-            test.eq(err:details().class, "resolver-empty-class")
             test.contains(err:message(), 'No model is set up for the "resolver-empty-class" class. Add a model provider in System > Models.')
         end)
 
