@@ -194,7 +194,8 @@ function M.resolve(model_identifier: string): (any?, any?)
             message = 'No model is set up for the "' .. class_name .. '" class. Add a model provider in System > Models.',
             details = { code = "model_class_empty", class = class_name } })
     end
-    return nil, "Model or class not found: " .. model_identifier
+    return nil, errors.new({ kind = errors.NOT_FOUND, message = "Model or class not found: " .. model_identifier,
+        details = { code = "model_not_found", model = model_identifier } })
 end
 
 function M.get_all_classes(): ({ any }?, any?)

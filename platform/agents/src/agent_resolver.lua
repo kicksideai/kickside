@@ -29,7 +29,7 @@ local function registry_agent_spec(agent_id: string, model_override: any): any?
     if spec then
         spec.model = selected_model(spec.model, model_override)
         local applied, policy_err = checkpoint_policy.apply(spec)
-        if policy_err then return nil, errors.new({kind = errors.INVALID, message = tostring(policy_err)}) end
+        if policy_err then return nil, policy_err end
         return applied
     end
     logger:warn("agent resolver: native registry agent unavailable", {
@@ -332,7 +332,7 @@ local function resolve(input)
     end
 
     local applied, policy_err = checkpoint_policy.apply(resolved, DEFAULT_MAX_TOKENS)
-    if policy_err then return nil, errors.new({kind = errors.INVALID, message = tostring(policy_err)}) end
+    if policy_err then return nil, policy_err end
     return applied
 end
 

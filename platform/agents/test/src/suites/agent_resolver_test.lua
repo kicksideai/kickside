@@ -338,6 +338,17 @@ local function define_tests()
             test.eq(12000, resolved.agent_options.checkpoint.token_threshold)
         end)
 
+        test.it("refuses an agent whose model class has no model with the class and the next step", function()
+            local cid = register_agent({ model = "class:resolver-empty-class" }, "Resolver Empty Class Agent")
+
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = cid })
+
+            test.is_nil(resolved)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.NOT_FOUND))
+            test.contains(err:message(), 'No model is set up for the "resolver-empty-class" class. Add a model provider in System > Models.')
+        end)
+
         test.it("keeps the configured checkpoint threshold when model limits are unavailable", function()
             local cid = register_agent({
                 prompt = "Checkpoint policy unknown model prompt.",
