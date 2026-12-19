@@ -96,6 +96,10 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
         maintenance_wake = { register = function(): (boolean, nil) return true, nil end,
             unregister = function(): (boolean, nil) return true, nil end, TOPIC = maintenance_wake.TOPIC },
         schedule = scheduler,
+        migrations_ready = function(): (boolean, nil)
+            trace[#trace + 1] = "migrations_ready"
+            return true, nil
+        end,
         run_time = options and options.run_time or nil,
         policy = { policy = function(): (any, nil) return { completion_initial_ms = 5000 }, nil end },
         funcs = { call = function(_entry: string, args: any): (any, nil)
@@ -162,14 +166,40 @@ local function define_tests()
             test.is_true(unregistered == true)
         end)
 
+        test.it("waits for its migrations before the boot tick", function()
+            local driver = make_driver({ "events" }, { nil })
+            maintenance_loop.run(driver.deps)
+            test.eq(driver.trace[1], "subscribe")
+            test.eq(driver.trace[2], "migrations_ready")
+            test.eq(driver.trace[3], "boot_tick")
+        end)
+        test.it("fails the start without a tick when the process is cancelled during the wait", function()
+            local driver = make_driver({}, {})
+            driver.deps.migrations_ready = function(): (nil, any)
+                return nil, errors.new({ kind = errors.CANCELED, message = "migration wait cancelled" })
+            end
+            local ok = pcall(maintenance_loop.run, driver.deps)
+            test.is_false(ok)
+            test.eq(#driver.calls, 0)
+        end)
+        test.it("fails the start without a tick when its migrations are not applied in time", function()
+            local driver = make_driver({}, {})
+            driver.deps.migrations_ready = function(): (nil, any)
+                return nil, errors.new({ kind = errors.TIMEOUT, message = "migrations pending" })
+            end
+            local ok = pcall(maintenance_loop.run, driver.deps)
+            test.is_false(ok)
+            test.eq(#driver.calls, 0)
+            test.eq(driver.trace[#driver.trace], "close")
+        end)
         test.it("runs a worker tick when the owner inbox receives a committed-change wake", function()
             local driver = make_driver({ "inbox", "events" }, { nil })
             maintenance_loop.run(driver.deps)
             test.eq(#driver.calls, 2)
             test.eq(driver.calls[1].recover, true)
             test.eq(driver.calls[2].recover, false)
-            test.eq(driver.trace[2], "boot_tick")
-            test.eq(driver.trace[3], "tick")
+            test.eq(driver.trace[3], "boot_tick")
+            test.eq(driver.trace[4], "tick")
         end)
 
         test.it("runs a worker tick when registry.commit is received", function()
