@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+
 /* Text that stays on one line and ends in an ellipsis. Pair it with `v-cut-title`
    from `@kickside/ui-kit/cutTitle` so the full text is the tooltip. The element
    needs a width limit: a flex child gets `min-width: 0` here. */

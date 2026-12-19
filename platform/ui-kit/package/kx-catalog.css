@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+
 /* Catalog card description: muted, two lines, then an ellipsis. Pair it with
    `v-cut-title` so the full text is the tooltip. */
 .kx-cat-desc {
