@@ -10,8 +10,7 @@ local policy = require("policy")
 local run_time = require("run_time")
 local schedule = require("maintenance_schedule")
 local maintenance_wake = require("maintenance_wake")
-local types = require("types")
-local migration_runner = require("migration_runner")
+local migration_await = require("migration_await")
 
 local M = {}
 
@@ -26,9 +25,7 @@ end
 local MIGRATIONS_NAMESPACE = "kickside.workflows.migrations"
 
 local function migrations_applied(): (boolean?, error?)
-    local db_id, db_err = types.db_id()
-    if db_err or not db_id then return nil, db_err end
-    return migration_runner.setup(db_id):await({ namespace = MIGRATIONS_NAMESPACE })
+    return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
 local function run(dependencies: any): ()
