@@ -98,8 +98,10 @@ typecheck:
 
 # Shared source dependencies for consumers of platform/widgets/ui. TypeScript
 # resolves bare imports of source reached through the @widgets alias from the
-# widgets package directory; ui-kit sources resolve from the consumer itself.
+# widgets package directory, so the widgets package carries its own materialized
+# ui-kit and installed dependencies.
 typecheck-shared:
+	@[ -d platform/widgets/ui/node_modules/@kickside/ui-kit ] || $(MAKE) ui-kit MOD=widgets
 	cd platform/widgets/ui && { [ -d node_modules ] || npm ci --no-audit --no-fund; }
 
 test:
