@@ -32,6 +32,20 @@
   }
 }
 
+/* At rest the host's 8px button padding leaves the glyph no room in a handle this
+   narrow, so the chevron collapses to nothing. The glyph is centered at 14px in
+   the accent colour; hover and focus restore the host's own button. */
+[data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:not(:hover):not(:focus-within) .wippy-panel-tab__button {
+  padding: 0;
+  justify-content: center;
+  color: var(--wippy-panel-tab-color-hover);
+}
+[data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:not(:hover):not(:focus-within) .wippy-panel-tab__icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right {
     transition: none;
