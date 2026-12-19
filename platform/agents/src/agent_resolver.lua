@@ -17,9 +17,17 @@ local DEFAULT_MAX_TOKENS = 8000
 -- semantics + target list into the prompt (see traits/init_delegate.lua).
 local DELEGATE_TRAIT = "kickside.agents.traits:delegate"
 
-local function registry_agent_spec(agent_id: string): any?
+-- The caller's model replaces the agent's own when it loads the agent; the
+-- limits derived from a model are those of the model that will run.
+local function selected_model(own: any, override: any): any
+    if type(override) == "string" and override ~= "" then return override end
+    return own
+end
+
+local function registry_agent_spec(agent_id: string, model_override: any): any?
     local spec, err = agent_registry.get_by_id(agent_id)
     if spec then
+        spec.model = selected_model(spec.model, model_override)
         local applied, policy_err = checkpoint_policy.apply(spec)
         if policy_err then return nil, errors.new({kind = errors.INVALID, message = tostring(policy_err)}) end
         return applied
@@ -159,7 +167,7 @@ local function resolve(input)
     -- internal callers use the prefixed form; both name the same custom agent.
     local component_id = agent_ref.user_component_id(agent_id)
     if component_id == nil then
-        return registry_agent_spec(agent_id)
+        return registry_agent_spec(agent_id, input.model)
     end
 
     local service, svc_err = open_component_service()
@@ -293,7 +301,7 @@ local function resolve(input)
         id = agent_ref.user(component_id),
         name = meta.title or "Custom Agent",
         prompt = prompt,
-        model = model,
+        model = selected_model(model, input.model),
         -- Temperature is opt-in: modern models reject it, so nothing is sent
         -- unless the agent explicitly stores a number (false = explicit off).
         temperature = private_ctx.temperature ~= false and private_ctx.temperature or nil,
