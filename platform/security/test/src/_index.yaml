@@ -348,6 +348,7 @@ entries:
       test: wippy.test:test
       scope_store: kickside.security.persist:scope_store
       scope_projection: kickside.security.service:scope_projection
+      group_sets: kickside.security.persist:group_sets
       security_consts: kickside.security:security_consts
 
   - name: run_as_projection_test
