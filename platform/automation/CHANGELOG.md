@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.60](https://github.com/kicksideai/kickside/compare/automation-v0.2.59...automation-v0.2.60) (2026-12-19)
+
+
+### Bug Fixes
+
+* **automation:** a selected install gives its executor write access to the new automation ([#1281](https://github.com/kicksideai/kickside/issues/1281)) ([5f37de8](https://github.com/kicksideai/kickside/commit/5f37de89bee87fc424d2be5120361ec4fcb5f637))
+* **automation:** derive the public enabled field from the drives ([#1274](https://github.com/kicksideai/kickside/issues/1274)) ([e14448c](https://github.com/kicksideai/kickside/commit/e14448cfab4df59d7f6890eff2b85b96cb893a27))
+* **automation:** selecting a run-as account requires its write access to the automation ([#1266](https://github.com/kicksideai/kickside/issues/1266)) ([013bc07](https://github.com/kicksideai/kickside/commit/013bc07d7efae1de165d179ac17c52d12cf07aac))
+* **automation:** selecting an executor gives it write access to the automation ([#1288](https://github.com/kicksideai/kickside/issues/1288)) ([1702732](https://github.com/kicksideai/kickside/commit/1702732b8fb94a2570239143ad541836a2f3386d))
+* **automation:** selecting an executor that cannot open the automation like a round is refused ([#1272](https://github.com/kicksideai/kickside/issues/1272)) ([e649567](https://github.com/kicksideai/kickside/commit/e649567b62456de2b4bf8af67d57eed479cdbc41))
+* **automation:** the executor access probe checks the access every run starts from ([#1287](https://github.com/kicksideai/kickside/issues/1287)) ([a135cfc](https://github.com/kicksideai/kickside/commit/a135cfcb88c2ef55ee1160f3bcb0d51764ccd0d9))
+* **automation:** the executor probe asks for the round's configuration read only on kinds driven by rounds ([#1296](https://github.com/kicksideai/kickside/issues/1296)) ([f34fa00](https://github.com/kicksideai/kickside/commit/f34fa0047ab9b54a5e453b770779c09953b2d7f6))
+* honor stored execution roots during recovery ([#1227](https://github.com/kicksideai/kickside/issues/1227)) ([ebc73cb](https://github.com/kicksideai/kickside/commit/ebc73cb200396dc5e5794340fee47fb23bf1cc9b))
+
 ## [0.2.59](https://github.com/kicksideai/kickside/compare/automation-v0.2.58...automation-v0.2.59) (2026-12-17)
 
 

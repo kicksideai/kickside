@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.39](https://github.com/kicksideai/kickside/compare/workflows-v0.2.38...workflows-v0.2.39) (2026-12-19)
+
+
+### Bug Fixes
+
+* **workflows:** maintenance waits for its migrations before serving ([#1306](https://github.com/kicksideai/kickside/issues/1306)) ([af3dbad](https://github.com/kicksideai/kickside/commit/af3dbad34413fdc812af1ef23df52498922e7e3f))
+
 ## [0.2.38](https://github.com/kicksideai/kickside/compare/workflows-v0.2.37...workflows-v0.2.38) (2026-12-17)
 
 
