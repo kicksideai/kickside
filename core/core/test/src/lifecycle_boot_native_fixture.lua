@@ -59,5 +59,9 @@ function M.wait(_options: any, deps: any): (boolean?, error?)
     end
     return true, nil
 end
-function M.registry.register(_name: string, _pid: any, _scope: any): (boolean?, error?) hit("register"); return true, nil end
+-- The convergence exclusion name is counted apart from the boot name.
+local function name_hit(name: string): string return string.find(name, "convergence", 1, true) and "exclusion" or "register" end
+function M.registry.register(_name: string, _pid: any, _scope: any): (boolean?, error?) hit(name_hit(_name)); return true, nil end
+function M.registry.unregister(_name: string, _scope: any): (boolean?, error?) hit("un" .. name_hit(_name)); return true, nil end
+function M.registry.lookup(_name: string, _scope: any): (any, error?) return nil, errors.new({kind = errors.NOT_FOUND, message = "name is free"}) end
 return M

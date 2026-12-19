@@ -42,7 +42,7 @@ local function define_startup_tests()
                     .. "    local selected = channel.select({release:case_receive(), time.after('10s'):case_receive()})\n"
                     .. "    assert(selected.channel == release, 'initial convergence barrier is not released')\n"
                     .. "    process.unlisten(release)\n"
-                local blocked, count = source:gsub("    local summary, err = provision.converge%(actor, scope, continuation%)", function(line)
+                local blocked, count = source:gsub("    local count, converge_err, pending = converge.state%(%)", function(line)
                     return barrier .. line
                 end, 1)
                 test.eq(count, 1, "the barrier holds the first convergence open")
@@ -186,7 +186,7 @@ local function define_tests()
                 test.eq(selected.channel, logs, "boot does not log " .. until_message)
                 if selected.channel ~= logs then return failed end
                 local data = selected.value.data
-                if log_field(data, "pid") == pid then
+                if pid == nil or log_field(data, "pid") == pid then
                     if data.entry.message == "system lifecycle convergence failed" then failed = true end
                     if on_refusal and data.entry.message == "declared thread not convergeable" then on_refusal(data) end
                     if data.entry.message == until_message then return failed end
@@ -214,10 +214,11 @@ local function define_tests()
             return migration_id
         end
 
-        local function migrations_applied(): ()
+        -- The call answers the convergence outcome: "error" while it is refused.
+        local function migrations_applied(expected: string?): ()
             local result, call_err = funcs.call("kickside.core.lifecycle:migrations_applied")
             test.is_nil(call_err)
-            test.eq(type(result) == "table" and result.status, "success")
+            test.eq(type(result) == "table" and result.status, expected or "success")
         end
 
         test.before_each(function()
@@ -346,15 +347,22 @@ local function define_tests()
             test.eq(retention_days(id), declared_days)
         end)
 
-        test.it("keeps waiting through a migrations_applied call while a migration is pending, then converges once it lands", function()
-            local pid = boot_pid :: string
-            local id, declared_days = diverge_with_refusal("lifecycle_boot_pending_schema")
-            upgrade_boot_with_migration("kickside.core.migrations")
-            test.eq(await_boot(logs, pid, "system lifecycle convergence awaits migrations"), false, "upgraded boot waits for the install's migrations")
+        test.it("re-converges on a migrations_applied call", function()
+            local id, declared_days = diverge_with_refusal(nil)
+            test.eq(retention_days(id), declared_days + 1)
             migrations_applied()
-            test.eq(retention_days(id), declared_days + 1, "the call does not converge against a pending migration")
-            apply_pending_migrations()
-            test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "boot converges once the migration lands")
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), false, "the call converges")
+            test.eq(retention_days(id), declared_days)
+        end)
+
+        test.it("repairs a refused convergence on the next migrations_applied call", function()
+            local id, declared_days = diverge_with_refusal("boot_refusal_" .. uuid.v7():gsub("-", ""))
+            migrations_applied("error")
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), true, "refused convergence is reported")
+            test.eq(retention_days(id), declared_days + 1)
+            drop_refusal()
+            migrations_applied()
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), false, "the next call repairs convergence")
             test.eq(retention_days(id), declared_days)
         end)
 

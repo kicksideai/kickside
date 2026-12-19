@@ -10,12 +10,23 @@ entries:
   - time
   imports:
     process: app:lifecycle_boot_native_process
+    lifecycle_converge: app:lifecycle_boot_native_converge
+    lifecycle_consts: kickside.core.lifecycle:consts
+    proc_supervisor: kickside.core.jobs:proc_supervisor
+    migration_await: app:lifecycle_boot_native_migration
+- name: lifecycle_boot_native_converge
+  kind: library.lua
+  source: file://lifecycle_boot_native_converge.lua
+  modules:
+  - logger
+  - time
+  imports:
+    process: app:lifecycle_boot_native_process
     security: app:lifecycle_boot_native_security
     provision: app:lifecycle_boot_native_provision
     lifecycle_consts: kickside.core.lifecycle:consts
     error_envelope: kickside.contract:error_envelope
     proc_supervisor: kickside.core.jobs:proc_supervisor
-    migration_await: app:lifecycle_boot_native_migration
 - name: lifecycle_boot_native_fixture
   kind: library.lua
   source: file://lifecycle_boot_native_fixture.lua

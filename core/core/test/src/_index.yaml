@@ -4483,12 +4483,10 @@ entries:
   - name: migration_wake_source
     kind: library.lua
     source: file://migration_wake_source.lua
-    modules: [security]
+    modules: [logger]
     imports:
-      process: app:migration_wake_fixture
-      provision: app:migration_wake_provision
+      lifecycle_converge: app:migration_wake_converge
       retention_notifier: app:migration_wake_notifier
-      lifecycle_consts: kickside.core.lifecycle:consts
   - name: migration_wake_test
     kind: function.lua
     meta: {type: test, suite: migration_retention_wake}
@@ -4505,11 +4503,12 @@ entries:
     imports:
       fixture: app:migration_wake_fixture
 
-  - name: migration_wake_provision
+  - name: migration_wake_converge
     kind: library.lua
-    source: file://migration_wake_provision.lua
+    source: file://migration_wake_converge.lua
     imports:
       fixture: app:migration_wake_fixture
+
 
   - name: disabled_slots_migration
     kind: library.lua
