@@ -146,6 +146,10 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
             </div>
             <p v-if="item.description" class="km-ov-desc">{{ item.description }}</p>
+            <div v-if="c.planError.value && !c.planLoading.value" class="km-msg km-msg-err" role="alert">
+              <span class="km-grow">This module cannot be installed: its dependency check failed.</span>
+              <button type="button" class="kx-btn kx-btn-secondary" @click="c.activeSection.value = 'modules'">Show why</button>
+            </div>
             <p v-if="props.mode === 'update' && !props.currentId" class="km-hint">
               Updating this module creates an application root dependency for the selected version.
               This version also applies to modules that depend on it; the plan shows any conflicts.

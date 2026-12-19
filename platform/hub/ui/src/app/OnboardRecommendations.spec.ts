@@ -28,24 +28,25 @@ const declaration = (id: string, fields: Record<string, unknown>) => ({
 })
 const profiles = [
   declaration('track', { title: 'Track work', order: 10, selected: true,
-    packages: [{ component: 'example/work', title: 'Work', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] }, { component: 'example/inbox', title: 'Inbox' }],
-    addons: [{ component: 'example/reports', title: 'Reports' }],
-    choose_one: [{ id: 'board', title: 'Board', description: 'One board', options: [{ component: 'example/kanban', title: 'Kanban' }, { component: 'example/gantt', title: 'Gantt' }] }] }),
-  declaration('write', { title: 'Write documents', order: 20, packages: [{ component: 'example/docs', title: 'Docs' }] }),
-  declaration('gone', { title: 'Retired offer', order: 30, packages: [{ component: 'example/retired', title: 'Retired' }] }),
-  declaration('core', { title: 'Core', placement: 'included', order: 40, packages: [{ component: 'example/core' }] }),
+    packages: [{ component: 'kickside/work', title: 'Work', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] }, { component: 'kickside/inbox', title: 'Inbox' }],
+    addons: [{ component: 'kickside/reports', title: 'Reports' }],
+    choose_one: [{ id: 'board', title: 'Board', description: 'One board', options: [{ component: 'kickside/kanban', title: 'Kanban' }, { component: 'kickside/gantt', title: 'Gantt' }] }] }),
+  declaration('write', { title: 'Write documents', order: 20, packages: [{ component: 'kickside/docs', title: 'Docs' }] }),
+  declaration('gone', { title: 'Retired offer', order: 30, packages: [{ component: 'kickside/retired', title: 'Retired' }] }),
+  declaration('core', { title: 'Core', placement: 'included', order: 40, packages: [{ component: 'kickside/core' }] }),
   declaration('hubspot', { title: 'HubSpot', placement: 'connection', group: 'CRM apps', needs_account: true, order: 50,
-    packages: [{ component: 'example/hubspot', title: 'HubSpot' }] }),
+    packages: [{ component: 'kickside/hubspot', title: 'HubSpot' }] }),
 ]
+const community = { full_name: 'butschster/bridge-telegram', display_name: 'Bridge', description: 'needs kickside/cron', visibility: 'public', latest_version: '0.3.1', status: 'published', type: 'library', keywords: ['bridge'] }
 const catalog = ['work', 'inbox', 'reports', 'kanban', 'gantt', 'docs', 'core', 'hubspot', 'notes', 'journal'].map(name => ({
-  full_name: `example/${name}`, display_name: name, description: `${name} package`, visibility: 'public', latest_version: '1.0.0', status: 'published', type: 'plugin', keywords: [name],
-}))
+  full_name: `kickside/${name}`, display_name: name, description: `${name} package`, visibility: 'public', latest_version: '1.0.0', status: 'published', type: 'plugin', keywords: [name],
+})).concat([community as never])
 
 function seed(options: { installed?: string[]; catalogError?: Error; failInstall?: string[] } = {}) {
   vi.clearAllMocks()
   fixture.emit.mockReset()
   // The included core package is already installed on a setup step the administrator reaches.
-  const installedNow = new Set(['example/core', ...(options.installed || [])])
+  const installedNow = new Set(['kickside/core', ...(options.installed || [])])
   fixture.get.mockImplementation(async (url: string, { params }: { params: { id?: string } }) => url.endsWith('/entries')
     ? { data: { entries: profiles.map(({ id, meta }) => ({ id, meta })) } }
     : { data: { entry: profiles.find(entry => entry.id === params.id) } })
@@ -53,7 +54,7 @@ function seed(options: { installed?: string[]; catalogError?: Error; failInstall
     listDependencies: vi.fn(async () => ({ dependencies: [], modules: [...installedNow].map(name => ({ name, version: '1.0.0', is_root: true })) })),
     authStatus: vi.fn(async () => ({ success: true, authenticated: false })),
     fetchAllByKeyword: vi.fn(async () => { if (options.catalogError) throw options.catalogError; return catalog }),
-    browseModules: vi.fn(async ({ query }: { query: string }) => ({ items: catalog.filter(module => module.full_name === `example/${query}`) })),
+    browseModules: vi.fn(async ({ query }: { query: string }) => ({ items: catalog.filter(module => module.full_name === `kickside/${query}`) })),
     securityProjectionStatus: vi.fn(async () => ({ current: true })),
     planInstall: vi.fn(async (args: { component: string; parameters?: unknown[] }) => ({
       success: true, applicable: true, requirements: [],
@@ -101,16 +102,16 @@ describe('Hub setup step: choosing modules', () => {
   })
 
   it('does not queue a package the catalog cannot provide and does not reinstall an installed one', async () => {
-    seed({ installed: ['example/work'] })
+    seed({ installed: ['kickside/work'] })
     const w = await open()
     await w.findAll('.obm-offer-head').find(b => b.text().includes('Retired offer'))!.trigger('click')
     const missing = w.find('[aria-label="Not available"]')
-    expect(missing.text()).toContain('example/retired will not install')
+    expect(missing.text()).toContain('kickside/retired will not install')
     const queued = w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())
     expect(queued).toEqual(['Inbox'])
     await action(w).trigger('click')
     await settle()
-    expect(installs()).toEqual(['example/inbox'])
+    expect(installs()).toEqual(['kickside/inbox'])
   })
 
   it('adds an add-on and the chosen option of a choice group, and drops them again', async () => {
@@ -119,12 +120,19 @@ describe('Hub setup step: choosing modules', () => {
     expect(list()).toEqual(['Work', 'Inbox'])
     await w.find('.obm-addon input').setValue(true)
     expect(list()).toContain('Reports')
-    await w.find('input[type="radio"][value="example/gantt"]').setValue(true)
+    await w.find('input[type="radio"][value="kickside/gantt"]').setValue(true)
     expect(list()).toEqual(['Work', 'Inbox', 'Reports', 'Gantt'])
     await w.find('.obm-choice-option.is-later input').setValue(true)
     expect(list()).not.toContain('Gantt')
     await w.find('.obm-addon input').setValue(false)
     expect(list()).toEqual(['Work', 'Inbox'])
+  })
+
+  it('does not offer a community module that setup cannot install', async () => {
+    const w = await open()
+    await named(w, 'Browse everything').trigger('click')
+    expect(w.find('.obm-browse-count').text()).toBe('9 available')
+    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).not.toContain('butschster/bridge-telegram')
   })
 
   it('adds connection apps and catalog packages to the same reviewed list', async () => {
@@ -137,7 +145,7 @@ describe('Hub setup step: choosing modules', () => {
     expect(w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())).toEqual(['Work', 'Inbox', 'HubSpot', 'notes'])
     await w.find('input[type="search"]').setValue('journal')
     await settle()
-    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).toEqual(['example/journal'])
+    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).toEqual(['kickside/journal'])
     await w.find('input[type="search"]').setValue('')
     await settle()
     await w.find('[aria-label="Remove notes"]').trigger('click')
@@ -169,11 +177,11 @@ describe('Hub setup step: installing', () => {
     await action(w).trigger('click')
     await settle()
     expect(fixture.hub.planInstall.mock.calls.map(([args]) => args)).toEqual([
-      { component: 'example/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] },
-      { component: 'example/inbox', migration_policy: 'up' },
+      { component: 'kickside/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] },
+      { component: 'kickside/inbox', migration_policy: 'up' },
     ])
-    expect(installs()).toEqual(['example/work', 'example/inbox'])
-    expect(fixture.hub.install.mock.calls[0][0]).toEqual({ component: 'example/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] })
+    expect(installs()).toEqual(['kickside/work', 'kickside/inbox'])
+    expect(fixture.hub.install.mock.calls[0][0]).toEqual({ component: 'kickside/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] })
     expect(w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())).toEqual(['Work Installed', 'Inbox Installed'])
     expect(w.find('.obm-review-summary').text()).toBe('2 of 2 installed')
     expect(action(w).text()).toContain('Continue')
@@ -182,19 +190,19 @@ describe('Hub setup step: installing', () => {
   })
 
   it('keeps going after a failed package and retries only the failed one', async () => {
-    seed({ failInstall: ['example/work'] })
+    seed({ failInstall: ['kickside/work'] })
     const w = await open()
     await action(w).trigger('click')
     await settle()
     // The refused package was attempted first; the queue went on to the next one.
-    expect(installs()).toEqual(['example/work', 'example/inbox'])
+    expect(installs()).toEqual(['kickside/work', 'kickside/inbox'])
     const rows = w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())
     expect(rows).toEqual(['Work Install refusedFailed', 'Inbox Installed'])
     expect(action(w).text()).toContain('Retry failed')
     fixture.hub.install.mockImplementation(async (payload: { component: string }) => ({ success: true, component: payload.component }))
     await action(w).trigger('click')
     await settle()
-    expect(fixture.hub.planInstall.mock.calls.map(([args]) => (args as { component: string }).component)).toEqual(['example/work', 'example/inbox', 'example/work'])
+    expect(fixture.hub.planInstall.mock.calls.map(([args]) => (args as { component: string }).component)).toEqual(['kickside/work', 'kickside/inbox', 'kickside/work'])
     expect(w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())).toEqual(['Work Installed', 'Inbox Installed'])
   })
 
@@ -222,7 +230,7 @@ describe('Hub setup step: recommendations', () => {
     fixture.emit.mockImplementation((name: string, payload: { accept: () => void; respond: (value: unknown) => void }) => {
       if (name !== 'instrumentRecommendations') return
       payload.accept()
-      payload.respond({ success: true, component_ids: ['example/notes', 'example/invented', 'EXAMPLE/JOURNAL'] })
+      payload.respond({ success: true, component_ids: ['kickside/notes', 'kickside/invented', 'EXAMPLE/JOURNAL'] })
     })
     const w = await open()
     await recommend(w)
@@ -230,8 +238,8 @@ describe('Hub setup step: recommendations', () => {
     expect(w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())).toEqual(['Work', 'Inbox', 'notes', 'journal'])
     expect(fixture.hub.install).not.toHaveBeenCalled()
     const request = fixture.emit.mock.calls.find(([name]) => name === 'instrumentRecommendations')![1] as { candidate_ids: string[] }
-    expect(request.candidate_ids).toContain('example/notes')
-    expect(request.candidate_ids).not.toContain('example/invented')
+    expect(request.candidate_ids).toContain('kickside/notes')
+    expect(request.candidate_ids).not.toContain('kickside/invented')
   })
 
   it('reports an unavailable assistant and offers the catalog match, which adds packages only on request', async () => {

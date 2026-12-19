@@ -777,7 +777,8 @@ wippy-loading, wippy-error { height: 100%; }
 
 @container obm (min-width: 680px) {
   .obm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 236px; align-items: start; gap: 18px; }
-  .obm-review { position: sticky; top: 12px; }
+  .obm-review { position: sticky; top: 12px; max-height: calc(100vh - 24px); }
+  .obm-review-details { min-height: 0; overflow-y: auto; }
 }
 
 @container obm (max-width: 679.98px) {
