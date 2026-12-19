@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, onMounted, nextTick, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host } from '@wippy-fe/proxy'
@@ -230,7 +231,7 @@ async function revoke(row: AccessRow) {
       <div class="kxs-pick">
         <PrincipalPicker :key="principalPickerKey" kinds="user,group" @change="pick" />
       </div>
-      <button class="kxs-btn kxs-btn-primary" :disabled="!selected || newMask === 0 || granting" @click="grant">
+      <button class="kx-btn kx-btn-primary" :disabled="!selected || newMask === 0 || granting" @click="grant">
         <Icon :icon="granting ? 'tabler:loader-2' : 'tabler:plus'" :class="granting && 'spin'" aria-hidden="true" /> Share
       </button>
     </div>
@@ -261,10 +262,10 @@ async function revoke(row: AccessRow) {
         </span>
         <div class="kxs-row-text">
           <div class="kxs-row-name">
-            <span class="kxs-row-label" :title="row.label">{{ row.label }}<span v-if="!row.resolved" class="kxs-id"> {{ row.id }}</span></span>
+            <span v-cut-title class="kxs-row-label kx-cut" :title="row.label">{{ row.label }}<span v-if="!row.resolved" class="kxs-id"> {{ row.id }}</span></span>
             <span v-if="row.owner" class="kxs-owner">Owner</span>
           </div>
-          <span v-if="row.sublabel" class="kxs-row-sub">{{ row.sublabel }}</span>
+          <span v-cut-title v-if="row.sublabel" class="kxs-row-sub kx-cut">{{ row.sublabel }}</span>
         </div>
         <div class="kxs-caps">
           <button v-for="c in caps" :key="c.key" type="button" class="kxs-cap kxs-cap-sm"
@@ -275,10 +276,10 @@ async function revoke(row: AccessRow) {
             {{ c.label }}
           </button>
         </div>
-        <button v-if="!row.owner" class="kxs-icon-btn" title="Remove access" :aria-label="`Remove ${row.label}`" @click="revoke(row)">
+        <button v-if="!row.owner" class="kx-iconbtn danger" title="Remove access" :aria-label="`Remove ${row.label}`" @click="revoke(row)">
           <Icon icon="tabler:x" aria-hidden="true" />
         </button>
-        <span v-else class="kxs-icon-btn kxs-icon-locked" title="The owner can't be removed"><Icon icon="tabler:lock" aria-hidden="true" /></span>
+        <span v-else class="kx-iconbtn kxs-icon-locked" title="The owner can't be removed"><Icon icon="tabler:lock" aria-hidden="true" /></span>
       </div>
     </div>
     </div>

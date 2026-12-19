@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "../picker-base.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 :host { display: block; }
 *, *::before, *::after { box-sizing: border-box; }
@@ -12,7 +13,7 @@
   font: inherit; font-size: 13px; cursor: pointer; transition: border-color .12s;
 }
 .cp:hover, .cp-open { border-color: var(--p-primary-color); }.cp-lead { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
-.cp-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-value { flex: 1; }
 .cp-ph { color: var(--p-text-muted-color); }
 .cp-caret { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
 
@@ -44,7 +45,7 @@
 }
 .cp-ico { width: 16px; height: 16px; color: var(--p-text-muted-color); flex-shrink: 0; }
 .cp-row-on .cp-ico { color: var(--p-primary-color); }
-.cp-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.cp-label { flex: 1; font-size: 13px; }
 .cp-meta { font-size: 11px; color: var(--p-text-muted-color); flex-shrink: 0; }
 .cp-check { width: 16px; height: 16px; color: var(--p-primary-color); flex-shrink: 0; }
 

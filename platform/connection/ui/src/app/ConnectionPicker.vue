@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
@@ -274,16 +275,16 @@ watch(open, v => { if (!v) emit('close') })
       <span class="kx-modal-head-icon"><Icon :icon="selected ? icon(selected) : 'tabler:plug-connected'" aria-hidden="true" /></span>
       <span class="kx-modal-head-text">
         <span class="kx-modal-head-title">{{ headTitle }}</span>
-        <span class="kx-modal-head-sub">{{ headSub }}</span>
+        <span v-cut-title class="kx-modal-head-sub">{{ headSub }}</span>
       </span>
     </template>
 
     <div class="kx-2p">
         <!-- Left: provider catalog -->
         <div class="kx-2p-l">
-          <div class="kx-cat-search" role="search">
-            <Icon icon="tabler:search" aria-hidden="true" />
-            <input ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
+          <div class="kx-search kx-cat-search" role="search">
+            <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
+            <input class="kx-search-input" ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
           </div>
 
           <div v-if="!filtered.length" class="kx-cat-empty">
@@ -306,7 +307,7 @@ watch(open, v => { if (!v) emit('close') })
                 <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
                 <span class="kx-cat-text">
                   <span class="kx-cat-name">{{ label(p) }}</span>
-                  <span class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
+                  <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
                 </span>
                 <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
               </button>

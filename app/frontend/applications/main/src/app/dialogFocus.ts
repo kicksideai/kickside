@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-function dialogControls(root: Element | ShadowRoot): HTMLElement[] {
+export function dialogControls(root: Element | ShadowRoot): HTMLElement[] {
   const controls: HTMLElement[] = []
   for (const child of root.children) {
     if (child instanceof HTMLElement && child.matches('button, input, select, textarea, a[href], summary, [tabindex], [contenteditable="true"]')
@@ -36,4 +36,24 @@ export function cycleDialogTab(event: KeyboardEvent) {
     event.preventDefault()
     first.focus()
   }
+}
+
+function deepAll(root: Element | ShadowRoot, selector: string): HTMLElement[] {
+  const found: HTMLElement[] = []
+  for (const child of root.children) {
+    if (child instanceof HTMLElement && child.matches(selector) && !child.matches(':disabled')) found.push(child)
+    found.push(...deepAll(child.shadowRoot || child, selector))
+  }
+  return found
+}
+
+// The first stop of a dialog: the element its content marks with the standard
+// autofocus attribute, else the first field, else the first control. The
+// dialog's own close button is never the first stop.
+export function initialDialogTarget(dialog: HTMLElement): HTMLElement | null {
+  const usable = (element: HTMLElement) => !element.classList.contains('sp-close') && element.checkVisibility({ visibilityProperty: true })
+  return deepAll(dialog, '[autofocus]').find(usable)
+    ?? deepAll(dialog, 'input:not([type="hidden"]), select, textarea').find(usable)
+    ?? dialogControls(dialog).find(usable)
+    ?? null
 }

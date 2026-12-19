@@ -356,7 +356,7 @@ onMounted(load)
 <template>
   <div class="ks-form">
     <div v-if="error" class="ks-err">{{ error }}</div>
-    <div v-if="loading" class="ks-loading">Loading…</div>
+    <div v-if="loading" class="kx-loading">Loading…</div>
     <div v-else-if="!settings.length" class="ks-empty">No settings declared.</div>
 
     <template v-else>

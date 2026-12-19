@@ -1,6 +1,8 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@widgets/picker-base.css";
+@import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-controls.css";
 /* Shared FE vocabulary from the kickside/ui-kit module, materialized by
    `make ui-kit MOD=agents` into .wippy/npm and resolved through node_modules -
    not a path alias, so this resolves the same way from any repository. */
@@ -50,18 +52,7 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-y: auto;
   overflow-x: hidden;
 }
-.kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-full { width: 100%; }
-.kx-search-full .kx-search-input { width: 100%; max-width: none; }
-.kx-search-wide { width: 100%; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 
@@ -268,12 +259,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-msfield { display: block; width: 100%; min-height: 38px; }
 
 /* Reusable search box (mirrors the KB dialog catalog search). */
-.kx-cat-search {
-  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; color: var(--p-text-muted-color);
-}
-.kx-cat-search svg { width: 15px; height: 15px; flex: none; }
-.kx-cat-search input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font: inherit; font-size: 13px; color: var(--p-text-color); }
 
 /* Compact one-per-line agent picker (AgentRow) — scales to hundreds of agents
    where the card grid does not. Sticky search keeps the filter reachable while
@@ -349,9 +334,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 
 /* Sizing is .kx-tag-caps. */
 .kx-badge { flex: none; }
-.kx-badge-tools    { color: var(--kx-tone-blue); background: color-mix(in srgb, var(--kx-tone-blue) 13%, transparent); }
-.kx-badge-behavior { color: var(--kx-tone-violet); background: color-mix(in srgb, var(--kx-tone-violet) 13%, transparent); }
-.kx-badge-memory   { color: var(--kx-tone-amber); background: color-mix(in srgb, var(--kx-tone-amber) 15%, transparent); }
 
 /* Active-trait list: one quiet card, hairline-separated rows, icon tinted by
    effect. No accent borders (those read as stray orange lines between blocks). */
@@ -456,7 +438,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-ns-opt:hover { background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-ns-check { width: var(--kx-picker-option-icon-size); height: var(--kx-picker-option-icon-size); flex: none; color: var(--p-text-muted-color); }
 .kx-ns-opt-on .kx-ns-check { color: var(--p-primary-color); }
-.kx-ns-opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); }
+.kx-ns-opt-label { font-size: var(--kx-picker-option-title-size); font-weight: var(--kx-picker-option-title-weight); }
 .kx-ns-menu-empty { padding: 10px 12px; font-size: 12px; color: var(--p-text-muted-color); }
 .kx-ns-hint { font-size: 11px; color: var(--p-text-muted-color); margin: 0; line-height: 1.4; }
 .kx-mini-btn {
@@ -469,21 +451,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-mini-btn svg { width: 14px; height: 14px; }
 .kx-mini-btn-on { color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent); }
 .kx-mini-btn-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
-
-/* Segmented toggle (Routing: delegates / redirects). */
-.kx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
-.kx-seg-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; border-radius: 8px;
-  background: transparent; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--p-text-muted-color);
-  transition: background .14s, color .14s;
-}
-.kx-seg-btn:hover { color: var(--p-text-color); }
-.kx-seg-btn svg { width: 15px; height: 15px; }
-.kx-seg-btn-on { background: var(--p-content-background); color: var(--p-text-color); box-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 12%, transparent); }
-.kx-seg-count {
-  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 10.5px; font-weight: 700; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
-}
 
 @media (max-width: 760px) {
   .kx-modal-agent {
@@ -499,8 +466,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   /* Sections wrap onto a second line rather than scrolling out of view. */
   .kx-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; max-width: 100%; }
   .kx-nav-item { flex: 0 0 auto; width: auto; gap: 6px; padding: 7px 9px; }
-  .kx-nav-ico { width: 18px; height: 18px; }
-  .kx-nav-ico svg { width: 16px; height: 16px; }
+  .kx-nav-ico { display: none; }
   .kx-2p-r-head { padding: 12px 16px 4px; }
   .kx-2p-r-body { padding: 10px 16px 16px; }
 }
@@ -535,15 +501,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 /* Redirect comment input — sits under a selected redirect block. */
 .kx-redirect-comment { height: 34px; font-size: 12.5px; }
 
-/* Empty state inside a section — a centered, friendly placeholder. */
-.kx-pick-empty {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  text-align: center; padding: 28px 18px; border-radius: 14px;
-  border: 1px dashed var(--p-content-border-color);
-  font-size: 12.5px; color: var(--p-text-muted-color);
-}
-.kx-pick-empty-ico { width: 34px; height: 34px; color: var(--p-text-muted-color); opacity: .5; }
-
 
 /* Phone: stack paired form fields, drop the head into its own row so the search
    and actions get full width, and tighten list rows to stop horizontal overflow. */
@@ -554,10 +511,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-card-actions { opacity: 1; }
 }
 
-@media (max-width: 560px) {
-  .kx-search { width: 100%; }
-  .kx-search-input { width: 100%; max-width: none; }
-}
 
 /* AgentView: entry-scoped read-only agent view mounted in the workspace. Lives in
    styles.css (not a scoped SFC block) so it is injected into the WC shadow root. */
@@ -585,14 +538,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-modal { transition: none; }
 }
 
-/* The search shell draws the border; the bare input inside it draws none, so
-   the ring belongs to the shell. `:focus-within` is the right trigger here -
-   the box that shows focus is not the node that takes it. */
-.kx-cat-search:focus-within {
-  border-color: var(--p-focus-ring-color);
-  box-shadow: var(--p-focus-ring-shadow);
-}
-.kx-cat-search input:focus { box-shadow: none; }
 
 /* Focus canon: each of these draws a border at rest, so focus lights that
    border and adds the halo - never an outline. See app/facade-src/README.md. */

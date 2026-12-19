@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Dialog from 'primevue/dialog'
@@ -145,7 +146,7 @@ function onVisibleChange(visible: boolean) {
     class="wf-sim-pop wf-vers-pop"
     @update:visible="onVisibleChange"
   >
-    <div v-if="loading" class="wf-runs-loading">
+    <div v-if="loading" class="kx-loading">
       <ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading versions" />
       <span>Loading versions…</span>
     </div>
@@ -174,14 +175,14 @@ function onVisibleChange(visible: boolean) {
             <Tag class="wf-version-tag" severity="secondary" :value="`v${v.version}`" />
             <span class="wf-vers-meta">
               <span class="wf-vers-when">{{ relativeTime(v.created_at) }}<span v-if="i === 0" class="wf-vers-current">Current</span></span>
-              <span class="wf-vers-who">{{ v.created_by || 'Unknown' }}</span>
+              <span v-cut-title class="wf-vers-who kx-cut">{{ v.created_by || 'Unknown' }}</span>
             </span>
             <Icon icon="tabler:chevron-right" class="wf-runs-go" aria-hidden="true" />
           </Button>
         </div>
 
         <section v-if="selected != null" class="wf-vers-detail">
-          <div v-if="detailLoading" class="wf-runs-loading">
+          <div v-if="detailLoading" class="kx-loading">
             <ProgressSpinner class="wf-status-spinner" stroke-width="4" :aria-label="`Loading version ${selected}`" />
             <span>Loading v{{ selected }}…</span>
           </div>

@@ -162,7 +162,7 @@ onMounted(load)
       </header>
 
       <div v-if="error" class="ap-msg ap-err">{{ error }}</div>
-      <div v-if="loading" class="ap-loading"><Icon icon="tabler:loader-2" class="spin" /> Loading…</div>
+      <div v-if="loading" class="kx-loading"><Icon icon="tabler:loader-2" class="spin" /> Loading…</div>
 
       <div v-else class="ap-cards">
         <!-- Limits -->

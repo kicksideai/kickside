@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
+import ChipLine from '@kickside/ui-kit/ChipLine.vue'
+import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -77,9 +80,7 @@ const selected = computed(() => props.page.selected.value!)
 
             <section v-if="(selectedModule?.keywords || []).length" class="d-block">
               <div class="d-block-title">Keywords</div>
-              <div class="km-pills">
-                <span v-for="k in selectedModule!.keywords" :key="k" class="provides-pill">{{ k }}</span>
-              </div>
+              <ChipLine :items="selectedModule!.keywords!" chip-class="provides-pill" />
             </section>
 
             <!-- Hub-declared dependencies / requirements (available without install) -->
@@ -87,7 +88,7 @@ const selected = computed(() => props.page.selected.value!)
               <div class="d-block-title">Dependencies</div>
               <div class="km-dep-list">
                 <div v-for="(d, i) in versionMeta!.dependencies" :key="i" class="km-dep">
-                  <span class="km-trunc">{{ d.org }}/{{ d.name }}</span>
+                  <span v-cut-title class="km-trunc kx-cut">{{ d.org }}/{{ d.name }}</span>
                   <span class="km-dim">{{ d.version_constraint }}</span>
                 </div>
               </div>
@@ -95,22 +96,25 @@ const selected = computed(() => props.page.selected.value!)
 
             <section v-if="(versionMeta?.lua_modules || []).length" class="d-block">
               <div class="d-block-title">Lua modules</div>
-              <div class="km-pills">
-                <span v-for="m in versionMeta!.lua_modules" :key="m" class="provides-pill">{{ m }}</span>
-              </div>
+              <ChipLine :items="versionMeta!.lua_modules!" chip-class="provides-pill" />
             </section>
           </aside>
 
           <!-- Main: tabbed content (Readme first) -->
           <main class="d-main">
-            <div class="d-tabs">
-              <button class="d-tab" :class="{ active: detailTab === 'readme' }" :disabled="!detailReadme && !detailLoading" @click="detailTab = 'readme'">Readme</button>
-              <button class="d-tab" :class="{ active: detailTab === 'overview' }" @click="detailTab = 'overview'">Overview</button>
-              <button class="d-tab" :class="{ active: detailTab === 'versions' }" @click="detailTab = 'versions'">Versions <span v-if="detailVersions.length" class="km-dim">{{ detailVersions.length }}</span></button>
-            </div>
+            <SystemTabs
+              :value="detailTab"
+              label="Module details"
+              :items="[
+                { value: 'readme', label: 'Readme' },
+                { value: 'overview', label: 'Overview' },
+                { value: 'versions', label: 'Versions', count: detailVersions.length || undefined },
+              ]"
+              @update:value="detailTab = $event as typeof detailTab"
+            />
 
             <div class="d-tab-body">
-              <div v-if="detailLoading" class="km-loading">
+              <div v-if="detailLoading" class="kx-loading">
                 <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading…
               </div>
 
@@ -176,9 +180,7 @@ const selected = computed(() => props.page.selected.value!)
                     <div v-if="!selected.installed">
                       <template v-if="(versionMeta?.entry_kinds || []).length">
                         <p class="d-sub">Publishes {{ versionMeta!.entry_count || versionMeta!.entry_kinds!.length }} entries; per-entry detail resolves after install.</p>
-                        <div class="km-pills">
-                          <span v-for="k in versionMeta!.entry_kinds" :key="k" class="provides-pill">{{ k }}</span>
-                        </div>
+                        <ChipLine :items="versionMeta!.entry_kinds!" chip-class="provides-pill" />
                       </template>
                       <p v-else class="km-muted">See the <strong>Readme</strong> tab for details.</p>
                     </div>
@@ -188,8 +190,8 @@ const selected = computed(() => props.page.selected.value!)
                         <div class="km-group-head"><Icon :icon="g.icon" class="km-i-sm d-accent-i" aria-hidden="true" /> {{ g.label }} <span class="km-dim">{{ g.items.length }}</span></div>
                         <div class="km-2col">
                           <div v-for="e in g.items" :key="e.id" class="d-entry">
-                            <div class="d-entry-name">{{ (e.meta && e.meta.title) || entryName(e) }}</div>
-                            <div class="d-entry-id">{{ e.id }}</div>
+                            <div v-cut-title class="d-entry-name kx-cut">{{ (e.meta && e.meta.title) || entryName(e) }}</div>
+                            <div v-cut-title class="d-entry-id kx-cut">{{ e.id }}</div>
                           </div>
                         </div>
                       </div>

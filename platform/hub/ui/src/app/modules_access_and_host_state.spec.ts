@@ -201,7 +201,7 @@ describe('modules.vue (mounted)', () => {
     installHost(makeApi({ '/api/v1/hub/auth': { success: true, authenticated: true, expired: true, username: 'admin' } }))
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    const prompts = w.findAll('.km-msg').filter(e => /hub token/i.test(e.text()))
+    const prompts = w.findAll('.kx-notice').filter(e => /hub token/i.test(e.text()))
     expect(prompts).toHaveLength(1)
     expect(prompts[0].text()).toContain('expired')
     w.unmount()
@@ -216,7 +216,7 @@ describe('modules.vue (mounted)', () => {
     await flushPromises()
     // The single token control is the top-line toolbar button — no inline duplicate prompt, no stacked error banner.
     expect(w.find('.km-hub-auth button').exists()).toBe(true)
-    expect(w.findAll('.km-msg').filter(e => /hub token/i.test(e.text()))).toHaveLength(0)
+    expect(w.findAll('.kx-notice').filter(e => /hub token/i.test(e.text()))).toHaveLength(0)
     expect(w.find('.km-msg-err').exists()).toBe(false)
     w.unmount()
   })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
@@ -44,7 +45,7 @@ function onVisibleChange(visible: boolean) {
     class="wf-sim-pop wf-runs-pop"
     @update:visible="onVisibleChange"
   >
-    <div v-if="loading" class="wf-runs-loading">
+    <div v-if="loading" class="kx-loading">
       <ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading runs" />
       <span>Loading runs…</span>
     </div>
@@ -56,7 +57,7 @@ function onVisibleChange(visible: boolean) {
         <span class="wf-runs-meta">
           <span class="wf-runs-time">Started {{ relativeTime(r.started_at || r.finished_at) }}</span>
           <span class="wf-runs-id">{{ shortRunId(r.run_id) }}</span>
-          <span v-if="cause" class="wf-runs-cause" :title="cause">{{ cause }}</span>
+          <span v-cut-title v-if="cause" class="wf-runs-cause kx-cut" :title="cause">{{ cause }}</span>
         </span>
         <span class="wf-runs-duration" title="Duration">{{ duration }}</span>
         <Tag class="wf-run-version-tag" :severity="ver.kind === 'published' ? 'secondary' : 'warn'" :value="ver.label" :title="ver.title" />

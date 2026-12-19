@@ -169,7 +169,7 @@ describe('onboarding provider checks', () => {
     expect(put).toHaveBeenCalledWith('/api/v1/models/cards', expect.objectContaining({ name: stale.name, classes: [] }))
     expect(put).toHaveBeenCalledWith('/api/v1/models/cards', expect.objectContaining({ name: replacement.name, classes: ['fast'] }))
     expect(picker.props('modelValue')).toBe(replacement.name)
-    expect(wrapper.get('.ob-primary').text()).toBe('Continue ›')
+    expect(wrapper.get('.kx-btn-primary').text()).toBe('Continue ›')
     wrapper.unmount()
   })
 
@@ -184,7 +184,7 @@ describe('onboarding provider checks', () => {
     const wrapper = shallowMount(ModelSetup)
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/api/v1/models/readiness')
-    await wrapper.get('.ob-primary').trigger('click')
+    await wrapper.get('.kx-btn-primary').trigger('click')
     expect(emitted).toHaveBeenCalledWith('done', { status: 'completed', model_configured: true, model: fast })
     wrapper.unmount()
   })

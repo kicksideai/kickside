@@ -173,9 +173,9 @@ const {acceptDeletion} = useComponentDeletion(rows, row => row.webhook_id, undef
 <template>
   <div class="kx">
     <div class="kx-bar">
-      <span class="kx-count">{{ rows.length }} webhook{{ rows.length !== 1 ? 's' : '' }}</span>
+      <span class="kx-count-muted">{{ rows.length }} webhook{{ rows.length !== 1 ? 's' : '' }}</span>
       <div class="kx-bar-actions">
-        <div v-if="rows.length" class="kx-search">
+        <div v-if="rows.length" class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search webhooks…" aria-label="Search webhooks" />
         </div>

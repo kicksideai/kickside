@@ -1,5 +1,5 @@
 import { W as o, l as n } from "./wc-runtime-CPT3aEO7.js";
-import { s as i } from "./styles-L--4qZRS.js";
+import { s as i } from "./styles-CBOA6XBs.js";
 import { define as r } from "@wippy-fe/proxy";
 class e extends o {
   static get wippyConfig() {
@@ -10,7 +10,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./Onboard-BrJXEMjF.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading the knowledge step…", failed: "Could not load the knowledge step. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./Onboard-BLRWSeEi.js").then((t) => ({ rootComponent: t.default })), { surface: "compact", loading: "Loading the knowledge step…", failed: "Could not load the knowledge step. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function m() {

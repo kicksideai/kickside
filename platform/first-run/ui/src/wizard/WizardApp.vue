@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, onMounted, ref } from 'vue'
 import { api, host } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
@@ -140,11 +141,11 @@ onMounted(start)
 
 <template>
   <div v-if="setup.view.value === 'loading'" class="fr-solo-main fr-fill">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
   </div>
 
   <SoloView v-else-if="setup.view.value === 'password'" title="Set your password first">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'error'" title="Setup could not load" :lead="setup.loadError.value">
@@ -152,7 +153,7 @@ onMounted(start)
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'finished'" title="Opening your workspace">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
+    <div class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
   <div v-else class="fr-check-page">
@@ -160,8 +161,8 @@ onMounted(start)
       <div class="fr-identity">
         <span class="fr-mark"><img v-if="identity.logoUrl" :src="identity.logoUrl" alt=""><template v-else>{{ (identity.name.trim() || 'K').slice(0, 1).toUpperCase() }}</template></span>
         <span class="fr-identity-text">
-          <span class="fr-identity-name">{{ identity.name || 'Your workspace' }}</span>
-          <span class="fr-identity-sub">{{ setup.owner.value?.email || 'Workspace setup' }}</span>
+          <span v-cut-title class="fr-identity-name kx-cut">{{ identity.name || 'Your workspace' }}</span>
+          <span v-cut-title class="fr-identity-sub kx-cut">{{ setup.owner.value?.email || 'Workspace setup' }}</span>
         </span>
       </div>
     </header>
@@ -171,8 +172,8 @@ onMounted(start)
       <div class="fr-check-body">
         <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
         <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
-        <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
-        <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
+        <div v-if="checking" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
+        <div v-if="!identityRead" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
         <ul v-else class="fr-items" aria-label="Setup items">
           <ChecklistItem
             v-for="item in ITEMS"

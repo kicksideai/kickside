@@ -156,7 +156,7 @@ function toggleTrait(id: string) {
                 <span class="kx-trait-name">{{ t.title || t.id }}</span>
               </span>
               <span class="kx-trait-badges">
-                <span v-for="b in badgesOf(t)" :key="b.key" class="kx-badge kx-tag-caps" :class="`kx-badge-${b.key}`">{{ b.label }}</span>
+                <span v-for="b in badgesOf(t)" :key="b.key" class="kx-badge kx-tag-caps" :class="b.tone">{{ b.label }}</span>
               </span>
               <button v-if="t.description || t.prompt || t.tools?.length" type="button" class="kx-trait-fold"
                 :aria-expanded="traitPreviewId === t.id" :aria-label="`${traitPreviewId === t.id ? 'Hide' : 'Show'} ${t.title || t.id} details`"
@@ -188,7 +188,7 @@ function toggleTrait(id: string) {
             <span class="kx-trait-name">{{ t.title || t.id }}</span>
           </span>
           <span class="kx-trait-badges">
-            <span v-for="b in badgesOf(t)" :key="b.key" class="kx-badge kx-tag-caps" :class="`kx-badge-${b.key}`">{{ b.label }}</span>
+            <span v-for="b in badgesOf(t)" :key="b.key" class="kx-badge kx-tag-caps" :class="b.tone">{{ b.label }}</span>
           </span>
           <span class="kx-trait-actions">
             <button

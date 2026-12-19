@@ -2,6 +2,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
+import { host } from '@wippy-fe/proxy'
 import { defaultChatScreen, type ChatScreen } from '@widgets/chatAppearance'
 import ChatEmptyState from './ChatEmptyState.vue'
 import { CONNECTION_LOST_MESSAGE, sendFirstMessage } from './chatStart'

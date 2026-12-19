@@ -37,7 +37,7 @@ const { hostEl, loading, failed, mount } = useMountedElement('kickside-onboard-m
     :can-back="Boolean(failed)"
     @back="emit('back')"
   >
-    <div v-if="loading" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the module picker</div>
+    <div v-if="loading" class="kx-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the module picker</div>
     <Alert v-if="failed">
       {{ failed }}
       <template #actions>

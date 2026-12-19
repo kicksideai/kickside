@@ -41,7 +41,7 @@ onMounted(() => {
 <template>
   <div class="ks-about">
     <header class="ks-pane-head"><div class="ks-pane-head-text"><h1>About KickSide</h1></div></header>
-    <p v-if="loading" class="ks-loading">Loading…</p>
+    <p v-if="loading" class="kx-loading">Loading…</p>
     <p v-else-if="error" role="alert" class="ks-err">{{ error }}</p>
     <template v-else-if="info">
       <dl class="ks-about-facts">

@@ -6,7 +6,13 @@ import Chip from 'primevue/chip'
 import RadioButton from 'primevue/radiobutton'
 import WcMount from '@widgets/app/WcMount.vue'
 import type { Scope } from '../types.ts'
-import { Button, EmptyState, FormField, IconButton, Notice, Pill, Spinner } from './shared'
+import Button from '@kickside/ui-kit/KxButton.vue'
+import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import FormField from '@kickside/ui-kit/KxFormField.vue'
+import IconButton from '@kickside/ui-kit/KxIconButton.vue'
+import Notice from '@kickside/ui-kit/KxNotice.vue'
+import Pill from '@kickside/ui-kit/KxPill.vue'
+import Spinner from '@kickside/ui-kit/KxSpinner.vue'
 import { type Delegation, useDelegations } from './useDelegations'
 
 // Run-as permissions: which groups may pick an account in a component's "Run as"
@@ -147,7 +153,7 @@ defineExpose({ load: store.load })
             </li>
             <li>
               <fieldset>
-                <legend class="km-field-label">On which components</legend>
+                <legend class="kx-formfield-label">On which components</legend>
                 <div class="ks-runas-component-options">
                   <label class="ks-runas-component-option" :for="`${componentScopeId}-any`">
                     <RadioButton v-model="anyComponent" :input-id="`${componentScopeId}-any`" :name="componentScopeId" :value="true" :disabled="locked" />
@@ -158,7 +164,7 @@ defineExpose({ load: store.load })
                     One component
                   </label>
                 </div>
-                <small class="km-field-help">The person choosing the account must also be able to manage the component.</small>
+                <small class="kx-formfield-help">The person choosing the account must also be able to manage the component.</small>
               </fieldset>
               <WcMount v-if="!anyComponent" class="ks-runas-component" tag="wc-component-picker" :attrs="{ source: '/api/v1/security/delegations/roots', title: 'Component', placeholder: 'Choose a component you manage…' }" :config="root ? { thread_id: root } : {}" @change="componentChoice" @error="pickerError" />
             </li>

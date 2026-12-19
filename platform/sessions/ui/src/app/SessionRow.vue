@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -172,7 +173,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenuOnOutsideCl
       :aria-current="active ? 'page' : undefined"
       @click="onRowActivate"
     >
-      <span class="kx-name" :title="title">{{ title }}</span>
+      <span v-cut-title class="kx-name kx-cut" :title="title">{{ title }}</span>
       <span class="kx-row-meta">
         <span v-if="agent" class="kx-row-agent">{{ agent }}</span>
         <span v-if="when">{{ when }}</span>
@@ -201,8 +202,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenuOnOutsideCl
         severity="secondary"
         text
         class="kx-menu-trigger"
-        title="Session actions"
-        aria-label="Session actions"
+        title="Chat actions"
+        aria-label="Chat actions"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         @click="toggleMenu"
@@ -210,7 +211,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenuOnOutsideCl
       >
         <template #icon="{ class: iconClass }"><Icon icon="tabler:dots-vertical" :class="iconClass" aria-hidden="true" /></template>
       </Button>
-      <div v-if="menuOpen" ref="menuEl" class="kx-row-menu" role="menu" aria-label="Session actions" @keydown="onMenuKeydown">
+      <div v-if="menuOpen" ref="menuEl" class="kx-row-menu" role="menu" aria-label="Chat actions" @keydown="onMenuKeydown">
         <button type="button" class="kx-menu-item" role="menuitem" @click="runMenuAction('restart')">
           <Icon icon="tabler:refresh" aria-hidden="true" />
           <span>Restart as new chat</span>

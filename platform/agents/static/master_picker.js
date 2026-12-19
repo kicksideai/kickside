@@ -1,5 +1,5 @@
 import { W as i, l as o, P as a } from "./wc-runtime-BREvwtdZ.js";
-import { s } from "./styles-CyVH-X8t.js";
+import { s } from "./styles-CMmLe2Tl.js";
 import { define as n } from "@wippy-fe/proxy";
 const r = {
   type: "object",
@@ -23,7 +23,7 @@ class e extends i {
     };
   }
   static get vueConfig() {
-    return o(() => import("./MasterNamespacePicker-C5SdUgDW.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading capability scope picker…", failed: "Could not load the capability scope picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return o(() => import("./MasterNamespacePicker-DoPZzqGl.js").then((t) => ({ rootComponent: t.default, plugins: [a] })), { surface: "compact", loading: "Loading capability scope picker…", failed: "Could not load the capability scope picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function g() {

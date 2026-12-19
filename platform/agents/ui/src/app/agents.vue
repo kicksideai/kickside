@@ -206,8 +206,8 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
         <p class="kx-head-sub">Configured assistants — a model, a prompt, and the capabilities and tools they use.</p>
       </div>
       <div class="kx-head-actions">
-        <span class="kx-count"><Icon icon="tabler:robot" aria-hidden="true" /> {{ agents.length }} agent{{ agents.length !== 1 ? 's' : '' }}</span>
-        <div class="kx-search">
+        <span class="kx-count-muted"><Icon icon="tabler:robot" aria-hidden="true" /> {{ agents.length }} agent{{ agents.length !== 1 ? 's' : '' }}</span>
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search agents…" />
         </div>
@@ -232,11 +232,6 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
         <div class="kx-empty-ico"><Icon icon="tabler:robot" aria-hidden="true" /></div>
         <div class="kx-empty-title">No agents yet</div>
         <div class="kx-empty-sub">Agents are configured assistants — a model, a prompt, and the capabilities and tools they can use. Create one to get started.</div>
-        <Button type="button" data-testid="agents-create" label="New agent" @click="openCreate">
-          <template #icon="{ class: iconClass }">
-            <Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" />
-          </template>
-        </Button>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">

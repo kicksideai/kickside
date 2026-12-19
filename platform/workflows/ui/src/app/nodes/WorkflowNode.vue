@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import { Icon } from '@iconify/vue'
@@ -93,8 +94,8 @@ const nodeStyle = computed(() => ({
     </div>
     <div class="wfn-body">
       <div class="wfn-kind">{{ data.kindLabel }}</div>
-      <div class="wfn-title">{{ data.title }}</div>
-      <div v-if="data.sub" class="wfn-sub">{{ data.sub }}</div>
+      <div v-cut-title class="wfn-title kx-cut">{{ data.title }}</div>
+      <div v-cut-title v-if="data.sub" class="wfn-sub kx-cut">{{ data.sub }}</div>
     </div>
 
     <span v-if="data.runStatus === 'awaiting'" class="wfn-await">
@@ -107,7 +108,7 @@ const nodeStyle = computed(() => ({
         <span class="wfn-portrow" role="group" aria-label="Outputs">
           <span v-for="p in data.outPorts" :key="p.id" class="wfn-portslot">
             <Handle :id="p.id" type="source" :position="Position.Bottom" class="wfn-port wfn-port--named" :class="`wfn-port--${p.id}`" :style="NAMED_HANDLE_STYLE" :aria-label="`Connect from ${p.label}`" :title="`Connect from ${p.label}`" />
-            <span class="wfn-portlabel" :title="p.label">{{ p.label }}</span>
+            <span v-cut-title class="wfn-portlabel kx-cut" :title="p.label">{{ p.label }}</span>
           </span>
         </span>
       </template>

@@ -1,4 +1,5 @@
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-cut.css";
 /* kickside-trigger-config styles. Inlined into the element's shadow stylesheet.
    The flagship trigger editor: a calm vertical rhythm of labelled fields, one
    grouped control per row, with the instance/schedule/history controls given a

@@ -1,9 +1,10 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, useId } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Policy } from '../types.ts'
-import Pill from './shared/Pill.vue'
+import Pill from '@kickside/ui-kit/KxPill.vue'
 import PolicyGrants from './PolicyGrants.vue'
 import { grantCounters, grantNote, intentLabel, policyTitle } from './permissions.ts'
 
@@ -45,7 +46,7 @@ function onDragStart(e: DragEvent) {
       <div class="ks-pcard-body">
         <div class="ks-pcard-head">
           <Pill v-if="available" :severity="severity">{{ label }}</Pill>
-          <span class="ks-pcard-title" :title="title">{{ title }}</span>
+          <span v-cut-title class="ks-pcard-title kx-cut" :title="title">{{ title }}</span>
           <span v-if="!moduleShown && policy.module && policy.module !== title" class="ks-pcard-module">{{ policy.module }}</span>
         </div>
         <div v-if="!available" class="ks-pcard-comment">No longer available</div>
@@ -73,10 +74,10 @@ function onDragStart(e: DragEvent) {
           <PolicyGrants :policy="policy" />
         </div>
       </div>
-      <button v-if="mode === 'palette'" class="ks-pcard-act add" :aria-label="`Add permission ${title}`" @click.stop="emit('add')">
+      <button v-if="mode === 'palette'" class="kx-iconbtn sm ks-pcard-act add" :aria-label="`Add permission ${title}`" @click.stop="emit('add')">
         <Icon icon="tabler:plus" aria-hidden="true" />
       </button>
-      <button v-else-if="mode === 'selected'" class="ks-pcard-act remove" :aria-label="`Remove permission ${title}`" @click.stop="emit('remove')">
+      <button v-else-if="mode === 'selected'" class="kx-iconbtn sm danger ks-pcard-act remove" :aria-label="`Remove permission ${title}`" @click.stop="emit('remove')">
         <Icon icon="tabler:x" aria-hidden="true" />
       </button>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
@@ -303,8 +304,8 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         </div>
       </template>
       <div class="kx-head-actions">
-        <span class="kx-count">{{ automations.length }} automation{{ automations.length !== 1 ? 's' : '' }}</span>
-        <div class="kx-search">
+        <span class="kx-count-muted">{{ automations.length }} automation{{ automations.length !== 1 ? 's' : '' }}</span>
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search automations…" />
         </div>
@@ -325,9 +326,6 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <div class="kx-empty-ico"><Icon icon="tabler:bolt" aria-hidden="true" /></div>
         <div class="kx-empty-title">No automations yet</div>
         <div class="kx-empty-sub">Choose an automation type to get started.</div>
-        <Button type="button" data-testid="automations-add" label="Add automation" @click="install.openPreferredInstall()">
-          <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
-        </Button>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">
@@ -340,8 +338,8 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
           <button type="button" class="kx-open" :aria-label="`Open ${pretty(a)} details`" @click="!a.deleting_at && openDrawer(a)" :disabled="!!a.deleting_at">
             <span class="kx-ficon"><Icon :icon="iconFor(a)" aria-hidden="true" /></span>
             <span class="kx-id">
-              <span class="kx-name" :title="pretty(a)">{{ pretty(a) }}</span>
-              <span class="kx-sub">
+              <span v-cut-title class="kx-name kx-cut" :title="pretty(a)">{{ pretty(a) }}</span>
+              <span v-cut-title class="kx-sub kx-cut">
                 <span>{{ typeFor(a)?.title || 'Automation' }}</span>
                 <span v-if="subtitleLine(a)"> · {{ subtitleLine(a) }}</span>
                 <span v-if="driveRunTimes(a.drive_status).last"> · last ran {{ relativeTime(driveRunTimes(a.drive_status).last, { future: true }) }}</span>
@@ -376,7 +374,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
             <ComponentDeletion :state="a" @retry="askRemove(a)" />
             <div v-if="rowMessage(a)" class="kx-rowmsg" :class="`kx-rowmsg-${rowMessage(a)?.tone}`">
               <Icon :icon="rowMessage(a)?.tone === 'error' ? 'tabler:alert-circle' : 'tabler:circle-check'" aria-hidden="true" />
-              <span class="kx-rowmsg-txt" :title="rowMessage(a)?.text">{{ rowMessage(a)?.text }}</span>
+              <span v-cut-title class="kx-rowmsg-txt kx-cut" :title="rowMessage(a)?.text">{{ rowMessage(a)?.text }}</span>
               <Button
                 v-if="rowMessage(a)?.tone === 'error' && recoverFor(a)"
                 type="button"
@@ -427,7 +425,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon :icon="iconFor(manageTarget)" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ pretty(manageTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">
@@ -463,7 +461,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon icon="tabler:users" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">Share {{ pretty(shareTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">

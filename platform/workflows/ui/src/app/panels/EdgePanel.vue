@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import Button from 'primevue/button'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -105,7 +106,7 @@ onBeforeUnmount(invalidateAssist)
   <div class="wf-panel-hdr wf-panel-hdr--edge">
     <span class="wf-panel-hdr-kind">Connection</span>
   </div>
-  <h3 class="wf-edge-route"><span class="wf-edge-route-name" :title="sourceTitle || 'Previous step'">{{ sourceTitle || 'Previous step' }}</span><Icon icon="tabler:arrow-right" aria-hidden="true" /><span class="wf-edge-route-name" :title="targetTitle || 'Next step'">{{ targetTitle || 'Next step' }}</span></h3>
+  <h3 class="wf-edge-route"><span v-cut-title class="wf-edge-route-name kx-cut" :title="sourceTitle || 'Previous step'">{{ sourceTitle || 'Previous step' }}</span><Icon icon="tabler:arrow-right" aria-hidden="true" /><span v-cut-title class="wf-edge-route-name kx-cut" :title="targetTitle || 'Next step'">{{ targetTitle || 'Next step' }}</span></h3>
   <p class="wf-panel-how">Choose what the next step receives. Matching fields are connected automatically.</p>
 
   <div class="wf-panel-label">Data</div>

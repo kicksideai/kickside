@@ -217,7 +217,7 @@ onMounted(() => { void loadTraits() })
               <span v-if="trait.description" class="kx-trait-description">{{ trait.description }}</span>
             </span>
             <span class="kx-trait-badges">
-              <span v-for="badge in badgesOf(trait)" :key="badge.key" class="kx-trait-badge" :class="`kx-badge-${badge.key}`">{{ badge.label }}</span>
+              <span v-for="badge in badgesOf(trait)" :key="badge.key" class="kx-trait-badge kx-tag-sm" :class="badge.tone">{{ badge.label }}</span>
             </span>
           </button>
           <div v-if="!addableTraits.length" class="kx-trait-empty">No matching capabilities.</div>
@@ -233,7 +233,7 @@ onMounted(() => { void loadTraits() })
             <span class="kx-trait-name">{{ traitLabel(trait) }}<span v-if="!trait.title?.trim()" class="kx-trait-id"> {{ trait.id }}</span></span>
           </span>
           <span class="kx-trait-badges">
-            <span v-for="badge in badgesOf(trait)" :key="badge.key" class="kx-trait-badge" :class="`kx-badge-${badge.key}`">{{ badge.label }}</span>
+            <span v-for="badge in badgesOf(trait)" :key="badge.key" class="kx-trait-badge kx-tag-sm" :class="badge.tone">{{ badge.label }}</span>
           </span>
           <span class="kx-trait-actions">
             <button

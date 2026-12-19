@@ -4,7 +4,7 @@ import type { Component } from 'vue'
 import { useSurfaces, loadRenderer, isComponentTag, type NavItem } from '../composables/useSurfaces'
 import { normalizePath } from '../router/path'
 import WcSurface from './WcSurface.vue'
-import EmptyState from './EmptyState.vue'
+import EmptyState from '@kickside/ui-kit/EmptyState.vue'
 import { provideSurfaceActivity } from './surfaceActivity'
 
 // Resolves the active path to its surface, declaratively. The owning nav_item
@@ -90,13 +90,13 @@ watch(() => [props.path, props.routeName, navItems.value], async () => {
     @error="emit('error', $event)"
   />
   <component v-else-if="surface" :is="surface" />
-  <EmptyState
-    v-else
-    icon="tabler:components-off"
-    title="Surface not available"
-    :message="missing
-      ? `No component is registered to render the “${missing}” surface yet.`
-      : 'This surface has no renderer installed yet.'"
-    hint="Install a feature module that ships this view component, then reload."
-  />
+  <div v-else class="h-full flex items-center justify-center p-8">
+    <EmptyState
+      icon="tabler:components-off"
+      title="Surface not available"
+      :hint="`${missing
+        ? `No component is registered to render the “${missing}” surface yet.`
+        : 'This surface has no renderer installed yet.'} Install a feature module that ships this view component, then reload.`"
+    />
+  </div>
 </template>

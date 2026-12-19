@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Select from 'primevue/select'
@@ -156,15 +157,15 @@ onBeforeUnmount(() => {
     <template #value>
       <span class="mp-val">
         <Icon :icon="currentIcon" class="mp-val-ico" aria-hidden="true" />
-        <span class="mp-val-label" :class="!current && 'mp-muted'">{{ currentLabel }}</span>
+        <span v-cut-title class="mp-val-label kx-cut" :class="!current && 'mp-muted'">{{ currentLabel }}</span>
       </span>
     </template>
     <template #option="{ option }">
       <span class="mp-opt">
         <Icon :icon="option.icon" class="mp-opt-ico" aria-hidden="true" />
         <span class="mp-opt-body">
-          <span class="mp-opt-title">{{ option.title }}</span>
-          <span v-if="option.subtitle" class="mp-opt-sub">{{ option.subtitle }}</span>
+          <span v-cut-title class="mp-opt-title kx-cut">{{ option.title }}</span>
+          <span v-cut-title v-if="option.subtitle" class="mp-opt-sub kx-cut">{{ option.subtitle }}</span>
         </span>
       </span>
     </template>

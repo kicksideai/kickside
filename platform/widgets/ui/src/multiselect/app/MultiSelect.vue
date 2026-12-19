@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, watch, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -218,7 +219,7 @@ onBeforeUnmount(() => {
   <div ref="ctrl" class="ms" @click="focusInput">
     <span v-for="id in selected" :key="id" class="ms-chip">
       <Icon v-if="iconOf(id)" :icon="iconOf(id)" class="ms-chip-ico" aria-hidden="true" />
-      <span class="ms-chip-label">{{ labelOf(id) }}</span>
+      <span v-cut-title class="ms-chip-label kx-cut">{{ labelOf(id) }}</span>
       <button type="button" class="ms-chip-x" :title="`Remove ${labelOf(id)}`" :aria-label="`Remove ${labelOf(id)}`" @click.stop="remove(id)">
         <Icon icon="tabler:x" aria-hidden="true" />
       </button>
@@ -242,11 +243,11 @@ onBeforeUnmount(() => {
   <AnchoredPanel v-model:open="open" :anchor="ctrl" :min-width="260" :max-height="340">
     <div class="ms-pop" :aria-busy="pager.loading">
       <nav v-if="pager.trail.length" class="ms-crumbs" aria-label="Location">
-        <button type="button" class="ms-crumb" @click="up(0)">All</button>
+        <button v-cut-title type="button" class="ms-crumb kx-cut" @click="up(0)">All</button>
         <template v-for="(level, depth) in pager.trail" :key="level.id">
           <Icon icon="tabler:chevron-right" class="ms-crumb-sep" aria-hidden="true" />
           <button v-if="depth < pager.trail.length - 1" type="button" class="ms-crumb" @click="up(depth + 1)">{{ level.label }}</button>
-          <span v-else class="ms-crumb ms-crumb-here" aria-current="location">{{ level.label }}</span>
+          <span v-cut-title v-else class="ms-crumb ms-crumb-here kx-cut" aria-current="location">{{ level.label }}</span>
         </template>
       </nav>
 
@@ -279,11 +280,11 @@ onBeforeUnmount(() => {
           >
             <Icon :icon="r.icon || 'tabler:point'" class="ms-row-ico" aria-hidden="true" />
             <span class="ms-row-main">
-              <span class="ms-row-title">
+              <span v-cut-title class="ms-row-title kx-cut">
                 {{ r.label }}
                 <span v-if="r.meta" class="ms-row-tag">{{ r.meta }}</span>
               </span>
-              <span v-if="r.description" class="ms-row-sub">{{ r.description }}</span>
+              <span v-cut-title v-if="r.description" class="ms-row-sub kx-cut">{{ r.description }}</span>
             </span>
             <Icon v-if="isOn(r.value)" icon="tabler:check" class="ms-row-check" aria-hidden="true" />
           </button>
@@ -298,19 +299,19 @@ onBeforeUnmount(() => {
           >
             <Icon :icon="r.icon || 'tabler:folder'" class="ms-row-ico" aria-hidden="true" />
             <span class="ms-row-main">
-              <span class="ms-row-title">
+              <span v-cut-title class="ms-row-title kx-cut">
                 {{ r.label }}
                 <span v-if="r.meta" class="ms-row-tag">{{ r.meta }}</span>
               </span>
-              <span v-if="r.description" class="ms-row-sub">{{ r.description }}</span>
+              <span v-cut-title v-if="r.description" class="ms-row-sub kx-cut">{{ r.description }}</span>
             </span>
             <Icon icon="tabler:chevron-right" class="ms-row-go" aria-hidden="true" />
           </button>
           <button v-else type="button" class="ms-row ms-row-off" disabled>
             <Icon :icon="r.icon || 'tabler:point'" class="ms-row-ico" aria-hidden="true" />
             <span class="ms-row-main">
-              <span class="ms-row-title">{{ r.label }}</span>
-              <span class="ms-row-sub">{{ unselectableHint }}</span>
+              <span v-cut-title class="ms-row-title kx-cut">{{ r.label }}</span>
+              <span v-cut-title class="ms-row-sub kx-cut">{{ unselectableHint }}</span>
             </span>
           </button>
           <button

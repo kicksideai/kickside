@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { Icon } from '@iconify/vue'
 import type { WfContainerData } from '../domain/graph-data'
 
@@ -13,7 +14,7 @@ defineProps<{ data: WfContainerData }>()
     <div class="wf-container-head">
       <Icon :icon="data.icon" aria-hidden="true" />
       <span class="wf-container-kind">{{ data.kind === 'cycle' ? 'Loop' : 'For each' }}</span>
-      <span v-if="data.label" class="wf-container-label">{{ data.label }}</span>
+      <span v-cut-title v-if="data.label" class="wf-container-label kx-cut">{{ data.label }}</span>
     </div>
   </div>
 </template>

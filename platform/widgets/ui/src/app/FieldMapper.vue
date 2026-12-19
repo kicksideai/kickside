@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import {
@@ -292,7 +293,7 @@ const rawPlaceholder = computed(() => `{ field: ${root.value}.value }`)
               @click="selectPill(f.expr)"
               @dragstart="onPillDragStart($event, f.expr)"
             >
-              <span class="fm-pill-name">{{ f.name }}</span>
+              <span v-cut-title class="fm-pill-name kx-cut">{{ f.name }}</span>
               <span class="fm-pill-type">{{ f.type }}</span>
             </button>
           </div>
@@ -344,7 +345,7 @@ const rawPlaceholder = computed(() => `{ field: ${root.value}.value }`)
               :aria-label="armed ? `Map ${selectedPill} into ${t.title}` : t.title"
               @click="onRowActivate(t.key)"
             >
-              <span class="fm-row-name">{{ t.title }}</span>
+              <span v-cut-title class="fm-row-name kx-cut">{{ t.title }}</span>
               <span v-if="t.required" class="fm-req">required</span>
               <span class="fm-row-type">{{ t.type || 'any' }}</span>
               <span
@@ -355,8 +356,8 @@ const rawPlaceholder = computed(() => `{ field: ${root.value}.value }`)
               <Icon v-if="armed" class="fm-row-drop" icon="tabler:arrow-bar-to-down" aria-hidden="true" />
             </button>
             <div v-if="simple && !advancedOpen" class="fm-simple-row">
-              <select
-                class="fm-simple-value"
+              <select v-cut-title
+                class="fm-simple-value kx-cut"
                 :value="rowOf(t.key).mode === 'expr' ? rowOf(t.key).value : ''"
                 :aria-label="`Choose a source field for ${t.title}`"
                 @change="onSimpleSelect(t.key, ($event.target as HTMLSelectElement).value)"

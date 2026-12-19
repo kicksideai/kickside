@@ -21,6 +21,12 @@
   background: color-mix(in srgb, var(--p-help-500) 12%, transparent); color: var(--p-text-color);
   border: 1px solid color-mix(in srgb, var(--p-help-500) 30%, transparent);
 }
+.kx-notice.success {
+  background: color-mix(in srgb, var(--p-success-500) 12%, transparent); color: var(--p-text-color);
+  border: 1px solid color-mix(in srgb, var(--p-success-500) 30%, transparent);
+}
+.kx-notice.success svg { color: var(--p-success-500); }
+.kx-notice-text { flex: 1; min-width: 0; }
 .kx-notice.warn svg { color: var(--p-warn-500); }
 .kx-notice.error svg { color: var(--p-danger-500); }
 .kx-notice.help svg { color: var(--p-help-500); }
@@ -79,3 +85,7 @@
 .kx-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--p-content-border-color); background: var(--kx-surface-1); }
 .kx-modal-enter-active, .kx-modal-leave-active { transition: opacity .18s ease; }
 .kx-modal-enter-from, .kx-modal-leave-to { opacity: 0; }
+
+/* Wide drawer and pinned footer. */
+.kx-drawer.wide { width: min(720px, 100%); }
+.kx-drawer-f { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--p-content-border-color); background: var(--kx-surface-1); }

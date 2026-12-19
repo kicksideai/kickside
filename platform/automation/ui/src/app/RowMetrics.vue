@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { Icon } from '@iconify/vue'
 import type { Metric } from './row-status'
 
@@ -16,7 +17,7 @@ withDefaults(defineProps<{ face?: Metric[]; detail?: Metric[] }>(), {
     <span v-for="m in face" :key="m.label" class="kx-metric">
       <Icon v-if="m.icon" :icon="m.icon" class="kx-metric-i" aria-hidden="true" />
       <span class="kx-metric-k">{{ m.label }}</span>
-      <span class="kx-metric-v" :title="m.title">{{ m.value }}</span>
+      <span v-cut-title class="kx-metric-v kx-cut" :title="m.title">{{ m.value }}</span>
     </span>
   </div>
   <details v-if="detail.length" class="kx-metric-details">
@@ -25,7 +26,7 @@ withDefaults(defineProps<{ face?: Metric[]; detail?: Metric[] }>(), {
       <span v-for="m in detail" :key="m.label" class="kx-metric">
         <Icon v-if="m.icon" :icon="m.icon" class="kx-metric-i" aria-hidden="true" />
         <span class="kx-metric-k">{{ m.label }}</span>
-        <span class="kx-metric-v" :title="m.title">{{ m.value }}</span>
+        <span v-cut-title class="kx-metric-v kx-cut" :title="m.title">{{ m.value }}</span>
       </span>
     </div>
   </details>

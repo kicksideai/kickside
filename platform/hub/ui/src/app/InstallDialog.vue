@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -104,7 +105,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
         <span class="km-2p-head-icon"><Icon :icon="moduleIcon(item)" aria-hidden="true" /></span>
         <span class="km-2p-head-text">
           <span class="km-2p-head-title">{{ title }}</span>
-          <span class="km-2p-head-sub">{{ moduleLabel(item) }} <span class="km-dim km-mono">{{ props.component }}</span></span>
+          <span v-cut-title class="km-2p-head-sub kx-cut">{{ moduleLabel(item) }} <span class="km-dim km-mono">{{ props.component }}</span></span>
         </span>
       </template>
 
@@ -119,7 +120,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
             @click="c.activeSection.value = s.key"
           >
             <Icon :icon="s.icon" class="km-i" aria-hidden="true" />
-            <span class="km-2p-navlabel">{{ s.label }}</span>
+            <span v-cut-title class="km-2p-navlabel kx-cut">{{ s.label }}</span>
             <span class="km-2p-navstatus">
               <Icon v-if="c.sectionStatus.value[s.key].tone === 'loading'" icon="tabler:loader-2" class="km-i-sm spin km-dim" aria-hidden="true" />
               <Icon v-else-if="c.sectionStatus.value[s.key].tone === 'ok'" icon="tabler:circle-check-filled" class="km-i-sm km-sev-ok-fg" aria-hidden="true" />
@@ -184,7 +185,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div v-if="item.update_time" class="km-meta-row"><Icon icon="tabler:clock" class="km-i-sm" aria-hidden="true" /><span>Updated</span><b>{{ relativeTime(item.update_time, { maxUnit: 'year' }) }}</b></div>
             </div>
 
-            <div v-if="c.readmeLoading.value" class="km-loading"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading README…</div>
+            <div v-if="c.readmeLoading.value" class="kx-loading"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading README…</div>
             <article v-else-if="c.readme.value" class="km-ov-readme">
               <wc-render-markdown :source="c.readme.value"></wc-render-markdown>
             </article>
@@ -197,7 +198,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div class="km-skel km-skel-card" v-for="i in 4" :key="i" />
             </template>
             <template v-else-if="c.planError.value">
-              <div class="km-msg km-msg-err"><span v-if="c.planCode.value" class="km-code">{{ c.planCode.value }}</span>{{ c.planError.value }}</div>
+              <div class="kx-notice error km-gap"><span v-if="c.planCode.value" class="km-code">{{ c.planCode.value }}</span>{{ c.planError.value }}</div>
             </template>
             <template v-else-if="c.plan.value">
               <div class="km-sec-title"><Icon icon="tabler:hierarchy-2" class="km-i km-accent" aria-hidden="true" /> Installs {{ c.moduleCount.value }} module{{ c.moduleCount.value === 1 ? '' : 's' }}
@@ -209,7 +210,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 <Icon v-if="n.level > 0" icon="tabler:corner-down-right" class="km-i-sm km-dim" aria-hidden="true" />
                 <span v-else class="km-tree-spacer" aria-hidden="true" />
                 <span class="km-mrow-badge kx-tag-caps">{{ n.direct || n.module === props.component ? 'direct' : 'transitive' }}</span>
-                <span class="km-mrow-name km-mono">{{ n.module }}</span>
+                <span v-cut-title class="km-mrow-name km-mono kx-cut">{{ n.module }}</span>
                 <span v-if="n.version" class="km-mrow-ver km-mono">{{ n.version }}</span>
                 <span v-if="n.constraint" class="km-dim km-mono">{{ n.constraint }}</span>
                 <span class="km-grow" />
@@ -226,7 +227,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div class="km-skel km-skel-field" v-for="i in 3" :key="i" />
             </template>
             <template v-else-if="!c.requirements.value.length">
-              <div class="km-empty-inline"><Icon icon="tabler:circle-check" class="km-i-lg km-sev-ok-fg" aria-hidden="true" /><p>Nothing to configure — this module needs no additional resources.</p></div>
+              <div class="kx-empty"><div class="kx-empty-ico"><Icon icon="tabler:circle-check" aria-hidden="true" /></div><p class="kx-empty-sub">Nothing to configure — this module needs no additional resources.</p></div>
             </template>
             <template v-else>
               <div class="km-sec-title"><Icon icon="tabler:adjustments" class="km-i km-accent" aria-hidden="true" /> Configuration <span class="km-dim">({{ c.boundRequirementCount.value }}/{{ c.requirements.value.length }} set)</span></div>
@@ -241,7 +242,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 </Button>
               </div>
 
-              <div v-if="c.aiResolutionNotice.value" class="km-msg" :class="c.aiResolutionNotice.value.tone === 'success' ? 'km-msg-ok' : 'km-msg-warn'" role="status">
+              <div v-if="c.aiResolutionNotice.value" class="kx-notice km-gap" :class="c.aiResolutionNotice.value.tone === 'success' ? 'km-msg-ok' : 'km-msg-warn'" role="status">
                 <span v-if="c.aiResolutionNotice.value.code" class="km-code">{{ c.aiResolutionNotice.value.code }}</span>
                 <span v-if="c.aiResolutionNotice.value.kind" class="km-code">{{ c.aiResolutionNotice.value.kind }}</span>
                 {{ c.aiResolutionNotice.value.message }}
@@ -315,7 +316,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                       <Button size="small" severity="secondary" @click="c.editSuggestions([requirementKey(req)])">Edit</Button>
                     </div>
                   </div>
-                  <div v-if="req.resolution_error" class="km-msg km-msg-err" role="alert">
+                  <div v-if="req.resolution_error" class="kx-notice error km-gap" role="alert">
                     <span class="km-code">{{ req.resolution_error.kind || req.resolution_error.code }}</span>
                     {{ req.resolution_error.message }}
                     <pre v-if="req.resolution_error.details">{{ JSON.stringify(req.resolution_error.details, null, 2) }}</pre>
@@ -342,7 +343,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </Button>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'skipped'" class="km-msg km-msg-info">
+            <div v-else-if="c.scan.value.status === 'skipped'" class="kx-notice info km-gap">
               <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
               Security scan skipped. Install can continue without a scan result.
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:shield-check" class="km-i" aria-hidden="true" /> Run scan</Button>
@@ -353,30 +354,30 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <span class="km-grow">Waiting for the reviewer to check {{ c.scan.value.total }} module{{ c.scan.value.total === 1 ? '' : 's' }}…</span>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'clean'" class="km-empty-inline">
-              <Icon icon="tabler:shield-check-filled" class="km-i-lg km-sev-ok-fg" aria-hidden="true" />
-              <p>Reviewed {{ c.scan.value.scanned }} module{{ c.scan.value.scanned === 1 ? '' : 's' }} and found no security risks.</p>
+            <div v-else-if="c.scan.value.status === 'clean'" class="kx-empty">
+              <div class="kx-empty-ico"><Icon icon="tabler:shield-check-filled" aria-hidden="true" /></div>
+              <p class="kx-empty-sub">Reviewed {{ c.scan.value.scanned }} module{{ c.scan.value.scanned === 1 ? '' : 's' }} and found no security risks.</p>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'error'" class="km-msg km-msg-err" role="status">
+            <div v-else-if="c.scan.value.status === 'error'" class="kx-notice error km-gap" role="status">
               <strong>Security scan failed.</strong> {{ c.scan.value.error }}
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
-            <div v-else-if="c.scan.value.status === 'unavailable'" class="km-msg km-msg-info" role="status">
+            <div v-else-if="c.scan.value.status === 'unavailable'" class="kx-notice info km-gap" role="status">
               <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
               <strong>Security scan unavailable.</strong> {{ c.scan.value.error }}
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
             <template v-else>
-              <div v-if="c.scan.value.status === 'timed_out' || c.scan.value.timeoutReason" class="km-msg km-msg-info" role="status">
+              <div v-if="c.scan.value.status === 'timed_out' || c.scan.value.timeoutReason" class="kx-notice info km-gap" role="status">
                 <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
                 <strong>The security review timed out.</strong> {{ c.scan.value.timeoutReason || c.scan.value.error }}
                 <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
               </div>
               <p v-else-if="c.scan.value.summary" class="km-scan-overall">{{ c.scan.value.summary }}</p>
-              <div v-if="c.scan.value.status === 'critical'" class="km-msg km-msg-err"><Icon icon="tabler:shield-x" class="km-i" aria-hidden="true" /> Critical findings must be reviewed and confirmed before install.</div>
+              <div v-if="c.scan.value.status === 'critical'" class="kx-notice error km-gap"><Icon icon="tabler:shield-x" class="km-i" aria-hidden="true" /> Critical findings must be reviewed and confirmed before install.</div>
 
               <div v-for="m in c.scan.value.modules.filter(module => module.outcomeCode !== 'TIMEOUT')" :key="m.module" class="km-scan-mod">
                 <div class="km-scan-mod-head">
@@ -447,7 +448,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div v-if="c.migrations.value.length" class="km-mig-list">
                 <div v-for="m in c.migrations.value" :key="m.id" class="km-mig-row">
                   <Icon icon="tabler:database-import" class="km-i-xs km-dim" aria-hidden="true" />
-                  <span class="km-mono km-trunc">{{ m.id }}</span>
+                  <span v-cut-title class="km-mono km-trunc kx-cut">{{ m.id }}</span>
                   <span class="km-grow" />
                   <span class="km-chip">{{ m.status }}</span>
                 </div>
@@ -486,7 +487,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
             </div>
 
-            <div v-if="c.resultError.value" class="km-msg km-msg-err"><span v-if="c.resultCode.value" class="km-code">{{ c.resultCode.value }}</span>{{ c.resultError.value }}</div>
+            <div v-if="c.resultError.value" class="kx-notice error km-gap"><span v-if="c.resultCode.value" class="km-code">{{ c.resultCode.value }}</span>{{ c.resultError.value }}</div>
           </section>
         </div>
       </div>

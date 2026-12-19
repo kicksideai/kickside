@@ -37,8 +37,8 @@
   font-size: 9.5px; font-weight: 750; letter-spacing: .11em; line-height: 1.2;
   text-transform: uppercase; color: color-mix(in srgb, var(--wfn-hue) 82%, var(--p-text-color));
 }
-.wfn-title { font-size: 14px; font-weight: 700; line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wfn-sub { font-size: 11px; line-height: 1.25; color: var(--wf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.wfn-title { font-size: 14px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+.wfn-sub { font-size: 11px; line-height: 1.25; color: var(--wf-muted); margin-top: 2px; }
 /* Run status rides on the icon tile itself — a badge on the well's corner, like an
    avatar's presence dot — instead of a detached bubble over the card's own content. It
    never competes with the lock badge (boundary cards keep that at the card corner). */
@@ -291,11 +291,7 @@
 }
 .wfn-portslot { position: relative; display: flex; width: 100%; min-width: var(--wfn-port-min-width); flex-direction: column; align-items: center; pointer-events: auto; }
 .wfn-port--named { opacity: 1; }
-.wfn-portlabel {
-  position: absolute; top: -16px; width: 100%; max-width: var(--wfn-port-cell-width); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
-  font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--wfn-hue) 78%, var(--p-text-color));
-}
+.wfn-portlabel { position: absolute; top: -16px; width: 100%; max-width: var(--wfn-port-cell-width); text-align: center; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--wfn-hue) 78%, var(--p-text-color)); }
 
 /* ══ NOTE (sticky) ═══════════════════════════════════════════════════════ */
 .wf-note {
@@ -352,12 +348,4 @@
   border-color: color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 75%, transparent);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--p-text-color) 14%, transparent);
 }
-.wf-frame-title {
-  position: absolute; top: -1px; left: -1px; max-width: calc(100% - 2px);
-  padding: 3px 10px; border-radius: var(--wf-radius) 0 var(--wf-radius-sm) 0;
-  background: color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 22%, var(--wf-panel));
-  color: color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 82%, var(--p-text-color));
-  font-size: var(--wf-fs-meta); font-weight: 600; line-height: 1.4;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  pointer-events: auto; cursor: grab;
-}
+.wf-frame-title { position: absolute; top: -1px; left: -1px; max-width: calc(100% - 2px); padding: 3px 10px; border-radius: var(--wf-radius) 0 var(--wf-radius-sm) 0; background: color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 22%, var(--wf-panel)); color: color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 82%, var(--p-text-color)); font-size: var(--wf-fs-meta); font-weight: 600; line-height: 1.4; pointer-events: auto; cursor: grab; }

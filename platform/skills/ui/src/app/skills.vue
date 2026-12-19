@@ -334,7 +334,7 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
         <p class="kx-head-sub">Reusable procedures your agents discover, follow, and refine.</p>
       </div>
       <div class="kx-head-actions">
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search skills…" aria-label="Search skills" />
         </div>

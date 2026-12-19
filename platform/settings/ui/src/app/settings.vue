@@ -113,7 +113,7 @@ useHostVisibilityRefresh(load)
         </p>
       </div>
     </div>
-    <div v-if="loading" class="ks-loading">Loading…</div>
+    <div v-if="loading" class="kx-loading">Loading…</div>
     <div v-else-if="!blocks.length" class="ks-empty">No settings declared.</div>
 
     <div v-else class="ks-shell">

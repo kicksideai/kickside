@@ -3,7 +3,7 @@
 import { ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
-import { Button } from './shared'
+import Button from '@kickside/ui-kit/KxButton.vue'
 import { messageOf } from './useSecurityApi'
 
 interface Holder {

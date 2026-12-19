@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import AnchoredPanel from './AnchoredPanel.vue'
@@ -80,7 +81,7 @@ async function onKey(event: KeyboardEvent) {
     <span class="p-select-label">
       <span v-if="selected" class="kx-ps-val">
         <Icon :icon="selected.icon || 'tabler:point'" class="kx-ps-val-ico" aria-hidden="true" />
-        <span class="kx-ps-val-label">{{ selected.title }}</span>
+        <span v-cut-title class="kx-ps-val-label kx-cut">{{ selected.title }}</span>
       </span>
       <span v-else class="kx-ps-ph">{{ placeholder || 'Select…' }}</span>
     </span>
@@ -101,8 +102,8 @@ async function onKey(event: KeyboardEvent) {
             role="option" :aria-selected="item.id === modelValue" @click="choose(item)" @mousemove="active = index">
             <Icon :icon="item.icon || 'tabler:point'" class="kx-ps-opt-ico" aria-hidden="true" />
             <span class="kx-ps-opt-body">
-              <span class="kx-ps-opt-title">{{ item.title }}</span>
-              <span v-if="item.subtitle" class="kx-ps-opt-sub">{{ item.subtitle }}</span>
+              <span v-cut-title class="kx-ps-opt-title kx-cut">{{ item.title }}</span>
+              <span v-cut-title v-if="item.subtitle" class="kx-ps-opt-sub kx-cut">{{ item.subtitle }}</span>
             </span>
           </li>
         </template>

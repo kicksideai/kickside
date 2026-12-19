@@ -5,7 +5,7 @@ import { useWippy } from '../composables/useWippy'
 import { isComponentTag, type SplashInfo } from '../composables/useSurfaces'
 import SplashWizardRail from './SplashWizardRail.vue'
 import type { SplashOutcome } from './splashTypes'
-import { cycleDialogTab } from './dialogFocus'
+import { cycleDialogTab, initialDialogTarget } from './dialogFocus'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
@@ -23,6 +23,38 @@ function handleDialogKeydown(event: KeyboardEvent) {
     return
   }
   cycleDialogTab(event)
+}
+// The dialog opens on its content's marked control, else its first field or
+// control; the close button is never the first stop.
+function focusInitial() {
+  const dialog = dialogEl.value
+  if (!dialog || !isDialog.value) return
+  const target = initialDialogTarget(dialog)
+  if (target) { target.focus(); return }
+  dialog.setAttribute('tabindex', '-1')
+  dialog.focus()
+}
+// A component renders into its shadow root after it is mounted. Once its first
+// stop exists, the focus moves there, only if nobody has claimed it meanwhile.
+let contentObserver: MutationObserver | null = null
+function watchForContent(el: HTMLElement, attempt: number) {
+  contentObserver?.disconnect()
+  contentObserver = null
+  if (!el.shadowRoot) return
+  const observer = new MutationObserver(() => {
+    const dialog = dialogEl.value
+    if (attempt !== mountAttempt || !dialog || !initialDialogTarget(dialog)) return
+    observer.disconnect()
+    focusIfUnclaimed()
+  })
+  observer.observe(el.shadowRoot, { childList: true, subtree: true })
+  contentObserver = observer
+}
+// A component that renders after the host focused: only fill an empty focus.
+function focusIfUnclaimed() {
+  const dialog = dialogEl.value
+  const active = document.activeElement
+  if (!active || active === document.body || active === dialog) focusInitial()
 }
 const steps = computed(() => props.splash.steps ?? [])
 const idx = ref(0)
@@ -76,6 +108,7 @@ function componentStepDone(event: Event) {
 // Mount the current step's own web component, if it declares one.
 async function mountStep() {
   const attempt = ++mountAttempt
+  contentObserver?.disconnect()
   if (mountedEl) { mountedEl.remove(); mountedEl = null }
   componentLoading.value = false
   componentLoadError.value = ''
@@ -86,7 +119,8 @@ async function mountStep() {
   await nextTick()
   if (attempt !== mountAttempt) return
   const tag = step.value?.component_tag
-  if (!tag || !isComponentTag(tag) || !hostEl.value) return
+  if (!tag) { focusInitial(); return }
+  if (!isComponentTag(tag) || !hostEl.value) return
   componentLoading.value = true
   try {
     await wippy.loadByTagName(tag)
@@ -106,6 +140,9 @@ async function mountStep() {
     el.addEventListener('back', () => back())
     hostEl.value.replaceChildren(el)
     mountedEl = el
+    await nextTick()
+    focusInitial()
+    watchForContent(el, attempt)
   } catch {
     if (attempt === mountAttempt) {
       hostEl.value?.replaceChildren()
@@ -123,9 +160,12 @@ watch(idx, () => { void mountStep() }, { flush: 'post' })
 onMounted(async () => {
   if (isDialog.value) dialogEl.value!.showModal()
   if (steps.value.length) await mountStep()
+  await nextTick()
+  if (!step.value?.component_tag) focusInitial()
 })
 onBeforeUnmount(() => {
   mountAttempt++
+  contentObserver?.disconnect()
   if (mountedEl) mountedEl.remove()
 })
 
@@ -141,7 +181,7 @@ function goTo(i: number) {
     :aria-labelledby="componentHeading ? undefined : 'sp-title'" :aria-label="componentHeading ? brand : undefined"
     @cancel.prevent="dismissDialog" @keydown.capture="handleDialogKeydown">
     <button v-if="isDialog" type="button" class="sp-close" aria-label="Close onboarding"
-      :disabled="dismissing" autofocus @click="dismissDialog">
+      :disabled="dismissing" @click="dismissDialog">
       <Icon icon="tabler:x" :width="20" :height="20" aria-hidden="true" />
     </button>
     <SplashWizardRail
@@ -168,8 +208,8 @@ function goTo(i: number) {
         <div v-else-if="componentLoadError" class="sp-component-state sp-component-error" role="alert">
           <span>{{ componentLoadError }}</span>
           <div class="sp-component-actions">
-            <button v-if="idx > 0" type="button" class="sp-btn sp-g" @click="back">‹ Back</button>
-            <button type="button" class="sp-btn sp-p" @click="mountStep">Retry</button>
+            <button v-if="idx > 0" type="button" class="kx-btn kx-btn-ghost" @click="back">‹ Back</button>
+            <button type="button" class="kx-btn kx-btn-primary" @click="mountStep">Retry</button>
           </div>
         </div>
 
@@ -179,11 +219,11 @@ function goTo(i: number) {
 
         <!-- Footer: declarative steps only; component steps own their controls. -->
         <div v-if="!step?.component_tag" class="sp-row">
-          <button v-if="idx > 0" class="sp-btn sp-g" @click="back">‹ Back</button>
+          <button v-if="idx > 0" class="kx-btn kx-btn-ghost" @click="back">‹ Back</button>
           <span v-else />
           <div class="sp-row-r">
-            <button v-if="step?.optional && !isLast" class="sp-btn sp-g" @click="skipStep">Skip for now</button>
-            <button class="sp-btn sp-p" :disabled="dismissing" @click="next">
+            <button v-if="step?.optional && !isLast" class="kx-btn kx-btn-ghost" @click="skipStep">Skip for now</button>
+            <button class="kx-btn kx-btn-primary" :disabled="dismissing" @click="next">
               {{ dismissing && isLast ? 'Saving…' : isLast ? 'Done' : 'Continue ›' }}
             </button>
           </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -142,7 +143,7 @@ useHostVisibilityRefresh(async () => {
         <p class="kx-head-sub">Tokens an agent can use to act as you, optionally scoped to components you pick.</p>
       </div>
       <div class="kx-head-actions">
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search credentials…" aria-label="Search credentials" />
         </div>
@@ -174,9 +175,6 @@ useHostVisibilityRefresh(async () => {
         <div class="kx-empty-ico"><Icon icon="tabler:plug-connected" aria-hidden="true" /></div>
         <div class="kx-empty-title">No credentials yet</div>
         <div class="kx-empty-sub">Mint a token an agent can use to act as you — scoped to the components and capabilities you choose.</div>
-        <div class="kx-empty-actions"><Button type="button" label="New credential" @click="openCreate">
-          <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
-        </Button></div>
       </div>
 
       <div v-else-if="!filtered.length" class="kx-empty">
@@ -194,11 +192,11 @@ useHostVisibilityRefresh(async () => {
             <div class="kx-card-id">
               <div class="kx-card-name" :title="c.label || '(unlabeled)'">{{ c.label || '(unlabeled)' }}</div>
               <div class="kx-card-meta">
-                <span class="kx-chip kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-scope' : 'kx-ver'">
+                <span class="kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-chip kx-scope' : 'kx-ver'">
                   <Icon :icon="(c.whitelist_component_ids?.length || 0) > 0 ? 'tabler:lock' : 'tabler:world'" aria-hidden="true" />
                   {{ (c.whitelist_component_ids?.length || 0) > 0 ? `${c.whitelist_component_ids!.length} scoped` : 'full account' }}
                 </span>
-                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-chip kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
+                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
                 <span class="kx-chip kx-tag-sm kx-status" :class="c.status === 'active' ? 'kx-status-on' : 'kx-status-off'">{{ credentialStatusLabel(c.status) }}</span>
               </div>
             </div>
@@ -254,7 +252,7 @@ useHostVisibilityRefresh(async () => {
             <div v-if="whitelist.length" class="kx-scope-chips">
               <span v-for="w in whitelist" :key="w.id" class="kx-scope-chip">
                 <Icon icon="tabler:lock" aria-hidden="true" />
-                <span class="kx-scope-chip-name">{{ entryLabel(w) }}<span v-if="!w.name" class="kx-id"> {{ w.id }}</span></span>
+                <span v-cut-title class="kx-scope-chip-name kx-cut">{{ entryLabel(w) }}<span v-if="!w.name" class="kx-id"> {{ w.id }}</span></span>
                 <button class="kx-scope-chip-x" title="Remove" aria-label="Remove" @click="removeWhitelist(w.id)"><Icon icon="tabler:x" aria-hidden="true" /></button>
               </span>
             </div>

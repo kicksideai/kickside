@@ -31,3 +31,8 @@
 .wippy-layout-floating--bare .wippy-panel-tab {
   pointer-events: auto;
 }
+
+/* Phones: the navigation menu already lists Chat, so the edge tab is not offered. */
+@media (max-width: 767px) {
+  .wippy-layout-floating--bare:has(> .wippy-layout-floating__content > .wippy-panel-tab) { display: none; }
+}

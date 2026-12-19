@@ -17,7 +17,7 @@
   overflow-wrap: anywhere;
 }
 .wf-edge-route svg { width: 16px; height: 16px; flex: none; color: var(--wf-muted); }
-.wf-edge-route-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .wf-edge-routing { padding-bottom: 2px; }
 .wf-edge-routing .wf-panel-label { margin-top: 2px; }
 .wf-panel-title-input {
@@ -94,7 +94,7 @@ wc-model-picker { display: block; width: 100%; }
 }
 .wf-callpick-ico svg { width: 16px; height: 16px; }
 .wf-callpick-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.wf-callpick-title { font-size: var(--wf-fs-body); font-weight: 720; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-callpick-title { font-size: var(--wf-fs-body); font-weight: 720; }
 .wf-callpick-meta, .wf-callpick-schema { display: flex; gap: 7px; min-width: 0; color: var(--wf-muted); font-size: var(--wf-fs-meta); }
 .wf-callpick-meta span { white-space: nowrap; }
 .wf-callpick-schema span { max-width: 50%; }
@@ -122,20 +122,11 @@ wc-model-picker { display: block; width: 100%; }
 
 /* ── Wire-drop picker ─────────────────────────────────────────────────── */
 .wf-drop-picker {
-  position: fixed; z-index: 61; width: 264px;
   border: 1px solid var(--p-content-border-color); border-radius: 10px;
   background: var(--wf-panel); box-shadow: var(--wf-elev-2);
   display: flex; flex-direction: column; overflow: hidden;
 }
-.wf-drop-search {
-  display: flex; align-items: center; gap: 7px; padding: 8px 10px;
-  border-bottom: 1px solid var(--wf-line-soft);
-}
-.wf-drop-search svg { width: 14px; height: 14px; color: var(--wf-muted); flex: none; }
-.wf-drop-search input {
-  border: 0; background: transparent; font: inherit; font-size: 13px; width: 100%;
-  color: var(--p-text-color); outline: none;
-}
+.wf-drop-search { padding: 8px 10px; border-bottom: 1px solid var(--wf-line-soft); }
 .wf-drop-list { list-style: none; margin: 0; padding: 4px; max-height: 296px; overflow-y: auto; }
 .wf-drop-item {
   display: flex; align-items: center; gap: 8px; width: 100%;
@@ -145,9 +136,8 @@ wc-model-picker { display: block; width: 100%; }
 }
 .wf-drop-item svg { width: 15px; height: 15px; color: var(--wf-muted); flex: none; }
 .wf-drop-item.on { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
-.wf-drop-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .wf-drop-cat { margin-left: auto; font-size: 10.5px; color: var(--wf-muted); flex: none; text-transform: uppercase; letter-spacing: .06em; }
-.wf-drop-empty { padding: 10px; color: var(--wf-muted); font-size: 12.5px; text-align: center; }
 
 .wf-retry-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wf-retry-heading > .wf-panel-label { flex: 1; }

@@ -5,6 +5,8 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "../../../widgets/ui/src/chatIntro.css";
+@import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-tone.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -26,8 +28,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Favorites are a decorative domain marker, not a warning state. Pair the hue
    explicitly so the star keeps enough contrast in both host color schemes. */
-:host { --kx-favorite-color: #b45309; }
-@media (prefers-color-scheme: dark) { :host { --kx-favorite-color: #fbbf24; } }
+:host { --kx-favorite-color: var(--kx-tone-amber); }
 
 .kx {
   font-family: inherit; color: var(--p-text-color); background: var(--p-content-background);
@@ -74,23 +75,11 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-sidebar .kx-src { width: 20px; font-size: 15px; }
 
 /* ── Search (icon absolutely placed, matching the other pages) ─── */
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 30px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}.kx-search-input::-webkit-search-cancel-button { display: none; }
 .kx-select {
   height: 34px; padding: 0 30px 0 10px; font: inherit; font-size: 13px;
   color: var(--p-text-color); background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color); border-radius: 8px;
-}.kx-search-clear {
-  position: absolute; right: 6px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 6px; background: transparent; color: var(--p-text-muted-color); cursor: pointer;
 }
-.kx-search-clear:hover { background: color-mix(in srgb, var(--p-text-color) 10%, transparent); color: var(--p-text-color); }
-.kx-search-clear svg { width: 13px; height: 13px; }
 
 /* ── Sidebar toggle ───────────────────────────────────────────── */
 .kx-toggle {
@@ -142,7 +131,7 @@ wippy-loading, wippy-error { height: 100%; }
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .kx-row-main-edit { display: flex; cursor: default; }
-.kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); }
 .kx-row-meta { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--p-text-muted-color); font-size: 12px; white-space: nowrap; }
 .kx-row-agent { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .kx-tok svg { width: 12px; height: 12px; opacity: .8; }
@@ -235,11 +224,11 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-artifact-panel-select:hover, .kx-artifact-panel-select.p-focus { border-color: var(--p-content-border-color); background: var(--p-content-background); box-shadow: none !important; }
 .kx-artifact-panel-select .p-select-label { min-width: 0; padding: 0 8px; display: flex; align-items: center; }
 .kx-artifact-panel-select .p-select-dropdown { width: 28px; }
-.kx-artifact-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .kx-artifact-select-value.is-placeholder { color: var(--p-text-muted-color); font-weight: 500; }
 .kx-artifact-select-option { min-width: 0; width: 100%; padding: 2px 0; display: flex; flex-direction: column; gap: 2px; }
-.kx-artifact-select-option-title { overflow: hidden; color: var(--p-text-color); font-size: 12.5px; font-weight: 650; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.kx-artifact-select-option-sub { overflow: hidden; color: var(--p-text-muted-color); font-size: 11px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.kx-artifact-select-option-title { color: var(--p-text-color); font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.kx-artifact-select-option-sub { color: var(--p-text-muted-color); font-size: 11px; line-height: 1.25; }
 .kx-artifact-panel-select-overlay .p-select-option { align-items: flex-start; }
 .kx-artifact-panel-actions { flex: none; display: flex; align-items: center; gap: 5px; }
 .kx-panel-action, .kx-panel-close { height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--p-content-border-color); border-radius: 10px; background: var(--p-content-background); color: var(--p-text-color); box-shadow: none; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -433,7 +422,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-chat-start-item-comment { display: block; padding-inline-start: 1.5rem; color: var(--p-text-muted-color); font-size: .875rem; overflow-wrap: anywhere; }
 .kx-chat-start-empty { margin: 0; padding: .625rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--p-text-muted-color); font-size: .875rem; }
-.kx-chat-start-note.is-error { color: var(--p-danger-500); }
+.kx-chat-start-note.is-error { color: color-mix(in srgb, var(--p-danger-500) 65%, var(--p-text-color)); }
 .kx-chat-start-note svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 .kx-chat-start-retry { padding: .25rem .375rem; border-radius: var(--kx-radius-6); color: var(--p-primary-color); font: inherit; font-weight: 600; cursor: pointer; }
 
@@ -442,8 +431,6 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-chat-start--sessions { padding-block-start: var(--kx-control-height); }
   .kx-head { padding: 16px 16px 12px; }
   .kx-head-actions { margin-left: 0; width: 100%; }
-  .kx-search { flex: 1; }
-  .kx-search-input { width: 100%; max-width: none; }
   .kx-body { padding: 6px 14px 16px; }
   .kx-row { gap: 12px; padding: 11px 12px; }
   .kx-row-meta { display: none; }

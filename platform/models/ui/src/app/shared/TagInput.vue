@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 
@@ -51,7 +52,7 @@ function onKey(e: KeyboardEvent) {
   <div class="km-taginput-wrap">
     <div class="km-taginput" :class="{ disabled }" @click="inputEl?.focus()">
       <span v-for="tag in modelValue" :key="tag" class="km-tag">
-        <span class="km-tag-label">{{ tag }}</span>
+        <span v-cut-title class="km-tag-label kx-cut">{{ tag }}</span>
         <button type="button" class="km-tag-x" :title="`Remove ${tag}`" :aria-label="`Remove ${tag}`" :disabled="disabled" @click.stop="remove(tag)">
           <Icon icon="tabler:x" aria-hidden="true" />
         </button>

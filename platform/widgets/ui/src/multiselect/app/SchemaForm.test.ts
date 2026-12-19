@@ -237,7 +237,7 @@ describe('schema form field validation', () => {
     const entry = control()
     expect(root.querySelector('label.sf-lbl')!.getAttribute('for')).toBe(entry.id)
     expect(root.querySelectorAll('#' + CSS.escape(entry.id))).toHaveLength(1)
-    expect([...root.querySelectorAll('.sf-list-chip-label')].map(chip => chip.textContent)).toEqual(['brand'])
+    expect([...root.querySelectorAll('.ms-chip-label')].map(chip => chip.textContent)).toEqual(['brand'])
     await input(entry, 'Color')
     entry.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
     await nextTick()

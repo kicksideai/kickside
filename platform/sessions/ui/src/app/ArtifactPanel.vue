@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { on } from '@wippy-fe/proxy'
@@ -258,14 +259,14 @@ onBeforeUnmount(() => {
           @update:model-value="(id: string) => selectArtifact(id)"
         >
           <template #value>
-            <span class="kx-artifact-select-value" :class="{ 'is-placeholder': !selected }">
+            <span v-cut-title class="kx-artifact-select-value kx-cut" :class="{ 'is-placeholder': !selected }">
               {{ selected?.title || (loading ? 'Loading artifacts…' : 'Select an artifact') }}
             </span>
           </template>
           <template #option="{ option }">
             <span class="kx-artifact-select-option">
-              <span class="kx-artifact-select-option-title">{{ option.title || 'Untitled artifact' }}</span>
-              <span class="kx-artifact-select-option-sub">{{ formatGenerated(option.created_at) }}</span>
+              <span v-cut-title class="kx-artifact-select-option-title kx-cut">{{ option.title || 'Untitled artifact' }}</span>
+              <span v-cut-title class="kx-artifact-select-option-sub kx-cut">{{ formatGenerated(option.created_at) }}</span>
             </span>
           </template>
         </Select>

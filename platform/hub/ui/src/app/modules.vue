@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -51,10 +52,10 @@ const anchorEl = ref<HTMLElement | null>(null)
 
 <template>
   <div class="km">
-    <div v-if="statusBanner" class="km-banner" :class="statusBanner.kind === 'ok' ? 'km-banner-ok' : 'km-banner-err'">{{ statusBanner.message }}</div>
+    <div v-if="statusBanner" class="kx-notice km-banner" :class="statusBanner.kind === 'ok' ? 'info' : 'error'">{{ statusBanner.message }}</div>
 
-    <div v-if="initialLoading" class="km-loading km-center km-initial-loading" role="status" aria-live="polite">
-      <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
+    <div v-if="initialLoading" class="kx-loading kx-loading-centered" role="status" aria-live="polite">
+      <div class="kx-loading-inner"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…</div>
     </div>
 
     <div v-else-if="accessDenied" class="km-denied">
@@ -129,7 +130,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <div class="km-hub-auth-orgs-label">Organizations</div>
                       <div v-for="org in hubOrgs" :key="org.id || org.name" class="km-hub-auth-org">
                         <Icon icon="tabler:building" class="km-i-sm" aria-hidden="true" />
-                        <span class="km-hub-auth-org-name">{{ org.display_name || org.name }}</span>
+                        <span v-cut-title class="km-hub-auth-org-name kx-cut">{{ org.display_name || org.name }}</span>
                         <span v-if="org.role" class="km-hub-auth-org-role">{{ org.role }}</span>
                       </div>
                     </div>
@@ -163,18 +164,18 @@ const anchorEl = ref<HTMLElement | null>(null)
             </div>
           </div>
 
-          <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
+          <div v-if="updateAllError" class="kx-notice error km-gap" role="alert">
             {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
           </div>
 
-          <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
+          <div v-if="hubError" class="kx-notice error km-gap">{{ hubError }}</div>
 
-          <div v-if="!hubConnected && hubTokenExpired" class="km-msg">Your Wippy Hub token is expired.</div>
+          <div v-if="!hubConnected && hubTokenExpired" class="kx-notice km-gap">Your Wippy Hub token is expired.</div>
 
-          <div v-if="catalogError" class="km-msg km-msg-err">{{ catalogError }}</div>
+          <div v-if="catalogError" class="kx-notice error km-gap">{{ catalogError }}</div>
 
-          <div v-if="catalogLoading || installedLoading" class="km-loading km-center">
-            <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
+          <div v-if="catalogLoading || installedLoading" class="kx-loading kx-loading-centered">
+            <div class="kx-loading-inner"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…</div>
           </div>
 
           <template v-else-if="availableItems.length > 0">
@@ -197,11 +198,11 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="feat-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" class="feat-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="feat-desc kx-clamp-2">{{ m.description }}</span>
                     <span class="feat-meta">
                       <span class="meta-pill"><Icon icon="tabler:tag" class="km-i-xs" aria-hidden="true" /> {{ m.latest_version || '?' }}</span>
                       <span class="meta-pill"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
-                      <span v-if="m.license" class="meta-pill" :title="m.license"><Icon icon="tabler:license" class="km-i-xs" aria-hidden="true" /> {{ formatLicense(m.license) }}</span>
+                      <span v-if="m.license" v-cut-title class="meta-pill" :title="m.license"><Icon icon="tabler:license" class="km-i-xs" aria-hidden="true" /> {{ formatLicense(m.license) }}</span>
                     </span>
                   </span>
                 </button>
@@ -228,7 +229,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       <span v-if="m.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
                     </span>
                     <span class="mod-org">{{ moduleComponent(m) }}</span>
-                    <span v-if="m.description" class="mod-desc">{{ m.description }}</span>
+                    <span v-if="m.description" v-cut-title class="mod-desc kx-clamp-2">{{ m.description }}</span>
                     <span class="mod-foot">
                       <span class="foot-stat"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
                       <span v-if="m.favorites_count" class="foot-stat"><Icon icon="tabler:star" class="km-i-xs" aria-hidden="true" /> {{ m.favorites_count }}</span>
@@ -241,18 +242,18 @@ const anchorEl = ref<HTMLElement | null>(null)
             </div>
           </template>
 
-          <div v-else-if="!catalogError && catalog.length === 0" class="km-empty">
-            <Icon icon="tabler:package-off" class="km-i-xl km-dim km-block" aria-hidden="true" />
-            <p class="km-muted">
+          <div v-else-if="!catalogError && catalog.length === 0" class="kx-empty">
+            <div class="kx-empty-ico"><Icon icon="tabler:package-off" aria-hidden="true" /></div>
+            <p class="kx-empty-sub">
               No modules tagged <code class="km-mono">{{ LABEL }}</code> are published yet.
             </p>
           </div>
-          <div v-else-if="!catalogError && browseFilter" class="km-empty">
-            <p class="km-muted">No available modules match this filter.</p>
+          <div v-else-if="!catalogError && browseFilter" class="kx-empty">
+            <p class="kx-empty-sub">No available modules match this filter.</p>
           </div>
-          <div v-else-if="!catalogError" class="km-empty">
-            <Icon icon="tabler:circle-check" class="km-i-xl km-dim km-block" aria-hidden="true" />
-            <p class="km-muted">
+          <div v-else-if="!catalogError" class="kx-empty">
+            <div class="kx-empty-ico"><Icon icon="tabler:circle-check" aria-hidden="true" /></div>
+            <p class="kx-empty-sub">
               All <code class="km-mono">{{ LABEL }}</code> modules are installed — manage them under Installed below.
             </p>
           </div>
@@ -274,7 +275,7 @@ const anchorEl = ref<HTMLElement | null>(null)
           </button>
 
           <template v-if="installedOpen">
-            <div v-if="installedError" class="km-msg km-msg-err km-mb">{{ installedError }}</div>
+            <div v-if="installedError" class="kx-notice error km-gap km-mb">{{ installedError }}</div>
 
             <div v-if="installed.length > 0" class="inst-toolbar">
               <input v-model="installedFilter" class="km-input km-filter inst-filter" placeholder="Search installed…" aria-label="Search installed modules" />
@@ -307,7 +308,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                 </div>
                 <div class="km-grow km-min0">
                   <div class="km-row-tight">
-                    <span class="inst-name">{{ dep.component }}</span>
+                    <span v-cut-title class="inst-name kx-cut">{{ dep.component }}</span>
                     <span v-if="isAppModule(catalogItemFor(dep.component))" class="badge-app kx-tag-caps">app</span>
                     <span :class="installedIsRoot(dep) ? 'badge-installed kx-tag-caps' : 'km-chip'">{{ installedRole(dep) }}</span>
                     <span v-if="installedIsPrivate(dep)" class="badge-private kx-tag-caps" title="Private Hub module"><Icon icon="tabler:lock" class="km-i-xs" aria-hidden="true" /> private</span>
@@ -322,7 +323,7 @@ const anchorEl = ref<HTMLElement | null>(null)
                       {{ updateStatusLabel(dep) }}
                     </span>
                   </div>
-                  <div class="inst-id">
+                  <div v-cut-title class="inst-id kx-cut">
                     {{ dep.id }}
                     <span v-if="installedUsedBy(dep)" class="km-dim"> · {{ installedUsedBy(dep) }}</span>
                   </div>
@@ -333,24 +334,24 @@ const anchorEl = ref<HTMLElement | null>(null)
                 <div class="inst-actions">
                   <button
                     v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
-                    class="km-icon-btn"
+                    class="kx-iconbtn"
                     :disabled="updateStatusBusy(dep) || updateAllRunning"
                     :aria-label="`Update ${dep.component}`"
                     @click.stop="updateInstalledDependency(dep)"
                   >
                     <Icon :icon="updateStatusIcon(dep)" :class="['km-i', updateStatusBusy(dep) && 'spin']" aria-hidden="true" />
                   </button>
-                  <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
-                  <button v-else class="km-icon-btn" disabled :title="installedUpdateDisabledReason(dep)" :aria-label="`Cannot update ${dep.component}: ${installedUpdateDisabledReason(dep)}`"><Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /></button>
-                  <button v-if="installedCanUninstall(dep)" class="km-icon-btn km-danger" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
-                  <button v-else class="km-icon-btn" disabled :title="installedUninstallDisabledReason(dep)" :aria-label="`Cannot uninstall ${dep.component}: ${installedUninstallDisabledReason(dep)}`"><Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /></button>
+                  <button v-else-if="installedCanUpdate(dep)" class="kx-iconbtn" :disabled="updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
+                  <button v-else class="kx-iconbtn" disabled :title="installedUpdateDisabledReason(dep)" :aria-label="`Cannot update ${dep.component}: ${installedUpdateDisabledReason(dep)}`"><Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /></button>
+                  <button v-if="installedCanUninstall(dep)" class="kx-iconbtn km-danger" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
+                  <button v-else class="kx-iconbtn" disabled :title="installedUninstallDisabledReason(dep)" :aria-label="`Cannot uninstall ${dep.component}: ${installedUninstallDisabledReason(dep)}`"><Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /></button>
                 </div>
                 <Icon icon="tabler:chevron-right" class="km-i km-chev" aria-hidden="true" />
               </button>
             </div>
-            <div v-else-if="installed.length > 0" class="km-empty inst-empty">
-              <Icon icon="tabler:filter-off" class="km-i-xl km-dim km-block" aria-hidden="true" />
-              <p class="km-muted">No installed modules match this filter.</p>
+            <div v-else-if="installed.length > 0" class="kx-empty">
+              <div class="kx-empty-ico"><Icon icon="tabler:filter-off" aria-hidden="true" /></div>
+              <p class="kx-empty-sub">No installed modules match this filter.</p>
             </div>
           </template>
         </section>
@@ -403,11 +404,11 @@ const anchorEl = ref<HTMLElement | null>(null)
             <p class="km-req-desc">Default <code class="km-mono">block</code>. Choose <code class="km-mono">down</code> only if the module's down migrations are safe; data loss is possible.</p>
           </div>
 
-          <div v-if="uninstallError" class="km-msg km-msg-err">
+          <div v-if="uninstallError" class="kx-notice error km-gap">
             <span v-if="uninstallCode" class="km-code">{{ uninstallCode }}</span>{{ uninstallError }}
             <div v-if="uninstallRequiredBy.length" class="km-mt">required by: {{ uninstallRequiredBy.join(', ') }}</div>
           </div>
-          <div v-if="uninstallBlockedReason" class="km-msg km-msg-info">
+          <div v-if="uninstallBlockedReason" class="kx-notice info km-gap">
             <strong>Uninstall blocked:</strong> {{ uninstallBlockedReason }}
           </div>
 
@@ -417,7 +418,7 @@ const anchorEl = ref<HTMLElement | null>(null)
           </div>
 
           <div v-else-if="uninstallPreview" class="km-uninstall-preview">
-            <div v-if="uninstallPreview.warnings?.length" class="km-msg">
+            <div v-if="uninstallPreview.warnings?.length" class="kx-notice km-gap">
               <div v-for="w in uninstallPreview.warnings" :key="w">{{ w }}</div>
             </div>
             <div v-if="uninstallPreview.removed?.length" class="km-preview-block">

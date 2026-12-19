@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, reactive, computed, onUnmounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
@@ -200,7 +201,7 @@ onUnmounted(() => {
             <Icon v-else-if="it.status === 'error'" icon="tabler:circle-x" aria-hidden="true" />
             <Icon v-else icon="tabler:loader-2" class="spin" aria-hidden="true" />
           </span>
-          <span class="kn-file-name">{{ it.name }}</span>
+          <span v-cut-title class="kn-file-name kx-cut">{{ it.name }}</span>
           <span class="kn-file-meta">{{ it.status === 'error' ? (it.error || FILE_STATE_LABEL.error) : (it.status === 'ready' ? fmtSize(it.size) : FILE_STATE_LABEL[it.status]) }}</span>
           <button class="kn-file-x" aria-label="Remove" @click="removeItem(it)"><Icon icon="tabler:x" aria-hidden="true" /></button>
         </div>
@@ -208,12 +209,12 @@ onUnmounted(() => {
     </template>
 
     <div class="kn-ob-foot">
-      <button type="button" class="kn-btn kn-ghost" @click="emit('back', undefined)">‹ Back</button>
+      <button type="button" class="kx-btn kx-btn-ghost" @click="emit('back', undefined)">‹ Back</button>
       <span class="kn-foot-sp" />
-      <button v-if="result" type="button" class="kn-btn kn-primary" @click="emit('done', undefined)">Continue ›</button>
+      <button v-if="result" type="button" class="kx-btn kx-btn-primary" @click="emit('done', undefined)">Continue ›</button>
       <template v-else>
-        <button type="button" class="kn-btn kn-ghost" @click="emit('done', undefined)">Skip for now</button>
-        <button class="kn-btn kn-primary" :disabled="!ready.length || busy || building" @click="build">
+        <button type="button" class="kx-btn kx-btn-ghost" @click="emit('done', undefined)">Skip for now</button>
+        <button class="kx-btn kx-btn-primary" :disabled="!ready.length || busy || building" @click="build">
           {{ building ? 'Building…' : (busy ? 'Processing…' : `Build knowledge base${ready.length ? ' (' + ready.length + ')' : ''}`) }}
         </button>
       </template>
