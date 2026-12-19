@@ -1,6 +1,8 @@
 local test = require("test")
 local sql = require("sql")
 local process = require("process")
+local channel = require("channel")
+local time = require("time")
 local worker_pool = require("worker_pool")
 local job_fixture = require("job_fixture")
 
@@ -21,7 +23,9 @@ local function run_drain(stop_kind: string, timeout: boolean, stop_during_drain:
         test.is_true(outcome.exits[retired] == true, "a retired slot exits before the pool closes")
         outcome.closed = true
     end
+    local gate = job_fixture.schema_gate()
     local pool = worker_pool.new({
+        migrations_ready = function() return true, nil end, schema_channel = gate,
         retention_schedule = job_fixture.no_retention_schedule,
         sql_get = function() return {
             type = function() return sql.type.SQLITE end,
@@ -71,6 +75,7 @@ local function run_drain(stop_kind: string, timeout: boolean, stop_during_drain:
         time = { now = function() return { unix_nano = function() return 0 end } end,
             after = function() return timer_ch end },
         channel = { select = function(cases: any)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default == true then return { default = true } end
             outcome.selections = outcome.selections + 1
             local n = outcome.selections
@@ -119,14 +124,21 @@ local function pool_driver(script: any, options: table?): (any, table)
         unregistered = 0, selections = 0, desired = opts.desired or 2, now = 0,
         channels = { events = events_ch, registry = registry_ch, idle = idle_ch, wake = wake_ch, timer = timer_ch } }
     local spawned = 0
+    local gate = job_fixture.schema_gate()
+    gate.delivered = opts.hold_schema == true
+    outcome.channels.schema = gate
+    outcome.sql_reads = 0
     local pool = worker_pool.new({
-        schema_ready = opts.schema_ready,
+        migrations_ready = opts.migrations_ready or function() return true, nil end, schema_channel = gate,
         retention_schedule = job_fixture.no_retention_schedule,
-        sql_get = function() return {
-            type = function() return sql.type.SQLITE end,
-            query = function() return {}, nil end,
-            release = function() end,
-        }, nil end,
+        sql_get = function()
+            outcome.sql_reads = outcome.sql_reads + 1
+            return {
+                type = function() return sql.type.SQLITE end,
+                query = function() return {}, nil end,
+                release = function() end,
+            }, nil
+        end,
         policy = function() return job_fixture.pool_policy({ worker_count_sqlite = outcome.desired,
             worker_count_postgres = outcome.desired, worker_awaited_slots = 0 }), nil end,
         reclaim = { reclaim_expired = function() return 0, nil end,
@@ -183,6 +195,7 @@ local function pool_driver(script: any, options: table?): (any, table)
         time = { now = function() return { unix_nano = function() return outcome.now end } end,
             after = function() return timer_ch end },
         channel = { select = function(cases: any)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default == true then return { default = true } end
             outcome.selections = outcome.selections + 1
             return script(outcome.selections, outcome)
@@ -230,8 +243,30 @@ local function define_tests()
     end)
 
     test.describe("jobs pool in-place upgrade", function()
+        -- The wait runs beside the pool loop. Each call reports its start and,
+        -- once the pool cancels it, the cancel event it received.
+        local function pending_wait(): (any, any)
+            local starts, cancels = channel.new(8), channel.new(8)
+            return function(cancel: any): (boolean?, error?)
+                starts:send(true)
+                local event = cancel:receive()
+                cancels:send(event.kind)
+                return nil, errors.new({ kind = errors.CANCELED, message = "migration wait cancelled" })
+            end, { starts = starts, cancels = cancels }
+        end
+
+        local function next_of(ch: any, what: string): any
+            local selected = channel.select({ ch:case_receive(), time.after("5s"):case_receive() })
+            test.eq(selected.channel, ch, "no " .. what .. " within 5s")
+            return selected.value
+        end
+
+        local function no_more(ch: any): boolean
+            return channel.select({ ch:case_receive(), default = true }).default == true
+        end
+
         test.it("holds claims and preserves busy handover while Jobs migrations are pending", function()
-            local reads = 0
+            local wait, seen = pending_wait()
             local pool, outcome = pool_driver(function(n: integer, state: table): table
                 test.eq(#state.spawned, 0)
                 test.eq(#state.assignments, 0)
@@ -240,87 +275,107 @@ local function define_tests()
                 if n == 1 then return { channel = state.channels.registry } end
                 if n == 2 then return { channel = state.channels.wake } end
                 return { channel = state.channels.events, value = { kind = process.event.OUTDATED } }
-            end, { desired = 1, name_held = true, version = "v2", schema_ready = function()
-                reads = reads + 1
-                return false, nil
-            end })
+            end, { desired = 1, name_held = true, version = "v2", hold_schema = true, migrations_ready = wait })
             local _, err = pool.main({ size = 1, slots = {{ slot = 1, pid = "busy-slot", epoch = 1,
                 assignment = { job = { id = "busy-job" }, run_id = "busy-run", epoch = 1 } }},
                 due = {{ slot = 2, at = 0 }} })
             test.is_nil(err)
-            test.eq(reads, 1, "registry and wake notices respect the pending readiness retry")
+            test.is_true(next_of(seen.starts, "migrations wait start"))
+            test.eq(next_of(seen.cancels, "wait cancel"), process.event.CANCEL, "the upgrade cancels the wait")
+            test.is_true(no_more(seen.starts), "registry and wake notices start no second wait")
+            test.eq(outcome.sql_reads, 0, "the pool reads nothing before the migrations answer")
             test.eq(outcome.unregistered, 0)
             test.eq(outcome.upgrades[1].handover.slots[1].assignment.job.id, "busy-job")
             test.eq(outcome.upgrades[1].handover.due[1].slot, 2)
         end)
 
-        test.it("resumes handed-over idle capacity after migrations and stops checking readiness", function()
-            local reads = 0
+        test.it("resumes handed-over idle capacity once the migrations wait answers", function()
+            local starts = channel.new(8)
             local pool, outcome = pool_driver(function(n: integer, state: table): table
                 local c = state.channels
-                if n <= 2 then
+                if n == 1 then
+                    test.eq(#state.assignments, 0, "no claim before the migrations answer")
+                    test.eq(state.sql_reads, 0)
+                    return { channel = c.wake }
+                elseif n == 2 then
                     test.eq(#state.assignments, 0)
-                    test.eq(#state.spawned, 0)
-                    test.is_nil(next(state.cancels))
-                    if n == 1 then return { channel = c.wake } end
-                    state.now = 1e9
-                    return { channel = c.timer }
+                    return { channel = c.schema, value = { ok = true } }
                 elseif n == 3 then
-                    test.eq(#state.assignments, 1, "the readiness retry recovers work without a fresh wake")
+                    test.eq(#state.assignments, 1, "the answer recovers work without a fresh wake")
                     return { channel = c.registry }
                 elseif n == 4 then
-                    return { channel = c.wake }
-                elseif n == 5 then
                     return { channel = c.events, value = { kind = process.event.CANCEL } }
                 end
                 return { channel = c.events, value = { kind = process.event.EXIT, from = "idle-slot" } }
-            end, { desired = 1, name_held = true, version = "v2", claim_once = true, schema_ready = function()
-                reads = reads + 1
-                return reads >= 2, nil
-            end })
+            end, { desired = 1, name_held = true, version = "v2", claim_once = true, hold_schema = true,
+                migrations_ready = function(): (boolean?, error?) starts:send(true); return true, nil end })
             local _, err = pool.main({ size = 1, slots = {{ slot = 1, pid = "idle-slot", epoch = 0, idle_version = "v2" }} })
             test.is_nil(err)
-            test.eq(reads, 2, "ready pools do not query the migration ledger on wakes or registry commits")
+            test.is_true(next_of(starts, "migrations wait"))
+            test.is_true(no_more(starts), "the pool waits once")
             test.eq(#outcome.spawned, 0)
             test.eq(#outcome.assignments, 1)
             test.is_true(outcome.cancels["idle-slot"] == true)
             test.eq(outcome.unregistered, 1)
         end)
 
-        test.it("recovers idle handover when schema becomes ready on a same-version registry notice", function()
-            local reads = 0
+        test.it("starts the migrations wait again after the wait deadline passes", function()
+            local starts = channel.new(8)
             local pool, outcome = pool_driver(function(n: integer, state: table): table
+                local c = state.channels
                 if n == 1 then
+                    return { channel = c.schema, value = { ok = false, err = errors.new({ kind = errors.TIMEOUT,
+                        retryable = true, message = "migration wait deadline passed" }) } }
+                elseif n == 2 then
+                    test.eq(#state.assignments, 0, "a failed wait admits no claims")
                     state.now = 1e9
-                    return { channel = state.channels.registry }
+                    return { channel = c.timer }
+                elseif n == 3 then
+                    return { channel = c.schema, value = { ok = true } }
+                elseif n == 4 then
+                    test.eq(#state.assignments, 1, "the second answer admits the pool")
+                    return { channel = c.events, value = { kind = process.event.CANCEL } }
                 end
-                test.eq(#state.assignments, 1, "admission recovers work even when the registry version is unchanged")
-                return { channel = state.channels.events, value = { kind = process.event.OUTDATED } }
-            end, { desired = 1, name_held = true, version = "v2", claim_once = true, schema_ready = function()
-                reads = reads + 1
-                return reads >= 2, nil
-            end })
+                return { channel = c.events, value = { kind = process.event.EXIT, from = "idle-slot" } }
+            end, { desired = 1, name_held = true, version = "v2", claim_once = true, hold_schema = true,
+                migrations_ready = function(): (boolean?, error?)
+                    starts:send(true)
+                    return true, nil
+                end })
             local _, err = pool.main({ size = 1, slots = {{ slot = 1, pid = "idle-slot", epoch = 0, idle_version = "v2" }} })
             test.is_nil(err)
-            test.eq(reads, 2)
+            test.is_true(next_of(starts, "first migrations wait"))
+            test.is_true(next_of(starts, "second migrations wait"))
+            test.is_true(no_more(starts))
             test.eq(#outcome.assignments, 1)
-            test.eq(#outcome.spawned, 0)
-            test.is_nil(next(outcome.cancels))
         end)
 
-        test.it("remains cancellable with no new slots when migration status cannot be read", function()
-            local reads = 0
-            local pool, outcome = pool_driver(function(_, state: table): table
+        test.it("remains cancellable with no new slots when the migrations wait fails", function()
+            local pool, outcome = pool_driver(function(n: integer, state: table): table
+                if n == 1 then
+                    return { channel = state.channels.schema, value = { ok = false, err = errors.new({
+                        kind = errors.UNAVAILABLE, retryable = true, message = "migration wait could not start" }) } }
+                end
                 return { channel = state.channels.events, value = { kind = process.event.CANCEL } }
-            end, { schema_ready = function()
-                reads = reads + 1
-                return false, errors.new({ kind = errors.UNAVAILABLE, message = "migration ledger unavailable" })
-            end })
+            end, { hold_schema = true, migrations_ready = function() return nil, nil end })
             local _, err = pool.main()
             test.is_nil(err)
-            test.eq(reads, 1)
             test.eq(#outcome.spawned, 0)
             test.eq(#outcome.assignments, 0)
+            test.eq(outcome.sql_reads, 0)
+            test.eq(outcome.unregistered, 1)
+        end)
+
+        test.it("cancels a pending migrations wait when the pool is cancelled", function()
+            local wait, seen = pending_wait()
+            local pool, outcome = pool_driver(function(_, state: table): table
+                return { channel = state.channels.events, value = { kind = process.event.CANCEL } }
+            end, { hold_schema = true, migrations_ready = wait })
+            local _, err = pool.main()
+            test.is_nil(err)
+            test.is_true(next_of(seen.starts, "migrations wait start"))
+            test.eq(next_of(seen.cancels, "wait cancel"), process.event.CANCEL)
+            test.eq(outcome.sql_reads, 0)
             test.eq(outcome.unregistered, 1)
         end)
 

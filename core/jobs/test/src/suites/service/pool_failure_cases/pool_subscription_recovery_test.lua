@@ -74,7 +74,9 @@ local function run_deadline_case(kind: string): (integer, integer, { string })
             return { {} }, nil
         end,
     }
+    local gate = job_fixture.schema_gate()
     local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
         retention_schedule = job_fixture.no_retention_schedule,
         sql_get = function() return db, nil end,
         policy = function() return job_fixture.pool_policy({ worker_count_sqlite = 1,
@@ -136,6 +138,7 @@ local function run_deadline_case(kind: string): (integer, integer, { string })
             end,
         },
         channel = { select = function(cases: any)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default == true then return { default = true } end
             selections = selections + 1
             if selections == 1 then
@@ -166,7 +169,9 @@ local function define_tests()
             local timer_ch = { case_receive = function(self) return self end }
             local closed, reads, spawns, drained = 0, 0, 0, 0
             local cancelled: { [string]: boolean } = {}
+            local gate = job_fixture.schema_gate()
             local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return empty_pool_db(sql.type.POSTGRES) end,
                 claim = empty_claim(),
@@ -192,6 +197,7 @@ local function define_tests()
                         return timer_ch
                     end },
                 channel = { select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         drained = drained + 1

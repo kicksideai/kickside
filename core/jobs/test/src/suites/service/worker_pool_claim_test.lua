@@ -50,7 +50,9 @@ local function run_pool(claim_batch: (integer) -> (table[]?, error?), queued_wak
     local drained = 0
     local retention_driver = job_fixture.no_retention_schedule
     if maintenance then retention_driver = nil end
+    local gate = job_fixture.schema_gate()
     local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
         job_class = { awaited_types = function() return awaited and { "awaited" } or {}, nil end },
         retention_schedule = retention_driver,
         jobs = maintenance and {retention_sweep = maintenance.sweep} or nil,
@@ -110,6 +112,7 @@ local function run_pool(claim_batch: (integer) -> (table[]?, error?), queued_wak
             after = function() outcome.timers = outcome.timers + 1; return timer_ch end,
         },
         channel = { select = function(cases: any)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default == true then
                 local receives_idle = false
                 for _, case in ipairs(cases) do

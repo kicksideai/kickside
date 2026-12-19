@@ -321,7 +321,9 @@ local function define_tests()
                     test.eq(duration, job_types.LOOP_CANCEL_GRACE, "only the drain deadline arms a timer")
                     return drain_ch
                 end }
+            local gate = job_fixture.schema_gate()
             local fake_channel = { select = function(cases)
+                local gated = gate.deliver(cases); if gated then return gated end
                 if cases.default == true then return { default = true } end
                 if #cases == 3 then
                     drained = drained + 1
@@ -343,6 +345,7 @@ local function define_tests()
                 return { channel = event_ch, value = { kind = process.event.CANCEL } }
             end }
             local sized = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return { type = function() return sql.type.POSTGRES end,
                     query = function() return {}, nil end, release = function() end } end,
@@ -390,7 +393,9 @@ local function define_tests()
                     return timer_ch
                 end,
             }
+            local gate = job_fixture.schema_gate()
             local fake_channel = { select = function(cases)
+                local gated = gate.deliver(cases); if gated then return gated end
                 if cases.default == true then return { default = true } end
                 if #cases == 3 then
                     return { channel = event_ch, value = { kind = process.event.EXIT, from = "child-1" } }
@@ -405,6 +410,7 @@ local function define_tests()
                 return { channel = event_ch, value = { kind = process.event.CANCEL } }
             end }
             local sized = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return { type = function() return sql.type.POSTGRES end,
                     query = function() return {}, nil end,
