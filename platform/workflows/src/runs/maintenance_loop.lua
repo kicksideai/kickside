@@ -49,11 +49,6 @@ local function run(dependencies: any): ()
         error("workflow maintenance registry subscription unavailable: " .. tostring(subscribe_err), 0)
     end
     local registry_channel = (subscription :: any):channel()
-    local ready, ready_err = migrations_ready()
-    if ready_err or not ready then
-        subscription:close()
-        error("workflow maintenance migrations not applied: " .. tostring(ready_err), 0)
-    end
     local registered, register_err, cancelled = wake.register()
     if cancelled then
         subscription:close()
@@ -61,6 +56,12 @@ local function run(dependencies: any): ()
     end
     if register_err or not registered then
         error("workflow maintenance process registration failed: " .. tostring(register_err), 0)
+    end
+
+    local ready, ready_err = migrations_ready()
+    if ready_err or not ready then
+        subscription:close()
+        error("workflow maintenance migrations not applied: " .. tostring(ready_err), 0)
     end
 
     local inbox = proc.inbox()
