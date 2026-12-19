@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.6](https://github.com/kicksideai/kickside/compare/first-run-v0.1.5...first-run-v0.1.6) (2026-12-19)
+
+
+### Features
+
+* **first-run:** setup is two screens, the rest is the Finish setup checklist ([#1282](https://github.com/kicksideai/kickside/issues/1282)) ([7f2aadb](https://github.com/kicksideai/kickside/commit/7f2aadb15c6e02580dc4952dcde427039e858cea))
+
+
+### Bug Fixes
+
+* **first-run:** rebuild static with the setup wizard changes ([#1284](https://github.com/kicksideai/kickside/issues/1284)) ([a9cbb0c](https://github.com/kicksideai/kickside/commit/a9cbb0c700d71379e1e0483358480c62a8264f13))
+* **first-run:** setup wizard names, modules check, agent step guidance and running note ([#1275](https://github.com/kicksideai/kickside/issues/1275)) ([0b9b081](https://github.com/kicksideai/kickside/commit/0b9b081f45d66b304f5f8b63ede0cabf52b0f926))
+* **users:** one startup banner that waits for the web server ([#1276](https://github.com/kicksideai/kickside/issues/1276)) ([65f4912](https://github.com/kicksideai/kickside/commit/65f4912e1ce426e3d0d127df54de0fa9188c5238))
+
 ## [0.1.5](https://github.com/kicksideai/kickside/compare/first-run-v0.1.4...first-run-v0.1.5) (2026-12-14)
 
 

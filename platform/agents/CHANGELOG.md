@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.35](https://github.com/kicksideai/kickside/compare/agents-v0.2.34...agents-v0.2.35) (2026-12-19)
+
+
+### Bug Fixes
+
+* **agents:** a link to an agent opens that agent, or says it cannot be opened ([#1280](https://github.com/kicksideai/kickside/issues/1280)) ([eb460b1](https://github.com/kicksideai/kickside/commit/eb460b18c6c000933f47284680af16aec0374f22))
+* **agents:** the agent resolver derives limits from the model the caller will run ([#1299](https://github.com/kicksideai/kickside/issues/1299)) ([914e244](https://github.com/kicksideai/kickside/commit/914e24469d21579e8aa953c98dd16093e0cb6cc9))
+
 ## [0.2.34](https://github.com/kicksideai/kickside/compare/agents-v0.2.33...agents-v0.2.34) (2026-12-17)
 
 

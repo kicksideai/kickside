@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.92](https://github.com/kicksideai/kickside/compare/hub-v0.1.91...hub-v0.1.92) (2026-12-19)
+
+
+### Bug Fixes
+
+* **first-run:** setup wizard names, modules check, agent step guidance and running note ([#1275](https://github.com/kicksideai/kickside/issues/1275)) ([0b9b081](https://github.com/kicksideai/kickside/commit/0b9b081f45d66b304f5f8b63ede0cabf52b0f926))
+* **hub:** first-boot readiness waits for the first-boot service to finish ([#1270](https://github.com/kicksideai/kickside/issues/1270)) ([e9a4732](https://github.com/kicksideai/kickside/commit/e9a4732f88f41054e9365e676068833638810860))
+* **hub:** rebuild static with the onboarding browse fix ([#1283](https://github.com/kicksideai/kickside/issues/1283)) ([e00d0ef](https://github.com/kicksideai/kickside/commit/e00d0ef9a02787006111b486486a25f33f7a7598))
+
 ## [0.1.91](https://github.com/kicksideai/kickside/compare/hub-v0.1.90...hub-v0.1.91) (2026-12-16)
 
 

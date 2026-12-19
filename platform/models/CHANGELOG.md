@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.109](https://github.com/kicksideai/kickside/compare/models-v0.1.108...models-v0.1.109) (2026-12-19)
+
+
+### Bug Fixes
+
+* **models:** Test connection checks the form values, errors read in plain words, an empty model class names where to set one up ([#1277](https://github.com/kicksideai/kickside/issues/1277)) ([7606855](https://github.com/kicksideai/kickside/commit/7606855ed0e1519e9f0c6a0fa5ad7275d16d354f))
+
 ## [0.1.108](https://github.com/kicksideai/kickside/compare/models-v0.1.107...models-v0.1.108) (2026-12-17)
 
 

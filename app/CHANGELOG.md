@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.103](https://github.com/kicksideai/kickside/compare/kickside-v0.2.102...kickside-v0.2.103) (2026-12-19)
+
+
+### Features
+
+* **app:** add silent start profile that stops log streaming to the event bus ([#1294](https://github.com/kicksideai/kickside/issues/1294)) ([d5f2d69](https://github.com/kicksideai/kickside/commit/d5f2d69f26066c92f4aaf20d11cef03616a8cec4))
+
+
+### Bug Fixes
+
+* **app:** declare the sm shell layout so narrow widths use it instead of a derived one ([#1269](https://github.com/kicksideai/kickside/issues/1269)) ([9c35555](https://github.com/kicksideai/kickside/commit/9c35555b432e2c0b5ea371a5b0813399bafda0f5))
+* **app:** hold a new chat until its configured start screen attaches ([#1254](https://github.com/kicksideai/kickside/issues/1254)) ([345159a](https://github.com/kicksideai/kickside/commit/345159a706c38587f422e4eb786c033e4509dcd6))
+* **users:** one startup banner that waits for the web server ([#1276](https://github.com/kicksideai/kickside/issues/1276)) ([65f4912](https://github.com/kicksideai/kickside/commit/65f4912e1ce426e3d0d127df54de0fa9188c5238))
+
 ## [0.2.102](https://github.com/kicksideai/kickside/compare/kickside-v0.2.101...kickside-v0.2.102) (2026-12-17)
 
 
