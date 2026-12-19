@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Supervised service that projects DB-backed custom scopes into security.scope
 -- descriptors and native policy groups. The DB is authoritative. Registry commits
 -- reconcile module updates; admin save/delete requests acknowledge their projection.
