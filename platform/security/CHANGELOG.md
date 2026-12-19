@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.41](https://github.com/kicksideai/kickside/compare/security-v0.2.40...security-v0.2.41) (2026-12-19)
+
+
+### Bug Fixes
+
+* **security:** mark a group set current only after its caller fence completes ([#1304](https://github.com/kicksideai/kickside/issues/1304)) ([a757bba](https://github.com/kicksideai/kickside/commit/a757bba5c9c0cd97c61d686fcda4764d7bf89fe4))
+
 ## [0.2.40](https://github.com/kicksideai/kickside/compare/security-v0.2.39...security-v0.2.40) (2026-12-17)
 
 
