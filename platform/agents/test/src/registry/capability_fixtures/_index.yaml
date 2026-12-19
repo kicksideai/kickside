@@ -115,6 +115,62 @@ entries:
       - id: fixture:provider
         provider_model: checkpoint-small-model
 
+  - name: checkpoint_window_8192_model
+    kind: registry.entry
+    meta:
+      type: llm.model
+      name: checkpoint-window-8192
+      capabilities: [generate]
+      class: [checkpoint-window-8192]
+      priority: 100
+    max_tokens: 8192
+    output_tokens: 2048
+    providers:
+      - id: fixture:provider
+        provider_model: checkpoint-window-8192
+
+  - name: checkpoint_window_32768_model
+    kind: registry.entry
+    meta:
+      type: llm.model
+      name: checkpoint-window-32768
+      capabilities: [generate]
+      class: [checkpoint-window-32768]
+      priority: 100
+    max_tokens: 32768
+    output_tokens: 2048
+    providers:
+      - id: fixture:provider
+        provider_model: checkpoint-window-32768
+
+  - name: checkpoint_window_131072_model
+    kind: registry.entry
+    meta:
+      type: llm.model
+      name: checkpoint-window-131072
+      capabilities: [generate]
+      class: [checkpoint-window-131072]
+      priority: 100
+    max_tokens: 131072
+    output_tokens: 2048
+    providers:
+      - id: fixture:provider
+        provider_model: checkpoint-window-131072
+
+  - name: checkpoint_window_262144_model
+    kind: registry.entry
+    meta:
+      type: llm.model
+      name: checkpoint-window-262144
+      capabilities: [generate]
+      class: [checkpoint-window-262144]
+      priority: 100
+    max_tokens: 262144
+    output_tokens: 2048
+    providers:
+      - id: fixture:provider
+        provider_model: checkpoint-window-262144
+
   - name: fast_policy_model
     kind: registry.entry
     meta: {type: llm.model, name: fast-policy-model, class: [fast], capabilities: [generate], priority: 100}
