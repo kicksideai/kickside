@@ -20,6 +20,7 @@ local root = "execution-root"
 local owner = "kickside.automation:round"
 local baseline = "app.security:run_as_membership_baseline"
 local access = "app.security:run_as_membership_allow"
+local executor_role = "app.security:bot_executor_role"
 local resource = "app:run_as_membership_extension"
 
 local function execute(statement, args)
@@ -64,7 +65,8 @@ local function component_root()
 end
 
 local function root_access(id, subject_type, subject_id, mask)
-    execute("INSERT INTO kickside_component_access (access_id,component_id,source_component_id,subject_type,subject_id,access_mask) VALUES ($1,$2,$3,$4,$5,$6)",
+    execute("INSERT INTO kickside_component_access (access_id,component_id,source_component_id,subject_type,subject_id,access_mask) VALUES ($1,$2,$3,$4,$5,$6)"
+        .. " ON CONFLICT (subject_type,subject_id,component_id,source_component_id) DO UPDATE SET access_mask = excluded.access_mask",
         {assert(crypto.random.uuid()), id, id, subject_type, subject_id, mask})
 end
 
@@ -1102,7 +1104,7 @@ local function define_identity_command_cases()
         install_operator_access()
         grant(bot, id, {operator_group})
         test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
-        test.not_nil((groups.set_user_groups(bot, {baseline, access, operator_group})))
+        test.not_nil((groups.set_user_groups(bot, {baseline, access, operator_group, executor_role})))
         test.not_nil((install_selected(id)))
         root_access(id, "user", bot, 8)
         local admitted = assert(component.get_identity_receipt(id)).execution_identity
@@ -1214,6 +1216,7 @@ local function define_selected_install_cases()
         install_operator_access()
         grant(bot, id, {operator_group})
         test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
+        test.not_nil((groups.set_user_groups(bot, {baseline, access, executor_role})))
         local result, err = install_selected(id)
         if err then
             local db = assert(sql.get("app:db"))

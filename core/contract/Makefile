@@ -8,7 +8,7 @@ PYTHON ?= python3
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.$(subst -,_,$(MODULE))' --ns 'kickside.$(subst -,_,$(MODULE)).*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test-schemas:
 	$(PYTHON) -m unittest discover -s ../../tests -p test_data_contract_schemas.py
 test: test-schemas

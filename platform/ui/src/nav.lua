@@ -72,6 +72,8 @@ type Item = {
     -- normalization, like icon/path); the value/tone are filled by nav_badges after
     -- the merge so effective() takes no component dependency.
     badge: ui_types.Badge?,
+    -- One line saying what the surface holds, shown on its card.
+    description: string?,
 }
 
 type Category = {
@@ -107,6 +109,7 @@ local function build_item(raw: { [string]: any }, id: string, source: string, pr
         surface = safe_key(raw.surface or raw.route_name, ""),
         component_tag = safe_component_tag(raw.component_tag),
         badge = ui_types.normalize_badge(raw.badge),
+        description = safe_string(raw.description, "", 200),
     }
 end
 

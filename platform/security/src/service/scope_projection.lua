@@ -281,10 +281,10 @@ local function project(snap: any, fence_groups: any?): (any, error?, any?)
     end
     local legacy_fenced, legacy_fence_err = fence_delegations(bindings.reduced_groups, bindings.allow_only, bindings.previous_group_rules)
     if not legacy_fenced then return nil, legacy_fence_err, applied end
-    local marked, mark_err = group_sets.mark_materialized(set_names, tostring(applied:id()))
-    if not marked then return nil, mark_err, applied end
     local fenced, fence_err = M.fence(fences)
     if not fenced then return nil, fence_err, applied end
+    local marked, mark_err = group_sets.mark_materialized(set_names, tostring(applied:id()))
+    if not marked then return nil, mark_err, applied end
     return { created = created, updated = updated, deleted = deleted }, nil, applied
 end
 

@@ -8,7 +8,7 @@ VIS    := public
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.first-run' --ns 'kickside.first-run.*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/first-run-test.XXXXXXXX.sqlite")" || exit $$?; \
 	trap 'rm -f "$$database" "$$database-wal" "$$database-shm" "$$database.env"' EXIT; \
