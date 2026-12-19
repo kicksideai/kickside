@@ -41,6 +41,8 @@ local function contributions_of(meta_type: string, with_id: boolean): (any?, any
             end
             if with_id then
                 row.id = e.id or ""
+                -- A declared entry's comment is its description.
+                if row.description == nil and type(meta.comment) == "string" then row.description = meta.comment end
             end
             out[#out + 1] = row
         end

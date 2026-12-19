@@ -5,8 +5,8 @@ import { errMsg } from '@kickside/ui-kit/errMsg'
 import StepFrame from '../components/StepFrame.vue'
 import type { Identity } from '../wizard/identity.ts'
 
-const props = defineProps<{ identity: Identity; count: string; canBack: boolean; save: (fields: { title: string }) => Promise<void> }>()
-const emit = defineEmits<{ done: []; back: [] }>()
+const props = defineProps<{ identity: Identity; save: (fields: { title: string }) => Promise<void> }>()
+const emit = defineEmits<{ done: [] }>()
 
 const error = ref('')
 const busy = ref(false)
@@ -18,7 +18,7 @@ const name = computed({
 async function submit() {
   error.value = ''
   const title = name.value.trim()
-  if (!title) { error.value = 'Enter a workspace name to continue.'; return }
+  if (!title) { error.value = 'Enter a workspace name to save it.'; return }
   busy.value = true
   try {
     await props.save({ title })
@@ -33,16 +33,13 @@ async function submit() {
 
 <template>
   <StepFrame
-    :count="props.count"
     title="Name your workspace"
     lead="Your team sees this name in the navigation and on the sign-in page."
     :error="error"
-    primary="Continue"
+    primary="Save"
     :primary-busy="busy"
     :primary-disabled="!name.trim()"
-    :can-back="props.canBack"
     @primary="submit"
-    @back="emit('back')"
   >
     <div class="fr-field">
       <label for="fr-workspace">Workspace name</label>
