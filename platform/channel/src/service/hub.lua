@@ -13,6 +13,13 @@ local turn_supervisor_module = require("channel_turn_supervisor")
 local publication = require("channel_publication")
 
 local responder_health = require("responder_health")
+local await = require("await")
+
+local MIGRATIONS_NAMESPACE = "kickside.channel.migrations"
+
+local function migrations_applied(): (boolean?, any)
+    return await.wait({ namespace = MIGRATIONS_NAMESPACE })
+end
 
 local function construct(dependencies: any): any
     local process = dependencies.process or process
@@ -21,6 +28,7 @@ local function construct(dependencies: any): any
     local consts = dependencies.consts or consts
     local responder_health = dependencies.responder_health or responder_health
     local turn_supervisor_module = dependencies.turn_supervisor or turn_supervisor_module
+    local migrations_ready = dependencies.migrations_ready or migrations_applied
     -- The cluster-wide session hub: one process maintains WHERE each conversation's
     -- session lives -- a bridge process per route.key -- and routes inbound turns to
     -- it. A surface (DM or channel) forwards a Route here; the hub resolves the
@@ -415,6 +423,10 @@ local function construct(dependencies: any): any
         end
 
         if not _args.supervisor then
+            local ready, ready_err = migrations_ready()
+            if ready_err or not ready then
+                error("conversation hub migrations not applied: " .. tostring(ready_err))
+            end
             local recovered, recovery_err = turn_supervisor.recover()
             if not recovered then
                 error("conversation hub boot recovery failed: " .. tostring(recovery_err))

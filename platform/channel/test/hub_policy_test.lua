@@ -17,6 +17,7 @@ local function drive_upgrade()
     builder.with_scope = function() return builder, nil end
     builder.spawn_linked_monitored = function() spawns = spawns + 1; return "bridge-a", nil end
     local fixture = real_hub.new({
+        migrations_ready = function() return true, nil end,
         process = {
             registry = { register = function() return true, nil end },
             event = { CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down", OUTDATED = "outdated" },
@@ -102,6 +103,7 @@ local function drive_health_failure(mode)
         return "pid:" .. key, nil
     end
     local fixture = real_hub.new({
+        migrations_ready = function() return true, nil end,
         process = {
             registry = { register = function() return true, nil end },
             event = { CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down" },
@@ -152,7 +154,73 @@ local function drive_health_failure(mode)
     return attempts, cancelled, retries
 end
 
+local function drive_boot(migrations_err: any): any
+    local trace = {}
+    local events = {}
+    events.case_receive = function() return events end
+    local inbox = { case_receive = function() return inbox end }
+    local fixture = real_hub.new({
+        process = {
+            registry = { register = function() trace[#trace + 1] = "register"; return true, nil end },
+            event = { CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down", OUTDATED = "outdated" },
+            set_options = function() end,
+            events = function() return events end,
+            inbox = function() return inbox end,
+            cancel = function() return true, nil end,
+        },
+        channel = { select = function()
+            trace[#trace + 1] = "serve"
+            return { channel = events, value = { kind = "cancel" } }
+        end },
+        consts = { HUB_NAME = "test:hub", HUB_TOPIC = "hub-topic" },
+        migrations_ready = function()
+            trace[#trace + 1] = "migrations_ready"
+            if migrations_err then return nil, migrations_err end
+            return true, nil
+        end,
+        turn_supervisor = { new = function()
+            return {
+                recover = function() trace[#trace + 1] = "recover"; return true, nil end,
+                timer = function() return nil end,
+                snapshot = function() return {} end,
+            }
+        end },
+    })
+    local ok, err = pcall(fixture.main, {})
+    return { trace = trace, ok = ok, err = err }
+end
+
+local function index_of(trace: {string}, name: string): number?
+    for i, value in ipairs(trace) do
+        if value == name then return i end
+    end
+    return nil
+end
+
 local function define_tests()
+    test.describe("channel hub start", function()
+        test.it("registers its name, waits for migrations, then recovers turns", function()
+            local boot = drive_boot(nil)
+            test.is_true(boot.ok)
+            local registered = index_of(boot.trace, "register")
+            local ready = index_of(boot.trace, "migrations_ready")
+            local recovered = index_of(boot.trace, "recover")
+            test.not_nil(ready, "start waits for migrations")
+            test.is_true(registered < ready, "the name is registered before the wait")
+            test.is_true(ready < recovered, "boot recovery follows the wait")
+        end)
+        test.it("fails the start without recovering when the wait is cancelled", function()
+            local boot = drive_boot(errors.new({ kind = errors.CANCELED, message = "migration wait cancelled" }))
+            test.is_false(boot.ok)
+            test.is_nil(index_of(boot.trace, "recover"))
+        end)
+        test.it("fails the start without recovering when the migrations are not applied", function()
+            local boot = drive_boot(errors.new({ kind = errors.TIMEOUT, message = "migrations pending" }))
+            test.is_false(boot.ok)
+            test.is_nil(index_of(boot.trace, "recover"))
+            test.is_nil(index_of(boot.trace, "serve"))
+        end)
+    end)
     test.describe("channel hub module", function()
         test.it("upgrades with live bridges, dedup and turn ownership intact", drive_upgrade)
         test.it("loads the live execution-ref hub", function()

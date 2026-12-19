@@ -62,18 +62,26 @@ entries:
       policy_groups: kickside.security.service:policy_groups
       policy_composition: kickside.security:policy_composition
 
+  - name: scope_loop
+    kind: library.lua
+    meta: { comment: Custom-scope projection loop; waits for the module migrations, boot-reconciles, then reconciles on admin write messages. }
+    source: file://scope_loop.lua
+    modules: [logger, channel, events, time, registry, process]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      security_consts: kickside.security:security_consts
+      scope_projection: kickside.security.service:scope_projection
+      group_sets: kickside.security.persist:group_sets
+      await: wippy.migration:await
+
   - name: scope_projection_proc
     kind: process.lua
     meta:
       comment: Owns custom-scope projection; starts after bootloader migrations, boot-reconciles, then reconciles on admin write messages.
     source: file://scope_service.lua
     method: main
-    modules: [logger, channel, events, time, registry]
     imports:
-      error_envelope: kickside.contract:error_envelope
-      security_consts: kickside.security:security_consts
-      scope_projection: kickside.security.service:scope_projection
-      group_sets: kickside.security.persist:group_sets
+      scope_loop: kickside.security.service:scope_loop
 
   # Dedicated trust group for the projector. wippy.security:process is denied
   # registry writes (registry.no_write), so the service runs under this group,

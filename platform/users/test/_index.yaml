@@ -150,6 +150,15 @@ entries:
       test: wippy.test:test
       banner: kickside.users:banner
 
+  - name: banner_loop_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://banner_loop_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      banner_loop: kickside.users:banner_loop
+
   - name: bootstrap_password_log_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}
