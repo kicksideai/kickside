@@ -30,7 +30,7 @@ local function fixture(): any
             state.callbacks[#state.callbacks + 1] = envelope
             if state.callback_error then return nil, errors.new({ kind = errors.UNAVAILABLE, message = "callback unavailable" }) end
             if state.no_ack then return nil, nil end
-            if not state.committed then state.committed = true; state.commits = state.commits + 1 end
+            if not state.committed then state.commits = state.commits + 1; state.committed = true end
             if state.crash_after_commit then
                 state.crash_after_commit = false
                 return nil, errors.new({ kind = errors.UNAVAILABLE, message = "commit before ack crash" })
