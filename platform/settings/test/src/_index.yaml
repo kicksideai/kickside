@@ -242,6 +242,16 @@ entries:
     imports:
       settings_changes: kickside.settings:settings_changes
 
+  - name: keeper_start_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_settings }
+    source: file://keeper_start_test.lua
+    method: run
+    modules: [process]
+    imports:
+      test: wippy.test:test
+      keeper_loop: kickside.settings.service:keeper_loop
+
   - name: cache_errors_test
     kind: function.lua
     meta: { type: test, suite: kickside_settings }

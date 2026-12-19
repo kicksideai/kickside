@@ -77,6 +77,26 @@ fixture.no_retention_schedule = {
     end,
 }
 
+-- Pools driven by a scripted select receive their migrations answer from this
+-- gate: the first main-loop selection delivers it, as the runtime would once the
+-- migrations wait has answered.
+function fixture.schema_gate(): any
+    local gate = { delivered = false }
+    function gate.case_receive(self: any): any return self end
+    function gate.send(_self: any, _value: any): () end
+    function gate.deliver(cases: any): any
+        if gate.delivered or cases.default then return nil end
+        for _, case in ipairs(cases) do
+            if case == gate then
+                gate.delivered = true
+                return { channel = gate, value = { ok = true } }
+            end
+        end
+        return nil
+    end
+    return gate
+end
+
 -- The queue closure, parents first: kickside_job_run references kickside_job.
 local QUEUE_TABLES = { "kickside_wake_fanout", "kickside_job_wake_retention", "kickside_job_thread_cleanup", "kickside_job_thread_cleanup_receipt", "kickside_job", "kickside_job_run",
     "kickside_job_worker", "kickside_job_worker_pulse" }

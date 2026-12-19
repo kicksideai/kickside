@@ -819,7 +819,7 @@ entries:
       comment: Confirms active and retired loop exits before closing the pool or upgrading its code.
     source: file://suites/service/worker_pool_drain_test.lua
     method: run
-    modules: [sql, process]
+    modules: [sql, process, channel, time]
     imports:
       test: wippy.test:test
       worker_pool: kickside.core.jobs.service:worker_pool

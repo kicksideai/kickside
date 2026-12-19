@@ -50,8 +50,8 @@ modules:
       version: 0.5.12
       hash: 4a6aa0e035b639b83add7120b331032b56312f794978988d92ec52a640e565e8
     - name: wippy/migration
-      version: 0.3.26
-      hash: cf4848ad3f8ba8d31d944b2f3a7274bc2b7cf2888dd80f0db63b2c71a85f89c1
+      version: 0.3.27
+      hash: fa597b3764f4bc34b929df0e67f0f1da6c7f536b379b90564e14c4f5fbcaa4d5
     - name: wippy/relay
       version: 0.3.17
       hash: 3bc0461104725386eb3cb7ebaf7c3edc5896c134a4cc7d69f136609a21a5a2ac

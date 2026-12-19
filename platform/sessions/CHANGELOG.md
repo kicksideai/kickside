@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.53](https://github.com/kicksideai/kickside/compare/sessions-v0.1.52...sessions-v0.1.53) (2026-12-19)
+
+
+### Bug Fixes
+
+* **sessions:** an empty new chat tells an administrator to set up a model and create an agent, with links ([#1278](https://github.com/kicksideai/kickside/issues/1278)) ([023c716](https://github.com/kicksideai/kickside/commit/023c716f7ce208e612cb43dd87a5c4f7aa411f26))
+* **sessions:** Start chat waits until the chat coordinator is ready ([#1267](https://github.com/kicksideai/kickside/issues/1267)) ([3e4aa45](https://github.com/kicksideai/kickside/commit/3e4aa456aa63efcada60883dcaac381df0b9991a))
+
 ## [0.1.52](https://github.com/kicksideai/kickside/compare/sessions-v0.1.51...sessions-v0.1.52) (2026-12-17)
 
 

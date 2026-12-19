@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.43](https://github.com/kicksideai/kickside/compare/component-v0.3.42...component-v0.3.43) (2026-12-19)
+
+
+### Bug Fixes
+
+* **component:** store the new execution root for self-authorized creation ([#1226](https://github.com/kicksideai/kickside/issues/1226)) ([20197a2](https://github.com/kicksideai/kickside/commit/20197a2af9437526364d528272686be1068c25f4))
+
 ## [0.3.42](https://github.com/kicksideai/kickside/compare/component-v0.3.41...component-v0.3.42) (2026-12-13)
 
 

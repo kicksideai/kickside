@@ -109,11 +109,13 @@ local function define_tests()
             local timer_ch = { case_receive = function(self) return self end }
             local clock_base = time.now()
             local now_ns, selection, sends, stale_sends = 0, 0, 0, 0
+            local gate = job_fixture.schema_gate()
             local fake_time = {
                 now = function() return clock_base:add(now_ns) end,
                 after = function() return timer_ch end,
             }
             local fake_channel = { select = function(cases: any)
+                local gated = gate.deliver(cases); if gated then return gated end
                 if cases.default == true then return { default = true } end
                 selection = selection + 1
                 if selection == 1 then
@@ -157,6 +159,7 @@ local function define_tests()
                 release = function() end,
             }
             local root = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return pool_db, nil end,
                 policy = function() return job_fixture.pool_policy({ worker_count_postgres = 1,
