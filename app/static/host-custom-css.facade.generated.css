@@ -212,7 +212,7 @@
    The host's @HOST/panel-tab draws it 48px wide and slides 29px of it past the
    window edge, so a control is cut by the viewport. Here the frame stays 48px
    and the tab is narrower than the frame, moved to its right side:
-   24px wide on screens without hover (a target a thumb can hit), 14px with a
+   24px wide on screens without hover (a target a thumb can hit), 18px with a
    pointer, 40px on hover or keyboard focus.
 
    The floating frame is teleported to <body>, outside `.wippy-host-app`, so
@@ -230,8 +230,8 @@
 
 @media (hover: hover) {
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right {
-    width: 14px;
-    transform: translateX(34px);
+    width: 18px;
+    transform: translateX(30px);
   }
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:hover,
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:focus-within {
