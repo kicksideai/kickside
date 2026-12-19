@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* Host drawers never exceed the host width. The sm layout declares drawer
+   widths larger than any phone; the drawer then fills the screen. */
+
+.wippy-layout-drawer {
+  max-width: 100%;
+}

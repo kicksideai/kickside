@@ -60,7 +60,7 @@ entries:
       - name: host_config_layout
         value: |
           {
-            "breakpoints": { "md": 768, "lg": 1280 },
+            "breakpoints": { "sm": 1, "md": 768, "lg": 1280 },
             "layouts": {
               "default": {
                 "direction": "horizontal",
@@ -86,13 +86,13 @@ entries:
                   {
                     "panel": "chat",
                     "display": "drawer-right",
-                    "drawerSize": { "width": "480px" }
+                    "drawerSize": { "width": "640px" }
                   },
                   {
                     "panel": "artifact",
                     "size": "0px",
                     "display": "drawer-right",
-                    "drawerSize": { "width": "320px" }
+                    "drawerSize": { "width": "640px" }
                   }
                 ]
               },
