@@ -212,16 +212,16 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
               <p class="km-hint">Includes these dependencies at the versions shown.</p>
 
-              <div class="km-mlist"><div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }">
+              <div class="km-mlist"><div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }" :title="[n.constraint, n.size_bytes ? fmtBytes(n.size_bytes) : ''].filter(Boolean).join(' · ') || undefined">
                 <Icon v-if="n.level > 0" icon="tabler:corner-down-right" class="km-i-sm km-dim" aria-hidden="true" />
                 <span v-else class="km-tree-spacer" aria-hidden="true" />
                 <span class="km-mrow-badge kx-tag-caps">{{ n.direct || n.module === props.component ? 'direct' : 'transitive' }}</span>
                 <span class="km-mrow-name km-mono">{{ n.module }}</span>
                 <span v-if="n.version" class="km-mrow-ver km-mono">{{ n.version }}</span>
-                <span v-if="n.constraint" class="km-dim km-mono">{{ n.constraint }}</span>
+                <span v-if="n.constraint" class="km-dim km-mono km-mrow-extra">{{ n.constraint }}</span>
                 <span class="km-grow" />
                 <span v-for="b in c.badgesForNode(n)" :key="b.label" :class="planBadgeClass(b.tone)">{{ b.label }}</span>
-                <span v-if="n.size_bytes" class="km-dim">{{ fmtBytes(n.size_bytes) }}</span>
+                <span v-if="n.size_bytes" class="km-dim km-mrow-extra">{{ fmtBytes(n.size_bytes) }}</span>
               </div></div>
             </template>
           </section>

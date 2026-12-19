@@ -625,9 +625,9 @@ wippy-loading, wippy-error { height: 100%; }
   .km-2p-foot > .km-foot-note { flex: 1 0 100%; }
   .km-2p-foot > .km-grow { display: none; }
   .km-2p-foot > .p-button { flex: 1 1 auto; }
-  .km-mrow { padding: 8px 10px; }
-  .km-mrow > .km-grow { display: none; }
-  .km-mrow > .km-dim { min-width: 0; overflow-wrap: anywhere; }
+  .km-mrow { flex-wrap: nowrap; padding: 6px 10px; }
+  .km-mrow-transitive { margin-left: calc(var(--tree-level, 0) * 8px); }
+  .km-mrow-badge, .km-mrow-extra { display: none; }
 }
 
 /* Hub-owned setup Modules step. These styles live in the web-component inline
