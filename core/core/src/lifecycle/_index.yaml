@@ -321,7 +321,7 @@ entries:
       comment: Wakes the retention owner and runs the system lifecycle convergence at startup and after an install's migrations.
     source: file://migrations_applied.lua
     method: run
-    modules: [logger]
+    modules: [logger, process]
     security:
       actor:
         id: kickside.core.lifecycle:migrations_applied
@@ -329,6 +329,7 @@ entries:
         - kickside.core.retention:notify_access
         - kickside.core.security:lifecycle_actor_delegation
     imports:
+      lifecycle_consts: kickside.core.lifecycle:consts
       lifecycle_converge: kickside.core.lifecycle:converge
       retention_notifier: kickside.core.retention:notifier
 

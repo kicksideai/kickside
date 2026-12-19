@@ -4485,6 +4485,8 @@ entries:
     source: file://migration_wake_source.lua
     modules: [logger]
     imports:
+      process: app:migration_wake_fixture
+      lifecycle_consts: kickside.core.lifecycle:consts
       lifecycle_converge: app:migration_wake_converge
       retention_notifier: app:migration_wake_notifier
   - name: migration_wake_test

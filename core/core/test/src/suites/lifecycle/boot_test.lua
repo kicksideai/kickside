@@ -214,11 +214,10 @@ local function define_tests()
             return migration_id
         end
 
-        -- The call answers the convergence outcome: "error" while it is refused.
-        local function migrations_applied(expected: string?): ()
+        local function migrations_applied(): ()
             local result, call_err = funcs.call("kickside.core.lifecycle:migrations_applied")
             test.is_nil(call_err)
-            test.eq(type(result) == "table" and result.status, expected or "success")
+            test.eq(type(result) == "table" and result.status, "success", "a resident boot sees the answer it always saw")
         end
 
         test.before_each(function()
@@ -357,7 +356,7 @@ local function define_tests()
 
         test.it("repairs a refused convergence on the next migrations_applied call", function()
             local id, declared_days = diverge_with_refusal("boot_refusal_" .. uuid.v7():gsub("-", ""))
-            migrations_applied("error")
+            migrations_applied()
             test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), true, "refused convergence is reported")
             test.eq(retention_days(id), declared_days + 1)
             drop_refusal()

@@ -5,6 +5,8 @@
 -- in place before callers are released, and declared state matches the
 -- installed code. The resident boot process runs the same convergence.
 
+local process = require("process")
+local consts = require("lifecycle_consts")
 local logger = require("logger"):named("kickside.lifecycle")
 local converge = require("lifecycle_converge")
 local retention_notifier = require("retention_notifier")
@@ -14,10 +16,16 @@ local function run(_: any?): any
     if notify_err then
         return {status = "error", message = "retention migration wake failed: " .. tostring(notify_err)}
     end
-    local _, converge_err = converge.run()
+    local pid, lookup_err = process.registry.lookup(consts.BOOT_NAME, process.registry.CONSISTENT)
+    if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then
+        return { status = "error", message = "lifecycle boot lookup failed: " .. tostring(lookup_err) }
+    end
+    local count, converge_err = converge.run()
     logger:info("system lifecycle converged after migrations", {failed = converge_err ~= nil})
-    if converge_err then
-        return {status = "error", message = "system lifecycle convergence failed: " .. tostring(converge_err)}
+    -- A resident boot reports its convergence failures in its log, as before the
+    -- call converged itself; without one, a failed provisioning fails startup.
+    if not count and not pid then
+        return {status = "error", message = "system component provisioning failed: " .. tostring(converge_err)}
     end
     return {status = "success", message = "system components converged"}
 end
