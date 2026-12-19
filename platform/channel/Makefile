@@ -11,7 +11,7 @@ build:
 dev:
 	cd ui && npm run dev
 lint-test:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.channel' --ns 'kickside.channel.*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 lint: lint-test
 	cd lint-harness && wippy lint $(CHANNEL_LINT_ARGS)
 test:
