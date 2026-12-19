@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.110](https://github.com/kicksideai/kickside/compare/models-v0.1.109...models-v0.1.110) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
 ## [0.1.109](https://github.com/kicksideai/kickside/compare/models-v0.1.108...models-v0.1.109) (2026-12-19)
 
 
