@@ -13,13 +13,23 @@ The runnable KickSide application and its Lua core and platform modules. The app
 
 ## Run
 
-Install the [Wippy CLI](https://wippy.ai/en/start/installation/), then start a new installation:
+One command installs the Wippy CLI when it is missing, creates the encryption key for the installation, and starts KickSide in a `kickside` folder of the current directory.
+
+macOS and Linux:
 
 ```sh
-mkdir my-kickside
-cd my-kickside
-wippy run kickside/kickside -c --profile quickstart
+curl -fsSL https://raw.githubusercontent.com/kicksideai/kickside/main/install.sh | bash
 ```
+
+Windows PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1 | iex
+```
+
+Running the command again in the same place keeps the installation and its key. To pass options to `wippy run`, add them after the script: `... | bash -s -- --set vars.local_port=9090`, or on Windows `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1))) --set vars.local_port=9090`.
+
+To start by hand, install the [Wippy CLI](https://wippy.ai/en/start/installation/), write `ENCRYPTION_KEY=` followed by 64 hexadecimal characters (`openssl rand -hex 32`) to `.wippy/.env` in an empty folder, and run `wippy run kickside/kickside -c --profile quickstart` there.
 
 Open `http://localhost:8085` on the same machine, create the administrator account, and setup continues on the same page with the workspace, AI model and modules. The [installation guide](https://github.com/kicksideai/docs/blob/main/getting-started/index.md) covers the rest.
 

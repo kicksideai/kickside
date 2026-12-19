@@ -73,6 +73,19 @@ entries:
     model: class:fast
     temperature: 0.25
 
+  - name: fixture_unavailable_model_agent
+    kind: registry.entry
+    meta:
+      type: agent.gen1
+      name: fixture_unavailable_model
+      title: Unavailable Model Fixture Agent
+    prompt: A fixture agent whose own model class has no model.
+    model: class:no-model-fixture
+    max_tokens: 8000
+    agent_options:
+      checkpoint:
+        token_threshold: 240000
+
   - name: checkpoint_policy_model
     kind: registry.entry
     meta:
