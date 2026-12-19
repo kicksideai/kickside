@@ -207,11 +207,13 @@
 
 /* --- host/40-chat-tab.css --- */
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
-/* The chat tab: 40px wide, 4px in view at rest, 32px on hover or keyboard focus.
+/* The chat tab: a slim handle flush with the right edge, fully inside the window.
 
-   The host's @HOST/panel-tab draws it 48px wide and 19px in view. That default
-   stays on screens without hover, where a 4px target in the back-gesture zone
-   could not be hit.
+   The host's @HOST/panel-tab draws it 48px wide and slides 29px of it past the
+   window edge, so a control is cut by the viewport. Here the frame stays 48px
+   and the tab is narrower than the frame, moved to its right side:
+   24px wide on screens without hover (a target a thumb can hit), 18px with a
+   pointer, 40px on hover or keyboard focus.
 
    The floating frame is teleported to <body>, outside `.wippy-host-app`, so
    this is scoped to the frame itself (`data-wippy-floating`). Kickside declares
@@ -220,14 +222,41 @@
    Colours, border and shadow come from the --wippy-panel-tab-* tokens in
    app/static/css-variables.facade.json, light and dark. */
 
+[data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right {
+  width: 24px;
+  transform: translateX(24px);
+  transition: width 0.12s ease, transform 0.12s ease;
+}
+
 @media (hover: hover) {
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right {
-    width: 40px;
-    transform: translateX(44px);
+    width: 18px;
+    transform: translateX(30px);
   }
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:hover,
   [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:focus-within {
-    transform: translateX(16px);
+    width: 40px;
+    transform: translateX(8px);
+  }
+}
+
+/* At rest the host's 8px button padding leaves the glyph no room in a handle this
+   narrow, so the chevron collapses to nothing. The glyph is centered at 14px in
+   the accent colour; hover and focus restore the host's own button. */
+[data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:not(:hover):not(:focus-within) .wippy-panel-tab__button {
+  padding: 0;
+  justify-content: center;
+  color: var(--wippy-panel-tab-color-hover);
+}
+[data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right:not(:hover):not(:focus-within) .wippy-panel-tab__icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wippy-floating] .wippy-panel-tab.wippy-panel-tab--right {
+    transition: none;
   }
 }
 

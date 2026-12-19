@@ -15,6 +15,7 @@
   "--p-info-500": "#3b82f6",
   "--p-info-600": "#2563eb",
   "--p-info-700": "#1d4ed8",
+  "--p-success-600": "color-mix(in srgb, var(--p-success) 60%, black)",
   "--wippy-host-splitter-color": "#e4e4e7",
   "--wippy-panel-tab-bg": "var(--p-surface-50)",
   "--wippy-panel-tab-border": "var(--p-surface-200)",
@@ -283,6 +284,7 @@
   "--p-button-outlined-secondary-active-background": "rgba(0, 0, 0, 0.08)",
 
   "@dark": {
+    "--p-success-600": "color-mix(in srgb, var(--p-success) 80%, black)",
     "--p-primary": "#d63a22",
     "--p-primary-color": "var(--p-primary-600)",
     "--p-primary-hover-color": "var(--p-primary-700)",
