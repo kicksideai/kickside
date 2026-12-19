@@ -115,6 +115,19 @@ entries:
       test: wippy.test:test
       http_params: kickside.contract:http_params
 
+  - name: registry_memo_test
+    kind: function.lua
+    meta:
+      title: Registry Memo
+      type: test
+      suite: kickside_contract
+      comment: Answers are kept per registry version; failures are never kept.
+    source: file://registry_memo_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      registry_memo: kickside.contract:registry_memo
+
   - name: keyset_test
     kind: function.lua
     meta:

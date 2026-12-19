@@ -72,6 +72,13 @@ entries:
     source: file://http_params.lua
     modules: [http]
 
+  - name: registry_memo
+    kind: library.lua
+    meta:
+      comment: Answers computed from the registry, kept until the registry version changes.
+    source: file://registry_memo.lua
+    modules: [registry]
+
   - name: keyset
     kind: library.lua
     meta:
