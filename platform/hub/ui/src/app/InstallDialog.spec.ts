@@ -136,6 +136,20 @@ describe('InstallDialog (mounted)', () => {
 
 
 
+  it('flags the Modules section and explains on Overview when the dependency check fails', async () => {
+    installHost(makeApi({ __post: (url: string) => url.endsWith('/dependencies/plan')
+      ? new Error('dependency resolution failed: kickside/cron: not_found: module not found') : undefined }))
+    const w = mount(InstallDialog, { props: baseProps, global: { stubs } })
+    await flushPromises()
+    const modulesTab = w.findAll('.km-2p-navitem').find(b => b.text().includes('Modules'))!
+    expect(modulesTab.find('.km-dot-danger').exists()).toBe(true)
+    const overview = w.find('.km-sec .km-msg-err[role="alert"]')
+    expect(overview.text()).toContain('dependency check failed')
+    await buttonWithText(w, 'Show why').trigger('click')
+    expect(w.text()).toContain('kickside/cron')
+    w.unmount()
+  })
+
   it('keeps an AI-resolved typed candidate typed', async () => {
     const key = 'acme.tools:strict'
     const api = makeApi({

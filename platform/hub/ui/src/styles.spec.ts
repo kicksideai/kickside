@@ -9,4 +9,11 @@ describe('hub stylesheet', () => {
     expect(styles).toContain('.anchored-panel > .p-select-overlay.kx-ps-panel {')
     expect(styles).toContain('--kx-picker-option-icon-size:')
   })
+
+  it('keeps the setup review inside the viewport beside the module list, with its action visible', () => {
+    const wide = styles.slice(styles.indexOf('@container obm (min-width: 680px)'))
+    const block = wide.slice(0, wide.indexOf('\n}'))
+    expect(block).toContain('.obm-review { position: sticky; top: 12px; max-height: calc(100vh - 24px); }')
+    expect(block).toContain('.obm-review-details { min-height: 0; overflow-y: auto; }')
+  })
 })
