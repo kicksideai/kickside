@@ -308,8 +308,9 @@ entries:
           list({ locale, manage, timeout_ms }) -> { items, categories }. locale is the caller's
           interface locale (for labels built from user data); manage is true when the
           appearance editor is asking. Items follow the ui.nav_item field shape plus a
-          stable id: { id, title, icon, path, route_name, category, order, render,
-          surface, component_tag, badge }. Categories are { key, title, icon, order,
+          stable id: { id, title, description, icon, path, route_name, category, order,
+          render, surface, component_tag, badge }. description is one line (up to 200
+          characters) saying what the surface holds. Categories are { key, title, icon, order,
           collapsed }. timeout_ms is the provider's cooperative request budget. The
           core calls the bounded provider set through cancellable native futures
           beneath one 250ms deadline and re-validates everything it receives. A

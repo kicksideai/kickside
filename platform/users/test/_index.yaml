@@ -118,6 +118,59 @@ entries:
     kind: security.policy
     groups: [app.security:run_as_membership_deny]
     policy: {actions: access, resources: 'app:run_as_membership_extension', effect: deny}
+  # A bot that can run an automation holds a role. The policies are the module access entries the application's
+  # role composition lists (app/src/app/composition/_index.yaml core_access, plus the Automation module access),
+  # referenced by id.
+  - name: bot_executor_role
+    kind: registry.entry
+    meta: {type: kickside.security.group_composition}
+    group_id: app.security:bot_executor_role
+    policies:
+      - kickside.agents.security:module_access
+      - kickside.core.jobs.security:module_access
+      - kickside.component.security:module_access
+      - kickside.contract.security:module_access
+      - kickside.core.security:module_access
+      - kickside.execution.security:module_access
+      - kickside.automation.security:module_access
+
+  # Host wiring the application gives its role holders: user.unrestricted_runtime_actions
+  # (app/src/app/security/registry/compact_runtime_policies/_index.yaml) and the app:db entry of user.runtime_data_access
+  # (app/src/app/security/_index.yaml), and the security resource of user.runtime_contracts (app/src/app/security/_index.yaml:312),
+  # which allows opening contracts with an explicit actor and scope. Contract methods are checked by their bare names, so the host grants contract.call;
+  # module access policies cannot.
+  - name: bot_executor_role.unrestricted_runtime_actions
+    kind: security.policy
+    groups: [app.security:bot_executor_role]
+    policy:
+      resources: '*'
+      actions: [contract.call]
+      effect: allow
+  - name: bot_executor_role.runtime_contracts
+    kind: security.policy
+    groups: [app.security:bot_executor_role]
+    policy:
+      resources: [security]
+      actions: [contract.security, funcs.security]
+      effect: allow
+  # The component reader requires registry.get on the implementation entry of a component it returns. A product kind
+  # gets it from its module's module_access policy (platform/automation/src/security/module_access/_index.yaml,
+  # module_access: registry.get on kickside.automation.manual:* and siblings), which the role lists. The harness task
+  # kind lives in the test app, so its entry is granted the same way, to the same group.
+  - name: bot_executor_role.task_kind
+    kind: security.policy
+    groups: [app.security:bot_executor_role]
+    policy:
+      resources: [app:prepared_bot_task]
+      actions: [registry.get]
+      effect: allow
+  - name: bot_executor_role.runtime_data_access
+    kind: security.policy
+    groups: [app.security:bot_executor_role]
+    policy:
+      resources: [app:db]
+      actions: [db.get]
+      effect: allow
   - name: run_as_membership_acl_only
     kind: security.policy
     groups: [app:run_as_membership_acl_only]

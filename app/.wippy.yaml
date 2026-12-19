@@ -44,6 +44,9 @@ override:
   kickside.users.api:login:data.security.actor.id: app.auth:login
 profiles:
   workspace: {}
+  silent:
+    logmanager:
+      stream_to_events: false
   quickstart:
     override:
       app:gateway:addr: 127.0.0.1:${local_port}
