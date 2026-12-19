@@ -136,7 +136,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local written, write_err = (executor :: any):call(IDENTITY_WRITER, {
             component_id = pending.automation_id, operator_id = input.operator_id, principal = input.principal,
             request_id = pending.request_id, expected_identity_generation = input.expected_identity_generation,
-            command_generation = pending.generation, require_root_write = true,
+            command_generation = pending.generation, grant_executor_access = true,
         })
         if write_err ~= nil or type(written) ~= "table" then
             local classified = (dependencies.failure_classification :: any).classify(write_err or "identity write returned no result")
