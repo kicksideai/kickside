@@ -79,6 +79,23 @@ entries:
                   }
                 ]
               },
+              "sm": {
+                "direction": "horizontal",
+                "children": [
+                  { "panel": "main", "size": "1fr", "main": true, "fixed": true },
+                  {
+                    "panel": "chat",
+                    "display": "drawer-right",
+                    "drawerSize": { "width": "480px" }
+                  },
+                  {
+                    "panel": "artifact",
+                    "size": "0px",
+                    "display": "drawer-right",
+                    "drawerSize": { "width": "320px" }
+                  }
+                ]
+              },
               "md": {
                 "direction": "horizontal",
                 "children": [
