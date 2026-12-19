@@ -211,6 +211,72 @@ class MatrixTests(unittest.TestCase):
             'base': {'sha': base}, 'head': {'sha': head, 'ref': 'feature'}}})
         self.assertEqual({row['module'] for row in result['include']}, {'platform/other'})
 
+    def write_matrix(self, rows):
+        self.write('.github/module-matrix.json', json.dumps({'include': rows}))
+
+    def test_matrix_row_change_selects_only_the_module_of_that_row(self):
+        rows = [dict(row, commands=row['commands'] + ' --changed') if row['module'] == 'platform/other'
+                else row for row in self.matrix['include']]
+        self.write_matrix(rows)
+        self.commit()
+        self.matrix = {'include': rows}
+        self.assert_modules(['platform/other'])
+
+    def test_matrix_row_added_or_removed_selects_only_that_module(self):
+        rows = [row for row in self.matrix['include']
+                if (row['module'], row['engine']) != ('platform/leaf', 'postgres')]
+        self.write_matrix(rows)
+        self.commit()
+        self.matrix = {'include': rows}
+        self.assert_modules(['platform/leaf'])
+        self.base = self.git('rev-parse', 'HEAD')
+        rows = rows + [{'module': 'platform/other', 'engine': 'extra', 'commands': 'test extra'}]
+        self.write_matrix(rows)
+        self.commit()
+        self.matrix = {'include': rows}
+        self.assert_modules(['platform/other'])
+
+    def test_matrix_reordering_and_whitespace_select_nothing(self):
+        self.write('.github/module-matrix.json',
+                   json.dumps({'include': list(reversed(self.matrix['include']))}, indent=2))
+        self.commit()
+        self.matrix = json.loads((self.root / '.github/module-matrix.json').read_text())
+        self.assert_modules([])
+
+    def test_matrix_change_with_a_source_change_adds_the_modules_of_both(self):
+        rows = [dict(row, commands=row['commands'] + ' --changed') if row['module'] == 'platform/other'
+                else row for row in self.matrix['include']]
+        self.write_matrix(rows)
+        self.write('core/base/source.lua', 'return {}')
+        self.commit()
+        self.matrix = {'include': rows}
+        self.assert_modules(self.paths)
+
+    def test_matrix_changes_beyond_rows_select_the_full_matrix(self):
+        self.write('.github/module-matrix.json', json.dumps({**self.matrix, 'fail-fast': False}))
+        self.commit()
+        self.assertEqual(self.select(), json.loads((self.root / '.github/module-matrix.json').read_text()))
+
+    def test_test_sources_that_read_other_modules_select_only_their_owner(self):
+        self.dependency('platform/middle', 'leaf')
+        self.write('platform/leaf/ui/tests/read.test.ts',
+                   "import {value} from '../../../other/ui/src/value'\n")
+        self.write('platform/leaf/ui/vitest.config.ts',
+                   "export default {root: '../../other/ui/'}\n")
+        self.base = self.commit()
+        self.write('platform/other/ui/src/value.ts', 'export const value = 1')
+        self.commit()
+        self.assert_modules(['platform/other', 'platform/leaf'])
+
+    def test_build_sources_that_read_other_modules_keep_transitive_consumers(self):
+        self.dependency('platform/middle', 'leaf')
+        self.write('platform/leaf/ui/src/read.ts',
+                   "import {value} from '../../../other/ui/src/value'\n")
+        self.base = self.commit()
+        self.write('platform/other/ui/src/value.ts', 'export const value = 1')
+        self.commit()
+        self.assert_modules(['platform/other', 'platform/leaf', 'platform/middle'])
+
     def test_shared_paths_select_the_full_matrix(self):
         for path in ('.github/workflows/ci.yml', 'Makefile', 'scripts/build.py',
                      'build-inputs/source.lua', 'root-config.yaml', 'core/shared.lua'):

@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: lint test publish
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.dm' --ns 'kickside.dm.*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	@output="$$( cd test && wippy test $(WIPPY_TEST_ARGS) $(if $(PROFILE),--profile $(PROFILE)) 2>&1 )"; status=$$?; \
 	printf '%s\n' "$$output"; \
