@@ -57,6 +57,16 @@ local function define_tests()
             test.eq(#driver.trace, 1)
             test.eq(driver.trace[1], "register")
         end)
+        test.it("answers a cancelled wait without reading profiles", function()
+            local driver = make_driver()
+            driver.deps.migrations_ready = function(): (nil, any)
+                return nil, errors.new({ kind = errors.CANCELED, message = "migration wait cancelled" })
+            end
+            local result, err = token_supervisor_loop.run(driver.deps)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.CANCELED))
+            test.eq(#driver.trace, 1)
+        end)
     end)
 end
 

@@ -5,7 +5,7 @@ local time = require("time")
 
 local token_engine = require("token_engine")
 local models_types = require("models_types")
-local migration_runner = require("migration_runner")
+local await = require("await")
 
 local M = {}
 local log = logger:named("kickside.models.vertex_tokens")
@@ -13,7 +13,7 @@ local log = logger:named("kickside.models.vertex_tokens")
 local MIGRATIONS_NAMESPACE = "kickside.models.migrations"
 
 local function migrations_applied(): (boolean?, error?)
-    return migration_runner.setup(models_types.db_id()):await({ namespace = MIGRATIONS_NAMESPACE })
+    return await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
 function M.run(dependencies: any?)

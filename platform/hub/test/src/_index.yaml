@@ -403,6 +403,26 @@ entries:
     imports:
       installer: kickside.hub.first_boot:installer
 
+  - name: first_boot_migrations_canceled
+    kind: library.lua
+    source: file://first_boot_migrations_canceled.lua
+    modules: [process]
+
+  - name: first_boot_migrations_canceled_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_canceled
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_migrations_workspace
+
   - name: first_boot_migrations_ok_process
     kind: process.lua
     source: file://first_boot_retry_source.lua

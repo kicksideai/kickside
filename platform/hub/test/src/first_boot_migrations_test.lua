@@ -47,6 +47,11 @@ local function define_tests()
             test.not_nil(result.error)
             test.eq(table.concat(trace, ","), "migrations")
         end)
+        test.it("exits with the cancellation and reads nothing when the wait is cancelled", function()
+            local trace, result = run_process("app:first_boot_migrations_canceled_process")
+            test.not_nil(result.error)
+            test.eq(table.concat(trace, ","), "migrations")
+        end)
     end)
 end
 

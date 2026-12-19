@@ -32,8 +32,7 @@ entries:
       comment: Waits for the Core migrations before the sweeper's first database read.
     source: file://migrations.lua
     imports:
-      core_db: kickside.core:db
-      migration_runner: wippy.migration:runner
+      await: wippy.migration:await
 
   - name: owner_hooks
     kind: library.lua

@@ -89,26 +89,12 @@ entries:
       actions: [funcs.call, registry.get]
       effect: allow
 
-  - name: db_config
-    kind: registry.entry
-    meta:
-      comment: Holds the configured database id the first-boot path reads (rewritten by the target_db requirement).
-      db_id: app:db
-
-  - name: migration_db
+  - name: migration_await
     kind: security.policy
     meta: {private: true, service_only: true}
     policy:
-      resources: []
-      actions: [db.get]
-      effect: allow
-
-  - name: migration_registry
-    kind: security.policy
-    meta: {private: true, service_only: true}
-    policy:
-      resources: '*'
-      actions: [registry.find]
+      resources: [wippy.migration:await_ready]
+      actions: [funcs.call]
       effect: allow
 
   - name: migrations
@@ -116,9 +102,8 @@ entries:
     meta:
       comment: Waits for the Settings and Users migrations the first-boot path reads.
     source: file://migrations.lua
-    modules: [registry]
     imports:
-      migration_runner: wippy.migration:runner
+      await: wippy.migration:await
 
   - name: process
     kind: process.lua
@@ -156,8 +141,7 @@ entries:
         groups: []
         policies:
           - kickside.hub.first_boot:workspace_setup_read
-          - kickside.hub.first_boot:migration_db
-          - kickside.hub.first_boot:migration_registry
+          - kickside.hub.first_boot:migration_await
 
   - name: status
     kind: function.lua

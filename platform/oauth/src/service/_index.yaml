@@ -112,8 +112,7 @@ entries:
     modules: [process, channel]
     imports:
       refresh_schedule: kickside.oauth:refresh_schedule
-      oauth_types: kickside.oauth:oauth_types
-      migration_runner: wippy.migration:runner
+      await: wippy.migration:await
 
   - name: refresh_bootstrap
     kind: process.lua

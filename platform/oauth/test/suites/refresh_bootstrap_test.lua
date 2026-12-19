@@ -40,6 +40,15 @@ local function define_tests()
             test.is_false(ok)
             test.eq(#driver.trace, 0)
         end)
+        test.it("fails the start without reading deadlines when the wait is cancelled", function()
+            local driver = make_driver()
+            driver.deps.migrations_ready = function(): (nil, any)
+                return nil, errors.new({ kind = errors.CANCELED, message = "migration wait cancelled" })
+            end
+            local ok = pcall(refresh_bootstrap_loop.run, driver.deps)
+            test.is_false(ok)
+            test.eq(#driver.trace, 0)
+        end)
     end)
 end
 

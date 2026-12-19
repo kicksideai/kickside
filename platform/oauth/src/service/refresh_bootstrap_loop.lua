@@ -1,6 +1,5 @@
 local refresh_schedule = require("refresh_schedule")
-local oauth_types = require("oauth_types")
-local migration_runner = require("migration_runner")
+local await = require("await")
 local process = require("process")
 local channel = require("channel")
 
@@ -9,8 +8,7 @@ local M = {}
 local MIGRATIONS_NAMESPACE = "kickside.oauth.migrations"
 
 local function migrations_applied(): (boolean?, error?)
-    local db_id = oauth_types.db_id()
-    return migration_runner.setup(db_id):await({ namespace = MIGRATIONS_NAMESPACE })
+    return await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
 function M.run(dependencies: any?): ()
