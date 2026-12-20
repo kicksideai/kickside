@@ -38,6 +38,7 @@ entries:
       consts: userspace.dataflow:consts
       node_types: kickside.workflows.compiler:dataflow_consts
       run_time: kickside.workflows.runs:run_time
+      runs_completion: kickside.workflows.runs:runs_completion
 
   - name: run_state_card
     kind: library.lua

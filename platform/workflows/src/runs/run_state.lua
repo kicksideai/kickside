@@ -17,6 +17,7 @@ local client = require("client")
 local consts = require("consts")
 local node_types = require("node_types")
 local run_time = require("run_time")
+local runs_completion = require("runs_completion")
 
 type Map = { [string]: any }
 
@@ -243,16 +244,18 @@ function M.step(dataflow_id: any, node_id: any): (Map?, error?)
     local id = tostring(dataflow_id)
     local node, node_err = node_reader.with_dataflow(id):with_nodes(node_id):fetch_options({ config = false, metadata = true }):one()
     if node_err or type(node) ~= "table" then return nil, not_found() end
+    -- The step's result row names its output rows; the run inspector's hydration reads them.
     local rows, rows_err = data_reader.with_dataflow(id):with_nodes(node_id)
-        :with_data_types(consts.DATA_TYPE.NODE_OUTPUT, consts.DATA_TYPE.NODE_RESULT)
-        :fetch_options({ content = true, resolve_references = true }):order_by("created_at", "ASC"):all()
+        :with_data_types(consts.DATA_TYPE.NODE_RESULT):order_by("data_id", "ASC"):all()
     if rows_err then return nil, engine_error(rows_err) end
+    local status = loaded.run and str(loaded.run.status) or str(loaded.flow.status)
+    local hydrate_err = runs_completion.hydrate_step_outputs({ status = status, dataflow_id = id }, rows, data_reader)
+    if hydrate_err then return nil, hydrate_err end
     local out: Map = { id = node_id, status = str((node :: Map).status) }
-    local step = step_of(node :: Map)
-    out.reason = step.reason
+    out.reason = step_of(node :: Map).reason
     for _, row in ipairs(rows or {}) do
-        local r = row :: Map
-        if r.type == consts.DATA_TYPE.NODE_OUTPUT then out.output = decode(r.content) end
+        local content = (row :: Map).content
+        if type(content) == "table" and content.output ~= nil then out.output = content.output end
     end
     return out, nil
 end
