@@ -156,7 +156,7 @@ a { color: var(--p-primary-color); }
 .fr-input:focus { outline: none; border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
 .fr-input[aria-invalid="true"] { border-color: var(--p-danger-500); }
 .fr-input.lg { height: 54px; font-size: 18px; font-family: var(--fr-heading); font-weight: 500; }
-.fr-input::placeholder { color: var(--kx-text-faint); }
+.fr-input::placeholder { color: var(--p-text-muted-color); }
 select.fr-input { appearance: none; padding-right: 36px; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }

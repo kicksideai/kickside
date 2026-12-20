@@ -216,11 +216,11 @@ html, body {
   transition: border-color .15s, background .15s;
 }
 .search input:focus { background: var(--kx-surface-1); }
-.search input::placeholder { color: var(--kx-text-faint); }
-.search .s-ico { position: absolute; left: 11px; width: 14px; height: 14px; color: var(--kx-text-faint); pointer-events: none; }
+.search input::placeholder { color: var(--p-text-muted-color); }
+.search .s-ico { position: absolute; left: 11px; width: 14px; height: 14px; color: var(--p-text-muted-color); pointer-events: none; }
 .s-clear {
   position: absolute; right: 6px; padding: 4px;
-  background: transparent; border: none; cursor: pointer; color: var(--kx-text-faint); display: flex;
+  background: transparent; border: none; cursor: pointer; color: var(--p-text-muted-color); display: flex;
 }
 .s-clear:hover { color: var(--p-text-color); }
 .s-clear svg { width: 13px; height: 13px; }
