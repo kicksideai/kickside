@@ -24,6 +24,7 @@ entries:
     modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports: &event_read_access_imports
       test: wippy.test:test
+      http_address: wippy.test:http_address
       secret_cipher: kickside.contract:secret_cipher
       freshness_token: kickside.core.threads:freshness_token
       notify: kickside.core.threads:notify

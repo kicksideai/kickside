@@ -138,7 +138,6 @@ entries:
   - uuid
   - security
   - funcs
-  - system
   - http_client
   - base64
   imports:
@@ -151,6 +150,7 @@ entries:
     subjects: app:subjects
     placement: kickside.component.persist:placement
     test: wippy.test:test
+    http_address: wippy.test:http_address
 - name: repo_folder_scope_test
   kind: function.lua
   meta:

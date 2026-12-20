@@ -2,7 +2,7 @@
 local http_client = require("http_client")
 local registry = require("registry")
 local security = require("security")
-local system = require("system")
+local http_address = require("http_address")
 local test = require("test")
 
 local function post(path: string, body: string, group: string)
@@ -22,9 +22,7 @@ local function post(path: string, body: string, group: string)
     local token, err = store:create(actor, scope, { expiration = "1m" })
     store:close()
     local authorization = "Bearer " .. assert(token, tostring(err))
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    local port = assert(tostring(gateway.details):match(":(%d+)$"))
-    return http_client.post("http://127.0.0.1:" .. port .. "/api/onboarding/" .. path, {
+    return http_client.post(assert(http_address.url("app:gateway")) .. "/api/onboarding/" .. path, {
         headers = { Authorization = authorization, ["Content-Type"] = "application/json" },
         body = body,
         timeout = 10,
