@@ -150,12 +150,12 @@ local function run()
                 {id = "app:am_sweep_scope", kind = "security.scope", meta = {managed_by = "app.other"}, data = {policies = {}}},
             }
             local people = {{"app:am_builtin"}, {"app:am_composed"}, {CUSTOM}, {"app:am_authored", CUSTOM}, {"app:am_native_only"}}
-            local before = {}
-            for i, groups in ipairs(people) do before[i] = assert(resolve(groups)).policy_ids end
             local changes = assert(registry.snapshot()):changes()
             for _, entry in ipairs(generated) do changes:create(entry) end
             for _, entry in ipairs(foreign) do changes:create(entry) end
             assert(changes:apply())
+            local before = {}
+            for i, groups in ipairs(people) do before[i] = assert(resolve(groups)).policy_ids end
             local ok, failure = pcall(function()
                 local version = assert(registry.current_version()):id()
                 test.eq(assert(sweep.sweep()), #generated)
