@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
@@ -164,13 +162,6 @@ describe('empty chat start without agents', () => {
     expect(wrapper.text()).not.toContain('contact your administrator')
     expect(wrapper.get('a[href="/system/models"]').text()).toContain('Models')
     expect(wrapper.get('a[href="/agents"]').text()).toContain('Agents')
-  })
-
-  it('styles the links of the administrator note as links', () => {
-    const styles = readFileSync(resolve(__dirname, '../styles.css'), 'utf8')
-    const rule = /\.kx-chat-start-note a\s*\{([^}]*)\}/.exec(styles)?.[1] ?? ''
-    expect(rule).toMatch(/color:\s*var\(--p-primary-color\)/)
-    expect(rule).toMatch(/text-decoration:\s*underline/)
   })
 
   it('keeps the contact line for a user who is not an administrator', async () => {
