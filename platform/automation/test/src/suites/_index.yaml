@@ -12,6 +12,7 @@ entries:
   - registry
   - logger
   - security
+  - process
   - uuid
   - json
   - sql

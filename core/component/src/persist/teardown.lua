@@ -13,6 +13,7 @@ local ops = require("component_ops")
 local placement = require("placement")
 local component_lifecycle = require("component_lifecycle")
 local delete_admission = require("delete_admission")
+local delete_custody = require("delete_custody")
 local job_listing = require("job_listing")
 local error_envelope = require("error_envelope")
 
@@ -259,23 +260,43 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
     end
     local admission_err: error? = nil
     local preflight_conflict: error? = nil
+    local walked: { table }? = nil
     if admission_rows[1] and admission_rows[1].deleting_at == nil then
         if gate_user_id ~= nil then
             local allowed, access_err = ops.check_user_access(db, gate_user_id, component_id, ops.ACCESS.DELETE)
             if access_err or not allowed then return refuse("access", access_err) end
         end
-        local _, validation_err = ops.validate_delete_tx(db, {component_id=component_id, child_policy=child_policy})
+        if expected_owner ~= nil then
+            -- The reaper deletes owned components bottom-up; a custodian waits for its custody.
+            local owns, owns_err = delete_custody.owns_any(db, component_id)
+            if owns_err then return refuse("delete", owns_err) end
+            if owns then
+                local close_err = error_envelope.cleanup(function(): (any, error?) return db:release() end,
+                    nil, "release component admission database")
+                return close_err == nil, close_err and "delete" or "has_children", close_err
+            end
+        end
+        local nodes, validation_err = delete_custody.admit(db, component_id, child_policy, gate_user_id)
         if validation_err then
             if expected_owner == nil or not errors.is(validation_err, errors.CONFLICT) then
                 return refuse("delete", validation_err)
             end
             preflight_conflict = validation_err
-        else
-            admission_err = delete_admission.validate({component_id=component_id,
-                impl_id=admission_rows[1].impl_id, child_policy=child_policy, options=delete_options})
-            if admission_err and expected_owner == nil then return refuse("delete", admission_err) end
         end
+        walked = nodes
     end
+    -- Implementation validators may need the single SQLite connection.
+    local released_err = error_envelope.cleanup(function(): (any, error?) return db:release() end,
+        nil, "release component admission database")
+    if released_err then return false, "delete", released_err end
+    if walked then
+        admission_err = delete_admission.validate({component_id=component_id,
+            impl_id=admission_rows[1].impl_id, child_policy=child_policy, options=delete_options})
+        if not admission_err then admission_err = delete_custody.validate(walked, component_id, gate_user_id) end
+        if admission_err and expected_owner == nil then return false, "delete", admission_err end
+    end
+    db, db_err = sql.get(ops.db_id())
+    if db_err then return false, "connect", db_err end
     local tx, tx_err = db:begin()
     if tx_err then
         return false, "begin", error_envelope.cleanup(function(): (any, error?) return db:release() end,
@@ -321,37 +342,33 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
         local skipped: string? = nil
         if not owner[1] or owner[1].value ~= expected_owner then
             skipped = "owner_changed"
-        elseif preflight_conflict then
-            return false, "delete", abort_transaction(db, tx, preflight_conflict)
         else
-            local children, child_err = tx:query([[SELECT 1 FROM kickside_component_meta m
-                JOIN kickside_components c ON c.component_id=m.component_id
-                WHERE m.key='owner' AND m.value=$1 LIMIT 1]], {component_id})
-            if child_err or type(children) ~= "table" then
-                return false, "delete", abort_transaction(db, tx, internal("owned component read failed", child_err or "missing rows"))
-            end
-            if children[1] then skipped = "has_children" end
+            local owns, owns_err = delete_custody.owns_any(tx, component_id)
+            if owns_err then return false, "delete", abort_transaction(db, tx, owns_err) end
+            if owns then skipped = "has_children" end
         end
         if skipped then
             local close_err = abort_transaction(db, tx, nil)
             return close_err == nil, close_err and "delete" or skipped, close_err
         end
-        if newly_marked then
-            local admitted = admission_rows[1]
-            if not admitted or admitted.deleting_at ~= nil or admitted.impl_id ~= rows[1].impl_id then
-                admission_err = errors.new({kind = errors.CONFLICT, retryable = true,
-                    message = "component changed during delete admission"})
-            end
-            if admission_err then return false, "delete", abort_transaction(db, tx, admission_err) end
-        end
+        if preflight_conflict then return false, "delete", abort_transaction(db, tx, preflight_conflict) end
     end
     if newly_marked then
-        local _, validation_err = ops.validate_delete_tx(tx, {
-            component_id = component_id,
-            child_policy = child_policy,
-        })
+        -- The validators ran against the component this transaction marks.
+        local admitted = admission_rows[1]
+        if not admitted or admitted.deleting_at ~= nil or admitted.impl_id ~= rows[1].impl_id then
+            admission_err = errors.new({kind = errors.CONFLICT, retryable = true,
+                message = "component changed during delete admission"})
+        end
+        if admission_err then return false, "delete", abort_transaction(db, tx, admission_err) end
+        -- Under the tree lock the walk is exact; the committed mark then fences
+        -- creates under and moves out of every component below.
+        local nodes, validation_err = delete_custody.admit(tx, component_id, child_policy, gate_user_id)
         if validation_err then
             return false, "delete", abort_transaction(db, tx, validation_err)
+        end
+        if not delete_custody.same(walked, nodes) then
+            return false, "delete", abort_transaction(db, tx, delete_custody.changed(component_id))
         end
         local mark_err = ops.mark_deleting_tx(tx, component_id, true)
         if mark_err then
@@ -404,7 +421,6 @@ end
 -- Dependency inspection precedes provider cleanup; accepted parents cannot gain
 -- new children because the existing placement fence holds throughout deletion.
 function M.deletion_ready(component_id: string, child_policy: string?): (boolean?, error?)
-    if child_policy == "reparent_root" then return true, nil end
     local db, open_err = sql.get(ops.db_id())
     if open_err then return nil, open_err end
     local ready, readiness_err = ops.deletion_ready_tx(db, {component_id = component_id, child_policy = child_policy})

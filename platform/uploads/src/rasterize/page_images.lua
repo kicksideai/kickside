@@ -74,8 +74,8 @@ local vision_mimes = {["image/jpeg"] = true, ["image/png"] = true, ["image/gif"]
 
 function M.ocr_image_error(mime: any, size: number, edge: number, max_bytes: number, max_edge: number): string?
     local key = type(mime) == "string" and (mime:lower() .. ";"):match("^%s*([^;]-)%s*;")
-    if not key or not vision_mimes[key] then return "unsupported_image_format" end
     if size > max_bytes or (max_edge > 0 and edge > max_edge) then return "image_too_large" end
+    if not key or not vision_mimes[key] then return "unsupported_image_format" end
     return nil
 end
 
