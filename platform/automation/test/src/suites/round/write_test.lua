@@ -386,7 +386,7 @@ local function define_tests()
         end)
 
         test.it("keeps an uncertain history event and count for a send whose round can no longer commit", function()
-            local held = stamped(uuid.v7())
+            local held = stamped((uuid.v7()))
             local id = tostring(held.automation_id)
             local notify, sink_err = round_write.describe_sink(NOTIFY)
             test.is_nil(sink_err, tostring(sink_err))
