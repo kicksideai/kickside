@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.55](https://github.com/kicksideai/kickside/compare/uploads-v0.3.54...uploads-v0.3.55) (2026-12-20)
+
+
+### Bug Fixes
+
+* **uploads:** an upload interrupted by a shutdown resumes after the restart ([#1337](https://github.com/kicksideai/kickside/issues/1337)) ([f2c90bf](https://github.com/kicksideai/kickside/commit/f2c90bf8f152bdd23557c9dce6f2ce55e9df09d5))
+* **uploads:** place a re-uploaded duplicate under the folder its request names ([#1332](https://github.com/kicksideai/kickside/issues/1332)) ([fa72adf](https://github.com/kicksideai/kickside/commit/fa72adfeb1ce407097986f389c6c92ea4766613f))
+
 ## [0.3.54](https://github.com/kicksideai/kickside/compare/uploads-v0.3.53...uploads-v0.3.54) (2026-12-13)
 
 
