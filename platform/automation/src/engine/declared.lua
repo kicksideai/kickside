@@ -432,6 +432,9 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         -- The caller runs the step now; recovery waits one retry interval first.
         local first_recovery = drive.utc_after((policy :: Map).command_retry_after_ms :: integer)
+        local actor, actor_err = (dependencies.security :: any).actor()
+        if actor_err then return refuse(actor_err) end
+        local actor_id = actor and actor:id() or nil
 
         local reserved, reserve_err = in_automation_tx(function(tx: any): (any?, any)
             local drive_keys: { string } = {}
@@ -462,7 +465,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 end
                 drive_keys = keys :: { string }
             end
-            return command.reserve_tx(tx, {
+            local result, result_err = command.reserve_tx(tx, {
                 automation_id = automation_id, request_id = request_id, digest = digest, kind = spec.kind,
                 input = {
                     operator_id = spec.operator_id, subject_id = spec.subject_id, declaration = spec.declaration,
@@ -478,6 +481,12 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 next_attempt_at = first_recovery,
                 expected_generation = spec.expected_generation,
             }, prepare_tx)
+            if result_err or not result then return nil, result_err end
+            if not result.existing then
+                local initiation_err = P.record_initiation_tx(tx, automation_id, request_id, result.generation, digest, actor_id)
+                if initiation_err then return nil, initiation_err end
+            end
+            return result, nil
         end)
         if reserve_err or not reserved then return refuse(reserve_err) end
 
