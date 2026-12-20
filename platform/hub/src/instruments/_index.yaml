@@ -58,6 +58,8 @@ entries:
         path: ".groups +="
       - entry: kickside.hub.install_run:worker_name
         path: ".groups +="
+      - entry: kickside.hub.install_run:worker_started
+        path: ".groups +="
       - entry: kickside.hub.install_run:run_reads
         path: ".groups +="
   - name: requirement_resolver

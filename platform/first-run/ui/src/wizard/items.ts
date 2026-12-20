@@ -30,6 +30,7 @@ export interface PendingSetup {
 
 // The latest module install run the Hub executes; interrupted: running without its worker.
 export interface InstallRunFact {
+  id?: string
   state: 'none' | 'running' | 'interrupted' | 'completed' | 'failed'
   modules: { component: string; status: string }[]
 }

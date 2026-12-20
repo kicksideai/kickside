@@ -43,7 +43,7 @@ const RUN_TITLES = {
 }
 
 function runNote(row: InstallRunRow): string {
-  if (row.needsSettings) return `Needs settings: ${(row.missing || []).join(', ')}`
+  if (row.needsSettings) return row.missing?.length ? `Needs settings: ${row.missing.join(', ')}` : ''
   return row.status === 'failed' ? row.detail || '' : ''
 }
 

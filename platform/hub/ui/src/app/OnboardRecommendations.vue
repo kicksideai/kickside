@@ -65,9 +65,11 @@ const { searching, recommendationNotice, recommend, matchCatalog } = recommendat
 
 // One run at a time: the picks stay locked while the server installs.
 const busy = computed(() => runRunning.value || starting.value)
-// The latest run stays in view, also after leaving and coming back, until the administrator changes the picks.
+// The latest run stays in view, also after leaving and coming back; a settled one until the administrator
+// changes the picks. A run that is going or stopped always shows.
 const dismissed = ref<string | null>(null)
-const showRun = computed(() => !!run.value?.id && dismissed.value !== run.value.id)
+const showRun = computed(() => !!run.value?.id
+  && (run.value.status === 'running' || dismissed.value !== run.value.id))
 const ledger = computed<LedgerRow[]>(() => showRun.value
   ? runRows.value.map(row => ({ ...row, label: queuedLabel(row.component) }))
   : [])
@@ -96,6 +98,7 @@ function change(next: OnboardingSelection) {
 
 async function install() {
   if (busy.value) return
+  dismissed.value = null
   await whenCatalogReady()
   await installRun.start(installable.value.map(row => {
     const parameters = plannedParameters.value.get(row.component.toLowerCase())

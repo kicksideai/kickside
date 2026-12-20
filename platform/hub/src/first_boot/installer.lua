@@ -675,6 +675,7 @@ local function advance(deps: Dependencies, state: Run): unknown?
                 local cause = failure.inspect(inventory_err)
                 if failure.temporary(cause) then
                     problem(item :: Item, "installing", "INSTALL_INTERRUPTED", "Waiting for Keeper inventory.")
+                    item.detail = bounded(cause.message)
                 else
                     problem(item :: Item, "failed", "INSTALL_INTERRUPTED", "Check Keeper inventory before resuming the install.")
                     item.error_kind, item.cause_code = cause.kind, cause.code
@@ -851,9 +852,10 @@ function M.open(item: Item): boolean
     return item.status == "pending" or item.status == "installing"
 end
 
--- waiting says whether an open module waits on a step with its own deadline (setup visibility, a build).
+-- waiting says whether an open module waits on a step with its own deadline: setup visibility, a build, or
+-- another module's setup attempt, which has those deadlines.
 function M.waiting(item: Item): boolean
-    return item.code == "SETUP_BUILDING" or item.code == "SETUP_DESCRIPTOR_NOT_FOUND"
+    return item.code == "SETUP_BUILDING" or item.code == "SETUP_DESCRIPTOR_NOT_FOUND" or item.code == "SETUP_WAITING"
 end
 
 -- pass runs one pass over a requested run's open modules.
@@ -865,10 +867,11 @@ function M.pass(deps: Dependencies, state: Run): (Run?, unknown?)
     return state, nil
 end
 
--- fail records the given modules as failed and saves the run. A nil code keeps each module's own code.
+-- fail records the given modules as failed and saves the run. A nil code keeps each module's own code; a module
+-- waiting for Keeper's inventory has none and fails KEEPER_UNAVAILABLE.
 function M.fail(deps: Dependencies, state: Run, items: { Item }, code: string?, message: string, detail: string?): unknown?
     for _, item in ipairs(items) do
-        item.status, item.message, item.code = "failed", message, code or item.code
+        item.status, item.message, item.code = "failed", message, code or item.code or "KEEPER_UNAVAILABLE"
         item.detail = bounded(detail) or item.detail
     end
     return save(deps, state)

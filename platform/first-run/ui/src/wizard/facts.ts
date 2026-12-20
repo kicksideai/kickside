@@ -98,6 +98,7 @@ export async function readPendingSetups(api: FactApi): Promise<PendingSetup[]> {
 }
 
 interface InstallRunAnswer extends Refusal {
+  id?: string
   status?: string
   active?: boolean
   modules?: { component?: unknown; status?: unknown }[]
@@ -112,7 +113,7 @@ export async function readInstallRun(api: FactApi): Promise<InstallRunFact> {
     .map(module => ({ component: String(module.component).toLowerCase(), status: String(module.status) }))
   const state = answer.status === 'running' ? (answer.active === true ? 'running' : 'interrupted')
     : answer.status === 'completed' || answer.status === 'failed' ? answer.status : 'none'
-  return { state, modules }
+  return { ...(typeof answer.id === 'string' ? { id: answer.id } : {}), state, modules }
 }
 
 // readAgentTokens reads how many MCP tokens Keeper has issued. Keeper's

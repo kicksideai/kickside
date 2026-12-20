@@ -7,6 +7,7 @@ local http_address = require("http_address")
 local process = require("process")
 local security = require("security")
 local time = require("time")
+local channel = require("channel")
 local state = require("state")
 local installer = require("installer")
 local launch = require("launch")
@@ -158,10 +159,12 @@ local function define_tests()
         test.it("keeps running after the starting request ended and refuses a second run meanwhile", function()
             local status, answer = start({ "fixture/hold", "fixture/ok" })
             test.eq(status, 202)
-            wait_until(function() return #steps("install", "fixture/hold") > 0 or launch.active() end, "the worker starts")
+            -- The worker records the install intent before it calls Keeper, then holds there.
+            wait_until(function() return #steps("held", "fixture/hold") > 0 end, "the worker reaches the held install")
             local _, running = call("GET")
             test.eq(running.status, "running")
             test.is_true(running.active)
+            test.eq(steps("held", "fixture/hold")[1].recorded, "installing")
             local held, before = record()
             local second, refused = start({ "fixture/present" })
             test.eq(second, 409)
@@ -185,6 +188,36 @@ local function define_tests()
             call("GET")
             local _, after = record()
             test.eq(after, before)
+        end)
+
+        test.it("refuses a request without a session", function()
+            local url = assert(http_address.url("app:gateway")) .. "/api/hub/install-run"
+            local response = assert(http_client.get(url, { timeout = "10s" }))
+            test.eq(response.status_code, 401)
+            test.eq(#fixture.log(), 0)
+        end)
+
+        test.it("grants what a run needs through the policies the admin scope carries", function()
+            local policies = {}
+            for _, name in ipairs({ "install_run_endpoint_access", "worker_spawn", "worker_host", "worker_name",
+                "worker_started", "run_reads" }) do
+                policies[#policies + 1] = assert(security.policy("kickside.hub.install_run:" .. name))
+            end
+            local scope = assert(security.new_scope(policies))
+            local actor = security.new_actor(ADMIN, {})
+            for _, grant in ipairs({
+                { "access", "kickside.hub.install_run:start.endpoint" },
+                { "access", "kickside.hub.install_run:status.endpoint" },
+                { "process.spawn", "kickside.hub.install_run:worker" },
+                { "process.host", "app:processes" },
+                { "process.registry.register", "kickside.hub.install_run" },
+                { "registry.get", "kickside.hub.install_run:config" },
+                { "env.get", "kickside.hub.first_boot:install_modules" },
+                { "funcs.call", "kickside.hub.first_boot:setup_disabled" },
+            }) do
+                test.eq(scope:evaluate(actor, grant[1], grant[2]), "allow", grant[1] .. " " .. grant[2])
+            end
+            test.eq(scope:evaluate(actor, "process.spawn", "kickside.hub.first_boot:process"), "undefined")
         end)
 
         test.it("refuses members and roles that may only finish required setup", function()
@@ -238,10 +271,11 @@ local function define_tests()
         test.it("resumes a run left running without a worker when an administrator starts again", function()
             local _, revision = record()
             put({ id = "interrupted", requested_by = ADMIN, status = "running", modules = {
-                { component = "fixture/present", status = "installing", descriptors = {}, attempts = 1 },
+                { component = "fixture/present", status = "installing", descriptors = { fixture.DESCRIPTOR }, attempts = 1 },
                 { component = "fixture/ok", status = "installing", descriptors = {}, attempts = 1 },
                 { component = "fixture/later", status = "pending" },
             } }, revision, KEY)
+            fixture.switch("setup_accept", true)
             local _, before = call("GET")
             test.is_false(before.active)
             local status, answer = start({ "fixture/other" })
@@ -252,6 +286,8 @@ local function define_tests()
             test.eq(view.id, "interrupted")
             test.eq(view.status, "completed")
             test.eq(#steps("install", "fixture/present"), 0)
+            test.eq(steps("setup")[#steps("setup")].action, "status")
+            test.eq(#steps("setup"), 3)
             test.eq(#steps("install", "fixture/ok"), 1)
             test.eq(#steps("install", "fixture/other"), 0)
         end)
@@ -261,7 +297,19 @@ local function define_tests()
             put({ id = "restarted", requested_by = ADMIN, status = "running", modules = {
                 { component = "fixture/ok", status = "installing", descriptors = {}, attempts = 1 },
             } }, revision, KEY)
-            assert(process.spawn("app:install_run_first_boot_process", "app:processes"))
+            local events = process.events()
+            local service = assert(process.spawn_monitored("app:install_run_first_boot_process", "app:processes"))
+            local exited = false
+            local deadline = time.after("30s")
+            while not exited do
+                local selected = channel.select({ events:case_receive(), deadline:case_receive() })
+                test.neq(selected.channel, deadline, "the first-boot service exits")
+                local event = selected.value
+                if event.kind == process.event.EXIT and event.from == service then
+                    test.is_nil(event.result and event.result.error)
+                    exited = true
+                end
+            end
             local view = settled()
             test.eq(view.id, "restarted")
             test.eq(view.status, "completed")

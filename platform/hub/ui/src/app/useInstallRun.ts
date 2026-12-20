@@ -38,10 +38,12 @@ export function useInstallRun(hub: Hub, installed: Ref<Set<string>>, apiMessage:
   const failed = computed(() => rows.value.filter(row => row.status === 'failed'))
   const completed = computed(() => rows.value.filter(row => row.status === 'installed').length)
 
+  // The first read only shows the run; later reads announce what changed.
   function announce(previous: InstallRunStatus | null, next: InstallRunStatus) {
-    const same = previous !== null && previous.id === next.id
+    if (previous === null) return
+    const same = previous.id === next.id
     const before = new Map((same ? previous.modules || [] : []).map(module => [module.component, module.status]))
-    const changed = previous?.id !== next.id || previous?.status !== next.status
+    const changed = !same || previous.status !== next.status || previous.active !== next.active
       || (next.modules || []).some(module => before.get(module.component) !== module.status)
     if (!changed) return
     if ((next.modules || []).some(module => module.status === 'installed' && before.get(module.component) !== 'installed')) {
@@ -59,6 +61,7 @@ export function useInstallRun(hub: Hub, installed: Ref<Set<string>>, apiMessage:
       if (stopped) return
       const previous = run.value
       run.value = next
+      error.value = ''
       announce(previous, next)
     } catch (cause) {
       if (stopped) return
@@ -72,17 +75,19 @@ export function useInstallRun(hub: Hub, installed: Ref<Set<string>>, apiMessage:
     starting.value = true
     error.value = ''
     let refusal = ''
+    let active = false
     try {
       await hub.startInstallRun(modules)
     } catch (cause) {
       refusal = apiMessage(cause, 'Could not start the install.')
-      if (!(cause instanceof KeeperHubError && cause.code === 'INSTALL_RUN_ACTIVE')) error.value = refusal
+      active = cause instanceof KeeperHubError && cause.code === 'INSTALL_RUN_ACTIVE'
     } finally {
       starting.value = false
     }
     await refresh()
-    // A refusal while nothing of ours runs (first boot still installing) keeps its reason in view.
-    if (refusal && !error.value && run.value?.status !== 'running') error.value = refusal
+    dispatch(INSTALL_RUN_CHANGED)
+    // A refusal keeps its reason in view unless the run it names is the one now showing.
+    if (refusal && !(active && run.value?.status === 'running')) error.value = refusal
   }
 
   function retry() {

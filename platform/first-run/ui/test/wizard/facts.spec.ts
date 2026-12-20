@@ -81,7 +81,7 @@ describe('setup facts', () => {
     const modules = [{ component: 'Acme/One', status: 'installed' }, { component: 'acme/two', status: 'installing' }]
     const read = (answer: unknown) => readInstallRun(api({ '/api/v1/hub/install-run': answer }))
     expect(await read({ success: true, status: 'none' })).toEqual({ state: 'none', modules: [] })
-    expect(await read({ success: true, id: 'r', status: 'running', active: true, modules })).toEqual({ state: 'running',
+    expect(await read({ success: true, id: 'r', status: 'running', active: true, modules })).toEqual({ id: 'r', state: 'running',
       modules: [{ component: 'acme/one', status: 'installed' }, { component: 'acme/two', status: 'installing' }] })
     expect((await read({ success: true, id: 'r', status: 'running', active: false, modules })).state).toBe('interrupted')
     expect((await read({ success: true, id: 'r', status: 'failed', active: false, modules })).state).toBe('failed')

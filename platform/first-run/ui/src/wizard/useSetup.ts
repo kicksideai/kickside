@@ -6,7 +6,7 @@ import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { readAgentTokens, readIncludedComponents, readInstallRun, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
-import type { Facts } from './items.ts'
+import type { Facts, InstallRunFact } from './items.ts'
 
 // closed: setup does not continue on this instance; the workspace takes over.
 export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' | 'closed'
@@ -51,6 +51,12 @@ export function useSetup() {
   })
   const stepError = ref('')
   let installRunTimer: ReturnType<typeof setTimeout> | undefined
+  // The newest read wins; an answer that arrives after a newer read or after unmount is dropped.
+  let installRunRead = 0
+  let stopped = false
+  // The settled run already reflected in the installed modules and setups; the first read is part of the boot.
+  let settledRun = ''
+  let booted = false
 
   async function refreshAppearance() {
     const { data } = await api.get<NavManageResponse>('/api/v1/nav/list', { params: { manage: 1 } })
@@ -79,18 +85,33 @@ export function useSetup() {
     facts.agentTokens = await readAgentTokens(api)
   }
 
-  // refreshInstallRun reads the Hub's install run and follows it while it runs. When it ends, the modules
-  // it installed and their required setup are read again.
+  function followInstallRun() {
+    if (installRunTimer) clearTimeout(installRunTimer)
+    installRunTimer = setTimeout(installRunChanged, INSTALL_RUN_POLL_MS)
+  }
+
+  // refreshInstallRun reads the Hub's install run and follows it while it runs. When a run is seen settled for
+  // the first time, the modules it installed and their required setup are read again.
   async function refreshInstallRun() {
     if (installRunTimer) clearTimeout(installRunTimer)
     installRunTimer = undefined
-    const wasRunning = facts.installRun.state === 'running'
-    facts.installRun = await readInstallRun(api)
-    if (facts.installRun.state === 'running') {
-      installRunTimer = setTimeout(() => { void refreshInstallRun().catch(cause => { stepError.value = errMsg(cause, 'The module installs could not be read.') }) }, INSTALL_RUN_POLL_MS)
-    } else if (wasRunning) {
-      await Promise.all([refreshInstalled(), refreshSetups()])
+    const read = ++installRunRead
+    let next: InstallRunFact
+    try {
+      next = await readInstallRun(api)
+    } catch (cause) {
+      // A failed read while modules install keeps following the run.
+      if (!stopped && read === installRunRead && facts.installRun.state === 'running') followInstallRun()
+      throw cause
     }
+    if (stopped || read !== installRunRead) return
+    facts.installRun = next
+    const first = !booted
+    booted = true
+    if (next.state === 'running') return followInstallRun()
+    if (!next.id || next.id === settledRun) return
+    settledRun = next.id
+    if (!first) await Promise.all([refreshInstalled(), refreshSetups()])
   }
 
   function installRunChanged() {
@@ -98,6 +119,7 @@ export function useSetup() {
   }
   window.addEventListener(INSTALL_RUN_CHANGED, installRunChanged)
   onBeforeUnmount(() => {
+    stopped = true
     window.removeEventListener(INSTALL_RUN_CHANGED, installRunChanged)
     if (installRunTimer) clearTimeout(installRunTimer)
   })

@@ -111,17 +111,17 @@ function M.start_run(actor_id: string, modules: { Module }): Answer
     if launch.active() then
         return refusal(http.STATUS.CONFLICT, "INSTALL_RUN_ACTIVE", "Modules are still installing.")
     end
+    local busy, busy_err = first_boot_installing()
+    if busy_err then return unavailable(busy_err) end
+    if busy then
+        return refusal(http.STATUS.CONFLICT, "INSTALL_RUN_ACTIVE", "The modules chosen at signup are still installing.")
+    end
     if last.status == "running" then
         local _, spawn_err = launch.spawn(last.id :: string)
         if spawn_err then return unavailable(spawn_err) end
         local answer = refusal(http.STATUS.CONFLICT, "INSTALL_RUN_ACTIVE", "Modules are still installing.")
         answer.body.resumed = true
         return answer
-    end
-    local busy, busy_err = first_boot_installing()
-    if busy_err then return unavailable(busy_err) end
-    if busy then
-        return refusal(http.STATUS.CONFLICT, "INSTALL_RUN_ACTIVE", "The modules chosen at signup are still installing.")
     end
 
     local prior: { [string]: installer.Item } = {}
@@ -151,7 +151,10 @@ function M.start_run(actor_id: string, modules: { Module }): Answer
         end
         run.status = "failed"
         local _, _, settle_err = state.write(run :: table, created, launch.KEY)
-        if settle_err then return unavailable(settle_err) end
+        if settle_err then
+            return refusal(http.STATUS.SERVICE_UNAVAILABLE, "INSTALLER_UNAVAILABLE",
+                message .. "; the run could not be marked failed: " .. message_of(settle_err))
+        end
         return unavailable(spawn_err)
     end
     return { status = http.STATUS.ACCEPTED, body = { success = true, id = run.id } }

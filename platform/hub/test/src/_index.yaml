@@ -552,7 +552,7 @@ entries:
     meta: {type: test, suite: kickside_hub}
     source: file://install_run_test.lua
     method: run
-    modules: [env, json, http_client, process, security, time]
+    modules: [env, json, http_client, process, security, time, channel]
     security:
       actor: {id: app:install_run_test}
       policies: [app:admin]

@@ -39,7 +39,7 @@ const selected = computed(() => props.page.selected.value!)
             <p v-if="selected.description" class="d-hero-desc">{{ selected.description }}</p>
             <div class="d-hero-actions">
               <template v-if="selected.installed">
-                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined :disabled="installsLocked" @click="detailUpdate">
+                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailUpdate">
                   <Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /> Update
                 </Button>
                 <Button v-else size="small" severity="secondary" outlined disabled :title="selectedUpdateDisabledReason || undefined">

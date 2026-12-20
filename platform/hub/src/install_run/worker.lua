@@ -18,7 +18,7 @@ local WAIT_SECONDS = { 2, 4, 8 }
 
 -- main runs one requested install run to its end. It is the only writer of the run record: every write
 -- expects the revision it last wrote, so a record replaced by another run is never overwritten.
-local function main(run_id: string): number
+local function main(run_id: string, starter: string?): number
     local lifecycle = process.events()
     local stop = channel.new(0)
     local stopping = false
@@ -34,6 +34,8 @@ local function main(run_id: string): number
     end)
 
     local registered, register_err = process.registry.register(launch.NAME)
+    -- The starter answers once a worker holds the name: this one, or the one already running.
+    if starter then process.send(starter, launch.STARTED, run_id) end
     if not registered and errors.is(register_err, errors.ALREADY_EXISTS) then return 0 end
 
     local revision: number? = nil

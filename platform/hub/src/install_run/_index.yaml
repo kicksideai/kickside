@@ -33,7 +33,7 @@ entries:
   - name: launch
     kind: library.lua
     source: file://launch.lua
-    modules: [process, registry]
+    modules: [process, registry, channel, time]
 
   - name: worker
     kind: process.lua
@@ -138,6 +138,18 @@ entries:
     policy:
       resources: [kickside.hub.install_run]
       actions: [process.registry.register]
+      effect: allow
+
+  # The worker tells the process that started it, whichever that is, that it holds the run name.
+  - name: worker_started
+    kind: security.policy
+    meta:
+      private: true
+      comment: The install run worker answers its starter.
+    groups: []
+    policy:
+      resources: '*'
+      actions: [process.send]
       effect: allow
 
   # The bootstrap_status requirement adds the workspace-setup status function.

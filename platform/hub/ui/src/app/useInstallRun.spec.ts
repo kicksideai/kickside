@@ -38,13 +38,14 @@ describe('module install run on the page', () => {
     const listen = (name: string) => window.addEventListener(name, () => events.push(name))
     ;[INSTALL_RUN_CHANGED, 'kickside:modules-changed', 'kickside:nav-changed'].forEach(listen)
     const { hub, controls } = fixture([
-      running([{ component: 'acme/one', status: 'installed' }, { component: 'acme/two', status: 'installing' }]),
+      running([{ component: 'acme/one', status: 'installing' }, { component: 'acme/two', status: 'pending' }]),
       settled('failed', [{ component: 'acme/one', status: 'installed' },
         { component: 'acme/two', status: 'failed', code: 'MIGRATIONS_FAILED', detail: 'migration raised: boom' }]),
     ])
     await controls().refresh()
     expect(controls().running.value).toBe(true)
-    expect(controls().completed.value).toBe(1)
+    expect(controls().completed.value).toBe(0)
+    expect(events).toEqual([])
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
     expect(hub.installRunStatus).toHaveBeenCalledTimes(2)
@@ -53,8 +54,9 @@ describe('module install run on the page', () => {
       { component: 'acme/two', status: 'failed', code: 'MIGRATIONS_FAILED', detail: 'migration raised: boom', needsSettings: false }])
     await vi.advanceTimersByTimeAsync(10_000)
     expect(hub.installRunStatus).toHaveBeenCalledTimes(2)
-    expect(events.filter(name => name === INSTALL_RUN_CHANGED)).toHaveLength(2)
+    expect(events.filter(name => name === INSTALL_RUN_CHANGED)).toHaveLength(1)
     expect(events.filter(name => name === 'kickside:modules-changed')).toHaveLength(1)
+    expect(events.filter(name => name === 'kickside:nav-changed')).toHaveLength(1)
   })
 
   it('retries only the failed modules and lets the server keep their settings', async () => {

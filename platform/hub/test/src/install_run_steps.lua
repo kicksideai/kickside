@@ -28,8 +28,8 @@ local function write(key: string, value: unknown)
     assert(not err, tostring(err))
 end
 
-function M.switch(name: string, on: boolean) write("switch." .. name, on) end
-function M.on(name: string): boolean return read("switch." .. name) == true end
+function M.switch(name: string, on: boolean) write("switch." .. name, on and "on" or "off") end
+function M.on(name: string): boolean return read("switch." .. name) == "on" end
 
 function M.log(): { table }
     return (read("log") or {}) :: { table }
@@ -89,6 +89,7 @@ function M.keeper(actor: string)
             local component = args.component
             local entry = { step = "install", component = component, actor = actor, recorded = recorded(component) }
             if component == "fixture/hold" then
+                append({ step = "held", component = component, recorded = entry.recorded })
                 local deadline = time.now():unix() + 30
                 while not M.on("release") and time.now():unix() < deadline do time.sleep("50ms") end
             end

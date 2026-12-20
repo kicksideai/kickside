@@ -64,7 +64,7 @@ const statusLabel: Record<LedgerRow['status'], string> = {
 
 // The server's reason for a failed module, on the row's one line; the full text is its tooltip.
 function note(item: LedgerRow): string {
-  if (item.needsSettings) return `Needs settings: ${(item.missing || []).join(', ')}`
+  if (item.needsSettings) return item.missing?.length ? `Needs settings: ${item.missing.join(', ')}` : 'Needs settings'
   return item.status === 'failed' ? item.detail || 'Could not be installed.' : ''
 }
 </script>
