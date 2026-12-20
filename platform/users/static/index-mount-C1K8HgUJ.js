@@ -1,5 +1,5 @@
-import { B as ae, R as Ce, s as K, f as de, k as Fe, b as pe, Q, z as ge, c as J, d as Pe, T as Ee, C as kt, K as we, v as le, V as zt, e as fe, g as Pt, h as br, F as jt, M as An, i as go, Y as gr, j as yr, I as yo, D as vr, x as De, S as It, O as Ie, L as vo, m as wr, $ as wo, J as Co, p as j, n as wt, o as En, q as Vt, r as So, _ as Cr, t as ko, w as je, y as Dn, A as Ve, E as ht, H as Ct, G as Po, N as Io, U as Ro, X as Et, Z as Dt, a0 as $n, a1 as Rt, a2 as Bn, a3 as Fn, a4 as xe, a5 as $e, a6 as xt, a7 as Ot, a8 as zn, a9 as xo, P as Oo } from "./wc-runtime-Bo5yC9Bh.js";
-import { defineComponent as Cn, openBlock as l, createElementBlock as h, createElementVNode as g, createVNode as F, unref as V, toDisplayString as z, renderSlot as I, createTextVNode as Re, createCommentVNode as w, createBlock as y, createSlots as Be, withCtx as O, normalizeClass as $, mergeProps as c, resolveDirective as ye, withDirectives as ee, resolveDynamicComponent as E, Fragment as D, renderList as X, resolveComponent as T, Transition as Sn, normalizeProps as Tt, withModifiers as ct, normalizeStyle as To, toHandlers as mt, withKeys as $t, ref as ie, computed as Bt, vModelText as Me, vModelCheckbox as Ft, vModelSelect as Mo } from "vue";
+import { B as ae, R as Ce, s as K, f as de, k as Fe, b as pe, Q as Y, z as ge, c as J, d as Pe, T as Ee, C as kt, K as we, v as le, V as zt, e as fe, g as Pt, h as br, F as jt, M as An, i as go, Y as gr, j as yr, I as yo, D as vr, x as De, S as It, O as Ie, L as vo, m as wr, $ as wo, J as Co, p as j, n as wt, o as En, q as Vt, r as So, _ as Cr, t as ko, w as je, y as Dn, A as Ve, E as ht, H as Ct, G as Po, N as Io, U as Ro, X as Et, Z as Dt, a0 as $n, a1 as Rt, a2 as Bn, a3 as Fn, a4 as xe, a5 as $e, a6 as xt, a7 as Ot, a8 as zn, a9 as xo, P as Oo } from "./wc-runtime-Bo5yC9Bh.js";
+import { defineComponent as Cn, openBlock as l, createElementBlock as h, createElementVNode as g, createVNode as F, unref as V, toDisplayString as z, renderSlot as I, createTextVNode as Re, createCommentVNode as w, createBlock as y, createSlots as Be, withCtx as O, normalizeClass as $, mergeProps as c, resolveDirective as ye, withDirectives as Q, resolveDynamicComponent as E, Fragment as D, renderList as X, resolveComponent as T, Transition as Sn, normalizeProps as Tt, withModifiers as ct, normalizeStyle as To, toHandlers as mt, withKeys as $t, ref as ie, computed as Bt, vModelText as Me, vModelCheckbox as Ft, vModelSelect as Mo } from "vue";
 import { Icon as me } from "@iconify/vue";
 import { a as ve, b as kn, c as Pn, F as Lo, d as Ao, s as Eo } from "./index-3UmdaoAP.js";
 import { api as Le, host as Do } from "@wippy-fe/proxy";
@@ -156,11 +156,11 @@ var Go = {
     },
     findNextTab: function(e) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = n ? e : e.nextElementSibling;
-      return o ? Q(o, "data-p-disabled") || Q(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : ge(o, '[data-pc-name="tab"]') : null;
+      return o ? Y(o, "data-p-disabled") || Y(o, "data-pc-section") === "activebar" ? this.findNextTab(o) : ge(o, '[data-pc-name="tab"]') : null;
     },
     findPrevTab: function(e) {
       var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !1, o = n ? e : e.previousElementSibling;
-      return o ? Q(o, "data-p-disabled") || Q(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : ge(o, '[data-pc-name="tab"]') : null;
+      return o ? Y(o, "data-p-disabled") || Y(o, "data-pc-section") === "activebar" ? this.findPrevTab(o) : ge(o, '[data-pc-name="tab"]') : null;
     },
     findFirstTab: function() {
       return this.findNextTab(this.$pcTabList.$refs.tabs.firstElementChild, !0);
@@ -243,7 +243,7 @@ function Wo(t, e, n, o, i, r) {
     active: r.active,
     a11yAttrs: r.a11yAttrs,
     onClick: r.onClick
-  }) : ee((l(), y(E(t.as), c({
+  }) : Q((l(), y(E(t.as), c({
     key: 0,
     class: t.cx("root"),
     "data-p": r.dataP,
@@ -483,7 +483,7 @@ function fi(t, e, n, o, i, r) {
     ref: "list",
     class: t.cx("root"),
     "data-p": r.dataP
-  }, t.ptmi("root")), [r.showNavigators && i.isPrevButtonEnabled ? ee((l(), h("button", c({
+  }, t.ptmi("root")), [r.showNavigators && i.isPrevButtonEnabled ? Q((l(), h("button", c({
     key: 0,
     ref: "prevButton",
     type: "button",
@@ -514,7 +514,7 @@ function fi(t, e, n, o, i, r) {
     class: t.cx("activeBar"),
     role: "presentation",
     "aria-hidden": "true"
-  }, t.ptm("activeBar")), null, 16)], 16, ci)], 16, di), r.showNavigators && i.isNextButtonEnabled ? ee((l(), h("button", c({
+  }, t.ptm("activeBar")), null, 16)], 16, ci)], 16, di), r.showNavigators && i.isNextButtonEnabled ? Q((l(), h("button", c({
     key: 1,
     ref: "nextButton",
     type: "button",
@@ -2417,15 +2417,15 @@ var Rn = {
         return N ? N > U ? N - U : N : 0;
       }, d = function(N, U) {
         return Math.floor(N / (U || N));
-      }, u = function(N, U, ce, _, W, te) {
-        return N <= W ? W : te ? ce - _ - W : U + W - 1;
-      }, m = function(N, U, ce, _, W, te, Y, Se) {
-        if (N <= te) return 0;
-        var he = Math.max(0, Y ? N < U ? ce : N - te : N > U ? ce : N - 2 * te), ft = n.getLast(he, Se);
+      }, u = function(N, U, ce, _, W, ee) {
+        return N <= W ? W : ee ? ce - _ - W : U + W - 1;
+      }, m = function(N, U, ce, _, W, ee, te, Se) {
+        if (N <= ee) return 0;
+        var he = Math.max(0, te ? N < U ? ce : N - ee : N > U ? ce : N - 2 * ee), ft = n.getLast(he, Se);
         return he > ft ? ft - W : he;
-      }, b = function(N, U, ce, _, W, te) {
-        var Y = U + _ + 2 * W;
-        return N >= W && (Y += W + 1), n.getLast(Y, te);
+      }, b = function(N, U, ce, _, W, ee) {
+        var te = U + _ + 2 * W;
+        return N >= W && (te += W + 1), n.getLast(te, ee);
       }, f = s(o.scrollTop, a.top), p = s(o.scrollLeft, a.left), R = i ? {
         rows: 0,
         cols: 0
@@ -4092,7 +4092,7 @@ function hl(t, e, n, o, i, r) {
                   }, {
                     ref_for: !0
                   }, t.ptm("optionGroupLabel")), z(r.getOptionGroupLabel(A.optionGroup)), 17)];
-                })], 16, pl)) : ee((l(), h("li", c({
+                })], 16, pl)) : Q((l(), h("li", c({
                   key: 1,
                   id: t.$id + "_" + r.getOptionIndex(B, x),
                   class: t.cx("option", {
@@ -5691,7 +5691,7 @@ var Vr = {
 };
 function is(t, e, n, o, i, r) {
   var a = ye("ripple");
-  return ee((l(), h("button", c({
+  return Q((l(), h("button", c({
     class: t.cx("first"),
     type: "button"
   }, r.getPTOptions("first"), {
@@ -5836,7 +5836,7 @@ var Gr = {
 };
 function ss(t, e, n, o, i, r) {
   var a = ye("ripple");
-  return ee((l(), h("button", c({
+  return Q((l(), h("button", c({
     class: t.cx("last"),
     type: "button"
   }, r.getPTOptions("last"), {
@@ -5874,7 +5874,7 @@ var Nr = {
 };
 function us(t, e, n, o, i, r) {
   var a = ye("ripple");
-  return ee((l(), h("button", c({
+  return Q((l(), h("button", c({
     class: t.cx("next"),
     type: "button"
   }, r.getPTOptions("next"), {
@@ -5921,7 +5921,7 @@ function cs(t, e, n, o, i, r) {
   return l(), h("span", c({
     class: t.cx("pages")
   }, t.ptm("pages")), [(l(!0), h(D, null, X(n.value, function(s) {
-    return ee((l(), h("button", c({
+    return Q((l(), h("button", c({
       key: s,
       class: t.cx("page", {
         pageLink: s
@@ -5968,7 +5968,7 @@ var Wr = {
 };
 function ps(t, e, n, o, i, r) {
   var a = ye("ripple");
-  return ee((l(), h("button", c({
+  return Q((l(), h("button", c({
     class: t.cx("prev"),
     type: "button"
   }, r.getPTOptions("prev"), {
@@ -8847,20 +8847,20 @@ function Ue() {
   function r(p, R, L, k) {
     var S = R && R.prototype instanceof s ? R : s, M = Object.create(S.prototype);
     return ue(M, "_invoke", (function(G, x, re) {
-      var H, A, B, Z = 0, oe = re || [], N = !1, U = { p: 0, n: 0, v: t, a: ce, f: ce.bind(t, 4), d: function(W, te) {
-        return H = W, A = 0, B = t, U.n = te, a;
+      var H, A, B, Z = 0, oe = re || [], N = !1, U = { p: 0, n: 0, v: t, a: ce, f: ce.bind(t, 4), d: function(W, ee) {
+        return H = W, A = 0, B = t, U.n = ee, a;
       } };
       function ce(_, W) {
-        for (A = _, B = W, e = 0; !N && Z && !te && e < oe.length; e++) {
-          var te, Y = oe[e], Se = U.p, he = Y[2];
-          _ > 3 ? (te = he === W) && (B = Y[(A = Y[4]) ? 5 : (A = 3, 3)], Y[4] = Y[5] = t) : Y[0] <= Se && ((te = _ < 2 && Se < Y[1]) ? (A = 0, U.v = W, U.n = Y[1]) : Se < he && (te = _ < 3 || Y[0] > W || W > he) && (Y[4] = _, Y[5] = W, U.n = he, A = 0));
+        for (A = _, B = W, e = 0; !N && Z && !ee && e < oe.length; e++) {
+          var ee, te = oe[e], Se = U.p, he = te[2];
+          _ > 3 ? (ee = he === W) && (B = te[(A = te[4]) ? 5 : (A = 3, 3)], te[4] = te[5] = t) : te[0] <= Se && ((ee = _ < 2 && Se < te[1]) ? (A = 0, U.v = W, U.n = te[1]) : Se < he && (ee = _ < 3 || te[0] > W || W > he) && (te[4] = _, te[5] = W, U.n = he, A = 0));
         }
-        if (te || _ > 1) return a;
+        if (ee || _ > 1) return a;
         throw N = !0, W;
       }
-      return function(_, W, te) {
+      return function(_, W, ee) {
         if (Z > 1) throw TypeError("Generator is already running");
-        for (N && W === 1 && ce(W, te), A = W, B = te; (e = A < 2 ? t : B) || !N; ) {
+        for (N && W === 1 && ce(W, ee), A = W, B = ee; (e = A < 2 ? t : B) || !N; ) {
           H || (A ? A < 3 ? (A > 1 && (U.n = -1), ce(A, B)) : U.n = B : U.v = B);
           try {
             if (Z = 2, H) {
@@ -8871,8 +8871,8 @@ function Ue() {
               } else A === 1 && (e = H.return) && e.call(H), A < 2 && (B = TypeError("The iterator does not provide a '" + _ + "' method"), A = 1);
               H = t;
             } else if ((e = (N = U.n < 0) ? B : G.call(x, U)) !== a) break;
-          } catch (Y) {
-            H = t, A = 1, B = Y;
+          } catch (te) {
+            H = t, A = 1, B = te;
           } finally {
             Z = 1;
           }
@@ -9209,7 +9209,7 @@ var ao = {
     },
     findCell: function(e) {
       if (e) {
-        for (var n = e; n && !Q(n, "data-p-cell-editing"); )
+        for (var n = e; n && !Y(n, "data-p-cell-editing"); )
           n = n.parentElement;
         return n;
       } else
@@ -9221,7 +9221,7 @@ var ao = {
         var o = e.parentElement.previousElementSibling;
         o && (n = o.lastElementChild);
       }
-      return n ? Q(n, "data-p-editable-column") ? n : this.findPreviousEditableColumn(n) : null;
+      return n ? Y(n, "data-p-editable-column") ? n : this.findPreviousEditableColumn(n) : null;
     },
     findNextEditableColumn: function(e) {
       var n = e.nextElementSibling;
@@ -9229,7 +9229,7 @@ var ao = {
         var o = e.parentElement.nextElementSibling;
         o && (n = o.firstElementChild);
       }
-      return n ? Q(n, "data-p-editable-column") ? n : this.findNextEditableColumn(n) : null;
+      return n ? Y(n, "data-p-editable-column") ? n : this.findNextEditableColumn(n) : null;
     },
     onRowEditInit: function(e) {
       this.$emit("row-edit-init", {
@@ -9506,7 +9506,7 @@ function gd(t, e, n, o, i, r) {
   }, r.getColumnPT("reorderableRowHandle")), null, 16)) : (l(), y(d, c({
     key: 2,
     class: t.cx("reorderableRowHandle")
-  }, r.getColumnPT("reorderableRowHandle")), null, 16, ["class"]))], 64)) : r.columnProp("expander") ? ee((l(), h("button", c({
+  }, r.getColumnPT("reorderableRowHandle")), null, 16, ["class"]))], 64)) : r.columnProp("expander") ? Q((l(), h("button", c({
     key: 5,
     class: t.cx("rowToggleButton"),
     type: "button",
@@ -11336,11 +11336,11 @@ var On = {
     },
     findNextItem: function(e) {
       var n = e.nextElementSibling;
-      return n ? Q(n, "data-pc-section") === "filterconstraintseparator" ? this.findNextItem(n) : n : e.parentElement.firstElementChild;
+      return n ? Y(n, "data-pc-section") === "filterconstraintseparator" ? this.findNextItem(n) : n : e.parentElement.firstElementChild;
     },
     findPrevItem: function(e) {
       var n = e.previousElementSibling;
-      return n ? Q(n, "data-pc-section") === "filterconstraintseparator" ? this.findPrevItem(n) : n : e.parentElement.lastElementChild;
+      return n ? Y(n, "data-pc-section") === "filterconstraintseparator" ? this.findPrevItem(n) : n : e.parentElement.lastElementChild;
     },
     hide: function() {
       this.overlayVisible = !1, this.showMenuButton && pe(this.$refs.icon.$el);
@@ -11601,7 +11601,7 @@ function tc(t, e, n, o, i, r) {
         onAfterLeave: r.onOverlayAfterLeave
       }, r.getColumnPT("transition")), {
         default: O(function() {
-          return [i.overlayVisible ? ee((l(), h("div", c({
+          return [i.overlayVisible ? Q((l(), h("div", c({
             key: 0,
             ref: r.overlayRef,
             id: r.overlayId,
@@ -12225,7 +12225,7 @@ var fo = {
       });
     },
     onKeyDown: function(e) {
-      (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") && e.currentTarget.nodeName === "TH" && Q(e.currentTarget, "data-p-sortable-column") && (this.$emit("column-click", {
+      (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") && e.currentTarget.nodeName === "TH" && Y(e.currentTarget, "data-p-sortable-column") && (this.$emit("column-click", {
         originalEvent: e,
         column: this.column
       }), e.preventDefault());
@@ -13222,7 +13222,7 @@ var mo = {
       var n = this, o = e.originalEvent, i = e.column;
       if (this.columnProp(i, "sortable")) {
         var r = o.target, a = this.columnProp(i, "sortField") || this.columnProp(i, "field");
-        if (Q(r, "data-p-sortable-column") === !0 || Q(r, "data-pc-section") === "columntitle" || Q(r, "data-pc-section") === "columnheadercontent" || Q(r, "data-pc-section") === "sorticon" || Q(r.parentElement, "data-pc-section") === "sorticon" || Q(r.parentElement.parentElement, "data-pc-section") === "sorticon" || r.closest('[data-p-sortable-column="true"]') && !r.closest('[data-pc-section="columnfilterbutton"]') && !Dt(o.target)) {
+        if (Y(r, "data-p-sortable-column") === !0 || Y(r, "data-pc-section") === "columntitle" || Y(r, "data-pc-section") === "columnheadercontent" || Y(r, "data-pc-section") === "sorticon" || Y(r.parentElement, "data-pc-section") === "sorticon" || Y(r.parentElement.parentElement, "data-pc-section") === "sorticon" || r.closest('[data-p-sortable-column="true"]') && !r.closest('[data-pc-section="columnfilterbutton"]') && !Dt(o.target)) {
           if (wt(), this.sortMode === "single")
             this.d_sortField === a ? this.removableSort && this.d_sortOrder * -1 === this.defaultSortOrder ? (this.d_sortOrder = null, this.d_sortField = null) : this.d_sortOrder = this.d_sortOrder * -1 : (this.d_sortOrder = this.defaultSortOrder, this.d_sortField = a), this.$emit("update:sortField", this.d_sortField), this.$emit("update:sortOrder", this.d_sortOrder), this.resetPage();
           else if (this.sortMode === "multiple") {
@@ -13557,11 +13557,11 @@ var mo = {
     },
     findNextSelectableRow: function(e) {
       var n = e.nextElementSibling;
-      return n ? Q(n, "data-p-selectable-row") === !0 ? n : this.findNextSelectableRow(n) : null;
+      return n ? Y(n, "data-p-selectable-row") === !0 ? n : this.findNextSelectableRow(n) : null;
     },
     findPrevSelectableRow: function(e) {
       var n = e.previousElementSibling;
-      return n ? Q(n, "data-p-selectable-row") === !0 ? n : this.findPrevSelectableRow(n) : null;
+      return n ? Y(n, "data-p-selectable-row") === !0 ? n : this.findPrevSelectableRow(n) : null;
     },
     findFirstSelectableRow: function() {
       var e = ge(this.$refs.table, 'tr[data-p-selectable-row="true"]');
@@ -13793,7 +13793,7 @@ var mo = {
     },
     onColumnHeaderMouseDown: function(e) {
       var n = e.originalEvent, o = e.column;
-      this.reorderableColumns && this.columnProp(o, "reorderableColumn") !== !1 && (n.target.nodeName === "INPUT" || n.target.nodeName === "TEXTAREA" || Q(n.target, '[data-pc-section="columnresizer"]') ? n.currentTarget.draggable = !1 : n.currentTarget.draggable = !0);
+      this.reorderableColumns && this.columnProp(o, "reorderableColumn") !== !1 && (n.target.nodeName === "INPUT" || n.target.nodeName === "TEXTAREA" || Y(n.target, '[data-pc-section="columnresizer"]') ? n.currentTarget.draggable = !1 : n.currentTarget.draggable = !0);
     },
     onColumnHeaderDragStart: function(e) {
       var n = e.originalEvent, o = e.column;
@@ -13864,7 +13864,7 @@ var mo = {
       return null;
     },
     onRowMouseDown: function(e) {
-      Q(e.target, "data-pc-section") === "reorderablerowhandle" || Q(e.target.parentElement, "data-pc-section") === "reorderablerowhandle" ? e.currentTarget.draggable = !0 : e.currentTarget.draggable = !1;
+      Y(e.target, "data-pc-section") === "reorderablerowhandle" || Y(e.target.parentElement, "data-pc-section") === "reorderablerowhandle" ? e.currentTarget.draggable = !0 : e.currentTarget.draggable = !1;
     },
     onRowDragStart: function(e) {
       var n = e.originalEvent, o = e.index;
@@ -15162,10 +15162,10 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
         a.value = [], u.value = P instanceof Error ? P.message : "failed to load roles";
       }
     }
-    async function te(P) {
+    async function ee(P) {
       i.value = P, f.value = !1, k.value = !1, await _();
     }
-    function Y() {
+    function te() {
       p.value = { email: "", full_name: "", password: "", groups: [] }, R.value = !0, k.value = !1, f.value = !0;
     }
     async function Se() {
@@ -15262,7 +15262,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
           { value: "users", label: "All users", controls: "users-accounts" },
           { value: "bots", label: "Bots", controls: "users-bots" }
         ],
-        "onUpdate:value": C[0] || (C[0] = (v) => te(v))
+        "onUpdate:value": C[0] || (C[0] = (v) => ee(v))
       }, null, 8, ["value"]),
       g("div", Hc, [
         g("div", Gc, [
@@ -15273,7 +15273,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
               "aria-label": i.value === "bots" ? "Create bot" : "Create user",
               class: "ku-btn-primary",
               label: i.value === "bots" ? "Create bot" : "Create user",
-              onClick: Y
+              onClick: te
             }, {
               icon: O(({ class: v }) => [
                 F(V(me), {
@@ -15432,11 +15432,8 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
             key: 1,
             icon: i.value === "bots" ? "tabler:robot" : "tabler:users",
             title: i.value === "bots" ? "No bots yet" : "No users yet",
-            hint: i.value === "bots" ? "Create a bot account and choose its roles." : "Create your first user to grant access to the workspace.",
-            cta: i.value === "bots" ? "Create bot" : "Create user",
-            "cta-icon": "tabler:user-plus",
-            onCta: Y
-          }, null, 8, ["icon", "title", "hint", "cta"]))
+            hint: i.value === "bots" ? "Create a bot account and choose its roles." : "Create your first user to grant access to the workspace."
+          }, null, 8, ["icon", "title", "hint"]))
         ], 8, qc)
       ]),
       F(V(Eo), {
@@ -15514,7 +15511,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-email"
                 }, "Email", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-email",
                   "onUpdate:modelValue": C[1] || (C[1] = (v) => p.value.email = v),
                   type: "email",
@@ -15529,7 +15526,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-name"
                 }, "Full name", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-name",
                   "onUpdate:modelValue": C[2] || (C[2] = (v) => p.value.full_name = v),
                   "aria-label": "Full name",
@@ -15545,7 +15542,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-password"
                 }, "Password", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-password",
                   "onUpdate:modelValue": C[3] || (C[3] = (v) => p.value.password = v),
                   type: "password",
@@ -15559,7 +15556,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
               g("div", cp, [
                 C[20] || (C[20] = g("label", { class: "ku-label" }, "Roles", -1)),
                 x.value ? w("", !0) : (l(), h("label", pp, [
-                  ee(g("input", {
+                  Q(g("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": C[4] || (C[4] = (v) => R.value = v),
                     "aria-label": "Use the default Member role"
@@ -15573,7 +15570,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-check",
                   title: Z(v.id) ? Ae : v.grants
                 }, [
-                  ee(g("input", {
+                  Q(g("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": C[5] || (C[5] = (ne) => p.value.groups = ne),
                     value: v.id,
@@ -15593,7 +15590,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-email"
                 }, "Email", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-email",
                   "onUpdate:modelValue": C[6] || (C[6] = (v) => S.value.email = v),
                   type: "email",
@@ -15607,7 +15604,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-name"
                 }, "Full name", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-name",
                   "onUpdate:modelValue": C[7] || (C[7] = (v) => S.value.full_name = v),
                   "aria-label": "Full name",
@@ -15619,7 +15616,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
               ]),
               g("div", wp, [
                 C[23] || (C[23] = g("label", { class: "ku-label" }, "Status", -1)),
-                ee(g("select", {
+                Q(g("select", {
                   "onUpdate:modelValue": C[8] || (C[8] = (v) => S.value.status = v),
                   class: "ku-input",
                   "aria-label": "Status"
@@ -15637,7 +15634,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-label",
                   for: "account-password"
                 }, "New password", -1)),
-                ee(g("input", {
+                Q(g("input", {
                   id: "account-password",
                   "onUpdate:modelValue": C[9] || (C[9] = (v) => S.value.password = v),
                   type: "password",
@@ -15655,7 +15652,7 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
                   class: "ku-check",
                   title: Z(v.id) ? Ae : v.grants
                 }, [
-                  ee(g("input", {
+                  Q(g("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": C[10] || (C[10] = (ne) => S.value.groups = ne),
                     value: v.id,
@@ -15686,4 +15683,4 @@ const Kc = { class: "ku" }, Hc = { class: "kx-system-pane" }, Gc = { class: "kx-
 export {
   zp as mountConfig
 };
-//# sourceMappingURL=index-mount-B-1RnXPk.js.map
+//# sourceMappingURL=index-mount-C1K8HgUJ.js.map
