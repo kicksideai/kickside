@@ -9,7 +9,7 @@ function M.request()
         is_content_type = function(_, content_type) return content_type == M.CONTENT.MULTIPART end,
         parse_multipart = function()
             local bytes = ctx.get("upload_bytes")
-            return { values = {}, files = { file = { {
+            return { values = { metadata = ctx.get("upload_metadata") }, files = { file = { {
                 name = function() return ctx.get("upload_filename") end,
                 header = function() return "text/plain" end,
                 size = function() return #bytes end,
