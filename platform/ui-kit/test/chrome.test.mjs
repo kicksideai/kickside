@@ -57,3 +57,9 @@ test('native primary action states use paired palette tokens', () => {
   const primaryRules = css.match(/\.kx-btn-primary[^}]*\{[^}]*\}/gs)?.join('') ?? ''
   assert.doesNotMatch(primaryRules, /brightness\(/)
 })
+
+test('the count pill ink is the primary 700 step so it reads at 4.5:1 on its tint', () => {
+  const css = read('kx-controls.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = css.match(/\.kx-count\s*\{[^}]*\}/)[0]
+  assert.match(rule, /color:\s*var\(--p-primary-700/)
+})
