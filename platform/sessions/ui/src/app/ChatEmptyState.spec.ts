@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { readFileSync } from 'node:fs'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
 import { defaultChatScreen, type ChatScreen } from '@widgets/chatAppearance'
 import ChatEmptyState from './ChatEmptyState.vue'
-import styles from '../styles.css?raw'
 import { CONNECTION_LOST_MESSAGE, sendFirstMessage } from './chatStart'
 
 const mocks = vi.hoisted(() => ({
@@ -166,6 +166,7 @@ describe('empty chat start without agents', () => {
   })
 
   it('styles the links of the administrator note as links', () => {
+    const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
     const rule = /\.kx-chat-start-note a\s*\{([^}]*)\}/.exec(styles)?.[1] ?? ''
     expect(rule).toMatch(/color:\s*var\(--p-primary-color\)/)
     expect(rule).toMatch(/text-decoration:\s*underline/)
