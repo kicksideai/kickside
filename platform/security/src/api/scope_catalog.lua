@@ -165,13 +165,14 @@ local function default_label(id: string): string
     return id:match("([^:%.]+)$") or id
 end
 
--- granted(id, selections) lists the security.policy IDs the resolver grants a
--- role's holders; selections = false leaves out permissions added by stored
--- rows. A role that resolves to nothing grants nothing.
-local function granted(id: string, selections: boolean, by_id: { [string]: stypes.PolicySummary }): ({ string }?, error?)
-    local resolved, err = funcs.call(RESOLVER, {groups = {id}, selections = selections})
+-- granted(id, original) lists the security.policy IDs the resolver grants a
+-- role's holders; original leaves out the permissions stored rows add to this
+-- role itself. A role no declaration or enabled row feeds grants nothing.
+local function granted(id: string, original: boolean, by_id: { [string]: stypes.PolicySummary }): ({ string }?, error?)
+    local resolved, err = funcs.call(RESOLVER, {groups = {id}, without_rows_of = original and id or nil})
     if err then
-        if errors.is(err, errors.NOT_FOUND) then return {}, nil end
+        local details = errors.is(err, errors.NOT_FOUND) and err:details() or nil
+        if type(details) == "table" and details.code == "group_not_found" then return {}, nil end
         return nil, err
     end
     local out = {}
@@ -213,14 +214,16 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
         local ids, original_ids = scope.policies, nil
         if overlay then
             local original_err
-            original_ids, original_err = granted(scope.id, false, by_id)
+            original_ids, original_err = granted(scope.id, true, by_id)
             if original_err then return nil, original_err end
         end
-        if overlay and permissions_only then
+        if stored then
+            ids = scope.policies
+        elseif overlay and permissions_only then
             ids = original_ids
-        elseif not stored then
+        else
             local granted_err
-            ids, granted_err = granted(scope.id, true, by_id)
+            ids, granted_err = granted(scope.id, false, by_id)
             if granted_err then return nil, granted_err end
         end
         local policies, policy_err = resolve_policies(ids, by_id, stored, include_unavailable)
@@ -255,9 +258,11 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
     if rows_err then return nil, rows_err end
     for _, row in ipairs(rows :: { stypes.ScopeRow }) do
         local r = row :: stypes.ScopeRow
-        if r.target ~= "" then
-            overlays_by_target[r.target] = r
-        else
+        if r.target ~= "" then overlays_by_target[r.target] = r end
+    end
+    for _, row in ipairs(rows :: { stypes.ScopeRow }) do
+        local r = row :: stypes.ScopeRow
+        if r.target == "" then
             local _, emit_err = emit({
                 id = consts.CUSTOM_SCOPE_NS .. ":" .. r.slug,
                 slug = r.slug,
@@ -297,8 +302,8 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
     for g in pairs(compositions) do
         if descriptors[g] then roles[g] = true end
     end
-    for target in pairs(overlays_by_target) do
-        if descriptors[target] then roles[target] = true end
+    for target, overlay in pairs(overlays_by_target) do
+        if overlay.enabled and descriptors[target] then roles[target] = true end
     end
     local group_order: { string } = {}
     for g in pairs(roles) do group_order[#group_order + 1] = g end
