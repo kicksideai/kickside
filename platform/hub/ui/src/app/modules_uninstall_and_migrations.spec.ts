@@ -237,31 +237,32 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
-  it('renders DEPENDENCY_REQUIRED required_by roots and blocks uninstall', async () => {
-    const err = Object.assign(new Error('dependency required'), {
-      response: {
-        status: 409,
-        data: {
-          success: false,
-          code: 'DEPENDENCY_REQUIRED',
-          error: 'dependency required',
-          details: { required_by: { 1: 'kickside/app', 2: 'kickside/admin' } },
-        },
-      },
-    })
+  it('names the modules that still need a root from its blocked preview without logging an error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const api = makeApi({
-      __post: (url: string, body: any) => url === '/api/v1/keeper/hub/dependencies/uninstall' && body?.dry_run ? err : undefined,
+      __post: (url: string, body: any) => url === '/api/v1/keeper/hub/dependencies/uninstall' && body?.dry_run ? {
+        success: true,
+        dry_run: true,
+        applicable: false,
+        blocked: {
+          code: 'DEPENDENCY_REQUIRED',
+          message: 'cannot uninstall kickside/core; still required by kickside/app, kickside/admin',
+          required_by: ['kickside/app', 'kickside/admin'],
+        },
+        migration_policy: 'block',
+      } : undefined,
     })
     installHost(api)
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
     await w.find('.inst-row .km-danger').trigger('click')
     await flushPromises()
-    expect(page.html()).toContain('DEPENDENCY_REQUIRED')
-    expect(page.html()).toContain('required by: kickside/app, kickside/admin')
-    expect(page.html()).toContain('Uninstall blocked:')
-    expect(page.html()).toContain('Still required by: kickside/app, kickside/admin')
+    expect(page.find('.km-modal-body .km-msg-err').exists()).toBe(false)
+    expect(page.find('.km-modal-body .km-msg-info').text()).toContain('Still required by: kickside/app, kickside/admin')
     expect(page.find('.km-modal-foot button:last-child').attributes('disabled')).toBeDefined()
+    expect(page.find('.km-modal-foot button:last-child').attributes('title')).toContain('Still required by: kickside/app, kickside/admin')
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
     w.unmount()
   })
 
