@@ -3,20 +3,6 @@ namespace: kickside.users
 
 # Harness-owned declarations for colocated production tests.
 entries:
-  - name: scope_projection_ready_test
-    kind: function.lua
-    meta: {type: test, suite: 00_users_ready}
-    source: file://scope_projection_ready_test.lua
-    method: run
-    security:
-      actor: {id: app:test_runner}
-      policies: [app:test_runtime]
-    modules: [time]
-    imports:
-      test: wippy.test:test
-      security_consts: kickside.security:security_consts
-      trigger_reconcile: kickside.security:trigger_reconcile
-
   - name: generated_password_test
     kind: function.lua
     meta: {type: test, suite: users}
@@ -50,26 +36,6 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
-
-  - name: token_continuity_coverage_test
-    kind: function.lua
-    meta: {type: test, suite: users}
-    source: file://token_continuity_test.lua
-    method: run_coverage
-    security:
-      actor: {id: app:test_runner}
-      policies: [app:test_runtime]
-    modules: [registry, crypto, security, sql, funcs]
-    imports:
-      test: wippy.test:test
-      user_repo: kickside.users.persist:user_repo
-      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
-      user_groups_repo: kickside.users.persist:user_groups_repo
-      session: kickside.users:session
-      session_index: kickside.users.persist:session_index
-      execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: token_continuity_operation_test
     kind: function.lua
@@ -88,7 +54,6 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: token_continuity_fencing_test
     kind: function.lua
@@ -107,7 +72,6 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_delegation_test
     kind: function.lua
@@ -125,7 +89,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_delegation_effects_test
     kind: function.lua
@@ -143,7 +106,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: convergence_fixture_policy
     kind: security.policy
@@ -194,7 +156,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_execution_process_test
     kind: function.lua
@@ -212,7 +173,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_selection_test
     kind: function.lua
@@ -230,7 +190,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_lifecycle_test
     kind: function.lua
@@ -262,7 +221,6 @@ entries:
       policies: [app:test_runtime]
     modules: [registry, funcs, sql, crypto, security]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
       test: wippy.test:test
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
@@ -279,7 +237,6 @@ entries:
     method: run
     modules: [contract, registry]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
       default_groups: kickside.users:default_groups
       user_consts: kickside.users:consts
       test: wippy.test:test
@@ -490,7 +447,6 @@ entries:
     method: run
     modules: [registry, security, funcs, http_client, json]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
@@ -519,7 +475,6 @@ entries:
       - hash
       - sql
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
@@ -590,7 +545,6 @@ entries:
     imports:
       test: wippy.test:test
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       subject_lookup: kickside.users.binding:subject_lookup
@@ -649,7 +603,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_identity_command_test
     kind: function.lua
@@ -667,7 +620,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_run_as_candidates_test
     kind: function.lua
@@ -685,7 +637,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: bot_admin_creation_test
     kind: function.lua
@@ -738,7 +689,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: delegation_fencing_failure
     kind: library.lua
@@ -790,7 +740,6 @@ entries:
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
       session: kickside.users:session
       scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: password_formats_test
     kind: function.lua
