@@ -34,6 +34,39 @@ local function define_tests()
             test.eq(result._control.artifacts[1].content_type, "text/html")
         end)
 
+        test.it("draws a chart spec into a Markdown artifact holding the SVG chart and its data table", function()
+            local result, err = call_tool({ title = "Units", chart = { kind = "bar", labels = { "Tea", "Coffee" },
+                series = { { name = "Units", values = { 120, 80 } } } } })
+            test.is_nil(err, tostring(err))
+            local artifact = result._control.artifacts[1]
+            test.eq(artifact.content_type, "text/markdown")
+            test.contains(artifact.content, '<svg xmlns="http://www.w3.org/2000/svg" viewBox=')
+            test.contains(artifact.content, "| Tea | 120 |")
+        end)
+
+        test.it("edits a chart artifact with a new chart spec", function()
+            local id = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+            local result, err = call_tool({ artifact_id = id, title = "Units", chart = { kind = "line", labels = { "A", "B" },
+                series = { { name = "Units", values = { 1, 2 } } } } })
+            test.is_nil(err, tostring(err))
+            test.eq(result._control.artifacts[1].id, id)
+            test.contains(result.message, "Artifact edit queued")
+        end)
+
+        test.it("refuses a chart combined with another mode, with props, or that cannot be drawn", function()
+            local chart = { kind = "bar", labels = { "A" }, series = { { name = "S", values = { 1 } } } }
+            for _, args in ipairs({
+                { title = "C", chart = chart, content = "# x" },
+                { title = "C", chart = chart, tag_name = "fixture-card" },
+                { title = "C", chart = chart, props = { a = 1 } },
+                { title = "C", chart = { kind = "bar", labels = { "A" }, series = { { name = "S", values = { 1, 2 } } } } },
+            }) do
+                local result, err = call_tool(args)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            end
+        end)
+
         test.it("preserves long whitespace runs in valid HTML byte for byte", function()
             local html = string.rep(" ", 128 * 1024) .. '<div>before'
                 .. string.rep(" ", 512 * 1024) .. 'after</div>\t\n'

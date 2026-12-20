@@ -4,6 +4,7 @@ local tool_result = require("tool_result")
 local component_registry = require("component_registry")
 local bundled_meta = require("bundled_meta")
 local page_registry = require("page_registry")
+local chart_svg = require("chart_svg")
 
 local MAX_TITLE_BYTES = 200
 local MAX_PREVIEW_BYTES = 500
@@ -221,15 +222,16 @@ local function handler(params)
     if not ok then return nil, common_err end
 
     local text_mode = params.content ~= nil or params.content_type ~= nil
+    local chart_mode = params.chart ~= nil
     local tag_mode = params.tag_name ~= nil
     local package_mode = params.resource_id ~= nil or params.resource_kind ~= nil
-    local mode_count = (text_mode and 1 or 0) + (tag_mode and 1 or 0) + (package_mode and 1 or 0)
+    local mode_count = (text_mode and 1 or 0) + (chart_mode and 1 or 0) + (tag_mode and 1 or 0) + (package_mode and 1 or 0)
     if mode_count ~= 1 then
-        return tool_result.fail(errors.INVALID, "choose exactly one mode: text content, tag_name, or resource_kind + resource_id")
+        return tool_result.fail(errors.INVALID, "choose exactly one mode: text content, chart, tag_name, or resource_kind + resource_id")
     end
     if params.artifact_id ~= nil then
         local id = params.artifact_id
-        if not text_mode or type(id) ~= "string" or #id ~= 36
+        if not (text_mode or chart_mode) or type(id) ~= "string" or #id ~= 36
             or not id:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") then
             return tool_result.fail(errors.INVALID, "artifact_id must be the UUID of an existing text artifact in this session")
         end
@@ -253,7 +255,15 @@ local function handler(params)
     }
     if params.render ~= nil then artifact.type = params.render end
 
-    if text_mode then
+    if chart_mode then
+        if params.props ~= nil then return tool_result.fail(errors.INVALID, "props are only valid in component modes") end
+        -- The chart is drawn here into SVG and a data table, delivered as Markdown: it renders inline and in the
+        -- artifact panel, isolated or not, with no package.
+        local drawn, chart_err = chart_svg.render(params.chart, params.title)
+        if not drawn then return tool_result.fail(errors.INVALID, chart_err) end
+        artifact.content = drawn.markdown
+        artifact.content_type = "text/markdown"
+    elseif text_mode then
         if params.props ~= nil then return tool_result.fail(errors.INVALID, "props are only valid in component modes") end
         local content = params.content
         local content_start = type(content) == "string" and content:find("%S")

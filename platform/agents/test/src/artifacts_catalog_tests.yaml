@@ -42,3 +42,4 @@ entries:
       component_registry: app.artifacts_catalog:components
       page_registry: app.artifacts_catalog:pages
       bundled_meta: app.artifacts_catalog:metadata
+      chart_svg: kickside.agents.traits:chart_svg
