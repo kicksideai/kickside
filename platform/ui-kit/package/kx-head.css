@@ -77,3 +77,34 @@
   flex-wrap: wrap;
   margin-left: auto;
 }
+
+/* Phone: the title stays beside its icon and the actions take the row below.
+ * A count reads on its own line; the search fills the rest of the action row
+ * so the buttons stay beside it instead of wrapping under it. */
+@media (max-width: 640px) {
+  .kx-head {
+    padding: 16px 16px 12px;
+  }
+
+  .kx-head-text {
+    flex: 1 1 0;
+  }
+
+  .kx-head-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .kx-head-actions > .kx-count {
+    flex: 1 1 100%;
+  }
+
+  .kx-head-actions > .kx-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .kx-head-actions > .p-button {
+    flex: none;
+  }
+}
