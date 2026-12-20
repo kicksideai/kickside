@@ -75,6 +75,37 @@ return { run = test.run_cases(function()
             test.eq(second.uuid, first.uuid)
             test.is_true(second.deduped, "duplicate HTTP response includes deduped = true")
         end)
+
+        test.it("runs the placement stages for each request that resolves to an existing upload", function()
+            local owner, actor, scope = provision_uploader()
+            local bytes = "HTTP upload content " .. uuid.v4()
+            local function upload(filename, marker)
+                local response, err = funcs.new():with_actor(actor):with_scope(scope)
+                    :with_context({ upload_bytes = bytes, upload_filename = filename,
+                        upload_metadata = json.encode({ duplicate_marker = marker }) })
+                    :call("app:upload_create_probe")
+                test.is_nil(err, tostring(err))
+                test.eq(response.status, 200)
+                return response.body
+            end
+            local function placements(upload_id)
+                local db = assert(sql.get("app:db"))
+                local rows, err = db:query("SELECT marker FROM upload_duplicate_probe WHERE upload_id = $1 ORDER BY marker",
+                    { upload_id })
+                db:release()
+                test.is_nil(err, tostring(err))
+                local markers = {}
+                for _, row in ipairs(rows) do markers[#markers + 1] = row.marker end
+                return markers
+            end
+
+            local first = upload("first.txt", "a-first")
+            local second = upload("second.txt", "b-second")
+            test.eq(second.uuid, first.uuid)
+            test.is_true(second.deduped)
+            test.eq(count_uploads(owner), 1)
+            test.eq(placements(first.uuid), { "b-second" })
+        end)
     end)
 
     test.describe("Multipart completion tokens", function()
