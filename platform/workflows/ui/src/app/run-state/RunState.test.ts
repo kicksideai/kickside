@@ -48,7 +48,7 @@ function serve(state: unknown) {
   proxy.responses.set('/api/v1/workflow-runs/df-1/state', { success: true, state })
 }
 
-async function mountCard(props: Record<string, string> = { 'dataflow-id': 'df-1', title: 'Weekly report' }) {
+async function mountCard(props: Record<string, string> = { dataflowId: 'df-1', title: 'Weekly report' }) {
   proxy.props.value = props
   const wrapper = mount(RunState, { attachTo: document.body })
   await flushPromises()

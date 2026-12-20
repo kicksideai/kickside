@@ -13,15 +13,16 @@ import {
   segments, stepTone, writeMemory, type CardMemory,
 } from './run-state-view'
 
+// The Host passes the tag's attributes as camelCase props (dataflow-id -> dataflowId).
 interface Props {
-  'dataflow-id'?: string
-  'run-id'?: string
-  'workflow-id'?: string
+  dataflowId?: string
+  runId?: string
+  workflowId?: string
   title?: string
 }
 
 const props = useProps<Props>()
-const dataflowId = computed(() => props.value?.['dataflow-id'] || '')
+const dataflowId = computed(() => props.value?.dataflowId || '')
 const fallbackTitle = computed(() => props.value?.title || 'Run')
 
 const state = ref<RunState | null>(null)
