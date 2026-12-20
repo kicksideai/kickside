@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.41](https://github.com/kicksideai/kickside/compare/transfer-v0.1.40...transfer-v0.1.41) (2026-12-20)
+
+
+### Bug Fixes
+
+* **transfer:** remove every directory a staged part sits in ([#1338](https://github.com/kicksideai/kickside/issues/1338)) ([f1fa0d9](https://github.com/kicksideai/kickside/commit/f1fa0d9b358a4322ae9d766ac9d0a6c0462cb9cb))
+
 ## [0.1.40](https://github.com/kicksideai/kickside/compare/transfer-v0.1.39...transfer-v0.1.40) (2026-12-13)
 
 
