@@ -41,7 +41,7 @@ chart_svg.MAX_TEXT = 80
 chart_svg.WIDTH, chart_svg.HEIGHT = 420, 300
 
 local WIDTH, HEIGHT = chart_svg.WIDTH, chart_svg.HEIGHT
-local TITLE, CAPTION, LABEL = 17, 13, 13
+local TITLE, CAPTION, LABEL = 18, 14, 14
 local CHAR = 0.55 -- average glyph width of the app's sans-serif, in ems
 local LEFT, BOTTOM = 40, 26
 local CUT = 12

@@ -52,8 +52,8 @@ local function define_tests()
         test.it("carries its title and caption inside the figure", function()
             local drawn = chart_svg.render({ kind = "bar", title = "Revenue", caption = "Fiscal year, before tax",
                 labels = { "A" }, series = { { name = "S", values = { 1 } } } }, "Ignored")
-            test.contains(drawn.svg, 'font-size="17" font-weight="600" fill="currentColor">Revenue</text>')
-            test.contains(drawn.svg, 'font-size="13" fill="currentColor">Fiscal year, before tax</text>')
+            test.contains(drawn.svg, 'font-size="18" font-weight="600" fill="currentColor">Revenue</text>')
+            test.contains(drawn.svg, 'font-size="14" fill="currentColor">Fiscal year, before tax</text>')
         end)
 
         test.it("names up to four lines at their ends instead of a legend", function()
