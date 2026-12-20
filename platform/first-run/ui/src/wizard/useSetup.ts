@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // The checklist state: the facts each item derives from. Every fact is read
 // from the API that owns it, so a reload shows what the owners report.
-import { reactive, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
-import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
+import { readAgentTokens, readIncludedComponents, readInstallRun, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
 import type { Facts } from './items.ts'
 
@@ -15,6 +15,9 @@ export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' |
 export const OWNER_API = '/api/v1/first-run'
 // The settings namespace first-run declares for the setup progress.
 const SETTINGS_NAMESPACE = 'kickside.first-run'
+// The Hub's module picker announces a started or changed install run with this window event.
+export const INSTALL_RUN_CHANGED = 'kickside:install-run-changed'
+const INSTALL_RUN_POLL_MS = 2000
 
 export interface Owner {
   id: string
@@ -44,8 +47,10 @@ export function useSetup() {
     pendingSetups: [],
     agentTokens: 0,
     modulesReviewed: false,
+    installRun: { state: 'none', modules: [] },
   })
   const stepError = ref('')
+  let installRunTimer: ReturnType<typeof setTimeout> | undefined
 
   async function refreshAppearance() {
     const { data } = await api.get<NavManageResponse>('/api/v1/nav/list', { params: { manage: 1 } })
@@ -74,9 +79,32 @@ export function useSetup() {
     facts.agentTokens = await readAgentTokens(api)
   }
 
+  // refreshInstallRun reads the Hub's install run and follows it while it runs. When it ends, the modules
+  // it installed and their required setup are read again.
+  async function refreshInstallRun() {
+    if (installRunTimer) clearTimeout(installRunTimer)
+    installRunTimer = undefined
+    const wasRunning = facts.installRun.state === 'running'
+    facts.installRun = await readInstallRun(api)
+    if (facts.installRun.state === 'running') {
+      installRunTimer = setTimeout(() => { void refreshInstallRun().catch(cause => { stepError.value = errMsg(cause, 'The module installs could not be read.') }) }, INSTALL_RUN_POLL_MS)
+    } else if (wasRunning) {
+      await Promise.all([refreshInstalled(), refreshSetups()])
+    }
+  }
+
+  function installRunChanged() {
+    void refreshInstallRun().catch(cause => { stepError.value = errMsg(cause, 'The module installs could not be read.') })
+  }
+  window.addEventListener(INSTALL_RUN_CHANGED, installRunChanged)
+  onBeforeUnmount(() => {
+    window.removeEventListener(INSTALL_RUN_CHANGED, installRunChanged)
+    if (installRunTimer) clearTimeout(installRunTimer)
+  })
+
   // The rest of the facts, read once the workspace settings answered.
   async function loadFacts() {
-    await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens()])
+    await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens(), refreshInstallRun()])
   }
 
   async function boot() {
@@ -132,7 +160,7 @@ export function useSetup() {
 
   return {
     view, loadError, owner, facts, stepError,
-    boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens, markModulesReviewed,
+    boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens, refreshInstallRun, markModulesReviewed,
   }
 }
 

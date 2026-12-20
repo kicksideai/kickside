@@ -28,6 +28,12 @@ export interface PendingSetup {
   title: string
 }
 
+// The latest module install run the Hub executes; interrupted: running without its worker.
+export interface InstallRunFact {
+  state: 'none' | 'running' | 'interrupted' | 'completed' | 'failed'
+  modules: { component: string; status: string }[]
+}
+
 export interface Facts {
   // Settings: the owner saved these workspace settings.
   appearance: { title: boolean; logo: boolean; layout: boolean }
@@ -39,6 +45,8 @@ export interface Facts {
   included: readonly string[]
   // Hub: required setups of installed modules that are not ready.
   pendingSetups: readonly PendingSetup[]
+  // Hub: the latest module install run, lower-case component IDs.
+  installRun: InstallRunFact
   // Keeper MCP: tokens issued for external agents.
   agentTokens: number
   // The owner went through the module picker in this browser; the included
@@ -51,13 +59,27 @@ export function includedInstalled(facts: Pick<Facts, 'installed' | 'included'>):
   return facts.included.filter(component => facts.installed.has(component))
 }
 
+// installRunCounts counts the run's modules. A failed module installed since then counts as installed.
+export function installRunCounts(facts: Pick<Facts, 'installed' | 'installRun'>): { total: number; installed: number; failed: number } {
+  const modules = facts.installRun.modules
+  const failed = modules.filter(module => module.status === 'failed' && !facts.installed.has(module.component)).length
+  const installed = modules.filter(module => module.status === 'installed').length + modules.filter(module => module.status === 'failed').length - failed
+  return { total: modules.length, installed, failed }
+}
+
+// installRunNeedsAttention: the run is going, stopped before its end, or left failed modules.
+export function installRunNeedsAttention(facts: Pick<Facts, 'installed' | 'installRun'>): boolean {
+  const state = facts.installRun.state
+  return state === 'running' || state === 'interrupted' || installRunCounts(facts).failed > 0
+}
+
 export function itemState(item: ItemId, facts: Facts): ItemState {
   switch (item) {
     case 'workspace': return facts.appearance.title ? 'done' : 'optional'
     case 'branding': return facts.appearance.logo || facts.appearance.layout ? 'done' : 'optional'
     case 'models': return facts.modelReady ? 'done' : 'optional'
     case 'instruments':
-      if (facts.pendingSetups.length > 0) return 'attention'
+      if (facts.pendingSetups.length > 0 || installRunNeedsAttention(facts)) return 'attention'
       return facts.modulesReviewed && includedInstalled(facts).length === facts.included.length ? 'done' : 'optional'
     case 'agent': return facts.agentTokens > 0 ? 'done' : 'optional'
   }
