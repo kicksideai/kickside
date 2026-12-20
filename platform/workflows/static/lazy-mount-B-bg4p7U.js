@@ -21781,19 +21781,19 @@ const yP = "What should flow here?", ld = "e.g. use the first search result’s 
       }, 8, ["disabled", "title", "aria-label"]),
       w[34] || (w[34] = E("div", { class: "wf-top-spacer" }, null, -1)),
       V(f(pe), {
-        severity: e.runActive ? "danger" : void 0,
+        severity: e.runActive ? "secondary" : void 0,
         disabled: e.simBusy,
         loading: e.simBusy,
-        title: e.runActive ? "Stop the running workflow" : "Run with an input",
+        title: e.runActive ? "Close the run view. The run itself keeps going." : "Run with an input",
         onClick: w[13] || (w[13] = (b) => a("run", s(b)))
       }, {
         default: ie(() => [
           e.simBusy ? Q("", !0) : ($(), se(f(ae), {
             key: 0,
-            icon: e.runActive ? "tabler:player-stop" : "tabler:player-play",
+            icon: e.runActive ? "tabler:x" : "tabler:player-play",
             "aria-hidden": "true"
           }, null, 8, ["icon"])),
-          E("span", null, Z(e.runActive ? "Stop" : "Run"), 1)
+          E("span", null, Z(e.runActive ? "Close run" : "Run"), 1)
         ]),
         _: 1
       }, 8, ["severity", "disabled", "loading", "title"]),
