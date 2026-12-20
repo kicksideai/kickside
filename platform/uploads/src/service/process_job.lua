@@ -35,6 +35,24 @@ local function terminal_failure(job: any, retriable: any): boolean
     return retriable == false or is_final_attempt(job)
 end
 
+-- A dependency that reports itself unavailable (the database pool closing while
+-- the host stops) interrupts the attempt without judging the upload: the job
+-- retries it. Other errors keep their own retry decision.
+local function interruption(err: any): any
+    if type(err) ~= "userdata" or err:kind() ~= errors.UNAVAILABLE or err:retryable() then return err end
+    return errors.new({ message = tostring(err), kind = errors.UNAVAILABLE, retryable = true })
+end
+
+-- A failed attempt that is not terminal returns to the job as a retryable
+-- error so Jobs retries it with backoff; a bare string would arrive as a
+-- permanent failure and end the upload on the first attempt.
+local function retriable_failure(failure: any, retriable: any): any
+    if retriable == false then return failure end
+    if type(failure) == "userdata" then return interruption(failure) end
+    return errors.new({ message = tostring(failure or "upload processing failed"),
+        kind = errors.UNAVAILABLE, retryable = true })
+end
+
 local function ensure_running(job: any): (boolean, any?)
     if type(job) ~= "table" or tostring(job.id or "") == "" or tostring(job.lease_token or "") == "" then
         return true, nil
@@ -44,7 +62,7 @@ local function ensure_running(job: any): (boolean, any?)
         token = job.lease_token, execution_seq = job.execution_seq,
     })
     if active_err then
-        return false, active_err
+        return false, interruption(active_err)
     end
     if active ~= true then
         return false, nil
@@ -184,7 +202,7 @@ end
 -- A processing job settles the upload it holds; one that no longer can reports why.
 local function settle_from_job(job: any, upload: any, outcome: table): any?
     local settled, settle_err = settle(job, upload, outcome)
-    if settle_err then return settle_err end
+    if settle_err then return interruption(settle_err) end
     if not settled then
         return errors.new({ message = "upload " .. tostring(upload.uuid) .. " is no longer processing",
             kind = errors.CONFLICT, retryable = false })
@@ -207,6 +225,7 @@ local function run(input: any): (any, any?)
             log:info("upload missing; treating job as cancelled", { upload_id = upload_id })
             return { skipped = true, cancelled = true, upload_id = upload_id }, nil
         end
+        if type(err) == "userdata" and err:kind() == errors.UNAVAILABLE then return nil, interruption(err) end
         return nil, "upload lookup failed: " .. tostring(err)
     end
 
@@ -251,7 +270,7 @@ local function run(input: any): (any, any?)
             if type(proc_err) == "userdata" then return output, proc_err end
             return output, nil
         end
-        return nil, proc_err or "upload processing failed"
+        return nil, retriable_failure(proc_err or "upload processing failed", retriable)
     end
 
     local final_upload: any = type(processed_upload) == "table" and processed_upload or upload
