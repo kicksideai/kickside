@@ -42,7 +42,7 @@ local function define_startup_tests()
                     .. "    local selected = channel.select({release:case_receive(), time.after('10s'):case_receive()})\n"
                     .. "    assert(selected.channel == release, 'initial convergence barrier is not released')\n"
                     .. "    process.unlisten(release)\n"
-                local blocked, count = source:gsub("    local summary, err = provision.converge%(actor, scope, continuation%)", function(line)
+                local blocked, count = source:gsub("    local count, converge_err, pending = converge.state%(%)", function(line)
                     return barrier .. line
                 end, 1)
                 test.eq(count, 1, "the barrier holds the first convergence open")
@@ -186,7 +186,7 @@ local function define_tests()
                 test.eq(selected.channel, logs, "boot does not log " .. until_message)
                 if selected.channel ~= logs then return failed end
                 local data = selected.value.data
-                if log_field(data, "pid") == pid then
+                if pid == nil or log_field(data, "pid") == pid then
                     if data.entry.message == "system lifecycle convergence failed" then failed = true end
                     if on_refusal and data.entry.message == "declared thread not convergeable" then on_refusal(data) end
                     if data.entry.message == until_message then return failed end
@@ -217,7 +217,7 @@ local function define_tests()
         local function migrations_applied(): ()
             local result, call_err = funcs.call("kickside.core.lifecycle:migrations_applied")
             test.is_nil(call_err)
-            test.eq(type(result) == "table" and result.status, "success")
+            test.eq(type(result) == "table" and result.status, "success", "a resident boot sees the answer it always saw")
         end
 
         test.before_each(function()
@@ -232,9 +232,6 @@ local function define_tests()
             test.is_false(await_boot(logs, boot_pid, "system lifecycle resident"),
                 "the startup upgrade fails initial convergence")
             test.eq(service_pid(), boot_pid, "a startup upgrade preserves the registered process")
-            migrations_applied()
-            test.is_false(await_boot(logs, boot_pid, "system lifecycle converged after migrations"),
-                "initial lifecycle convergence fails before the fixture starts")
         end)
 
         local debounce_binding = "kickside.core.lifecycle:boot_debounce_binding"
@@ -295,10 +292,9 @@ local function define_tests()
             end
 
             local before = digest_cursor(id)
-            migrations_applied()
-            local single = refusals_until("system lifecycle converged after migrations")
-
             original = assert(registry.current_version())
+            local single = upgrade_boot(assert(registry.snapshot()):changes())
+
             local binding = assert(registry.get(debounce_binding))
             local changes = assert(registry.snapshot()):changes()
             local first = "kickside.core.lifecycle:boot_debounce_first"
@@ -326,62 +322,60 @@ local function define_tests()
             test.eq(tonumber(digest_cursor(id).debounce_idle_ms), 15000)
         end)
 
-        test.it("converges an upgraded boot only once the install's migrations are applied", function()
-            local pid = boot_pid :: string
-            local id, declared_days = diverge_with_refusal("lifecycle_boot_pending_schema")
-            -- The shared stream carries resident logs from other processes.
-            logger:info("system lifecycle resident")
-            local migration_id = upgrade_boot_with_migration("kickside.core.migrations")
-            test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "upgraded boot converges before the install's migrations")
-            test.eq(service_pid(), pid, "boot upgrades in place")
-            test.eq(retention_days(id), declared_days + 1)
-            local run = migration_runner.setup(core_db.id()):run()
-            test.eq(type(run) == "table" and run.status, "complete")
-            trigger_name = nil
-            local rows = assert(migration_runner.setup(core_db.id()):find_migrations())
-            local pending = true
-            for _, row in ipairs(rows) do
-                if row.id == migration_id then pending = row.applied ~= true end
-            end
-            test.is_false(pending, "install migration applies")
-            migrations_applied()
-            test.eq(await_boot(logs, pid, "system lifecycle converged after migrations"), false, "boot converges once migrations are applied")
-            test.eq(retention_days(id), declared_days)
-        end)
-
         local function apply_pending_migrations(): ()
             local run = migration_runner.setup(core_db.id()):run()
             test.eq(type(run) == "table" and run.status, "complete")
             trigger_name = nil
         end
 
-        test.it("keeps convergence parked on a migrations-applied message while a migration is pending, then converges on the retry", function()
+        test.it("converges an upgraded boot only once the install's migrations are applied", function()
             local pid = boot_pid :: string
             local id, declared_days = diverge_with_refusal("lifecycle_boot_pending_schema")
-            logger:info("system lifecycle resident")
-            upgrade_boot_with_migration("kickside.core.migrations")
-            test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "upgraded boot converges before the install's migrations")
-            -- Bootloaders run without migrations; the migration lands later.
-            migrations_applied()
-            test.eq(await_boot(logs, pid, "system lifecycle convergence awaits migrations"), false, "message converges against a pending migration")
-            test.eq(retention_days(id), declared_days + 1)
+            local migration_id = upgrade_boot_with_migration("kickside.core.migrations")
+            test.eq(await_boot(logs, pid, "system lifecycle convergence awaits migrations"), false, "upgraded boot waits for the install's migrations")
+            test.eq(service_pid(), pid, "boot upgrades in place")
+            test.eq(retention_days(id), declared_days + 1, "no convergence before the migrations")
             apply_pending_migrations()
-            test.eq(await_boot(logs, pid, "system lifecycle converged after migrations"), false, "parked boot converges on the retry once the migration lands")
+            local rows = assert(migration_runner.setup(core_db.id()):find_migrations())
+            local pending = true
+            for _, row in ipairs(rows) do
+                if row.id == migration_id then pending = row.applied ~= true end
+            end
+            test.is_false(pending, "install migration applies")
+            test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "boot converges once migrations are applied")
+            test.eq(retention_days(id), declared_days)
+        end)
+
+        test.it("re-converges on a migrations_applied call", function()
+            local id, declared_days = diverge_with_refusal(nil)
+            test.eq(retention_days(id), declared_days + 1)
+            migrations_applied()
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), false, "the call converges")
+            test.eq(retention_days(id), declared_days)
+        end)
+
+        test.it("repairs a refused convergence on the next migrations_applied call", function()
+            local id, declared_days = diverge_with_refusal("boot_refusal_" .. uuid.v7():gsub("-", ""))
+            migrations_applied()
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), true, "refused convergence is reported")
+            test.eq(retention_days(id), declared_days + 1)
+            drop_refusal()
+            migrations_applied()
+            test.eq(await_boot(logs, nil, "system lifecycle converged after migrations"), false, "the next call repairs convergence")
             test.eq(retention_days(id), declared_days)
         end)
 
         -- Component and Users migrations reach the core database through
-        -- installs whose changed modules exclude core, so no message follows.
+        -- installs whose changed modules exclude core, so no bootloader follows.
         for _, namespace in ipairs({ "kickside.component.migrations", "kickside.users.migrations" }) do
-            test.it("converges after a dependency-only upgrade's " .. namespace .. " migration without a migrations-applied message", function()
+            test.it("converges after a dependency-only upgrade's " .. namespace .. " migration lands", function()
                 local pid = boot_pid :: string
                 local id, declared_days = diverge_with_refusal("lifecycle_boot_pending_schema")
-                logger:info("system lifecycle resident")
                 upgrade_boot_with_migration(namespace)
-                test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "upgraded boot converges before the " .. namespace .. " migration")
+                test.eq(await_boot(logs, pid, "system lifecycle convergence awaits migrations"), false, "upgraded boot waits for the " .. namespace .. " migration")
                 test.eq(retention_days(id), declared_days + 1)
                 apply_pending_migrations()
-                test.eq(await_boot(logs, pid, "system lifecycle converged after migrations"), false, "parked boot converges on the retry once the migration lands")
+                test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "boot converges once the migration lands")
                 test.eq(retention_days(id), declared_days)
             end)
         end
@@ -395,16 +389,24 @@ local function define_tests()
             test.eq(retention_days(id), declared_days)
         end)
 
-        test.it("stays resident after failed convergence and repairs it on the next migrations-applied message", function()
+        local function upgrade_boot(): ()
+            local entry = assert(registry.get("kickside.core.lifecycle:boot_process"))
+            local changes = assert(registry.snapshot()):changes()
+            entry.meta.comment = tostring(entry.meta.comment or "") .. " repair upgrade " .. uuid.v7()
+            changes:update(entry)
+            test.is_nil(select(2, changes:apply()))
+        end
+
+        test.it("stays resident after failed convergence and repairs it when the upgraded boot converges", function()
             local pid = boot_pid :: string
             local id, declared_days = diverge_with_refusal("boot_refusal_" .. uuid.v7():gsub("-", ""))
-            migrations_applied()
-            test.eq(await_boot(logs, pid, "system lifecycle converged after migrations"), true, "refused convergence is reported")
+            upgrade_boot()
+            test.eq(await_boot(logs, pid, "system lifecycle resident"), true, "refused convergence is reported")
             test.eq(retention_days(id), declared_days + 1)
             test.eq(service_pid(), pid, "boot stays resident after failed convergence")
             drop_refusal()
-            migrations_applied()
-            test.eq(await_boot(logs, pid, "system lifecycle converged after migrations"), false, "boot repairs convergence on the next message")
+            upgrade_boot()
+            test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "the upgraded boot repairs convergence")
             test.eq(retention_days(id), declared_days)
         end)
     end)

@@ -1,5 +1,6 @@
 local test = require("test")
 local boot = require("boot")
+local consts = require("lifecycle_consts")
 local fixture = require("fixture")
 local json = require("canonical_json")
 local process = require("process")
@@ -24,7 +25,7 @@ end
 local function counters(stage: string): ()
     test.eq(fixture.calls.options, 1)
     if stage == "options" then
-        for _, step in ipairs({"events", "listen", "register", "migrations", "actor", "scope", "provision", "converge"}) do
+        for _, step in ipairs({"events", "register", "migrations", "actor", "scope", "provision", "converge"}) do
             test.is_nil(fixture.calls[step], "an options refusal precedes " .. step)
         end
         return
@@ -32,7 +33,7 @@ local function counters(stage: string): ()
     test.eq(fixture.calls.actor, 1); test.eq(fixture.calls.scope, 1)
     test.eq(fixture.calls.provision or 0, stage ~= "scope" and 1 or 0)
     test.eq(fixture.calls.converge or 0, stage == "converge" and 1 or 0)
-    test.eq(fixture.calls.events, 1); test.eq(fixture.calls.listen, 1); test.eq(fixture.calls.register, 1); test.eq(fixture.calls.migrations, 1)
+    test.eq(fixture.calls.events, 1); test.eq(fixture.calls.register, 1); test.eq(fixture.calls.migrations, #consts.CONVERGE_SCHEMA)
 end
 return {run = test.run_cases(function()
     test.describe("native lifecycle boot refusals", function()
@@ -82,12 +83,13 @@ return {run = test.run_cases(function()
         end
         test.it("healthy boot retains one count and graceful closure", function()
             fixture.reset("", nil); local out = boot.main(nil); test.is_true(out.ok); test.eq(out.count, 1)
-            for _, step in ipairs({"events", "listen", "register", "migrations", "actor", "scope", "provision", "converge", "options"}) do test.eq(fixture.calls[step], 1) end
+            for _, step in ipairs({"events", "register", "actor", "scope", "provision", "converge", "options"}) do test.eq(fixture.calls[step], 1) end
+            test.eq(fixture.calls.migrations, #consts.CONVERGE_SCHEMA, "boot waits once for each convergence namespace")
         end)
-        test.it("unavailable ledger keeps convergence parked and the retry converges once the migration lands", function()
-            fixture.reset("", nil); fixture.script_ledger({"unavailable", "pending", "applied"})
+        test.it("a failed migration wait resumes and convergence follows once the migrations are applied", function()
+            fixture.reset("", nil); fixture.script_ledger({"unavailable", "unavailable", "applied"})
             local out = boot.main(nil); test.is_true(out.ok); test.eq(out.count, 1)
-            test.eq(fixture.calls.migrations, 3)
+            test.eq(fixture.calls.migrations, 2 + #consts.CONVERGE_SCHEMA, "a failed wait resumes at its namespace")
             for _, step in ipairs({"actor", "scope", "provision", "converge"}) do test.eq(fixture.calls[step], 1) end
         end)
         test.it("boot resumes a bounded convergence pass without reprovisioning", function()
@@ -101,9 +103,9 @@ return {run = test.run_cases(function()
             test.eq(fixture.calls.converge, 2)
             test.eq(pages[2].after, 256)
         end)
-        test.it("pending migration defers convergence and keeps boot resident", function()
+        test.it("pending migration defers convergence until boot is cancelled", function()
             fixture.reset("", nil, nil, true); local out = boot.main(nil); test.is_true(out.ok); test.is_nil(out.count)
-            for _, step in ipairs({"events", "listen", "register", "migrations", "options"}) do test.eq(fixture.calls[step], 1) end
+            for _, step in ipairs({"events", "register", "migrations", "options"}) do test.eq(fixture.calls[step], 1) end
             for _, step in ipairs({"actor", "scope", "provision", "converge"}) do test.is_nil(fixture.calls[step]) end
         end)
     end)

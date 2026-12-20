@@ -2,7 +2,7 @@ import { computed, ref, type Ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { keeperHub, type HubAuthStatus, type HubDependency, type HubListDependenciesResponse, type HubModuleListItem, type HubOrg } from '../keeper-hub.ts'
 import { isInstallableCatalogModule, moduleComponent, moduleIsPrivate, moduleLabel } from '../lib.ts'
-import { availableRecommendationModules, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from '../recommendations.ts'
+import { availableRecommendationModules, isSetupOfferedModule, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from '../recommendations.ts'
 import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, profileComponents, type OnboardingProfile } from '../onboardingProfiles.ts'
 import { administratorComponents, type InstalledState } from '../onboardingSelection.ts'
 
@@ -51,7 +51,7 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery }: OnboardingCat
     return out
   })
   const available = computed(() => availableRecommendationModules(candidates.value, installed.value)
-    .filter(module => !excluded.value.has(candidateKey(module))))
+    .filter(module => isSetupOfferedModule(module) && !excluded.value.has(candidateKey(module))))
   const availableIds = computed(() => new Set(available.value.map(candidateKey)))
   const publicComponentIds = computed(() => new Set(candidates.value
     .filter(module => module.visibility === 'public' && !moduleIsPrivate(module)

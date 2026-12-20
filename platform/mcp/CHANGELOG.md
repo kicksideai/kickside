@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.24](https://github.com/kicksideai/kickside/compare/mcp-v0.2.23...mcp-v0.2.24) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ui:** success ink on a success tint reaches 4.5:1 ([#1316](https://github.com/kicksideai/kickside/issues/1316)) ([47c9aac](https://github.com/kicksideai/kickside/commit/47c9aac511a094939c4b346dc6a0b8ff0b5820b5))
+
+## [0.2.23](https://github.com/kicksideai/kickside/compare/mcp-v0.2.22...mcp-v0.2.23) (2026-12-19)
+
+
+### Bug Fixes
+
+* **mcp:** the credential list response is not cacheable ([#1271](https://github.com/kicksideai/kickside/issues/1271)) ([919f902](https://github.com/kicksideai/kickside/commit/919f902fc558a4747dab0498d199fbecfbc68266))
+
 ## [0.2.22](https://github.com/kicksideai/kickside/compare/mcp-v0.2.21...mcp-v0.2.22) (2026-12-17)
 
 

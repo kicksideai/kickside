@@ -126,6 +126,17 @@ entries:
     imports:
       component: kickside.component:component
 
+  - name: inbox_projection_control_probe
+    kind: function.lua
+    meta:
+      type: test_helper
+      comment: Pauses or resumes the actor's Inbox projection through the public thread contract to hold it behind the event log.
+    source: file://inbox_projection_control_probe.lua
+    method: run
+    modules: [contract, security]
+    imports:
+      component: kickside.component:component
+
   - name: inbox_retention_probe
     kind: function.lua
     meta:

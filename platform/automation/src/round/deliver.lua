@@ -15,6 +15,7 @@ local component = require("component")
 local failure_classification = require("failure_classification")
 
 local drive = require("drive")
+local contract = require("contract")
 local registry = require("registry")
 local types = require("types")
 
@@ -68,31 +69,29 @@ local function partition(items: { Map }, answer: Map): (Map?, Map?)
     return outcomes, nil
 end
 
--- The access every run of an automation starts from, under the executing identity: the runtime
--- configuration is readable and the automation root grants WRITE.
-local function check_access(automation_id: string): any
-    local _, config_err = registry.get(types.DB_CONFIG)
-    if config_err then return config_err end
-    local _, access_err = component.validate_access(automation_id, component.ACCESS.WRITE)
-    return access_err
+local function open_error(err: any): any
+    return failure_classification.classify(err, "automation access: ")
 end
 
--- A round opens its automation as the consumer of its kind, after those checks.
+-- A round opens its automation as the consumer of its kind, after the runtime configuration read.
 local function open_consumer(automation_id: string): (any?, any)
-    local access_err = check_access(automation_id)
-    if access_err then return nil, access_err end
+    local _, config_err = registry.get(types.DB_CONFIG)
+    if config_err then return nil, config_err end
     return component.open(automation_id, component.ACCESS.WRITE, ROUND_CONSUMER)
 end
 
--- probe({ automation_id }) -> success when the executing identity has the access every run of any kind
--- starts from. The identity writer asks it under a candidate executor so a selection that could only end
--- in blocked_access is refused when it is made. How a kind runs (a round consumer, a channel
--- session) is the kind's own contract, the same for every executor.
+-- probe({ automation_id }) -> success when the executing identity can run the automation. Every kind needs WRITE on
+-- the root; a kind that implements the round consumer contract is run by rounds and needs what a round opens it
+-- with. The identity writer asks it under a candidate executor so a selection that could only end in
+-- blocked_access is refused when it is made.
 function M.probe(request: any): (Map?, any)
     local r = type(request) == "table" and (request :: Map) or {}
-    local access_err = check_access(tostring(r.automation_id or ""))
-    if access_err then
-        return refuse(failure_classification.classify(access_err, "automation access: ")), nil
+    local automation_id = tostring(r.automation_id or "")
+    local instance, open_err = component.open(automation_id, component.ACCESS.WRITE)
+    if open_err or not instance then return refuse(open_error(open_err or "automation is unavailable")), nil end
+    if contract.is(instance, ROUND_CONSUMER) then
+        local consumer, consumer_err = open_consumer(automation_id)
+        if consumer_err or not consumer then return refuse(open_error(consumer_err or "round consumer is unavailable")), nil end
     end
     return { success = true }, nil
 end

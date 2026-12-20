@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.41](https://github.com/kicksideai/kickside/compare/security-v0.2.40...security-v0.2.41) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** settings, users, security and channel services wait for their migrations ([#1307](https://github.com/kicksideai/kickside/issues/1307)) ([1dfbaa0](https://github.com/kicksideai/kickside/commit/1dfbaa0f9397d696a40861ad7e34863ddf4aed9a))
+* **security:** mark a group set current only after its caller fence completes ([#1304](https://github.com/kicksideai/kickside/issues/1304)) ([a757bba](https://github.com/kicksideai/kickside/commit/a757bba5c9c0cd97c61d686fcda4764d7bf89fe4))
+
 ## [0.2.40](https://github.com/kicksideai/kickside/compare/security-v0.2.39...security-v0.2.40) (2026-12-17)
 
 

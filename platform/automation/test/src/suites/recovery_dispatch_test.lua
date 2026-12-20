@@ -18,6 +18,7 @@ local drive = require("drive")
 local command = require("command")
 local slot = require("slot")
 local automation_test_engine = require("automation_test_engine")
+local cf = require("control_fixture")
 
 local DB = "app:db"
 local WRITER_CREATE = "kickside.automation:declaration_writer_create"
@@ -579,6 +580,29 @@ local function define_tests()
             test.is_nil(err, tostring(err))
             local after = read_drive(id, "main") :: Map
             test.is_true(after.wake_generation > after.wake_applied_generation)
+        end)
+
+        test.it("serves a run_now control on a drive whose slot job is missing", function()
+            local id, missing_job = uuid.v7(), uuid.v7()
+            local _, insert_err = in_tx(function(tx)
+                return drive.insert_tx(tx, { automation_id = id, drive_key = "main",
+                    source_kind = "collection", job_id = missing_job })
+            end)
+            test.is_nil(insert_err, tostring(insert_err))
+            local controls = cf.engine_with("operator", cf.component_stub({ sets = {}, access = {} }, { [id] = 15 }))
+            local accepted, control_err = controls.control(id, { control = "run_now", request_id = uuid.v7() })
+            test.is_nil(control_err, tostring(control_err))
+            test.not_nil(accepted)
+            local before = read_drive(id, "main") :: Map
+            test.is_true(before.wake_generation > before.wake_applied_generation, "the accepted control demands a wake")
+
+            local pass, err = automation_test_engine.new().dispatch({ limit = 1000 })
+            test.is_nil(err, tostring(err))
+            test.eq(pass.failures, 0)
+            local after = read_drive(id, "main") :: Map
+            test.not_nil(after.job_id)
+            test.is_true(after.job_id ~= missing_job, "the dispatcher provisions a replacement slot")
+            test.eq(after.wake_applied_generation, before.wake_generation)
         end)
 
         test.it("provisions the slot of a drive left without one", function()

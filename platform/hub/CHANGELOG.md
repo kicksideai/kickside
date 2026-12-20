@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.93](https://github.com/kicksideai/kickside/compare/hub-v0.1.92...hub-v0.1.93) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hub:** setup offers only installable modules, review action stays in view, catalog match by name, install dialog shows a failed plan ([#1311](https://github.com/kicksideai/kickside/issues/1311)) ([883be11](https://github.com/kicksideai/kickside/commit/883be11ff3de2295cb2e70764428303dd2a287ed))
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
+## [0.1.92](https://github.com/kicksideai/kickside/compare/hub-v0.1.91...hub-v0.1.92) (2026-12-19)
+
+
+### Bug Fixes
+
+* **first-run:** setup wizard names, modules check, agent step guidance and running note ([#1275](https://github.com/kicksideai/kickside/issues/1275)) ([0b9b081](https://github.com/kicksideai/kickside/commit/0b9b081f45d66b304f5f8b63ede0cabf52b0f926))
+* **hub:** first-boot readiness waits for the first-boot service to finish ([#1270](https://github.com/kicksideai/kickside/issues/1270)) ([e9a4732](https://github.com/kicksideai/kickside/commit/e9a4732f88f41054e9365e676068833638810860))
+* **hub:** rebuild static with the onboarding browse fix ([#1283](https://github.com/kicksideai/kickside/issues/1283)) ([e00d0ef](https://github.com/kicksideai/kickside/commit/e00d0ef9a02787006111b486486a25f33f7a7598))
+* **platform:** oauth, models, hub and core retention wait for their migrations ([#1308](https://github.com/kicksideai/kickside/issues/1308)) ([6f10d84](https://github.com/kicksideai/kickside/commit/6f10d84d8f8b216b3a6896cf230c4f2ea3299033))
+
 ## [0.1.91](https://github.com/kicksideai/kickside/compare/hub-v0.1.90...hub-v0.1.91) (2026-12-16)
 
 

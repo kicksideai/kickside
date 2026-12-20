@@ -114,7 +114,7 @@ async function requestAssistedRanking(modules: HubModuleListItem[]): Promise<Ass
 }
 
 function matchCatalog() {
-  const ids = deterministicRecommendationIds(matchingGroups.value)
+  const ids = deterministicRecommendationIds(matchingGroups.value, tokens.value)
   if (!ids.length) {
     recommendationNotice.value = { tone: 'info', message: 'No catalog packages matched. Try another description or browse packages.' }
     return

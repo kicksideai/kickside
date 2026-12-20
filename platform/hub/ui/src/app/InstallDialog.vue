@@ -147,6 +147,10 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
             </div>
             <p v-if="item.description" class="km-ov-desc">{{ item.description }}</p>
+            <div v-if="c.planError.value && !c.planLoading.value" class="km-msg km-msg-err" role="alert">
+              <span class="km-grow">This module cannot be installed: its dependency check failed.</span>
+              <button type="button" class="kx-btn kx-btn-secondary" @click="c.activeSection.value = 'modules'">Show why</button>
+            </div>
             <p v-if="props.mode === 'update' && !props.currentId" class="km-hint">
               Updating this module creates an application root dependency for the selected version.
               This version also applies to modules that depend on it; the plan shows any conflicts.
@@ -154,19 +158,22 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
 
             <div class="km-field">
               <label class="km-label">Version</label>
-              <PickerSelect
-                v-model="c.version.value"
-                :items="c.versionOptions.value.map(o => ({ id: o.value, title: o.label }))"
-                placeholder="latest"
-                aria-label="Version"
-              />
-              <div class="km-seg" role="group" aria-label="Version mode">
-                <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
-                  <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> Pin {{ c.version.value || 'latest' }}
-                </button>
-                <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
-                  <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates
-                </button>
+              <div class="km-ver-row">
+                <PickerSelect
+                  v-model="c.version.value"
+                  :items="c.versionOptions.value.map(o => ({ id: o.value, title: o.label }))"
+                  placeholder="latest"
+                  search-placeholder="Search versions"
+                  aria-label="Version"
+                />
+                <div class="km-seg" role="group" aria-label="Version mode">
+                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
+                    <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> <span class="km-seg-label" :title="c.version.value || 'latest'">Pin {{ c.version.value || 'latest' }}</span>
+                  </button>
+                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
+                    <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates
+                  </button>
+                </div>
               </div>
               <p class="km-hint">
                 {{ c.versionMode.value === 'pin'
@@ -206,17 +213,17 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
               <p class="km-hint">Includes these dependencies at the versions shown.</p>
 
-              <div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }">
+              <div class="km-mlist"><div v-for="n in c.planRows.value" :key="n.path || n.module" class="km-mrow" :class="{ 'km-mrow-direct': n.direct || n.module === props.component, 'km-mrow-transitive': !(n.direct || n.module === props.component) }" :style="{ '--tree-level': n.level }" :title="[n.constraint, n.size_bytes ? fmtBytes(n.size_bytes) : ''].filter(Boolean).join(' · ') || undefined">
                 <Icon v-if="n.level > 0" icon="tabler:corner-down-right" class="km-i-sm km-dim" aria-hidden="true" />
                 <span v-else class="km-tree-spacer" aria-hidden="true" />
                 <span class="km-mrow-badge kx-tag-caps">{{ n.direct || n.module === props.component ? 'direct' : 'transitive' }}</span>
                 <span v-cut-title class="km-mrow-name km-mono kx-cut">{{ n.module }}</span>
                 <span v-if="n.version" class="km-mrow-ver km-mono">{{ n.version }}</span>
-                <span v-if="n.constraint" class="km-dim km-mono">{{ n.constraint }}</span>
+                <span v-if="n.constraint" class="km-dim km-mono km-mrow-extra">{{ n.constraint }}</span>
                 <span class="km-grow" />
                 <span v-for="b in c.badgesForNode(n)" :key="b.label" :class="planBadgeClass(b.tone)">{{ b.label }}</span>
-                <span v-if="n.size_bytes" class="km-dim">{{ fmtBytes(n.size_bytes) }}</span>
-              </div>
+                <span v-if="n.size_bytes" class="km-dim km-mrow-extra">{{ fmtBytes(n.size_bytes) }}</span>
+              </div></div>
             </template>
           </section>
 

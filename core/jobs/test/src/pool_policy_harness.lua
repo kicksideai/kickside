@@ -12,6 +12,7 @@ function M.run(steps, setup, handover)
         overrides = {["worker.count_sqlite"] = 1, ["worker.awaited_slots"] = 1}}
     if handover then for _, slot in ipairs(handover.slots) do ctx.live[slot.pid] = true end end
     if setup then setup(ctx) end
+    local gate = fixture.schema_gate()
     local instance = pool.new({
         policy = cfg.policy,
         sql_get = function()
@@ -31,7 +32,7 @@ function M.run(steps, setup, handover)
                 return ctx.settings, nil
             end,
         },
-        schema_ready = function() return true, nil end,
+        migrations_ready = function() return true, nil end, schema_channel = gate,
         retention_schedule = fixture.no_retention_schedule,
         reclaim = {reclaim_expired = function() return 0 end, reclaim_terminated = function() return 0, nil, 0 end,
             close_lost_runs = function() return 0 end},
@@ -64,6 +65,7 @@ function M.run(steps, setup, handover)
                 return timer
             end},
         channel = {select = function(cases)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default then
                 if ctx.queued then local queued = ctx.queued; ctx.queued = nil; return {channel = ctx.wake, value = queued} end
                 return {default = true}

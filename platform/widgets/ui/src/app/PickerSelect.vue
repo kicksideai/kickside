@@ -5,7 +5,7 @@ import { Icon } from '@iconify/vue'
 import AnchoredPanel from './AnchoredPanel.vue'
 import type { PickerItem } from './ports'
 
-const props = defineProps<{ items: PickerItem[]; modelValue: string; placeholder?: string; ariaLabel?: string; disabled?: boolean;
+const props = defineProps<{ items: PickerItem[]; modelValue: string; placeholder?: string; searchPlaceholder?: string; ariaLabel?: string; disabled?: boolean;
   remote?: boolean; loading?: boolean; more?: boolean; error?: string }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
@@ -18,6 +18,10 @@ const open = ref(false)
 const query = ref('')
 const active = ref(0)
 const listId = useId()
+// A short local list is scanned, not searched; a remote or long list gets the filter box.
+const SEARCH_MIN_ITEMS = 8
+const searchable = computed(() => props.remote || props.items.length > SEARCH_MIN_ITEMS)
+const grouped = computed(() => props.items.some(item => item.group))
 const groups = computed(() => {
   const term = query.value.trim().toLowerCase()
   const grouped = new Map<string, PickerItem[]>()
@@ -80,7 +84,7 @@ async function onKey(event: KeyboardEvent) {
     @click="open = !open" @keydown="onKey">
     <span class="p-select-label">
       <span v-if="selected" class="kx-ps-val">
-        <Icon :icon="selected.icon || 'tabler:point'" class="kx-ps-val-ico" aria-hidden="true" />
+        <Icon v-if="selected.icon" :icon="selected.icon" class="kx-ps-val-ico" aria-hidden="true" />
         <span v-cut-title class="kx-ps-val-label kx-cut">{{ selected.title }}</span>
       </span>
       <span v-else class="kx-ps-ph">{{ placeholder || 'Select…' }}</span>
@@ -89,18 +93,19 @@ async function onKey(event: KeyboardEvent) {
   </button>
   <AnchoredPanel v-model:open="open" :anchor="anchor">
     <div class="p-select-overlay kx-ps-panel">
-      <div class="p-select-header">
+      <div v-if="searchable" class="p-select-header">
         <input ref="search" v-model="query" type="search" class="p-inputtext p-select-filter"
           :aria-label="`Search ${ariaLabel || placeholder || 'options'}`" :aria-controls="listId"
+          :placeholder="searchPlaceholder"
           :aria-activedescendant="activeId" @keydown="onKey" />
       </div>
       <ul :id="listId" class="p-select-list kx-ps-options" role="listbox" :aria-label="ariaLabel || placeholder || 'Options'">
         <template v-for="group in groups" :key="group.group">
-          <li class="p-select-option-group" role="presentation">{{ group.group }}</li>
+          <li v-if="grouped" class="p-select-option-group" role="presentation">{{ group.group }}</li>
           <li v-for="{ item, index } in group.items" :id="`${listId}-${index}`" :key="item.id"
             class="p-select-option kx-ps-option" :class="{ 'p-select-option-selected': item.id === modelValue, 'p-focus': index === active }"
             role="option" :aria-selected="item.id === modelValue" @click="choose(item)" @mousemove="active = index">
-            <Icon :icon="item.icon || 'tabler:point'" class="kx-ps-opt-ico" aria-hidden="true" />
+            <Icon v-if="item.icon" :icon="item.icon" class="kx-ps-opt-ico" aria-hidden="true" />
             <span class="kx-ps-opt-body">
               <span v-cut-title class="kx-ps-opt-title kx-cut">{{ item.title }}</span>
               <span v-cut-title v-if="item.subtitle" class="kx-ps-opt-sub kx-cut">{{ item.subtitle }}</span>

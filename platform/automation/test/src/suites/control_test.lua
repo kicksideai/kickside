@@ -170,6 +170,27 @@ local function define_tests()
             test.eq(#spy.sets, 1)
         end)
 
+        test.it("asks the identity writer to give the selected executor access to the automation", function()
+            local id = uuid.v7()
+            seed_drive(id, "main")
+            local spy: ComponentSpy = { sets = {}, access = {} }
+            local component = component_stub(spy, { [id] = 15 })
+            local calls = cf.funcs_stub(component)
+            local written: { Map } = {}
+            local engine = engine_with("owner-1", component, { funcs = { new = function()
+                local builder = calls.new()
+                return { call = function(_, target, args)
+                    written[#written + 1] = args
+                    return builder:call(target, args)
+                end }, nil
+            end } })
+            local _, err = engine.set_execution_identity(id, { principal = GROUP,
+                request_id = "set-identity-access", expected_identity_generation = 0 })
+            test.is_nil(err, tostring(err))
+            test.eq(#written, 1)
+            test.eq(written[1].grant_executor_access, true)
+        end)
+
         test.it("has no persisted dependency wake field", function()
             local db = open_db()
             local dialect = db:type()

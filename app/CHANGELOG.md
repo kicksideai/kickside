@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.2.104](https://github.com/kicksideai/kickside/compare/kickside-v0.2.103...kickside-v0.2.104) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+* **ui:** success ink on a success tint reaches 4.5:1 ([#1316](https://github.com/kicksideai/kickside/issues/1316)) ([47c9aac](https://github.com/kicksideai/kickside/commit/47c9aac511a094939c4b346dc6a0b8ff0b5820b5))
+
+## [0.2.103](https://github.com/kicksideai/kickside/compare/kickside-v0.2.102...kickside-v0.2.103) (2026-12-19)
+
+
+### Features
+
+* **app:** add silent start profile that stops log streaming to the event bus ([#1294](https://github.com/kicksideai/kickside/issues/1294)) ([d5f2d69](https://github.com/kicksideai/kickside/commit/d5f2d69f26066c92f4aaf20d11cef03616a8cec4))
+
+
+### Bug Fixes
+
+* **app:** declare the sm shell layout so narrow widths use it instead of a derived one ([#1269](https://github.com/kicksideai/kickside/issues/1269)) ([9c35555](https://github.com/kicksideai/kickside/commit/9c35555b432e2c0b5ea371a5b0813399bafda0f5))
+* **app:** hold a new chat until its configured start screen attaches ([#1254](https://github.com/kicksideai/kickside/issues/1254)) ([345159a](https://github.com/kicksideai/kickside/commit/345159a706c38587f422e4eb786c033e4509dcd6))
+* **app:** refresh the lock to migration 0.3.28 ([#1313](https://github.com/kicksideai/kickside/issues/1313)) ([55a0e8b](https://github.com/kicksideai/kickside/commit/55a0e8ba4a1fd9ab09693557587adad2b622fdb2))
+* **app:** refresh the lock to session 0.9.4 ([#1312](https://github.com/kicksideai/kickside/issues/1312)) ([2445405](https://github.com/kicksideai/kickside/commit/2445405f715d15ca60f16f1b2616b4ca4f45585a))
+* **app:** refresh the lock to the released framework modules ([#1309](https://github.com/kicksideai/kickside/issues/1309)) ([840d2fa](https://github.com/kicksideai/kickside/commit/840d2fa62df399b1c06b4954ab104e99d9c0bd0e))
+* **users:** one startup banner that waits for the web server ([#1276](https://github.com/kicksideai/kickside/issues/1276)) ([65f4912](https://github.com/kicksideai/kickside/commit/65f4912e1ce426e3d0d127df54de0fa9188c5238))
+
 ## [0.2.102](https://github.com/kicksideai/kickside/compare/kickside-v0.2.101...kickside-v0.2.102) (2026-12-17)
 
 

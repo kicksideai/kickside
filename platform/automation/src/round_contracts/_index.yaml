@@ -183,7 +183,7 @@ entries:
       private: true
     source: file://../round/deliver.lua
     method: deliver
-    modules: [registry]
+    modules: [registry, contract]
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component
@@ -193,11 +193,11 @@ entries:
   - name: round_access_probe
     kind: function.lua
     meta:
-      comment: The access every run of an automation starts from (runtime configuration readable, automation root WRITE), checked under a candidate executor's identity; the identity writer refuses a selection that fails them.
+      comment: Whether the automation can be run under a candidate executor's identity (WRITE on its root and, for a kind driven by rounds, the round's own open); the identity writer refuses a selection that fails it.
       private: true
     source: file://../round/deliver.lua
     method: probe
-    modules: [registry]
+    modules: [registry, contract]
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component

@@ -115,7 +115,7 @@ function M.new(dependencies: any): any
                     details={error_kind="access", missing="executor_access"}})
             end
         end
-        if (a.require_root_write == true or a.grant_executor_access == true) and other_executor then
+        if a.grant_executor_access == true and other_executor then
             local probed, probe_err = execution_identity.run_as(selected, PROBE, { automation_id = a.component_id },
                 { deferred_owner = M.OWNER, execution_root = a.component_id })
             if probe_err or type(probed) ~= "table" or probed.success ~= true then
