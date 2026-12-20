@@ -15,7 +15,7 @@ local CUSTOM = "kickside.security.scopes:am_custom"
 
 local function policy(id, letter, groups, includes)
     return {id = id, kind = "security.policy", meta = {includes = includes},
-        data = {groups = groups or {}, policy = {actions = "read", resources = "app:am_" .. letter, effect = "allow"}}}
+        data = {groups = groups, policy = {actions = "read", resources = "app:am_" .. letter, effect = "allow"}}}
 end
 
 local function fixtures(changes)
