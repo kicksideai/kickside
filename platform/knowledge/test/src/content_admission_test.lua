@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local test_gateway = require("test_gateway")
+local http_address = require("http_address")
 local sql = require("sql")
 local uuid = require("uuid")
 local json = require("json")
@@ -152,7 +152,7 @@ end
 
 local function content_request(user: string, method: string, path: string, body: string): any
     local token = assert(session.mint(assert(groups.get_user_with_groups(user)))).token
-    local response, err = http_client.request(method, test_gateway.url() .. path, {
+    local response, err = http_client.request(method, assert(http_address.url("app:gateway")) .. path, {
         headers = {Authorization = "Bearer " .. token, ["Content-Type"] = "application/json"}, body = body,
     })
     test.is_nil(err, tostring(err))

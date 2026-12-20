@@ -6,7 +6,7 @@ local json = require("json")
 local funcs = require("funcs")
 local security = require("security")
 local http_client = require("http_client")
-local test_gateway = require("test_gateway")
+local http_address = require("http_address")
 local session = require("session")
 local groups = require("groups")
 local fixture_cleanup = require("fixture_cleanup")
@@ -54,7 +54,7 @@ local function fixture(provisioned: boolean?, real_kb: boolean?): (string, strin
 end
 local function request(owner: string, id: string, method: string, suffix: string, body: any): any
     local token = assert(session.mint(assert(groups.get_user_with_groups(owner)))).token
-    local response, err = http_client.request(method, test_gateway.url() .. "/api/knowledge/" .. id .. suffix, {
+    local response, err = http_client.request(method, assert(http_address.url("app:gateway")) .. "/api/knowledge/" .. id .. suffix, {
         headers = { Authorization = "Bearer " .. token, ["Content-Type"] = "application/json" },
         body = assert(json.encode(body or {})),
     })
