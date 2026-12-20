@@ -18,6 +18,8 @@ local CURATOR_TRAIT = "kickside.agents.traits:trait_curator"
 local ROSTER_TRAIT = "kickside.agents.traits:agent_roster"
 local DELEGATE_TRAIT = "kickside.agents.traits:delegate"
 local KB_READER_TRAIT = "kickside.knowledge.traits:kb_reader"
+local APPROVAL_TRAIT = "wippy.session.traits:tool_approval"
+local STEERING_TRAIT = "wippy.session.traits:steering"
 
 local function new_executor(user_id: string): any
     local actor: any = security.new_actor(user_id, {})
@@ -565,6 +567,60 @@ local function define_tests()
             test.eq(loaded.agent.model, "class:fast")
             test.eq(loaded.current_agent_id, "app:fixture_system_agent")
             test.eq(loaded.current_model, "class:fast")
+        end)
+
+        local function approval_listings(traits: any): (number, any)
+            local count, listed = 0, nil
+            for _, trait in ipairs(traits or {}) do
+                local id = type(trait) == "table" and trait.id or trait
+                if id == APPROVAL_TRAIT then
+                    count = count + 1
+                    listed = trait
+                end
+            end
+            return count, listed
+        end
+
+        test.it("gives a saved agent tool approval in its default mode", function()
+            local cid = register_agent({ prompt = "Approval default.", model = "class:fast",
+                traits = { STEERING_TRAIT } }, "Resolver Approval Default Agent")
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = cid })
+            test.is_nil(err)
+            local count, listed = approval_listings(resolved.traits)
+            test.eq(count, 1)
+            test.is_nil(listed.context, "no context: require marked, approve_all off")
+            test.not_nil(find_trait(resolved, STEERING_TRAIT), "the agent's own traits stay")
+        end)
+
+        test.it("keeps a saved agent's own tool approval entry and context", function()
+            local cid = register_agent({
+                prompt = "Approval own.", model = "class:fast",
+                traits = { APPROVAL_TRAIT },
+                trait_contexts = { [APPROVAL_TRAIT] = { require = "all", timeout_seconds = 30 } },
+            }, "Resolver Approval Own Agent")
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = cid })
+            test.is_nil(err)
+            local count, listed = approval_listings(resolved.traits)
+            test.eq(count, 1, "listed once: the session refuses a trait listed twice")
+            test.eq(listed.context.require, "all")
+            test.eq(listed.context.timeout_seconds, 30)
+        end)
+
+        test.it("gives a registry agent tool approval after its own traits", function()
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = "app:fixture_system_agent" })
+            test.is_nil(err)
+            test.eq((resolved.traits or {})[1], "wippy.agent.traits:time_aware")
+            test.eq((approval_listings(resolved.traits)), 1)
+        end)
+
+        test.it("compiles the approval marker the session activation checks", function()
+            local cid = register_agent({ prompt = "Approval compiled.", model = "class:fast" },
+                "Resolver Approval Compiled Agent")
+            local loaded, err = new_executor(owner):call(CONTEXT_PROBE, { agent_id = "user_agent:" .. cid })
+            test.is_nil(err, "context probe call: " .. tostring(err))
+            test.eq(loaded.success, true, loaded and loaded.error or "context probe failed")
+            test.eq((approval_listings(loaded.current_traits)), 1)
+            test.eq(loaded.compiled_options.tool_approval.schema, 1)
         end)
 
         -- Other component kinds share the components table; a bare id pointing at

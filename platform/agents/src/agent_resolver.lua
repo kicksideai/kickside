@@ -24,10 +24,26 @@ local function selected_model(own: any, override: any): any
     return own
 end
 
+-- The agent's trait list with the tool approval trait appended when the agent
+-- does not list it. An agent that lists it keeps its own entry and context:
+-- the session refuses a trait listed twice.
+local function with_tool_approval(traits: any): { any }
+    local out = {}
+    local listed = false
+    for _, trait in ipairs(type(traits) == "table" and traits or {}) do
+        local id = type(trait) == "table" and trait.id or trait
+        if id == agent_types.TOOL_APPROVAL_TRAIT then listed = true end
+        table.insert(out, trait)
+    end
+    if not listed then table.insert(out, { id = agent_types.TOOL_APPROVAL_TRAIT }) end
+    return out
+end
+
 local function registry_agent_spec(agent_id: string, model_override: any): any?
     local spec, err = agent_registry.get_by_id(agent_id)
     if spec then
         spec.model = selected_model(spec.model, model_override)
+        spec.traits = with_tool_approval(spec.traits)
         local applied, policy_err = checkpoint_policy.apply(spec)
         if policy_err then return nil, errors.new({kind = errors.INVALID, message = tostring(policy_err)}) end
         return applied
@@ -264,7 +280,7 @@ local function resolve(input)
     end
 
     local self_ref = agent_ref.user(component_id)
-    traits = curator_specs.seed(traits, self_ref)
+    traits = curator_specs.seed(with_tool_approval(traits), self_ref)
 
     local tools = {}
     if private_ctx.tools and type(private_ctx.tools) == "table" then
