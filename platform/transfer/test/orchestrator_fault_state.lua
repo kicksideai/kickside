@@ -62,10 +62,13 @@ function M.tree(names)
     portable = true
 end
 function M.part_names() return part_names end
+-- Entries left in the tree; the shared "transfer" root holds every run and stays.
 function M.leftovers()
     local t: any = tree
     local out = {}
-    for path in pairs(t.dirs) do out[#out + 1] = path end
+    for path in pairs(t.dirs) do
+        if path ~= "transfer" then out[#out + 1] = path end
+    end
     for path in pairs(t.files) do out[#out + 1] = path end
     table.sort(out)
     return out
