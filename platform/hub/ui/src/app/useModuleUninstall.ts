@@ -50,6 +50,9 @@ function useProgress(runningRef: Ref<boolean>, phases: Phase[]) {
 
 
 function blockReason(block: HubUninstallBlock): string {
+  if (block.code === 'DEPENDENCY_REQUIRED' && block.required_by?.length) {
+    return `Still required by: ${block.required_by.join(', ')}. Uninstall those root modules first.`
+  }
   if (block.code === 'MIGRATIONS_APPLIED') {
     return 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.'
   }
@@ -125,23 +128,20 @@ async function previewUninstall() {
     const res = await hub.uninstall({ id: dep.id, component: dep.component, dry_run: true, migration_policy: uninstallPolicy.value })
     uninstallPreview.value = res.preview || res.payload?.preview || null
     uninstallBlock.value = res.applicable === false ? res.blocked ?? null : null
-    if (!uninstallPreview.value) {
+    if (!uninstallPreview.value && !uninstallBlock.value) {
       uninstallError.value = 'Uninstall preview returned no preview data.'
     }
   } catch (e: unknown) {
-    logError('modules:uninstall-preview', e)
-    if (e instanceof KeeperHubError) {
-      uninstallCode.value = e.code
-      uninstallRequiredBy.value = requiredByList(e.details)
-      if (e.code === 'NOT_FOUND') {
-        uninstallDialogOpen.value = false
-        uninstallDep.value = null
-        showToast('ok', 'Module already removed; refreshed installed modules')
-        await refreshAll()
-        await refreshSelectedDetail()
-        return
-      }
+    if (e instanceof KeeperHubError && e.code === 'NOT_FOUND') {
+      uninstallDialogOpen.value = false
+      uninstallDep.value = null
+      showToast('ok', 'Module already removed; refreshed installed modules')
+      await refreshAll()
+      await refreshSelectedDetail()
+      return
     }
+    logError('modules:uninstall-preview', e)
+    if (e instanceof KeeperHubError) uninstallCode.value = e.code
     uninstallError.value = errorMessage(e, 'uninstall preview failed')
   } finally {
     uninstallPreviewLoading.value = false

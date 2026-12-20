@@ -328,11 +328,13 @@ export interface HubPlanResponse {
   }
 }
 
-// A preview of a removal the chosen migration policy refuses: why, and which policies proceed.
+// A preview of a removal the uninstall would refuse: why, which policies proceed (applied
+// migrations) or which installed modules still need the module (a required root).
 export interface HubUninstallBlock {
-  code: 'MIGRATIONS_APPLIED' | string
+  code: 'MIGRATIONS_APPLIED' | 'DEPENDENCY_REQUIRED' | string
   message: string
-  choices: MigrationUninstallPolicy[]
+  choices?: MigrationUninstallPolicy[]
+  required_by?: string[]
 }
 
 export interface HubMutationResponse {
