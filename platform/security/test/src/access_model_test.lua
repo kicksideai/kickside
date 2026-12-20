@@ -182,6 +182,7 @@ local function run()
         test.it("removes a deleted custom role's assignments, also on a repeated delete", function()
             local records = assert(storage.get("app:invalidation_records"))
             records:set("calls", {})
+            for _, key in ipairs({"fail_at", "delay", "record_delay"}) do records:delete(key) end
             records:release()
             local function cleared()
                 local read = assert(storage.get("app:invalidation_records"))
@@ -194,7 +195,8 @@ local function run()
             end
             local clear = "kickside.security.service:clear_deleted_scope"
             local member = assert(security.new_scope({assert(security.policy("kickside.security.security:module_access"))}))
-            local _, refused = funcs.new():with_actor(assert(security.new_actor("member"))):with_scope(member):call(clear, "am_deleted")
+            local _, refused = funcs.new():with_actor(assert(security.new_actor("member"))):with_scope(member)
+                :call("app:call_probe", {target = clear, arg = "am_deleted"})
             test.is_true(errors.is(refused, errors.PERMISSION_DENIED), tostring(refused))
             test.eq(cleared(), "")
             local _, exists = funcs.call(clear, "am_custom")

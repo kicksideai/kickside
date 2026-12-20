@@ -837,3 +837,9 @@ entries:
     imports:
       test: wippy.test:test
       scope_loop: kickside.security.service:scope_loop
+
+  - name: call_probe
+    kind: function.lua
+    source: file://call_probe.lua
+    method: run
+    modules: [funcs]
