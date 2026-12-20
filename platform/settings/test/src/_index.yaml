@@ -103,27 +103,6 @@ entries:
     version: "*"
     component: wippy/test
 
-  - name: gateway_url
-    kind: library.lua
-    meta:
-      comment: Address of the harness gateway, read once the supervisor reports it listening.
-    source: file://gateway_url.lua
-    modules: [channel, events, system, time]
-
-  - name: gateway_url_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_settings
-      group: KickSide Settings
-      comment: The gateway address is reported for a gateway that was just started.
-    source: file://gateway_url_test.lua
-    method: run
-    modules: [channel, events, http_client, system, time]
-    imports:
-      test: wippy.test:test
-      gateway_url: app:gateway_url
-
   - name: blocks_test
     kind: function.lua
     meta:
@@ -137,7 +116,7 @@ entries:
     imports:
       test: wippy.test:test
       settings_blocks: kickside.settings:settings_blocks
-      gateway_url: app:gateway_url
+      http_address: wippy.test:http_address
 
   - name: selector_permission_test
     kind: function.lua
@@ -216,7 +195,7 @@ entries:
     modules: [http_client, json, contract, security]
     imports:
       test: wippy.test:test
-      gateway_url: app:gateway_url
+      http_address: wippy.test:http_address
 
   - name: revision_migration_test
     kind: function.lua
