@@ -455,6 +455,49 @@ local function define_tests()
             end)
         end
 
+		test.it("resumes an upload whose processing is cut by the database closing under it", function()
+			local id, owner = uuid_v4(), "shutdown-user-" .. uuid_v4()
+			ensure_uploads_component(owner)
+			local storage = assert(fs.get("app:uploads"))
+			assert(storage:writefile(id, "converts"))
+			local upload = assert(upload_record_repo.create(id, owner, 8,
+				"application/pdf", "app:uploads", id,
+				"app:types.classified_conversion", upload_metadata(owner, "document.pdf"), "uploaded"))
+			local queued = assert(process_worker.enqueue_upload_job(upload, true))
+			local db = assert(sql.get("app:db"))
+			local heartbeat = jobs.heartbeat
+			local ok, err = pcall(function()
+				local job = admit_job(db, queued.job_id, 1)
+				local input, _, input_err = worker_dispatch.build_worker_input(job)
+				test.is_nil(input_err)
+				jobs.heartbeat = function()
+					return nil, errors.new({ message = "acquire resource: connection pool is closed",
+						kind = errors.UNAVAILABLE, retryable = false })
+				end
+				local interrupted = process_job.main(input)
+				jobs.heartbeat = heartbeat
+				test.is_false(interrupted.ok)
+				local _, failure = worker_dispatch.interpret_proc_result({ value = interrupted })
+				test.not_nil(failure)
+				test.eq(worker_completion.failure_class_for(failure, true), "infrastructure")
+				test.eq(assert(upload_query_repo.get(id)).storage_state, "uploaded")
+				test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), tostring(failure), "infrastructure"))
+				test.eq(assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1].status, "pending")
+
+				local resumed_job = admit_job(db, queued.job_id, 2)
+				local resumed_input, _, resumed_err = worker_dispatch.build_worker_input(resumed_job)
+				test.is_nil(resumed_err)
+				local resumed = process_job.main(resumed_input)
+				test.is_true(resumed.ok, tostring(resumed.error_native and resumed.error_native.message))
+				test.eq(assert(upload_query_repo.get(id)).storage_state, "completed")
+				test.eq(assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1].status, "done")
+			end)
+			jobs.heartbeat = heartbeat
+			db:release()
+			assert(storage:remove(id))
+			if not ok then error(err) end
+		end)
+
 		test.it("excludes forged attachment cleanup state from admission and worker processing", function()
 			local user_id = "attachment-user-" .. uuid_v4()
 			ensure_uploads_component(user_id)
