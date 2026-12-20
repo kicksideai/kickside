@@ -50,6 +50,23 @@ local function define_tests()
             test.eq(state.counters().removed, 0)
         end)
 
+        test.it("removes the staging directory of an imported component whose parts sit in nested directories", function()
+            state.tree({ "data/nodes.jsonl", "data/files/0f1e2d" })
+            local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+            test.is_nil(err)
+            test.is_true(result.success)
+            test.eq(#state.leftovers(), 0)
+        end)
+
+        test.it("removes the staging directory of an exported component whose parts sit in nested directories", function()
+            state.tree({ "data/nodes.jsonl", "data/files/0f1e2d" })
+            local info, err = orchestrator.export({ "original-component" })
+            test.is_nil(err)
+            local _, discard_err = orchestrator.discard(info)
+            test.is_nil(discard_err)
+            test.eq(#state.leftovers(), 0)
+        end)
+
         test.it("returns a native rollback deletion failure", function()
             local source = errors.new({ kind = errors.PERMISSION_DENIED, retryable = false,
                 message = "component deletion refused", details = { marker = "rollback" } })
