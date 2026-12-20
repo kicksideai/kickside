@@ -170,7 +170,7 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
 
     <div class="wf-top-spacer"></div>
 
-    <Button :severity="runActive ? 'secondary' : undefined" :disabled="simBusy" :loading="simBusy" :title="runActive ? 'Close the run view. The run itself keeps going.' : 'Run with an input'" @click="emit('run', invokerOf($event))">
+    <Button v-if="!(viewingRun && runActive)" :severity="runActive ? 'secondary' : undefined" :disabled="simBusy" :loading="simBusy" :title="runActive ? 'Close the run view. The run itself keeps going.' : 'Run with an input'" @click="emit('run', invokerOf($event))">
       <Icon v-if="!simBusy" :icon="runActive ? 'tabler:x' : 'tabler:player-play'" aria-hidden="true" />
       <span>{{ runActive ? 'Close run' : 'Run' }}</span>
     </Button>
