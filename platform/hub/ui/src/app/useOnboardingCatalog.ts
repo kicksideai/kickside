@@ -33,7 +33,6 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery }: OnboardingCat
   const installedDependencies = ref<HubListDependenciesResponse['dependencies']>([])
   const installedModules = ref<NonNullable<HubListDependenciesResponse['modules']>>([])
   const organizations = ref<HubOrg[]>([])
-  const installedCount = ref(0)
   let background: Promise<void> = Promise.resolve()
 
   const tokens = computed(() => searchTokens(prompt.value, new Set()))
@@ -239,7 +238,7 @@ function whenCatalogReady(): Promise<void> {
   return {
     profilesLoading, profileError, error, catalogReady, catalogError, installedKnown, profiles,
     candidates, installed, installedState, installedDependencies, installedModules, organizations,
-    installedCount, tokens, browseTokens, available, selectableCandidates, catalogGroups,
+    tokens, browseTokens, available, selectableCandidates, catalogGroups,
     matchingGroups, browseGroups, browseResultCount, workspaceComponents,
     apiMessage, candidateKey, candidateById, queuedLabel, availability, mergeCandidates,
     loadInstalled, load, whenCatalogReady,

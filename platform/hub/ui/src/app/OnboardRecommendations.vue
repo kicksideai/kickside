@@ -10,7 +10,7 @@ import {
   addExtras, chooseOption, emptySelection, initialSelection, plannedPackages, selectedProfileIds,
   toggleAddon, toggleConnection, toggleExtra, toggleOffer, type OnboardingSelection,
 } from '../onboardingSelection.ts'
-import { useOnboardingInstallQueue } from './useOnboardingInstallQueue.ts'
+import { useInstallRun } from './useInstallRun.ts'
 import { useOnboardingCatalog } from './useOnboardingCatalog.ts'
 import { useOnboardingRecommendationEngine } from './useOnboardingRecommendationEngine.ts'
 import { useModelCapabilities } from './useModelCapabilities.ts'
@@ -18,7 +18,7 @@ import { useInstalledRequiredSetups } from './useInstalledRequiredSetups.ts'
 import OnboardOffer from './OnboardOffer.vue'
 import OnboardConnections from './OnboardConnections.vue'
 import OnboardBrowse from './OnboardBrowse.vue'
-import OnboardReview, { type ReviewAction, type ReviewRow } from './OnboardReview.vue'
+import OnboardReview, { type LedgerRow, type ReviewAction, type ReviewRow } from './OnboardReview.vue'
 
 type Tab = 'offers' | 'connections' | 'browse'
 
@@ -33,7 +33,7 @@ const selection = ref<OnboardingSelection>(emptySelection())
 const catalog = useOnboardingCatalog({ hub, prompt, browseQuery })
 const {
   profilesLoading, profileError, error, catalogReady, catalogError, profiles, installed, installedState,
-  installedCount, tokens, selectableCandidates, catalogGroups, matchingGroups, browseGroups,
+  tokens, catalogGroups, matchingGroups, browseGroups,
   browseResultCount, workspaceComponents, apiMessage, candidateKey, candidateById, queuedLabel,
   availability, mergeCandidates, loadInstalled, load, whenCatalogReady,
 } = catalog
@@ -52,20 +52,8 @@ const reviewRows = computed<ReviewRow[]>(() => planned.value.map(row => ({
 })))
 const plannedParameters = computed(() => new Map(planned.value.map(row => [row.component.toLowerCase(), row.parameters])))
 
-const installQueue = useOnboardingInstallQueue({
-  hub,
-  installed,
-  installedCount,
-  error,
-  selectableCandidates: () => selectableCandidates.value,
-  candidateKey,
-  candidateById,
-  queuedLabel,
-  profileParameters: id => plannedParameters.value.get(id.toLowerCase()),
-  loadInstalled,
-  apiMessage,
-})
-const { queue, advancing, queueCompleted, queueTotal, queueLedger, resetRunProgress, startQueue } = installQueue
+const installRun = useInstallRun(hub, installed, apiMessage)
+const { run, rows: runRows, failed: runFailed, completed: runCompleted, running: runRunning, interrupted, starting } = installRun
 const requiredSetups = useInstalledRequiredSetups(hub, apiMessage)
 const { pending: pendingSetups, finishing: finishingSetups, setupError, runnable: runnableSetups, finishSetups } = requiredSetups
 
@@ -75,13 +63,21 @@ const recommendationEngine = useOnboardingRecommendationEngine({
 })
 const { searching, recommendationNotice, recommend, matchCatalog } = recommendationEngine
 
-const queueHasFailures = computed(() => queueLedger.value.some(item => item.status === 'failed'))
-const pending = computed(() => queue.value.length > 0)
+// One run at a time: the picks stay locked while the server installs.
+const busy = computed(() => runRunning.value || starting.value)
+// The latest run stays in view, also after leaving and coming back, until the administrator changes the picks.
+const dismissed = ref<string | null>(null)
+const showRun = computed(() => !!run.value?.id && dismissed.value !== run.value.id)
+const ledger = computed<LedgerRow[]>(() => showRun.value
+  ? runRows.value.map(row => ({ ...row, label: queuedLabel(row.component) }))
+  : [])
+const installable = computed(() => reviewRows.value.filter(row => row.availability !== 'unavailable'))
 const action = computed<ReviewAction>(() => {
-  if (advancing.value) return { label: 'Installing…', icon: 'tabler:loader-2', disabled: true }
-  if (pending.value && queueHasFailures.value) return { label: 'Retry failed', icon: 'tabler:refresh', disabled: false }
-  if (pending.value) {
-    const count = queue.value.length
+  if (busy.value) return { label: 'Installing…', icon: 'tabler:loader-2', disabled: true }
+  if (showRun.value && interrupted.value) return { label: 'Resume install', icon: 'tabler:player-play', disabled: false }
+  if (showRun.value && runFailed.value.length) return { label: 'Retry failed', icon: 'tabler:refresh', disabled: false }
+  if (installable.value.length) {
+    const count = installable.value.length
     return { label: `Install ${count} package${count === 1 ? '' : 's'}`, icon: 'tabler:download', disabled: false }
   }
   return { label: 'Continue', icon: 'tabler:arrow-right', disabled: profilesLoading.value }
@@ -92,44 +88,41 @@ function canonical(id: string): string {
   return module ? moduleComponent(module).trim() : id
 }
 
-// The queue mirrors the reviewed plan until a run starts; after a run it keeps
-// the failed packages until the administrator changes the selection.
-function syncQueue() {
-  if (advancing.value) return
-  queue.value = reviewRows.value.filter(row => row.availability !== 'unavailable').map(row => row.component)
-}
-
 function change(next: OnboardingSelection) {
-  if (advancing.value) return
+  if (busy.value) return
   selection.value = next
-  resetRunProgress()
-  syncQueue()
+  if (run.value?.id) dismissed.value = run.value.id
 }
-
-watch(reviewRows, () => {
-  if (!advancing.value && !queueTotal.value) syncQueue()
-})
 
 async function install() {
-  if (advancing.value) return
+  if (busy.value) return
   await whenCatalogReady()
-  if (!queueHasFailures.value) syncQueue()
-  await startQueue()
-  await requiredSetups.refreshSetups()
+  await installRun.start(installable.value.map(row => {
+    const parameters = plannedParameters.value.get(row.component.toLowerCase())
+    return parameters?.length ? { component: row.component, parameters } : { component: row.component }
+  }))
 }
+
+// Installed modules join the workspace as the run reaches them; a settled run may leave setup to finish.
+watch(runCompleted, () => { void loadInstalled() })
+watch(runRunning, (now, before) => {
+  if (before && !now) void requiredSetups.refreshSetups()
+})
 
 function finish() {
   const profileIds = selectedProfileIds(profiles.value, selection.value)
   emit('done', {
-    status: installedCount.value === 0 && profileIds.length === 0 ? 'skipped' : 'completed',
-    installed_count: installedCount.value,
+    status: runCompleted.value === 0 && profileIds.length === 0 ? 'skipped' : 'completed',
+    installed_count: runCompleted.value,
     ...(profileIds.length === 1 ? { profile: profileIds[0] } : {}),
     ...(profileIds.length ? { profiles: profileIds } : {}),
   })
 }
 
 function runAction() {
-  if (pending.value) void install()
+  if (showRun.value && interrupted.value) void installRun.resume()
+  else if (showRun.value && runFailed.value.length) void installRun.retry()
+  else if (installable.value.length) void install()
   else finish()
 }
 
@@ -152,12 +145,12 @@ function pickedElsewhere(module: HubModuleListItem): boolean {
 async function start() {
   await load()
   selection.value = initialSelection(profiles.value)
-  syncQueue()
   modelCapabilities.request(offers.value.flatMap(profile => profile.addons.flatMap(addon => addon.needsModel ? [addon.needsModel] : [])))
 }
 
 onMounted(() => {
   void start()
+  void installRun.refresh()
   void requiredSetups.refreshSetups()
 })
 onBeforeUnmount(() => {
@@ -168,9 +161,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="obm">
-    <div v-if="error" class="obm-error" role="alert">
+    <div v-if="error || installRun.error.value" class="obm-error" role="alert">
       <Icon icon="tabler:alert-triangle" aria-hidden="true" />
-      <span>{{ error }}</span>
+      <span>{{ error || installRun.error.value }}</span>
     </div>
     <div v-if="profileError" class="obm-note">
       <Icon icon="tabler:info-circle" aria-hidden="true" />
@@ -202,7 +195,7 @@ onBeforeUnmount(() => {
               :selection="selection"
               :installed="installedState"
               :capabilities="capabilities"
-              :disabled="advancing"
+              :disabled="busy"
               @toggle="change(toggleOffer(selection, profile.id))"
               @addon="component => change(toggleAddon(selection, profile.id, component))"
               @choose="(group, component) => change(chooseOption(selection, profile.id, group, component))"
@@ -215,7 +208,7 @@ onBeforeUnmount(() => {
             :profiles="connections"
             :selection="selection"
             :installed="installedState"
-            :disabled="advancing"
+            :disabled="busy"
             @toggle="component => change(toggleConnection(selection, component))"
           />
         </div>
@@ -230,7 +223,7 @@ onBeforeUnmount(() => {
             :searching="searching"
             :can-recommend="tokens.length > 0"
             :notice="recommendationNotice"
-            :disabled="advancing"
+            :disabled="busy"
             :is-picked="isPicked"
             :picked-elsewhere="pickedElsewhere"
             @recommend="recommend"
@@ -240,7 +233,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="obm-foot">
-          <button type="button" class="obm-back" :disabled="advancing" @click="emit('back', undefined)">‹ Back</button>
+          <button type="button" class="obm-back" @click="emit('back', undefined)">‹ Back</button>
         </div>
       </div>
 
@@ -249,16 +242,18 @@ onBeforeUnmount(() => {
         :rows="reviewRows"
         :checking="!catalogReady"
         :notice="catalogError"
-        :running="advancing"
-        :ledger="queueLedger"
-        :completed="queueCompleted"
-        :total="queueTotal"
+        :running="busy"
+        :interrupted="showRun && interrupted"
+        :ledger="ledger"
+        :completed="ledger.filter(row => row.status === 'installed').length"
+        :total="ledger.length"
         :action="action"
         :setups="pendingSetups"
         :setup-error="setupError"
         :finishing-setups="finishingSetups"
         :can-finish-setups="runnableSetups.length > 0"
         @action="runAction"
+        @open-modules="installRun.openModules"
         @finish-setups="finishSetups"
       />
     </div>
