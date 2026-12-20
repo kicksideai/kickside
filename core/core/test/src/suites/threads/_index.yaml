@@ -162,7 +162,7 @@ entries:
     meta: {type: test, suite: kickside_core}
     source: file://repeated_delete_test.lua
     method: run
-    modules: [sql, uuid]
+    modules: [sql, uuid, funcs]
     imports:
       deletion_worker: app:deletion_test_worker
       test: wippy.test:test

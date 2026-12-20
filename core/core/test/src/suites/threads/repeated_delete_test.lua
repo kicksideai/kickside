@@ -7,9 +7,11 @@ local test = require("test")
 local fixture = require("fixture")
 local sql = require("sql")
 local uuid = require("uuid")
+local funcs = require("funcs")
 
 local function concealed(err: any)
     test.not_nil(err)
+    if err == nil then return end
     test.is_true(errors.is(err, errors.PERMISSION_DENIED), err:kind() .. " " .. tostring(err))
 end
 
@@ -53,6 +55,12 @@ return { run = test.run_cases(function()
             test.eq(#rows("SELECT id FROM kickside_thread WHERE id=$1", { id }), 1)
             local _, again = f.as_owner("delete", { thread_id = id })
             concealed(again)
+            for _ = 1, 5 do
+                if #rows("SELECT component_id FROM kickside_component_thread_reap WHERE component_id=$1", { id }) == 0 then break end
+                local tick = assert(funcs.new():call("kickside.component:retention", {}))
+                test.is_true(tick.success, tostring(tick.error))
+            end
+            test.eq(#rows("SELECT id FROM kickside_thread WHERE id=$1", { id }), 0)
         end)
     end)
 end) }
