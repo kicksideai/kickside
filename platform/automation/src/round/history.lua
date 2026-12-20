@@ -149,9 +149,41 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
         end
         local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY
             .. ",state,execution_identity_json,error_json,publication_ref_json,source_url,round_at,expires_at) VALUES "
-            .. table.concat(values,","),params)
+            .. table.concat(values,",") .. " ON CONFLICT (" .. KEY .. ") DO UPDATE SET state=excluded.state,"
+            .. "execution_identity_json=excluded.execution_identity_json,error_json=excluded.error_json,"
+            .. "publication_ref_json=excluded.publication_ref_json,source_url=excluded.source_url,"
+            .. "round_at=excluded.round_at,expires_at=excluded.expires_at",params)
         if write_err then return internal("delivery history append fails",write_err) end
     end
+    return nil
+end
+
+-- reserve_tx(tx, round, item, execution_identity_json) records the pre-send
+-- reservation of an at-most-once delivery as an uncertain event of its round,
+-- in the transaction that reserves the ledger row. The round's commit replaces
+-- the event with the delivery's outcome; a round that can no longer commit
+-- leaves it as the record that the delivery needs the person.
+function M.reserve_tx(tx: any, round: Map, item: Map, execution_identity_json: string?): error?
+    local policy,policy_err=runtime_policy.policy()
+    if policy_err then return policy_err end
+    local failure,encode_err=json.encode({code="uncertain",
+        message="Run started; the result was not confirmed.",
+        retriable=false,attempts=1})
+    if encode_err then return internal("delivery history error encoding fails",encode_err) end
+    local row: Map={automation_id=round.automation_id,drive_key=round.drive_key,round_token=round.round_token,
+        source_port=round.source_port,item_key=item.item_key,identity_key=item.delivery_key,state="uncertain",
+        execution_identity_json=execution_identity_json,error_json=failure,
+        round_at=round.now,expires_at=drive.utc_after(policy.history_ms)}
+    local bound_err=check_row(row,tostring(round.automation_id))
+    if bound_err then return bound_err end
+    local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY
+        .. ",state,execution_identity_json,error_json,round_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"
+        .. " ON CONFLICT (" .. KEY .. ") DO UPDATE SET state=excluded.state,"
+        .. "execution_identity_json=excluded.execution_identity_json,error_json=excluded.error_json,"
+        .. "round_at=excluded.round_at,expires_at=excluded.expires_at",
+        {row.automation_id,row.drive_key,row.round_token,row.source_port,row.item_key,row.identity_key,row.state,
+         row.execution_identity_json or sql.NULL,row.error_json,row.round_at,row.expires_at})
+    if write_err then return internal("delivery history reservation fails",write_err) end
     return nil
 end
 

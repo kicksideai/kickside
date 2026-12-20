@@ -144,7 +144,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local counted, count_err = tx:query("SELECT COUNT(*) AS n FROM " .. ledger.TABLE
             .. " WHERE owner_id = $1 AND source_port = $2 AND state IN ('retrying', 'waiting', 'uncertain', 'parked')", { d.automation_id, port })
         if count_err then return nil, automation_error("replay recount failed", errors.INTERNAL, count_err) end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0) })
+        local uncertain, uncertain_err = tx:query("SELECT COUNT(*) AS n FROM " .. ledger.TABLE
+            .. " WHERE owner_id = $1 AND source_port = $2 AND state = 'uncertain'", { d.automation_id, port })
+        if uncertain_err then return nil, automation_error("replay recount failed", errors.INTERNAL, uncertain_err) end
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0),
+            uncertain_count = math.floor(tonumber((uncertain :: { Map })[1].n) or 0) })
         if set_err then return nil, set_err end
         return { replayed = replayed }, nil
     end
@@ -170,7 +174,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 if state == "uncertain" then released = released + count end
             end
         end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released) })
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released),
+            uncertain_count = math.max(0, d.uncertain_count - released) })
         if set_err then return nil, set_err end
         return { discarded = discarded }, nil
     end
