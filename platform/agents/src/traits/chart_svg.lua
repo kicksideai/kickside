@@ -6,18 +6,28 @@
 -- here is one the chat's SVG allowlist keeps (app.deps facade
 -- allow_additional_tags), so the drawing survives sanitizing unchanged.
 --
--- The SVG carries a viewBox and a width of 100%, so it scales to the message and
--- keeps its proportions. Text and grid use currentColor, so they follow the
--- theme. Series colours are one categorical palette validated for 3:1 contrast,
+-- Look: the figure carries its title and an optional one-line caption, quiet
+-- hairline gridlines and a firmer zero line, bars with rounded data ends
+-- anchored at the baseline, 2 px lines with markers, and direct labels where
+-- they read better than a legend (values on a single bar or line series, series
+-- names at the end of up to four lines). Text inherits the app's typeface and
+-- follows the theme through currentColor; hierarchy comes from size and weight.
+-- Series colours are one categorical palette validated for 3:1 contrast,
 -- lightness, chroma and colour-blind separation on both the light (#ffffff) and
 -- the dark (#18181b) surface, so one drawing reads in both themes.
 --
+-- The SVG carries a viewBox and a width of 100%, so it scales to the message and
+-- keeps its proportions; type sizes are chosen so text stays at 11 px or more on
+-- a 390 px screen. Category labels that would collide are thinned, long ones are
+-- cut with an ellipsis; every mark's hover title holds the full label and value.
+--
 -- chart = {
---   kind   = "bar" | "line" | "area" | "pie",
---   title  = string?,                       -- defaults to the artifact title
---   labels = { string, ... },               -- categories or points, 1..60
---   series = { { name = string, values = { number, ... } }, ... },  -- 1..8; pie: exactly 1
---   units  = string?,                       -- shown with values, e.g. "USD" or "%"
+--   kind    = "bar" | "line" | "area" | "pie",
+--   title   = string?,                       -- defaults to the artifact title
+--   caption = string?,                       -- one line under the title
+--   labels  = { string, ... },               -- categories or points, 1..60
+--   series  = { { name = string, values = { number, ... } }, ... },  -- 1..8; pie: exactly 1
+--   units   = string?,                       -- shown with values, e.g. "USD" or "%"
 -- }
 -- chart_svg.render(chart, fallback_title) -> { svg, table, markdown } or nil, message
 
@@ -28,11 +38,13 @@ chart_svg.PALETTE = { "#2f7fe0", "#e0661f", "#079e80", "#c2850a", "#d6548d", "#2
 chart_svg.MAX_LABELS = 60
 chart_svg.MAX_SERIES = 8
 chart_svg.MAX_TEXT = 80
+chart_svg.WIDTH, chart_svg.HEIGHT = 420, 300
 
-local WIDTH, HEIGHT = 420, 280
-local SMALL = 14
-local LEFT, RIGHT, BOTTOM = 48, 10, 30
-local LEGEND_ROW = 22
+local WIDTH, HEIGHT = chart_svg.WIDTH, chart_svg.HEIGHT
+local TITLE, CAPTION, LABEL = 17, 13, 13
+local CHAR = 0.55 -- average glyph width of the app's sans-serif, in ems
+local LEFT, BOTTOM = 40, 26
+local CUT = 12
 
 local function escape(text)
     return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
@@ -42,28 +54,42 @@ local function cell(text)
     return (tostring(text):gsub("|", "\\|"):gsub("[\r\n]+", " "))
 end
 
-local function num(value)
-    if value == math.floor(value) and math.abs(value) < 1e15 then return string.format("%d", value) end
-    return (string.format("%.2f", value):gsub("0+$", ""):gsub("%.$", ""))
-end
-
 local function coord(value)
     return (string.format("%.1f", value):gsub("%.0$", ""))
 end
 
--- A short value for axis ticks: 1200 -> 1.2k, 3400000 -> 3.4M.
+-- A full value with grouped thousands: 2400 -> 2,400; 1234.5 -> 1,234.5.
+local function full(value)
+    local text = (value == math.floor(value) and math.abs(value) < 1e15) and string.format("%d", value)
+        or (string.format("%.2f", value):gsub("0+$", ""):gsub("%.$", ""))
+    local sign, whole, rest = text:match("^(%-?)(%d+)(.*)$")
+    whole = whole:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+    return sign .. whole .. rest
+end
+
+-- A short value for ticks and direct labels: 1200 -> 1.2k, 3400000 -> 3.4M.
 local function compact(value)
     local magnitude = math.abs(value)
     for _, step in ipairs({ { 1e9, "B" }, { 1e6, "M" }, { 1e3, "k" } }) do
-        if magnitude >= step[1] then return num(math.floor(value / step[1] * 10 + 0.5) / 10) .. step[2] end
+        if magnitude >= step[1] then return full(math.floor(value / step[1] * 10 + 0.5) / 10) .. step[2] end
     end
-    return num(math.floor(value * 100 + 0.5) / 100)
+    return full(math.floor(value * 100 + 0.5) / 100)
 end
 
 local function with_units(text, units)
     if not units then return text end
     if units == "%" then return text .. "%" end
     return text .. " " .. units
+end
+
+local function cut(text, limit)
+    if utf8.len(text) and utf8.len(text) <= limit then return text end
+    local stop = utf8.offset(text, limit) or (limit + 1)
+    return text:sub(1, stop - 1) .. "…"
+end
+
+local function text_width(text, size)
+    return (utf8.len(text) or #text) * size * CHAR
 end
 
 local function text_field(value, name, required)
@@ -79,10 +105,12 @@ end
 local function validate(chart)
     if type(chart) ~= "table" then return nil, "chart must be an object" end
     if not chart_svg.KINDS[chart.kind] then return nil, "chart.kind must be bar, line, area or pie" end
-    local title, title_err = text_field(chart.title, "chart.title", false)
-    if title_err then return nil, title_err end
-    local units, units_err = text_field(chart.units, "chart.units", false)
-    if units_err then return nil, units_err end
+    local fields = {}
+    for _, name in ipairs({ "title", "caption", "units" }) do
+        local value, err = text_field(chart[name], "chart." .. name, false)
+        if err then return nil, err end
+        fields[name] = value
+    end
     if type(chart.labels) ~= "table" or #chart.labels == 0 then return nil, "chart.labels must be a non-empty array" end
     if #chart.labels > chart_svg.MAX_LABELS then return nil, "chart.labels must hold at most " .. chart_svg.MAX_LABELS .. " labels" end
     local labels = {}
@@ -117,7 +145,7 @@ local function validate(chart)
         for _, value in ipairs(series[1].values) do total = total + value end
         if total <= 0 then return nil, "a pie chart needs a positive total" end
     end
-    return { kind = chart.kind, title = title, units = units, labels = labels, series = series }, nil
+    return { kind = chart.kind, title = fields.title, caption = fields.caption, units = fields.units, labels = labels, series = series }, nil
 end
 
 -- Axis bounds and ticks with steps of 1, 2 or 5 times a power of ten; zero is always on the axis.
@@ -141,62 +169,61 @@ local function ticks(low, high)
     return first, last, list
 end
 
--- Legend rows above the plot for two or more series; returns the markup and the height used.
-local function legend(series, parts)
-    if #series < 2 then return 0 end
-    local x, y = LEFT, 4
-    for _, entry in ipairs(series) do
-        local width = 18 + #entry.name * SMALL * 0.56 + 16
-        if x + width > WIDTH - RIGHT and x > LEFT then
-            x, y = LEFT, y + LEGEND_ROW
+local function add(parts, format, ...)
+    parts[#parts + 1] = string.format(format, ...)
+end
+
+local function label_text(parts, x, y, text, options)
+    options = options or {}
+    add(parts, '<text x="%s" y="%s" font-size="%d"%s%s fill="currentColor">%s</text>', coord(x), coord(y), options.size or LABEL,
+        options.anchor and (' text-anchor="' .. options.anchor .. '"') or "",
+        options.weight and (' font-weight="' .. options.weight .. '"') or "", escape(text))
+end
+
+-- Title, caption and (for bars, or more than four lines) the legend; returns the top of the plot.
+local function header(parts, chart, title)
+    local y = TITLE + 2
+    label_text(parts, 0, y, cut(title, 44), { size = TITLE, weight = "600" })
+    if chart.caption then
+        y = y + CAPTION + 8
+        label_text(parts, 0, y, cut(chart.caption, 56), { size = CAPTION })
+    end
+    local legend = #chart.series > 1 and (chart.kind == "bar" or #chart.series > 4)
+    if legend then
+        y = y + 12
+        local x = 0
+        for _, entry in ipairs(chart.series) do
+            local name = cut(entry.name, 18)
+            local width = 16 + text_width(name, LABEL) + 18
+            if x + width > WIDTH and x > 0 then x, y = 0, y + LABEL + 8 end
+            add(parts, '<rect x="%s" y="%s" width="10" height="10" rx="2" fill="%s"/>', coord(x), coord(y + 2), entry.color)
+            label_text(parts, x + 15, y + 11, name)
+            x = x + width
         end
-        parts[#parts + 1] = string.format('<rect x="%s" y="%s" width="12" height="12" rx="2" fill="%s"/>', coord(x), coord(y + 3), entry.color)
-        parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" fill="currentColor">%s</text>',
-            coord(x + 18), coord(y + 14), SMALL, escape(entry.name))
-        x = x + width
+        y = y + LABEL
     end
-    return y + LEGEND_ROW + 6
+    return y + (chart.units and 36 or 18)
 end
 
--- Which category labels fit under the axis: every label when they fit, else every k-th.
-local function label_stride(labels, band)
-    local longest = 0
-    for _, label in ipairs(labels) do longest = math.max(longest, #label) end
-    local needed = math.min(longest, 14) * SMALL * 0.56 + 8
-    return math.max(1, math.ceil(needed / band))
-end
-
-local function short(label)
-    if #label <= 14 then return label end
-    return label:sub(1, 13) .. "…"
-end
-
-local function draw_axes(parts, chart, top, bottom, scale, tick_list)
-    for _, tick in ipairs(tick_list) do
-        local y = scale(tick)
-        parts[#parts + 1] = string.format('<path d="M%s %sH%s" stroke="currentColor" stroke-width="1" opacity="%s"/>',
-            LEFT, coord(y), WIDTH - RIGHT, tick == 0 and "0.45" or "0.15")
-        parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" text-anchor="end" fill="currentColor">%s</text>',
-            LEFT - 6, coord(y + 4), SMALL, escape(compact(tick)))
+-- A bar with a 4 px rounded data end, anchored square at the baseline.
+local function bar_path(x, width, zero, y)
+    local height = math.abs(zero - y)
+    local radius = math.min(4, width / 2, height)
+    if height < 0.5 then
+        return string.format("M%s %sH%s", coord(x), coord(zero), coord(x + width))
     end
-    if chart.units then
-        parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" fill="currentColor">%s</text>',
-            4, coord(top - 14), SMALL, escape(chart.units))
+    if y <= zero then
+        return string.format("M%s %sV%sQ%s %s %s %sH%sQ%s %s %s %sV%sZ", coord(x), coord(zero), coord(y + radius),
+            coord(x), coord(y), coord(x + radius), coord(y), coord(x + width - radius),
+            coord(x + width), coord(y), coord(x + width), coord(y + radius), coord(zero))
     end
-    local band = (WIDTH - LEFT - RIGHT) / #chart.labels
-    local stride = label_stride(chart.labels, band)
-    for index, label in ipairs(chart.labels) do
-        if (index - 1) % stride == 0 then
-            local x = LEFT + band * (index - 0.5)
-            parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" text-anchor="middle" fill="currentColor">%s</text>',
-                coord(x), coord(bottom + 20), SMALL, escape(short(label)))
-        end
-    end
-    return band
+    return string.format("M%s %sV%sQ%s %s %s %sH%sQ%s %s %s %sV%sZ", coord(x), coord(zero), coord(y - radius),
+        coord(x), coord(y), coord(x + radius), coord(y), coord(x + width - radius),
+        coord(x + width), coord(y), coord(x + width), coord(y - radius), coord(zero))
 end
 
 local function mark_title(chart, entry, index)
-    local value = with_units(num(entry.values[index]), chart.units)
+    local value = with_units(full(entry.values[index]), chart.units)
     if #chart.series > 1 then return escape(chart.labels[index] .. ", " .. entry.name .. ": " .. value) end
     return escape(chart.labels[index] .. ": " .. value)
 end
@@ -207,51 +234,86 @@ local function draw_cartesian(parts, chart, top)
         for _, value in ipairs(entry.values) do low, high = math.min(low, value), math.max(high, value) end
     end
     local first, last, tick_list = ticks(low, high)
+    -- Lines name their series at the right end when there are four or fewer.
+    local end_names = chart.kind ~= "bar" and #chart.series > 1 and #chart.series <= 4
+    local right = 4
+    if end_names then
+        for _, entry in ipairs(chart.series) do right = math.max(right, text_width(cut(entry.name, CUT), LABEL) + 12) end
+    end
     local bottom = HEIGHT - BOTTOM
+    local plot_right = WIDTH - right
     local function scale(value) return bottom - (value - first) / (last - first) * (bottom - top) end
-    local band = draw_axes(parts, chart, top, bottom, scale, tick_list)
+
+    for _, tick in ipairs(tick_list) do
+        local y = scale(tick)
+        add(parts, '<path d="M%s %sH%s" stroke="currentColor" stroke-width="1" opacity="%s"/>', LEFT, coord(y), coord(plot_right),
+            tick == 0 and "0.5" or "0.12")
+        label_text(parts, LEFT - 8, y + 4, compact(tick), { anchor = "end" })
+    end
+    if chart.units then label_text(parts, LEFT - 8, top - 16, chart.units, { anchor = "end" }) end
+
+    local band = (plot_right - LEFT) / #chart.labels
+    local longest = 0
+    for _, label in ipairs(chart.labels) do longest = math.max(longest, text_width(cut(label, CUT), LABEL)) end
+    local stride = math.max(1, math.ceil((longest + 10) / band))
+    for index, label in ipairs(chart.labels) do
+        if (index - 1) % stride == 0 then
+            label_text(parts, LEFT + band * (index - 0.5), bottom + 18, cut(label, CUT), { anchor = "middle" })
+        end
+    end
+
     local zero = scale(0)
+    local direct = #chart.series == 1 and #chart.labels <= 12
 
     if chart.kind == "bar" then
-        local group = band * 0.72
+        local group = band * (#chart.series > 1 and 0.78 or 0.62)
         local gap = #chart.series > 1 and 2 or 0
         local width = (group - gap * (#chart.series - 1)) / #chart.series
         for position = 1, #chart.labels do
             local left = LEFT + band * (position - 1) + (band - group) / 2
             for index, entry in ipairs(chart.series) do
-                local y = scale(entry.values[position])
+                local value = entry.values[position]
+                local y = scale(value)
                 local x = left + (width + gap) * (index - 1)
-                parts[#parts + 1] = string.format('<rect x="%s" y="%s" width="%s" height="%s" rx="2" fill="%s"><title>%s</title></rect>',
-                    coord(x), coord(math.min(y, zero)), coord(width), coord(math.max(math.abs(zero - y), 1)), entry.color,
-                    mark_title(chart, entry, position))
+                add(parts, '<path d="%s" fill="%s"><title>%s</title></path>', bar_path(x, width, zero, y), entry.color, mark_title(chart, entry, position))
+                if direct then
+                    label_text(parts, x + width / 2, value >= 0 and (y - 6) or (y + LABEL + 4), compact(value), { anchor = "middle", weight = "600" })
+                end
             end
         end
         return
     end
 
+    local ends = {}
     for _, entry in ipairs(chart.series) do
-        local points = {}
+        local points, line = {}, {}
         for position, value in ipairs(entry.values) do
             points[position] = { LEFT + band * (position - 0.5), scale(value) }
-        end
-        local line = {}
-        for position, point in ipairs(points) do
-            line[#line + 1] = (position == 1 and "M" or "L") .. coord(point[1]) .. " " .. coord(point[2])
+            line[#line + 1] = (position == 1 and "M" or "L") .. coord(points[position][1]) .. " " .. coord(points[position][2])
         end
         if chart.kind == "area" then
-            parts[#parts + 1] = string.format('<path d="%s L%s %s L%s %sZ" fill="%s" opacity="0.16"/>', table.concat(line, " "),
+            add(parts, '<path d="%s L%s %s L%s %sZ" fill="%s" opacity="0.14"/>', table.concat(line, " "),
                 coord(points[#points][1]), coord(zero), coord(points[1][1]), coord(zero), entry.color)
         end
-        parts[#parts + 1] = string.format('<path d="%s" fill="none" stroke="%s" stroke-width="2"/>', table.concat(line, " "), entry.color)
+        add(parts, '<path d="%s" fill="none" stroke="%s" stroke-width="2"/>', table.concat(line, " "), entry.color)
         for position, point in ipairs(points) do
-            parts[#parts + 1] = string.format('<circle cx="%s" cy="%s" r="4" fill="%s"><title>%s</title></circle>',
-                coord(point[1]), coord(point[2]), entry.color, mark_title(chart, entry, position))
+            add(parts, '<circle cx="%s" cy="%s" r="4" fill="%s"><title>%s</title></circle>', coord(point[1]), coord(point[2]),
+                entry.color, mark_title(chart, entry, position))
+            if direct then label_text(parts, point[1], point[2] - 10, compact(entry.values[position]), { anchor = "middle", weight = "600" }) end
         end
-        if #chart.series == 1 and #points <= 12 then
-            for position, point in ipairs(points) do
-                parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" text-anchor="middle" fill="currentColor">%s</text>',
-                    coord(point[1]), coord(point[2] - 9), SMALL, escape(compact(entry.values[position])))
-            end
+        ends[#ends + 1] = { entry = entry, y = points[#points][2], x = points[#points][1] }
+    end
+    if end_names then
+        -- Series names at the line ends, pushed apart so they never overlap.
+        table.sort(ends, function(a, b) return a.y < b.y end)
+        local spacing = LABEL + 3
+        for index = 2, #ends do ends[index].y = math.max(ends[index].y, ends[index - 1].y + spacing) end
+        for index = #ends, 1, -1 do
+            if ends[index].y > bottom then ends[index].y = bottom end
+            if index > 1 and ends[index - 1].y > ends[index].y - spacing then ends[index - 1].y = ends[index].y - spacing end
+        end
+        for _, item in ipairs(ends) do
+            label_text(parts, item.x + 8, item.y + 4, cut(item.entry.name, CUT), { weight = "600" })
         end
     end
 end
@@ -260,48 +322,63 @@ local function draw_pie(parts, chart, top)
     local entry = chart.series[1]
     local total = 0
     for _, value in ipairs(entry.values) do total = total + value end
-    local radius = math.min(HEIGHT - top - 12, 220) / 2
-    local cx, cy = LEFT + radius, top + radius
+    local radius = math.min((HEIGHT - top - 8) / 2, 110)
+    local cx, cy = radius + 4, top + radius
+    local inner = radius * 0.58
     local angle = -math.pi / 2
+    local function point(r, a) return coord(cx + r * math.cos(a)), coord(cy + r * math.sin(a)) end
     for position, value in ipairs(entry.values) do
         local color = chart_svg.PALETTE[(position - 1) % #chart_svg.PALETTE + 1]
         local share = value / total
-        local label = escape(chart.labels[position] .. ": " .. with_units(num(value), chart.units) .. " (" .. num(math.floor(share * 1000 + 0.5) / 10) .. "%)")
+        local label = escape(chart.labels[position] .. ": " .. with_units(full(value), chart.units) .. " (" .. full(math.floor(share * 1000 + 0.5) / 10) .. "%)")
         if share >= 0.9999 then
-            parts[#parts + 1] = string.format('<circle cx="%s" cy="%s" r="%s" fill="%s"><title>%s</title></circle>', coord(cx), coord(cy), coord(radius), color, label)
+            local ox, oy = point(radius, -math.pi / 2)
+            local ix, iy = point(inner, -math.pi / 2)
+            local bx, by = point(radius, math.pi / 2)
+            local jx, jy = point(inner, math.pi / 2)
+            add(parts, '<path d="M%s %sA%s %s 0 1 1 %s %sA%s %s 0 1 1 %s %sZM%s %sA%s %s 0 1 0 %s %sA%s %s 0 1 0 %s %sZ" fill="%s"><title>%s</title></path>',
+                ox, oy, coord(radius), coord(radius), bx, by, coord(radius), coord(radius), ox, oy,
+                ix, iy, coord(inner), coord(inner), jx, jy, coord(inner), coord(inner), ix, iy, color, label)
         elseif share > 0 then
             local finish = angle + share * 2 * math.pi
-            parts[#parts + 1] = string.format('<path d="M%s %s L%s %s A%s %s 0 %d 1 %s %sZ" fill="%s"><title>%s</title></path>',
-                coord(cx), coord(cy), coord(cx + radius * math.cos(angle)), coord(cy + radius * math.sin(angle)), coord(radius), coord(radius),
-                share > 0.5 and 1 or 0, coord(cx + radius * math.cos(finish)), coord(cy + radius * math.sin(finish)), color, label)
+            local large = share > 0.5 and 1 or 0
+            local ax, ay = point(radius, angle)
+            local bx, by = point(radius, finish)
+            local cx2, cy2 = point(inner, finish)
+            local dx, dy = point(inner, angle)
+            add(parts, '<path d="M%s %sA%s %s 0 %d 1 %s %sL%s %sA%s %s 0 %d 0 %s %sZ" fill="%s"><title>%s</title></path>',
+                ax, ay, coord(radius), coord(radius), large, bx, by, cx2, cy2, coord(inner), coord(inner), large, dx, dy, color, label)
             angle = finish
         end
     end
-    -- The key beside the pie names each slice with its share; slices past the eighth share the palette again, so the
-    -- key and the table carry identity there.
-    local x = cx + radius + 20
-    local row = math.max(18, math.min(26, (HEIGHT - top) / #entry.values))
+    local headline = entry.values[1] / total
+    label_text(parts, cx, cy + 6, full(math.floor(headline * 1000 + 0.5) / 10) .. "%", { anchor = "middle", size = TITLE, weight = "600" })
+    label_text(parts, cx, cy + 6 + LABEL + 4, cut(chart.labels[1], 10), { anchor = "middle" })
+    -- The key beside the ring names each slice with its share; slices past the eighth reuse the palette, so the key
+    -- and the table carry identity there.
+    local x = cx + radius + 24
+    local row = LABEL + 11
     for position, value in ipairs(entry.values) do
-        local y = top + row * (position - 1)
+        local y = top + 6 + row * (position - 1)
         if y + row > HEIGHT then break end
         local color = chart_svg.PALETTE[(position - 1) % #chart_svg.PALETTE + 1]
-        parts[#parts + 1] = string.format('<rect x="%s" y="%s" width="12" height="12" rx="2" fill="%s"/>', coord(x), coord(y + 2), color)
-        parts[#parts + 1] = string.format('<text x="%s" y="%s" font-size="%d" fill="currentColor">%s %s%%</text>', coord(x + 18), coord(y + 13), SMALL,
-            escape(short(chart.labels[position])), num(math.floor(value / total * 1000 + 0.5) / 10))
+        add(parts, '<rect x="%s" y="%s" width="10" height="10" rx="2" fill="%s"/>', coord(x), coord(y + 2), color)
+        label_text(parts, x + 16, y + 11, cut(chart.labels[position], CUT))
+        label_text(parts, WIDTH, y + 11, full(math.floor(value / total * 1000 + 0.5) / 10) .. "%", { anchor = "end", weight = "600" })
     end
 end
 
 local function data_table(chart)
     local header = { "Label" }
-    local rule = { "---" }
+    local rule = { ":---" }
     for _, entry in ipairs(chart.series) do
-        header[#header + 1] = cell(with_units(entry.name, chart.units and ("(" .. chart.units .. ")") or nil))
+        header[#header + 1] = cell(chart.units and (entry.name .. " (" .. chart.units .. ")") or entry.name)
         rule[#rule + 1] = "---:"
     end
     local rows = { "| " .. table.concat(header, " | ") .. " |", "| " .. table.concat(rule, " | ") .. " |" }
     for position, label in ipairs(chart.labels) do
         local row = { cell(label) }
-        for _, entry in ipairs(chart.series) do row[#row + 1] = num(entry.values[position]) end
+        for _, entry in ipairs(chart.series) do row[#row + 1] = full(entry.values[position]) end
         rows[#rows + 1] = "| " .. table.concat(row, " | ") .. " |"
     end
     return table.concat(rows, "\n")
@@ -319,9 +396,8 @@ function chart_svg.render(spec, fallback_title)
     if not chart then return nil, err end
     local title = chart.title or fallback_title or "Chart"
     local parts = {}
-    local top = 12 + (chart.units and 20 or 0)
-    if chart.kind ~= "pie" then top = top + legend(chart.series, parts) end
-    if chart.kind == "pie" then draw_pie(parts, chart, 8) else draw_cartesian(parts, chart, top) end
+    local top = header(parts, chart, title)
+    if chart.kind == "pie" then draw_pie(parts, chart, top - 8) else draw_cartesian(parts, chart, top) end
     local svg = string.format('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" role="img" aria-label="%s"><title>%s</title><desc>%s</desc>%s</svg>',
         WIDTH, HEIGHT, escape(title), escape(title), escape(summary(chart)), table.concat(parts))
     local data = data_table(chart)
