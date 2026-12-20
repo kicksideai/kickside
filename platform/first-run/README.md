@@ -13,9 +13,8 @@ Setup is two screens.
    to set one.
 2. The workspace opens with one dialog, **Your workspace is ready**: a line
    that KickSide runs only while its terminal stays open (Ctrl+C stops it),
-   **Open the checklist** and **Later**. After **Later**, a **Finish setup (N)**
-   entry of the navigation, N being the items not done yet, opens the checklist
-   for as long as setup is open and an item is left.
+   **Open the checklist** and **Later**. After **Later**, a **Finish setup**
+   entry of the navigation opens the checklist for as long as setup is open.
 
 The checklist is a workspace page. Every item is optional and runs on a
 default until the person sets it:
@@ -43,9 +42,10 @@ workspace name, logo and layout (Settings), a usable model (Models'
 `kickside.models.catalog:fast_readiness`), the installed modules (Keeper) against
 the profiles placed as included and their pending required setup (Hub), and
 issued agent tokens (Keeper). One server function, `kickside.first-run:setup_items`,
-reads them; `GET /first-run/setup` answers its `items`, `remaining` and `facts`,
-and the navigation entry counts `remaining` from the same function. A reload
-shows what the owners report. Only whether the person went through the module picker is
+reads them; `GET /first-run/setup` answers its `items`, `remaining` and `facts`.
+A reload shows what the owners report. The navigation entry does not count the
+items left: Keeper's inventory read takes 65 to 190 ms, and the navigation
+gives each provider 250 ms for the whole menu. Only whether the person went through the module picker is
 stored, in the workspace (the `kickside.first-run` `modules_reviewed` setting,
 read through `GET /first-run/setup`), because the included modules are
 installed before setup starts. It survives sign-out and restarts.
