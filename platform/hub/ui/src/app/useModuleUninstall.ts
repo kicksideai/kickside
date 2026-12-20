@@ -1,5 +1,5 @@
 import { computed, ref, watch, onUnmounted, type Ref } from 'vue'
-import { keeperHub, KeeperHubError, type HubExecutionStep, type HubMutationResponse, type HubUninstallPreview, type MigrationUninstallPolicy } from '../keeper-hub.ts'
+import { keeperHub, KeeperHubError, type HubExecutionStep, type HubMutationResponse, type HubUninstallBlock, type HubUninstallPreview, type MigrationUninstallPolicy } from '../keeper-hub.ts'
 import { errorMessage, executionSteps, requiredByList } from '../lib.ts'
 import { logError } from './modules-page-utils.ts'
 import type { InstalledRow, Phase, PluginDetail } from './modules-page.types.ts'
@@ -49,6 +49,13 @@ function useProgress(runningRef: Ref<boolean>, phases: Phase[]) {
 }
 
 
+function blockReason(block: HubUninstallBlock): string {
+  if (block.code === 'MIGRATIONS_APPLIED') {
+    return 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.'
+  }
+  return block.message
+}
+
 export function useModuleUninstall({ hub, selected, selectedInstalledDep, installedIsRoot, installedUninstallDisabledReason, installedCanUninstall, refreshAll, refreshSelectedDetail, showToast, notifyModulesChanged }: ModuleUninstallOptions) {
 const uninstallDialogOpen = ref(false)
 const uninstallDep = ref<InstalledRow | null>(null)
@@ -56,6 +63,7 @@ const uninstallPolicy = ref<MigrationUninstallPolicy>('block')
 const uninstallRunning = ref(false)
 const uninstallPreviewLoading = ref(false)
 const uninstallPreview = ref<HubUninstallPreview | null>(null)
+const uninstallBlock = ref<HubUninstallBlock | null>(null)
 const uninstallExecution = ref<HubExecutionStep[]>([])
 const uninstallCode = ref<string | null>(null)
 const uninstallError = ref<string | null>(null)
@@ -73,9 +81,7 @@ const uninstallBlockedReason = computed(() => {
   if (uninstallRequiredBy.value.length > 0) {
     return `Still required by: ${uninstallRequiredBy.value.join(', ')}. Uninstall those root modules first.`
   }
-  if (uninstallCode.value === 'MIGRATIONS_APPLIED') {
-    return 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.'
-  }
+  if (uninstallBlock.value) return blockReason(uninstallBlock.value)
   if (uninstallError.value && !uninstallPreview.value) return uninstallError.value
   if (!uninstallPreview.value) return 'Run Preview first so Keeper can show what will be removed.'
   return ''
@@ -87,9 +93,7 @@ const uninstallActionBlockedReason = computed(() => {
   if (uninstallRequiredBy.value.length > 0) {
     return `Still required by: ${uninstallRequiredBy.value.join(', ')}. Uninstall those root modules first.`
   }
-  if (uninstallCode.value === 'MIGRATIONS_APPLIED') {
-    return 'Applied migrations exist. Choose "Leave applied migrations" or "Revert (down)", then preview again.'
-  }
+  if (uninstallBlock.value) return blockReason(uninstallBlock.value)
   return ''
 })
 
@@ -101,6 +105,7 @@ async function openUninstallDialog(dep: InstalledRow) {
   uninstallError.value = null
   uninstallRequiredBy.value = []
   uninstallPreview.value = null
+  uninstallBlock.value = null
   uninstallExecution.value = []
   uninstallDialogOpen.value = true
   void previewUninstall()
@@ -114,10 +119,12 @@ async function previewUninstall() {
   uninstallError.value = null
   uninstallRequiredBy.value = []
   uninstallPreview.value = null
+  uninstallBlock.value = null
   uninstallExecution.value = []
   try {
     const res = await hub.uninstall({ id: dep.id, component: dep.component, dry_run: true, migration_policy: uninstallPolicy.value })
     uninstallPreview.value = res.preview || res.payload?.preview || null
+    uninstallBlock.value = res.applicable === false ? res.blocked ?? null : null
     if (!uninstallPreview.value) {
       uninstallError.value = 'Uninstall preview returned no preview data.'
     }

@@ -328,6 +328,13 @@ export interface HubPlanResponse {
   }
 }
 
+// A preview of a removal the chosen migration policy refuses: why, and which policies proceed.
+export interface HubUninstallBlock {
+  code: 'MIGRATIONS_APPLIED' | string
+  message: string
+  choices: MigrationUninstallPolicy[]
+}
+
 export interface HubMutationResponse {
   success: boolean
   dependency?: HubDependency
@@ -339,6 +346,8 @@ export interface HubMutationResponse {
   operation_id?: string
   baseline_version?: string | number
   dry_run?: boolean
+  applicable?: boolean
+  blocked?: HubUninstallBlock
   warning?: string
   migration_policy?: string
   preview?: HubUninstallPreview

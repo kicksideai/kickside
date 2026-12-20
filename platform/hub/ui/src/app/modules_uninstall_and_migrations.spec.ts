@@ -265,31 +265,60 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
-  it('explains migration-policy blocks before uninstall can run', async () => {
-    const err = Object.assign(new Error('dependency has applied migrations'), {
-      response: {
-        status: 409,
-        data: {
-          success: false,
-          code: 'MIGRATIONS_APPLIED',
-          error: 'dependency has applied migrations; choose migration_policy=down or migration_policy=leave',
-          details: {},
-        },
-      },
-    })
+  it('explains a blocked preview before uninstall can run without logging an error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const api = makeApi({
-      __post: (url: string, body: any) => url === '/api/v1/keeper/hub/dependencies/uninstall' && body?.dry_run ? err : undefined,
+      __post: (url: string, body: any) => url === '/api/v1/keeper/hub/dependencies/uninstall' && body?.dry_run ? {
+        success: true,
+        dry_run: true,
+        applicable: false,
+        blocked: {
+          code: 'MIGRATIONS_APPLIED',
+          message: 'dependency has applied migrations; choose migration_policy=down or migration_policy=leave',
+          choices: ['leave', 'down'],
+        },
+        migration_policy: 'block',
+        preview: { removed: [{ name: 'kickside/core', version: '0.1.4' }], kept: [], kept_under_uncertainty: [], warnings: [] },
+      } : undefined,
     })
     installHost(api)
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
     await w.find('.inst-row .km-danger').trigger('click')
     await flushPromises()
-    expect(page.html()).toContain('MIGRATIONS_APPLIED')
-    expect(page.html()).toContain('Applied migrations exist')
+    expect(page.find('.km-modal-body .km-msg-err').exists()).toBe(false)
+    expect(page.find('.km-modal-body .km-msg-info').text()).toContain('Applied migrations exist')
     expect(page.html()).toContain('Leave applied migrations')
+    expect(page.html()).toContain('kickside/core')
     expect(page.find('.km-modal-foot button:last-child').attributes('disabled')).toBeDefined()
     expect(page.find('.km-modal-foot button:last-child').attributes('title')).toContain('Applied migrations exist')
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+    w.unmount()
+  })
+
+  it('enables uninstall once the preview of the chosen policy is applicable', async () => {
+    const api = makeApi({
+      __post: (url: string, body: any) => {
+        if (url !== '/api/v1/keeper/hub/dependencies/uninstall' || !body?.dry_run) return undefined
+        const blocked = body.migration_policy === 'block'
+        return {
+          success: true, dry_run: true, applicable: !blocked, migration_policy: body.migration_policy,
+          blocked: blocked ? { code: 'MIGRATIONS_APPLIED', message: 'applied', choices: ['leave', 'down'] } : undefined,
+          preview: { removed: [{ name: 'kickside/core', version: '0.1.4' }], kept: [], kept_under_uncertainty: [], warnings: [] },
+        }
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.find('.inst-row .km-danger').trigger('click')
+    await flushPromises()
+    expect(page.find('.km-modal-foot button:last-child').attributes('disabled')).toBeDefined()
+    await setSelect(w, 'Uninstall migration policy', 'leave')
+    await flushPromises()
+    expect(page.find('.km-modal-body .km-msg-info').exists()).toBe(false)
+    expect(page.find('.km-modal-foot button:last-child').attributes('disabled')).toBeUndefined()
     w.unmount()
   })
 
