@@ -3,6 +3,7 @@ local test = require("test")
 local registry = require("registry")
 local catalog = require("catalog")
 local scopes = require("scopes")
+local resolver_fixture = require("resolver")
 
 -- The resolver fixture grants each role the policies its native entries name.
 local function resolver(policies)
@@ -44,8 +45,8 @@ local function define_tests()
             end
         end
         test.it("lists a registry scope the resolver cannot resolve without permissions", function()
-            local original_find, original_list, original_call = registry.find, scopes.list, registry.call
-            registry.call = resolver({})
+            local original_find, original_list, original_call = registry.find, scopes.list, resolver_fixture.call
+            resolver_fixture.call = resolver({})
             registry.find = function(filter)
                 if filter[".kind"] == "security.scope" then
                     return {{id = "app:missing_policy_scope", data = {policies = {"app:unavailable_policy"}}}}, nil
@@ -60,15 +61,15 @@ local function define_tests()
                 test.eq(result[1].id, "app:missing_policy_scope")
                 test.eq(#result[1].policies, 0)
             end)
-            registry.find, scopes.list, registry.call = original_find, original_list, original_call
+            registry.find, scopes.list, resolver_fixture.call = original_find, original_list, original_call
             if not ok then error(failure) end
         end)
         for _, target in ipairs({"", "app.security:user"}) do
             test.it("lists a stored selection over available policies with target '" .. target .. "'", function()
-                local original_find, original_list, original_call = registry.find, scopes.list, registry.call
+                local original_find, original_list, original_call = registry.find, scopes.list, resolver_fixture.call
                 local policies = {{id = "app:available_policy", data = {groups = {"app.security:user"},
                     policy = {actions = "access", resources = "app:available", effect = "allow"}}}}
-                registry.call = resolver(policies)
+                resolver_fixture.call = resolver(policies)
                 registry.find = function(filter)
                     if filter[".kind"] == "security.policy" then return policies, nil end
                     if filter["meta.type"] == "kickside.security.group_composition" then return {}, nil end
@@ -94,7 +95,7 @@ local function define_tests()
                     test.eq(#listed, 1)
                     test.eq(listed[1].id, "app:available_policy")
                 end)
-                registry.find, scopes.list, registry.call = original_find, original_list, original_call
+                registry.find, scopes.list, resolver_fixture.call = original_find, original_list, original_call
                 if not ok then error(failure) end
             end)
         end
