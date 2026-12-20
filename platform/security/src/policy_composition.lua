@@ -146,10 +146,22 @@ function M.native_group_policies(snap)
     return effective, nil
 end
 
--- native_runtime_policies(group) -> the source policy IDs of both native kinds
--- naming the group in the Runtime's own group index, or nil for a group no
--- policy names. Expression bodies never enter the rule-only projection paths.
-function M.native_runtime_policies(group: string): (any?, error?)
+-- derived_ids(find) -> the IDs of the entries older versions generated for
+-- roles, read in one registry query.
+function M.derived_ids(find: (any) -> (any?, any?)): (any?, error?)
+    local entries, err = find({[".kind"] = consts.POLICY_KIND, ["meta.managed_by"] = consts.MANAGED_BY})
+    if err then return nil, err end
+    local out = {}
+    for _, entry in ipairs(entries or {}) do
+        if M.is_derived(entry) then out[tostring(entry.id)] = true end
+    end
+    return out, nil
+end
+
+-- native_runtime_policies(group, derived) -> the source policy IDs of both
+-- native kinds naming the group in the Runtime's own group index, less the
+-- derived IDs, or nil for a group no policy names.
+function M.native_runtime_policies(group: string, derived: { [string]: boolean }): (any?, error?)
     local scope, scope_err = security.named_scope(group)
     if scope_err then
         if errors.is(scope_err, errors.NOT_FOUND) then return nil, nil end
@@ -158,9 +170,7 @@ function M.native_runtime_policies(group: string): (any?, error?)
     local effective
     for _, policy in ipairs(scope:policies()) do
         local id = policy:id()
-        local entry, entry_err = registry.get(id)
-        if entry_err and not errors.is(entry_err, errors.NOT_FOUND) then return nil, entry_err end
-        if entry and not M.is_derived(entry) then
+        if not derived[id] then
             effective = effective or {}
             effective[id] = true
         end
