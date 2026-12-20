@@ -288,9 +288,10 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [funcs, http_client, json, system]
+    modules: [funcs, http_client, json]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
 
   - name: first_run_test
     kind: function.lua
@@ -300,9 +301,10 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, funcs, http_client, registry, sql, system]
+    modules: [env, funcs, http_client, registry, sql]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
       trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: setup_state_test
@@ -313,9 +315,10 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, http_client, json, registry, sql, system]
+    modules: [env, http_client, json, registry, sql]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
       trigger_reconcile: kickside.security:trigger_reconcile
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo

@@ -38,6 +38,21 @@ local function rollback(svc, created)
     return true, nil
 end
 
+-- stage(files, dirs, run, path) records a staged file together with every directory
+-- between it and the run directory, so removing the staging removes whatever tree an
+-- impl lays out below its path.
+local function stage(files, dirs, run, path)
+    files[#files + 1] = path
+    local dir = string.match(path, "^(.*)/[^/]*$")
+    while dir and #dir >= #run do
+        for _, known in ipairs(dirs) do
+            if known == dir then return end
+        end
+        dirs[#dirs + 1] = dir
+        dir = string.match(dir, "^(.*)/[^/]*$")
+    end
+end
+
 local function rmtree(storage, files, dirs)
     local function remove(path)
         local present, lookup_err = storage:exists(path :: string)
@@ -79,7 +94,7 @@ function M.export(component_ids)
     local run = "transfer/export-" .. uuid.v7()
 
     local files = {}
-    local dirs = { run }
+    local dirs = {}
     local function fail(msg: any)
         local _, cleanup_err = rmtree(storage, files, dirs)
         if cleanup_err then return nil, cleanup_err end
@@ -100,8 +115,6 @@ function M.export(component_ids)
             if not inst then return fail(oerr) end
 
             local path = run .. "/" .. cid
-            dirs[#dirs + 1] = path
-            dirs[#dirs + 1] = path .. "/data"
             local data_res, data_err = inst:export({ storage_id = storage_id, path = path })
             if data_err then return fail(data_err) end
             if not data_res or not data_res.success then
@@ -111,7 +124,7 @@ function M.export(component_ids)
             local rels = (data_res.manifest and data_res.manifest.files) or {}
             for _, rel in ipairs(rels) do
                 local full = path .. "/" .. rel
-                files[#files + 1] = full
+                stage(files, dirs, run, full)
                 local st, stat_err = storage:stat(full)
                 if stat_err then return fail(stat_err) end
                 parts[#parts + 1] = { name = rel, path = full, len = (st :: any).size }
@@ -128,7 +141,7 @@ function M.export(component_ids)
     end
 
     local bundle_path = run .. "/bundle.kxb"
-    files[#files + 1] = bundle_path
+    stage(files, dirs, run, bundle_path)
     local parent_ok, parent_err = pio.ensure_parent(storage, bundle_path)
     if not parent_ok then return fail(parent_err) end
     local ok, berr = bundle.write_bundle(storage, bundle_path, components)
@@ -208,13 +221,10 @@ function M.import_file(storage, bundle_path, opts)
         local cparts = (c :: any).parts or {}
         if (c :: any).has_portable and #cparts > 0 then
             local path = run .. "/" .. new_id
-            if #dirs == 0 then dirs[#dirs + 1] = run end
-            dirs[#dirs + 1] = path
-            dirs[#dirs + 1] = path .. "/data"
             for _, p in ipairs(cparts) do
                 local plen = tonumber((p :: any).len) or 0
                 local full = path .. "/" .. (p :: any).name
-                staged[#staged + 1] = full
+                stage(staged, dirs, run, full)
                 local parent_ok, parent_err = pio.ensure_parent(storage, full)
                 if not parent_ok then return fail(parent_err) end
                 local ok, werr = bundle.extract_part(storage, bundle_path, offset, plen, full)

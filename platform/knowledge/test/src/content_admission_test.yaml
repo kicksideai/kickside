@@ -2,11 +2,6 @@
 version: '1.0'
 namespace: app
 entries:
-  - name: test_gateway
-    kind: library.lua
-    source: file://test_gateway.lua
-    modules: [channel, events, system, time]
-
   - name: content_admission_test
     kind: function.lua
     meta: { type: test, suite: knowledge_admission }
@@ -17,7 +12,7 @@ entries:
     modules: &admission_modules [sql, uuid, json, funcs, security, contract, http_client]
     imports: &admission_imports
       test: wippy.test:test
-      test_gateway: app:test_gateway
+      http_address: wippy.test:http_address
       session: kickside.users:session
       groups: kickside.users.persist:user_groups_repo
       component: kickside.component:component

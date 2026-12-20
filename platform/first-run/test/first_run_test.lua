@@ -6,7 +6,7 @@ local funcs = require("funcs")
 local http_client = require("http_client")
 local registry = require("registry")
 local sql = require("sql")
-local system = require("system")
+local http_address = require("http_address")
 
 local LISTENER = "app:setup_listener"
 local ADMIN_MIGRATION = "kickside.users.migrations:02_init_admin_user"
@@ -55,13 +55,12 @@ local function claim(how)
     execute("UPDATE app_bootstrap SET claim = $1 WHERE id = 1", {how})
 end
 
-local function port()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return assert(tostring(gateway.details):match(":(%d+)$"))
+local function base()
+    return assert(http_address.url("app:gateway"))
 end
 
-local function base()
-    return "http://127.0.0.1:" .. port()
+local function port()
+    return assert(base():match(":(%d+)$"))
 end
 
 -- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
