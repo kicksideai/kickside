@@ -4,7 +4,7 @@ local sql = require("sql")
 local uuid = require("uuid")
 local json = require("json")
 local http_client = require("http_client")
-local gateway = require("test_gateway")
+local http_address = require("http_address")
 local session = require("session")
 local groups = require("groups")
 local fixture = require("fixture")
@@ -32,7 +32,7 @@ end
 
 local function create(owner: string, body: any): any
     local token = assert(session.mint(assert(groups.get_user_with_groups(owner)))).token
-    local response, err = http_client.request("POST", gateway.url() .. "/api/knowledge/create", {
+    local response, err = http_client.request("POST", assert(http_address.url("app:gateway")) .. "/api/knowledge/create", {
         headers = { Authorization = "Bearer " .. token, ["Content-Type"] = "application/json" },
         body = assert(json.encode(body)),
     })

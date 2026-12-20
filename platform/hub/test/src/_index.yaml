@@ -328,12 +328,13 @@ entries:
     meta: {type: test, suite: kickside_hub}
     source: file://first_boot_test.lua
     method: run
-    modules: [channel, env, funcs, http_client, json, process, security, sql, system, time]
+    modules: [channel, env, funcs, http_client, json, process, security, sql, time]
     security:
       actor: {id: app:first_boot_test}
       policies: [app:admin]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
       retry_fixture: app:first_boot_retry_fixture

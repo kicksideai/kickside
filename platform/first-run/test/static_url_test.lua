@@ -5,13 +5,12 @@ local test = require("test")
 local funcs = require("funcs")
 local http_client = require("http_client")
 local json = require("json")
-local system = require("system")
+local http_address = require("http_address")
 
 local STATIC_URL = "http://localhost:8085"
 
 local function base()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
+    return assert(http_address.url("app:gateway"))
 end
 
 return {run = test.run_cases(function()
