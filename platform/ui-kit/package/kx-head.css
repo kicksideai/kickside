@@ -112,11 +112,11 @@
     height: 0;
   }
 
-  /* The search fills what the buttons leave; below 160px the last controls
+  /* The search fills what the buttons leave; below 120px the last controls
      wrap to the next line together instead. */
   .kx-head-actions > .kx-search {
     flex: 1 1 0;
-    min-width: 160px;
+    min-width: 120px;
   }
 
   .kx-head-actions > .kx-search .kx-search-input {
