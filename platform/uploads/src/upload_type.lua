@@ -288,6 +288,13 @@ function upload_type.get_archive_preparers()
     return discover_universal("upload.stage", "prepare_archive")
 end
 
+-- Optional placement on existing universal stages. The same bytes uploaded again resolve
+-- to the account's existing upload; each stage declaring place_duplicate runs for that
+-- request so its own placement (e.g. filing under a requested folder) still happens.
+function upload_type.get_duplicate_placers()
+    return discover_universal("upload.stage", "place_duplicate")
+end
+
 -- Get on_delete lifecycle stages for a type
 function upload_type.get_on_delete(type_id, owner_teardown: boolean?)
     local list = {}
