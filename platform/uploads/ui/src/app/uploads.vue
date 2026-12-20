@@ -15,7 +15,7 @@ import { formatDateTime } from '@widgets/app/datetime'
 import UploadPreviewDrawer from './UploadPreviewDrawer.vue'
 import type { Upload, UploadsMeta } from './uploads.types.ts'
 import {
-  canPreview, formatError, formatSize, formatUploadRequestError, isFailed, isWorking, normStatus,
+  canPreview, failureReason, formatSize, formatUploadRequestError, isFailed, isWorking, normStatus,
   statusLabel, statusSeverity, typeIcon, typeLabel, uploadLabel,
 } from './uploads.format.ts'
 import { useUploadArtifacts } from './useUploadArtifacts.ts'
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
               <div class="kx-id">
                 <div class="kx-name" :title="uploadLabel(u)">{{ uploadLabel(u) }}</div>
                 <div class="kx-sub"><span class="kx-type">{{ typeLabel(u) }}</span> · {{ formatSize(u.size) }}</div>
-                <div v-if="isFailed(u) && u.error" class="kx-err-reason" :title="formatError(u.error)">{{ formatError(u.error) }}</div>
+                <div v-if="isFailed(u)" class="kx-err-reason" data-testid="uploads-row-reason" :title="failureReason(u)">{{ failureReason(u) }}</div>
                 <div v-if="deleteErrors[u.uuid]" class="kx-err-reason" role="alert">{{ deleteErrors[u.uuid] }}</div>
               </div>
               <Tag :severity="statusSeverity(u.status)" class="kx-badge kx-tag-sm">
