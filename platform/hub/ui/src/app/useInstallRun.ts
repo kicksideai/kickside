@@ -39,7 +39,8 @@ export function useInstallRun(hub: Hub, installed: Ref<Set<string>>, apiMessage:
   const completed = computed(() => rows.value.filter(row => row.status === 'installed').length)
 
   function announce(previous: InstallRunStatus | null, next: InstallRunStatus) {
-    const before = new Map((previous?.id === next.id ? previous.modules || [] : []).map(module => [module.component, module.status]))
+    const same = previous !== null && previous.id === next.id
+    const before = new Map((same ? previous.modules || [] : []).map(module => [module.component, module.status]))
     const changed = previous?.id !== next.id || previous?.status !== next.status
       || (next.modules || []).some(module => before.get(module.component) !== module.status)
     if (!changed) return
