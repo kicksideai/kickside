@@ -1049,3 +1049,16 @@ entries:
       group_sets: kickside.security.persist:group_sets
       group_resolver: kickside.security.runtime:groups
       source_scope: app:source_scope
+
+  - name: access_model_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://access_model_test.lua
+    method: run
+    modules: [funcs, security, registry]
+    imports:
+      test: wippy.test:test
+      scope_writer: app:registry_fixture
+      trigger_reconcile: kickside.security:trigger_reconcile
+      scope_store: kickside.security.persist:scope_store
+      execution_identity: kickside.execution:execution_identity
