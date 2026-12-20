@@ -3,7 +3,6 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { host, on } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
-import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { humanError } from '../api/http'
 import { getRunState, getRunStep, type RunState, type RunStep, type RunStepDetail } from '../api/run-state'
@@ -146,7 +145,7 @@ onBeforeUnmount(() => {
       @click="memory.open = !memory.open"
     >
       <RunGlyph class="rs-glyph" :tone="mark" />
-      <span v-cut-title class="rs-title kx-cut">{{ title }}</span>
+      <span class="rs-title" :title="title">{{ title }}</span>
       <span class="rs-word">{{ word }}</span>
       <span v-if="rail.length" class="rs-rail" aria-hidden="true">
         <span v-for="(segment, index) in rail" :key="index" class="rs-seg" :class="`rs-seg--${segment}`" />

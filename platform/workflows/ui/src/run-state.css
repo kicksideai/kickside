@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
 @import './styles/tokens.css';
 @import './styles/reduced-motion.css';
-@import "@kickside/ui-kit/kx-cut.css";
 
 /* A run in the chat. It sits like the Host's own collapsible rows (tool calls, the
    thinking box): no frame, a one-line header that opens in place, the Host's
@@ -62,6 +61,8 @@
   text-align: left;
   color: var(--rs-muted);
 }
+/* Titles and step names stay on one line; the full text is their title attribute. */
+.rs-title, .rs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs-title { flex: 1 1 auto; color: var(--p-text-color); font-weight: 500; }
 .rs-word { flex: none; }
 .rs--error .rs-word { color: var(--rs-ink-fail); }

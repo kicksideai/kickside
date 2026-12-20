@@ -1,7 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import type { RunStep, RunStepDetail } from '../api/run-state'
 import RunGlyph from './RunGlyph.vue'
 import { payloadPreview, stepName, stepOpens, stepTime, stepTone, stepWord } from './run-state-view'
@@ -38,7 +37,7 @@ const childDone = computed(() => props.step.steps.filter((s) => stepTone(s) === 
       @click="opens && emit('toggle', step)"
     >
       <RunGlyph class="rs-node" :tone="tone" />
-      <span v-cut-title class="rs-name kx-cut">{{ name }}</span>
+      <span class="rs-name" :title="name">{{ name }}</span>
       <span v-if="step.steps.length" class="rs-count">{{ childDone }} of {{ step.steps.length }}</span>
       <span class="rs-status">{{ stepWord(step) }}</span>
       <span class="rs-dur">{{ stepTime(step, now) }}</span>
