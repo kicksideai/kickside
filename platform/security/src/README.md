@@ -76,7 +76,7 @@ read in one query. It returns no groups: native group policies are always
 inlined, so generated entries never contribute authority. A change to a role
 applies on the next request. A group that no declaration or enabled row feeds is
 not found. The role catalog reads role permissions through the same resolver;
-`base_policies` comes from the resolver without stored rows.
+`base_policies` comes from the resolver without the rows that add permissions to that role itself.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned
 function carries its own configured database and registry authority. Users
