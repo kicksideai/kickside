@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick, markRaw, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, markRaw, watch, provide } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { LayoutManager, LayoutManagerView } from '@wippy-fe/layout'
-import { Icon } from '@iconify/vue'
 import { useApi, useHost, useWippy } from '../composables/useWippy'
 import { useSurfaces } from '../composables/useSurfaces'
 import { normalizePath } from '../router/path'
@@ -11,6 +10,8 @@ import CommandPalette from './CommandPalette.vue'
 import SplashHost from './SplashHost.vue'
 import AppNavigation from './AppNavigation.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
+import ShellBar from './ShellBar.vue'
+import { SHELL_BAR_KEY } from './shellBar'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
 import ChatPanel from './ChatPanel.vue'
 import { useInlineChatDrafts } from './chatDrafts'
@@ -61,6 +62,7 @@ const {
 } = shellAccount
 
 const panelComponents = {
+  bar: markRaw(ShellBar),
   nav: markRaw(LayoutPortalTarget),
   surface: markRaw(LayoutPortalTarget),
   sessions: markRaw(LayoutPortalTarget),
@@ -215,6 +217,12 @@ function openMobileSessions() {
   host.layout.closeDrawer(HOST_CHAT_PANEL)
 }
 
+provide(SHELL_BAR_KEY, {
+  sessionsRoute: isSessionsRoute,
+  openNavigation: openMobileNavigation,
+  openSessions: openMobileSessions,
+})
+
 let chatDrawerWasOpen = isChatDrawerOpen(host.layout.snapshot)
 const unsubLayoutChange = instance.on('@layout-change', (snapshot) => {
   const open = isChatDrawerOpen(snapshot)
@@ -349,14 +357,6 @@ onUnmounted(() => {
   />
   <div class="managed-app-shell h-full" :class="rail.animating.value && 'managed-app-shell--rail-motion'" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
     <LayoutManagerView :manager="layoutManager" />
-    <div v-if="!mobileNavOpen" class="managed-mobile-actions">
-      <button type="button" aria-label="Open navigation" title="Open navigation" @click="openMobileNavigation">
-        <Icon icon="tabler:menu-2" aria-hidden="true" />
-      </button>
-      <button v-if="isSessionsRoute" type="button" aria-label="Open sessions" title="Open sessions" @click="openMobileSessions">
-        <Icon icon="tabler:messages" aria-hidden="true" />
-      </button>
-    </div>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
     <AppNavigation
       :layout="layout"
@@ -458,11 +458,6 @@ onUnmounted(() => {
   .managed-app-shell--rail-motion :deep(.wippy-layout-panel-mount) {
     transition: left 160ms ease-out, width 160ms ease-out;
   }
-}
-.managed-mobile-actions { display: none; }
-@media (max-width: 767px) {
-  .managed-mobile-actions { position: absolute; z-index: 900; top: .5rem; left: .5rem; display: flex; gap: .4rem; }
-  .managed-mobile-actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--kx-radius-8); background: var(--p-content-background); color: var(--p-text-color); box-shadow: var(--p-popover-shadow); }
 }
 .managed-surface {
   overflow: hidden;

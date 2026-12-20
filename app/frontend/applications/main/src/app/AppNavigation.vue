@@ -362,8 +362,8 @@ function userInitials(user: { email: string; full_name: string }): string {
         >
           <Avatar :label="userInitials(currentUser)" shape="circle" class="profile-avatar text-xs font-semibold rail-avatar" />
           <span class="rail-text rail-account-text">
-            <span class="rail-account-name">{{ currentUser.full_name || currentUser.email }}</span>
-            <span v-if="currentUser.full_name" class="rail-account-mail">{{ currentUser.email }}</span>
+            <span class="rail-account-name" :title="currentUser.full_name || currentUser.email">{{ currentUser.full_name || currentUser.email }}</span>
+            <span v-if="currentUser.full_name" class="rail-account-mail" :title="currentUser.email">{{ currentUser.email }}</span>
           </span>
           <Icon icon="tabler:selector" class="rail-text rail-account-caret" aria-hidden="true" />
         </button>
