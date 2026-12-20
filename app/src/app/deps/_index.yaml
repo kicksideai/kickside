@@ -216,6 +216,8 @@ entries:
             "title": [],
             "desc": []
           }
+      - name: tool_approval
+        value: '{"isolateAgentContent":"all"}'
       - name: login_path
         value: /login
       - name: session_type
