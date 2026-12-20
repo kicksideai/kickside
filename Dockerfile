@@ -30,7 +30,7 @@ FROM docker.io/ubuntu:24.04 AS wippy-dl
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl jq \
     && rm -rf /var/lib/apt/lists/*
 # Match the runtime used by CI, release packing, and app deployment.
-ARG WIPPY_VERSION=0.3.76a
+ARG WIPPY_VERSION=0.3.77a
 ARG WIPPY_CHANNEL=stable
 ARG WIPPY_HUB_URL=https://hub.prod.wippy.cloud
 RUN meta=$(curl --proto '=https' --tlsv1.2 -fsSL --retry 3 "$WIPPY_HUB_URL/api/v1/releases/$WIPPY_VERSION?channel=$WIPPY_CHANNEL") \

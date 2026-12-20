@@ -31,16 +31,16 @@ entries:
           "platform": "auto",
           "runtime_sources": {
             "amd64": {
-              "checksum": "075dcc4046948faf54df6740b9b0eb5518df3ed7b66f44e634ec63ccd8b728dc",
-              "signature": "NQO6TEpjpfkfozyDWHFLyW467o95DpRVYsRRKRNl5NgPt3scFPnctHpxunVS7zvmRBmeozNdj180+IcPU8vYAw==",
+              "checksum": "89dd25208de1c8478d1b27db2ce542c48e49bbeac1c88661ae75b188b34a9880",
+              "signature": "n2Xuki93YbZvrJcAiltcweM2IR9CuWKtmM1yGzlc/osN+hCbGe2Vp9uyG/k0Ngbc/Txsk+7CYmqYpiOfBU7ECA==",
               "public_key": "xcLLvYAfv/BCYborznp5nrm6qdIU/o9c2xJi0tr0fhw=",
-              "url": "https://github.com/wippyai/runtime/releases/download/v0.3.76a/wippy-linux-amd64"
+              "url": "https://github.com/wippyai/runtime/releases/download/v0.3.77a/wippy-linux-amd64"
             },
             "arm64": {
-              "checksum": "e1c94981efddb66678a427a1c1d2bf936ccf82e9de6236625153dc64369e710f",
-              "signature": "20U4Zw/7XYe7mMjQFM3B9CBzDP5AjE3J9Zq80Q8NrPbyT/hk3VVkFXDosZJXfMf+akhxcNAeYPLsgRnt/msxBQ==",
+              "checksum": "5c6c1fb2c4139ca3d4ce8ce881289b131406249d3778ce6d1a5874ddbbdbb90e",
+              "signature": "h+Ou23HW3CjOw1nEKyCfQVJEaIOgs3cMVvoqDmzSiSaMc031pMTDTny26i+HzTDEckSfBUqt3p3zE4Vb5QgXBA==",
               "public_key": "xcLLvYAfv/BCYborznp5nrm6qdIU/o9c2xJi0tr0fhw=",
-              "url": "https://github.com/wippyai/runtime/releases/download/v0.3.76a/wippy-linux-arm64"
+              "url": "https://github.com/wippyai/runtime/releases/download/v0.3.77a/wippy-linux-arm64"
             }
           },
           "temporal": null
