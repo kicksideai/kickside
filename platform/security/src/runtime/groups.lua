@@ -22,17 +22,15 @@ local function list_error(values: any, field: string): error?
 end
 -- resolve(groups, options?) -> {groups = {}, policy_ids}. Native group policies
 -- are always inlined, so callers never expand a group through the Runtime's
--- group index. options.selections = false skips stored rows (a role's own
--- declared permissions).
+-- group index. options.without_rows_of = <group> leaves out the stored rows that
+-- add permissions to that group (a role's original permissions).
 function M.resolve(groups: any, options: any?): (any?, error?)
     local input_err = list_error(groups, "groups")
     if input_err then return nil, input_err end
-    local selections = not (type(options) == "table" and options.selections == false)
+    local excluded = type(options) == "table" and options.without_rows_of or nil
     local declarations, declaration_err = composition.composition_index(registry.find)
     if declaration_err then return nil, declaration_err end
-    local derived, derived_err = composition.derived_ids(registry.find)
-    if derived_err then return nil, derived_err end
-    local policies, authored, granted, visited, active, live = {}, {}, {}, {}, {}, {}
+    local policies, authored, granted, natives, visited, active, live = {}, {}, {}, {}, {}, {}, {}
     local targets, custom_slugs = {}, {}
     local function read(id)
         local entry, err = registry.get(id)
@@ -45,12 +43,11 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         active[group] = true
         local entry, read_err = read(group)
         if read_err then return read_err end
-        local native_sources, native_err = composition.native_runtime_policies(group, derived)
+        local native_sources, native_err = composition.native_runtime_policies(group)
         if native_err then return native_err end
-        local composed = declarations[group] ~= nil
-        if composed or native_sources then live[group] = true end
-        for policy in pairs(native_sources or {}) do granted[policy] = true end
-        if composed then
+        natives[group] = native_sources
+        if declarations[group] then
+            live[group] = true
             local sources, composed_policies, expand_err = composition.expand_composition(declarations[group], registry.find)
             if expand_err then return expand_err end
             for _, policy in ipairs(composed_policies) do policies[policy] = true end
@@ -84,12 +81,24 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         local err = visit(group, 1)
         if err then return nil, err end
     end
-    if selections and #targets > 0 then
+    -- Generated entries are read after every group index read, so an entry
+    -- generated meanwhile is still excluded.
+    local derived, derived_err = composition.derived_ids(registry.find)
+    if derived_err then return nil, derived_err end
+    for group, sources in pairs(natives) do
+        for policy in pairs(sources) do
+            if not derived[policy] then
+                granted[policy] = true
+                live[group] = true
+            end
+        end
+    end
+    if #targets > 0 then
         local rows, rows_err = store.for_groups(targets, custom_slugs)
         if rows_err then return nil, rows_err end
         for _, row in ipairs(rows) do
             local group = row.target ~= "" and row.target or consts.CUSTOM_SCOPE_NS .. ":" .. row.slug
-            if row.enabled and visited[group] then
+            if row.enabled and visited[group] and group ~= excluded then
                 live[group] = true
                 for _, policy in ipairs(row.policies) do policies[policy] = true end
             end
@@ -97,7 +106,8 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     end
     for group in pairs(visited) do
         if not live[group] then
-            return nil, errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy group not found"})
+            return nil, errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy group not found",
+                details = {code = "group_not_found", group_id = group}})
         end
     end
     local function ids(set)

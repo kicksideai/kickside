@@ -20,6 +20,6 @@ function M.resolve(request: any): (any?, error?)
 end
 function M.read(request: any): (any?, error?)
     if type(request) ~= "table" then return groups.resolve(nil) end
-    return groups.resolve(request.groups, {selections = request.selections ~= false})
+    return groups.resolve(request.groups, {without_rows_of = request.without_rows_of})
 end
 return M

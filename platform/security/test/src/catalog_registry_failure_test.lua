@@ -14,7 +14,8 @@ local function resolver(policies)
                 if group == request.groups[1] then out[#out + 1] = entry.id end
             end
         end
-        if #out == 0 then return nil, errors.new({kind = errors.NOT_FOUND, message = "policy group not found"}) end
+        if #out == 0 then return nil, errors.new({kind = errors.NOT_FOUND, message = "policy group not found",
+            details = {code = "group_not_found"}}) end
         return {groups = {}, policy_ids = out}, nil
     end
 end
@@ -44,9 +45,12 @@ local function define_tests()
                 end)
             end
         end
-        test.it("lists a registry scope the resolver cannot resolve without permissions", function()
+        test.it("rejects an unavailable policy in a registry scope", function()
             local original_find, original_list, original_call = registry.find, scopes.list, resolver_fixture.call
-            resolver_fixture.call = resolver({})
+            resolver_fixture.call = function()
+                return nil, errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy unavailable app:unavailable_policy",
+                    details = {code = "policy_not_found"}})
+            end
             registry.find = function(filter)
                 if filter[".kind"] == "security.scope" then
                     return {{id = "app:missing_policy_scope", data = {policies = {"app:unavailable_policy"}}}}, nil
@@ -56,10 +60,8 @@ local function define_tests()
             scopes.list = function() return {}, nil end
             local ok, failure = pcall(function()
                 local result, err = catalog.scopes()
-                test.is_nil(err)
-                test.eq(#result, 1)
-                test.eq(result[1].id, "app:missing_policy_scope")
-                test.eq(#result[1].policies, 0)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.NOT_FOUND))
             end)
             registry.find, scopes.list, resolver_fixture.call = original_find, original_list, original_call
             if not ok then error(failure) end

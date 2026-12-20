@@ -179,12 +179,14 @@ local function effect_refused(admitted, capture)
 end
 
 local function define_capability_cases()
-    for _, capability in ipairs({ "actor_create", "builder_security", "dispatch" }) do
+    for _, capability in ipairs({ "actor_create", "policy_read", "scope_create", "builder_security", "dispatch" }) do
         test.it("RA-H46 native " .. capability .. " removal refuses repeated bot effects and restoring it succeeds", function()
             local admitted = admitted_execution()
             test.not_nil(allowed(false, {execution_root = {owner_id = "kickside.component", record_id = admitted.component_id}}).scope_name)
             local missing = {
                 actor_create = {action = "security.actor.create", resource = bot},
+                policy_read = {action = "security.policy.get", resource = "*"},
+                scope_create = {action = "security.scope.create", resource = "custom"},
                 builder_security = {action = "funcs.security", resource = "security"},
                 dispatch = {action = "funcs.call", resource = "app:bot_effect_probe"},
             }
