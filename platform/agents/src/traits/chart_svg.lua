@@ -82,14 +82,27 @@ local function with_units(text, units)
     return text .. " " .. units
 end
 
+local CHARACTER = "[\1-\127\194-\244][\128-\191]*"
+
+local function length(text)
+    local count = 0
+    for _ in text:gmatch(CHARACTER) do count = count + 1 end
+    return count
+end
+
 local function cut(text, limit)
-    if utf8.len(text) and utf8.len(text) <= limit then return text end
-    local stop = utf8.offset(text, limit) or (limit + 1)
-    return text:sub(1, stop - 1) .. "…"
+    if length(text) <= limit then return text end
+    local kept, count = {}, 0
+    for character in text:gmatch(CHARACTER) do
+        count = count + 1
+        if count >= limit then break end
+        kept[count] = character
+    end
+    return table.concat(kept) .. "…"
 end
 
 local function text_width(text, size)
-    return (utf8.len(text) or #text) * size * CHAR
+    return length(text) * size * CHAR
 end
 
 local function text_field(value, name, required)
