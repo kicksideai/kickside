@@ -4,6 +4,20 @@ local registry = require("registry")
 local catalog = require("catalog")
 local scopes = require("scopes")
 
+-- The resolver fixture grants each role the policies its native entries name.
+local function resolver(policies)
+    return function(_, request)
+        local out = {}
+        for _, entry in ipairs(policies) do
+            for _, group in ipairs(entry.data.groups or {}) do
+                if group == request.groups[1] then out[#out + 1] = entry.id end
+            end
+        end
+        if #out == 0 then return nil, errors.new({kind = errors.NOT_FOUND, message = "policy group not found"}) end
+        return {groups = {}, policy_ids = out}, nil
+    end
+end
+
 local function define_tests()
     test.describe("scope catalog registry boundaries", function()
         for _, operation in ipairs({"policies", "scopes"}) do
@@ -29,8 +43,9 @@ local function define_tests()
                 end)
             end
         end
-        test.it("rejects an unavailable policy in a registry scope", function()
-            local original_find, original_list = registry.find, scopes.list
+        test.it("lists a registry scope the resolver cannot resolve without permissions", function()
+            local original_find, original_list, original_call = registry.find, scopes.list, registry.call
+            registry.call = resolver({})
             registry.find = function(filter)
                 if filter[".kind"] == "security.scope" then
                     return {{id = "app:missing_policy_scope", data = {policies = {"app:unavailable_policy"}}}}, nil
@@ -40,20 +55,23 @@ local function define_tests()
             scopes.list = function() return {}, nil end
             local ok, failure = pcall(function()
                 local result, err = catalog.scopes()
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.NOT_FOUND))
+                test.is_nil(err)
+                test.eq(#result, 1)
+                test.eq(result[1].id, "app:missing_policy_scope")
+                test.eq(#result[1].policies, 0)
             end)
-            registry.find, scopes.list = original_find, original_list
+            registry.find, scopes.list, registry.call = original_find, original_list, original_call
             if not ok then error(failure) end
         end)
         for _, target in ipairs({"", "app.security:user"}) do
             test.it("lists a stored selection over available policies with target '" .. target .. "'", function()
-                local original_find, original_list = registry.find, scopes.list
+                local original_find, original_list, original_call = registry.find, scopes.list, registry.call
+                local policies = {{id = "app:available_policy", data = {groups = {"app.security:user"},
+                    policy = {actions = "access", resources = "app:available", effect = "allow"}}}}
+                registry.call = resolver(policies)
                 registry.find = function(filter)
-                    if filter[".kind"] == "security.policy" then
-                        return {{id = "app:available_policy", data = {groups = {"app.security:user"},
-                            policy = {actions = "access", resources = "app:available", effect = "allow"}}}}, nil
-                    end
+                    if filter[".kind"] == "security.policy" then return policies, nil end
+                    if filter["meta.type"] == "kickside.security.group_composition" then return {}, nil end
                     if filter[".kind"] == "registry.entry" then
                         return {{id = "app:role_user", data = {role_id = "app.security:user"}}}, nil
                     end
@@ -76,7 +94,7 @@ local function define_tests()
                     test.eq(#listed, 1)
                     test.eq(listed[1].id, "app:available_policy")
                 end)
-                registry.find, scopes.list = original_find, original_list
+                registry.find, scopes.list, registry.call = original_find, original_list, original_call
                 if not ok then error(failure) end
             end)
         end

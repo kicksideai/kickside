@@ -19,6 +19,7 @@ function M.resolve(request: any): (any?, error?)
     return bound:call("kickside.security.runtime:read_groups", request)
 end
 function M.read(request: any): (any?, error?)
-    return groups.resolve(type(request) == "table" and request.groups or nil)
+    if type(request) ~= "table" then return groups.resolve(nil) end
+    return groups.resolve(request.groups, {selections = request.selections ~= false})
 end
 return M

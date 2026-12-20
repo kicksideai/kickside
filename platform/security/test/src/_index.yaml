@@ -641,16 +641,6 @@ entries:
       scopes: kickside.security.persist:scope_store
       projection: kickside.security.service:scope_projection
 
-  - name: native_fingerprint_failure
-    kind: library.lua
-    source: file://native_fingerprint_failure.lua
-  - name: membership_native_failure_binding
-    kind: function.lua
-    source: file://native_membership_failure_probe.lua
-    method: run
-    imports:
-      classifier: kickside.security.binding:classify_membership_effect
-      fingerprints: app:native_fingerprint_failure
   - name: membership_native_failure_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}
@@ -1026,7 +1016,6 @@ entries:
       trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       source_scope: app:source_scope
-      group_sets: kickside.security.persist:group_sets
 
   - name: resolver_boundary_own_db
     kind: security.policy
