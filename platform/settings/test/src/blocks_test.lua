@@ -2,9 +2,9 @@ local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
 local security = require("security")
-local system = require("system")
 local test = require("test")
 local blocks = require("settings_blocks")
+local gateway_url = require("gateway_url")
 
 local function eq_namespaces(expected: {string}, actual: {string})
     test.eq(#expected, #actual)
@@ -17,9 +17,7 @@ local function list_blocks(policy_ids: {string})
     local scope = assert(security.new_scope(policies))
     local store = assert(security.token_store("app:tokens"))
     local token = assert(store:create(security.new_actor("admin", {}), scope, {expiration = "1h"}))
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    local port = assert(gateway.details:match(":(%d+)$"))
-    return http_client.get("http://127.0.0.1:" .. port .. "/api/settings/blocks",
+    return http_client.get(gateway_url.url() .. "/api/settings/blocks",
         {headers = {Authorization = "Bearer " .. token}})
 end
 
