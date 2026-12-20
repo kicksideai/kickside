@@ -12,7 +12,6 @@ entries:
       test: wippy.test:test
       component_ops: kickside.component.persist:component_ops
       execution_identity: kickside.execution:execution_identity
-      scope_projection: kickside.security.service:scope_projection
   - name: kind_actor_probe
     kind: function.lua
     source: file://kind_actor_probe.lua

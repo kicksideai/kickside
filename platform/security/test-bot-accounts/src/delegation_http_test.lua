@@ -10,7 +10,6 @@ local groups = require("groups")
 local lifecycle = require("lifecycle")
 local session_index = require("session_index")
 local identity = require("execution_identity")
-local reconcile = require("trigger_reconcile")
 local PASSWORD = "Delegation-fixture-123!"
 local accounts, tokens, roots
 local target, root
@@ -106,7 +105,6 @@ return {run = test.run_cases(function()
                 if entry.meta.target_id == target then changes:delete(tostring(entry.id)); changed = true end
             end
             if changed then test.is_nil(select(2, changes:apply())) end
-            test.not_nil((reconcile.trigger()))
             for _, id in ipairs(roots) do execute("DELETE FROM kickside_components WHERE component_id=$1", {id}) end
             for _, id in ipairs(accounts) do
                 execute("DELETE FROM app_user_bot_accounts WHERE user_id=$1", {id})

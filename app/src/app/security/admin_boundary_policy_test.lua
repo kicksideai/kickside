@@ -1,7 +1,18 @@
 local test = require("test")
 local security = require("security")
 local funcs = require("funcs")
-local projection = require("scope_projection")
+local execution = require("execution_identity")
+
+-- resolved(groups, extra) builds the scope the Security resolver grants groups,
+-- the same one sessions and credentials use.
+local function resolved(groups, extra)
+    local granted, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = groups})
+    if err then return nil, err end
+    local ids = {}
+    for _, id in ipairs(granted.policy_ids) do ids[#ids + 1] = id end
+    for _, id in ipairs(extra or {}) do ids[#ids + 1] = id end
+    return execution.scope_from_groups(granted.groups, ids)
+end
 
 local USER_SCOPE = "app.security:members"
 local ADMIN_SCOPE = "app.security:admin"
@@ -21,7 +32,7 @@ local NON_DOCUMENTATION_ENTRY = "app:gateway"
 local DEFINITION = "app:definition"
 
 local function decision(scope_id: string, action: string, resource: string): string
-    local scope, err = security.named_scope(scope_id)
+    local scope, err = resolved({scope_id})
     test.is_nil(err, "load scope " .. scope_id .. ": " .. tostring(err))
     test.not_nil(scope)
     local actor = security.new_actor("keeper-policy-test", {})
@@ -30,7 +41,6 @@ end
 
 local function define_tests()
     test.describe("Application admin boundary", function()
-        test.before_all(function() test.not_nil((projection.reconcile())) end)
         test.it("lets the signed-in baseline open the canonical live identity resolver", function()
             test.eq(decision("app.security:user", "contract.open", "kickside.users:scope_resolver_binding"), "allow")
             test.eq(decision("app.security:user", "funcs.call", "kickside.users.binding:scope_resolver_func"), "allow")
@@ -200,7 +210,7 @@ local function define_tests()
         end)
 
         test.it("does not expose a callable freshness codec to administrators", function()
-            local scope = assert(security.named_scope(ADMIN_SCOPE))
+            local scope = assert(resolved({ADMIN_SCOPE}))
             local actor = security.new_actor("freshness-policy-test", {})
             local value, err = funcs.new():with_actor(actor):with_scope(scope):call(
                 "kickside.core.threads:freshness_codec", "seal", {})
@@ -210,7 +220,7 @@ local function define_tests()
 
         test.it("keeps cursor commit hints and wake calls inside Core", function()
             for _, scope_id in ipairs({USER_SCOPE, ADMIN_SCOPE}) do
-                local scope = assert(security.named_scope(scope_id))
+                local scope = assert(resolved({scope_id}))
                 local actor = security.new_actor("freshness-policy-test", {})
                 local caller = funcs.new():with_actor(actor):with_scope(scope)
                 local commit = "kickside.core.threads:cursor_committed"

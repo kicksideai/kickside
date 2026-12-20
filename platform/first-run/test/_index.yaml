@@ -305,7 +305,6 @@ entries:
     imports:
       test: wippy.test:test
       http_address: wippy.test:http_address
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: setup_state_test
     kind: function.lua
@@ -319,7 +318,6 @@ entries:
     imports:
       test: wippy.test:test
       http_address: wippy.test:http_address
-      trigger_reconcile: kickside.security:trigger_reconcile
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 

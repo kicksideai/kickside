@@ -8,12 +8,16 @@ local uuid = require("uuid")
 local json = require("json")
 local component_ops = require("component_ops")
 local execution_identity = require("execution_identity")
-local scope_projection = require("scope_projection")
+
+-- The scope the Security resolver grants groups, as sessions and credentials get it.
+local function resolved(groups)
+    local granted = assert(funcs.call("kickside.security.runtime:resolve_groups", {groups = groups}))
+    return execution_identity.scope_from_groups(granted.groups, granted.policy_ids)
+end
 
 return {run = test.run_cases(function()
     test.describe("application member kind authority", function()
         local id
-        test.before_all(function() test.not_nil((scope_projection.reconcile())) end)
         test.after_each(function()
             if id then
                 local db = assert(sql.get(component_ops.db_id()))
@@ -39,7 +43,7 @@ return {run = test.run_cases(function()
                 elseif method == "set_meta" then request.fields = {title = "forged"}
                 else request.position = "z" end
                 local member = assert(security.new_actor(uuid.v4(), {security_groups = {group}}))
-                local scope = assert(execution_identity.scope_from_groups({"app.security:user", "app.security:members"}))
+                local scope = assert(resolved({"app.security:user", "app.security:members"}))
                 local minted, mint_err = funcs.new():with_actor(member):with_scope(scope):call("app:kind_actor_probe",
                     {method = method, request = request, mint_system = true})
                 test.not_nil(mint_err)
