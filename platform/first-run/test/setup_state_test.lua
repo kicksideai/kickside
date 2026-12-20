@@ -174,21 +174,18 @@ return {run = test.run_cases(function()
             end
         end)
 
-        test.it("counts the packages of the profiles placed as included against Keeper's inventory", function()
+        test.it("counts the distinct packages of the enabled public profiles placed as included", function()
             local token = create_admin()
+            -- The harness has no Keeper inventory, so no included package counts as installed here.
             local listed, inventory = request("GET", "/api/v1/keeper/hub/dependencies?entries=0&migrations=0", token)
             test.eq(listed, 200, json.encode(inventory))
-            local present
-            for _, dependency in ipairs(inventory.dependencies or {}) do
-                if dependency.installed ~= false and type(dependency.component) == "string" then present = dependency.component break end
-            end
-            test.not_nil(present, json.encode(inventory))
+            test.eq(#(inventory.dependencies or {}), 0)
             local changes = assert(registry.snapshot()):changes()
             local function profile(name, meta, data)
                 meta.type = "kickside.hub:onboarding_profile"
                 changes:create({id = "app:onboarding_profile." .. name, kind = "registry.entry", meta = meta, data = data})
             end
-            profile("base", {}, {placement = "included", packages = {{component = present}, {component = "example/absent"}}})
+            profile("base", {}, {placement = "included", packages = {{component = "example/first"}, {component = "Example/First"}, {component = "example/second"}}})
             profile("hidden", {private = true}, {placement = "included", packages = {{component = "example/hidden"}}})
             profile("off", {}, {placement = "included", enabled = false, packages = {{component = "example/disabled"}}})
             profile("offer", {}, {placement = "offer", packages = {{component = "example/offered"}}})
@@ -196,7 +193,7 @@ return {run = test.run_cases(function()
             local status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.eq(body.facts.included, 2)
-            test.eq(body.facts.included_installed, 1)
+            test.eq(body.facts.included_installed, 0)
         end)
 
         test.it("reads the checklist state from its owners inside the navigation budget", function()
