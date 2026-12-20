@@ -1,7 +1,7 @@
 export { typeIcon, formatSize } from '@widgets/app/fileMetadata'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { formatSize } from '@widgets/app/fileMetadata'
-import type { Upload, UploadArtifact } from './uploads.types.ts'
+import type { PageFailure, Upload, UploadArtifact } from './uploads.types.ts'
 
 export function normStatus(status: string): string {
   return status === 'failed' ? 'error' : (status || 'uploaded')
@@ -118,12 +118,47 @@ export function transcriptionCode(upload: Upload): string {
   return ''
 }
 
-export function uploadNotice(upload: Upload): UploadNotice | null {
-  const code = transcriptionCode(upload)
-  if (isFailed(upload)) {
-    const reason = TRANSCRIPTION_MESSAGES[code] || (code ? 'Text recognition failed.' : upload.error ? formatError(upload.error) : 'Upload processing failed.')
-    return { tone: 'error', text: reason }
+function tooLarge(failure: PageFailure, subject: string, plural: string): string {
+  const { size, width, height, max_bytes: maxBytes, max_edge: maxEdge } = failure
+  const edge = Math.max(width || 0, height || 0)
+  if (maxEdge && edge > maxEdge) {
+    return `${subject} is ${width} × ${height} pixels; ${plural} up to ${maxEdge} pixels on the longest side can be read.`
   }
+  if (maxBytes && size && size > maxBytes) {
+    return `${subject} is ${formatSize(size)}; ${plural} up to ${formatSize(maxBytes)} can be read.`
+  }
+  return `${subject} is too large for text recognition.`
+}
+
+// One sentence for the page the server could not read, from its code and data.
+function pageFailureReason(upload: Upload): string {
+  const failure = upload.page_failure
+  if (!failure) return ''
+  const image = (upload.mime_type || '').startsWith('image/')
+  const page = `Page ${failure.page}`
+  let reason = ''
+  if (failure.code === 'image_too_large') {
+    reason = image ? tooLarge(failure, 'This image', 'images') : tooLarge(failure, page, 'pages')
+  } else if (failure.code === 'unsupported_image_format') {
+    reason = image ? 'This image format cannot be read by text recognition.' : `${page} is in an image format text recognition cannot read.`
+  } else if (failure.code === 'transcription_failed' && !image) {
+    reason = `Text recognition could not read page ${failure.page}.`
+  }
+  const more = failure.failed_pages - 1
+  if (!reason || image || more < 1) return reason
+  return `${reason} ${more === 1 ? '1 more page' : `${more} more pages`} could not be read.`
+}
+
+// Why a failed upload failed, for the list row and the preview.
+export function failureReason(upload: Upload): string {
+  const code = transcriptionCode(upload)
+  return pageFailureReason(upload) || TRANSCRIPTION_MESSAGES[code] ||
+    (code ? 'Text recognition failed.' : upload.error ? formatError(upload.error) : 'Upload processing failed.')
+}
+
+export function uploadNotice(upload: Upload): UploadNotice | null {
+  if (isFailed(upload)) return { tone: 'error', text: failureReason(upload) }
+  const code = transcriptionCode(upload)
   if (!code || normStatus(upload.status) !== 'completed') return null
   if (TRANSCRIPTION_OUTCOMES.has(code)) return { tone: 'info', text: TRANSCRIPTION_MESSAGES[code] }
   return { tone: 'info', text: `${TRANSCRIPTION_MESSAGES[code] || 'Text recognition did not complete.'} The extracted text is shown.` }

@@ -347,6 +347,8 @@ local function define_tests()
             test.eq(failures[1].code, "render_failed")
             test.eq(failures[2].page, 2)
             test.eq(failures[2].code, "image_too_large")
+            test.eq(failures[2].max_bytes, page_images.MAX_OCR_BYTES)
+            test.eq(failures[2].max_edge, page_images.DEFAULT_MAX_LONG_EDGE)
             test.eq(#rendered_pages(id), 0)
         end)
 
