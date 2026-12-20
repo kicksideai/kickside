@@ -18,7 +18,7 @@ test('chrome sheets ship as package exports and files', () => {
 
 test('shared navigation and empty states ship as package components', () => {
   const pkg = JSON.parse(read('package.json'))
-  for (const component of ['SystemTabs.vue', 'EmptyState.vue', 'SettingsRail.vue', 'ListRail.vue', 'SettingsDirectoryActions.vue', 'SettingsDraftActions.vue', 'SettingsSectionHead.vue', 'Disclosure.vue', 'IconField.vue']) {
+  for (const component of ['SystemTabs.vue', 'EmptyState.vue', 'SettingsRail.vue', 'ListRail.vue', 'SettingsDirectoryActions.vue', 'SettingsDraftActions.vue', 'SettingsSectionHead.vue', 'Disclosure.vue', 'KxShell.vue', 'KxRailHeader.vue', 'KxButton.vue', 'KxIconButton.vue', 'KxPill.vue', 'KxNotice.vue', 'KxSpinner.vue', 'KxFormField.vue', 'KxTextInput.vue', 'KxSearchField.vue', 'IconField.vue', 'KxOverlay.vue', 'KxConfirm.vue', 'KxDrawer.vue', 'KxTabs.vue', 'KxChip.vue', 'KxCountPill.vue', 'KxPanel.vue', 'KxRailItem.vue', 'KxNote.vue', 'KxContextMenu.vue', 'KxSegmented.vue', 'KxToggle.vue']) {
     assert.equal(pkg.exports[`./${component}`], `./${component}`)
     assert.ok(pkg.files.includes(component))
     assert.ok(read(component).length > 0)
