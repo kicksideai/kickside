@@ -12,6 +12,7 @@ import AppNavigation from './AppNavigation.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
 import ShellBar from './ShellBar.vue'
 import { SHELL_BAR_KEY } from './shellBar'
+import { activeNavLabel } from './navTitle'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
 import ChatPanel from './ChatPanel.vue'
 import { useInlineChatDrafts } from './chatDrafts'
@@ -218,6 +219,7 @@ function openMobileSessions() {
 }
 
 provide(SHELL_BAR_KEY, {
+  title: computed(() => activeNavLabel(navItems.value, route.path)),
   sessionsRoute: isSessionsRoute,
   openNavigation: openMobileNavigation,
   openSessions: openMobileSessions,

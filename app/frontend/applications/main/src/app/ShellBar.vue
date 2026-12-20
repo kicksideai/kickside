@@ -18,6 +18,7 @@ if (!bar) throw new Error('ShellBar renders inside the shell, which provides its
     <button v-if="bar.sessionsRoute.value" type="button" class="shell-bar-btn" aria-label="Open sessions" title="Open sessions" @click="bar.openSessions">
       <Icon icon="tabler:messages" aria-hidden="true" />
     </button>
+    <span v-if="bar.title.value" class="shell-bar-title" :title="bar.title.value">{{ bar.title.value }}</span>
   </div>
 </template>
 
@@ -42,6 +43,17 @@ if (!bar) throw new Error('ShellBar renders inside the shell, which provides its
   background: transparent;
   color: var(--p-text-color);
   cursor: pointer;
+}
+.shell-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: .25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--p-text-color);
 }
 .shell-bar-btn:hover { background: var(--kx-surface-2); }
 .shell-bar-btn:focus-visible {
