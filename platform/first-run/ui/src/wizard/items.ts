@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The items of the Finish setup checklist and how each item's state derives
-// from facts. Every item is optional: it is done when its owner's API shows a
-// result, and until then the workspace runs on its defaults.
+// The items of the Finish setup checklist. First-run's server works out each
+// item's state from its owner's data (GET /first-run/setup); the page names
+// the items and shows what the server reports.
 
 export type ItemId = 'workspace' | 'branding' | 'models' | 'instruments' | 'agent'
 
-// done: the owner's API shows a result. optional: the default applies.
+// done: the owner's data shows a result. optional: the default applies.
 // attention: something the person started needs finishing.
 export type ItemState = 'done' | 'optional' | 'attention'
 
@@ -28,37 +28,25 @@ export interface PendingSetup {
   title: string
 }
 
+// The facts the server read the states from.
 export interface Facts {
   // Settings: the owner saved these workspace settings.
   appearance: { title: boolean; logo: boolean; layout: boolean }
-  // Models: an enabled generation model backs a declared class.
-  modelReady: boolean
-  // Keeper inventory: component IDs installed as dependencies, lower case.
-  installed: ReadonlySet<string>
-  // Onboarding profiles: component IDs every workspace includes, lower case.
-  included: readonly string[]
+  // Models: the fast model class runs on a usable model.
+  model_ready: boolean
+  // Onboarding profiles placed as included, and how many of them Keeper reports installed.
+  included: number
+  included_installed: number
   // Hub: required setups of installed modules that are not ready.
-  pendingSetups: readonly PendingSetup[]
+  pending_setups: PendingSetup[]
   // Keeper MCP: tokens issued for external agents.
-  agentTokens: number
-  // The owner went through the module picker in this browser; the included
-  // modules are installed before setup starts, so the installed facts alone
-  // say nothing about it.
-  modulesReviewed: boolean
+  agent_tokens: number
+  // The owner went through the module picker (stored in the workspace).
+  modules_reviewed: boolean
 }
 
-export function includedInstalled(facts: Pick<Facts, 'installed' | 'included'>): string[] {
-  return facts.included.filter(component => facts.installed.has(component))
-}
-
-export function itemState(item: ItemId, facts: Facts): ItemState {
-  switch (item) {
-    case 'workspace': return facts.appearance.title ? 'done' : 'optional'
-    case 'branding': return facts.appearance.logo || facts.appearance.layout ? 'done' : 'optional'
-    case 'models': return facts.modelReady ? 'done' : 'optional'
-    case 'instruments':
-      if (facts.pendingSetups.length > 0) return 'attention'
-      return facts.modulesReviewed && includedInstalled(facts).length === facts.included.length ? 'done' : 'optional'
-    case 'agent': return facts.agentTokens > 0 ? 'done' : 'optional'
-  }
+export interface SetupState {
+  items: { id: ItemId; state: ItemState }[]
+  remaining: number
+  facts: Facts
 }

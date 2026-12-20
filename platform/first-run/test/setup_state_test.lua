@@ -6,6 +6,8 @@ local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
 local sql = require("sql")
+local funcs = require("funcs")
+local time = require("time")
 local http_address = require("http_address")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
@@ -92,6 +94,13 @@ local function setup_entry(token)
     return nil
 end
 
+-- Each item and its state, in checklist order.
+local function item_states(body)
+    local out = {}
+    for _, item in ipairs(body.items or {}) do out[#out + 1] = item.id .. "=" .. item.state end
+    return table.concat(out, ",")
+end
+
 local function denied(status)
     return status == 401 or status == 403
 end
@@ -121,15 +130,28 @@ return {run = test.run_cases(function()
             test.eq(status, 200, json.encode(body))
             test.is_true(body.success)
             test.is_true(body.open)
-            test.is_false(body.modules_reviewed)
+            test.is_false(body.facts.modules_reviewed)
+            test.eq(item_states(body), "workspace=optional,branding=optional,models=optional,instruments=optional,agent=optional")
+            test.eq(body.remaining, 5)
+            test.eq(setup_entry(token).label, "Finish setup (5)")
             local saved, saved_body = request("PUT", "/api/v1/settings", token,
                 {namespace = "kickside.first-run", key = "modules_reviewed", value = true})
             test.eq(saved, 200, json.encode(saved_body))
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
-            test.is_true(body.modules_reviewed)
+            test.is_true(body.facts.modules_reviewed)
+            -- The harness places no included profile, so going through the picker completes the item.
+            test.eq(item_states(body), "workspace=optional,branding=optional,models=optional,instruments=done,agent=optional")
+            local named, named_body = request("PUT", "/api/v1/nav/config", token, {title = "Northwind"})
+            test.eq(named, 200, json.encode(named_body))
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.facts.appearance.title)
+            test.eq(body.remaining, 3)
             local entry = setup_entry(token)
             test.not_nil(entry)
+            -- The entry counts the items left, from the same state the checklist reads.
+            test.eq(entry.label, "Finish setup (3)")
             -- The entry opens the checklist page itself, not a welcome screen.
             test.eq(entry.path, "/setup/continue")
             test.eq(entry.render, "surface")
@@ -145,6 +167,39 @@ return {run = test.run_cases(function()
                 local denied_status = request("GET", SETUP, caller.token)
                 test.is_true(denied(denied_status), caller.label .. " " .. tostring(denied_status))
             end
+        end)
+
+        test.it("counts the packages of the profiles placed as included against Keeper's inventory", function()
+            local token = create_admin()
+            local changes = assert(registry.snapshot()):changes()
+            local function profile(name, meta, data)
+                meta.type = "kickside.hub:onboarding_profile"
+                changes:create({id = "app:onboarding_profile." .. name, kind = "registry.entry", meta = meta, data = data})
+            end
+            profile("base", {}, {placement = "included", packages = {{component = "kickside/users"}, {component = "example/absent"}}})
+            profile("hidden", {private = true}, {placement = "included", packages = {{component = "example/hidden"}}})
+            profile("off", {}, {placement = "included", enabled = false, packages = {{component = "example/disabled"}}})
+            profile("offer", {}, {placement = "offer", packages = {{component = "example/offered"}}})
+            assert(changes:apply())
+            local status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.eq(body.facts.included, 2)
+            test.eq(body.facts.included_installed, 1)
+        end)
+
+        test.it("reads the checklist state from its owners in a few milliseconds", function()
+            create_admin()
+            local times = {}
+            for _ = 1, 50 do
+                local started = time.now():unix_nano()
+                local state = assert(funcs.call("kickside.first-run:setup_items"))
+                times[#times + 1] = (time.now():unix_nano() - started) / 1000000
+                test.eq(#state.items, 5)
+            end
+            table.sort(times)
+            local median = (times[25] + times[26]) / 2
+            print(string.format("setup_items timing over 50 calls: median %.2f ms, worst %.2f ms", median, times[50]))
+            test.is_true(times[50] < 250, "a read stays inside the navigation provider budget: " .. tostring(times[50]))
         end)
 
         test.it("finishes setup through Users and persists the closed state", function()

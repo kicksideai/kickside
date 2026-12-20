@@ -13,9 +13,9 @@ Setup is two screens.
    to set one.
 2. The workspace opens with one dialog, **Your workspace is ready**: a line
    that KickSide runs only while its terminal stays open (Ctrl+C stops it),
-   **Open the checklist** and **Later**. After **Later**, a **Finish setup**
-   entry of the navigation leads back to the checklist for as long as setup is
-   open.
+   **Open the checklist** and **Later**. After **Later**, a **Finish setup (N)**
+   entry of the navigation, N being the items not done yet, opens the checklist
+   for as long as setup is open and an item is left.
 
 The checklist is a workspace page. Every item is optional and runs on a
 default until the person sets it:
@@ -39,10 +39,13 @@ the API that owns the data: Settings, Models, Keeper and Hub; each owner's
 policies decide access. **Back to workspace** leaves setup open; the navigation entry and the dialog stay until **Finish setup** removes this module.
 
 An item's state derives from those owners' data and nothing else: the saved
-workspace name, logo and layout (Appearance), a usable model (Models), the
-installed modules (Keeper) against the profiles placed as included and their
-pending required setup (Hub), and issued agent tokens (Keeper). A reload shows
-what they report. Only whether the person went through the module picker is
+workspace name, logo and layout (Settings), a usable model (Models'
+`kickside.models.catalog:fast_readiness`), the installed modules (Keeper) against
+the profiles placed as included and their pending required setup (Hub), and
+issued agent tokens (Keeper). One server function, `kickside.first-run:setup_items`,
+reads them; `GET /first-run/setup` answers its `items`, `remaining` and `facts`,
+and the navigation entry counts `remaining` from the same function. A reload
+shows what the owners report. Only whether the person went through the module picker is
 stored, in the workspace (the `kickside.first-run` `modules_reviewed` setting,
 read through `GET /first-run/setup`), because the included modules are
 installed before setup starts. It survives sign-out and restarts.
@@ -97,7 +100,7 @@ The setup server whose bind address decides local setup is
 `kickside.users:setup_server`. First-run needs the `kickside/users` release
 with the first-administrator endpoints. The AI model item loads
 the `kickside-model-setup` element when Models is installed and offers Close when
-it is not, and the checklist starts without Models' readiness route; modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
+it is not, and the checklist starts without Models (the model item stays optional); modules install through Keeper's Hub API. `PUBLIC_API_URL` is read from the application
 environment by name. Boot never fails on first-run: without `PUBLIC_API_URL` it
 prints how to configure it and Users keeps the account form closed.
 
@@ -117,6 +120,5 @@ make build-ui
 The page is a Vue application under `ui/`, built into `static/`. The signed-in
 checklist is a workspace page rendered in its own document, so it registers the
 Tabler icon collection itself; the shell's registration does not reach that
-realm. Each item mounts its owner's published element by tag and reads facts
-through the owners' HTTP APIs, such as Models' `GET /models/readiness` and
-Hub's `GET /hub/required-setups`.
+realm. Each item mounts its owner's published element by tag; the checklist reads
+the item states from `GET /first-run/setup`.

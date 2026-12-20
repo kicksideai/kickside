@@ -310,12 +310,12 @@ describe('setup checklist', () => {
     expect(expanded('Modules')).toBe(false)
   })
 
-  it('reads the modules once for a repeated done while it checks the facts', async () => {
+  it('reads the checklist once for a repeated done while it checks the facts', async () => {
     includeCrm()
     await open()
     await openItem('Modules')
     const element = wrapper!.element.querySelector(MODULES)!
-    const reads = () => backend.calls.filter(c => c.url === '/api/v1/hub/required-setups').length
+    const reads = () => backend.calls.filter(c => c.url === '/api/v1/first-run/setup').length
     const before = reads()
     element.dispatchEvent(new CustomEvent('done', { detail: { status: 'completed' } }))
     element.dispatchEvent(new CustomEvent('done', { detail: { status: 'completed' } }))
@@ -462,17 +462,19 @@ describe('setup checklist', () => {
   it('keeps the item open with the refusal when a re-read answers 403', async () => {
     await open()
     await openItem('AI model')
-    backend.state.forbidden = ['/api/v1/models/readiness']
+    backend.state.forbidden = ['/api/v1/first-run/setup']
     await modelSetupReports(true)
     expect(expanded('AI model')).toBe(true)
-    expect(wrapper!.text()).toContain('/api/v1/models/readiness is not allowed for this account.')
+    expect(wrapper!.text()).toContain('Request failed with status code 403')
   })
 
-  it('shows a later read\'s refusal as that read\'s error', async () => {
-    backend.state.forbidden = ['/api/v1/keeper/mcp/tokens']
+  it('reads the checklist from the setup endpoint alone, never from the owners directly', async () => {
+    includeCrm()
     await open()
-    expect(wrapper!.get('h1').text()).toBe('Setup could not load')
-    expect(wrapper!.text()).toContain('/api/v1/keeper/mcp/tokens is not allowed for this account.')
+    const owners = ['/api/v1/keeper/hub/dependencies', '/api/v1/keeper/registry/entries', '/api/v1/keeper/registry/entry',
+      '/api/v1/hub/required-setups', '/api/v1/models/readiness', '/api/v1/keeper/mcp/tokens']
+    expect(backend.calls.filter(c => owners.includes(c.url) && c.method === 'GET')).toEqual([])
+    expect(backend.calls.filter(c => c.url === '/api/v1/first-run/setup')).toHaveLength(1)
   })
 
   it('sends an owner still on the generated password to the password step on resume', async () => {
@@ -491,13 +493,12 @@ describe('setup checklist', () => {
     expect(wrapper!.text()).toContain('The registry could not read the entry.')
   })
 
-  it('derives the included modules from every included profile, past one page and any display limit', async () => {
+  it('shows the modules state the server derives from the included profiles', async () => {
     backend.state.profiles = Array.from({ length: 130 }, (_, i) => ({
       id: `profile-${String(i).padStart(3, '0')}`, title: `Profile ${i}`, placement: i === 129 ? 'included' : 'offer', packages: i === 129 ? [CRM] : [],
     }))
     await open()
     expect(state('Modules')).toBe('optional')
-    expect(backend.calls.filter(c => c.url === '/api/v1/keeper/registry/entries')).toHaveLength(2)
     backend.state.installed = [CRM]
     backend.state.modulesReviewed = true
     await reload()

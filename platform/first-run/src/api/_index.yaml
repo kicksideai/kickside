@@ -84,10 +84,10 @@ entries:
   - name: setup
     kind: function.lua
     meta:
-      comment: Answers whether setup continues on this instance and whether the modules were reviewed.
+      comment: Answers whether setup continues on this instance and the state of each checklist item.
     source: file://setup.lua
     method: handler
-    modules: [http, funcs, contract]
+    modules: [http, funcs]
     imports:
       setup_http: kickside.first-run.api:http
 
