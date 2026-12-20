@@ -86,7 +86,13 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-status { margin-top: 6px; text-transform: capitalize; }
 .kx-detail-pane { flex: 1; min-width: 0; overflow-y: auto; padding: 20px; }
 .kx-detail-empty { height: 100%; display: flex; align-items: center; justify-content: center; }
-.kx-detail-card { max-width: 760px; min-height: 100%; }
+.kx-detail-card { min-height: 100%; container: kx-detail / inline-size; }
+/* A wide detail puts the notice's fields in a column beside its text. */
+@container kx-detail (min-width: 880px) {
+  .kx-notice-body:has(> .kx-md + .kx-fields) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; column-gap: 28px;
+  }
+}
 
 .kx-detail { min-height: 100%; display: flex; flex-direction: column; }
 .kx-detail-head {
