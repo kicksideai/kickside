@@ -29,11 +29,14 @@ local function define_tests()
 
         local function cleanup()
             local d = db()
+            d:execute("CREATE TABLE IF NOT EXISTS oauth_refresh_behavior (connection_id TEXT, behavior TEXT)", {})
+            d:execute("CREATE TABLE IF NOT EXISTS oauth_refresh_effect (connection_id TEXT, actor_id TEXT)", {})
             for _, cid in ipairs({ active_component_id, expired_component_id }) do
                 d:execute("DELETE FROM kickside_component_access WHERE component_id = $1", { cid })
                 d:execute("DELETE FROM kickside_component_meta WHERE component_id = $1", { cid })
                 d:execute("DELETE FROM kickside_components WHERE component_id = $1", { cid })
                 d:execute("DELETE FROM kickside_oauth_connections WHERE component_id = $1", { cid })
+                d:execute("DELETE FROM oauth_refresh_behavior WHERE connection_id = $1", { "refresh-token-" .. cid })
             end
             d:release()
         end
@@ -79,6 +82,23 @@ local function define_tests()
             })
             test.is_nil(err)
             test.not_nil(result)
+        end
+
+        -- The test refresh connector answers each refresh token with its recorded behavior.
+        local function refresh_answers(cid: string, behavior: string)
+            local d = db()
+            local _, err = d:execute("INSERT INTO oauth_refresh_behavior (connection_id, behavior) VALUES ($1, $2)",
+                { "refresh-token-" .. cid, behavior })
+            d:release()
+            if err then error("insert refresh behavior failed: " .. tostring(err)) end
+        end
+
+        local function stored_state(cid: string): string
+            local d = db()
+            local rows, err = d:query("SELECT connection_state FROM kickside_oauth_connections WHERE component_id = $1", { cid })
+            d:release()
+            if err then error(tostring(err)) end
+            return rows[1].connection_state
         end
 
         local function open_oauth_connection(cid: string, actor_id: string?)
@@ -169,6 +189,49 @@ local function define_tests()
             test.eq(result.is_expired, true)
             test.is_nil(result.access_token)
             test.matches(result.error, "Token expired and refresh failed")
+            test.is_false(result.requires_reauth)
+        end)
+
+        test.it("asks for a reconnect when the provider rejects the refresh grant of an expired token", function()
+            insert_component(expired_component_id)
+            create_oauth_connection(expired_component_id, time.now():unix() - 60, "native-refresh-test")
+            refresh_answers(expired_component_id, "invalid_grant")
+
+            local result, err = open_oauth_connection(expired_component_id):get_access_token()
+
+            test.is_nil(err)
+            test.eq(result.success, false)
+            test.is_nil(result.access_token)
+            test.eq(result.is_expired, true)
+            test.eq(result.requires_reauth, true, "result: " .. tostring(json.encode(result)))
+            test.eq(stored_state(expired_component_id), "needs_reauth")
+        end)
+
+        test.it("asks for a reconnect when a rejected token cannot be refreshed", function()
+            insert_component(active_component_id)
+            create_oauth_connection(active_component_id, time.now():unix() + 3600, "native-refresh-test")
+            refresh_answers(active_component_id, "invalid_grant")
+
+            local result, err = open_oauth_connection(active_component_id):get_access_token({
+                rejected_access_token = "access-token-" .. active_component_id })
+
+            test.is_nil(err)
+            test.eq(result.success, false)
+            test.is_nil(result.access_token)
+            test.eq(result.requires_reauth, true, "result: " .. tostring(json.encode(result)))
+        end)
+
+        test.it("keeps a temporary refresh failure without a reconnect request", function()
+            insert_component(expired_component_id)
+            create_oauth_connection(expired_component_id, time.now():unix() - 60, "native-refresh-test")
+            refresh_answers(expired_component_id, "temporarily_unavailable")
+
+            local result, err = open_oauth_connection(expired_component_id):get_access_token()
+
+            test.is_nil(err)
+            test.eq(result.success, false)
+            test.eq(result.requires_reauth, false, "result: " .. tostring(json.encode(result)))
+            test.eq(stored_state(expired_component_id), "connected")
         end)
     end)
 end
