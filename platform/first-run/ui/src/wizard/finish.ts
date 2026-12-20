@@ -30,8 +30,8 @@ async function stillInstalled(api: SetupApi): Promise<boolean> {
   if (!data || typeof data !== 'object') throw new Error('The installed modules returned no answer.')
   if (data.success === false) throw new Error(data.error || 'The installed modules could not be read.')
   const named = (value: unknown) => typeof value === 'string' && value.toLowerCase() === FIRST_RUN
-  return (data.dependencies || []).some(row => row.installed !== false && named(row.component))
-    || (data.modules || []).some(row => row.installed !== false && named(row.name))
+  return (data.dependencies || []).some((row: { component?: unknown; installed?: boolean }) => row.installed !== false && named(row.component))
+    || (data.modules || []).some((row: { name?: unknown; installed?: boolean }) => row.installed !== false && named(row.name))
 }
 
 function uninstallMessage(reply?: UninstallReply): string {

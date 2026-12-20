@@ -55,12 +55,12 @@ export function useSetup() {
   }
 
   function apply(answer: SetupAnswer) {
-    const items = answer.items
-    if (!Array.isArray(items) || !answer.facts || typeof answer.remaining !== 'number'
+    const { items, facts, remaining } = answer
+    if (!Array.isArray(items) || !facts || typeof remaining !== 'number'
       || !ITEMS.every(item => items.some(row => row.id === item.id))) {
       throw new Error('The setup state returned no checklist.')
     }
-    state.value = { items: answer.items, remaining: answer.remaining, facts: answer.facts }
+    state.value = { items, remaining, facts }
   }
 
   // refresh reads the checklist again after an item.

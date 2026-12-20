@@ -2,18 +2,17 @@
 local test = require("test")
 local setup_state = require("setup_state")
 
-local function facts(overrides)
-    local value = {
-        appearance = {title = false, logo = false, layout = false},
-        model_ready = false,
-        included = 0,
-        included_installed = 0,
-        pending_setups = {},
-        agent_tokens = 0,
-        modules_reviewed = false,
+local function facts(o)
+    o = o or {}
+    return {
+        appearance = o.appearance or {title = false, logo = false, layout = false},
+        model_ready = o.model_ready == true,
+        included = o.included or 0,
+        included_installed = o.included_installed or 0,
+        pending_setups = o.pending_setups or {},
+        agent_tokens = o.agent_tokens or 0,
+        modules_reviewed = o.modules_reviewed == true,
     }
-    for key, item in pairs(overrides or {}) do value[key] = item end
-    return value
 end
 
 local function states(summary)
