@@ -62,7 +62,8 @@ function M.admit(executor: any, component_id: string, child_policy: string?, vie
             if not visited[id] then
                 visited[id] = true
                 if #nodes == M.LIMIT then return nil, limit_refusal(component_id) end
-                local node = { component_id = id, impl_id = row.impl_id, deleting = row.deleting_at ~= nil }
+                local node = { component_id = id, impl_id = row.impl_id, incarnation = row.secrets_incarnation,
+                    deleting = row.deleting_at ~= nil }
                 nodes[#nodes + 1] = node
                 if not node.deleting then
                     local _, child_err = ops.validate_delete_tx(executor, { component_id = id,
@@ -78,8 +79,8 @@ function M.admit(executor: any, component_id: string, child_policy: string?, vie
 end
 
 -- admitted(walked, current) -> whether every component of the walk under the
--- lock was admitted by the earlier walk: present there with the same kind, and
--- not live again after being deleted. A component that left in between
+-- lock was admitted by the earlier walk: the same instance (id, kind and
+-- incarnation), not live again after being deleted. A component that left in between
 -- finished its own delete; an arriving or revived one has not been admitted.
 -- An absent walk admits none.
 function M.admitted(walked: { table }?, current: { table }?): boolean
@@ -88,7 +89,8 @@ function M.admitted(walked: { table }?, current: { table }?): boolean
     for _, node in ipairs(walked) do seen[node.component_id] = node end
     for _, node in ipairs(current) do
         local before = seen[node.component_id]
-        if not before or before.impl_id ~= node.impl_id or (before.deleting and not node.deleting) then return false end
+        if not before or before.impl_id ~= node.impl_id or before.incarnation ~= node.incarnation
+            or (before.deleting and not node.deleting) then return false end
     end
     return true
 end

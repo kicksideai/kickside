@@ -294,14 +294,62 @@ local run_cases = test.run_cases(function()
             test.is_nil(row(parent))
         end)
 
-        test.it("deletes the parent when a live owned child is deleted outright during its admission", function()
+        local function finishing(mode: string?): string
             local parent = create(owner, FINISHING, nil)
+            if mode then
+                execute("CREATE TABLE IF NOT EXISTS owned_finish_mode (component_id TEXT PRIMARY KEY, mode TEXT NOT NULL)")
+                execute("INSERT INTO owned_finish_mode (component_id, mode) VALUES ($1,$2)", { parent, mode })
+            end
+            return parent
+        end
+
+        test.it("deletes the parent when a live owned child is deleted outright during its admission", function()
+            local parent = finishing("delete")
             local child = owned(owner, CHILD, parent)
             local accepted = assert(service(owner):delete({ component_id = parent }))
             test.is_true(accepted.in_progress, tostring(accepted.error))
             test.is_nil(row(child))
             test.is_true(work({ parent })[1].result.deleted)
         end)
+
+        test.it("deletes the parent when one owned child finishes during its admission and another stays", function()
+            local parent = finishing(nil)
+            local leaving = owned(owner, CHILD, parent)
+            local staying = owned(owner, CHILD, parent)
+            test.is_true(assert(service(owner):delete({ component_id = leaving })).in_progress)
+            local accepted = assert(service(owner):delete({ component_id = parent }))
+            test.is_true(accepted.in_progress, tostring(accepted.error))
+            test.is_nil(row(leaving))
+            test.not_nil(row(staying))
+            work({ parent })
+            test.is_true(work({ staying })[1].result.deleted)
+            test.is_true(work({ parent })[1].result.deleted)
+        end)
+
+        test.it("deletes the parent when a live owned child starts its own delete during the parent's admission", function()
+            local parent = finishing("mark")
+            local child = owned(owner, CHILD, parent)
+            local accepted = assert(service(owner):delete({ component_id = parent }))
+            test.is_true(accepted.in_progress, tostring(accepted.error))
+            test.is_true(marked(child))
+            test.is_true(work({ child })[1].result.deleted)
+            test.is_true(work({ parent })[1].result.deleted)
+        end)
+
+        for _, case in ipairs({ { mode = "recreate", name = "a child being deleted comes back live under its id" },
+            { mode = "replace", name = "a live child is deleted and created again under its id" } }) do
+            test.it("refuses the parent with custody_changed when " .. case.name .. " during its admission", function()
+                local parent = finishing(case.mode)
+                local child = owned(owner, CHILD, parent)
+                if case.mode == "recreate" then
+                    test.is_true(assert(service(owner):delete({ component_id = child })).in_progress)
+                end
+                refused(service(owner):delete({ component_id = parent }), "custody_changed", parent, true)
+                test.is_false(marked(parent))
+                test.not_nil(row(child))
+                test.is_false(marked(child))
+            end)
+        end
 
         test.it("still refuses a parent whose owned children gain one during its admission", function()
             local parent = create(owner, FINISHING, nil)
