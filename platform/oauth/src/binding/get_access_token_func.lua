@@ -1,6 +1,7 @@
 local ctx = require("ctx")
 local time = require("time")
 local oauth_token_repo = require("oauth_token_repo")
+local oauth_read_repo = require("oauth_read_repo")
 local token_refresh_core = require("token_refresh_core")
 
 local function timestamp(value: any): number?
@@ -15,6 +16,15 @@ local function read_token(component_id: string)
         return nil, "Failed to get access token: " .. err
     end
     return token_data, nil
+end
+
+-- A token that cannot be produced asks for a reconnect exactly when the
+-- connection's stored state is needs_reauth: the state a rejected refresh grant
+-- or a missing refresh token records, and the one the Connections screen shows.
+local function requires_reauth(component_id: string): (boolean?, string?)
+    local metadata, err = oauth_read_repo.get_connection_metadata(component_id)
+    if err then return nil, err end
+    return metadata ~= nil and metadata.connection_state == "needs_reauth", nil
 end
 
 local function is_expired(token_data: any, now_unix: number): boolean
@@ -57,12 +67,18 @@ local function handle(request_dto)
             }
         })
         if not refresh_result or refresh_result.success ~= true then
+            local failure = (expired and "Token expired and refresh failed: " or "Rejected token refresh failed: ") ..
+                tostring(refresh_result and refresh_result.error or "unknown error")
+            local reauth, state_err = requires_reauth(component_id :: string)
+            if state_err then
+                failure = failure .. "; connection state unavailable: " .. state_err
+            end
             return {
                 success = false,
-                error = (expired and "Token expired and refresh failed: " or "Rejected token refresh failed: ") ..
-                    tostring(refresh_result and refresh_result.error or "unknown error"),
+                error = failure,
                 expires_at = token_data.expires_at,
-                is_expired = expired
+                is_expired = expired,
+                requires_reauth = reauth
             }
         end
 

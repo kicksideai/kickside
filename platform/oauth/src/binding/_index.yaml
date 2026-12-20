@@ -35,6 +35,7 @@ entries:
       - time
     imports:
       oauth_token_repo: kickside.oauth.persist:oauth_token_repo
+      oauth_read_repo: kickside.oauth.persist:oauth_read_repo
       token_refresh_core: kickside.oauth:token_refresh_core
     method: handle
 

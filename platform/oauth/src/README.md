@@ -21,6 +21,9 @@ An `invalid_grant` response sets `needs_reauth`; public component metadata retai
 `reauth_reason`, and `get_status()` includes that reason in its description.
 Network failures and temporary HTTP failures retain the connection and refresh
 credentials. Authorization and successful refresh clear the previous reason.
+A `get_access_token` that fails while the connection is in `needs_reauth`
+answers `requires_reauth = true`; a temporary failure answers `false`. Providers
+turn that value into a reconnect request.
 
 The shared authorization URL builder includes the provider's
 `oauth_extra_auth_params` with percent encoding. Google declares

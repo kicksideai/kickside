@@ -49,7 +49,7 @@ entries:
           Get current access token and expiration information. If the stored
           access token is expired, refresh it once through the provider connector
           before returning. Returns an error when refresh fails or the token is
-          invalid.
+          invalid; requires_reauth then says whether the person must reconnect.
           A provider passes rejected_access_token after an API 401 to refresh
           once even before local expiry. If another caller already replaces that
           token, return the current token without another refresh.
@@ -81,6 +81,10 @@ entries:
                   "is_expired": {
                     "type": "boolean",
                     "description": "Whether the token is currently expired"
+                  },
+                  "requires_reauth": {
+                    "type": "boolean",
+                    "description": "On a failed retrieval: true when the connection needs the person to reconnect it (stored state needs_reauth: the provider rejected the refresh grant or no refresh token exists); false when the failure is temporary. Absent when the state could not be read."
                   },
                   "error": {
                     "type": "string",
