@@ -72,7 +72,21 @@ export function useShellAccount(
     }
   }
 
-  function logout() { host.logout() }
+  async function logout() {
+    try {
+      await api.post('/api/v1/user/logout')
+    } catch (error: unknown) {
+      if (errorStatus(error) !== 401) {
+        host.toast({
+          severity: 'warn',
+          summary: 'Sign out',
+          detail: 'The session could not be ended on the server. It stays valid until it expires.',
+          life: 6000,
+        })
+      }
+    }
+    host.logout()
+  }
 
   return {
     currentUser,
