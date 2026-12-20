@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.110](https://github.com/kicksideai/kickside/compare/jobs-v0.1.109...jobs-v0.1.110) (2026-12-19)
+
+
+### Bug Fixes
+
+* **core:** jobs worker and lifecycle boot wait for migrations through wippy.migration:await ([#1314](https://github.com/kicksideai/kickside/issues/1314)) ([55acd11](https://github.com/kicksideai/kickside/commit/55acd11cf4808a22c8f8b5344685c75694e9447e))
+
 ## [0.1.109](https://github.com/kicksideai/kickside/compare/jobs-v0.1.108...jobs-v0.1.109) (2026-12-13)
 
 

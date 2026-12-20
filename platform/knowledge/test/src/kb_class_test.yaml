@@ -12,7 +12,7 @@ entries:
     modules: [sql, uuid, json, funcs, security, contract, http_client, fs]
     imports:
       test: wippy.test:test
-      test_gateway: app:test_gateway
+      http_address: wippy.test:http_address
       session: kickside.users:session
       groups: kickside.users.persist:user_groups_repo
       fixture_cleanup: app:fixture_cleanup

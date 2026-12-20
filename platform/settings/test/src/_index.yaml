@@ -112,10 +112,11 @@ entries:
       comment: Block catalog composition — auto-block synthesis, explicit-block precedence, humanized titles, ordering.
     source: file://blocks_test.lua
     method: run
-    modules: [registry, http_client, json, security, system]
+    modules: [registry, http_client, json, security]
     imports:
       test: wippy.test:test
       settings_blocks: kickside.settings:settings_blocks
+      http_address: wippy.test:http_address
 
   - name: selector_permission_test
     kind: function.lua
@@ -191,9 +192,10 @@ entries:
       comment: PUT /settings with expected_revision.
     source: file://put_settings_test.lua
     method: run
-    modules: [http_client, json, system, contract, security]
+    modules: [http_client, json, contract, security]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
 
   - name: revision_migration_test
     kind: function.lua

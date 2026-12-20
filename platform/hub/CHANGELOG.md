@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.93](https://github.com/kicksideai/kickside/compare/hub-v0.1.92...hub-v0.1.93) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hub:** setup offers only installable modules, review action stays in view, catalog match by name, install dialog shows a failed plan ([#1311](https://github.com/kicksideai/kickside/issues/1311)) ([883be11](https://github.com/kicksideai/kickside/commit/883be11ff3de2295cb2e70764428303dd2a287ed))
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
 ## [0.1.92](https://github.com/kicksideai/kickside/compare/hub-v0.1.91...hub-v0.1.92) (2026-12-19)
 
 
