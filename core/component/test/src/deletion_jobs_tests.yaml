@@ -36,6 +36,10 @@ entries:
       lifecycle: kickside.core.jobs.persist:lifecycle
       completion: kickside.core.jobs.service:worker_completion
 
+  - name: delete_worker_custody_stub
+    kind: library.lua
+    source: file://delete_worker_custody_stub.lua
+
   - name: system_delete_worker_sql
     kind: library.lua
     source: file://delete_worker_native_sql.lua
@@ -50,7 +54,7 @@ entries:
       component_types: kickside.component:types
       persisted_json: kickside.contract:persisted_json
       teardown: app:system_delete_teardown
-      delete_custody: kickside.component.persist:delete_custody
+      delete_custody: app:delete_worker_custody_stub
       error_envelope: kickside.contract:error_envelope
 
   - name: gated_delete_worker_sql
@@ -67,7 +71,7 @@ entries:
       component_types: kickside.component:types
       persisted_json: kickside.contract:persisted_json
       teardown: app:gated_delete_teardown
-      delete_custody: kickside.component.persist:delete_custody
+      delete_custody: app:delete_worker_custody_stub
       error_envelope: kickside.contract:error_envelope
 
   - name: teardown_tx_cleanup_jobs

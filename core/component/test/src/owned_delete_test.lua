@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- A component's delete takes the children it owns with it: custody children
 -- are deleted through their own jobs before the parent's teardown, foreign
 -- children anywhere under that custody refuse the delete with the child named,
@@ -185,7 +186,7 @@ local run_cases = test.run_cases(function()
             local child = owned(owner, CHILD, parent)
             local grandchild = owned(owner, CHILD, child)
             execute("INSERT INTO kickside_component_access (access_id,subject_id,subject_type,component_id,source_component_id,inherited,access_mask,created_at) "
-                .. "VALUES ($1,$2,'user',$3,$3,0,15,$4)", { uuid.v7(), stranger, parent, "2026-01-01T00:00:00Z" })
+                .. "VALUES ($1,$2,'user',$3,$4,0,15,$5)", { uuid.v7(), stranger, parent, parent, "2026-01-01T00:00:00Z" })
             local foreign = create(stranger, FOREIGN, grandchild)
             local details = refused(service(owner):delete({ component_id = parent }), "component_delete_blocked_by_child", parent)
             test.eq(details.reason, "not_owned")
@@ -216,15 +217,22 @@ local run_cases = test.run_cases(function()
             test.is_false(marked(child))
         end)
 
-        test.it("admits one hundred owned components and refuses more as a plain refusal", function()
-            local full = create(owner, PARENT, nil)
-            for _ = 1, 100 do owned(owner, CHILD, full) end
-            test.is_true(assert(service(owner):delete({ component_id = full })).in_progress)
+        test.it("refuses more than one hundred owned components and enrolls one hundred in full pages", function()
             local parent = create(owner, PARENT, nil)
-            for _ = 1, 101 do owned(owner, CHILD, parent) end
+            local children: { string } = {}
+            for index = 1, 101 do children[index] = owned(owner, CHILD, parent) end
             local details = refused(service(owner):delete({ component_id = parent }), "owned_children_limit", parent)
             test.eq(details.limit, 100)
             test.is_false(marked(parent))
+            local spare = table.remove(children) :: string
+            test.is_true(assert(service(owner):delete({ component_id = spare })).in_progress)
+            test.is_true(work({ spare })[1].result.deleted)
+            test.is_true(assert(service(owner):delete({ component_id = parent })).in_progress)
+            test.is_false(work({ parent })[1].result.deleted)
+            for _, child in ipairs(children) do test.is_true(marked(child)) end
+            for _, outcome in ipairs(work(children)) do test.is_true(outcome.result.deleted) end
+            test.is_true(work({ parent })[1].result.deleted)
+            test.is_nil(row(parent))
         end)
 
         test.it("refuses with a retryable conflict when the owned children change during admission", function()

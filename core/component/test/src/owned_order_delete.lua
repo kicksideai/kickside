@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Harness deletable: records each delete in order and refuses, non-retryably,
 -- while owned_delete_gate names the component.
 local sql = require("sql")

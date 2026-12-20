@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Harness delete admission: the first admission of a racing child places one
 -- more owned child under the same parent, between the delete's preflight walk
 -- and its transaction. Later admissions pass.
