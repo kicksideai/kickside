@@ -2,14 +2,12 @@ local test = require("test")
 local registry = require("registry")
 local security = require("security")
 local source_scope = require("source_scope")
-local projection = require("projection")
 local fixture = require("registry_fixture")
 local time = require("time")
 
 local function define_tests()
     test.describe("Shared member scope contributions", function()
         test.it("binds opted module policies to the supplied scope without broadening Contract", function()
-            test.not_nil((projection.reconcile()))
             local actor = assert(security.new_actor("shared-member", {}))
             local scope = assert(source_scope.resolve("app:unassigned_endpoints"))
             test.eq(scope:evaluate(actor, "access", "shared.module:list.endpoint"), "allow")
@@ -29,6 +27,7 @@ local function define_tests()
         end)
         test.it("composes array bindings and accepts an explicitly empty group list", function()
             local id = "app:shared_scope_array_fixture"
+            local actor = assert(security.new_actor("shared-member", {}))
             local applied, apply_err = fixture.apply(function(changes)
                 changes:create({id = id, kind = "registry.entry",
                     meta = {type = "kickside.security.group_composition"},
@@ -37,108 +36,46 @@ local function define_tests()
             end, time.now():add(time.SECOND * 5))
             test.is_nil(apply_err)
             test.not_nil(applied)
-            local result, reconcile_err = projection.reconcile()
             local decisions = {}
-            if result then
-                local actor = assert(security.new_actor("shared-member", {}))
-                for _, group in ipairs({"app:shared_scope_left", "app:shared_scope_right"}) do
-                    decisions[#decisions + 1] = assert(source_scope.resolve(group)):evaluate(actor,
-                        "access", "shared.module:list.endpoint")
-                end
+            for _, group in ipairs({"app:shared_scope_left", "app:shared_scope_right"}) do
+                local scope, scope_err = source_scope.resolve(group)
+                decisions[#decisions + 1] = scope and scope:evaluate(actor, "access", "shared.module:list.endpoint")
+                    or tostring(scope_err)
             end
             local changed, change_err = fixture.apply(function(changes)
                 changes:update({id = id, kind = "registry.entry",
                     meta = {type = "kickside.security.group_composition"},
                     data = {group_ids = {}, policies = {"app:shared_member_contributor"}}})
             end, time.now():add(time.SECOND * 5))
-            test.is_nil(change_err)
-            local empty_result, empty_err = projection.reconcile()
+            local _, empty_err = source_scope.resolve("app:shared_scope_left")
             local removed, remove_err = fixture.apply(function(changes) changes:delete(id) end,
                 time.now():add(time.SECOND * 5))
             test.is_nil(remove_err)
-            test.not_nil((projection.reconcile()))
-            test.is_nil(reconcile_err)
-            test.not_nil(result)
-            test.eq(#decisions, 2)
+            test.not_nil(removed)
+            test.is_nil(change_err)
+            test.not_nil(changed)
             test.eq(decisions[1], "allow")
             test.eq(decisions[2], "allow")
-            test.is_nil(empty_err)
-            test.not_nil(empty_result)
+            test.is_true(errors.is(empty_err, errors.NOT_FOUND), tostring(empty_err))
         end)
-        test.it("plans member access so it applies in the same registry version as the policy", function()
-            test.not_nil((projection.reconcile()))
-            local id = "app:planned_member_contributor"
-            local policy = {id = id, kind = "security.policy",
-                meta = {member_scope = "kickside.contract.http:user_security_scope"},
-                data = {policy = {actions = "access",
-                    resources = {"planned.module:list.endpoint"}, effect = "allow"}}}
-            local planned, plan_err = projection.plan({{op = "create", entry = policy}})
-            test.is_nil(plan_err)
-            test.not_nil(planned)
-            test.is_false(planned.deferred)
-            test.is_true(#planned.ops > 0)
-            local before = registry.current_version():id()
+        test.it("grants a member policy on the request after the changeset that installs it", function()
+            local id = "app:installed_member_contributor"
+            local actor = assert(security.new_actor("installed-member", {}))
             local applied, apply_err = fixture.apply(function(changes)
-                changes:create(policy)
-                for _, op in ipairs(planned.ops) do
-                    if op.kind == "entry.create" then changes:create(op.entry)
-                    elseif op.kind == "entry.update" then changes:update(op.entry)
-                    else changes:delete(op.entry.id) end
-                end
+                changes:create({id = id, kind = "security.policy",
+                    meta = {member_scope = "kickside.contract.http:user_security_scope"},
+                    data = {policy = {actions = "access", resources = {"installed.module:list.endpoint"}, effect = "allow"}}})
             end, time.now():add(time.SECOND * 5))
-            local after = registry.current_version():id()
-            local actor = assert(security.new_actor("planned-member", {}))
-            local decision = assert(source_scope.resolve("app:unassigned_endpoints")):evaluate(actor,
-                "access", "planned.module:list.endpoint")
-            local settled = projection.reconcile()
-            fixture.apply(function(changes) changes:delete(id) end, time.now():add(time.SECOND * 5))
-            test.not_nil((projection.reconcile()))
-            test.is_nil(apply_err)
-            test.not_nil(applied)
-            test.eq(after, before + 1)
-            test.eq(decision, "allow")
-            test.not_nil(settled)
-            test.eq(settled.created + settled.updated + settled.deleted, 0)
-        end)
-        test.it("defers a deleted member policy for the existing revocation path without changing authority", function()
-            local id = "app:deleted_member_contributor"
-            local policy = {id = id, kind = "security.policy",
-                meta = {member_scope = "kickside.contract.http:user_security_scope"},
-                data = {policy = {actions = "access",
-                    resources = {"deleted.module:list.endpoint"}, effect = "allow"}}}
-            local created, create_err = fixture.apply(function(changes) changes:create(policy) end,
-                time.now():add(time.SECOND * 5))
-            test.is_nil(create_err, "create deleted-policy fixture: " .. tostring(create_err))
-            test.not_nil(created, "create deleted-policy fixture")
-            local initial, initial_err = projection.reconcile()
-            test.is_nil(initial_err, "project deleted-policy fixture: " .. tostring(initial_err))
-            test.not_nil(initial, "project deleted-policy fixture")
-            local actor = assert(security.new_actor("deleted-policy-member", {}))
-            local before = registry.current_version():id()
-            local planned, plan_err = projection.plan({{op = "delete", entry = {id = id, kind = "security.policy"}}})
-            local after = registry.current_version():id()
-            local decision = assert(source_scope.resolve("app:unassigned_endpoints")):evaluate(actor,
-                "access", "deleted.module:list.endpoint")
+            local granted = applied and assert(source_scope.resolve("app:unassigned_endpoints")):evaluate(actor,
+                "access", "installed.module:list.endpoint")
             local removed, remove_err = fixture.apply(function(changes) changes:delete(id) end,
                 time.now():add(time.SECOND * 5))
-            local reconciled, reconcile_err = projection.reconcile()
+            local revoked = removed and assert(source_scope.resolve("app:unassigned_endpoints")):evaluate(actor,
+                "access", "installed.module:list.endpoint")
+            test.is_nil(apply_err)
             test.is_nil(remove_err)
-            test.not_nil(removed, "remove deleted-policy fixture")
-            test.is_nil(reconcile_err)
-            test.not_nil(reconciled, "reconcile deleted-policy fixture cleanup")
-            test.is_nil(plan_err, "plan policy deletion: " .. tostring(plan_err))
-            test.not_nil(planned, "plan policy deletion")
-            test.is_true(planned.deferred)
-            test.eq(#planned.ops, 0)
-            test.eq(after, before)
-            test.eq(decision, "allow")
-        end)
-        test.it("plans no operations for a changeset that touches no policy", function()
-            test.not_nil((projection.reconcile()))
-            local planned, plan_err = projection.plan({{op = "create", entry = {id = "app:planned_plain",
-                kind = "registry.entry", meta = {}, data = {}}}})
-            test.is_nil(plan_err)
-            test.eq(#planned.ops, 0)
+            test.eq(granted, "allow")
+            test.eq(revoked, "undefined")
         end)
         test.it("retains the existing member default when the host omits the binding", function()
             local requirement = assert(registry.get("kickside.contract.http:user_security_scope"))

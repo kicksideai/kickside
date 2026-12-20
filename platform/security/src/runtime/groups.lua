@@ -30,6 +30,8 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     local selections = not (type(options) == "table" and options.selections == false)
     local declarations, declaration_err = composition.composition_index(registry.find)
     if declaration_err then return nil, declaration_err end
+    local derived, derived_err = composition.derived_ids(registry.find)
+    if derived_err then return nil, derived_err end
     local policies, authored, granted, visited, active, live = {}, {}, {}, {}, {}, {}
     local targets, custom_slugs = {}, {}
     local function read(id)
@@ -43,7 +45,7 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         active[group] = true
         local entry, read_err = read(group)
         if read_err then return read_err end
-        local native_sources, native_err = composition.native_runtime_policies(group)
+        local native_sources, native_err = composition.native_runtime_policies(group, derived)
         if native_err then return native_err end
         local composed = declarations[group] ~= nil
         if composed or native_sources then live[group] = true end

@@ -162,7 +162,7 @@ local function run()
                 for _, entry in ipairs(generated) do test.is_nil((registry.get(entry.id)), entry.id) end
                 for _, entry in ipairs(foreign) do test.not_nil((registry.get(entry.id)), entry.id) end
                 local swept = assert(registry.current_version()):id()
-                test.eq(tonumber(swept), tonumber(version) + 1, "one changeset")
+                test.eq(tonumber(swept), (tonumber(version) or 0) + 1, "one changeset")
                 test.eq(assert(sweep.sweep()), 0)
                 test.eq(assert(registry.current_version()):id(), swept, "a second sweep writes nothing")
                 for i, groups in ipairs(people) do

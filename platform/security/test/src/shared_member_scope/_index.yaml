@@ -11,7 +11,6 @@ entries:
       source_scope: app:source_scope
       test: wippy.test:test
       registry_fixture: app:registry_fixture
-      projection: kickside.security.service:scope_projection
 
   - name: shared_member_contributor
     kind: security.policy
