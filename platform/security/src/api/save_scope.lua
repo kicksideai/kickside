@@ -1,15 +1,13 @@
 -- POST /security/scopes — create or update a DB-backed custom scope. Body:
 -- { slug, label?, description?, policies: [policy_id...], internal?, enabled? }.
--- Writes the DB row (authoritative), then signals the scope projection service to
--- project it into a security.scope registry entry. Admin-only via firewall and an
--- explicit endpoint access check.
+-- Writes the DB row; the next request resolves the role from it. Admin-only via
+-- firewall and an explicit endpoint access check.
 
 local http = require("http")
 local api_errors = require("api_errors")
 local json = require("json")
 local security = require("security")
 local store = require("scope_store")
-local trigger_reconcile = require("trigger_reconcile")
 
 local GATE = "kickside.security.api:save_scope.endpoint"
 
@@ -70,12 +68,6 @@ local function handler()
     local row, err, committed = store.upsert(dto, actor_id)
     if err then
         return api_errors.write(res, http.STATUS.BAD_REQUEST, err, nil, committed)
-    end
-
-    local _, reconcile_err = trigger_reconcile.trigger({ slug = (row :: any).slug })
-    if reconcile_err then
-        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(reconcile_err, "scope saved but projection failed") :: error), {scope = row}, true)
     end
 
     return api_errors.respond(res, http.STATUS.OK, { success = true, scope = row }, true)

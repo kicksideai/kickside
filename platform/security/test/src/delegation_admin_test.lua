@@ -8,11 +8,10 @@ local uuid = require("uuid")
 local json = require("json")
 local channel = require("channel")
 local time = require("time")
-local reconcile = require("trigger_reconcile")
 local scopes = require("scope_store")
 local identity = require("execution_identity")
 local sql = require("sql")
-local owned, target, root, group, group2, state, projector, composed_slug
+local owned, target, root, group, group2, state, composed_slug
 local save = "app:delegation_save"
 local revoke = "app:delegation_revoke"
 
@@ -67,17 +66,6 @@ return {run = test.run_cases(function()
             owned[#owned + 1] = state.id
             replace(state)
             execute("INSERT INTO kickside_components (component_id,impl_id) VALUES ($1,$2)", {root, "app:delegation_fixture_root"})
-            local pid, spawn_err = process.spawn_monitored("kickside.security.service:scope_projection_proc", "app:processes", {})
-            test.is_nil(spawn_err)
-            projector = pid
-            local reply = "delegation_admin_ready:" .. tostring(process.pid())
-            local replies = process.listen(reply)
-            test.is_true((process.send(pid, "reconcile", {reply_pid = tostring(process.pid()), reply_topic = reply})))
-            local tick = time.after("5s")
-            local received = channel.select({replies:case_receive(), tick:case_receive()})
-            process.unlisten(replies)
-            test.is_true(received.channel == replies)
-            test.eq(received.value.success, true)
         end)
         test.after_each(function()
             if composed_slug then test.is_true((scopes.delete(composed_slug))) end
@@ -90,23 +78,6 @@ return {run = test.run_cases(function()
             end
             test.is_nil(select(2, changes:apply()))
             execute("DELETE FROM kickside_components WHERE component_id=$1", {root})
-            test.not_nil((reconcile.trigger()))
-            if projector then
-                local events = process.events()
-                local stopped, stop_err = process.cancel(projector)
-                test.is_nil(stop_err)
-                test.is_true(stopped)
-                local tick = time.after("5s")
-                while true do
-                    local received = channel.select({events:case_receive(), tick:case_receive()})
-                    test.is_false(received.channel == tick)
-                    if received.value.kind == process.event.EXIT and received.value.from == projector then
-                        test.is_nil(received.value.result.error)
-                        break
-                    end
-                end
-                projector = nil
-            end
         end)
         test.it("RA-H50 inactive native policy retains its ID without delegation authority", function()
             local id = "app:inactive_delegation_" .. target
@@ -209,7 +180,6 @@ return {run = test.run_cases(function()
             local granted = assert((invoke(request())))
             composed_slug = "composed_delegation_" .. target:gsub("-", "")
             test.not_nil((scopes.upsert({slug = composed_slug, policies = {granted.policy_id}}, "test-admin")))
-            test.not_nil((reconcile.trigger()))
             local name = "kickside.security.scopes:" .. composed_slug
             test.eq(assert(source_scope.resolve(name)):evaluate(security.new_actor("operator"),
                 "security.actor.delegate", granted.resource), "allow")

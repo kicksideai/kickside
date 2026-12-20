@@ -1,10 +1,8 @@
--- DB persistence for admin-authored custom scopes (kickside_security_scopes).
--- This is the source of truth the projection service projects into security.scope
--- registry entries. The store never writes the registry itself.
+-- DB persistence for admin-authored custom scopes (kickside_security_scopes):
+-- custom roles and permissions added to a built-in role. The rows are the
+-- source of truth the resolver reads at request time.
 
 local registry = require("registry")
-local trigger_reconcile = require("trigger_reconcile")
-
 local sql = require("sql")
 local json = require("json")
 local time = require("time")
@@ -65,17 +63,6 @@ function M.list(): (any, error?)
     return out
 end
 
--- list_enabled returns only enabled rows (what the projection service projects).
-function M.list_enabled(): (any, error?)
-    local all, err = M.list()
-    if err then return nil, err end
-    local out = {}
-    for _, row in ipairs(all) do
-        if (row :: any).enabled then out[#out + 1] = row end
-    end
-    return out
-end
-
 function M.get(slug: any): (any?, error?)
     if type(slug) ~= "string" or slug == "" then return nil, (errors.new({kind = errors.INVALID, retryable = false, message = "slug is required"}) :: error) end
     local db, err = open()
@@ -109,15 +96,6 @@ local function mutation_conflict()
         message = "scope policies change before authorized mutation", details = {code = "scope_mutation_conflict"}}) :: error)
 end
 
-local function same_policies(before, after)
-    local previous, current = {}, {}
-    for _, id in ipairs(before) do previous[id] = true end
-    for _, id in ipairs(after) do current[id] = true end
-    for id in pairs(previous) do if not current[id] then return false end end
-    for id in pairs(current) do if not previous[id] then return false end end
-    return true
-end
-
 -- upsert creates or updates a custom scope. policies must be a string array.
 function M.upsert(args: any, _actor_id: any): (any?, error?, boolean?)
     args = args or {}
@@ -144,15 +122,6 @@ function M.upsert(args: any, _actor_id: any): (any?, error?, boolean?)
     local encoded, encode_err = json.encode(policies)
     if encode_err then dbh:release(); return nil, (errors.wrap(encode_err, "scope policy encoding failed") :: error) end
     local now = time.now():utc():format_rfc3339()
-    if not previous_row or not same_policies(previous_row.policies, policies) or old_target ~= target
-        or previous_row.enabled ~= (args.enabled ~= false) then
-        local old_group = old_target ~= "" and old_target or consts.CUSTOM_SCOPE_NS .. ":" .. slug
-        local group = target ~= "" and target or consts.CUSTOM_SCOPE_NS .. ":" .. slug
-        local groups = {old_group}
-        if group ~= old_group then groups[#groups + 1] = group end
-        local fenced, fence_err = trigger_reconcile.trigger({fence_groups = groups})
-        if not fenced then dbh:release(); return nil, fence_err end
-    end
     local written, xerr = dbh:execute([[
         INSERT INTO kickside_security_scopes (slug, label, description, policies, target, internal, enabled, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -190,34 +159,11 @@ function M.delete(slug: any): (boolean, error?)
     local previous, previous_err, previous_row = previous_policies(dbh, slug, "kickside.security.api:delete_scope.endpoint")
     if previous_err then dbh:release(); return false, previous_err end
     if previous == "" then dbh:release(); return true, nil end
-    local target = previous_row and previous_row.target or ""
-    local fenced, fence_err = trigger_reconcile.trigger({fence_groups = {target ~= "" and target or consts.CUSTOM_SCOPE_NS .. ":" .. slug}})
-    if not fenced then dbh:release(); return false, fence_err end
     local written, xerr = dbh:execute("DELETE FROM kickside_security_scopes WHERE slug = $1 AND policies=$2 AND target=$3 AND enabled=$4", {slug, previous, previous_row.target, previous_row.enabled})
     dbh:release()
     if xerr then return false, (errors.wrap(xerr, "security scope persistence failed") :: error) end
     if not written or written.rows_affected == 0 then return false, mutation_conflict() end
     return true
-end
-
--- Rows by slug, for the deleted-membership cleanup.
-function M.selections(slugs: {string}): (any?, error?)
-    if #slugs == 0 then return {}, nil end
-    local marks = {}
-    for i in ipairs(slugs) do marks[i] = "$" .. tostring(i) end
-    local db, db_err = open()
-    if not db then return nil, db_err end
-    local rows, read_err = db:query("SELECT slug, target, policies, enabled FROM kickside_security_scopes WHERE slug IN ("
-        .. table.concat(marks, ",") .. ")", slugs)
-    db:release()
-    if read_err then return nil, read_err end
-    local out = {}
-    for _, row in ipairs(rows or {}) do
-        local decoded, decode_err = decode_row(row)
-        if decode_err then return nil, decode_err end
-        out[#out + 1] = decoded
-    end
-    return out, nil
 end
 
 -- for_groups(groups, custom_slugs) reads, in one query, the rows that add

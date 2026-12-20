@@ -4,7 +4,6 @@ local contract = require("contract")
 local time = require("time")
 local identity = require("execution_identity")
 local catalog = require("scope_catalog")
-local reconcile = require("trigger_reconcile")
 local component = require("component")
 local funcs = require("funcs")
 local M = {}
@@ -99,8 +98,6 @@ local function mutate(args, operation)
     if current_err and not errors.is(current_err, errors.NOT_FOUND) then return nil, current_err end
     if current and not owned(current, request) then return nil, failure(errors.CONFLICT, "canonical policy ID belongs to another declaration") end
     if operation == "revoke" and not current then return nil, failure(errors.NOT_FOUND, "delegation policy is absent") end
-    local fence_groups = {}
-    for _, group in ipairs(current and current.data.groups or {}) do fence_groups[#fence_groups + 1] = group end
     local conditions = {{field = "resource", operator = "eq", value = resource}}
     -- A retained revoked declaration cannot match, including through composed scopes.
     if operation == "revoke" then conditions[#conditions + 1] = {field = "resource", operator = "eq", value = ""} end
@@ -117,9 +114,6 @@ local function mutate(args, operation)
         return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "delegation registry commit has no committed version"}) :: error)
     end
-    local reconciled, reconcile_err = reconcile.trigger({source = "security.delegation",
-        observed_registry_version = tostring(version:id()), fence_groups = fence_groups})
-    if reconcile_err or not reconciled then return nil, reconcile_err end
     return {success = true, policy_id = policy_id, resource = resource}, nil
 end
 

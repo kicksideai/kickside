@@ -89,8 +89,8 @@ end
 
 -- expand_available resolves the currently installed top-level contributors of a
 -- registry-owned group composition or a stored group selection. A policy that a
--- module or application update removed is absent from the next projection pass;
--- invalid present entries and missing transitive includes remain errors.
+-- module or application update removed contributes nothing; invalid present
+-- entries and missing transitive includes remain errors.
 function M.expand_available(ids: any, get: ((string) -> (any?, any?))?): (any?, error?)
     return walk(ids, get or registry.get, nil, false, function() return true end)
 end
@@ -119,31 +119,12 @@ function M.authorize_mutation(ids: any, gate: string, retained: boolean?, saved:
     end, retained, saved and function(id) return saved[id] == true end)
 end
 
--- Plain rule policies are the only source kind whose bodies flow into
--- policy_groups and scope_projection. Security's delegation declarations are
--- source grants too, so only derived entries are excluded.
+-- Entries older versions generated for roles carry these markers until the
+-- boot sweep removes them; resolution and the catalog never read them.
 function M.is_derived(policy: any): boolean
     local meta = policy.meta or {}
     return meta.managed_by == consts.MANAGED_BY
         and (meta.scope_metadata == true or meta.scope_projection_policy ~= nil)
-end
-
-function M.native_group_policies(snap)
-    local effective = {}
-    local native, read_err = snap:find({[".kind"] = consts.POLICY_KIND})
-    if read_err then return nil, read_err end
-    for _, policy in ipairs(native) do
-        if not M.is_derived(policy) then
-            local namespace = registry.parse_id(tostring(policy.id)).ns
-            for _, group in ipairs((policy.data or {}).groups or {}) do
-                local id = registry.parse_id(group)
-                group = (id.ns ~= "" and id.ns or namespace) .. ":" .. id.name
-                effective[group] = effective[group] or {}
-                effective[group][tostring(policy.id)] = true
-            end
-        end
-    end
-    return effective, nil
 end
 
 -- native_runtime_policies(group) -> the source policy IDs of both native kinds
@@ -216,20 +197,6 @@ function M.expand_composition(declarations: any, find: (any) -> (any?, any?), ge
         end
     end
     return sources, policies, nil
-end
-
-function M.group_compositions(snap)
-    local function find(filter: any): (any?, any?) return snap:find(filter) end
-    local function get(id: string): (any?, any?) return snap:get(id) end
-    local index, index_err = M.composition_index(find)
-    if index_err then return nil, index_err end
-    local sources, policies_by_group = {}, {}
-    for group, declarations in pairs(index) do
-        local groups, policies, expand_err = M.expand_composition(declarations, find, get)
-        if expand_err then return nil, expand_err end
-        sources[group], policies_by_group[group] = groups, policies
-    end
-    return {groups = sources, policies = policies_by_group}, nil
 end
 
 return M

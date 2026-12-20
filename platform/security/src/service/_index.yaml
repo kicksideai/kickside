@@ -1,95 +1,76 @@
 version: "1.0"
 namespace: kickside.security.service
 
-# Service layer: the supervised process that OWNS the DB -> security.scope
-# projection. The only layer that spawns/supervises and writes the registry. It
-# runs under a dedicated trust group (not wippy.security:process, which denies
-# registry writes) so it may registry.apply.
+# Service layer: the supervised process that removes, at boot, the registry
+# entries older versions generated for roles, and the custom role delete
+# cleanup. It runs under a dedicated trust group (not wippy.security:process,
+# which denies registry writes) so it may registry.apply.
 
 entries:
-  - name: policy_groups
-    kind: library.lua
-    source: file://policy_groups.lua
-    modules: [registry]
-    imports:
-      security_consts: kickside.security:security_consts
-      canonical_json: kickside.contract:canonical_json
-      policy_coverage: kickside.security:policy_coverage
-  - name: projection_transport
-    kind: security.policy
-    meta: {private: true, service_only: true, comment: Lets the reconcile request message the registered scope projector.}
-    policy:
-      resources: "*"
-      actions: process.send
-      effect: allow
-  # Reconcile requests run under the security identity: requesting principals
-  # need no process messaging authority.
+  # Scope administration reaches the custom role delete cleanup through
+  # Security's own identity.
   - name: reconcile_request_access
     kind: security.policy
     meta:
-      comment: Lets scope administration and delegation writes reach the Security writer through its own identity.
+      comment: Lets scope administration run the custom role delete cleanup through Security's own identity.
     policy:
-      resources: kickside.security.service:reconcile_request
+      resources: kickside.security.service:clear_deleted_scope
       actions: funcs.call
       effect: allow
 
-  - name: reconcile_request
+  - name: clear_deleted_scope
     kind: function.lua
     meta:
       private: true
-      comment: Hands one reconcile request to the registered scope projector.
-    source: file://../trigger_reconcile.lua
-    method: deliver
-    modules: [channel, time, funcs]
+      comment: Removes the assignments of a deleted custom role through the host delegation fencer.
+    source: file://clear_deleted_scope.lua
+    method: clear
+    modules: [registry, funcs]
     imports:
+      scope_store: kickside.security.persist:scope_store
       security_consts: kickside.security:security_consts
     security:
       actor:
-        id: kickside.security.service:reconcile_request
+        id: kickside.security.service:clear_deleted_scope
       policies:
-        - kickside.security.service:projection_transport
+        - kickside.security.service:group_set_registry_read
+        - kickside.security.service:group_set_db
+        - kickside.security.service:delegation_fencer_call
 
-  - name: scope_projection
-    kind: library.lua
-    meta: { comment: Idempotent reconcile projecting enabled DB custom scopes into security.scope registry entries. }
-    source: file://scope_projection.lua
-    modules: [registry, logger, funcs]
-    imports:
-      security_consts: kickside.security:security_consts
-      scope_store: kickside.security.persist:scope_store
-      scope_key: kickside.security.projection:scope_key
-      group_sets: kickside.security.persist:group_sets
-      policy_groups: kickside.security.service:policy_groups
-      policy_composition: kickside.security:policy_composition
+  # The delegation_fencer requirement adds the bound fencer to resources.
+  - name: delegation_fencer_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      actions: funcs.call
+      resources: []
+      effect: allow
 
   - name: scope_loop
     kind: library.lua
-    meta: { comment: Custom-scope projection loop; waits for the module migrations, boot-reconciles, then reconciles on admin write messages. }
+    meta: { comment: Boot sweep of the registry entries older versions generated for roles. }
     source: file://scope_loop.lua
-    modules: [logger, channel, events, time, registry, process]
+    modules: [logger, registry, process]
     imports:
       error_envelope: kickside.contract:error_envelope
       security_consts: kickside.security:security_consts
-      scope_projection: kickside.security.service:scope_projection
-      group_sets: kickside.security.persist:group_sets
-      await: wippy.migration:await
 
   - name: scope_projection_proc
     kind: process.lua
     meta:
-      comment: Owns custom-scope projection; starts after bootloader migrations, boot-reconciles, then reconciles on admin write messages.
+      comment: Removes the registry entries older versions generated for roles at boot, then idles until cancelled or upgraded.
     source: file://scope_service.lua
     method: main
     imports:
       scope_loop: kickside.security.service:scope_loop
 
-  # Dedicated trust group for the projector. wippy.security:process is denied
+  # Dedicated trust group for the sweep. wippy.security:process is denied
   # registry writes (registry.no_write), so the service runs under this group,
   # which permits registry.apply. Scoped to this one infra service.
   - name: scope_projection_trust
     kind: security.policy
     meta:
-      comment: Grants the scope projection service registry read/write + db access to project custom scopes into security.scope entries.
+      comment: Grants the scope service registry read/write to remove the entries older versions generated for roles.
     groups:
       - kickside.security.service:scope_projection_writer
     policy:
@@ -100,13 +81,13 @@ entries:
   - name: scope_projection.service
     kind: process.service
     meta:
-      comment: Supervised single owner of the custom-scope -> security.scope projection. host is injected by the process_host requirement.
+      comment: Supervised scope service; removes generated role entries at boot. host is injected by the process_host requirement.
     process: kickside.security.service:scope_projection_proc
     lifecycle:
       depends_on: [wippy.bootloader:bootloader.service]
       auto_start: true
       restart:
-        # A failed boot reconcile exits; requested reconciliation failures return to the caller.
+        # A failed sweep exits retryably; the supervisor starts it again.
         initial_delay: 2s
         max_delay: 60s
         max_attempts: 0
@@ -114,9 +95,10 @@ entries:
         groups:
           - kickside.security.service:scope_projection_writer
 
-  # Security reads registry entries and the Runtime's policy group index independent
-  # of the caller's registry access: a login reads its group set and its native
-  # contributors, and the assignable catalog reads policies.
+  # Security reads registry entries and the Runtime's policy group index
+  # independent of the caller's registry access: role resolution reads
+  # declarations and native contributors, and the assignable catalog reads
+  # policies.
   - name: group_set_registry_read
     kind: security.policy
     meta: {private: true, service_only: true}

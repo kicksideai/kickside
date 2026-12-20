@@ -1,12 +1,12 @@
 -- DELETE /security/scopes?slug=<slug> — remove a DB-backed custom scope, then
--- signal the scope projection service to remove the projected security.scope registry
--- entry. Admin-only via firewall and an explicit endpoint access check.
+-- remove its assignments. Admin-only via firewall and an explicit endpoint
+-- access check.
 
 local http = require("http")
 local api_errors = require("api_errors")
 local security = require("security")
 local store = require("scope_store")
-local trigger_reconcile = require("trigger_reconcile")
+local funcs = require("funcs")
 
 local GATE = "kickside.security.api:delete_scope.endpoint"
 
@@ -30,10 +30,10 @@ local function handler()
         return api_errors.write(res, http.STATUS.BAD_REQUEST, err)
     end
 
-    local _, reconcile_err = trigger_reconcile.trigger({ slug = slug })
-    if reconcile_err then
+    local _, clear_err = funcs.call("kickside.security.service:clear_deleted_scope", slug)
+    if clear_err then
         return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(reconcile_err, "scope deleted but projection failed") :: error), {slug = slug}, true)
+            (errors.wrap(clear_err, "scope deleted but its assignments remain") :: error), {slug = slug}, true)
     end
 
     return api_errors.respond(res, http.STATUS.OK, { success = true, slug = slug }, true)

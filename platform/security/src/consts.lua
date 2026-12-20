@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Stable vocabulary for the kickside.security scopes/roles admin.
 --
--- Native groups carry module-owned policies. Custom scopes retain DB selections
--- of source policy IDs and security.scope catalog descriptors.
+-- Native groups carry module-owned policies. Custom roles and permissions added
+-- to a built-in role are stored rows of policy IDs.
 
 local registry = require("registry")
 
@@ -20,22 +20,16 @@ M.ROLE_META_TYPE = "kickside.security.role"
 M.SOURCE = {
     BUILTIN = "builtin",     -- host-declared role descriptor
     REGISTRY = "registry",   -- a security.scope shipped in the registry
-    CUSTOM = "custom",       -- a DB-backed custom scope (projected to a security.scope)
+    CUSTOM = "custom",       -- a DB-backed custom scope
 }
 
--- Process name the scope projection service registers: the id of the service
--- entry that owns it. Scope writes, delegations and logins send their projection
--- requests to it.
-M.SCOPE_PROJECTION_TOPIC = "kickside.security.service:scope_projection.service"
-M.RECONCILE_TOPIC = "reconcile"
-
--- Registry id namespace for projected custom scopes.
+-- Group id namespace of custom roles: kickside.security.scopes:<slug>.
 M.CUSTOM_SCOPE_NS = "kickside.security.scopes"
 
--- meta.managed_by marker the projection service stamps on every security.scope entry it
--- projects, so reconcile manages exactly its own entries (custom scopes AND
--- built-in-id overlays) without matching on id prefix.
+-- meta.managed_by and meta.type that older versions stamped on the registry
+-- entries they generated for roles; the boot sweep removes those entries.
 M.MANAGED_BY = "kickside.security.scopes"
+M.PROJECTION_META_TYPE = "kickside.security.scope_projection"
 
 -- Registry entry whose meta.db_id holds the configured DB resource. The
 -- target_db ns.requirement rewrites it per deployment.

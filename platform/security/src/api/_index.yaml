@@ -44,7 +44,7 @@ entries:
     method: handler_save
     modules: [http, json]
     security:
-      policies: [kickside.security.service:reconcile_request_access, kickside.security:delegation_directory_get,
+      policies: [kickside.security:delegation_directory_get,
         kickside.security:delegation_directory_open, kickside.security:delegation_directory_groups,
         kickside.security:delegation_component_read, kickside.security.runtime:resolve_groups_call]
     imports:
@@ -61,8 +61,6 @@ entries:
     source: file://delegation.lua
     method: handler_revoke
     modules: [http, json]
-    security:
-      policies: [kickside.security.service:reconcile_request_access]
     imports:
       delegation: kickside.security:delegation
       api_errors: kickside.security.api:errors
@@ -191,12 +189,9 @@ entries:
     source: file://save_scope.lua
     method: handler
     modules: [http, json, security]
-    security:
-      policies: [kickside.security.service:reconcile_request_access]
     imports:
       api_errors: kickside.security.api:errors
       scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: save_scope.endpoint
     kind: http.endpoint
@@ -211,13 +206,12 @@ entries:
       comment: Remove a DB custom scope by slug (DELETE /security/scopes).
     source: file://delete_scope.lua
     method: handler
-    modules: [http, security]
+    modules: [http, security, funcs]
     security:
       policies: [kickside.security.service:reconcile_request_access]
     imports:
       api_errors: kickside.security.api:errors
       scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: delete_scope.endpoint
     kind: http.endpoint

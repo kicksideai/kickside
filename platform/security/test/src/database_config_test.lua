@@ -1,19 +1,13 @@
 local group_resolver = require("group_resolver")
-local scope_writer = require("scope_writer")
-local trigger_reconcile = require("trigger_reconcile")
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local registry = require("registry_fixture")
 local configured = require("configured")
 local consts = require("security_consts")
 local scopes = require("scopes")
-local projection = require("projection")
 
 return {run = test.run_cases(function()
     test.describe("security database configuration", function()
-        local projector
-        test.before_all(function() projector = scope_writer.start_projector() end)
-        test.after_all(function() scope_writer.stop_projector(projector) end)
 
         test.it("propagates the registry configuration error unchanged", function()
             local source = errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
@@ -32,7 +26,6 @@ return {run = test.run_cases(function()
         test.it("uses the shared resolver at every persistence boundary", function()
             local slug = "configuration_scope_read"
             test.not_nil(assert(scopes.upsert({slug = slug, policies = {}}, "database-config-test")))
-            test.not_nil(assert(trigger_reconcile.trigger()))
             local original = consts.db_id
             local source = errors.new({kind = errors.UNAVAILABLE, retryable = true,
                 message = "database configuration unavailable"})
@@ -52,7 +45,6 @@ return {run = test.run_cases(function()
             end)
             consts.db_id = original
             test.is_true(assert(scopes.delete(slug)))
-            test.not_nil(assert(trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
     end)
