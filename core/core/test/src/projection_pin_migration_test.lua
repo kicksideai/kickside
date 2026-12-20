@@ -6,14 +6,20 @@ local repair = require("repair")
 local pin = require("pin")
 local prune = require("prune")
 
+local function dbg(where, err)
+    local ok, det = pcall(function() return err:details() end)
+    local code, ext = nil, nil
+    if ok and type(det) == "table" then code, ext = det.sqlite_code, det.sqlite_extended_code end
+    print("PINDBG " .. where .. " err=" .. tostring(err) .. " code=" .. tostring(code) .. " ext=" .. tostring(ext))
+end
 local function query(db, statement, params)
     local rows, err = db:query(statement, params)
-    if err then error(err) end
+    if err then dbg("query " .. statement:sub(1,60), err) error(err) end
     return rows
 end
 local function execute(db, statement, params)
     local result, err = db:execute(statement, params)
-    if err then error(err) end
+    if err then dbg("execute " .. statement:sub(1,60), err) error(err) end
     return result
 end
 local function fixture(db, count, status, boundary)
@@ -103,13 +109,16 @@ return test.run_cases(function()
                 end,
             }
             local result = run(adapter,id)
+            print("PINDBG run1 " .. tostring(result.status) .. " " .. tostring(result.error))
             test.eq(result.status,"error")
             test.eq(count_pins(db,thread),expected)
             test.eq(#query(db,"SELECT id FROM _migrations WHERE id=$1",{id}),0)
             local checkpoint = query(db,"SELECT cursor FROM _migration_progress WHERE id=$1",{id})
             test.eq(#checkpoint,1)
             test.eq(checkpoint[1].cursor,first_page[#first_page].id)
-            test.eq(run(db,id).status,"complete")
+            local r2 = run(db,id)
+            print("PINDBG run2 " .. tostring(r2.status) .. " " .. tostring(r2.error))
+            test.eq(r2.status,"complete")
             test.eq(count_pins(db,thread),401)
             test.eq(#query(db,"SELECT id FROM _migration_progress WHERE id=$1",{id}),0)
             test.eq(tonumber(query(db,"SELECT MAX(generation) AS n FROM kickside_retention_pin WHERE thread_id=$1",{thread})[1].n),1)
@@ -122,6 +131,7 @@ return test.run_cases(function()
             local db = assert(sql.get("app:db"))
             local thread, ids = fixture(db,1,"invalid",2)
             local result = run(db,"app:pin-repair:"..uuid.v7())
+            print("PINDBG run3 " .. tostring(result.status) .. " " .. tostring(result.error))
             test.eq(result.status,"complete",tostring(result.error))
             local held = assert(pin.read(db,thread,"projection:"..ids[1]))
             test.eq(tonumber(held.cursor_seq),2)
