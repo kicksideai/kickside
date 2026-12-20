@@ -68,8 +68,8 @@ function M.run(dependencies: any?)
     if deleted > 0 then logger:info("generated scope entries removed", { deleted = deleted }) end
     while true do
         local event = events_ch:receive()
+        if not event or event.kind == process.event.CANCEL then return end
         if event.kind == process.event.OUTDATED then return process.upgrade() end
-        if event.kind == process.event.CANCEL then return end
     end
 end
 

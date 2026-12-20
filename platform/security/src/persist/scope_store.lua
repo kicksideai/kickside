@@ -153,6 +153,7 @@ end
 
 function M.delete(slug: any): (boolean, error?)
     if type(slug) ~= "string" or slug == "" then return false, (errors.new({kind = errors.INVALID, retryable = false, message = "slug is required"}) :: error) end
+    if not slug:match("^[%w][%w_.-]*$") then return false, (errors.new({kind = errors.INVALID, retryable = false, message = "slug must be alphanumeric (with _.-)"}) :: error) end
     local db, err = open()
     if not db then return false, err end
     local dbh = db :: sql.DB

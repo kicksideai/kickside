@@ -828,3 +828,12 @@ entries:
       sweep: kickside.security.service:scope_loop
       scope_store: kickside.security.persist:scope_store
       execution_identity: kickside.execution:execution_identity
+
+  - name: scope_service_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://scope_service_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      scope_loop: kickside.security.service:scope_loop

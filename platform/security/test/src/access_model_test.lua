@@ -193,6 +193,10 @@ local function run()
                 return table.concat(out, ",")
             end
             local clear = "kickside.security.service:clear_deleted_scope"
+            local member = assert(security.new_scope({assert(security.policy("kickside.security.security:module_access"))}))
+            local _, refused = funcs.new():with_actor(assert(security.new_actor("member"))):with_scope(member):call(clear, "am_deleted")
+            test.is_true(errors.is(refused, errors.PERMISSION_DENIED), tostring(refused))
+            test.eq(cleared(), "")
             local _, exists = funcs.call(clear, "am_custom")
             test.is_true(errors.is(exists, errors.CONFLICT), tostring(exists))
             local _, invalid = funcs.call(clear, "bad slug")
