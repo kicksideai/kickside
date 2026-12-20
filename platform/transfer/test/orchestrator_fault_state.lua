@@ -120,15 +120,7 @@ function M.open_service()
     return M.service(), nil
 end
 
-function M.storage()
-    local storage = M.base_storage()
-    if tree then
-        for name, method in pairs(tree_methods()) do storage[name] = method end
-    end
-    return storage
-end
-
-function M.base_storage()
+local function base_storage()
     return {
         mkdir = function(_self, _path)
             if mkdir_allowed then return true, nil end
@@ -172,6 +164,14 @@ function M.base_storage()
             }, nil
         end,
     }
+end
+
+function M.storage()
+    local storage: any = base_storage()
+    if tree then
+        for name, method in pairs(tree_methods()) do storage[name] = method end
+    end
+    return storage
 end
 
 function M.service()
