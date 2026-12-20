@@ -59,7 +59,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Empty states ───────────────────────────────────────────────────── */
 
 /* ─── Card grid ──────────────────────────────────────────────────────── */
-.kx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; max-width: 1180px; }.kx-card.is-revoked { opacity: .66; }
+.kx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }.kx-card.is-revoked { opacity: .66; }
 .kx-ficon {
   width: 38px; height: 38px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);

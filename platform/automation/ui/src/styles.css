@@ -58,7 +58,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 .kx-list {
   display: flex; flex-direction: column; border: 1px solid var(--p-content-border-color);
-  border-radius: 14px; overflow: hidden; background: var(--p-content-background); max-width: 1100px;
+  border-radius: 14px; overflow: hidden; background: var(--p-content-background);
 }
 .kx-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
