@@ -27,14 +27,14 @@
   "platform/settings": "0.3.26",
   "platform/skills": "0.1.57",
   "platform/sync": "0.1.108",
-  "platform/transfer": "0.1.40",
+  "platform/transfer": "0.1.41",
   "platform/transform": "0.1.58",
   "platform/ui": "0.2.27",
   "platform/ui-kit": "1.8.0",
-  "platform/uploads": "0.3.54",
+  "platform/uploads": "0.3.55",
   "platform/users": "0.2.49",
   "platform/webhooks": "0.1.52",
   "platform/widgets": "0.1.83",
   "platform/workflows": "0.2.39",
-  "app": "0.2.104"
+  "app": "0.2.105"
 }
