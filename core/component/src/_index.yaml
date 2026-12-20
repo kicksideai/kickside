@@ -571,6 +571,8 @@ entries:
       policies:
         - kickside.component:kind_declaration_call
         - kickside.component:retention_db_access
+        - kickside.component:deletion_jobs_policy
+        - kickside.component:deletion_worker_lookup
         - kickside.component:notification_contracts
         - kickside.component:notification_implementations
         - kickside.component:notification_methods
@@ -580,4 +582,5 @@ entries:
       component_types: kickside.component:types
       persisted_json: kickside.contract:persisted_json
       teardown: kickside.component.persist:teardown
+      delete_custody: kickside.component.persist:delete_custody
       error_envelope: kickside.contract:error_envelope

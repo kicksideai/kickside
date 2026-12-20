@@ -151,7 +151,7 @@ return {run = test.run_cases(function()
                             elseif operation == "unregister" then test.is_nil(result) end
                             test.eq(step, mode == "begin_release" and "begin" or
                                 (mode == "commit_release" and "commit" or "delete"))
-                            test.eq(fixture.releases, 1); test.eq(fixture.notifications, 0); test.eq(fixture.purges, 0)
+                            test.eq(fixture.releases, fixture.opens); test.eq(fixture.notifications, 0); test.eq(fixture.purges, 0)
                             if mode ~= "success_release" then
                                 local cause = actual:details().operation_error
                                 test.not_nil(cause); test.eq(cause.kind, primary:kind()); test.is_false(cause.retryable)
@@ -169,7 +169,7 @@ return {run = test.run_cases(function()
             test.it(operation .. " healthy tuple and ordering", function()
                 fixture.reset(operation, "", nil); local result, step, err = invoke(operation)
                 test.is_nil(err); test.is_nil(step); test.eq(fixture.rollbacks, 0)
-                if operation == "begin" or operation == "enqueue" then test.is_true(result); test.eq(fixture.commits, 1); test.eq(fixture.releases, 1)
+                if operation == "begin" or operation == "enqueue" then test.is_true(result); test.eq(fixture.commits, 1); test.eq(fixture.releases, fixture.opens)
                 elseif operation == "unregister" then test.is_true(result.changes_made); test.eq(fixture.commits, 1)
                     test.eq(fixture.notifications, 1); test.eq(fixture.purges, 1); test.eq(fixture.releases, 2)
                 end
