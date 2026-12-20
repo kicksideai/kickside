@@ -26,28 +26,36 @@ end
 
 local function call(method: string, body: unknown?, policies: { string }?): (number, table)
     local url = assert(http_address.url("app:gateway")) .. "/api/hub/install-run"
-    local options = { timeout = "10s", headers = {
-        Authorization = "Bearer " .. token(policies or { "app:admin" }), ["Content-Type"] = "application/json" } }
+    local headers = { Authorization = "Bearer " .. token(policies or { "app:admin" }), ["Content-Type"] = "application/json" }
     local response, err
     if method == "GET" then
-        response, err = http_client.get(url, options)
+        response, err = http_client.get(url, { timeout = "10s", headers = headers })
     else
-        options.body = type(body) == "string" and body or assert(json.encode(body))
-        response, err = http_client.post(url, options)
+        local payload: string
+        if type(body) == "string" then payload = body :: string else payload = assert(json.encode(body)) end
+        response, err = http_client.post(url, { timeout = "10s", headers = headers, body = payload })
     end
     assert(response, tostring(err))
-    return response.status_code, assert(json.decode(response.body)) :: table
+    local decoded = assert(json.decode(response.body)) :: table
+    return response.status_code, decoded
 end
 
 local function start(components: { string }, policies: { string }?): (number, table)
     local modules = {}
     for index, component in ipairs(components) do modules[index] = { component = component } end
-    return call("POST", { modules = modules }, policies)
+    local status, answer = call("POST", { modules = modules }, policies)
+    return status, answer
 end
 
 local function record(): (table, number)
-    local value, revision = state.read(KEY)
-    return assert(value), assert(revision)
+    local value, revision, err = state.read(KEY)
+    assert(value, tostring(err))
+    return value, revision or 0
+end
+
+local function put(value: table, revision: number?, key: string?)
+    local ok, _, err = state.write(value, revision, key)
+    assert(ok, tostring(err))
 end
 
 local function wait_until(check: () -> boolean, what: string)
@@ -88,7 +96,7 @@ local function reset()
     wait_until(function() return not launch.active() end, "no worker runs")
     fixture.reset()
     local _, revision = state.read(KEY)
-    assert(state.write({}, revision, KEY))
+    put({}, revision, KEY)
 end
 
 local function define_tests()
@@ -229,11 +237,11 @@ local function define_tests()
 
         test.it("resumes a run left running without a worker when an administrator starts again", function()
             local _, revision = record()
-            assert(state.write({ id = "interrupted", requested_by = ADMIN, status = "running", modules = {
+            put({ id = "interrupted", requested_by = ADMIN, status = "running", modules = {
                 { component = "fixture/present", status = "installing", descriptors = {}, attempts = 1 },
                 { component = "fixture/ok", status = "installing", descriptors = {}, attempts = 1 },
                 { component = "fixture/later", status = "pending" },
-            } }, revision, KEY))
+            } }, revision, KEY)
             local _, before = call("GET")
             test.is_false(before.active)
             local status, answer = start({ "fixture/other" })
@@ -250,9 +258,9 @@ local function define_tests()
 
         test.it("resumes a running run from the first-boot service after a restart", function()
             local _, revision = record()
-            assert(state.write({ id = "restarted", requested_by = ADMIN, status = "running", modules = {
+            put({ id = "restarted", requested_by = ADMIN, status = "running", modules = {
                 { component = "fixture/ok", status = "installing", descriptors = {}, attempts = 1 },
-            } }, revision, KEY))
+            } }, revision, KEY)
             assert(process.spawn("app:install_run_first_boot_process", "app:processes"))
             local view = settled()
             test.eq(view.id, "restarted")
@@ -262,10 +270,10 @@ local function define_tests()
 
         test.it("settles the run with the error when the worker cannot go on", function()
             local _, revision = record()
-            assert(state.write({ id = "broken", requested_by = ADMIN, status = "running", modules = {
+            put({ id = "broken", requested_by = ADMIN, status = "running", modules = {
                 { component = "fixture/write-fails", status = "pending" },
                 { component = "fixture/ok", status = "pending" },
-            } }, revision, KEY))
+            } }, revision, KEY)
             assert(process.spawn("app:install_run_failing_worker", "app:processes", "broken"))
             local view = settled()
             test.eq(view.status, "failed")
@@ -330,20 +338,20 @@ local function define_tests()
         test.after_each(function()
             assert(env.set(SELECTION, ""))
             local _, revision = state.read()
-            assert(state.write(first_boot or {}, revision))
+            put(first_boot or {}, revision)
         end)
 
         test.it("waits for first boot only while it is still installing its modules", function()
             assert(env.set(SELECTION, "acme/crm"))
             local _, revision = state.read()
-            assert(state.write({}, revision))
+            put({}, revision)
             local busy, answer = start({ "fixture/ok" })
             test.eq(busy, 409)
             test.eq(answer.code, "INSTALL_RUN_ACTIVE")
             test.eq(#fixture.log(), 0)
             local _, current = state.read()
-            assert(state.write({ source = "acme/crm", status = "failed", retryable = false, modules = {
-                { component = "acme/crm", status = "failed", code = "INSTALL_PLAN_FAILED" } } }, current))
+            put({ source = "acme/crm", status = "failed", retryable = false, modules = {
+                { component = "acme/crm", status = "failed", code = "INSTALL_PLAN_FAILED" } } }, current)
             test.eq(start({ "fixture/ok" }), 202)
             test.eq(settled().status, "completed")
         end)

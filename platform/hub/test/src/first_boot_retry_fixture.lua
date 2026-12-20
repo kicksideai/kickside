@@ -58,7 +58,7 @@ function M.read(key: string?): (table?, number?, unknown?)
 end
 
 function M.write(value: table): (boolean, number?, unknown?)
-    local stored = assert(state.read())
+    local stored = assert((state.read()))
     if stored.scenario == "write" and outage then
         local ok, write_err = during_settings_outage("write", function()
             local written, _, outage_err = state.write(value)

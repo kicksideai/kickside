@@ -28,6 +28,11 @@ local function write_first_boot(value: table): (boolean, unknown?)
     return ok, err
 end
 
+local function put(value: table)
+    local ok, _, err = state.write(value)
+    assert(ok, tostring(err))
+end
+
 -- Completes a fixture plan the way Keeper's planner does: applicability
 -- follows the blocked rows and the install payload carries the planned target.
 local function keeper_plan(fixture: table, args: table): installer.Plan
@@ -420,14 +425,14 @@ local function define_readiness_tests()
 
         test.it("reads the stored state with only the readiness policy", function()
             local value = {source = "acme/crm", status = "completed", modules = {}}
-            assert(state.write(value))
+            put(value)
             local function anonymous(id)
                 return funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
                     :with_scope(security.new_scope({})):call(id)
             end
             local stored = assert(anonymous("app:first_boot_state_probe"))
             local denied, denied_err = anonymous("app:first_boot_state_denied_probe")
-            assert(state.write({}))
+            put({})
             test.is_nil(denied)
             test.not_nil(denied_err)
             test.eq(stored.source, "acme/crm")
@@ -1037,7 +1042,7 @@ local function define_recovery_tests()
             deps.read_state = read_first_boot
             deps.write_state = write_first_boot
             assert(env.set(SELECTION, module))
-            assert(state.write({}))
+            put({})
 
             local function reporters()
                 local probe = assert(funcs.call("kickside.hub.first_boot:readiness"))
@@ -1073,7 +1078,7 @@ local function define_recovery_tests()
                 for _, call in ipairs(calls.setup) do test.eq(call, descriptor .. ":status") end
             end)
             assert(env.set(SELECTION, ""))
-            assert(state.write({}))
+            put({})
             if not ok then error(err) end
         end)
 
@@ -1316,11 +1321,11 @@ local function define_process_tests()
                 process.registry.unregister(retry_fixture.OBSERVER, process.registry.CONSISTENT)
                 registered = false
             end
-            assert(state.write({}))
+            put({})
         end)
 
         local function start(scenario)
-            assert(state.write(scenario and { scenario = scenario } or {}))
+            put(scenario and { scenario = scenario } or {})
             assert(process.registry.register(retry_fixture.OBSERVER, nil, process.registry.CONSISTENT))
             registered = true
             notices = assert(process.listen(retry_fixture.BACKOFF))
@@ -1348,7 +1353,7 @@ local function define_process_tests()
                 local lifecycle = process.events()
                 test.eq(start(operation), operation)
                 test.is_nil(await_exit(lifecycle, "15s").error)
-                local stored = assert(state.read())
+                local stored = assert((state.read()))
                 test.is_nil(installer.readiness("acme/crm", stored))
                 test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
             end)
@@ -1373,7 +1378,7 @@ local function define_process_tests()
             deps.write_state = write_first_boot
             test.eq(assert(installer.run(deps)).modules[1].status, "installed")
             test.eq(#calls.install, 1)
-            test.is_nil(installer.readiness("acme/crm", assert(state.read())))
+            test.is_nil(installer.readiness("acme/crm", assert((state.read()))))
             test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
         end)
 

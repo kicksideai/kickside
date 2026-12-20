@@ -72,7 +72,8 @@ function M.keeper(actor: string)
             end
             if component == "fixture/replaced" then
                 local _, revision = state.read("install_run")
-                assert(state.write({ id = "another-run", status = "completed", modules = {} }, revision, "install_run"))
+                local replaced, _, replace_err = state.write({ id = "another-run", status = "completed", modules = {} }, revision, "install_run")
+                assert(replaced, tostring(replace_err))
             end
             local requirements = {}
             if component == "fixture/needs-setting" then
