@@ -157,6 +157,17 @@ entries:
       test: wippy.test:test
       fixture: kickside.core.threads:contract_fixture
 
+  - name: repeated_delete_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_core}
+    source: file://repeated_delete_test.lua
+    method: run
+    modules: [sql, uuid]
+    imports:
+      deletion_worker: app:deletion_test_worker
+      test: wippy.test:test
+      fixture: kickside.core.threads:contract_fixture
+
   - name: cursor_waiter_probe
     kind: function.lua
     meta:
