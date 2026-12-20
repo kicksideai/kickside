@@ -61,6 +61,13 @@ export function stepTime(step: Pick<RunStep, 'status' | 'duration_ms' | 'started
   return ''
 }
 
+// The run's own reason, shown above the steps only when no step already says it.
+export function runReason(state: Pick<RunState, 'reason' | 'steps'>): string {
+  if (!state.reason) return ''
+  const said = (steps: RunStep[]): boolean => steps.some((s) => s.reason === state.reason || said(s.steps))
+  return said(state.steps) ? '' : state.reason
+}
+
 export function progressLabel(state: Pick<RunState, 'counts'>): string {
   const { done, total } = state.counts
   return total > 0 ? `${done} of ${total}` : ''

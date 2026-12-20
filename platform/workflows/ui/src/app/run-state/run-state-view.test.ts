@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { asRunState } from '../api/run-state'
 import {
-  isLive, openRunRoute, progressLabel, readMemory, runTime, runWord, segments, stepName, stepOpens,
+  isLive, openRunRoute, progressLabel, readMemory, runReason, runTime, runWord, segments, stepName, stepOpens,
   stepTime, stepTone, stepWord, writeMemory,
 } from './run-state-view'
 
@@ -43,6 +43,12 @@ describe('run state view', () => {
     expect(stepOpens(run.steps[0])).toBe(true)
     expect(stepOpens(run.steps[2])).toBe(false)
     expect(stepOpens({ ...run.steps[2], status: 'failed', reason: 'The site refused the request' })).toBe(true)
+  })
+
+  it('states the run reason once: above the steps only when no step says it', () => {
+    const step = { id: 's', title: 'Check', kind: 'step', status: 'failed', reason: 'Stock count is missing', steps: [] }
+    expect(runReason({ reason: 'Stock count is missing', steps: [step] })).toBe('')
+    expect(runReason({ reason: 'The run timed out', steps: [step] })).toBe('The run timed out')
   })
 
   it('links a workflow run to its run view and a delegated run nowhere', () => {

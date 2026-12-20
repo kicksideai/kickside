@@ -31,6 +31,8 @@
   --rs-thread: color-mix(in srgb, var(--p-text-color) 14%, transparent);
 }
 
+.rs, .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }
+
 .rs button {
   font: inherit;
   color: inherit;
@@ -132,7 +134,8 @@
   column-gap: .5rem;
   width: 100%;
   min-height: 1.75rem;
-  padding: 0 .25rem;
+  /* The right padding is the header's caret and its gap, so step times line up under the run's time. */
+  padding: 0 1.75rem 0 .25rem;
   border-radius: var(--rs-radius);
   text-align: left;
 }
@@ -152,7 +155,7 @@
   overflow-wrap: anywhere;
 }
 
-.rs-detail { margin-left: 1.75rem; }
+.rs-detail { margin: 0 1.5rem 0 1.75rem; }
 .rs-detail > .rs-steps { margin-left: calc(-1.75rem); padding-left: 1rem; }
 .rs-detail > .rs-steps::before { left: calc(1rem + .25rem + .5rem - .5px); }
 

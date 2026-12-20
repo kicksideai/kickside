@@ -10,7 +10,7 @@ import { getRunState, getRunStep, type RunState, type RunStep, type RunStepDetai
 import RunStepRow from './RunStepRow.vue'
 import RunGlyph from './RunGlyph.vue'
 import {
-  isLive, openRunRoute, payloadPreview, progressLabel, readMemory, runTime, runTone, runWord,
+  isLive, openRunRoute, payloadPreview, progressLabel, readMemory, runReason, runTime, runTone, runWord,
   segments, stepTone, writeMemory, type CardMemory,
 } from './run-state-view'
 
@@ -104,11 +104,13 @@ const time = computed(() => (state.value ? runTime(state.value, now.value) : '')
 const progress = computed(() => (state.value ? progressLabel(state.value) : ''))
 const rail = computed(() => (state.value ? segments(state.value) : []))
 const route = computed(() => (state.value ? openRunRoute(state.value) : ''))
+const reason = computed(() => (state.value ? runReason(state.value) : ''))
 const result = computed(() => (state.value && state.value.result !== undefined ? payloadPreview(state.value.result) : null))
 
 let ticker: ReturnType<typeof setInterval> | null = null
-watch([live, () => memory.open], ([isRunning]) => {
-  if (isRunning && state.value && !ticker) ticker = setInterval(() => { now.value = Date.now() }, 1000)
+// A live run's time counts up each second; the clock stops when the run ends.
+watch([live, state], ([isRunning, current]) => {
+  if (isRunning && current && !ticker) ticker = setInterval(() => { now.value = Date.now() }, 1000)
   if (!isRunning && ticker) { clearInterval(ticker); ticker = null }
 }, { immediate: true })
 
@@ -157,7 +159,7 @@ onBeforeUnmount(() => {
     <div :id="bodyId" class="rs-body" :inert="!memory.open">
       <div class="rs-body-inner">
         <p v-if="loadError" class="rs-error" role="alert">{{ loadError }}</p>
-        <p v-if="state?.reason" class="rs-reason">{{ state.reason }}</p>
+        <p v-if="reason" class="rs-reason">{{ reason }}</p>
         <ol v-if="state && state.steps.length" class="rs-steps">
           <RunStepRow
             v-for="step in state.steps"
