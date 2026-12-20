@@ -367,7 +367,7 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
         if validation_err then
             return false, "delete", abort_transaction(db, tx, validation_err)
         end
-        if not delete_custody.same(walked, nodes) then
+        if not delete_custody.admitted(walked, nodes) then
             return false, "delete", abort_transaction(db, tx, delete_custody.changed(component_id))
         end
         local mark_err = ops.mark_deleting_tx(tx, component_id, true)

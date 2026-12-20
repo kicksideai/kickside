@@ -132,6 +132,39 @@ entries:
       - contract: kickside.contract:deletable
         methods: { delete: app:owned_order_delete }
 
+  - name: owned_finishing
+    kind: contract.binding
+    meta:
+      test_fixture: true
+      class: [owned_finishing]
+      delete_admission: fixture_owned_finish
+      owned_child_producers:
+        app:owned_child: [app.component_suites.binding:register_test_child]
+        app:owned_racing: [app.component_suites.binding:register_test_child]
+    contracts:
+      - contract: kickside.contract:component
+        methods: { get_status: app:autoinit_test_status }
+      - contract: kickside.contract:deletable
+        methods: { delete: app:owned_order_delete }
+
+  - name: owned_finish_validator
+    kind: library.lua
+    meta:
+      comment: Harness delete admission that lets the parent's owned children finish deleting while the parent's delete is admitted.
+    source: file://../../owned_finish_validator.lua
+    modules: [sql, contract, security]
+    imports:
+      deletion_worker: app:deletion_test_worker
+
+  - name: owned_finish_library
+    kind: ns.requirement
+    meta:
+      value_kind: library.lua
+    default: app:owned_finish_validator
+    targets:
+      - entry: kickside.component:delete_admission
+        path: .imports.fixture_owned_finish
+
   - name: owned_child
     kind: contract.binding
     meta:

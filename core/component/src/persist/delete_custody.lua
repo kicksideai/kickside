@@ -77,15 +77,18 @@ function M.admit(executor: any, component_id: string, child_policy: string?, vie
     return nodes, nil
 end
 
--- same(a, b) -> whether two walks list the same components in the same
--- state; an absent walk matches none.
-function M.same(left: { table }?, right: { table }?): boolean
-    if left == nil or right == nil or #left ~= #right then return false end
+-- admitted(walked, current) -> whether every component of the walk under the
+-- lock was admitted by the earlier walk: present there with the same kind, and
+-- not live again after being deleted. A component that left in between
+-- finished its own delete; an arriving or revived one has not been admitted.
+-- An absent walk admits none.
+function M.admitted(walked: { table }?, current: { table }?): boolean
+    if walked == nil or current == nil then return false end
     local seen: { [string]: table } = {}
-    for _, node in ipairs(left) do seen[node.component_id] = node end
-    for _, node in ipairs(right) do
+    for _, node in ipairs(walked) do seen[node.component_id] = node end
+    for _, node in ipairs(current) do
         local before = seen[node.component_id]
-        if not before or before.impl_id ~= node.impl_id or before.deleting ~= node.deleting then return false end
+        if not before or before.impl_id ~= node.impl_id or (before.deleting and not node.deleting) then return false end
     end
     return true
 end
