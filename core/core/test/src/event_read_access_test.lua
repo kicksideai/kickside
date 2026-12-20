@@ -8,6 +8,7 @@ local contract = require("contract")
 local funcs = require("funcs")
 local http_client = require("http_client")
 local system = require("system")
+local http_address = require("http_address")
 local json = require("json")
 local process = require("process")
 local channel = require("channel")
@@ -83,9 +84,7 @@ local function slot_state(id: string): table
     return assert(rows[1])
 end
 local function http(id: string, user: string, path: string?, method: string?, body: table?)
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    local port = assert(gateway.details:match(":(%d+)$"))
-    local response, err = http_client.request(method or "GET", "http://127.0.0.1:" .. port
+    local response, err = http_client.request(method or "GET", assert(http_address.url("app:gateway"))
         .. "/api/event-read/" .. user .. "/" .. id .. (path or "/events"), {
             headers = {["Content-Type"] = "application/json"}, body = body and assert(json.encode(body)) or nil,
         })
