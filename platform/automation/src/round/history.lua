@@ -92,6 +92,7 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
     local publications=publication_refs(receipts)
     local states=prior or {}
     local rows: {Map} = {}
+    local reserved: Map = {}
     for _,outcome in ipairs(outcomes) do
         local prior=states[outcome.item.item_key .. "\n" .. outcome.item.delivery_key]
         if M.event(outcome,prior,delivered[outcome.item.delivery_key] == true) then
@@ -99,9 +100,10 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
             if outcome.error ~= nil or prior or delivered[outcome.item.delivery_key] then
                 local details: Map = {}
                 for key,value in pairs(outcome.error or {}) do details[key]=value end
-                local reserved=prior and prior.state == "uncertain" and type(prior.item) == "table" and prior.item.reservation ~= nil
+                local reservation=prior and prior.state == "uncertain" and type(prior.item) == "table" and prior.item.reservation ~= nil
+                if reservation then reserved[outcome.item.item_key .. "\n" .. outcome.item.delivery_key]=true end
                 details.attempts=(prior and tonumber(prior.attempts) or 0)
-                    + ((not reserved and (delivered[outcome.item.delivery_key] or (outcome.state ~= "waiting" and outcome.state ~= "resolved"))) and 1 or 0)
+                    + ((not reservation and (delivered[outcome.item.delivery_key] or (outcome.state ~= "waiting" and outcome.state ~= "resolved"))) and 1 or 0)
                 local encoded,err=json.encode(details)
                 if err then return internal("delivery history error encoding fails",err) end
                 error_json=encoded
@@ -133,6 +135,14 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
         if a.item_key ~= b.item_key then return a.item_key < b.item_key end
         return a.identity_key < b.identity_key
     end)
+    for _,row in ipairs(rows) do
+        if reserved[row.item_key .. "\n" .. row.identity_key] then
+            local _,retire_err=tx:execute("DELETE FROM " .. TABLE .. " WHERE automation_id=$1 AND drive_key=$2 AND round_token=$3"
+                .. " AND source_port=$4 AND item_key=$5 AND identity_key=$6 AND state='uncertain'",
+                {row.automation_id,row.drive_key,row.round_token,row.source_port,row.item_key,row.identity_key})
+            if retire_err then return internal("delivery history reservation retirement fails",retire_err) end
+        end
+    end
     for first=1,#rows,BATCH do
         local params: {any}={}
         local values: {string}={}
@@ -149,10 +159,7 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
         end
         local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY
             .. ",state,execution_identity_json,error_json,publication_ref_json,source_url,round_at,expires_at) VALUES "
-            .. table.concat(values,",") .. " ON CONFLICT (" .. KEY .. ") DO UPDATE SET state=excluded.state,"
-            .. "execution_identity_json=excluded.execution_identity_json,error_json=excluded.error_json,"
-            .. "publication_ref_json=excluded.publication_ref_json,source_url=excluded.source_url,"
-            .. "round_at=excluded.round_at,expires_at=excluded.expires_at",params)
+            .. table.concat(values,","),params)
         if write_err then return internal("delivery history append fails",write_err) end
     end
     return nil
