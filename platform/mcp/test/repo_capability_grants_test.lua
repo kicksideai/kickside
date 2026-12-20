@@ -14,7 +14,7 @@ local time = require("time")
 local uuid = require("uuid")
 local security = require("security")
 local funcs = require("funcs")
-local system = require("system")
+local http_address = require("http_address")
 local http_client = require("http_client")
 local base64 = require("base64")
 local repo = require("mcp_repo")
@@ -99,10 +99,9 @@ local function define_tests()
         end
 
         local function tool_http(params: any): any
-            local gateway = assert(system.supervisor.state("app:gateway"))
-            local port = assert(tostring(gateway.details):match(":(%d+)$"))
+            local base = assert(http_address.url("app:gateway"))
             local body = assert(json.encode({ jsonrpc = "2.0", id = 1, method = "tools/call", params = params }))
-            local response = assert(http_client.post("http://127.0.0.1:" .. port .. "/public/mcp", {
+            local response = assert(http_client.post(base .. "/public/mcp", {
                 body = body, headers = { Authorization = "Bearer " .. raw_token, ["Content-Type"] = "application/json" },
             }))
             test.eq(response.status_code, 200, tostring(response.body))

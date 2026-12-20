@@ -6,7 +6,7 @@ local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
 local sql = require("sql")
-local system = require("system")
+local http_address = require("http_address")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
@@ -38,8 +38,7 @@ local function execute(statement, params)
 end
 
 local function base()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
+    return assert(http_address.url("app:gateway"))
 end
 
 -- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
