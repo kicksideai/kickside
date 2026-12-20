@@ -5,7 +5,7 @@ import { a as $e, s as ze } from "./index-CG8BrS0R.js";
 import { host as w, on as te, api as Ae } from "@wippy-fe/proxy";
 import { d as Pe, u as Re } from "./useSessionsApi-BIuCYu5K.js";
 import Ee from "markdown-it";
-import { i as Le } from "./hostRoute-zAgJIcxb.js";
+import { i as Le } from "./hostRoute-BJSD5zt1.js";
 import { C as ae, d as ne, g as R, a as re, h as Ie, b as oe } from "./chatStart-CkrD1wpS.js";
 var Ve = `
     .p-textarea {
@@ -524,4 +524,4 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
 export {
   Pt as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-DXjiai2y.js.map
+//# sourceMappingURL=chat_empty_state-mount-CcCZFe9e.js.map
