@@ -137,8 +137,6 @@ jobs:
           POSTGRES_PASSWORD: kickside
           PGPORT: '5433'
           POSTGRES_DB: postgres
-        ports:
-        - 5433:5432
         options: --health-cmd "pg_isready -U kickside -d postgres" --health-interval 5s --health-timeout
           5s --health-retries 10
     steps:
