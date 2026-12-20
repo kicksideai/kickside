@@ -258,6 +258,18 @@ describe('Hub setup step: recommendations', () => {
     expect(fixture.hub.install).not.toHaveBeenCalled()
   })
 
+  it('drops the catalog match notice once the matched packages leave the selection', async () => {
+    const w = await open()
+    await recommend(w)
+    await named(w, 'Match catalog instead').trigger('click')
+    expect(w.find('.obm-recommendation-result').text()).toContain('2 packages matched from catalog metadata')
+    await w.find('[aria-label^="Remove notes"]').trigger('click')
+    expect(w.find('.obm-recommendation-result').text()).toContain('1 package matched from catalog metadata')
+    await w.find('[aria-label^="Remove journal"]').trigger('click')
+    expect(w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())).toEqual(['Work', 'Inbox'])
+    expect(w.find('.obm-recommendation-result').exists()).toBe(false)
+  })
+
   it('shows a typed assistant failure without changing the selection', async () => {
     fixture.emit.mockImplementation((name: string, payload: { accept: () => void; respond: (value: unknown) => void }) => {
       if (name !== 'instrumentRecommendations') return

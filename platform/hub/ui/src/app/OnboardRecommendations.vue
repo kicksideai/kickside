@@ -71,7 +71,9 @@ const { pending: pendingSetups, finishing: finishingSetups, setupError, runnable
 
 const recommendationEngine = useOnboardingRecommendationEngine({
   hub, emit, prompt, tokens, catalogGroups, matchingGroups, workspaceComponents,
-  mergeCandidates, addQueued: ids => change(addExtras(selection.value, ids.map(canonical))), apiMessage, error,
+  mergeCandidates, addQueued: ids => change(addExtras(selection.value, ids.map(canonical))),
+  isSelected: id => selection.value.extras.some(extra => extra.toLowerCase() === canonical(id).toLowerCase()),
+  apiMessage, error,
 })
 const { searching, recommendationNotice, recommend, matchCatalog } = recommendationEngine
 
