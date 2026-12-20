@@ -43,6 +43,17 @@ end
 
 command.OP_STATE = { PENDING = "pending", SUCCEEDED = "succeeded", FAILED = "failed", SUPERSEDED = "superseded" }
 command.OWNER_DELETE_KIND = "owner_delete"
+-- The op's receipt that names the account which requested the command; every
+-- other receipt records a target the command wrote.
+command.INITIATION_RECEIPT = "initiation"
+
+-- holds_target_receipts(op) -> whether the op records a target the command wrote.
+function command.holds_target_receipts(op: Map): boolean
+    for step in pairs(op.target_receipts or {}) do
+        if step ~= command.INITIATION_RECEIPT then return true end
+    end
+    return false
+end
 
 command.REASON = {
     PENDING = "command_pending",
