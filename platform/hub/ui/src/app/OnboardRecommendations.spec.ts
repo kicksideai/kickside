@@ -90,7 +90,7 @@ const named = (w: VueWrapper, text: string) => buttons(w).find(b => b.text().inc
 const action = (w: VueWrapper) => w.find('.obm-review-action')
 const installs = () => fixture.hub.startInstallRun.mock.calls.flatMap(([modules]) => (modules as { component: string }[]).map(module => module.component))
 const progress = (w: VueWrapper) => w.findAll('[aria-label="Install progress"] li')
-  .map(row => row.findAll('.obm-review-label, small, em, button').map(part => part.text().trim()).filter(Boolean).join(' '))
+  .map(row => row.findAll('.obm-review-label, em, button, .obm-review-reason').map(part => part.text().trim()).filter(Boolean).join(' '))
 const done = () => fixture.emit.mock.calls.filter(([name]) => name === 'done').map(([, payload]) => payload)
 
 describe('Hub setup step: choosing modules', () => {
@@ -204,8 +204,8 @@ describe('Hub setup step: installing', () => {
     await action(w).trigger('click')
     await settle()
     expect(installs()).toEqual(['kickside/work', 'kickside/inbox'])
-    expect(progress(w)).toEqual(['Work Install refused Failed', 'Inbox Installed'])
-    expect(w.find('[aria-label="Install progress"] li.is-failed .obm-review-name').attributes('title')).toBe('Work: Install refused')
+    expect(progress(w)).toEqual(['Work Failed Install refused', 'Inbox Installed'])
+    expect(w.find('[aria-label="Install progress"] li.is-failed .obm-review-reason').attributes('title')).toBe('Install refused')
     expect(action(w).text()).toContain('Retry failed')
     await action(w).trigger('click')
     await settle()
@@ -246,7 +246,7 @@ describe('Hub setup step: installing', () => {
     const w = await open()
     await action(w).trigger('click')
     await settle()
-    expect(progress(w)).toEqual(['Work Installed', 'Inbox Needs settings: kickside.inbox:token Open Modules'])
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Open Modules Needs settings: kickside.inbox:token'])
     await named(w, 'Open Modules').trigger('click')
     expect(fixture.navigate).toHaveBeenCalledWith('/system/modules')
   })

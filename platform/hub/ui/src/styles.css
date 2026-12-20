@@ -766,6 +766,8 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .obm-review-name small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); font-size: 11.5px; }
 .obm-review-settings { white-space: nowrap; }
+/* The server's reason for a failed module reads under its row, at most two lines; the tooltip holds all of it. */
+.obm-review-reason { grid-column: 2 / -1; margin: -2px 0 0; color: var(--p-danger-700); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .obm-review-list em { font-style: normal; font-size: 11.5px; color: var(--p-text-muted-color); }
 .obm-review-list li.is-installing > svg, .obm-review-list li.is-installing em { color: var(--p-primary-color); }
 .obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--p-success-700); }

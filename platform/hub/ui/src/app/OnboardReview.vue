@@ -110,14 +110,14 @@ function note(item: LedgerRow): string {
         <ul class="obm-review-list">
           <li v-for="item in ledger" :key="item.component" :class="`is-${item.status}`">
             <Icon :icon="statusIcon[item.status]" :class="{ spin: item.status === 'installing' && !interrupted }" aria-hidden="true" />
-            <span class="obm-review-name" :title="note(item) ? `${item.label}: ${note(item)}` : item.label">
+            <span class="obm-review-name" :title="item.label">
               <span class="obm-review-label">{{ item.label }}</span>
-              <small v-if="note(item)" class="obm-review-error">{{ note(item) }}</small>
             </span>
             <button v-if="item.needsSettings" type="button" class="kx-btn kx-btn-secondary sm obm-review-settings" @click="emit('openModules')">
               Open Modules
             </button>
             <em v-else>{{ statusLabel[item.status] }}</em>
+            <p v-if="note(item)" class="obm-review-reason" :title="note(item)">{{ note(item) }}</p>
           </li>
         </ul>
       </section>
