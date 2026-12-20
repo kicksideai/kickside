@@ -1696,18 +1696,8 @@ const jy = { class: "kx-modal-head-icon" }, Xy = { class: "kx-modal-body" }, Ky 
               "aria-hidden": "true"
             })
           ]),
-          te[26] || (te[26] = E("p", { class: "kx-empty-title" }, "No Workflows yet", -1)),
-          te[27] || (te[27] = E("p", { class: "kx-empty-sub" }, "Create a Workflow from typed Blocks, then publish it when it’s ready.", -1)),
-          z(f(pe), { onClick: G }, {
-            default: ie(() => [
-              z(f(ae), {
-                icon: "tabler:plus",
-                "aria-hidden": "true"
-              }),
-              te[25] || (te[25] = E("span", null, "New Workflow", -1))
-            ]),
-            _: 1
-          })
+          te[25] || (te[25] = E("p", { class: "kx-empty-title" }, "No Workflows yet", -1)),
+          te[26] || (te[26] = E("p", { class: "kx-empty-sub" }, "Create a Workflow from typed Blocks, then publish it when it’s ready.", -1))
         ])) : N.value.length ? ($(), se(Fy, {
           key: 5,
           items: F.value,

@@ -399,10 +399,6 @@ const {acceptDeletion} = useComponentDeletion(rows, row => row.id, undefined, lo
         <div class="kx-empty-ico"><Icon icon="tabler:route" aria-hidden="true" /></div>
         <p class="kx-empty-title">No Workflows yet</p>
         <p class="kx-empty-sub">Create a Workflow from typed Blocks, then publish it when it’s ready.</p>
-        <Button @click="startCreate">
-          <Icon icon="tabler:plus" aria-hidden="true" />
-          <span>New Workflow</span>
-        </Button>
       </div>
 
       <div v-else-if="!filteredRows.length" class="kx-empty">
