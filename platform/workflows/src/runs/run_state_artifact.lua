@@ -4,11 +4,14 @@
 -- (init function); it receives { dataflow_id, metadata } with session_id in the call
 -- context. Workflow runs started from chat name it in launch.lua; delegation and flow
 -- builder runs reach it through Dataflow's session_artifact_func_id requirement.
+-- A chat that requires tool approval shows agent content isolated, and the Host mounts
+-- no component there; such a chat gets no run card and the call answers why.
 
 local json = require("json")
 local ctx = require("ctx")
 local artifact_repo = require("artifact_repo")
 local workflow_repo = require("workflow_repo")
+local approval_projection = require("approval_projection")
 
 type Map = { [string]: any }
 
@@ -53,6 +56,11 @@ function M.handle(args: any): Map
     if dataflow_id == "" then return { success = false, error = "dataflow_id is required" } end
     local session_id = str((ctx.get("session_id")))
     if session_id == "" then return { success = false, error = "session_id not found in context" } end
+    local protection, protection_err = approval_projection.artifact_field(session_id)
+    if not protection then return { success = false, error = "Failed to read the chat's tool approval: " .. tostring(protection_err) } end
+    if protection.active then
+        return { success = false, error = "This chat requires tool approval, and runs are not shown inline in such chats" }
+    end
     local metadata = type(a.metadata) == "table" and (a.metadata :: Map) or {}
     local ref = type(metadata.flow_ref) == "table" and metadata.flow_ref or metadata.draft_ref
     local title = str(metadata.title)

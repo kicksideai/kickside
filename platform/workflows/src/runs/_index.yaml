@@ -46,6 +46,7 @@ entries:
     modules: [json, ctx]
     imports:
       artifact_repo: wippy.session.persist:artifact_repo
+      approval_projection: wippy.session.approval:projection
       workflow_repo: kickside.workflows.repo:repo
 
   - name: run_state_artifact
@@ -59,6 +60,7 @@ entries:
     modules: [json, ctx]
     imports:
       artifact_repo: wippy.session.persist:artifact_repo
+      approval_projection: wippy.session.approval:projection
       workflow_repo: kickside.workflows.repo:repo
 
   - name: run_time

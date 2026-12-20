@@ -34,3 +34,14 @@ final sequence. Failures remain pending; only `false` from Component's boolean
 a no-op. Receivers fence duplicates and validate domain token
 fields. No new persistence, service, or reservation path is introduced. See the
 module README for the exact callback envelope and deletion release prerequisite.
+
+## A run in the chat
+
+A workflow run started from a chat (the agent's `run_flow` tool) and an agent's delegated run show in the
+conversation as `<kickside-run-state>`, a component tag artifact created by `kickside.workflows.runs:run_state_artifact`
+when the run starts. Workflows binds Dataflow's `session_artifact_func_id` to that function, so delegated and flow
+builder runs get the same row. The row reads `GET /api/v1/workflow-runs/{dataflow_id}/state` once and again when the
+run's dataflow announces a change; a step's output is read when the step is opened
+(`GET /api/v1/workflow-runs/{dataflow_id}/steps/{node_id}`). Access: READ on the workflow of a workflow run, otherwise
+the caller's own run. The agent reads the same state as text with WorkflowsRead `action=run_state`. A chat that
+requires tool approval gets no row: the Host mounts no component in such chats.
