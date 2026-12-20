@@ -37,6 +37,7 @@ local function define_tests()
             baseline = initial
             set_busy_timeout(0)
             local seen = busy_timeout()
+            set_busy_timeout(initial :: number)
             test.eq(seen, 0)
         end)
 
