@@ -100,10 +100,13 @@ entries:
       name: inbox_notice_view
       title: Notice
       description: >-
-        Built-in detail renderer for notice inbox items: reads its content and
-        data-meta attributes and renders content as Markdown through the shared
-        wc-render-markdown renderer plus a label/value table
-        from the data-meta JSON fields array.
+        Built-in detail renderer for notice inbox items and for item types that
+        declare no component. Reads the content, data-meta, item-id and item-title
+        attributes. Content is Markdown: a list of things to do becomes rows a
+        person can tick, with the links of each row as buttons, and long background
+        sections start folded. The data-meta JSON may carry thread and draft (an
+        email conversation and a suggested reply) and a fields array of label/value
+        pairs.
       tag_name: kickside-inbox-notice
       base_path: kickside-inbox
       entry_point: notice.js
@@ -165,6 +168,23 @@ entries:
       color: gray
       category: system
       severity: secondary
+
+  # The rows a person ticked off in their items. A tick is a reading aid of that
+  # person, not a state of the item, so it lives in their profile.
+  - name: profile_ticked_rows
+    kind: registry.entry
+    meta:
+      type: kickside.users.profile:definition
+      comment: The rows a person ticked off in each of their inbox items.
+    namespace: inbox
+    key: ticked_rows
+    value_type: json
+    default: {}
+    schema: { type: object }
+    description: Ticked rows by inbox item id.
+    visibility: self
+    visible: false
+    editable: true
 
   # ─── Domain libraries ────────────────────────────────────────────────
   - name: inbox_types

@@ -195,6 +195,13 @@ function selectItem(id: string) {
   selectedId.value = id
 }
 
+// The open item's place in the list, from 1; 0 for a linked item the list does not hold.
+const position = computed(() => items.value.findIndex(item => item.id === selectedId.value) + 1)
+function step(by: 1 | -1) {
+  const next = items.value[position.value ? position.value - 1 + by : 0]
+  if (next) selectItem(next.id)
+}
+
 function selectFolder(key: string) {
   clearLink()
   filter.value = key
@@ -221,6 +228,9 @@ async function resolve(payload: { id: string; action: string; form?: Record<stri
   error.value = ''
   resolvingId.value = payload.id
   resolvingAction.value = payload.action
+  // Working through the list goes on from where it was, not back to its top.
+  const index = items.value.findIndex(item => item.id === payload.id)
+  const following = index < 0 ? '' : (items.value[index + 1] || items.value[index - 1])?.id || ''
   const initialResolvedCount = stats.value.resolved_count || 0
   try {
     const body = payload.form ? { form: payload.form } : undefined
@@ -232,6 +242,7 @@ async function resolve(payload: { id: string; action: string; form?: Record<stri
     }
     ++requestId
     clearLink()
+    if (filter.value === 'pending' && selectedId.value === payload.id && following) selectedId.value = following
     resolutions.set(payload.id, data.item)
     resolvedCountFloor = Math.max(resolvedCountFloor + 1, initialResolvedCount + 1)
     reconcile(items.value, stats.value, totalCount.value, false)
@@ -363,8 +374,11 @@ onUnmounted(() => {
             :action-owner="kindOf(selected.item_type)?.action_owner"
             :resolving="resolvingId === selected.id"
             :resolving-action="resolvingAction"
+            :position="position"
+            :count="items.length"
             @resolve="resolve"
             @delete="del"
+            @step="step"
           />
         </div>
       </section>
