@@ -56,11 +56,19 @@ local function owner_of(id: string): string?
     return rows[1] and rows[1].value or nil
 end
 
+-- Every component a case creates, in creation order; swept after the case.
+local created: { { id: string, owner: string } } = {}
+
+local function track(id: string, owner: string): string
+    created[#created + 1] = { id = id, owner = owner }
+    return id
+end
+
 local function create(owner: string, kind: string, parent: string?, title: string?): string
     local result = assert(service(owner):register({ impl_id = kind, parent_id = parent,
         meta = title and { title = title } or nil }))
     if not result.success then error(tostring(result.error)) end
-    return result.component_id
+    return track(result.component_id, owner)
 end
 
 -- An owned child registered by its admitted producer for the parent's owner.
@@ -69,7 +77,7 @@ local function owned(owner: string, kind: string, parent: string): string
     local result = assert(producer:call(PRODUCER, { impl_id = kind, parent_id = parent, private_context = { label = "owned" } }))
     if not result.success then error(tostring(result.error)) end
     test.eq(owner_of(result.component_id), parent)
-    return result.component_id
+    return track(result.component_id, owner)
 end
 
 local function prepare_tables()
@@ -112,6 +120,29 @@ local function work(ids: { string }): { any }
     return results
 end
 
+-- Deletes what a case left behind, newest first, so its rows do not outlive it.
+-- Components whose own admission always refuses stay.
+local function sweep()
+    for index = #created, 1, -1 do
+        local entry = created[index]
+        if row(entry.id) then
+            service(entry.owner):delete({ component_id = entry.id, child_policy = "reparent_root" })
+        end
+    end
+    for _ = 1, 10 do
+        local pending = false
+        for _, entry in ipairs(created) do
+            if row(entry.id) and query("SELECT 1 AS one FROM kickside_job WHERE owner_kind='component' AND owner_id=$1 AND status='pending'",
+                { entry.id })[1] then
+                pending = true
+                deletion_worker.run(entry.id)
+            end
+        end
+        if not pending then break end
+    end
+    created = {}
+end
+
 local function refused(result: any, code: string, parent: string, retryable: boolean?): any
     test.eq(result.success, false)
     test.eq(result.kind, errors.CONFLICT, tostring(result.error))
@@ -127,6 +158,7 @@ local run_cases = test.run_cases(function()
         local owner = "owned-owner-" .. suffix
         local stranger = "owned-stranger-" .. suffix
         prepare_tables()
+        test.after_each(sweep)
 
         test.it("deletes the placed custody subtree before the parent, each child through its own job", function()
             local parent = create(owner, PARENT, nil)
@@ -157,7 +189,7 @@ local run_cases = test.run_cases(function()
 
         test.it("leaves a root attachment to the reaper and keeps it from blocking the delete", function()
             local parent = create(owner, PARENT, nil)
-            local attachment = uuid.v7()
+            local attachment = track(uuid.v7(), owner)
             local producer = funcs.new():with_actor(assert(security.new_actor(owner, {}))):with_scope(scope())
             local placed = assert(producer:call(PRODUCER, { component_id = attachment, impl_id = "app:placement_root",
                 custodian = parent, plugin = "app:root_attachment_plugin", private_context = { label = "attachment" } }))
@@ -350,6 +382,7 @@ local run_cases = test.run_cases(function()
                         declaration_hash = request.declaration_hash, declaration = {}, affected_drive_keys = { "main" },
                         owned = producer ~= nil or nil, producer = producer, parent_id = producer and (receipt_parent or parent_id) or nil }
                 end)
+                if row(id) then track(id, owner) end
                 return result, err, id
             end
             local created, created_err, id = declare("app:owned_delete_test", parent)
