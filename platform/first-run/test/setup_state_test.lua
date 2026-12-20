@@ -130,8 +130,10 @@ return {run = test.run_cases(function()
             test.is_true(body.modules_reviewed)
             local entry = setup_entry(token)
             test.not_nil(entry)
-            test.eq(entry.path, "/finish-setup")
-            test.eq(entry.component_tag, "kickside-first-run-resume")
+            -- The entry opens the checklist page itself, not a welcome screen.
+            test.eq(entry.path, "/setup/continue")
+            test.eq(entry.render, "surface")
+            test.eq(entry.component_tag, "")
             test.eq(entry.description, "Name your workspace, add a model, modules or an external agent.")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")

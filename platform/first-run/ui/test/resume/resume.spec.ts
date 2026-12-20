@@ -38,23 +38,12 @@ describe('setup resume splash step', () => {
     element.remove()
   })
 
-  it('reports that it is ready when it connects, as the navigation surface host expects of an element', () => {
+  it('opens the checklist only through its splash host', () => {
     const element = document.createElement('kickside-first-run-resume')
-    const loads: Event[] = []
-    element.addEventListener('load', event => loads.push(event))
+    element.setAttribute('splash-id', 'first_run_setup')
     document.body.append(element)
-    expect(loads).toHaveLength(1)
-    element.remove()
-  })
-
-  it('asks the Web Host to open the checklist from the navigation surface, where there is no splash host', () => {
-    const element = document.createElement('kickside-first-run-resume')
-    document.body.append(element)
-    const navigations: unknown[] = []
-    element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
     element.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="open"]')!.click()
-    expect(proxy.host.navigate).toHaveBeenCalledWith('/setup/continue')
-    expect(navigations).toEqual([])
+    expect(proxy.host.navigate).not.toHaveBeenCalled()
     element.remove()
   })
 })
