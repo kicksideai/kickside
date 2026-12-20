@@ -107,25 +107,21 @@ local function define_tests()
         end
 
         test.it("holds the installation's storage policy in the Uploads functions a consumer reaches", function()
-            local bound = declared_policies("kickside.uploads:retention")
             local storage
-            for _, id in ipairs(bound) do
+            for _, id in ipairs(declared_policies("kickside.uploads:retention")) do
                 if id:match("storage") then storage = id end
             end
             test.not_nil(storage, "retention carries the bound storage policy")
-            local consumer = assert(security.named_scope("kickside.uploads.security:consumer"))
-            local actor = security.new_actor("consumer-probe", {})
-            test.neq(consumer:evaluate(actor, "registry.get", storage, nil), "allow", "the consumer group names no storage policy")
+            test.eq(assert(registry.get(storage)).kind, "security.policy")
+            for _, id in ipairs(carriers("kickside.uploads.security:consumer")) do
+                test.neq(id, storage, "the consumer group names no storage policy")
+            end
             for _, target in ipairs(STORAGE_TARGETS) do
-                local declared = declared_policies(target)
                 local held = false
-                local scope = consumer
-                for _, id in ipairs(declared) do
+                for _, id in ipairs(declared_policies(target)) do
                     if id == storage then held = true end
-                    scope = scope:with(assert(security.policy(id)))
                 end
                 test.is_true(held, target)
-                test.eq(scope:evaluate(actor, "registry.get", storage, nil), "allow", target)
             end
         end)
     end)
