@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
+
 import { asRunState } from '../api/run-state'
 import {
   isLive, openRunRoute, progressLabel, readMemory, runReason, runTime, runWord, segments, stepName, stepOpens,

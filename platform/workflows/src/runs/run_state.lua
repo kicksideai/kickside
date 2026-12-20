@@ -51,6 +51,11 @@ local function decode(value: any): any
     return decoded
 end
 
+-- Engine reads answer with strings; the run state answers with errors.
+local function engine_error(err: any): error
+    return errors.new({ kind = errors.UNAVAILABLE, message = tostring(err) })
+end
+
 local function not_found(): error
     return errors.new({ kind = errors.NOT_FOUND, message = "run not found" })
 end
@@ -175,7 +180,7 @@ local function run_for(dataflow_id: string): (Map?, error?)
     if not db then return nil, db_err end
     local rows, err = db:query("SELECT * FROM " .. types.TABLES.RUNS .. " WHERE dataflow_id = $1 LIMIT 1", { dataflow_id })
     db:release()
-    if err then return nil, err end
+    if err then return nil, engine_error(err) end
     local row = type(rows) == "table" and rows[1] or nil
     if not row then return nil, nil end
     local version = tonumber(row.version) or 0
@@ -217,14 +222,14 @@ function M.read(dataflow_id: any): (Map?, error?)
     if err or not loaded then return nil, err end
     local id = tostring(dataflow_id)
     local nodes, nodes_err = node_reader.with_dataflow(id):fetch_options({ config = false, metadata = true }):all()
-    if nodes_err then return nil, nodes_err end
+    if nodes_err then return nil, engine_error(nodes_err) end
     local status = loaded.run and str(loaded.run.status) or str(loaded.flow.status)
     local output: any = nil
     if status == "completed" then
         local c, client_err = client.new()
-        if client_err then return nil, client_err end
+        if client_err or not c then return nil, engine_error(client_err) end
         local out, out_err = c:output(id)
-        if out_err then return nil, out_err end
+        if out_err then return nil, engine_error(out_err) end
         output = out
     end
     return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, output = output }), nil
@@ -241,7 +246,7 @@ function M.step(dataflow_id: any, node_id: any): (Map?, error?)
     local rows, rows_err = data_reader.with_dataflow(id):with_nodes(node_id)
         :with_data_types(consts.DATA_TYPE.NODE_OUTPUT, consts.DATA_TYPE.NODE_RESULT)
         :fetch_options({ content = true, resolve_references = true }):order_by("created_at", "ASC"):all()
-    if rows_err then return nil, rows_err end
+    if rows_err then return nil, engine_error(rows_err) end
     local out: Map = { id = node_id, status = str((node :: Map).status) }
     local step = step_of(node :: Map)
     out.reason = step.reason
@@ -298,7 +303,7 @@ function M.read_run(run_id: any): (Map?, error?)
     if not db then return nil, db_err end
     local rows, err = db:query("SELECT dataflow_id FROM " .. types.TABLES.RUNS .. " WHERE run_id = $1 LIMIT 1", { run_id })
     db:release()
-    if err then return nil, err end
+    if err then return nil, engine_error(err) end
     local row = type(rows) == "table" and rows[1] or nil
     if not row or str(row.dataflow_id) == "" then return nil, not_found() end
     return M.read(row.dataflow_id)
