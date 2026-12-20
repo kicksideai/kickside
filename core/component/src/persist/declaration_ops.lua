@@ -77,8 +77,9 @@ local function verify_command(input: any, verify: any): (any?, error?)
         or type(receipt.affected_drive_keys) ~= "table"
         or #receipt.affected_drive_keys == 0
         or (receipt.owned ~= nil and receipt.owned ~= true)
-        or (receipt.owned == true and (type(receipt.producer) ~= "string" or receipt.producer == ""))
-        or (receipt.owned == nil and receipt.producer ~= nil) then
+        or (receipt.owned == true and (type(receipt.producer) ~= "string" or receipt.producer == ""
+            or type(receipt.parent_id) ~= "string" or receipt.parent_id == ""))
+        or (receipt.owned == nil and (receipt.producer ~= nil or receipt.parent_id ~= nil)) then
         return nil, failure("automation command is not validated", errors.INVALID, "declaration")
     end
     local encoded, encode_err = json.encode(receipt)
@@ -201,8 +202,8 @@ function M.prepare_creation(input: any, verify: any): (any?, error?)
     end
     local receipt, verify_err = verify_command(input, verify)
     if verify_err or not receipt then return nil, verify_err end
-    if receipt.owned == true and input.parent_id == nil then
-        return nil, failure("an owned component is created under its parent", errors.INVALID, "declaration")
+    if receipt.owned == true and input.parent_id ~= receipt.parent_id then
+        return nil, failure("an owned component is created under the parent its command names", errors.INVALID, "declaration")
     end
     if receipt.operator_id ~= receipt.execution_subject_id then
         return nil, failure("a created component runs as its operator; select another principal through SET_EXECUTION_IDENTITY",

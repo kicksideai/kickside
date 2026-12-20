@@ -360,10 +360,17 @@ local function define_tests(): ()
             command_input.writer_args = { parent_id = parent, owned = true, producer = "app:owned_producer" }
             local request = reserved(command_input, "install_selected")
             request.staged_creation = true
+            request.parent_id = parent
             local receipt, err = verify(request)
             test.is_nil(err, tostring(err))
             test.is_true(receipt.owned)
             test.eq(receipt.producer, "app:owned_producer")
+            test.eq(receipt.parent_id, parent)
+            request.parent_id = tostring(uuid.v7())
+            local elsewhere, elsewhere_err = verify(request)
+            test.is_nil(elsewhere)
+            test.contains(tostring(elsewhere_err), "another parent")
+            request.parent_id = parent
             local applied = reserved(command_input, "install_selected")
             local apply_receipt, apply_err = verify(applied)
             test.is_nil(apply_err, tostring(apply_err))

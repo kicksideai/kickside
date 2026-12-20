@@ -153,6 +153,9 @@ local function verify(request: any): (any?, error?)
             or type(creation.producer) ~= "string" or creation.producer == "" then
             return nil, invalid("owned declaration names no parent or producer")
         end
+        if request.parent_id ~= creation.parent_id then
+            return nil, invalid("owned creation names another parent than its command")
+        end
         operator_refs[#operator_refs + 1] = { kind = "component", id = creation.parent_id, access = "WRITE" }
     end
     local operator_valid, operator_err = authority.check(input.operator_identity,
@@ -198,6 +201,7 @@ local function verify(request: any): (any?, error?)
         affected_drive_keys = pending.drive_keys,
         owned = owned or nil,
         producer = owned and creation.producer or nil,
+        parent_id = owned and creation.parent_id or nil,
     }, nil
 end
 

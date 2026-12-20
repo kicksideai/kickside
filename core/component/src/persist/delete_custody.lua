@@ -77,14 +77,15 @@ function M.admit(executor: any, component_id: string, child_policy: string?, vie
     return nodes, nil
 end
 
--- same(a, b) -> whether two walks list the same components; an absent walk
--- matches none.
+-- same(a, b) -> whether two walks list the same components in the same
+-- state; an absent walk matches none.
 function M.same(left: { table }?, right: { table }?): boolean
     if left == nil or right == nil or #left ~= #right then return false end
-    local seen: { [string]: boolean } = {}
-    for _, node in ipairs(left) do seen[node.component_id] = true end
+    local seen: { [string]: table } = {}
+    for _, node in ipairs(left) do seen[node.component_id] = node end
     for _, node in ipairs(right) do
-        if not seen[node.component_id] then return false end
+        local before = seen[node.component_id]
+        if not before or before.impl_id ~= node.impl_id or before.deleting ~= node.deleting then return false end
     end
     return true
 end
@@ -95,14 +96,16 @@ function M.changed(component_id: string): error
         details = { code = "custody_changed", component_id = component_id } })
 end
 
--- validate(nodes, root_id, viewer_id, options) runs each walked component's
--- delete admission with no connection held.
-function M.validate(nodes: { table }, root_id: string, viewer_id: string?, delete_options: any?): error?
+-- validate(nodes, root_id, viewer_id) runs each walked component's delete
+-- admission with no connection held. A refusal names the child; a failure to
+-- decide is returned as it is.
+function M.validate(nodes: { table }, root_id: string, viewer_id: string?): error?
     for _, node in ipairs(nodes) do
         if not node.deleting then
-            local refusal = delete_admission.validate({ component_id = node.component_id, impl_id = node.impl_id,
-                options = delete_options })
+            local refusal = delete_admission.validate({ component_id = node.component_id, impl_id = node.impl_id })
             if refusal then
+                local kind = refusal:kind()
+                if refusal:retryable() or kind == errors.INTERNAL or kind == errors.UNAVAILABLE then return refusal end
                 local child: table? = nil
                 local visible = viewer_id == nil
                 local db, open_err = sql.get(ops.db_id())
@@ -124,7 +127,7 @@ function M.validate(nodes: { table }, root_id: string, viewer_id: string?, delet
     return nil
 end
 
-local function enroll_page(parent_id: string): (integer?, error?, { table }?)
+local function enroll_page(parent_id: string): (integer?, error?, { table }?, error?)
     local db, open_err = sql.get(ops.db_id())
     if open_err then return nil, open_err end
     local tx, begin_err = db:begin()
@@ -155,8 +158,7 @@ local function enroll_page(parent_id: string): (integer?, error?, { table }?)
     if commit_err then return abort(commit_err) end
     local release_err = error_envelope.cleanup(function(): (any, error?) return db:release() end,
         nil, "release custody enrollment database")
-    if release_err then return nil, release_err end
-    return #(rows :: { table }), nil, enrolled
+    return #(rows :: { table }), nil, enrolled, release_err
 end
 
 local function failed_child(parent_id: string, row: table, job: table): error
@@ -198,8 +200,8 @@ local function custody_state(parent_id: string): (boolean?, error?)
     if jobs_err then return done(nil, jobs_err) end
     for _, id in ipairs(ids) do
         local job = (jobs :: any)[id]
-        if job and (job.status == "dead" or job.status == "cancelled") then
-            return done(nil, failed_child(parent_id, by_job[id], job))
+        if not job or (job.status ~= "pending" and job.status ~= "running") then
+            return done(nil, failed_child(parent_id, by_job[id], job or { id = id, status = "missing" }))
         end
     end
     return done(false, nil)
@@ -212,8 +214,12 @@ end
 function M.settle(parent_id: string): (boolean?, error?, any?)
     local notification_err: error? = nil
     while true do
-        local count, enroll_err, enrolled = enroll_page(parent_id)
+        local count, enroll_err, enrolled, committed_err = enroll_page(parent_id)
         if enroll_err then return nil, enroll_err end
+        if committed_err then
+            notification_err = notification_err and error_envelope.wrap_secondary(committed_err, notification_err,
+                "release custody enrollment database") or committed_err
+        end
         if (count :: integer) > 0 then
             notification_err = error_envelope.cleanup(ops.notify_delete_committed, notification_err, "nudge component deletion workers")
             for _, child in ipairs(enrolled :: { table }) do

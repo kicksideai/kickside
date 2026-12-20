@@ -20,7 +20,10 @@ function M.db_id() return "fixture-db" end
 function M.sql_get()
     M.opens = M.opens + 1
     local db: any = {}
-    function db:query() return M.result("admission_read", {}) end
+    function db:query()
+        if M.absent or M.operation ~= "begin" then return M.result("admission_read", {}) end
+        return M.result("admission_read", {{impl_id = "fixture:implementation"}})
+    end
     function db:begin() db.began = true; return M.result("begin", M.transaction()) end
     -- A release cleanup error belongs to the connection that holds the transaction.
     function db:release()
@@ -41,7 +44,7 @@ function M.transaction(): any
     end
     function tx:query()
         if M.absent then return {} end
-        local row = {}
+        local row = {impl_id = "fixture:implementation"}
         if M.operation ~= "begin" then row.deleting_at = "marked" end
         return M.result("fence", {row})
     end

@@ -111,9 +111,10 @@ local function work(ids: { string }): { any }
     return results
 end
 
-local function refused(result: any, code: string, parent: string): any
+local function refused(result: any, code: string, parent: string, retryable: boolean?): any
     test.eq(result.success, false)
     test.eq(result.kind, errors.CONFLICT, tostring(result.error))
+    test.eq(result.retryable == true, retryable == true)
     test.eq(result.details.code, code)
     test.eq(result.details.component_id, parent)
     return result.details
@@ -215,7 +216,10 @@ local run_cases = test.run_cases(function()
             test.is_false(marked(child))
         end)
 
-        test.it("refuses more than one hundred owned components as a plain refusal", function()
+        test.it("admits one hundred owned components and refuses more as a plain refusal", function()
+            local full = create(owner, PARENT, nil)
+            for _ = 1, 100 do owned(owner, CHILD, full) end
+            test.is_true(assert(service(owner):delete({ component_id = full })).in_progress)
             local parent = create(owner, PARENT, nil)
             for _ = 1, 101 do owned(owner, CHILD, parent) end
             local details = refused(service(owner):delete({ component_id = parent }), "owned_children_limit", parent)
@@ -227,8 +231,7 @@ local run_cases = test.run_cases(function()
             local parent = create(owner, PARENT, nil)
             local racing = owned(owner, RACING, parent)
             local result = service(owner):delete({ component_id = parent })
-            refused(result, "custody_changed", parent)
-            test.is_true(result.retryable)
+            refused(result, "custody_changed", parent, true)
             test.is_false(marked(parent))
             test.is_false(marked(racing))
             local retried = assert(service(owner):delete({ component_id = parent }))
@@ -275,6 +278,31 @@ local run_cases = test.run_cases(function()
             test.is_nil(row(foreign).parent_id)
         end)
 
+        test.it("with reparent_root still refuses a foreign child under an owned child", function()
+            local parent = create(owner, PARENT, nil)
+            local child = owned(owner, CHILD, parent)
+            local foreign = create(owner, FOREIGN, child)
+            local details = refused(service(owner):delete({ component_id = parent, child_policy = "reparent_root" }),
+                "component_delete_blocked_by_child", parent)
+            test.eq(details.child.component_id, foreign)
+            test.is_false(marked(parent))
+        end)
+
+        test.it("fails the parent naming an owned child whose deletion job is gone", function()
+            local parent = create(owner, PARENT, nil)
+            local child = owned(owner, CHILD, parent)
+            test.is_true(assert(service(owner):delete({ component_id = parent })).in_progress)
+            work({ parent })
+            execute("DELETE FROM kickside_job WHERE owner_kind='component' AND owner_id=$1", { child })
+            local failure = work({ parent })[1]
+            test.not_nil(failure.err)
+            test.is_false(failure.err:retryable())
+            test.eq(failure.err:details().code, "component_delete_child_failed")
+            test.eq(failure.err:details().child.component_id, child)
+            test.eq(failure.err:details().job_status, "missing")
+            test.not_nil(row(parent))
+        end)
+
         test.it("on the reaper path skips a custodian whose custody would refuse instead of refusing it", function()
             local parent = create(owner, PARENT, nil)
             owned(owner, REFUSING, parent)
@@ -302,7 +330,7 @@ local run_cases = test.run_cases(function()
 
         test.it("records the parent as owner of a verified owned declared create from an admitted producer", function()
             local parent = create(owner, PARENT, nil)
-            local function declare(producer: string?, parent_id: string?): (any, error?, string)
+            local function declare(producer: string?, parent_id: string?, receipt_parent: string?): (any, error?, string)
                 local id = uuid.v7()
                 local input = { component_id = id, impl_id = CHILD, parent_id = parent_id, automation_id = id,
                     command_id = "install:" .. id, generation = 1, declaration_hash = "owned", rollback = {} }
@@ -312,7 +340,7 @@ local run_cases = test.run_cases(function()
                         component_id = request.component_id, automation_id = request.automation_id,
                         command_id = request.command_id, generation = request.generation,
                         declaration_hash = request.declaration_hash, declaration = {}, affected_drive_keys = { "main" },
-                        owned = producer ~= nil or nil, producer = producer }
+                        owned = producer ~= nil or nil, producer = producer, parent_id = producer and (receipt_parent or parent_id) or nil }
                 end)
                 return result, err, id
             end
@@ -325,9 +353,13 @@ local run_cases = test.run_cases(function()
             test.is_true(errors.is(denied, errors.PERMISSION_DENIED))
             test.eq(denied:details().code, "component_owned_child_denied")
             test.is_nil(row(denied_id))
-            local _, rootless, rootless_id = declare("app:owned_delete_test", nil)
+            local _, rootless, rootless_id = declare("app:owned_delete_test", nil, parent)
             test.is_true(errors.is(rootless, errors.INVALID))
             test.is_nil(row(rootless_id))
+            local other = create(owner, PARENT, nil)
+            local _, moved, moved_id = declare("app:owned_delete_test", other, parent)
+            test.is_true(errors.is(moved, errors.INVALID))
+            test.is_nil(row(moved_id))
             local plain, plain_err, plain_id = declare(nil, parent)
             test.is_nil(plain_err)
             test.is_true(plain.success)

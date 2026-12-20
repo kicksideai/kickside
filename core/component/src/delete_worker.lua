@@ -48,9 +48,9 @@ function M.run(input: any): (any?, error?)
     local intent, intent_err = persisted_json.decode_table(row.delete_intent, "component.delete_intent")
     if intent_err then return nil, intent_err end
     -- The children it owns go first, each through its own deletion job.
-    local settled, settle_err, notification_error = delete_custody.settle(id)
+    local settled, settle_err, custody_notice = delete_custody.settle(id)
     if settle_err then return nil, settle_err end
-    if not settled then return wait_for_children(id, notification_error) end
+    if not settled then return wait_for_children(id, custody_notice) end
     local ready, readiness_err = teardown.deletion_ready(id, intent.child_policy)
     if readiness_err then return nil, readiness_err end
     if not ready then return wait_for_children(id) end
@@ -82,7 +82,7 @@ function M.run(input: any): (any?, error?)
     return {success = true, component_id = id, deleted = result.deleted == true,
         discarded = type(cleanup_result) == "table" and cleanup_result.discarded or nil,
         thread_discarded = result.thread_discarded, thread_notified = result.thread_notified,
-        notification_error = result.notification_error}
+        notification_error = result.notification_error or custody_notice}
 end
 
 return M

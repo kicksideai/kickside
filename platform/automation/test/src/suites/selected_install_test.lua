@@ -352,6 +352,7 @@ return {run = test.run_cases(function()
             state.producer = "fixture:producer"
             args.parent_id = uuid.v7()
             args.owned = true
+            args.producer = "fixture:forged"
             local result, err = engine().install_type_selected(TYPE, {}, args)
             test.is_nil(err, tostring(err))
             test.eq(result.id, id)
@@ -372,6 +373,18 @@ return {run = test.run_cases(function()
             test.is_nil(result)
             test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
             test.eq(state.prepares, 1)
+        end)
+
+        test.it("owned requests from two producers under one request id conflict", function()
+            local _, args, state, _, engine = fixture()
+            state.producer = "fixture:producer"
+            args.parent_id = uuid.v7()
+            args.owned = true
+            test.not_nil((engine().install_type_selected(TYPE, {}, args)))
+            state.producer = "fixture:other_producer"
+            local result, err = engine().install_type_selected(TYPE, {}, args)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
         end)
 
         test.it("an unowned installation hands the creation writer no producer", function()

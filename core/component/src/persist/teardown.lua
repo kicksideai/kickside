@@ -292,7 +292,7 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
     if walked then
         admission_err = delete_admission.validate({component_id=component_id,
             impl_id=admission_rows[1].impl_id, child_policy=child_policy, options=delete_options})
-        if not admission_err then admission_err = delete_custody.validate(walked, component_id, gate_user_id, delete_options) end
+        if not admission_err then admission_err = delete_custody.validate(walked, component_id, gate_user_id) end
         if admission_err and expected_owner == nil then return false, "delete", admission_err end
     end
     db, db_err = sql.get(ops.db_id())
@@ -342,8 +342,6 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
         local skipped: string? = nil
         if not owner[1] or owner[1].value ~= expected_owner then
             skipped = "owner_changed"
-        elseif preflight_conflict then
-            return false, "delete", abort_transaction(db, tx, preflight_conflict)
         else
             local owns, owns_err = delete_custody.owns_any(tx, component_id)
             if owns_err then return false, "delete", abort_transaction(db, tx, owns_err) end
@@ -353,23 +351,23 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
             local close_err = abort_transaction(db, tx, nil)
             return close_err == nil, close_err and "delete" or skipped, close_err
         end
-        if newly_marked then
-            local admitted = admission_rows[1]
-            if not admitted or admitted.deleting_at ~= nil or admitted.impl_id ~= rows[1].impl_id then
-                admission_err = errors.new({kind = errors.CONFLICT, retryable = true,
-                    message = "component changed during delete admission"})
-            end
-            if admission_err then return false, "delete", abort_transaction(db, tx, admission_err) end
-        end
+        if preflight_conflict then return false, "delete", abort_transaction(db, tx, preflight_conflict) end
     end
     if newly_marked then
+        -- The validators ran against the component this transaction marks.
+        local admitted = admission_rows[1]
+        if not admitted or admitted.deleting_at ~= nil or admitted.impl_id ~= rows[1].impl_id then
+            admission_err = errors.new({kind = errors.CONFLICT, retryable = true,
+                message = "component changed during delete admission"})
+        end
+        if admission_err then return false, "delete", abort_transaction(db, tx, admission_err) end
         -- Under the tree lock the walk is exact; the committed mark then fences
         -- creates under and moves out of every component below.
         local nodes, validation_err = delete_custody.admit(tx, component_id, child_policy, gate_user_id)
         if validation_err then
             return false, "delete", abort_transaction(db, tx, validation_err)
         end
-        if (walked ~= nil or #(nodes :: { table }) > 0) and not delete_custody.same(walked, nodes) then
+        if not delete_custody.same(walked, nodes) then
             return false, "delete", abort_transaction(db, tx, delete_custody.changed(component_id))
         end
         local mark_err = ops.mark_deleting_tx(tx, component_id, true)
