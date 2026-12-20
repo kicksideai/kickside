@@ -373,6 +373,7 @@ onUnmounted(() => {
       :collapsed-cats="rail.collapsedCategories.value"
       :current-user="currentUser"
       :account-items="accountItems"
+      :host-owns="path => host.classifyLink(path).kind === 'host-nav'"
       @new-chat="newSessionChat"
       @navigate="navigate"
       @toggle-collapsed="rail.toggle"
