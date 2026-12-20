@@ -51,7 +51,7 @@ entries:
     component: wippy/relay
 
   - name: dep.wippy.session
-    version: '>=0.9.4'
+    version: '>=0.9.5'
     kind: ns.dependency
     meta:
       comment: Session substrate for agent and thread state.
