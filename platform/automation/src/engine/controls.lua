@@ -66,7 +66,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         generation: integer, digest: string, actor_id: string?): error?
         if actor_id == nil then return nil end
         return (dependencies.command :: any).record_receipt_tx(tx, automation_id, request_id, generation,
-            digest, "initiation", {actor_id = actor_id})
+            digest, (dependencies.command :: any).INITIATION_RECEIPT, {actor_id = actor_id})
     end
 
     local function set(tx: any, automation_id: string, drive_key: string, fields: Map): error?

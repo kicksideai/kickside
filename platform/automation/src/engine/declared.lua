@@ -286,7 +286,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     return command.read_op(db, p.automation_id, p.request_id)
                 end)
                 if op_err then return nil, op_err end
-                holds_targets = op ~= nil and next(op.target_receipts) ~= nil
+                holds_targets = op ~= nil and command.holds_target_receipts(op :: Map)
             end
             local _, parks = (dependencies.round_outcome :: any).failure_phase(classified)
             if not parks or holds_targets then
