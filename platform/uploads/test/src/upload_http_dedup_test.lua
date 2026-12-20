@@ -96,7 +96,7 @@ return { run = test.run_cases(function()
                 test.is_nil(err, tostring(err))
                 local markers = {}
                 for _, row in ipairs(rows) do markers[#markers + 1] = row.marker end
-                return markers
+                return table.concat(markers, ",")
             end
 
             local first = upload("first.txt", "a-first")
@@ -104,7 +104,7 @@ return { run = test.run_cases(function()
             test.eq(second.uuid, first.uuid)
             test.is_true(second.deduped)
             test.eq(count_uploads(owner), 1)
-            test.eq(placements(first.uuid), { "b-second" })
+            test.eq(placements(first.uuid), "b-second")
         end)
     end)
 
