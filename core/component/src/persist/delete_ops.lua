@@ -86,8 +86,61 @@ local function reroot_child_page(tx: Executor, db: Executor, parent_id: string, 
     return false, nil
 end
 
--- Re-rooting preserves child data under the accepted parent delete intent. Marked
--- children already have their own delete intent; accepting the parent does not retry them.
+local OWNER_JOIN = " LEFT JOIN " .. component_types.TABLES.META
+    .. " m ON m.component_id=c.component_id AND m.key='owner'"
+
+-- Placed custody children of owner_id: owner meta = owner_id and parent_id =
+-- owner_id. unmarked_only selects the ones whose own delete is not accepted yet.
+local function custody_page(tx: Executor, owner_id: string, limit: integer, unmarked_only: boolean?): ({ table }?, error?)
+    local rows, err = tx:query("SELECT c.component_id,c.impl_id,c.deleting_at,c.delete_intent FROM "
+        .. component_types.TABLES.META .. " m JOIN " .. component_types.TABLES.COMPONENTS
+        .. " c ON c.component_id=m.component_id WHERE m.key='owner' AND m.value=$1 AND c.parent_id=$2"
+        .. (unmarked_only and " AND c.deleting_at IS NULL" or "") .. " ORDER BY c.component_id LIMIT $3",
+        { owner_id, owner_id, limit })
+    local read_err = rows_error(rows, err, "failed to read owned children", "custody.rows")
+    if read_err then return nil, read_err end
+    return rows, nil
+end
+
+-- Placement children of parent_id that it does not own.
+local function foreign_page(tx: Executor, parent_id: string, live_only: boolean, limit: integer,
+        operation: string, field: string): ({ table }?, error?)
+    local rows, err = tx:query("SELECT c.component_id,c.impl_id,c.path FROM " .. component_types.TABLES.COMPONENTS
+        .. " c" .. OWNER_JOIN .. " WHERE c.parent_id=$1 AND (m.value IS NULL OR m.value<>$2)"
+        .. (live_only and " AND c.deleting_at IS NULL" or "") .. " ORDER BY c.component_id LIMIT $3",
+        { parent_id, parent_id, limit })
+    local read_err = rows_error(rows, err, operation, field)
+    if read_err then return nil, read_err end
+    return rows, nil
+end
+
+local function title_of(tx: Executor, component_id: string): (string?, error?)
+    local rows, err = tx:query("SELECT value FROM " .. component_types.TABLES.META
+        .. " WHERE component_id=$1 AND key='title'", { component_id })
+    local read_err = rows_error(rows, err, "failed to read child title", "child.title")
+    if read_err then return nil, read_err end
+    return rows[1] and rows[1].value or nil, nil
+end
+
+-- The refusal a delete answers when a component under it cannot go with it.
+-- child names the blocking component only for a caller that may read it;
+-- cause is the encoded refusal of the child's own admission.
+local function blocked_by_child(root_id: string, child: table?, reason: string, cause: table?): error
+    local subject = child and (child.title or child.component_id) or "a component"
+    local message = reason == "not_owned"
+        and ("cannot delete " .. root_id .. ": " .. subject .. " placed under it belongs to someone else; move it out first")
+        or ("cannot delete " .. root_id .. ": " .. subject .. " under it refuses deletion")
+    if cause and child and type(cause.message) == "string" then message = message .. ": " .. cause.message end
+    return errors.new({ message = message, kind = errors.CONFLICT, retryable = false, details = {
+        code = "component_delete_blocked_by_child", component_id = root_id, child = child,
+        hidden_child = child == nil or nil, reason = reason, cause = child and cause or nil } })
+end
+
+-- Foreign children of payload.component_id refuse a plain delete; custody
+-- children go with it. With child_policy = "reparent_root" the foreign children
+-- are returned for re-rooting. payload.root_id names the component whose delete
+-- is admitted (default the component itself) and payload.can_read(id) decides
+-- whether the refusal may name the child.
 type ChildReader = { query: (string, ...unknown) -> ({ table }?, error?) }
 local function validate_delete_tx(tx: Executor | ChildReader, payload: any): ({ { component_id: string, path: string? } }?, error?)
     payload = type(payload) == "table" and payload or {}
@@ -98,22 +151,38 @@ local function validate_delete_tx(tx: Executor | ChildReader, payload: any): ({ 
     if policy ~= nil and policy ~= "" and policy ~= "reparent_root" then
         return nil, errors.new({message = "unsupported child_policy: " .. tostring(policy), kind = errors.INVALID})
     end
-    local children, err = tx:query("SELECT component_id,path FROM " .. component_types.TABLES.COMPONENTS
-        .. " WHERE parent_id=$1" .. (policy == "reparent_root" and "" or " AND deleting_at IS NULL")
-        .. " ORDER BY component_id ASC LIMIT 1", {payload.component_id})
-    local read_err = rows_error(children, err, "failed to read children", "children.rows")
+    local children, read_err = foreign_page(tx :: Executor, payload.component_id, policy ~= "reparent_root", 1,
+        "failed to read children", "children.rows")
     if read_err then return nil, read_err end
     if policy ~= "reparent_root" and children[1] then
-        return nil, errors.new({message = "component has live child components; pass child_policy=reparent_root or delete children first",
-            kind = errors.CONFLICT})
+        local row = children[1]
+        local visible = true
+        if type(payload.can_read) == "function" then
+            local readable, access_err = payload.can_read(row.component_id)
+            if access_err then return nil, access_err end
+            visible = readable == true
+        end
+        local child: table? = nil
+        if visible then
+            local title, title_err = title_of(tx :: Executor, row.component_id)
+            if title_err then return nil, title_err end
+            child = { component_id = row.component_id, impl_id = row.impl_id, title = title }
+        end
+        return nil, blocked_by_child(payload.root_id or payload.component_id, child, "not_owned")
     end
     return children, nil
 end
 
 -- Child row absence is the only completion proof. The marked parent fences
 -- placement writes, so readiness needs no structural lock or Jobs inspection.
+-- Custody children are waited for under either policy; a plain delete also
+-- waits for every other child.
 local function deletion_ready_tx(tx: Executor, payload: any): (boolean?, error?)
-    if payload.child_policy == "reparent_root" then return true, nil end
+    if payload.child_policy == "reparent_root" then
+        local owned, owned_err = custody_page(tx, payload.component_id, 1)
+        if owned_err then return nil, owned_err end
+        return owned[1] == nil, nil
+    end
     local children, err = tx:query("SELECT 1 FROM " .. component_types.TABLES.COMPONENTS
         .. " WHERE parent_id=$1 LIMIT 1", {payload.component_id})
     local read_err = rows_error(children, err, "failed to read deletion dependencies", "children.rows")
@@ -154,28 +223,31 @@ local function drain_owner_rows(tx: Executor, component_id: string): (boolean?, 
 end
 
 -- DELETE_COMPONENT payload: { component_id, child_policy? }. Placement is not
--- ownership: a plain delete waits for physical child absence; child_policy =
--- "reparent_root" explicitly preserves the old placement behavior for ownership
--- cascades that delete a parented component outside a workspace subtree walk.
+-- ownership: custody children are deleted first under either policy; a plain
+-- delete then waits for physical child absence, while child_policy =
+-- "reparent_root" re-roots the foreign children for ownership cascades that
+-- delete a parented component outside a workspace subtree walk.
 -- The component's own meta + access rows are deleted in the same tx:
 -- per-connection SQLite FK enforcement is off, so the schema's ON DELETE CASCADE
 -- does not fire and these would otherwise orphan on every component deletion.
 local function delete_component(tx: Executor, db: Executor, command: component_types.Command): (component_types.CommandResult?, error?)
     local payload = command.payload or {}
     local child_rows
-    if payload.child_policy == "reparent_root" then
+    local reroot = payload.child_policy == "reparent_root"
+    if reroot then
         local tree_err = placement.lock_tree(tx)
         if tree_err then return nil, tree_err end
+    end
+    local ready, readiness_err = deletion_ready_tx(tx, payload)
+    if readiness_err then return nil, readiness_err end
+    if not ready then
+        return {component_id = payload.component_id, changes_made = false,
+            rows_affected = 0, deleted = false, pending = true, wait_for = "children"}, nil
+    end
+    if reroot then
         local validation_err
         child_rows, validation_err = validate_delete_tx(tx, payload)
         if validation_err then return nil, validation_err end
-    else
-        local ready, readiness_err = deletion_ready_tx(tx, payload)
-        if readiness_err then return nil, readiness_err end
-        if not ready then
-            return {component_id = payload.component_id, changes_made = false,
-                rows_affected = 0, deleted = false, pending = true, wait_for = "children"}, nil
-        end
     end
 
     local locked, lock_err = tx:execute("UPDATE " .. component_types.TABLES.COMPONENTS
@@ -197,10 +269,9 @@ local function delete_component(tx: Executor, db: Executor, command: component_t
             return { component_id = payload.component_id, changes_made = false,
                 rows_affected = 0, deleted = false, pending = true }, nil
         end
-        local more_children, children_err = tx:query("SELECT component_id FROM " .. component_types.TABLES.COMPONENTS
-            .. " WHERE parent_id=$1 LIMIT 1", { payload.component_id })
-        local continuation_err = rows_error(more_children, children_err, "child reroot continuation read failed", "children.remaining")
-        if continuation_err then return nil, continuation_err end
+        local more_children, children_err = foreign_page(tx, payload.component_id :: string, false, 1,
+            "child reroot continuation read failed", "children.remaining")
+        if children_err then return nil, children_err end
         if more_children[1] then
             return { component_id = payload.component_id, changes_made = false,
                 rows_affected = 0, deleted = false, pending = true }, nil
@@ -234,4 +305,5 @@ local function delete_component(tx: Executor, db: Executor, command: component_t
 end
 
 return { validate_delete_tx = validate_delete_tx, deletion_ready_tx = deletion_ready_tx, delete_component = delete_component,
-    enroll_delete_tx = enroll_delete_tx, notify_delete_committed = jobs.nudge_workers }
+    enroll_delete_tx = enroll_delete_tx, notify_delete_committed = jobs.nudge_workers, custody_page = custody_page,
+    blocked_by_child = blocked_by_child, title_of = title_of }

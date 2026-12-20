@@ -10,6 +10,8 @@ local drive = require("drive")
 local types = require("types")
 local component = require("component")
 local json = require("json")
+local authority = require("declaration_authority")
+local execution_identity = require("execution_identity")
 
 local VERIFY = "kickside.automation:declaration_writer_verify"
 local THREAD_ID = "11111111-1111-4111-8111-111111111111"
@@ -343,6 +345,85 @@ local function define_tests(): ()
             test.eq(receipt.captured_identity.authorized_by.kind, command_input.subject_identity.authorized_by.kind)
             test.eq(receipt.captured_identity.authorized_by.id, command_input.subject_identity.authorized_by.id)
             test.eq(receipt.captured_identity.captured_at, command_input.subject_identity.captured_at)
+        end)
+
+        test.it("an owned creation receipt requires the operator's live WRITE on its parent and names the producer", function()
+            local service = assert(component.get_service())
+            local parent = tostring(uuid.v7())
+            local created, create_err = service:register({ component_id = parent,
+                impl_id = "kickside.automation.agent.fixture:automation_type" })
+            test.is_nil(create_err, tostring(create_err))
+            test.is_true(created.success)
+            local command_input = input(nil, {}, {})
+            command_input.subject_id = command_input.operator_id
+            command_input.subject_identity = command_input.operator_identity
+            command_input.writer_args = { parent_id = parent, owned = true, producer = "app:owned_producer" }
+            local request = reserved(command_input, "install_selected")
+            request.staged_creation = true
+            local receipt, err = verify(request)
+            test.is_nil(err, tostring(err))
+            test.is_true(receipt.owned)
+            test.eq(receipt.producer, "app:owned_producer")
+            local applied = reserved(command_input, "install_selected")
+            local apply_receipt, apply_err = verify(applied)
+            test.is_nil(apply_err, tostring(apply_err))
+            test.is_nil(apply_receipt.owned)
+            test.is_nil(apply_receipt.producer)
+            local db = assert(sql.get(types.db_id()))
+            local _, revoke_err = db:execute("DELETE FROM kickside_component_access WHERE component_id=$1 AND subject_id=$2", {
+                parent, "writer_operator",
+            })
+            db:release()
+            test.is_nil(revoke_err, tostring(revoke_err))
+            local refused, refused_err = verify(request)
+            test.is_nil(refused)
+            test.not_nil(refused_err)
+            test.contains(tostring(refused_err), "operator lacks")
+            local deleted, delete_err = component.system_delete(parent)
+            test.is_false(deleted)
+            test.is_true(errors.is(delete_err, errors.CONFLICT), tostring(delete_err))
+            local finished, finish_err = deletion_worker.run(parent)
+            test.is_nil(finish_err, tostring(finish_err))
+            test.is_true(finished.deleted)
+        end)
+
+        test.it("an owned creation's parent reference honours the operator's groups and access filter", function()
+            local service = assert(component.get_service())
+            local parent = tostring(uuid.v7())
+            local created, create_err = service:register({ component_id = parent,
+                impl_id = "kickside.automation.agent.fixture:automation_type" })
+            test.is_nil(create_err, tostring(create_err))
+            test.is_true(created.success)
+            local db = assert(sql.get(types.db_id()))
+            local _, revoke_err = db:execute("DELETE FROM kickside_component_access WHERE component_id=$1 AND subject_id=$2", {
+                parent, "writer_operator",
+            })
+            test.is_nil(revoke_err, tostring(revoke_err))
+            local _, group_err = sql.builder.insert("kickside_component_access"):set_map({
+                access_id = uuid.v7(), subject_type = "group", subject_id = "board_writers",
+                component_id = parent, source_component_id = parent, access_mask = 2, inherited = 0,
+            }):run_with(db):exec()
+            db:release()
+            test.is_nil(group_err, tostring(group_err))
+            local operator = identity("writer_operator")
+            local function check(meta: any): (boolean, error?)
+                return authority.new({ registry = {}, component = component, security = {}, execution_identity = {
+                    actor_key = execution_identity.actor_key,
+                    authorize = function() return { principal = operator.principal, meta = meta }, nil end,
+                } }).check(operator, "writer_operator", { { kind = "component", id = parent, access = "WRITE" } },
+                    "kickside.automation:declaration_writer_create_selected")
+            end
+            local through_group, group_check_err = check({ security_groups = { "board_writers" } })
+            test.is_nil(group_check_err, tostring(group_check_err))
+            test.is_true(through_group)
+            test.is_false((check({ security_groups = {} })))
+            test.is_false((check({ security_groups = { "board_writers" }, access_filter = { prefixes = { "/elsewhere/" } } })))
+            local deleted, delete_err = component.system_delete(parent)
+            test.is_false(deleted)
+            test.is_true(errors.is(delete_err, errors.CONFLICT), tostring(delete_err))
+            local finished, finish_err = deletion_worker.run(parent)
+            test.is_nil(finish_err, tostring(finish_err))
+            test.is_true(finished.deleted)
         end)
 
         test.it("records computed validity for a pure declaration", function()

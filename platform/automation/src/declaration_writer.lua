@@ -144,6 +144,17 @@ local function verify(request: any): (any?, error?)
     if pending.kind == "reconfigure" then
         operator_refs[#operator_refs + 1] = { kind = "component", id = pending.automation_id, access = "WRITE" }
     end
+    -- An owned creation records its parent as owner: the operator's live WRITE
+    -- on that parent, groups and access filter included, is checked here.
+    local creation = staging and type(input.writer_args) == "table" and input.writer_args or {}
+    local owned = creation.owned == true
+    if owned then
+        if type(creation.parent_id) ~= "string" or creation.parent_id == ""
+            or type(creation.producer) ~= "string" or creation.producer == "" then
+            return nil, invalid("owned declaration names no parent or producer")
+        end
+        operator_refs[#operator_refs + 1] = { kind = "component", id = creation.parent_id, access = "WRITE" }
+    end
     local operator_valid, operator_err = authority.check(input.operator_identity,
         input.operator_id, operator_refs, owner)
     if operator_err then return nil, operator_err end
@@ -185,6 +196,8 @@ local function verify(request: any): (any?, error?)
         execution_subject_id = subject_id,
         captured_identity = subject_identity,
         affected_drive_keys = pending.drive_keys,
+        owned = owned or nil,
+        producer = owned and creation.producer or nil,
     }, nil
 end
 

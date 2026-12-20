@@ -5,6 +5,7 @@ local security = require("security")
 local component_types = require("component_types")
 local persisted_json = require("persisted_json")
 local teardown = require("teardown")
+local delete_custody = require("delete_custody")
 local error_envelope = require("error_envelope")
 local jobs_policy = require("jobs_policy")
 
@@ -46,6 +47,10 @@ function M.run(input: any): (any?, error?)
     end
     local intent, intent_err = persisted_json.decode_table(row.delete_intent, "component.delete_intent")
     if intent_err then return nil, intent_err end
+    -- The children it owns go first, each through its own deletion job.
+    local settled, settle_err, notification_error = delete_custody.settle(id)
+    if settle_err then return nil, settle_err end
+    if not settled then return wait_for_children(id, notification_error) end
     local ready, readiness_err = teardown.deletion_ready(id, intent.child_policy)
     if readiness_err then return nil, readiness_err end
     if not ready then return wait_for_children(id) end

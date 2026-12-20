@@ -50,6 +50,7 @@ entries:
       component_types: kickside.component:types
       persisted_json: kickside.contract:persisted_json
       teardown: app:system_delete_teardown
+      delete_custody: kickside.component.persist:delete_custody
       error_envelope: kickside.contract:error_envelope
 
   - name: gated_delete_worker_sql
@@ -66,6 +67,7 @@ entries:
       component_types: kickside.component:types
       persisted_json: kickside.contract:persisted_json
       teardown: app:gated_delete_teardown
+      delete_custody: kickside.component.persist:delete_custody
       error_envelope: kickside.contract:error_envelope
 
   - name: teardown_tx_cleanup_jobs

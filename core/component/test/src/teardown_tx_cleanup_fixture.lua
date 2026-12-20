@@ -1,5 +1,5 @@
 local M: any = {}
-M.ACCESS, M.COMMAND_TYPES = {DELETE = 8}, {DELETE_COMPONENT = "delete"}
+M.ACCESS, M.COMMAND_TYPES = {READ = 1, DELETE = 8}, {DELETE_COMPONENT = "delete"}
 function M.reset(operation, stage, source)
     M.event, M.event_commits, M.audience_commits, M.recipients = nil, nil, nil, nil
     M.audiences, M.event_effects = 0, nil
@@ -21,10 +21,11 @@ function M.sql_get()
     M.opens = M.opens + 1
     local db: any = {}
     function db:query() return M.result("admission_read", {}) end
-    function db:begin() return M.result("begin", M.transaction()) end
+    function db:begin() db.began = true; return M.result("begin", M.transaction()) end
+    -- A release cleanup error belongs to the connection that holds the transaction.
     function db:release()
         M.releases = M.releases + 1
-        return true, M.releases == 1 and M.release_source or nil
+        return true, db.began and M.release_source or nil
     end
     function db:type() return M.result("dialect", "sqlite") end
     function db:execute() return {rows_affected = 1}, nil end
@@ -49,6 +50,7 @@ end
 function M.lock_tree() return select(2, M.result("tree", true)) end
 function M.check_user_access() return M.result("access", true) end
 function M.validate_delete_tx() return M.result("validate", true) end
+function M.custody_page() return M.result("custody", {}) end
 function M.mark_deleting_tx() return select(2, M.result("mark", true)) end
 function M.component_summary_tx() return M.result("summary", {impl_id = "fixture:implementation", parent_id = M.parent_id}) end
 function M.dispatch()

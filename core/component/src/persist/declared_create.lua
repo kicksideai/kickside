@@ -2,7 +2,9 @@
 -- caller's component transaction, for a creation token prepared by
 -- declaration_ops.prepare_creation (framework system actor, verified reserved
 -- install command, operator == execution subject):
---   1. the operator must hold WRITE on the target parent;
+--   1. the operator must hold WRITE on the target parent; an owned create
+--      (receipt.owned) records the parent as its owner when the parent kind
+--      admits the child kind for the verified producer;
 --   2. CREATE_COMPONENT with the operator as creator: its initial ADMIN grant
 --      and its own v2 execution identity commit together (IDENTITY-1 §2);
 --   3. the declaration command writes _portable_input at fence generation 1;
@@ -54,7 +56,12 @@ function M.create_tx(tx: any, db: any, token: any, physical_lifecycle: boolean?)
         }, nil
     end
 
-    if input.parent_id ~= nil then
+    -- An owned create's parent WRITE is a live operator reference the declaration
+    -- writer checked with the operator's groups and access filter.
+    local custody: { producer: string }? = nil
+    if receipt.owned == true then
+        custody = { producer = receipt.producer }
+    elseif input.parent_id ~= nil then
         local allowed, access_err = access_ops.check_user_access(tx, operator_id, input.parent_id, component_types.ACCESS.WRITE)
         if access_err then return nil, access_err end
         if not allowed then return nil, denied("the operator lacks WRITE on the target parent") end
@@ -76,7 +83,7 @@ function M.create_tx(tx: any, db: any, token: any, physical_lifecycle: boolean?)
             actor_id = operator_id,
             parent_id = input.parent_id,
         },
-    }, receipt.captured_identity)
+    }, receipt.captured_identity, custody)
     if create_err or not created then return nil, create_err end
 
     -- Receipt metadata belongs to creation; the declaration writer handles later updates.
