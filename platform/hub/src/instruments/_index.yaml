@@ -50,6 +50,16 @@ entries:
         path: ".groups +="
       - entry: kickside.hub.first_boot:service
         path: ".lifecycle.security.groups +="
+      - entry: kickside.hub.install_run:install_run_endpoint_access
+        path: ".groups +="
+      - entry: kickside.hub.install_run:worker_spawn
+        path: ".groups +="
+      - entry: kickside.hub.install_run:worker_host
+        path: ".groups +="
+      - entry: kickside.hub.install_run:worker_name
+        path: ".groups +="
+      - entry: kickside.hub.install_run:run_reads
+        path: ".groups +="
   - name: requirement_resolver
     kind: registry.entry
     meta:
