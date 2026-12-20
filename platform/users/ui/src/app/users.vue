@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -125,7 +126,7 @@ async function fetchUsers(deletedUserId?: string) {
     users.value = data.success ? (data.users || []).filter((user: User) => user.user_id !== deletedUserId) : []
   } catch (e) {
     users.value = []
-    error.value = e instanceof Error ? e.message : 'failed to load users'
+    error.value = errMsg(e, 'failed to load users')
   } finally {
     loading.value = false
   }
@@ -153,7 +154,7 @@ async function fetchRoles() {
     }))
   } catch (e) {
     roles.value = []
-    rolesError.value = e instanceof Error ? e.message : 'failed to load roles'
+    rolesError.value = errMsg(e, 'failed to load roles')
   }
 }
 
@@ -189,7 +190,7 @@ async function createUser() {
       error.value = data.error || 'failed to create user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to create user'
+    error.value = errMsg(e, 'failed to create user')
   } finally {
     saving.value = false
   }
@@ -242,7 +243,7 @@ async function saveUser() {
       error.value = data.error || 'failed to update user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to update user'
+    error.value = errMsg(e, 'failed to update user')
   } finally {
     saving.value = false
   }
@@ -274,7 +275,7 @@ async function askDelete(user: User) {
       error.value = data.error || 'failed to delete user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to delete user'
+    error.value = errMsg(e, 'failed to delete user')
   }
 }
 

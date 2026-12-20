@@ -98,16 +98,15 @@ describe('permission cards', () => {
     expect(card.get('.ks-pcard-note').text()).toBe('Behind-the-scenes access only')
   })
 
-  it('preserves the unavailable notice and hides the stored id until asked', async () => {
+  it('names an unavailable permission by its stored id, so each one can be told apart and removed', async () => {
     const onRemove = vi.fn()
     const card = mount(PolicyCard, { props: { policy: { id: 'external:uninstalled', available: false }, mode: 'selected', onRemove } })
-    expect(card.text()).toContain('Unavailable permission')
+    const other = mount(PolicyCard, { props: { policy: { id: 'other:uninstalled', available: false }, mode: 'selected' } })
+    expect(card.get('.ks-pcard-title').text()).toBe('external:uninstalled')
     expect(card.text()).toContain('No longer available')
-    expect(card.text()).not.toContain('external:uninstalled')
-    await expand(card)
-    expect(card.text()).not.toContain('external:uninstalled')
-    await card.get('.ks-grants-tech').trigger('click')
-    expect(card.text()).toContain('external:uninstalled')
+    expect(card.get('.ks-pcard-act.remove').attributes('aria-label')).toBe('Remove permission external:uninstalled')
+    expect(other.get('.ks-pcard-act.remove').attributes('aria-label')).toBe('Remove permission other:uninstalled')
+    expect(card.get('.ks-pcard-more').attributes('aria-label')).toBe('Show details for external:uninstalled')
     await card.get('.ks-pcard-act.remove').trigger('click')
     expect(onRemove).toHaveBeenCalledOnce()
   })
