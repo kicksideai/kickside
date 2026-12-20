@@ -304,7 +304,7 @@ local function define_tests()
             test.not_nil(deleted)
         end)
 
-        test.it("fences newly enrolled groups before their native policies exist", function()
+        test.it("revokes through allow-only invalidation once a group's policies turn restrictive", function()
             local uid = "group_session_before_projection"
             local group = "app.security:pending_projection"
             local policy_id = "app:pending_projection_deny"
@@ -312,6 +312,10 @@ local function define_tests()
                 password = PASSWORD, status = "active"})
             test.is_nil(create_err)
             test.not_nil(created)
+            local declared = assert(registry.snapshot()):changes()
+            declared:create({id = "app:pending_projection_allow", kind = "security.policy", data = {
+                groups = {group}, policy = {actions = "access", resources = "app:pending", effect = "allow"}}})
+            test.is_nil(select(2, declared:apply()))
             for _, id in ipairs({group, "app.security:scope_unrestricted"}) do
                 local assigned, assign_err = user_groups_repo.assign_user_to_group(uid, id)
                 test.is_nil(assign_err)
@@ -332,6 +336,7 @@ local function define_tests()
             test.eq(restricted.users_invalidated, 1)
             changes = assert(registry.snapshot()):changes()
             changes:delete(policy_id)
+            changes:delete("app:pending_projection_allow")
             _, apply_err = changes:apply()
             test.is_nil(apply_err)
             local deleted, delete_err = user_lifecycle_repo.delete(uid)
@@ -408,7 +413,7 @@ local function define_tests()
             _, apply_err = changes:apply()
             test.is_nil(apply_err)
         end)
-        test.it("preserves unchanged unrestricted access during allow-only composition updates and revokes on restrictions", function()
+        test.it("preserves unchanged unrestricted access during allow-only updates and applies an added group on the next request", function()
             local uid = "group_session_unrestricted"
             local created, create_err = user_repo.create({user_id = uid, email = uid .. "@test.local", password = PASSWORD, status = "active"})
             test.is_nil(create_err)
@@ -436,11 +441,10 @@ local function define_tests()
             local assigned, assign_err = user_groups_repo.assign_user_to_group(uid, "app.security:scope_restricted")
             test.is_nil(assign_err)
             test.not_nil(assigned)
-            updated, update_err = session_index.invalidate_groups({SCOPE_ID}, {allow_only = true})
-            test.is_nil(update_err)
-            test.not_nil(updated)
-            actor, _, validate_err = tokens:validate(payload.token)
-            test.not_nil(validate_err)
+            local restricted_scope
+            actor, restricted_scope, validate_err = tokens:validate(payload.token)
+            test.is_nil(validate_err, "an added group revokes nothing")
+            test.eq(restricted_scope:evaluate(actor, "access", "app:shared.endpoint"), "deny")
             response, http_err = http_client.post(gateway_url("/api/public/user/token"), {
                 headers = {["Content-Type"] = "application/json"},
                 body = json.encode({email = uid .. "@test.local", password = PASSWORD}),
@@ -567,11 +571,10 @@ local function define_tests()
                 local recovered, recover_err = bound:call("kickside.users.binding:subject_lookup", {subject_id = uid})
                 test.is_nil(recover_err)
                 test.eq(recovered.scope_name, name)
-                test.eq(#recovered.scope_groups, 3)
-                test.eq(#recovered.scope_policy_ids, 0)
+                test.eq(#recovered.scope_groups, 0)
                 local selected = {}
-                for _, group in ipairs(recovered.scope_groups) do selected[group] = true end
-                for _, group in ipairs(groups) do test.is_true(selected[group]) end
+                for _, id in ipairs(recovered.scope_policy_ids) do selected[id] = true end
+                for _, group in ipairs(groups) do test.is_true(selected["app:" .. group:match(":(.+)$")], group) end
                 test.eq(scope:evaluate(actor, "access", "app:crm.endpoint"), "allow", "CRM group grant")
                 test.eq(scope:evaluate(actor, "access", "app:journal.endpoint"), "allow", "Journal group grant")
                 test.eq(scope:evaluate(actor, "access", "app:shared.endpoint"), "deny")

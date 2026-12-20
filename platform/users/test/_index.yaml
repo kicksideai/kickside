@@ -589,6 +589,21 @@ entries:
       resources: app:journal.endpoint
       effect: allow
 
+  # Roles the suites assign that carry no other policy: a person can hold only
+  # a group that resolves.
+  - name: suite_roles
+    kind: security.policy
+    groups:
+      - app.security:editor
+      - app.security:pgtest_a
+      - app.security:pgtest_group
+      - app.security:realtime_members
+      - test:role_holder_page
+    policy:
+      actions: access
+      resources: app:suite_role.endpoint
+      effect: allow
+
   - name: scope_restricted
     kind: security.policy
     groups: [app.security:scope_restricted]
