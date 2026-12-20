@@ -102,3 +102,28 @@ entries:
       node_reader: userspace.dataflow.persist:node_reader
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
+
+  - name: run_state_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: workflows_live_1_engine
+      group: KickSide Workflows
+      comment: Run state for the chat card and the agent - live workflow runs read through run_state, plus the pure fold and the artifact content.
+    source: file://../../../../suites/run_state_test.lua
+    method: run
+    modules: [sql, json, funcs, uuid, time, security]
+    imports:
+      test: wippy.test:test
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+      runs: app:runs_fixture
+      types: kickside.workflows:types
+      client: userspace.dataflow:client
+      consts: userspace.dataflow:consts
+      data_reader: userspace.dataflow.persist:data_reader
+      node_reader: userspace.dataflow.persist:node_reader
+      commit_repo: userspace.dataflow.persist:commit_repo
+      engine_scaffold: app:engine_scaffold
+      run_state: kickside.workflows.runs:run_state
+      run_state_card: kickside.workflows.runs:run_state_card

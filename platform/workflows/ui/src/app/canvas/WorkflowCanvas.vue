@@ -21,7 +21,7 @@ import { idleRunState, type RunState } from '../runs/run-overlay'
 import { humanTitle } from '../domain/labels'
 import type { CatalogItem } from '../catalog/catalog'
 import * as C from '../api/commands'
-import { applyCommands, getState, humanError, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { applyCommands, getRun, getState, humanError, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
 import { useCanvasConnect } from './canvas-connect'
 import { useCanvasPlacement } from './canvas-placement'
 import { useCanvasKeyboard } from './canvas-keyboard'
@@ -40,7 +40,7 @@ import { useCanvasIntentAnchors } from './useCanvasIntentAnchors'
 import { useWorkflowCanvasRealtime } from './useWorkflowCanvasRealtime'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
-const props = defineProps<{ workflowId: string }>()
+const props = defineProps<{ workflowId: string; runId?: string }>()
 const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
 
 const engine = new SyncEngine()
@@ -479,6 +479,20 @@ function showSuggestedNode(kind: string) {
   paletteOpen.value = true
   notice.value = item ? `Suggested step: ${item.title}. Choose it from the palette.` : 'Choose the suggested step from the palette.'
 }
+
+// A route that names a run (Open run in a chat) shows that run once the canvas has loaded.
+let shownRunId = ''
+watch(loading, async (busy) => {
+  const runId = props.runId || ''
+  if (busy || !runId || runId === shownRunId || error.value) return
+  shownRunId = runId
+  try {
+    const { run } = await getRun(props.workflowId, runId)
+    void viewRun(run)
+  } catch (e) {
+    error.value = humanError(e, 'Couldn’t load this run.')
+  }
+})
 
 useWorkflowCanvasRealtime({
   workflowId: props.workflowId,

@@ -1,0 +1,307 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+-- One view of a run for the people and the agent in a chat: the run's status, timing
+-- and result, and its steps with their status, timing and failure reason. It reads a
+-- dataflow, so a workflow run and a delegated agent run share it; a workflow run adds
+-- its run id, workflow and lifecycle status. The chat card reads it over HTTP
+-- (run_state_api), the agent reads its text form (WorkflowsRead action run_state).
+
+local json = require("json")
+local security = require("security")
+local types = require("types")
+local store = require("store")
+local workflow_repo = require("workflow_repo")
+local dataflow_repo = require("dataflow_repo")
+local node_reader = require("node_reader")
+local data_reader = require("data_reader")
+local client = require("client")
+local consts = require("consts")
+local node_types = require("node_types")
+local run_time = require("run_time")
+
+type Map = { [string]: any }
+
+local M = {}
+
+local TERMINAL: { [string]: boolean } = {
+    completed = true, failed = true, cancelled = true, terminated = true, skipped = true,
+}
+
+local KIND_OF: { [string]: string } = {
+    [node_types.NODE_TYPE.FUNC] = "step",
+    [node_types.NODE_TYPE.AGENT] = "agent",
+    [node_types.NODE_TYPE.CYCLE] = "loop",
+    [node_types.NODE_TYPE.PARALLEL] = "each",
+    [node_types.NODE_TYPE.STATE] = "join",
+}
+
+local function str(value: any): string
+    if type(value) == "string" then return value end
+    return ""
+end
+
+local function map(value: any): Map
+    if type(value) == "table" then return value :: Map end
+    return {}
+end
+
+local function decode(value: any): any
+    if type(value) ~= "string" then return value end
+    local decoded, err = json.decode(value)
+    if err then return value end
+    return decoded
+end
+
+local function not_found(): error
+    return errors.new({ kind = errors.NOT_FOUND, message = "run not found" })
+end
+
+-- The human reason of a failure record: { message } or a plain sentence.
+local function reason_of(value: any): string?
+    local v = decode(value)
+    if type(v) == "table" then
+        local message = str((v :: Map).message)
+        if message ~= "" then return message end
+        return nil
+    end
+    local text = str(v):gsub("^Node%s+%[[^%]]+%]%s+failed:%s*", "")
+    if text == "" then return nil end
+    return text
+end
+
+local function step_kind(node: Map): string
+    return KIND_OF[str(node.type)] or "step"
+end
+
+local function step_of(node: Map): Map
+    local meta = map(decode(node.metadata))
+    local status = str(node.status)
+    local started_at = str(node.created_at)
+    local finished_at = TERMINAL[status] and str(node.updated_at) or ""
+    local step: Map = {
+        id = str(node.node_id),
+        title = str(meta.title) ~= "" and meta.title or step_kind(node),
+        kind = step_kind(node),
+        status = status ~= "" and status or "pending",
+        started_at = started_at ~= "" and started_at or nil,
+        finished_at = finished_at ~= "" and finished_at or nil,
+        duration_ms = finished_at ~= "" and run_time.duration_ms(started_at, finished_at) or nil,
+        iteration = tonumber(meta.iteration),
+        steps = {},
+    }
+    if status == "failed" then
+        step.reason = reason_of(meta.error) or reason_of(meta.status_message)
+    elseif str(meta.status_message) ~= "" then
+        step.note = meta.status_message
+    end
+    return step
+end
+
+local function hidden(node: Map): boolean
+    local meta = map(decode(node.metadata))
+    return str(node.status) == consts.STATUS.TEMPLATE or map(meta.presentation).hidden == true
+end
+
+local function order_of(node: Map): number
+    return tonumber(map(map(decode(node.metadata)).presentation).order) or 0
+end
+
+-- fold(input) -> state. input = { flow, nodes, run?, title?, output? }. Pure.
+function M.fold(input: Map): Map
+    local flow = map(input.flow)
+    local run = input.run and map(input.run) or nil
+    local nodes: { Map } = {}
+    for _, raw in ipairs(type(input.nodes) == "table" and input.nodes or {}) do
+        if not hidden(raw :: Map) then nodes[#nodes + 1] = raw :: Map end
+    end
+    table.sort(nodes, function(a: Map, b: Map): boolean
+        if str(a.parent_node_id) == "" and str(b.parent_node_id) == "" and order_of(a) ~= order_of(b) then
+            return order_of(a) < order_of(b)
+        end
+        if str(a.created_at) ~= str(b.created_at) then return str(a.created_at) < str(b.created_at) end
+        return str(a.node_id) < str(b.node_id)
+    end)
+    local by_id: { [string]: Map } = {}
+    for _, node in ipairs(nodes) do by_id[str(node.node_id)] = step_of(node) end
+    local steps: { Map } = {}
+    local counts: Map = { total = 0, done = 0, failed = 0, running = 0 }
+    for _, node in ipairs(nodes) do
+        local step = by_id[str(node.node_id)]
+        local parent = by_id[str(node.parent_node_id)]
+        if parent then
+            local children = parent.steps :: { Map }
+            children[#children + 1] = step
+        else
+            steps[#steps + 1] = step
+            counts.total = counts.total + 1
+            if step.status == "completed" or step.status == "skipped" then counts.done = counts.done + 1 end
+            if step.status == "failed" then counts.failed = counts.failed + 1 end
+            if step.status == "running" or step.status == "waiting" then counts.running = counts.running + 1 end
+        end
+    end
+
+    local status = run and str(run.status) or str(flow.status)
+    if run and not types.RUN_TERMINAL[status] and str(flow.status) == "waiting" then status = "waiting" end
+    if status == "" then status = "pending" end
+    local started_at = run and str(run.started_at) or str(flow.created_at)
+    local finished_at = run and str(run.finished_at) or (TERMINAL[str(flow.status)] and str(flow.updated_at) or "")
+    local state: Map = {
+        dataflow_id = str(flow.dataflow_id),
+        title = str(input.title) ~= "" and input.title or (str(map(decode(flow.metadata)).title) ~= "" and map(decode(flow.metadata)).title or "Run"),
+        status = status,
+        started_at = started_at ~= "" and started_at or nil,
+        finished_at = finished_at ~= "" and finished_at or nil,
+        duration_ms = finished_at ~= "" and run_time.duration_ms(started_at, finished_at) or nil,
+        counts = counts,
+        steps = steps,
+    }
+    if run then
+        state.run_id = run.run_id
+        local ref = map(run.flow_ref or run.draft_ref)
+        state.workflow_id = ref.id
+        state.version = ref.version
+    end
+    if status == "failed" or status == "cancelled" or status == "terminated" then
+        state.reason = run and reason_of(run.error) or nil
+        if not state.reason then
+            for _, step in ipairs(steps) do if step.reason then state.reason = step.reason; break end end
+        end
+    end
+    if status == "completed" and input.output ~= nil then state.result = input.output end
+    return state
+end
+
+local function run_for(dataflow_id: string): (Map?, error?)
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local rows, err = db:query("SELECT * FROM " .. types.TABLES.RUNS .. " WHERE dataflow_id = $1 LIMIT 1", { dataflow_id })
+    db:release()
+    if err then return nil, err end
+    local row = type(rows) == "table" and rows[1] or nil
+    if not row then return nil, nil end
+    local version = tonumber(row.version) or 0
+    local out: Map = {
+        run_id = row.run_id, status = row.status, error = row.error,
+        started_at = row.started_at, finished_at = row.finished_at,
+    }
+    if version > 0 then out.flow_ref = { kind = "flow", id = row.workflow_id, version = version }
+    else out.draft_ref = { kind = "flow", id = row.workflow_id } end
+    return out, nil
+end
+
+-- The dataflow, its workflow run and title, after the caller's access is checked: a
+-- workflow run needs READ on its workflow, any other dataflow must be the caller's own.
+local function load(dataflow_id: any): (Map?, error?)
+    if type(dataflow_id) ~= "string" or dataflow_id == "" then return nil, not_found() end
+    local actor = security.actor()
+    if not actor then return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "authentication required" }) end
+    local flow, flow_err = dataflow_repo.get(dataflow_id)
+    if flow_err or type(flow) ~= "table" then return nil, not_found() end
+    if str((flow :: Map).parent_dataflow_id) ~= "" then return nil, not_found() end
+    local run, run_err = run_for(dataflow_id)
+    if run_err then return nil, run_err end
+    local title: string? = nil
+    if run then
+        local workflow_id = map(run.flow_ref or run.draft_ref).id
+        if workflow_repo.require_access(workflow_id, workflow_repo.ACCESS.READ :: number) then return nil, not_found() end
+        local rows = workflow_repo.list({ id = workflow_id, limit = 1 })
+        local row = type(rows) == "table" and rows[1] or nil
+        if row and str(row.title) ~= "" then title = row.title end
+    elseif str((flow :: Map).actor_id) ~= tostring(actor:id()) then
+        return nil, not_found()
+    end
+    return { flow = flow, run = run, title = title }, nil
+end
+
+function M.read(dataflow_id: any): (Map?, error?)
+    local loaded, err = load(dataflow_id)
+    if err or not loaded then return nil, err end
+    local id = tostring(dataflow_id)
+    local nodes, nodes_err = node_reader.with_dataflow(id):fetch_options({ config = false, metadata = true }):all()
+    if nodes_err then return nil, nodes_err end
+    local status = loaded.run and str(loaded.run.status) or str(loaded.flow.status)
+    local output: any = nil
+    if status == "completed" then
+        local c, client_err = client.new()
+        if client_err then return nil, client_err end
+        local out, out_err = c:output(id)
+        if out_err then return nil, out_err end
+        output = out
+    end
+    return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, output = output }), nil
+end
+
+-- step(dataflow_id, node_id) -> { output?, reason? } for one step, read on demand.
+function M.step(dataflow_id: any, node_id: any): (Map?, error?)
+    local loaded, err = load(dataflow_id)
+    if err or not loaded then return nil, err end
+    if type(node_id) ~= "string" or node_id == "" then return nil, not_found() end
+    local id = tostring(dataflow_id)
+    local node, node_err = node_reader.with_dataflow(id):with_nodes(node_id):fetch_options({ config = false, metadata = true }):one()
+    if node_err or type(node) ~= "table" then return nil, not_found() end
+    local rows, rows_err = data_reader.with_dataflow(id):with_nodes(node_id)
+        :with_data_types(consts.DATA_TYPE.NODE_OUTPUT, consts.DATA_TYPE.NODE_RESULT)
+        :fetch_options({ content = true, resolve_references = true }):order_by("created_at", "ASC"):all()
+    if rows_err then return nil, rows_err end
+    local out: Map = { id = node_id, status = str((node :: Map).status) }
+    local step = step_of(node :: Map)
+    out.reason = step.reason
+    for _, row in ipairs(rows or {}) do
+        local r = row :: Map
+        if r.type == consts.DATA_TYPE.NODE_OUTPUT then out.output = decode(r.content) end
+    end
+    return out, nil
+end
+
+local function duration_text(ms: any): string
+    local n = tonumber(ms)
+    if not n then return "" end
+    if n < 1000 then return string.format(" in %dms", math.floor(n)) end
+    if n < 60000 then return string.format(" in %.1fs", n / 1000) end
+    return string.format(" in %dm %ds", math.floor(n / 60000), math.floor((n % 60000) / 1000))
+end
+
+local function step_lines(lines: { string }, steps: { Map }, depth: number): ()
+    for index, step in ipairs(steps) do
+        local line = string.rep("  ", depth) .. tostring(index) .. ". " .. str(step.title)
+            .. (step.iteration and (" (item " .. tostring(math.floor(step.iteration) + 1) .. ")") or "")
+            .. ": " .. str(step.status) .. duration_text(step.duration_ms)
+        if step.reason then line = line .. " - " .. str(step.reason) end
+        lines[#lines + 1] = line
+        if depth < 2 then step_lines(lines, step.steps or {}, depth + 1) end
+    end
+end
+
+-- The same facts as compact text for a model.
+function M.text(state: Map): string
+    local counts = map(state.counts)
+    local lines: { string } = {
+        "Run \"" .. str(state.title) .. "\": " .. str(state.status) .. duration_text(state.duration_ms)
+            .. ", " .. tostring(counts.done or 0) .. " of " .. tostring(counts.total or 0) .. " steps done.",
+    }
+    if state.run_id then lines[#lines + 1] = "Run id: " .. str(state.run_id) end
+    if state.reason then lines[#lines + 1] = "Failed because: " .. str(state.reason) end
+    lines[#lines + 1] = "Steps:"
+    step_lines(lines, state.steps or {}, 1)
+    if state.result ~= nil then
+        local encoded = json.encode(state.result)
+        local text = type(state.result) == "string" and state.result or (encoded or "")
+        if #text > 2000 then text = text:sub(1, 2000) .. "..." end
+        lines[#lines + 1] = "Result: " .. text
+    end
+    return table.concat(lines, "\n")
+end
+
+-- The run state of a workflow run by its run id, for the agent.
+function M.read_run(run_id: any): (Map?, error?)
+    if type(run_id) ~= "string" or run_id == "" then return nil, not_found() end
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local rows, err = db:query("SELECT dataflow_id FROM " .. types.TABLES.RUNS .. " WHERE run_id = $1 LIMIT 1", { run_id })
+    db:release()
+    if err then return nil, err end
+    local row = type(rows) == "table" and rows[1] or nil
+    if not row or str(row.dataflow_id) == "" then return nil, not_found() end
+    return M.read(row.dataflow_id)
+end
+
+return M

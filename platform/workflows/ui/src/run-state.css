@@ -1,0 +1,216 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import './styles/tokens.css';
+@import './styles/reduced-motion.css';
+@import "@kickside/ui-kit/kx-cut.css";
+
+/* A run in the chat. It sits like the Host's own collapsible rows (tool calls, the
+   thinking box): no frame, a one-line header that opens in place, the Host's
+   --wippy-host-details-* tokens and --p-* colors. Below the header the steps hang
+   on one thread; the thread is the visual line of the run. Only a running step
+   moves. Sizes follow the card's own width (container queries), not the window. */
+
+:host {
+  display: block;
+  /* The loaded height is reserved while the implementation loads: one header line. */
+  min-height: var(--wippy-host-thinking-header-height, 1.75rem);
+}
+
+.rs {
+  container-type: inline-size;
+  max-width: 46rem;
+  font-size: var(--wippy-host-thinking-font-size, .875rem);
+  line-height: var(--wippy-host-thinking-line-height, 1.25rem);
+  color: var(--p-text-color);
+  --rs-muted: var(--wippy-host-details-muted-color, var(--wf-muted));
+  --rs-radius: var(--wippy-host-details-control-radius, .375rem);
+  --rs-ink-done: color-mix(in srgb, var(--p-text-color) 55%, transparent);
+  --rs-ink-run: var(--p-primary-color);
+  --rs-ink-fail: var(--wf-danger);
+  --rs-ink-wait: color-mix(in srgb, var(--p-orange-500, var(--p-primary-color)) 70%, var(--p-text-color));
+  --rs-ink-idle: color-mix(in srgb, var(--p-text-color) 28%, transparent);
+  --rs-thread: color-mix(in srgb, var(--p-text-color) 14%, transparent);
+}
+
+.rs button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.rs button:focus-visible {
+  outline: var(--wippy-host-details-focus-width, 2px) solid var(--wippy-host-details-focus-color, var(--p-primary-color));
+  outline-offset: var(--wippy-host-details-focus-offset, 2px);
+}
+@media (hover: hover) {
+  .rs-head:hover, button.rs-row:hover { background: var(--wippy-host-details-control-hover-bg, var(--p-content-hover-background)); }
+}
+
+/* ── Header: mark, title, status word, progress rail, count, time, caret ── */
+
+.rs-head {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: var(--wippy-host-thinking-header-height, 1.75rem);
+  padding: 0 .25rem;
+  border-radius: var(--wippy-host-details-toggle-radius, .375rem);
+  text-align: left;
+  color: var(--rs-muted);
+}
+.rs-title { flex: 1 1 auto; color: var(--p-text-color); font-weight: 500; }
+.rs-word { flex: none; }
+.rs--error .rs-word { color: var(--rs-ink-fail); }
+.rs--waiting .rs-word { color: var(--rs-ink-wait); }
+.rs-progress, .rs-time, .rs-dur, .rs-count { flex: none; font-variant-numeric: tabular-nums; }
+.rs-time { min-width: 2.75rem; text-align: right; }
+
+.rs-rail {
+  flex: 0 1 6.5rem;
+  min-width: 2.5rem;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+.rs-seg { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--rs-ink-idle); opacity: .55; }
+.rs-seg--completed { background: var(--rs-ink-done); opacity: 1; }
+.rs-seg--failed { background: var(--rs-ink-fail); opacity: 1; }
+.rs-seg--awaiting { background: var(--rs-ink-wait); opacity: 1; }
+.rs-seg--running { background: var(--rs-ink-run); opacity: 1; animation: rs-breathe 1.6s ease-in-out infinite; }
+
+.rs-caret {
+  flex: none;
+  width: var(--wippy-host-details-caret-size, 1rem);
+  height: var(--wippy-host-details-caret-size, 1rem);
+  transition: transform .18s ease;
+}
+.rs--open .rs-caret { transform: rotate(90deg); }
+
+/* ── Marks ── */
+
+.rs-mark { display: inline-grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 50%; }
+.rs-mark svg { width: 1rem; height: 1rem; }
+.rs-mark--completed { color: var(--rs-ink-done); }
+.rs-mark--failed { color: var(--rs-ink-fail); }
+.rs-mark--running { color: var(--rs-ink-run); }
+.rs-mark--awaiting { color: var(--rs-ink-wait); }
+.rs-mark--pending, .rs-mark--idle { color: var(--rs-ink-idle); }
+
+/* ── Body: opens in place; only its own height changes ── */
+
+.rs-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .2s ease;
+}
+.rs--open .rs-body { grid-template-rows: 1fr; }
+.rs-body-inner { min-height: 0; overflow: hidden; }
+
+.rs-steps {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: .125rem 0;
+}
+/* The thread runs through the centers of the step marks. */
+.rs-steps::before {
+  content: "";
+  position: absolute;
+  left: calc(.25rem + .5rem - .5px);
+  top: .875rem;
+  bottom: .875rem;
+  width: 1px;
+  background: var(--rs-thread);
+}
+
+.rs-row {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto auto 3.25rem;
+  align-items: center;
+  column-gap: .5rem;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 .25rem;
+  border-radius: var(--rs-radius);
+  text-align: left;
+}
+.rs-row > .rs-name { grid-column: 2; }
+.rs-count { grid-column: 3; color: var(--rs-muted); }
+.rs-status { grid-column: 4; color: var(--rs-muted); }
+.rs-dur { grid-column: 5; text-align: right; color: var(--rs-muted); }
+.rs-node { position: relative; background: var(--p-content-background); box-shadow: 0 0 0 2px var(--p-content-background); }
+.rs-step--failed .rs-status { color: var(--rs-ink-fail); }
+.rs-step--running .rs-name { font-weight: 500; }
+.rs-step--pending .rs-name, .rs-step--idle .rs-name { color: var(--rs-muted); }
+
+/* A failed step's reason, in the product's words, under its name. */
+.rs-why {
+  margin: 0 .25rem .25rem 1.75rem;
+  color: var(--rs-ink-fail);
+  overflow-wrap: anywhere;
+}
+
+.rs-detail { margin-left: 1.75rem; }
+.rs-detail > .rs-steps { margin-left: calc(-1.75rem); padding-left: 1rem; }
+.rs-detail > .rs-steps::before { left: calc(1rem + .25rem + .5rem - .5px); }
+
+.rs-reason { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-ink-fail); overflow-wrap: anywhere; }
+.rs-error { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-ink-fail); }
+.rs-empty { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-muted); }
+
+.rs-payload {
+  margin: .25rem .25rem .375rem 0;
+  max-height: 12rem;
+  overflow: auto;
+  padding: .5rem .625rem;
+  border-radius: var(--rs-radius);
+  background: var(--wf-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .75rem;
+  line-height: 1.125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rs-foot + .rs-payload { margin-left: 1.75rem; }
+
+.rs-foot {
+  display: flex;
+  gap: .25rem;
+  padding: .125rem 0 .25rem 1.25rem;
+}
+.rs .rs-link {
+  min-height: var(--wippy-host-details-action-height, 1.75rem);
+  padding: 0 var(--wippy-host-details-action-padding, .5rem);
+  border-radius: var(--wippy-host-details-control-radius, .375rem);
+  color: var(--wf-accent-fg);
+  font-weight: 500;
+}
+
+.rs-step--running > .rs-row .rs-node::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--rs-ink-run);
+  animation: rs-ring 1.6s ease-out infinite;
+}
+
+@keyframes rs-breathe { 50% { opacity: .45; } }
+@keyframes rs-ring { from { opacity: .6; transform: scale(.8); } to { opacity: 0; transform: scale(1.35); } }
+
+/* Narrow cards (a phone, a side panel): the count and the item counts give way;
+   the status word and the time stay. */
+@container (max-width: 26rem) {
+  .rs-progress { display: none; }
+  .rs-rail { flex-basis: 3rem; }
+  .rs-count { display: none; }
+  .rs-row { grid-template-columns: 1rem minmax(0, 1fr) auto 2.75rem; }
+  .rs-status { grid-column: 3; }
+  .rs-dur { grid-column: 4; }
+}
+
+@media (pointer: coarse) {
+  .rs-head, .rs-row, .rs-link { min-height: var(--wippy-host-details-touch-size, 2.75rem); }
+}

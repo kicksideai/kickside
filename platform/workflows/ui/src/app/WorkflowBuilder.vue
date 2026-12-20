@@ -8,6 +8,7 @@ import WorkflowPreview from './WorkflowPreview.vue'
 // The single mount for kickside/workflows. Route in a prop, navigation out an event:
 //   ''  or '/'   → the workflow list
 //   '/{id}'      → that workflow's canvas
+//   '/{id}/runs/{run_id}' → that workflow's canvas showing the run (Open run in a chat)
 // The host owns the URL; we emit `navigate` so the shell round-trips the route back
 // as a prop. A local override keeps clicks responsive even before that round-trip.
 // Creation is a separate surface (kickside-workflow-setup / WorkflowSetup.vue); this
@@ -39,10 +40,11 @@ const parts = computed(() => route.value.replace(/^\//, '').split('/'))
 const returnRoute = computed(() => parts.value[1] === 'return' ? decodeURIComponent(parts.value[2] || '') : '')
 
 const workflowId = computed(() => {
-  const m = /^\/?([^/]+)(?:\/return\/[^/]+)?\/?$/.exec(route.value.trim())
+  const m = /^\/?([^/]+)(?:\/(?:return|runs)\/[^/]+)?\/?$/.exec(route.value.trim())
   const id = m ? m[1] : ''
   return id && id !== '/' ? id : ''
 })
+const runId = computed(() => parts.value[1] === 'runs' ? decodeURIComponent(parts.value[2] || '') : '')
 
 function navigate(to: string) {
   localRoute.value = to
@@ -64,7 +66,7 @@ const isPreview = computed(() => props.value?.mode === 'preview')
 <template>
   <div ref="rootEl" class="wf">
     <WorkflowPreview v-if="isPreview && workflowId" :workflow-id="workflowId" />
-    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" @back="back" @open-workflow="navigate" @published="published" />
+    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
     <WorkflowList v-else @open="(id: string) => navigate(id)" />
   </div>
 </template>

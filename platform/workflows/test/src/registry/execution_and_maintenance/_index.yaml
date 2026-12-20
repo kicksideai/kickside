@@ -326,6 +326,7 @@ entries:
       node_reader: userspace.dataflow.persist:node_reader
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
+      run_state: kickside.workflows.runs:run_state
 
   - name: coverage_gauntlet_builders
     kind: library.lua

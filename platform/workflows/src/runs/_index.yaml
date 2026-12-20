@@ -22,6 +22,45 @@ entries:
       run_time: kickside.workflows.runs:run_time
       maintenance_wake: kickside.workflows.runs:maintenance_wake
 
+  - name: run_state
+    kind: library.lua
+    meta: { comment: "One run's state (status, timing, result, steps with reasons) for the chat card and its text form for the agent." }
+    source: file://run_state.lua
+    modules: [json, security]
+    imports:
+      types: kickside.workflows:types
+      store: kickside.workflows.store:store
+      workflow_repo: kickside.workflows.repo:repo
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
+      node_reader: userspace.dataflow.persist:node_reader
+      data_reader: userspace.dataflow.persist:data_reader
+      client: userspace.dataflow:client
+      consts: userspace.dataflow:consts
+      node_types: kickside.workflows.compiler:dataflow_consts
+      run_time: kickside.workflows.runs:run_time
+
+  - name: run_state_card
+    kind: library.lua
+    meta: { comment: "The kickside-run-state component tag artifact content of a run (run_state_artifact)." }
+    source: file://run_state_artifact.lua
+    modules: [json, ctx]
+    imports:
+      artifact_repo: wippy.session.persist:artifact_repo
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: run_state_artifact
+    kind: function.lua
+    meta:
+      comment: >-
+        Dataflow init function that shows a run in the chat it started from: a component tag
+        artifact for kickside-run-state, announced to the session in the call context.
+    source: file://run_state_artifact.lua
+    method: handle
+    modules: [json, ctx]
+    imports:
+      artifact_repo: wippy.session.persist:artifact_repo
+      workflow_repo: kickside.workflows.repo:repo
+
   - name: run_time
     kind: library.lua
     meta: { comment: "Canonical RFC3339 parsing and duration rules for workflow runs." }
