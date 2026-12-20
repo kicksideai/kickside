@@ -18,6 +18,16 @@ local workspace_setup = require("workspace_setup")
 
 local SELECTION = "kickside.hub.first_boot:install_modules"
 
+local function read_first_boot(): (table?, unknown?)
+    local value, _, err = state.read()
+    return value, err
+end
+
+local function write_first_boot(value: table): (boolean, unknown?)
+    local ok, _, err = state.write(value)
+    return ok, err
+end
+
 -- Completes a fixture plan the way Keeper's planner does: applicability
 -- follows the blocked rows and the install payload carries the planned target.
 local function keeper_plan(fixture: table, args: table): installer.Plan
@@ -1024,8 +1034,8 @@ local function define_recovery_tests()
                 return { success = true, ready = external_status == "ready", status = external_status }
             end
             local deps, calls = fake(options)
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             assert(env.set(SELECTION, module))
             assert(state.write({}))
 
@@ -1340,7 +1350,7 @@ local function define_process_tests()
                 test.is_nil(await_exit(lifecycle, "15s").error)
                 local stored = assert(state.read())
                 test.is_nil(installer.readiness("acme/crm", stored))
-                test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+                test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
             end)
         end
 
@@ -1359,12 +1369,12 @@ local function define_process_tests()
             test.eq(stored.modules[1].status, "installing")
             test.is_nil(stored.modules[1].operation_id)
             local deps, calls = fake({ env = "acme/crm" })
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             test.eq(assert(installer.run(deps)).modules[1].status, "installed")
             test.eq(#calls.install, 1)
             test.is_nil(installer.readiness("acme/crm", assert(state.read())))
-            test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+            test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
         end)
 
         test.it("exits during retry backoff when the supervisor cancels it", function()

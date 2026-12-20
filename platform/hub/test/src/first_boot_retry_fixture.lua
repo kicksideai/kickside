@@ -44,26 +44,35 @@ local function during_settings_outage<T>(operation: string, call: () -> (T, unkn
     return result, err
 end
 
-function M.read(): (table?, unknown?)
-    local stored, err = state.read()
+function M.read(key: string?): (table?, number?, unknown?)
+    if key then return state.read(key) end
+    local stored, revision, err = state.read()
     if stored and stored.scenario == "read" and outage then
-        return during_settings_outage("read", state.read)
+        local value, read_err = during_settings_outage("read", function()
+            local outage_value, _, outage_err = state.read()
+            return outage_value, outage_err
+        end)
+        return value, nil, read_err
     end
-    return stored, err
+    return stored, revision, err
 end
 
-function M.write(value: table): (boolean, unknown?)
+function M.write(value: table): (boolean, number?, unknown?)
     local stored = assert(state.read())
     if stored.scenario == "write" and outage then
-        return during_settings_outage("write", function() return state.write(value) end)
+        local ok, write_err = during_settings_outage("write", function()
+            local written, _, outage_err = state.write(value)
+            return written, outage_err
+        end)
+        return ok, nil, write_err
     end
     if stored.scenario == "crash" then value.scenario = "crash" end
-    local ok, err = state.write(value)
+    local ok, revision, err = state.write(value)
     if stored.scenario == "crash" and ok and value.modules[1].status == "installing" then
         assert(process.send(M.OBSERVER, M.BACKOFF, "intent committed"))
         channel.new(0):receive()
     end
-    return ok, err
+    return ok, revision, err
 end
 
 function M.run(deps: Dependencies): (Run?, unknown?)
