@@ -51,7 +51,7 @@ entries:
     security:
       policies: [kickside.security.service:reconcile_request_access, kickside.security:delegation_directory_get,
         kickside.security:delegation_directory_open, kickside.security:delegation_directory_groups,
-        kickside.security:delegation_component_read,
+        kickside.security:delegation_component_read, kickside.security.runtime:resolve_groups_call,
         app:delegation_directory_open]
     imports:
       delegation: kickside.security:delegation
@@ -1042,7 +1042,6 @@ entries:
       trigger_reconcile: kickside.security:trigger_reconcile
       group_sets: kickside.security.persist:group_sets
       group_resolver: kickside.security.runtime:groups
-      source_scope: app:source_scope
 
   - name: access_model_test
     kind: function.lua

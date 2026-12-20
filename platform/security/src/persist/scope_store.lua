@@ -234,7 +234,7 @@ function M.for_groups(groups: {string}, custom_slugs: {string}): (any?, error?)
         params[#params + 1] = slug
         slugs[#slugs + 1] = "$" .. tostring(#params)
     end
-    local query = "SELECT slug, target, policies, enabled FROM kickside_security_scopes WHERE target IN ("
+    local query = "SELECT slug, target, policies, internal, enabled FROM kickside_security_scopes WHERE target IN ("
         .. table.concat(targets, ",") .. ")"
     if #slugs > 0 then query = query .. " OR (target = '' AND slug IN (" .. table.concat(slugs, ",") .. "))" end
     local db, db_err = open()
