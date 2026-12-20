@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 """The chat's SVG allowlist names attributes the way the Host sanitizer compares them."""
 from pathlib import Path
 import json
