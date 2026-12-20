@@ -8,6 +8,11 @@ local registry = require("registry")
 local sql = require("sql")
 local funcs = require("funcs")
 local time = require("time")
+local logger = require("logger")
+local contract = require("contract")
+local hub_service = require("hub_service")
+local required_setup = require("required_setup")
+local mcp_tokens = require("mcp_tokens")
 local http_address = require("http_address")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
@@ -142,7 +147,7 @@ return {run = test.run_cases(function()
             test.is_true(body.facts.modules_reviewed)
             -- The harness places no included profile, so going through the picker completes the item.
             test.eq(item_states(body), "workspace=optional,branding=optional,models=optional,instruments=done,agent=optional")
-            local named, named_body = request("PUT", "/api/v1/nav/config", token, {title = "Northwind"})
+            local named, named_body = request("PUT", "/api/v1/settings", token, {namespace = "kickside.ui", key = "title", value = "Northwind"})
             test.eq(named, 200, json.encode(named_body))
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
@@ -171,12 +176,19 @@ return {run = test.run_cases(function()
 
         test.it("counts the packages of the profiles placed as included against Keeper's inventory", function()
             local token = create_admin()
+            local listed, inventory = request("GET", "/api/v1/keeper/hub/dependencies?entries=0&migrations=0", token)
+            test.eq(listed, 200, json.encode(inventory))
+            local present
+            for _, dependency in ipairs(inventory.dependencies or {}) do
+                if dependency.installed ~= false and type(dependency.component) == "string" then present = dependency.component break end
+            end
+            test.not_nil(present, json.encode(inventory))
             local changes = assert(registry.snapshot()):changes()
             local function profile(name, meta, data)
                 meta.type = "kickside.hub:onboarding_profile"
                 changes:create({id = "app:onboarding_profile." .. name, kind = "registry.entry", meta = meta, data = data})
             end
-            profile("base", {}, {placement = "included", packages = {{component = "kickside/users"}, {component = "example/absent"}}})
+            profile("base", {}, {placement = "included", packages = {{component = present}, {component = "example/absent"}}})
             profile("hidden", {private = true}, {placement = "included", packages = {{component = "example/hidden"}}})
             profile("off", {}, {placement = "included", enabled = false, packages = {{component = "example/disabled"}}})
             profile("offer", {}, {placement = "offer", packages = {{component = "example/offered"}}})
@@ -187,19 +199,31 @@ return {run = test.run_cases(function()
             test.eq(body.facts.included_installed, 1)
         end)
 
-        test.it("reads the checklist state from its owners in a few milliseconds", function()
+        test.it("reads the checklist state from its owners inside the navigation budget", function()
             create_admin()
-            local times = {}
-            for _ = 1, 50 do
-                local started = time.now():unix_nano()
-                local state = assert(funcs.call("kickside.first-run:setup_items"))
-                times[#times + 1] = (time.now():unix_nano() - started) / 1000000
-                test.eq(#state.items, 5)
+            local function measure(label, call)
+                local times = {}
+                for _ = 1, 50 do
+                    local started = time.now():unix_nano()
+                    call()
+                    times[#times + 1] = (time.now():unix_nano() - started) / 1000000
+                end
+                table.sort(times)
+                local median, worst = (times[25] + times[26]) / 2, times[50]
+                logger:info("setup checklist read timing", {source = label, calls = 50, median_ms = median, worst_ms = worst})
+                return median, worst
             end
-            table.sort(times)
-            local median = (times[25] + times[26]) / 2
-            print(string.format("setup_items timing over 50 calls: median %.2f ms, worst %.2f ms", median, times[50]))
-            test.is_true(times[50] < 250, "a read stays inside the navigation provider budget: " .. tostring(times[50]))
+            local settings = assert(assert(contract.get("kickside.settings:settings")):open())
+            measure("settings", function() assert(settings:get_namespace({namespace = "kickside.ui"})) end)
+            measure("keeper inventory", function() assert(hub_service.list_dependencies({include_entries = false, include_migrations = false})) end)
+            measure("onboarding profiles", function() assert(registry.find({[".kind"] = "registry.entry", ["meta.type"] = "kickside.hub:onboarding_profile"})) end)
+            measure("hub required setups", function() assert(required_setup.installed()) end)
+            measure("keeper tokens", function() assert(mcp_tokens.list()) end)
+            local _, worst = measure("setup_items", function()
+                local state = assert(funcs.call("kickside.first-run:setup_items"))
+                test.eq(#state.items, 5)
+            end)
+            test.is_true(worst < 250, "a read stays inside the navigation provider budget of 250 ms, worst " .. tostring(worst) .. " ms")
         end)
 
         test.it("finishes setup through Users and persists the closed state", function()
@@ -285,7 +309,7 @@ return {run = test.run_cases(function()
             test.eq(policy.kind, "security.policy")
             test.eq(#policy.data.groups, 0)
             test.eq(table.concat(policy.data.policy.resources, ","),
-                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run.api:finish.endpoint,kickside.first-run:setup_open")
+                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run.api:finish.endpoint,kickside.first-run:setup_open,kickside.first-run:setup_items")
             test.eq(table.concat(policy.data.policy.actions, ","), "access,funcs.call")
         end)
     end)
