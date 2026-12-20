@@ -370,10 +370,10 @@ local function run()
                 assert(changes:apply())
                 local db = assert(sql.get("app:separate_scope_db"))
                 local _, schema_err = db:execute([[CREATE TABLE kickside_security_scopes
-                    (slug TEXT PRIMARY KEY, target TEXT, policies TEXT, enabled INTEGER)]])
+                    (slug TEXT PRIMARY KEY, target TEXT, policies TEXT, internal INTEGER, enabled INTEGER)]])
                 test.is_nil(schema_err, tostring(schema_err))
-                local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes (slug,target,policies,enabled)
-                    VALUES ($1,'','["app.security:user.app_shell_access"]',1)]], {slug})
+                local _, seed_err = db:execute([[INSERT INTO kickside_security_scopes (slug,target,policies,internal,enabled)
+                    VALUES ($1,'','["app.security:user.app_shell_access"]',0,1)]], {slug})
                 db:release()
                 test.is_nil(seed_err, tostring(seed_err))
                 local scope = assert(security.new_scope({assert(security.policy("app:resolver_boundary_calls")),
