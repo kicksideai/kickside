@@ -67,6 +67,21 @@ local function define_tests()
             end
         end)
 
+        test.it("opens HTML that carries script in the side panel instead of the thread", function()
+            local html = '<!doctype html><html><body><canvas id="c"></canvas><SCRIPT>draw()</SCRIPT></body></html>'
+            for _, render in ipairs({ "inline", false }) do
+                local result, err = call_tool({ title = "Live", content_type = "text/html", content = html, render = render or nil })
+                test.is_nil(err, tostring(err))
+                test.eq(result._control.artifacts[1].type, "standalone")
+            end
+            local framed = call_tool({ title = "Live", content_type = "text/html", content = html, render = "inline-interactive" })
+            test.eq(framed._control.artifacts[1].type, "inline-interactive")
+            local plain = call_tool({ title = "Static", content_type = "text/html", content = "<p>no script</p>" })
+            test.is_nil(plain._control.artifacts[1].type)
+            local markdown = call_tool({ title = "Note", content = "<script>x()</script> text" })
+            test.is_nil(markdown._control.artifacts[1].type)
+        end)
+
         test.it("preserves long whitespace runs in valid HTML byte for byte", function()
             local html = string.rep(" ", 128 * 1024) .. '<div>before'
                 .. string.rep(" ", 512 * 1024) .. 'after</div>\t\n'

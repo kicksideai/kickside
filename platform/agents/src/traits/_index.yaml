@@ -20,56 +20,40 @@ entries:
       title: Artifacts
       public: true
       icon: tabler:assembly
-      comment: Creates persistent standalone or inline rich-content artifacts in chat.
+      comment: Shows documents, tables, charts, diagrams and free HTML in the chat. In the thread HTML renders without script or styles; HTML with script opens in the side panel.
       tags: [artifacts, content, tools]
     build_func_id: kickside.agents.traits:build_artifacts_catalog
     prompt: |
-      You have the CreateArtifact tool to create rich content artifacts that
-      persist with the session and can render in artifact surfaces.
+      You have the CreateArtifact tool to show the person content that persists
+      with the chat: in the thread or in the side panel.
 
-      ## Content modes
+      ## Pick the form
 
-      1. Text mode: pass `title` and `content`; `content_type` defaults to text/markdown
-         (`text/markdown` or `text/html`). Use this for documents, formatted
-         text, tables, code, and generated HTML. For a chart, set
-         `content_type: text/html` and provide a complete self-contained HTML
-         document with an SVG chart containing the actual data, labels, and axes.
-         Draw the chart directly in SVG; do not send Chart.js JSON or code fences.
-         A chart configuration alone does not render a chart.
-      2. Component tag mode: pass `title`, `tag_name`, and `props`. Only use a
-          tag listed in the auto-registered component catalog below. Do not set
-          `content_type` in this mode.
-      3. Package mode: pass `title`, `resource_kind`, and `resource_id` from the
-         approved catalog, plus `props` for components when needed. The tool
-         constructs package JSON from the live registry. Never provide or
-         invent package JSON yourself.
+      - Documents, notes, lists, tables and code: Markdown (`content`,
+        `content_type: text/markdown`). Tables as Markdown tables, code in
+        fenced blocks with the language.
+      - Data charts: `chart` with `kind` (bar compares categories, line or area
+        shows change over ordered points, pie shows shares of one total),
+        `labels`, `series` (each with `name` and one value per label), and
+        optional `title`, `caption` and `units`. The tool draws it with a data
+        table; never draw a chart yourself.
+      - Diagrams (Mermaid) and math (TeX): the Markdown renderer component from
+        the catalog below, with the Markdown, including a ```mermaid block or
+        $$...$$ math, in its `source` prop.
+      - Free HTML (`content_type: text/html`) only when the layout cannot be
+        Markdown. In the thread it renders without script, styles or classes;
+        HTML that carries script opens in the side panel instead.
 
-      Choose exactly one content mode. Create artifacts with CreateArtifact.
-      Use only approved component tags in tool arguments and only the returned
-      artifact embed tag in reply text when instructions are requested.
+      ## Placement
 
-      ## Display modes
+      `instructions: false` (default): the artifact is the main answer; reply
+      with plain prose and no artifact tag. `instructions: true`: copy the exact
+      <artifact id="..."/> tag from the instruction after the tool result into
+      your reply, outside code blocks; never invent an id.
 
-      `instructions: false` is the default. The artifact is the main answer.
-      Reply with plain prose and do not add an artifact tag. A successful tool
-      call means the artifact was queued; do not claim that a chat card is
-      visible unless the current client actually shows one.
-
-      With `instructions: true`, the artifact appears in the reply only when
-      you copy the exact <artifact id="..."/> tag from the developer instruction
-      inserted after the successful tool result. Include that tag verbatim at
-      the intended position, outside code blocks, quotes, and backticks.
-      Use the returned id; never invent an artifact id.
-
-      ## Render mode
-
-      `render` controls how the displayed artifact is drawn, independently of
-      whether it needs an embed tag. Omit it for `inline` rendering in the thread — that
-      is the right default for documents and prose. Use `standalone` for something
-      the reader opens deliberately rather than reads in place, and
-      `inline-interactive` for a component or page that needs a live frame.
-
-      The optional `preview` is a short sentence shown before the artifact loads.
+      `render`: omit it to draw the content in the thread; `standalone` shows a
+      button that opens the side panel, for something read deliberately.
+      To change an artifact, call CreateArtifact again with its `artifact_id`.
     tools:
       - kickside.agents.traits:create_artifact
 
@@ -78,9 +62,11 @@ entries:
     meta:
       comment: Builds the live component and page catalog appended to the Artifacts capability prompt.
     source: file://build_artifacts_catalog.lua
+    modules: [json]
     imports:
       component_registry: wippy.views:component_registry
       page_registry: wippy.views:page_registry
+      bundled_meta: wippy.views:bundled_meta
     method: execute
 
   - name: chart_svg

@@ -284,6 +284,12 @@ local function handler(params)
         end
         artifact.content = content
         artifact.content_type = content_type
+        -- The thread renders HTML sanitized, without script; HTML that carries script is only useful where it runs,
+        -- so it opens in the side panel rather than half-stripped inline. A frame (inline-interactive) stays a frame.
+        if content_type == "text/html" and (artifact.type == nil or artifact.type == "inline")
+            and content:lower():find("<script", 1, true) then
+            artifact.type = "standalone"
+        end
     elseif tag_mode then
         if params.resource_id ~= nil or params.resource_kind ~= nil or params.content ~= nil or params.content_type ~= nil then
             return tool_result.fail(errors.INVALID, "tag mode cannot include text or resource fields")
@@ -329,9 +335,13 @@ local function handler(params)
         artifact.content_type = "application/json"
     end
 
+    local placement = ""
+    if artifact.type == "standalone" and params.render ~= "standalone" then
+        placement = " (it carries script, so it opens in the side panel)"
+    end
     return {
         success = true,
-        message = (params.artifact_id and "Artifact edit queued: " or "Artifact queued: ") .. params.title,
+        message = (params.artifact_id and "Artifact edit queued: " or "Artifact queued: ") .. params.title .. placement,
         _control = { artifacts = { artifact } },
     }
 end

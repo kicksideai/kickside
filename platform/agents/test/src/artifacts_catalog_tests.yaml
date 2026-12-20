@@ -19,9 +19,11 @@ entries:
   - name: catalog
     kind: library.lua
     source: file://artifacts_catalog_fixture.lua
+    modules: [json]
     imports:
       component_registry: app.artifacts_catalog:components
       page_registry: app.artifacts_catalog:pages
+      bundled_meta: app.artifacts_catalog:metadata
   - name: artifacts_catalog_test
     kind: function.lua
     meta: {type: test, suite: artifacts_catalog}
