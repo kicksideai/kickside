@@ -5,7 +5,7 @@
    Facade parameter: host_custom_css
    Delivered to: the SPA host document only, NOT iframes or shadow roots.
    Holds: rules for the web host chrome itself, such as the chat drawer.
-   Assembled from: 20-chat-focus-ring.css, 30-chat-density.css, 35-chat-selector-overlay.css, 36-chat-menus.css, 40-chat-tab.css
+   Assembled from: 20-chat-focus-ring.css, 30-chat-density.css, 35-chat-selector-overlay.css, 36-chat-menus.css, 40-chat-tab.css, 50-narrow-drawers.css
    ===================================================================== */
 
 /* --- host/20-chat-focus-ring.css --- */
@@ -267,4 +267,13 @@
 }
 .wippy-layout-floating--bare .wippy-panel-tab {
   pointer-events: auto;
+}
+
+/* --- host/50-narrow-drawers.css --- */
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* Host drawers never exceed the host width. The sm layout declares drawer
+   widths larger than any phone; the drawer then fills the screen. */
+
+.wippy-layout-drawer {
+  max-width: 100%;
 }

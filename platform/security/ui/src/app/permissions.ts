@@ -30,7 +30,8 @@ function intentRank(policy: Policy): number {
 
 export function policyTitle(policy: Policy): string {
   if (policy.title?.trim() && policy.title !== policy.id) return policy.title
-  if (policy.available === false) return 'Unavailable permission'
+  // A stored permission whose module is gone keeps only its id.
+  if (policy.available === false) return policy.id
   return policy.module || 'Permission'
 }
 

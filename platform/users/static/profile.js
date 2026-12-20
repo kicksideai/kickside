@@ -2,8 +2,7 @@ import { u as $, a as G, W as J, P as Q } from "./wc-runtime-Bo5yC9Bh.js";
 import { defineComponent as X, computed as m, ref as d, onMounted as Z, onUnmounted as ee, openBlock as i, createBlock as te, unref as x, withCtx as re, createElementBlock as l, createVNode as g, createTextVNode as v, toDisplayString as s, createElementVNode as t, normalizeClass as q, Fragment as A, createCommentVNode as f, withDirectives as k, vModelText as h } from "vue";
 import { Icon as y } from "@iconify/vue";
 import { api as L, host as N, define as oe } from "@wippy-fe/proxy";
-import { s as ae } from "./index-3UmdaoAP.js";
-import { e as ne } from "./errMsg-CxKGcp1F.js";
+import { s as ae, e as ne } from "./errMsg-_IkyNJO0.js";
 import { f as ie, c as se, e as le } from "./sessionEnd-Uo7onM6a.js";
 const pe = {
   key: 0,
@@ -315,11 +314,11 @@ class R extends J {
     return { rootComponent: Ne, plugins: [Q] };
   }
 }
-async function Ye() {
+async function We() {
   return R;
 }
 oe(import.meta.url, R);
 export {
-  Ye as webComponent
+  We as webComponent
 };
 //# sourceMappingURL=profile.js.map
