@@ -158,6 +158,22 @@ local function safe_warnings(): {any}
 end
 
 local function define_tests()
+    test.describe("kickside.uploads.rasterize OCR image budget", function()
+        test.it("reports an image over the budget as too large whatever its format", function()
+            local budget = page_images.MAX_OCR_BYTES
+            for _, mime in ipairs({"image/png", "image/bmp", "image/tiff", "application/octet-stream"}) do
+                test.eq(page_images.ocr_image_error(mime, budget + 1, 100, budget, 8000), "image_too_large")
+                test.eq(page_images.ocr_image_error(mime, 100, 8001, budget, 8000), "image_too_large")
+            end
+        end)
+
+        test.it("reports an unsupported format only for an image within the budget", function()
+            local budget = page_images.MAX_OCR_BYTES
+            test.eq(page_images.ocr_image_error("image/bmp", budget, 100, budget, 8000), "unsupported_image_format")
+            test.is_nil(page_images.ocr_image_error("image/png", budget, 8000, budget, 8000))
+        end)
+    end)
+
     test.describe("kickside.uploads.rasterize discovery", function()
         test.it("resolves a PDF rasterizer by mime", function()
             local pdf = rasterizer.find_by_mime("application/pdf")
