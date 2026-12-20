@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.105](https://github.com/kicksideai/kickside/compare/kickside-v0.2.104...kickside-v0.2.105) (2026-12-20)
+
+
+### Bug Fixes
+
+* **app:** lock Keeper 0.5.131 ([#1321](https://github.com/kicksideai/kickside/issues/1321)) ([a814901](https://github.com/kicksideai/kickside/commit/a814901687d46732a5b3b021b34757c440513ee7))
+
 ## [0.2.104](https://github.com/kicksideai/kickside/compare/kickside-v0.2.103...kickside-v0.2.104) (2026-12-19)
 
 
