@@ -293,6 +293,12 @@ entries:
     imports:
       state: app:orchestrator_fault_state
 
+  - name: orchestrator_fault_component
+    kind: library.lua
+    source: file://orchestrator_fault_component.lua
+    imports:
+      state: app:orchestrator_fault_state
+
   - name: orchestrator_fault_adapter
     kind: library.lua
     source: file://orchestrator_fault_adapter.lua
@@ -301,7 +307,7 @@ entries:
       contract: app:orchestrator_fault_contract
       fs: app:orchestrator_fault_fs
       bundle: app:orchestrator_fault_bundle
-      component: kickside.component:component
+      component: app:orchestrator_fault_component
       consts: kickside.transfer:consts
       portable_io: kickside.component.portability:portable_io
 

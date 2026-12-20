@@ -7,6 +7,27 @@ local failures = {}
 local mkdir_allowed = false
 local portable = true
 local staging_absent = false
+local tree = nil
+local part_names = { "data/nodes.jsonl" }
+
+local function parent_of(path)
+    return string.match(path, "^(.*)/[^/]*$")
+end
+
+local function has_child(path)
+    local prefix = path .. "/"
+    for entry in pairs(tree.dirs) do
+        if string.sub(entry, 1, #prefix) == prefix then return true end
+    end
+    for entry in pairs(tree.files) do
+        if string.sub(entry, 1, #prefix) == prefix then return true end
+    end
+    return false
+end
+
+local function add_file(path)
+    tree.files[path] = true
+end
 
 function M.reset()
     counters = { assembled = 0, extracted = 0, created = 0, deleted = 0, removed = 0, written = 0, closed = 0 }
@@ -17,6 +38,8 @@ function M.reset()
     mkdir_allowed = false
     portable = true
     staging_absent = false
+    tree = nil
+    part_names = { "data/nodes.jsonl" }
 end
 
 function M.counters() return counters end
@@ -28,6 +51,62 @@ function M.failure(stage) return failures[stage] end
 function M.allow_mkdir() mkdir_allowed = true end
 function M.nonportable() portable = false end
 function M.has_portable() return portable end
+
+-- Backs the staging storage with a directory tree that refuses to remove a
+-- non-empty directory, and gives the portable component the named part files.
+function M.tree(names)
+    tree = { dirs = {}, files = {} }
+    part_names = names
+    portable = true
+end
+function M.part_names() return part_names end
+function M.leftovers()
+    local out = {}
+    for path in pairs(tree.dirs) do out[#out + 1] = path end
+    for path in pairs(tree.files) do out[#out + 1] = path end
+    table.sort(out)
+    return out
+end
+
+local function tree_storage()
+    return {
+        mkdir = function(_self, path)
+            if tree.dirs[path] then return nil, errors.new({ kind = errors.ALREADY_EXISTS, message = "exists: " .. path }) end
+            tree.dirs[path] = true
+            return true, nil
+        end,
+        isdir = function(_self, path) return tree.dirs[path] == true, nil end,
+        exists = function(_self, path) return tree.dirs[path] == true or tree.files[path] == true, nil end,
+        stat = function(_self, _path) return { size = 0 }, nil end,
+        remove = function(_self, path)
+            counters.removed = counters.removed + 1
+            if tree.files[path] then
+                tree.files[path] = nil
+                return true, nil
+            end
+            if not tree.dirs[path] then return nil, errors.new({ kind = errors.NOT_FOUND, message = "absent: " .. path }) end
+            if has_child(path) then
+                return nil, errors.new({ kind = errors.INVALID, message = "directory not empty: " .. path })
+            end
+            tree.dirs[path] = nil
+            return true, nil
+        end,
+    }
+end
+
+-- The portable component's side: writes its part files below the staging path,
+-- creating every ancestor directory the way a filesystem write does.
+function M.write_parts(path, names)
+    for _, name in ipairs(names) do
+        local full = path .. "/" .. name
+        local acc = ""
+        for seg in string.gmatch(parent_of(full) or "", "[^/]+") do
+            acc = (acc == "") and seg or (acc .. "/" .. seg)
+            tree.dirs[acc] = true
+        end
+        add_file(full)
+    end
+end
 function M.absent_staging() staging_absent = true end
 
 function M.open_service()
@@ -38,6 +117,7 @@ function M.open_service()
 end
 
 function M.storage()
+    if tree then return tree_storage() end
     return {
         mkdir = function(_self, _path)
             if mkdir_allowed then return true, nil end
@@ -88,7 +168,7 @@ function M.service()
         export = function(_self, args)
             if failures.export then return nil, failures.export end
             return { success = true, component_id = args.component_id,
-                impl_id = "fixture:portable", shell = {}, has_portable = false }, nil
+                impl_id = "fixture:portable", shell = {}, has_portable = tree ~= nil }, nil
         end,
         import = function(_self, _args)
             if failures.import then return nil, failures.import end
@@ -105,6 +185,9 @@ function M.service()
 end
 
 function M.assembled() counters.assembled = counters.assembled + 1 end
-function M.extracted() counters.extracted = counters.extracted + 1 end
+function M.extracted(destination)
+    counters.extracted = counters.extracted + 1
+    if tree and destination then add_file(destination) end
+end
 
 return M
