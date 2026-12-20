@@ -39,10 +39,12 @@ nothing needs to be declared statically.
   surface always beats a dynamic item that would shadow it.
 - Providers are capped at `ui_types.NAV_LIMITS.PROVIDERS` and run concurrently through
   cancellable contract futures under one short deadline. Each receives the same
-  cooperative `timeout_ms` budget. A failed, timed-out, or malformed provider makes
-  navigation unavailable. Contributions over a provider's item or category cap are
-  dropped and logged with their count. The endpoint returns the stable public
-  `nav_unavailable` error, while raw details remain logs-only.
+  cooperative `timeout_ms` budget. A failed, timed-out, or malformed provider loses
+  only its own entries: the menu shows what the other providers returned and the
+  failure is logged with the provider id and a stable code. Contributions over a
+  provider's item or category cap are dropped and logged with their count. The
+  endpoint returns the stable public `nav_unavailable` error only when the fan-out
+  itself cannot run (no port, no bindings), while raw details remain logs-only.
 - Future cancellation is best-effort: it bounds the request's wait for normal Wippy
   operations but cannot preempt CPU-bound code that never yields. Installed in-process
   provider code is therefore privileged and reviewed like every other Wippy module;
