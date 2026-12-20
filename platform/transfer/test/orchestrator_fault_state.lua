@@ -15,18 +15,20 @@ local function parent_of(path)
 end
 
 local function has_child(path)
+    local t: any = tree
     local prefix = path .. "/"
-    for entry in pairs(tree.dirs) do
+    for entry in pairs(t.dirs) do
         if string.sub(entry, 1, #prefix) == prefix then return true end
     end
-    for entry in pairs(tree.files) do
+    for entry in pairs(t.files) do
         if string.sub(entry, 1, #prefix) == prefix then return true end
     end
     return false
 end
 
 local function add_file(path)
-    tree.files[path] = true
+    local t: any = tree
+    t.files[path] = true
 end
 
 function M.reset()
@@ -61,34 +63,35 @@ function M.tree(names)
 end
 function M.part_names() return part_names end
 function M.leftovers()
+    local t: any = tree
     local out = {}
-    for path in pairs(tree.dirs) do out[#out + 1] = path end
-    for path in pairs(tree.files) do out[#out + 1] = path end
+    for path in pairs(t.dirs) do out[#out + 1] = path end
+    for path in pairs(t.files) do out[#out + 1] = path end
     table.sort(out)
     return out
 end
 
-local function tree_storage()
+local function tree_methods()
+    local t: any = tree
     return {
         mkdir = function(_self, path)
-            if tree.dirs[path] then return nil, errors.new({ kind = errors.ALREADY_EXISTS, message = "exists: " .. path }) end
-            tree.dirs[path] = true
+            if t.dirs[path] then return nil, errors.new({ kind = errors.ALREADY_EXISTS, message = "exists: " .. path }) end
+            t.dirs[path] = true
             return true, nil
         end,
-        isdir = function(_self, path) return tree.dirs[path] == true, nil end,
-        exists = function(_self, path) return tree.dirs[path] == true or tree.files[path] == true, nil end,
-        stat = function(_self, _path) return { size = 0 }, nil end,
+        isdir = function(_self, path) return t.dirs[path] == true, nil end,
+        exists = function(_self, path) return t.dirs[path] == true or t.files[path] == true, nil end,
         remove = function(_self, path)
             counters.removed = counters.removed + 1
-            if tree.files[path] then
-                tree.files[path] = nil
+            if t.files[path] then
+                t.files[path] = nil
                 return true, nil
             end
-            if not tree.dirs[path] then return nil, errors.new({ kind = errors.NOT_FOUND, message = "absent: " .. path }) end
+            if not t.dirs[path] then return nil, errors.new({ kind = errors.NOT_FOUND, message = "absent: " .. path }) end
             if has_child(path) then
                 return nil, errors.new({ kind = errors.INVALID, message = "directory not empty: " .. path })
             end
-            tree.dirs[path] = nil
+            t.dirs[path] = nil
             return true, nil
         end,
     }
@@ -97,12 +100,13 @@ end
 -- The portable component's side: writes its part files below the staging path,
 -- creating every ancestor directory the way a filesystem write does.
 function M.write_parts(path, names)
+    local t: any = tree
     for _, name in ipairs(names) do
         local full = path .. "/" .. name
         local acc = ""
         for seg in string.gmatch(parent_of(full) or "", "[^/]+") do
             acc = (acc == "") and seg or (acc .. "/" .. seg)
-            tree.dirs[acc] = true
+            t.dirs[acc] = true
         end
         add_file(full)
     end
@@ -117,7 +121,14 @@ function M.open_service()
 end
 
 function M.storage()
-    if tree then return tree_storage() end
+    local storage = M.base_storage()
+    if tree then
+        for name, method in pairs(tree_methods()) do storage[name] = method end
+    end
+    return storage
+end
+
+function M.base_storage()
     return {
         mkdir = function(_self, _path)
             if mkdir_allowed then return true, nil end
