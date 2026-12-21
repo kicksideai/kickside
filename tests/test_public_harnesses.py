@@ -198,7 +198,7 @@ class PublicHarnessTests(unittest.TestCase):
         scoped_lint = re.compile(r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) \$\$\(python3 \.\./\.\./\.\./scripts/lint_namespaces\.py \.\.\)$')
         for row in jobs:
             module = row['module']
-            if module in full_graph:
+            if module in full_graph or row['engine'].endswith('-load'):
                 continue
             with self.subTest(module=module, engine=row['engine']):
                 lines = row['commands'].splitlines()
@@ -232,7 +232,7 @@ class PublicHarnessTests(unittest.TestCase):
         checked = []
         for row in jobs:
             module = row['module']
-            if row['engine'] != 'postgres':
+            if row['engine'] not in ('postgres', 'postgres-load'):
                 continue
             job = row['commands']
             harness = ROOT / module / 'test/.wippy.yaml'
