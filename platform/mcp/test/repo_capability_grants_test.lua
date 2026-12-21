@@ -318,28 +318,24 @@ local function define_tests()
                     test.is_nil(success.structuredContent._mcp_is_error, mode)
                 end
 
-                -- A value that is not a plain list of text blocks is ignored: the
-                -- result is shown as JSON without the marker fields.
-                local image = call("image")
-                test.is_true(image.isError)
-                test.eq(#image.content, 1)
-                test.eq(image.content[1].type, "text")
-                local image_text = assert(json.decode(image.content[1].text))
-                test.eq(image_text.error, "fixture refused")
-                test.is_nil(image_text._mcp_content)
-                test.is_nil(image_text._mcp_is_error)
-                test.eq(image.structuredContent.error, "fixture refused")
-                test.is_nil(image.structuredContent._mcp_content)
-
-                local bare = call("bare")
-                test.is_false(bare.isError)
-                test.eq(#bare.content, 1)
-                local bare_text = assert(json.decode(bare.content[1].text))
-                test.eq(bare_text.ok, true)
-                test.is_nil(bare_text._mcp_content)
-                test.is_nil(bare_text._mcp_is_error)
-                test.eq(bare.structuredContent.ok, true)
-                test.is_nil(bare.structuredContent._mcp_is_error)
+                -- On a failed result, a value that is not a plain list of one to ten
+                -- text blocks is ignored: the result is shown as JSON without the
+                -- marker fields. "image" has a valid first block, so a check of the
+                -- first block only would not pass it.
+                for _, mode in ipairs({ "image", "bare", "eleven", "keyed" }) do
+                    local fallback = call(mode)
+                    test.is_true(fallback.isError, mode)
+                    test.eq(#fallback.content, 1, mode)
+                    test.eq(fallback.content[1].type, "text", mode)
+                    local fallback_text = assert(json.decode(fallback.content[1].text))
+                    test.eq(fallback_text.error, "fixture refused", mode)
+                    test.eq(fallback_text.success, false, mode)
+                    test.is_nil(fallback_text._mcp_content, mode)
+                    test.is_nil(fallback_text._mcp_is_error, mode)
+                    test.eq(fallback.structuredContent.error, "fixture refused", mode)
+                    test.is_nil(fallback.structuredContent._mcp_content, mode)
+                    test.is_nil(fallback.structuredContent._mcp_is_error, mode)
+                end
             end
         end)
 
