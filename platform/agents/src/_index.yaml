@@ -293,6 +293,15 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
 
+  - name: creation_readiness
+    kind: library.lua
+    meta:
+      comment: Whether an agent created now can answer -- the model create assigns resolves to an available card.
+    source: file://creation_readiness.lua
+    imports:
+      llm: wippy.llm:llm
+      agent_types: kickside.agents:types
+
   - name: checkpoint_policy
     kind: library.lua
     meta:
