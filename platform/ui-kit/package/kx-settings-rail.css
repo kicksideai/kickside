@@ -34,7 +34,7 @@
 
 @media (max-width: 640px) {
   .kx-settings-rail {
-    flex: 0 0 auto; max-height: 40%; flex-direction: row; flex-wrap: wrap; gap: 6px;
+    flex: 0 0 auto; overflow: visible; flex-direction: row; flex-wrap: wrap; gap: 6px;
     border-right: none; border-bottom: 1px solid var(--p-content-border-color);
   }
   .kx-settings-rail-section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -57,6 +57,19 @@
   .kx-settings-rail-framed .kx-settings-rail-section { flex-flow: row wrap; gap: 4px; }
   .kx-settings-rail-framed .kx-settings-rail-group { flex-basis: 100%; }
   .kx-settings-rail-framed .kx-settings-rail-item { width: auto; }
+}
+
+/* One scroll area on a phone: the layout around the rail scrolls, the rail and the pane below it are as tall as their content. */
+@media (max-width: 640px) {
+  :is(:has(> .kx-settings-rail-standalone > .kx-settings-rail), .kx-shell:has(> .kx-settings-list-rail)) {
+    display: block; overflow-x: hidden; overflow-y: auto;
+  }
+  :is(.kx-settings-rail-standalone:has(> .kx-settings-rail), .kx-rail.kx-settings-list-rail) ~ *,
+  :is(.kx-settings-rail-standalone:has(> .kx-settings-rail), .kx-rail.kx-settings-list-rail) ~ .kx-main > .kx-main-scroll {
+    height: auto; overflow: visible;
+  }
+  .kx-rail.kx-settings-list-rail { max-height: none; }
+  .kx-settings-list-rail .kx-rail-body { overflow: visible; }
 }
 
 /* System directory rows follow the Security roles list. ListRail supplies the shared shell and header. */

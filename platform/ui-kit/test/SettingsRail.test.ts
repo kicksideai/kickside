@@ -101,3 +101,10 @@ it('brings the open entry into view when it opens and when it changes', async ()
   } finally { scroll.mockRestore() }
 })
 
+it('leaves the scrolling on phones to the layout around the rail', () => {
+  const css = readFileSync(resolve(__dirname, '../package/kx-settings-rail.css'), 'utf8')
+  const phone = [...css.matchAll(/@media \(max-width: 640px\) {\n([\s\S]*?)\n}\n/g)].map(block => block[1]).join('\n')
+  expect(phone).toMatch(/:has\(> \.kx-settings-rail-standalone > \.kx-settings-rail\)[^{]*{[^}]*overflow-y:\s*auto/)
+  expect(phone).toMatch(/\.kx-settings-rail\s*{[^}]*overflow:\s*visible/)
+  expect(phone).not.toMatch(/max-height:\s*\d/)
+})
