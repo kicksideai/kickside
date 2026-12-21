@@ -63,6 +63,13 @@ local function assignable(snapshot, added): error?
         if row.target == "" and row.internal then return restricted() end
     end
     local _, resolve_err = groups_resolver.resolve(ids)
+    if not resolve_err then return nil end
+    local details = resolve_err:details()
+    if type(details) == "table" and details.code == "group_not_found" then
+        return errors.new({kind = errors.NOT_FOUND, retryable = false, details = details,
+            message = "role " .. tostring(details.group_id) .. " does not exist in this workspace; "
+                .. "choose a role listed in System, Security, or install the module that provides it"})
+    end
     return resolve_err
 end
 
