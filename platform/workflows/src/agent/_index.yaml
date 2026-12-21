@@ -242,10 +242,9 @@ entries:
       title: Workflows Manage
       approval:
         required: true
-        when: { action: [publish, restore, delete] }
+        when: { action: [publish, delete] }
         summary:
           publish: "Publish a workflow"
-          restore: "Restore version {version} of a workflow"
           delete: "Delete a workflow"
       input_schema: |
         {

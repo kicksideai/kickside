@@ -174,9 +174,9 @@ resource access determine which tools are available.
 
 ### Approval
 
-In a chat that asks before some tools run, `WorkflowsManage` asks before `publish`, `restore`
-and `delete`, because from then on a workflow can run by itself. Drafts can be created and
-edited without a question.
+In a chat that asks before some tools run, `WorkflowsManage` asks before `publish`, because
+from then on a workflow can run by itself, and before `delete`. Drafts can be created, edited
+and restored from a version without a question.
 
 A run that an agent starts from such a chat can't ask a person. It carries the approval guard
 of `wippy/agent` in its creation payload, also when maintenance creates its flow later, and a
