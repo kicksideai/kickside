@@ -569,6 +569,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(matrix), len(expected))
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
 
+    def test_the_release_publishes_each_module_with_the_type_of_its_manifest(self):
+        for module, spec in json.loads((ROOT / '.github/modules.json').read_text())['modules'].items():
+            with self.subTest(module=module):
+                manifest = yaml.safe_load((ROOT / spec['path'] / 'wippy.yaml').read_text())
+                self.assertEqual(spec['type'], manifest['type'])
+
 
 class LoadRowTests(unittest.TestCase):
     """A load test measures against fixed time limits, so it runs in a row of its own on a runner with the cores it needs."""
