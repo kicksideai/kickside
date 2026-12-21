@@ -256,8 +256,14 @@ describe('modules.vue (mounted)', () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
 
+    const actions = () => w.findAll('.km-actions button').map(b => b.text()).filter(Boolean)
+    expect(actions()).toEqual(['Scan updates'])
     await w.findAll('button').find(b => b.text().includes('Scan updates'))!.trigger('click')
     await flushPromises()
+    expect(actions()).toEqual(['Update all'])
+    expect(w.find('.km-actions').text()).toContain('2 updates available')
+    await w.find('button[aria-label="More module actions"]').trigger('click')
+    expect(w.findAll('[role="menuitem"]').map(item => item.text())).toEqual(['Refresh', 'Scan updates again', 'Hub token'])
     expect(w.html()).toContain('0.1.4 → 0.1.5')
     expect(w.html()).toContain('2 updates')
 

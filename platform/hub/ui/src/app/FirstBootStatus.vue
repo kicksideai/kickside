@@ -3,6 +3,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { keeperHub, type FirstBootInstallStatus, type FirstBootModuleStatus } from '../keeper-hub.ts'
 
 const POLL_MS = 3000
@@ -63,9 +64,9 @@ onBeforeUnmount(() => {
     <ul class="km-first-boot-list">
       <li v-for="item in state.modules" :key="item.component" class="km-first-boot-item">
         <Icon :icon="ICONS[item.status]" :class="['km-i', item.status === 'installing' && 'spin', `km-first-boot-${item.status}`]" aria-hidden="true" />
-        <span class="km-first-boot-name">{{ item.component }}</span>
+        <span v-cut-title class="km-first-boot-name kx-cut">{{ item.component }}</span>
         <span class="km-first-boot-state">{{ LABELS[item.status] }}</span>
-        <span v-if="item.message" class="km-first-boot-msg">{{ item.message }}</span>
+        <span v-if="item.message" v-cut-title class="km-first-boot-reason kx-clamp-2">{{ item.message }}</span>
       </li>
     </ul>
     <p v-if="state.retryable === false && state.modules.length === 0" class="km-first-boot-msg">Correct the module list in the workspace configuration.</p>

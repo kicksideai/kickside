@@ -114,6 +114,13 @@ async function setSelect(w: any, ariaLabel: string, value: string) {
 
 const stubs = { Icon: true, 'wc-render-markdown': true, teleport: true }
 
+async function chooseMenuItem(w: ReturnType<typeof mount>, label: string) {
+  await w.find('button[aria-label="More module actions"]').trigger('click')
+  await flushPromises()
+  await w.findAll('[role="menuitem"]').find(item => item.text() === label)!.trigger('click')
+  await flushPromises()
+}
+
 describe('modules.vue (mounted)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -128,7 +135,7 @@ describe('modules.vue (mounted)', () => {
     const html = w.html()
     // Toolbar present (Refresh/Filter/Sort)
     expect(w.find('.km-sec-bar-toolbar').exists()).toBe(true)
-    expect(w.find('input.km-filter').exists()).toBe(true)
+    expect(w.find('.km-filter input').exists()).toBe(true)
     // Catalog shows tagged modules of every package type and hides installed ones.
     expect(html).toContain('Acme Tools')
     expect(html).not.toContain('KickSide Core') // installed → filtered out of catalog
@@ -187,7 +194,7 @@ describe('modules.vue (mounted)', () => {
     } }))
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    await w.find('.km-hub-auth button').trigger('click')
+    await chooseMenuItem(w, 'Hub token')
     await flushPromises()
     expect(w.text()).toContain('Token active')
     expect(w.text()).toContain('admin')
@@ -207,17 +214,29 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
-  it('shows only the top-line Hub-token button (not an inline duplicate or stacked error) when the catalog is unauthorized', async () => {
+  it('offers the token from the expired notice', async () => {
+    installHost(makeApi({ '/api/v1/hub/auth': { success: true, authenticated: true, expired: true, username: 'admin' } }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.findAll('.km-msg button').find(b => b.text() === 'Replace token')!.trigger('click')
+    await flushPromises()
+    expect(w.find('.km-hub-auth-panel').text()).toContain('Token expired')
+    w.unmount()
+  })
+
+  it('asks for a Hub token once, without an error, when the catalog is unauthorized', async () => {
     installHost(makeApi({
       '/api/v1/hub/auth': { success: true, authenticated: false },
       '/api/v1/keeper/hub/browse': { success: false, code: 'UNAUTHORIZED', error: 'token required' },
     }))
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    // The single token control is the top-line toolbar button — no inline duplicate prompt, no stacked error banner.
-    expect(w.find('.km-hub-auth button').exists()).toBe(true)
-    expect(w.findAll('.km-msg').filter(e => /hub token/i.test(e.text()))).toHaveLength(0)
-    expect(w.find('.km-msg-err').exists()).toBe(false)
+    const prompts = w.findAll('button').filter(b => b.text() === 'Set Hub token')
+    expect(prompts).toHaveLength(1)
+    expect(w.findAll('.km-msg')).toHaveLength(0)
+    await prompts[0].trigger('click')
+    await flushPromises()
+    expect(w.find('.km-hub-auth-panel').exists()).toBe(true)
     w.unmount()
   })
 

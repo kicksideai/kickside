@@ -61,7 +61,7 @@ it('explains a held install and observes resolution outside first boot', async (
   try {
     await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Review the modules chosen at signup')
-    expect(wrapper.text()).toContain('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.get('.km-first-boot-reason').text()).toBe('Inspect the previous Keeper install before retrying.')
     expect(wrapper.text()).toContain('Restarting uses the same saved state.')
     expect(wrapper.text()).not.toContain('Correct the module list')
     expect(changed).not.toHaveBeenCalled()

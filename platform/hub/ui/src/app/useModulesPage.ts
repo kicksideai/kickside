@@ -52,7 +52,7 @@ export function useModulesPage() {
   const {
     isAdmin, authLoaded, hubConnected, hubUsable, hubStatus, hubToken, showTokenPanel,
     hubConnecting, hubError, hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired,
-    hubTokenIcon, hubTokenButtonLabel, hubExpiry, loadAuth, loadHubAuth, saveHubToken,
+    hubTokenActionLabel, hubExpiry, loadAuth, loadHubAuth, saveHubToken,
     clearHubToken,
   } = hubAuth
 
@@ -348,8 +348,7 @@ export function useModulesPage() {
     hubIdentity,
     hubTokenStored,
     hubTokenExpired,
-    hubTokenIcon,
-    hubTokenButtonLabel,
+    hubTokenActionLabel,
     hubExpiry,
     selected,
     selectedModule,

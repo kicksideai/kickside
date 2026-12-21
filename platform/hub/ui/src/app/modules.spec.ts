@@ -125,7 +125,7 @@ describe('modules.vue (mounted)', () => {
     const wrapper = mount(Modules, { global: { stubs } })
     await flushPromises()
     const root = wrapper.element
-    const search = wrapper.get('input.km-filter')
+    const search = wrapper.get('.km-filter input')
     await search.setValue('acme')
     const count = (url: string) => (api.get as any).mock.calls.filter(([value]: [string]) => value === url).length
     const initial = new Map([
@@ -310,7 +310,7 @@ describe('modules.vue (mounted)', () => {
   it('searches and filters the installed list independently', async () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    const installedSearch = w.find('input[aria-label="Search installed modules"]')
+    const installedSearch = w.find('.inst-toolbar .km-filter input')
     expect(installedSearch.exists()).toBe(true)
     await installedSearch.setValue('workspace')
     let rows = w.findAll('.inst-row')
@@ -361,7 +361,7 @@ describe('modules.vue (mounted)', () => {
   it('filters the catalog from the search box', async () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    const input = w.find('input.km-filter')
+    const input = w.find('.km-filter input')
     await input.setValue('nonexistent-xyz')
     expect(w.html()).toContain('No available modules match this filter')
     await input.setValue('acme')
