@@ -68,7 +68,7 @@ local function define_tests()
         end)
 
         test.it("names nothing for a run that waits nowhere", function()
-            local routes, err = wait_answers.routes("no-such-run-" .. uuid.v4())
+            local routes, err = wait_answers.routes(uuid.v4())
             test.is_nil(err)
             test.is_nil(next(routes :: Map))
         end)
