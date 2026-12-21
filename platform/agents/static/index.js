@@ -1,5 +1,5 @@
 import { W as o, l as i } from "./wc-runtime-BREvwtdZ.js";
-import { s as n } from "./styles-QlptoLDf.js";
+import { s as n } from "./styles-B2m5i0D8.js";
 import { define as s } from "@wippy-fe/proxy";
 const r = { props: { type: "object", properties: { route: { type: "string", description: "Path after the Agents navigation base: empty for the list, or an agent id to open in the editor.", default: "" } } } }, p = {
   wippy: r
