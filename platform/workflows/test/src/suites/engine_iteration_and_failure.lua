@@ -1,6 +1,7 @@
 local test = require("test")
 local uuid = require("uuid")
 local uuid_v4 = uuid.v4
+local sql = require("sql")
 local json = require("json")
 local funcs = require("funcs")
 local security = require("security")
@@ -51,6 +52,52 @@ local function define_tests()
 
 
 
+
+        test.it("shows a synchronous run and its steps while the first step works", function()
+            local id = wid()
+            apply_and_publish(id, { fn("slow", { ref = "app:engine_slow_linear" }) }, {})
+
+            local done = channel.new(1)
+            coroutine.spawn(function()
+                local launched, launch_err = call_as("engine-live-test", {
+                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync",
+                })
+                done:send({ launched = launched, err = launch_err })
+            end)
+
+            local engine_running = false
+            local row: Map = {}
+            for _ = 1, 60 do
+                local db = sql.get("app:db")
+                local found, read_err = (db :: any):query([[SELECT r.run_id, r.dataflow_id, r.status, d.status AS engine_status
+                    FROM workflow_runs r JOIN dataflows d ON d.dataflow_id = r.dataflow_id
+                    JOIN dataflow_nodes n ON n.dataflow_id = r.dataflow_id AND n.status = 'running'
+                    WHERE r.workflow_id = $1]], { id })
+                ;(db :: any):release()
+                test.is_nil(read_err)
+                if found and found[1] then
+                    engine_running = true
+                    row = found[1]
+                    break
+                end
+                time.sleep("20ms")
+            end
+            local run, run_err = runs.get_run(id, row.run_id)
+            local headers, headers_err = runs.run_node_headers(id, row.run_id)
+
+            local finished = done:receive() :: Map
+            test.is_nil(finished.err)
+            local result = ((finished.launched :: Map).result) :: Map
+            test.eq(result.status, "completed")
+            test.eq((((result.data :: Map).result) :: Map).text, "slow")
+
+            test.is_true(engine_running, "the step does not start")
+            test.is_nil(run_err)
+            test.is_nil(headers_err)
+            test.eq((run :: Map).status, "running")
+            test.eq(#(headers :: { any }), 1)
+            test.eq(((headers :: { Map })[1]).def_node_id, "slow")
+        end)
 
         test.it("runs a for_each body and emits an ordered result array", function()
             local id = wid()
