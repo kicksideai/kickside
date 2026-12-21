@@ -13,7 +13,7 @@ entries:
   title: Background jobs
   icon: tabler:stack-2
   group: Application
-  order: 90
+  order: 110
   namespace: kickside.core.jobs
   config:
     description: Workers, time limits and retries of the work KickSide does in the background.
