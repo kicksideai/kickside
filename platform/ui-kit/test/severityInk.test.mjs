@@ -118,3 +118,20 @@ test('the danger button keeps a dark fill under its white label on hover', () =>
     assert.ok(contrast([255, 255, 255], mix(resting, rgb('#0a0a0a'), Number(hover[1]) / 100)) >= 4.5)
   }
 })
+
+test('a count reads at 4.5:1 on its tint, in a selected and an unselected segment', () => {
+  // The app's primary colour: 88% of its base over black in light, 70% over white in dark.
+  const base = rgb('#d63a22')
+  const primary = { light: mix(base, [0, 0, 0], 0.88), dark: mix(base, [255, 255, 255], 0.7) }
+  for (const name of ['kx-count', 'kx-seg-count']) {
+    const rule = new RegExp(`\\.${name} \\{([^}]+)\\}`).exec(read('kx-controls.css'))[1]
+    const tint = Number(/background: color-mix\(in srgb, var\(--p-primary-color\) (\d+)%, transparent\)/.exec(rule)[1]) / 100
+    const share = Number(/[^-]color: color-mix\(in srgb, var\(--p-primary-color\) (\d+)%, var\(--p-text-color\)\)/.exec(rule)?.[1] ?? 100) / 100
+    for (const [scheme, { page, text }] of Object.entries(SCHEMES)) {
+      for (const under of [0, 0.08]) {
+        const found = contrast(mix(primary[scheme], text, share), mix(primary[scheme], mix(text, page, under), tint))
+        assert.ok(found >= 4.5, `${name} in ${scheme} over the ${under * 100}% surface: ${found.toFixed(2)}:1`)
+      }
+    }
+  }
+})
