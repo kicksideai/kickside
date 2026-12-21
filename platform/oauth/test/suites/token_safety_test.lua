@@ -236,25 +236,32 @@ local function define_tests()
             test.is_true(refresh_schedule.read(id).refresh_enabled)
         end)
 
-        local function authorize(id: string, provider: string): any
+        local function authorize(id: string, provider: string): ()
             local entry = assert(registry.get("app:" .. provider))
             local result, err = funcs.new():with_context(entry.data.connector_contract.context_values)
                 :call("app:protocol_callback", { state = "state", code = id,
                     stored_data = { redirect_uri = "https://app.example/callback" } })
             test.is_nil(err, tostring(err))
             test.is_true(result.success, tostring(result.error))
-            local _, register_err = connection_manager.register_authorized_connection({
-                component_id = id, oauth_connection = result.oauth_connection, user_context = result.user_context,
-                provider_name = assert(entry.meta.oauth_provider), connection_name = "Rotating vendor",
-            })
+            local scope = assert(security.new_scope({ assert(security.policy("app:user")) }))
+            local registered, register_err = funcs.new():with_actor(assert(security.new_actor(owner, {}))):with_scope(scope)
+                :call("app:token_safety_authorize", {
+                    component_id = id, oauth_connection = result.oauth_connection, user_context = result.user_context,
+                    provider_name = assert(entry.meta.oauth_provider), connection_name = "Rotating vendor",
+                })
             test.is_nil(register_err, tostring(register_err))
-            return result
+            test.eq(registered, id)
+        end
+
+        local function only_instance_url(fields: any, expected: string): ()
+            test.eq(fields.instance_url, expected)
+            for name in pairs(fields) do test.eq(name, "instance_url") end
         end
 
         test.it("keeps the declared token answer fields and renews them on refresh", function()
             local id, inst = create({ provider = "idle-vendor-test", no_expiry = true })
             authorize(id, "idle_vendor_provider")
-            test.eq(oauth_read_repo.get_connection(id).provider_specific, { instance_url = "https://tenant-0.example" })
+            only_instance_url(oauth_read_repo.get_connection(id).provider_specific, "https://tenant-0.example")
             for turn = 0, 2 do
                 local result = read_token(inst, "access-" .. id .. "-" .. turn)()
                 test.is_true(result.success, tostring(result.error))
@@ -262,7 +269,7 @@ local function define_tests()
             test.eq(calls(id), 3)
             -- The third answer carries no instance_url; the last known one stays.
             local config = assert(oauth_read_repo.get_provider_config(id))
-            test.eq(config.config, { instance_url = "https://tenant-2.example" })
+            only_instance_url(config.config, "https://tenant-2.example")
         end)
 
         test.it("drops every token answer field of a provider that declares none", function()
@@ -280,7 +287,8 @@ local function define_tests()
             local row = assert(refresh_schedule.read(id))
             test.is_nil(row.expires_at)
             test.is_true(tonumber(row.refresh_expires_at) >= before + IDLE_SECONDS)
-            local deadline = assert(time.parse(time.RFC3339, assert(refresh_schedule.connection_deadline(row)))):unix()
+            local due_at = assert(refresh_schedule.connection_deadline(row))
+            local deadline = assert(time.parse(time.RFC3339, due_at)):unix()
             test.is_true(deadline >= before + IDLE_SECONDS * 0.75 - 1)
             test.is_true(deadline <= before + IDLE_SECONDS * 0.75 + 60)
             test.eq(calls(id), 0)
@@ -306,4 +314,7 @@ local function define_tests()
     end)
 end
 
-return { run = test.run_cases(define_tests) }
+return {
+    run = test.run_cases(define_tests),
+    authorize = function(args: any): (string?, string?) return connection_manager.register_authorized_connection(args) end,
+}
