@@ -122,7 +122,8 @@ return { run = test.run_cases(function()
                 local fixture = component_copy_fixture()
                 local source, version = uuid.v4(), uuid.v4()
                 assert(fixture.storage:writefile(source, "bytes"))
-                assert(records.create(source, fixture.owner, 5, "audio/wav", "app:uploads", source,
+                -- another uploader, so the same bytes make a record of their own
+                assert(records.create(source, uuid.v4(), 5, "audio/wav", "app:uploads", source,
                     "kickside.uploads:types.generic", {filename = "call.wav", asr_error = code}, "completed",
                     fixture.digest))
                 local copied, err = component_assets.copy_completed_upload({upload_id = source,
@@ -147,7 +148,7 @@ return { run = test.run_cases(function()
                     local id = uuid.v4()
                     assert(fixture.storage:writefile(id, "bytes"))
                     assert(records.create(id, fixture.owner, 5, "audio/wav", "app:uploads", id,
-                        "kickside.uploads:types.generic", metadata, "completed", fixture.digest))
+                        "kickside.uploads:types.generic", metadata, "completed"))
                     return id
                 end
                 local silent = audio({filename = "call.wav", asr_error = code})
