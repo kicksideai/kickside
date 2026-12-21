@@ -264,7 +264,7 @@ entries:
                   },
                   "requires_reauth": {
                     "type": "boolean",
-                    "description": "True only when the provider rejects the refresh grant (invalid_grant); HTTP receipt alone does not require reconnection"
+                    "description": "True only when the person must authorize again: a rejected grant or an OpenID Connect interaction or consent code; HTTP receipt alone does not require reconnection"
                   },
                   "response_received": {
                     "type": "boolean",
@@ -302,6 +302,12 @@ entries:
     meta:
       comment: Token answer fields and idle lifetime a provider declares.
     source: file://../../token_answer.lua
+
+  - name: endpoint
+    kind: library.lua
+    meta:
+      comment: Fill the customer directory into a provider's endpoint template.
+    source: file://../../endpoint.lua
 
   - name: provider_errors
     kind: library.lua

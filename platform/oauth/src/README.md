@@ -23,7 +23,9 @@ answer for all of them. When the refreshing process ends early, a waiting caller
 takes over. The owner is a cluster-wide process name, so several nodes on one
 database need the runtime's clustering, as the Jobs pool does.
 
-An `invalid_grant` response sets `needs_reauth`; public component metadata retains
+`invalid_grant` and the OpenID Connect codes that need the person
+(`interaction_required`, `login_required`, `consent_required`,
+`account_selection_required`) set `needs_reauth`; public component metadata retains
 `reauth_reason`, and `get_status()` includes that reason in its description.
 Network failures and temporary HTTP failures retain the connection and refresh
 credentials. Authorization and successful refresh clear the previous reason.
@@ -40,5 +42,9 @@ The base connector accepts `oauth_token_auth_method` (`client_secret_post`, the 
 `oauth_token_fields` lists fields of the token answer a provider needs later, such as an instance address. They are stored encrypted with the connection, renewed when a refresh answer carries them, and read through the provider configuration. Every other field is dropped.
 
 `oauth_idle_lifetime_seconds` states after how many seconds an unused connection ends at the provider. The connection is then refreshed at 75% of that time, also when its access token has no expiry. Without it nothing is scheduled beyond the token's own expiry.
+
+An endpoint may contain `{tenant}`; the value comes from `oauth_tenant_setting` (`namespace:key`) or `oauth_tenant_env`. Without a usable value the flow answers with the reason and sends nothing.
+
+`oauth_error_texts` maps a provider's own error codes to the sentence a person reads. An answer without a declared code keeps the standard text.
 
 `oauth_scope_separator` defaults to a space; Linear uses a comma. PKCE remains configured with `oauth_use_pkce` and `oauth_pkce_method: S256`. Existing connector IDs and default request formats remain compatible.

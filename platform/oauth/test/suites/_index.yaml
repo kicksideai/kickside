@@ -593,6 +593,7 @@ entries:
       ctx: app:refresh_context_fixture
       http_client: app:refresh_http_fixture
       creds: app:refresh_creds_fixture
+      endpoint: kickside.oauth:endpoint
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
 
@@ -781,6 +782,7 @@ entries:
     imports:
       credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       logger: app:protocol_logger
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
@@ -795,6 +797,7 @@ entries:
     imports:
       credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
       token_answer: kickside.oauth:token_answer
@@ -807,6 +810,7 @@ entries:
     modules: [ctx, time, hash, crypto, base64]
     imports:
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       logger: app:protocol_logger
 
   - name: protocol_e2e_test

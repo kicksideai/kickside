@@ -6,6 +6,7 @@ local http_client = require("http_client")
 local json = require("json")
 local logger = require("logger"):named("kickside.oauth.refresh")
 local creds = require("creds")
+local endpoint = require("endpoint")
 local provider_errors = require("provider_errors")
 
 -- Constants
@@ -60,6 +61,9 @@ local function handle(request_dto)
             response_received = false
         }
     end
+    local endpoint_err
+    token_endpoint, endpoint_err = endpoint.fill(token_endpoint, creds.tenant)
+    if endpoint_err then return { success = false, error = endpoint_err, response_received = false } end
 
     -- Resolve client ID — settings (preferred) or environment.
     local client_id = creds.resolve("id")
@@ -93,6 +97,7 @@ local function handle(request_dto)
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
+    local error_texts = ctx.get("oauth_error_texts")
     local redact = redaction.request(token_endpoint :: string, options.headers.Authorization,
         client_secret, request_dto.refresh_token)
     local token_response, err = http_client.post(token_endpoint :: string, options)
@@ -120,7 +125,7 @@ local function handle(request_dto)
         })
         return {
             success = false,
-            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body)),
+            error = provider_errors.declared_text(error_texts, token_response.body) or provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body)),
             response_received = response_received,
             requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
         }
@@ -148,7 +153,7 @@ local function handle(request_dto)
             })
             return {
                 success = false,
-                error = provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error)),
+                error = provider_errors.declared_text(error_texts, token_response.body) or provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error)),
                 response_received = response_received,
                 requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
             }

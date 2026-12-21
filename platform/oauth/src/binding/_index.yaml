@@ -110,6 +110,7 @@ entries:
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
       provider_errors: kickside.oauth:provider_errors
     method: handle
 
@@ -133,6 +134,7 @@ entries:
       - base64
     imports:
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
     method: handle
 
   # kickside.oauth.binding:refresh_token_func
@@ -159,6 +161,7 @@ entries:
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
       provider_errors: kickside.oauth:provider_errors
     method: handle
 
