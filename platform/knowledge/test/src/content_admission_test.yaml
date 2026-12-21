@@ -9,7 +9,7 @@ entries:
     method: run
     security:
       actor: { id: "knowledge-tests" }
-    modules: &admission_modules [sql, uuid, json, funcs, security, contract, http_client]
+    modules: &admission_modules [sql, uuid, json, funcs, security, contract, http_client, fs]
     imports: &admission_imports
       test: wippy.test:test
       http_address: wippy.test:http_address
