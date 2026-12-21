@@ -64,7 +64,7 @@ onActivated(focusStep)
           :aria-busy="props.primaryBusy || undefined"
           @click="emit('primary')"
         >
-          <span v-if="props.primaryBusy" class="kx-spin" aria-hidden="true" />
+          <span v-if="props.primaryBusy" class="fr-spin" aria-hidden="true" />
           {{ props.primary }}
         </button>
       </div>
