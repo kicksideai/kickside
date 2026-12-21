@@ -32,9 +32,9 @@ local function seed(id: string, item: string, evidence: any, fields: Map?): ()
     execute([[INSERT INTO kickside_automation_delivery_history
         (automation_id,drive_key,round_token,source_port,item_key,identity_key,state,
          execution_identity_json,round_at,expires_at)
-        VALUES ($1,$2,$3,$4,$5,$6,'resolved',$7,$8,'2099-01-01T00:00:00Z')]],
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'2099-01-01T00:00:00Z')]],
         {id,f.drive_key or "main",f.round_token or "round",f.source_port or "source",
-         item,f.identity_key or item,evidence == nil and sql.NULL or encoded(evidence),f.round_at or AT})
+         item,f.identity_key or item,f.state or "resolved",evidence == nil and sql.NULL or encoded(evidence),f.round_at or AT})
 end
 
 local function engine(id: string, mask: integer?, actor: string?): any
@@ -92,6 +92,24 @@ local function define_tests()
                 if evidence then test.eq(encoded(row.evidence),encoded(evidence)) else test.is_nil(row.evidence) end
             end)
         end
+        test.it("marks an uncertain delivery that the ledger still holds as awaiting the person",function()
+            local id=uuid.v7()
+            local evidence={identity=identity(id),generation=1}
+            seed(id,"held",evidence,{state="uncertain",round_token="r1",identity_key="held-key"})
+            seed(id,"settled",evidence,{state="uncertain",round_token="r2",identity_key="settled-key"})
+            seed(id,"done",evidence,{round_token="r3"})
+            for _,row in ipairs({{"held","uncertain"},{"settled","resolved"}}) do
+                execute([[INSERT INTO kickside_trigger_item_ledger (owner_id,source_port,item_key,dedup_key,identity_key,envelope_json,
+                    state,attempts,first_failed_at,last_failed_at,error_code,retriable,terminal,created_at,updated_at,delivery_order)
+                    VALUES ($1,'source',$2,$2,$3,'{}',$4,1,$5,$5,'uncertain',false,false,$5,$5,0)]],
+                    {id,row[1],row[1] .. "-key",row[2],AT})
+            end
+            local waiting: Map={}
+            for _,entry in ipairs(read(id).entries) do waiting[entry.item_key]=entry.awaiting_action end
+            test.eq(waiting.held,true)
+            test.is_nil(waiting.settled)
+            test.is_nil(waiting.done)
+        end)
         test.it("pages every complete tie key once and excludes another root",function()
             local id,other=uuid.v7(),uuid.v7()
             for _,fields in ipairs({{drive_key="a"},{drive_key="b"},{drive_key="b",round_token="z"},

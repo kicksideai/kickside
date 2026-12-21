@@ -23,6 +23,7 @@ local ledger = require("round_ledger")
 local reconcile = require("round_reconcile")
 local row_limit = require("row_limit")
 local history = require("round_history")
+local round_abandon = require("round_abandon")
 
 local M = {}
 
@@ -316,7 +317,7 @@ function M.commit_tx(tx: any, round: Map, result: Map): (Map?, error?)
     end
     local admission_json,admission_err=json.encode(journal)
     if admission_err then return nil,internal("admission settlement encoding fails",admission_err) end
-    local delta, ledger_err, retention_work, prior = ledger.record_tx(tx, round.automation_id, round.source_port, result.outcomes or {},
+    local delta, ledger_err, retention_work, prior, uncertain_delta = ledger.record_tx(tx, round.automation_id, round.source_port, result.outcomes or {},
         round.now, round.resolved_expires_at, round)
     if ledger_err then return nil, ledger_err end
     local history_err=history.record_tx(tx,round,result.outcomes or {},result.deliveries,prior,result.receipts)
@@ -340,6 +341,7 @@ function M.commit_tx(tx: any, round: Map, result: Map): (Map?, error?)
         phase = result.backpressure and drive.PHASE.BACKPRESSURE or drive.PHASE.ACTIVE,
         last_error_json = sql.NULL, last_round_at = round.now,
         unresolved_count = math.max(0, (d.unresolved_count :: integer) + (delta :: integer)),
+        uncertain_count = math.max(0, (d.uncertain_count :: integer) + (uncertain_delta :: integer)),
         -- The wake demand the round was stamped under is served by this round.
         wake_applied_generation = math.max(d.wake_applied_generation :: integer, (round.captured :: Map).wake_generation or 0),
     }
@@ -399,6 +401,8 @@ function M.settle_tx(tx: any, round: Map, failure: Map): (Map?, error?)
         attempts = failure.attempts, at = round.now, next_attempt_at = failure.next_run_at,
     })
     if enc_err then return nil, internal("failed to encode the round failure", enc_err) end
+    local _, abandon_err = round_abandon.record_tx(tx, d, round.now)
+    if abandon_err then return nil, abandon_err end
     local write_err = write(tx, round, {
         round_token = sql.NULL, round_until = sql.NULL,
         phase = failure.phase, last_error_json = encoded, last_round_at = round.now,

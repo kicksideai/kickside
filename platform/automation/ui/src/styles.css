@@ -444,6 +444,12 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-dfact { padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-dfact-k { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a phone a third of the drawer is narrower than "Needs attention": each fact is a row of its label and its value. */
+@media (max-width: 480px) {
+  .kx-dgrid.is-three { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .is-three .kx-dfact { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 11px; }
+  .is-three .kx-dfact-k { flex: none; margin: 0; }
+}
 .kx-dsub { display: flex; flex-direction: column; gap: 8px; }
 .kx-dsub-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dnote { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 0; }
@@ -477,6 +483,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-history-entry { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-history-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .kx-history-state { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
+.kx-history-actions { display: inline-flex; gap: 4px; margin-left: auto; flex: none; }
 .kx-history-meta { margin: 0; font-size: 12px; color: var(--p-text-muted-color); }
 .kx-history-kv { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; align-items: baseline; }
 .kx-history-kv .kx-dfact-k { margin: 0; }

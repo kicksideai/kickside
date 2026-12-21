@@ -60,6 +60,49 @@ async function renderScreen(screen: Partial<ChatScreen>, options: { coordinatorR
   return wrapper
 }
 
+// Text wider than its box, as the browser reports it.
+function cutText() {
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
+}
+
+describe('long agent names', () => {
+  const title = 'Quarterly supplier contract renewals and compliance review helper for operations'
+  const comment = 'Reviews supplier contracts every quarter and drafts the notices for the operations team.'
+  afterEach(() => vi.restoreAllMocks())
+
+  async function renderPicker() {
+    cutText()
+    mocks.load.mockResolvedValue({
+      screen: { ...defaultChatScreen('sessions'), show_agent_picker: true, default_agent: agent.name },
+      groups: [{ title: 'Agents', agents: [{ ...agent, title, comment }] }],
+    })
+    const wrapper = mount(ChatEmptyState, { global: { plugins: [PrimeVue] } })
+    await flushPromises()
+    await wrapper.get('.kx-chat-start-picker').trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('stay on one line in the picker and its button, with the full name as the tooltip', async () => {
+    const wrapper = await renderPicker()
+    const option = wrapper.get('.kx-chat-start-item-title > span')
+    expect(option.classes()).toContain('kx-cut')
+    expect(option.attributes('title')).toBe(title)
+    await option.trigger('click')
+    const chosen = wrapper.get('.kx-chat-start-picker > span')
+    expect(chosen.text()).toBe(title)
+    expect(chosen.classes()).toContain('kx-cut')
+    expect(chosen.attributes('title')).toBe(title)
+  })
+
+  it('stay above a one-line description that carries its full text', async () => {
+    const description = (await renderPicker()).get('.kx-chat-start-item-comment')
+    expect(description.classes()).toContain('kx-cut')
+    expect(description.attributes('title')).toBe(comment)
+  })
+})
+
 describe('empty chat start', () => {
   it('sends the first message through one directed start request', async () => {
     const wrapper = await renderScreen({})
