@@ -45,6 +45,7 @@ local TRANSCRIPTION_KEY_SET = { ocr_error = true, asr_error = true, conversion_e
 local TRANSCRIPTION_CODES = {
     no_text_detected = true,
     transcriber_missing = true,
+    transcriber_unavailable = true,
     too_large = true,
     transcript_too_large = true,
     transcription_failed = true,

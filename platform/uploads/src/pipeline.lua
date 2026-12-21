@@ -272,6 +272,7 @@ end
 -- at once; any other code retries. Provider text is stored as transcription_failed.
 local TRANSCRIPTION_CONTENT_OUTCOMES = {
     no_text_detected = true, too_large = true, transcript_too_large = true, transcriber_missing = true,
+    transcriber_unavailable = true,
 }
 local TRANSCRIPTION_PERMANENT_ERRORS = { storage_pointer_missing = true }
 
