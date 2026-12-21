@@ -5,6 +5,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-card.css";
 @import "@widgets/app/wc-mount.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -526,7 +527,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ks-scope-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: none; border-radius: var(--kx-radius-8); background: transparent; cursor: pointer; text-align: left; color: var(--p-text-color); transition: background .12s; font: inherit; }
 .ks-scope-row:hover { background: var(--kx-overlay-hover); }
 .ks-scope-row.active { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); }
-.ks-scope-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-scope-name { font-size: 13px; font-weight: 600; }
 .ks-scope-meta { flex: none; display: flex; align-items: center; gap: 6px; }
 .ks-scope-count { font-size: 11px; font-weight: 700; color: var(--p-text-muted-color); min-width: 18px; text-align: right; }
 
