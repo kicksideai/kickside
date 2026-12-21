@@ -9,6 +9,8 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
+@import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-catalog.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -42,15 +44,7 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-x: hidden;
 }
 .kx-head-title { font-size: 17px; font-weight: 700; color: var(--p-text-color); margin: 0; }
-.kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
 
 /* flex-shrink 0: .kx is the scroll container, so the body must keep its content
    height and overflow it rather than compress into the viewport slot. */
@@ -258,7 +252,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-cat-ico svg { width: 18px; height: 18px; }
 .kx-cat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .kx-cat-name { font-size: 13px; font-weight: 600; }
-.kx-cat-desc { font-size: 11px; line-height: 1.3; color: var(--p-text-muted-color); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--p-primary-color); visibility: hidden; }
 .kx-cat-card.sel .kx-cat-check { visibility: visible; }
 .kx-cat-empty { font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 2px; }
@@ -433,16 +426,16 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-drawer-controls { display: flex; align-items: center; gap: 6px; flex: none; }
 .kx-drawer .kx-badge { flex: none; }
 
-.kx-tabs { display: flex; gap: 2px; padding: 6px 12px 0; border-bottom: 1px solid var(--p-content-border-color); flex: none; }
-.kx-tab {
+.kx-drawer-tabs { display: flex; gap: 2px; padding: 6px 12px 0; border-bottom: 1px solid var(--p-content-border-color); flex: none; }
+.kx-drawer-tab {
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 10px; margin-bottom: -1px;
   border: none; border-bottom: 2px solid transparent; background: transparent; cursor: pointer;
   font: inherit; font-size: 12.5px; font-weight: 600; color: var(--p-text-muted-color); transition: color .12s;
 }
-.kx-tab svg { width: 15px; height: 15px; }
-.kx-tab:hover { color: var(--p-text-color); }
-.kx-tab.is-active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
-.kx-tab:focus-visible { outline: none; color: var(--p-primary-color); }
+.kx-drawer-tab svg { width: 15px; height: 15px; }
+.kx-drawer-tab:hover { color: var(--p-text-color); }
+.kx-drawer-tab.is-active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
+.kx-drawer-tab:focus-visible { outline: none; color: var(--p-primary-color); }
 
 .kx-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .kx-dsec { display: flex; flex-direction: column; gap: 16px; }
@@ -451,6 +444,12 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-dfact { padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-dfact-k { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a phone a third of the drawer is narrower than "Needs attention": each fact is a row of its label and its value. */
+@media (max-width: 480px) {
+  .kx-dgrid.is-three { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .is-three .kx-dfact { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 11px; }
+  .is-three .kx-dfact-k { flex: none; margin: 0; }
+}
 .kx-dsub { display: flex; flex-direction: column; gap: 8px; }
 .kx-dsub-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dnote { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 0; }
