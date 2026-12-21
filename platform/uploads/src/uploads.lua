@@ -219,6 +219,7 @@ local function invoke_on_delete(upload, owner_teardown: boolean): error?
             end
             if type(result) ~= "table" or result.success ~= true then
                 local reported = type(result) == "table" and result.error or nil
+                if type(reported) == "userdata" then return reported :: error end
                 local suffix = reported and ": " .. tostring(reported) or ""
                 return failure("upload delete stage " .. tostring(i) .. " reported no success" .. suffix,
                     errors.UNAVAILABLE, "infrastructure", true)

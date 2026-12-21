@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import { isLocalMcpUrl, LOCAL_MCP_NOTICE } from '../../../../mcp/ui/src/mcpAddress.ts'
 import StepFrame from '../components/StepFrame.vue'
 import Alert from '../components/Alert.vue'
 
@@ -26,11 +27,7 @@ const CLIENTS: { id: Client; label: string }[] = [
   { id: 'other', label: 'Other client' },
 ]
 
-// A cloud connector (claude.ai, Claude Desktop connectors) calls the server from the
-// internet, so it reaches this workspace only through a public address.
-const isLocal = computed(() => {
-  try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(serverUrl.value).hostname) } catch { return false }
-})
+const isLocal = computed(() => isLocalMcpUrl(serverUrl.value))
 
 const claudeCodeCommand = computed(() =>
   `claude mcp add --transport http kickside ${serverUrl.value} --header "Authorization: Bearer ${token.value}"`)
@@ -138,7 +135,7 @@ async function copy(text: string, what: string) {
         </template>
       </div>
       <Alert v-if="isLocal" tone="info">
-        This address works for clients on this computer. claude.ai and Claude Desktop connectors call the server from the internet, so they cannot reach it; they need a public address for this workspace.
+        {{ LOCAL_MCP_NOTICE }}
       </Alert>
       <label class="fr-check">
         <input v-model="saved" type="checkbox">

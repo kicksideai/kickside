@@ -27,7 +27,7 @@ Windows PowerShell:
 irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1 | iex
 ```
 
-Running the command again in the same place keeps the installation and its key. Run it in a folder that no sync service manages: in one that iCloud, OneDrive or Dropbox syncs, such as the Desktop of many computers, the script stops before it installs anything and names the line to run instead. To pass options to `wippy run`, add them after the script: `... | bash -s -- --set vars.local_port=9090`, or on Windows `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1))) --set vars.local_port=9090`.
+Running the command again in the same place keeps the installation and its key. Run it in a folder that no sync service manages: in one that iCloud, OneDrive or Dropbox syncs, such as the Desktop of many computers, the script stops before it installs anything and names the line to run instead. To pass options to `wippy run`, add them after the script: `... | bash -s -- --set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090`, or on Windows `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1))) --set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090`.
 
 To start by hand, install the [Wippy CLI](https://wippy.ai/en/start/installation/), write `ENCRYPTION_KEY=` followed by 64 hexadecimal characters (`openssl rand -hex 32`) to `.wippy/.env` in an empty folder, and run `wippy run kickside/kickside -c --profile quickstart` there.
 

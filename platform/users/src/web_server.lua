@@ -11,7 +11,8 @@ function M.failure(address: string?, detail: string?): string
     local where = address and (" on " .. address) or ""
     local why = detail and detail ~= "" and (": " .. detail) or ""
     return "KickSide cannot start its web server" .. where .. why
-        .. "\n  next: free this port or stop the program that uses it, then start KickSide again"
+        .. "\n  next: free this port or stop the program that uses it, then start KickSide again,"
+        .. " or start on another port with --set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090"
 end
 
 -- server_id answers the web server the setup configuration names, or nil.
