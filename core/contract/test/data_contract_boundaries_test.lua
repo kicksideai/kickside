@@ -242,7 +242,7 @@ local function load_schemas(name: string): { [string]: table }
     test.is_nil(err, tostring(err))
     test.not_nil(entry)
     test.eq(entry.kind, "contract.definition", name .. " is not a contract")
-    local methods = entry.methods or (entry.data and entry.data.methods) or {}
+    local methods = (entry :: any).methods or (entry.data and entry.data.methods) or {}
     local expected = METHODS[name]
     test.eq(#methods, #expected, name .. " method count")
     local out: { [string]: table } = {}
@@ -309,7 +309,7 @@ local function define_tests()
                 check_case(define, bad, false, "define selects one named target")
             end
 
-            local remove = specs.definable["remove:input_schemas"]
+            local remove = assert(specs.definable["remove:input_schemas"], "missing remove input schema")
             check_case(remove, { target = target }, true, "remove target")
             for _, bad in ipairs({
                 {},
@@ -319,12 +319,12 @@ local function define_tests()
                 check_case(remove, bad, false, "remove selects one target identity")
             end
 
-            local append = specs.loadable["append:input_schemas"]
+            local append = assert(specs.loadable["append:input_schemas"], "missing append input schema")
             local batch = { load_id = "northwind-load", target = target, batch_index = 1, rows = arr({ { amount = 4869 } }) }
             check_case(append, batch, true, "append rows")
             check_case(append, copy_with(batch, { batch_index = 0 }), false, "append indexes start at one")
 
-            local commit = specs.loadable["commit:input_schemas"]
+            local commit = assert(specs.loadable["commit:input_schemas"], "missing commit input schema")
             for _, scope in ipairs({ { all = true }, { period_in = arr({ "2026-10" }) } }) do
                 check_case(commit, { load_id = "northwind-load", targets = arr({ { target = target, replace_scope = scope } }) }, true, "replace scope")
             end

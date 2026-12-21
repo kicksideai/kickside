@@ -85,9 +85,15 @@ local function define_tests()
                 local got = contract.formats[i]
                 test.eq(got.label, want.label)
                 test.eq(got.mime, want.mime)
-                test.eq(json.encode(got.extensions), json.encode(want.extensions))
-                test.is_nil(tostring(got.label):upper():find("SVG", 1, true))
-                test.is_nil(tostring(got.mime):lower():find("svg", 1, true))
+                local got_ext, got_ext_err = json.encode(got.extensions)
+                test.is_nil(got_ext_err)
+                local want_ext, want_ext_err = json.encode(want.extensions)
+                test.is_nil(want_ext_err)
+                test.eq(got_ext, want_ext)
+                local label_svg = tostring(got.label):upper():find("SVG", 1, true)
+                test.is_nil(label_svg)
+                local mime_svg = tostring(got.mime):lower():find("svg", 1, true)
+                test.is_nil(mime_svg)
             end
         end)
 

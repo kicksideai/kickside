@@ -273,12 +273,16 @@ local function define_tests()
             }
 
             local function apply_policies(fn_edit: (any) -> ()): ()
-                test.not_nil(trigger_reconcile.trigger())
+                local before, before_err = trigger_reconcile.trigger()
+                test.is_nil(before_err, tostring(before_err))
+                test.not_nil(before)
                 local changes = (registry.snapshot() :: any):changes()
                 fn_edit(changes)
                 local _, apply_err = changes:apply()
                 test.is_nil(apply_err, tostring(apply_err))
-                test.not_nil(trigger_reconcile.trigger())
+                local after, after_err = trigger_reconcile.trigger()
+                test.is_nil(after_err, tostring(after_err))
+                test.not_nil(after)
             end
 
             local bot, bot_err = user_repo.create_passwordless({
@@ -389,7 +393,9 @@ local function define_tests()
             })
             test.is_nil(member_err)
             test.not_nil(member)
-            test.not_nil(trigger_reconcile.trigger())
+            local setup_before, setup_before_err = trigger_reconcile.trigger()
+            test.is_nil(setup_before_err, tostring(setup_before_err))
+            test.not_nil(setup_before)
             local setup_changes = (registry.snapshot() :: any):changes()
             setup_changes:create({
                 id = deny_policy_id,
@@ -414,7 +420,9 @@ local function define_tests()
                 },
             })
             test.is_nil(select(2, setup_changes:apply()))
-            test.not_nil(trigger_reconcile.trigger())
+            local setup_after, setup_after_err = trigger_reconcile.trigger()
+            test.is_nil(setup_after_err, tostring(setup_after_err))
+            test.not_nil(setup_after)
             test.not_nil(user_groups_repo.assign_user_to_group(member_id, "wippy.security:process"))
             test.not_nil(user_groups_repo.assign_user_to_group(member_id, member_deny_group))
 
@@ -479,7 +487,9 @@ local function define_tests()
             cleanup_changes:delete(delegation_policy_id)
             cleanup_changes:delete(deny_policy_id)
             test.is_nil(select(2, cleanup_changes:apply()))
-            test.not_nil(trigger_reconcile.trigger())
+            local cleanup_after, cleanup_after_err = trigger_reconcile.trigger()
+            test.is_nil(cleanup_after_err, tostring(cleanup_after_err))
+            test.not_nil(cleanup_after)
         end)
 
         test.it("resumes a parked Await under stored identity without an ambient caller", function()

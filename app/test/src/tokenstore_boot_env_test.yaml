@@ -2,12 +2,14 @@
 version: "1.0"
 namespace: app
 entries:
-  - name: tokenstore_boot_env_os
-    kind: env.storage.os
+  - name: tokenstore_boot_env_env
+    kind: env.storage.file
+    file_path: ./.wippy/tokenstore-boot-env.env
+    auto_create: true
 
   - name: tokenstore_boot_env_signing
     kind: env.variable
-    storage: app:tokenstore_boot_env_os
+    storage: app:tokenstore_boot_env_env
     variable: ENCRYPTION_KEY
 
   - name: tokenstore_boot_env_storage
