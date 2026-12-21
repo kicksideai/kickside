@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local json = require("json")
 local errors = require("errors")
 local drive = require("drive")

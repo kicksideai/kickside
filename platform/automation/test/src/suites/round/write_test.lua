@@ -390,7 +390,7 @@ local function define_tests()
 
         -- A delivery reserved by a round and sent, whose round never commits.
         local function reserved_send(): (Map, string, string)
-            local held = stamped(uuid.v7())
+            local held = stamped((uuid.v7()))
             local id = tostring(held.automation_id)
             local notify, sink_err = round_write.describe_sink(NOTIFY)
             test.is_nil(sink_err, tostring(sink_err))
