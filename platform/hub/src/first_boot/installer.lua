@@ -8,6 +8,7 @@ local workspace_setup = require("workspace_setup")
 local M = {}
 
 M.MAX_MODULES = 20
+M.DETAIL_LIMIT = 500
 local SETUP_VISIBILITY_SECONDS = 30
 local SETUP_BUILD_SECONDS = 600
 
@@ -38,6 +39,8 @@ type InstallResult = {
     dry_run: boolean?,
 }
 type SetupResult = { success: boolean?, ready: boolean?, status: string? }
+type Parameter = { name: string, value: unknown }
+type Request = { version: string?, parameters: { Parameter }? }
 type Item = {
     component: string,
     status: string,
@@ -54,6 +57,9 @@ type Item = {
     message: string?,
     attempts: number?,
     reinstall: boolean?,
+    request: Request?,
+    missing: { string }?,
+    detail: string?,
 }
 type Seen = { status: string, code: string? }
 type StatusItem = {
@@ -63,6 +69,9 @@ type StatusItem = {
     descriptors: { string }?,
 }
 type Run = {
+    id: string?,
+    requested_by: string?,
+    requested_at: string?,
     source: string?,
     status: string?,
     modules: { Item }?,
@@ -81,6 +90,7 @@ type Dependencies = {
     setup: (string, string) -> (SetupResult?, unknown?, unknown?),
     now: () -> number,
     stopping: (() -> boolean)?,
+    requested: boolean?,
 }
 
 local function trim(value: unknown): string
@@ -113,7 +123,7 @@ function M.parse(raw: unknown): ({ string }?, string?)
     return out, nil
 end
 
-local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?)
+local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?, { string }?)
     if type(plan) ~= "table" or type(plan.requirements) ~= "table"
         or (plan.missing_requirements ~= nil and type(plan.missing_requirements) ~= "table") then
         return nil, "INSTALL_PLAN_INVALID"
@@ -157,9 +167,14 @@ local function plan_descriptors(plan: Plan?): ({ string }?, string?, string?)
     if has_blockers then
         local message = "Missing or invalid package settings"
         if #blocked > 0 then message = message .. ": " .. table.concat(blocked, ", ") end
-        return nil, "REQUIREMENTS_MISSING", message
+        return nil, "REQUIREMENTS_MISSING", message, blocked
     end
     return descriptors, nil
+end
+
+local function bounded(text: string?): string?
+    if type(text) ~= "string" or text == "" then return nil end
+    return text:sub(1, M.DETAIL_LIMIT)
 end
 
 local function problem(item: Item, status: string, code: string, message: string, err: failure.Failure?)
@@ -167,6 +182,7 @@ local function problem(item: Item, status: string, code: string, message: string
     item.code = (err and err.code) or code
     item.error_kind = err and err.kind or nil
     item.message = message
+    item.detail = bounded(err and err.message)
 end
 
 local seen: { [Item]: Seen } = setmetatable({}, { __mode = "k" })
@@ -242,6 +258,19 @@ local function log_summary(state: Run)
     end
 end
 
+-- A requested run stays running while any module is pending or installing.
+local function aggregate_requested(state: Run)
+    local failed, open = false, false
+    for _, item in ipairs(state.modules or {}) do
+        if item.status == "failed" then
+            failed = true
+        elseif item.status ~= "installed" then
+            open = true
+        end
+    end
+    state.status = open and "running" or (failed and "failed" or "completed")
+end
+
 local function aggregate(state: Run)
     local failed, pending = false, false
     for _, item in ipairs(state.modules or {}) do
@@ -264,8 +293,12 @@ local function aggregate(state: Run)
     end
 end
 
+local function settle(deps: Dependencies, state: Run)
+    if deps.requested then aggregate_requested(state) else aggregate(state) end
+end
+
 local function save(deps: Dependencies, state: Run): unknown?
-    aggregate(state)
+    settle(deps, state)
     log_transitions(state)
     local ok, err = deps.write_state(state)
     if ok == true and not err then return nil end
@@ -281,6 +314,7 @@ end
 
 local function installed(item: Item)
     item.status, item.message, item.code, item.error_kind, item.cause_code = "installed", nil, nil, nil, nil
+    item.detail, item.missing = nil, nil
     item.descriptors, item.setup_attempt, item.setup_index = nil, nil, nil
     item.visibility_until, item.building_until = nil, nil
 end
@@ -513,7 +547,9 @@ end
 
 local function start_install(deps: Dependencies, state: Run, item: Item): unknown?
     local plan_started = step_started(item, "plan")
-    local preview, plan_err = deps.plan({ component = item.component, run_migrations = true })
+    local request = item.request or {}
+    local preview, plan_err = deps.plan({ component = item.component, run_migrations = true,
+        version = request.version, parameters = request.parameters })
     step_finished(item, "plan", plan_started, plan_err)
     if not preview then
         local cause = failure.inspect(plan_err)
@@ -522,10 +558,11 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
             retry and "Retrying the install plan." or "Check the module's install plan.", cause)
         return nil
     end
-    local descriptors, descriptor_err, plan_message = plan_descriptors(preview)
+    local descriptors, descriptor_err, plan_message, blocked = plan_descriptors(preview)
     if not descriptors then
         problem(item, "failed", descriptor_err or "INSTALL_PLAN_INVALID",
             plan_message or "Check the install plan and required setup declarations.")
+        item.missing = blocked
         return nil
     end
     local payload = preview.install_payload
@@ -536,6 +573,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
 
     local pending_code = item.code
     item.status, item.descriptors, item.code, item.message = "installing", descriptors, nil, nil
+    item.detail, item.missing = nil, nil
     item.operation_id, item.version = nil, nil
     item.error_kind, item.cause_code = nil, nil
     item.attempts = (item.attempts or 0) + 1
@@ -558,7 +596,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
         else
             if item.reinstall then
                 problem(item, "failed", "REINSTALL_FAILED", "Inspect the Keeper reinstall before retrying.")
-                item.error_kind, item.cause_code = cause.kind, cause.code
+                item.error_kind, item.cause_code, item.detail = cause.kind, cause.code, bounded(cause.message)
             else
                 problem(item, "failed", "INSTALL_UNCERTAIN", "Inspect the Keeper install before retrying.", cause)
             end
@@ -572,7 +610,7 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     end
 
     local dependency = result.dependency
-    item.operation_id, item.reinstall = result.operation_id, nil
+    item.operation_id, item.reinstall, item.request = result.operation_id, nil, nil
     if type(dependency.version) == "string" and #dependency.version <= 128
         and dependency.version:match("^[%w_.+%-]+$") then
         item.version = dependency.version
@@ -587,6 +625,89 @@ local function start_install(deps: Dependencies, state: Run, item: Item): unknow
     local acknowledgement_err = save(deps, state)
     if acknowledgement_err then return acknowledgement_err end
     return finish_setup(deps, state, item)
+end
+
+-- One pass over the run's modules, recording each step. A requested run leaves failed modules as they are:
+-- only the administrator retries them.
+local function advance(deps: Dependencies, state: Run): unknown?
+    local inventory: { [string]: boolean }? = nil
+    local inventory_err: unknown? = nil
+    local function load_inventory()
+        if not inventory and not inventory_err then
+            local started = time.now():unix_nano()
+            inventory, inventory_err = deps.installed()
+            if not inventory and not inventory_err then
+                inventory_err = errors.new({ kind = errors.INTERNAL, message = "Keeper returned no inventory" })
+            end
+            local cause = failure.inspect(inventory_err)
+            local fields = { duration_ms = math.floor((time.now():unix_nano() - started) / 1000000),
+                error_kind = cause.kind, code = cause.code }
+            if inventory_err then
+                log:warn("first boot Keeper inventory read failed", fields)
+            else
+                log:info("first boot Keeper inventory read", fields)
+            end
+        end
+    end
+    for _, item in ipairs(state.modules :: { Item }) do
+        local stop_err = cancelled(deps)
+        if stop_err then return stop_err end
+        local err: unknown? = nil
+        local advanced = true
+        if item.status == "pending" then
+            if not item.code then load_inventory() end
+            if not item.code and inventory_err then
+                local cause = failure.inspect(inventory_err)
+                local retry = failure.temporary(cause)
+                problem(item :: Item, retry and "pending" or "failed", "INVENTORY_FAILED",
+                    retry and "Waiting for Keeper inventory." or "Check Keeper inventory before installing.", cause)
+                if retry then item.code = nil end
+            elseif not item.code and inventory and inventory[item.component] then
+                installed(item :: Item)
+            else
+                err = start_install(deps, state, item :: Item)
+            end
+        elseif item.status == "installing" and item.operation_id then
+            err = finish_setup(deps, state, item :: Item)
+        elseif item.status == "installing" and item.code == "INSTALL_INTERRUPTED" then
+            load_inventory()
+            if inventory_err then
+                local cause = failure.inspect(inventory_err)
+                if failure.temporary(cause) then
+                    problem(item :: Item, "installing", "INSTALL_INTERRUPTED", "Waiting for Keeper inventory.")
+                    item.detail = bounded(cause.message)
+                else
+                    problem(item :: Item, "failed", "INSTALL_INTERRUPTED", "Check Keeper inventory before resuming the install.")
+                    item.error_kind, item.cause_code = cause.kind, cause.code
+                end
+            elseif inventory and inventory[item.component] then
+                item.code, item.message = nil, nil
+                item.visibility_until = item.visibility_until or deps.now() + SETUP_VISIBILITY_SECONDS
+                err = finish_setup(deps, state, item :: Item)
+            else
+                item.status, item.code, item.message, item.descriptors = "pending", nil, nil, nil
+                item.setup_index, item.setup_attempt, item.visibility_until, item.building_until = nil, nil, nil, nil
+                item.reinstall = true
+                err = start_install(deps, state, item :: Item)
+            end
+        elseif item.status == "failed" and not deps.requested then
+            if not has_install_intent(item) then
+                load_inventory()
+                advanced = inventory ~= nil and inventory[item.component] == true
+                if advanced then installed(item :: Item) end
+            else
+                advanced = can_observe_setup(item) and observe_setup(deps, state, item)
+            end
+        else
+            advanced = false
+        end
+        if err then return err end
+        if advanced then
+            local checkpoint_err = save(deps, state)
+            if checkpoint_err then return checkpoint_err end
+        end
+    end
+    return nil
 end
 
 local function selection_error(err: unknown?): unknown?
@@ -604,6 +725,13 @@ function M.readiness(raw: unknown, state: unknown, env_err: unknown?): string?
     if stored.status == "completed" then return nil end
     if stored.status == "failed" then return "setup_failed" end
     return "installing_modules"
+end
+
+-- settling says whether first boot still installs its selection: one it has not recorded yet, or one with
+-- modules it retries by itself. A failed module that waits for review does not count.
+function M.settling(modules: { string }, stored: unknown): boolean
+    local run = type(stored) == "table" and stored :: Run or {}
+    return run.source ~= table.concat(modules, ",") or run.retryable == true
 end
 
 function M.status(raw: unknown, read_state: () -> (table?, unknown?), env_err: unknown?): (table?, unknown?)
@@ -666,82 +794,8 @@ function M.run(deps: Dependencies): (Run?, unknown?)
         if begin_err then return nil, begin_err end
     end
 
-    local inventory: { [string]: boolean }? = nil
-    local inventory_err: unknown? = nil
-    local function load_inventory()
-        if not inventory and not inventory_err then
-            local started = time.now():unix_nano()
-            inventory, inventory_err = deps.installed()
-            if not inventory and not inventory_err then
-                inventory_err = errors.new({ kind = errors.INTERNAL, message = "Keeper returned no inventory" })
-            end
-            local cause = failure.inspect(inventory_err)
-            local fields = { duration_ms = math.floor((time.now():unix_nano() - started) / 1000000),
-                error_kind = cause.kind, code = cause.code }
-            if inventory_err then
-                log:warn("first boot Keeper inventory read failed", fields)
-            else
-                log:info("first boot Keeper inventory read", fields)
-            end
-        end
-    end
-    for _, item in ipairs(state.modules :: { Item }) do
-        local stop_err = cancelled(deps)
-        if stop_err then return nil, stop_err end
-        local err: unknown? = nil
-        local advanced = true
-        if item.status == "pending" then
-            if not item.code then load_inventory() end
-            if not item.code and inventory_err then
-                local cause = failure.inspect(inventory_err)
-                local retry = failure.temporary(cause)
-                problem(item :: Item, retry and "pending" or "failed", "INVENTORY_FAILED",
-                    retry and "Waiting for Keeper inventory." or "Check Keeper inventory before installing.", cause)
-                if retry then item.code = nil end
-            elseif not item.code and inventory and inventory[item.component] then
-                installed(item :: Item)
-            else
-                err = start_install(deps, state, item :: Item)
-            end
-        elseif item.status == "installing" and item.operation_id then
-            err = finish_setup(deps, state, item :: Item)
-        elseif item.status == "installing" and item.code == "INSTALL_INTERRUPTED" then
-            load_inventory()
-            if inventory_err then
-                local cause = failure.inspect(inventory_err)
-                if failure.temporary(cause) then
-                    problem(item :: Item, "installing", "INSTALL_INTERRUPTED", "Waiting for Keeper inventory.")
-                else
-                    problem(item :: Item, "failed", "INSTALL_INTERRUPTED", "Check Keeper inventory before resuming the install.")
-                    item.error_kind, item.cause_code = cause.kind, cause.code
-                end
-            elseif inventory and inventory[item.component] then
-                item.code, item.message = nil, nil
-                item.visibility_until = item.visibility_until or deps.now() + SETUP_VISIBILITY_SECONDS
-                err = finish_setup(deps, state, item :: Item)
-            else
-                item.status, item.code, item.message, item.descriptors = "pending", nil, nil, nil
-                item.setup_index, item.setup_attempt, item.visibility_until, item.building_until = nil, nil, nil, nil
-                item.reinstall = true
-                err = start_install(deps, state, item :: Item)
-            end
-        elseif item.status == "failed" then
-            if not has_install_intent(item) then
-                load_inventory()
-                advanced = inventory ~= nil and inventory[item.component] == true
-                if advanced then installed(item :: Item) end
-            else
-                advanced = can_observe_setup(item) and observe_setup(deps, state, item)
-            end
-        else
-            advanced = false
-        end
-        if err then return nil, err end
-        if advanced then
-            local checkpoint_err = save(deps, state)
-            if checkpoint_err then return nil, checkpoint_err end
-        end
-    end
+    local advance_err = advance(deps, state)
+    if advance_err then return nil, advance_err end
     local retained: { Item } = {}
     for _, item in ipairs(state.retained or {}) do
         local stop_err = cancelled(deps)
@@ -764,5 +818,65 @@ function M.run(deps: Dependencies): (Run?, unknown?)
     log_summary(state)
     return state, nil
 end
+
+-- Requested runs (POST /hub/install-run) use the same per-module steps. Their worker is the only writer.
+
+-- request_item builds a requested module's item. A previous item with a Keeper receipt resumes at its
+-- required setup; any other starts pending and keeps the previous request when the new one names none.
+function M.request_item(component: string, request: Request?, previous: Item?): Item
+    if previous and previous.operation_id and type(previous.descriptors) == "table" then
+        local item = previous
+        item.status, item.code, item.message, item.detail, item.missing = "installing", nil, nil, nil, nil
+        item.error_kind, item.cause_code, item.request = nil, nil, nil
+        item.setup_attempt, item.building_until = nil, nil
+        return item
+    end
+    return { component = component, status = "pending", request = request or (previous and previous.request) }
+end
+
+-- normalize prepares a requested run its worker takes over: an install that has no Keeper receipt yet is
+-- checked against the inventory. It answers whether the record changed.
+function M.normalize(state: Run): boolean
+    remember(state)
+    local changed = false
+    for _, item in ipairs(state.modules or {}) do
+        if item.status == "installing" and not item.operation_id and item.code ~= "INSTALL_INTERRUPTED" then
+            problem(item, "installing", "INSTALL_INTERRUPTED", "Checking Keeper for an interrupted install.")
+            changed = true
+        end
+    end
+    return changed
+end
+
+function M.open(item: Item): boolean
+    return item.status == "pending" or item.status == "installing"
+end
+
+-- waiting says whether an open module waits on a step with its own deadline: setup visibility, a build, or
+-- another module's setup attempt, which has those deadlines.
+function M.waiting(item: Item): boolean
+    return item.code == "SETUP_BUILDING" or item.code == "SETUP_DESCRIPTOR_NOT_FOUND" or item.code == "SETUP_WAITING"
+end
+
+-- pass runs one pass over a requested run's open modules.
+function M.pass(deps: Dependencies, state: Run): (Run?, unknown?)
+    local err = advance(deps, state)
+    if err then return nil, err end
+    settle(deps, state)
+    log_summary(state)
+    return state, nil
+end
+
+-- fail records the given modules as failed and saves the run. A nil code keeps each module's own code; a module
+-- waiting for Keeper's inventory has none and fails KEEPER_UNAVAILABLE.
+function M.fail(deps: Dependencies, state: Run, items: { Item }, code: string?, message: string, detail: string?): unknown?
+    for _, item in ipairs(items) do
+        item.status, item.message, item.code = "failed", message, code or item.code or "KEEPER_UNAVAILABLE"
+        item.detail = bounded(detail) or item.detail
+    end
+    return save(deps, state)
+end
+
+M.save = save
 
 return M

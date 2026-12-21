@@ -7,12 +7,13 @@ import { ONBOARDING_PROFILE_TYPE } from '../onboardingProfiles.ts'
 import OnboardRecommendations from './OnboardRecommendations.vue'
 
 const fixture = vi.hoisted(() => ({
-  get: vi.fn(), emit: vi.fn(),
+  get: vi.fn(), emit: vi.fn(), navigate: vi.fn(),
   hub: {} as Record<string, ReturnType<typeof vi.fn>>,
+  run: { success: true, status: 'none' } as { success: true; status: string; id?: string; active?: boolean; modules?: { component: string; status: string; code?: string; detail?: string; missing?: string[] }[] },
 }))
 
 // @wippy-fe/proxy throws outside the Wippy host; the setup step reads its declarations through api.get.
-vi.mock('@wippy-fe/proxy', () => ({ api: { get: fixture.get }, host: {}, on: vi.fn(() => () => {}), loadByTagName: vi.fn(() => Promise.resolve()) }))
+vi.mock('@wippy-fe/proxy', () => ({ api: { get: fixture.get }, host: { navigate: fixture.navigate }, on: vi.fn(() => () => {}), loadByTagName: vi.fn(() => Promise.resolve()) }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({ useProps: () => ({ value: {} }), useEvents: () => fixture.emit, useHostVisibilityRefresh: () => ({ value: true }) }))
 vi.mock('../keeper-hub.ts', async importOriginal => ({ ...await importOriginal<typeof import('../keeper-hub.ts')>(), keeperHub: () => fixture.hub }))
@@ -42,7 +43,10 @@ const catalog = ['work', 'inbox', 'reports', 'kanban', 'gantt', 'docs', 'core', 
   full_name: `kickside/${name}`, display_name: name, description: `${name} package`, visibility: 'public', latest_version: '1.0.0', status: 'published', type: 'plugin', keywords: [name],
 })).concat([community as never])
 
-function seed(options: { installed?: string[]; catalogError?: Error; failInstall?: string[] } = {}) {
+type RunModule = { component: string; status: string; code?: string; detail?: string; missing?: string[] }
+type Run = { success: true; status: string; id?: string; active?: boolean; modules?: RunModule[] }
+
+function seed(options: { installed?: string[]; catalogError?: Error; failInstall?: string[]; needsSettings?: string[]; run?: Run } = {}) {
   vi.clearAllMocks()
   fixture.emit.mockReset()
   // The included core package is already installed on a setup step the administrator reaches.
@@ -50,20 +54,26 @@ function seed(options: { installed?: string[]; catalogError?: Error; failInstall
   fixture.get.mockImplementation(async (url: string, { params }: { params: { id?: string } }) => url.endsWith('/entries')
     ? { data: { entries: profiles.map(({ id, meta }) => ({ id, meta })) } }
     : { data: { entry: profiles.find(entry => entry.id === params.id) } })
+  fixture.run = options.run || { success: true, status: 'none' }
   Object.assign(fixture.hub, {
     listDependencies: vi.fn(async () => ({ dependencies: [], modules: [...installedNow].map(name => ({ name, version: '1.0.0', is_root: true })) })),
     authStatus: vi.fn(async () => ({ success: true, authenticated: false })),
     fetchAllByKeyword: vi.fn(async () => { if (options.catalogError) throw options.catalogError; return catalog }),
     browseModules: vi.fn(async ({ query }: { query: string }) => ({ items: catalog.filter(module => module.full_name === `kickside/${query}`) })),
-    securityProjectionStatus: vi.fn(async () => ({ current: true })),
-    planInstall: vi.fn(async (args: { component: string; parameters?: unknown[] }) => ({
-      success: true, applicable: true, requirements: [],
-      install_payload: { component: args.component, migration_policy: 'up', ...(args.parameters ? { parameters: args.parameters } : {}) },
-    })),
-    install: vi.fn(async (payload: { component: string }) => {
-      if (options.failInstall?.includes(payload.component)) throw new Error('Install refused')
-      installedNow.add(payload.component)
-      return { success: true }
+    // The server installs a started run at once; a test that needs a run in progress seeds one.
+    installRunStatus: vi.fn(async () => fixture.run),
+    startInstallRun: vi.fn(async (modules: { component: string }[]) => {
+      fixture.run = { success: true, id: `run-${fixture.hub.startInstallRun.mock.calls.length}`, status: 'completed', active: false,
+        modules: modules.map(({ component }) => {
+          if (options.needsSettings?.includes(component)) {
+            return { component, status: 'failed', code: 'REQUIREMENTS_MISSING', missing: [`${component.replace('/', '.')}:token`] }
+          }
+          if (options.failInstall?.includes(component)) return { component, status: 'failed', code: 'MIGRATIONS_FAILED', detail: 'Install refused' }
+          installedNow.add(component)
+          return { component, status: 'installed' }
+        }) }
+      if (fixture.run.modules!.some(module => module.status === 'failed')) fixture.run.status = 'failed'
+      return { success: true, id: fixture.run.id }
     }),
     installedRequiredSetups: vi.fn(async () => ({ success: true, setups: [] })),
     requiredSetupStatus: vi.fn(), applyRequiredSetup: vi.fn(),
@@ -78,7 +88,9 @@ async function open() {
 const buttons = (w: VueWrapper) => w.findAll('button')
 const named = (w: VueWrapper, text: string) => buttons(w).find(b => b.text().includes(text))!
 const action = (w: VueWrapper) => w.find('.obm-review-action')
-const installs = () => fixture.hub.install.mock.calls.map(([payload]) => (payload as { component: string }).component)
+const installs = () => fixture.hub.startInstallRun.mock.calls.flatMap(([modules]) => (modules as { component: string }[]).map(module => module.component))
+const progress = (w: VueWrapper) => w.findAll('[aria-label="Install progress"] li')
+  .map(row => row.findAll('.obm-review-label, em, button, .obm-review-reason').map(part => part.text().trim()).filter(Boolean).join(' '))
 const done = () => fixture.emit.mock.calls.filter(([name]) => name === 'done').map(([, payload]) => payload)
 
 describe('Hub setup step: choosing modules', () => {
@@ -96,7 +108,6 @@ describe('Hub setup step: choosing modules', () => {
     expect(w.find('.obm-review-summary').text()).toBe('Nothing new to install')
     await write.trigger('click')
     expect(w.findAll('.obm-review-list li').map(row => row.text())).toEqual(['Docs'])
-    expect(fixture.hub.planInstall).not.toHaveBeenCalled()
     expect(installs()).toEqual([])
     expect(w.find('.obm-review-foot').text()).toContain('Nothing installs until you confirm.')
   })
@@ -171,39 +182,73 @@ describe('Hub setup step: one selection across tabs', () => {
 describe('Hub setup step: installing', () => {
   beforeEach(() => seed())
 
-  it('plans each package with its declared bindings, installs exactly what was planned, in order, then continues', async () => {
+  it('starts one server run with each package and its declared settings, shows its outcome, then continues', async () => {
     const w = await open()
     expect(action(w).text()).toContain('Install 2 packages')
     await action(w).trigger('click')
     await settle()
-    expect(fixture.hub.planInstall.mock.calls.map(([args]) => args)).toEqual([
-      { component: 'kickside/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] },
-      { component: 'kickside/inbox', migration_policy: 'up' },
-    ])
-    expect(installs()).toEqual(['kickside/work', 'kickside/inbox'])
-    expect(fixture.hub.install.mock.calls[0][0]).toEqual({ component: 'kickside/work', migration_policy: 'up', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] })
-    expect(w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())).toEqual(['Work Installed', 'Inbox Installed'])
+    expect(fixture.hub.startInstallRun.mock.calls).toEqual([[[
+      { component: 'kickside/work', parameters: [{ name: 'example.work:target_db', value: 'app:db' }] },
+      { component: 'kickside/inbox' },
+    ]]])
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Installed'])
     expect(w.find('.obm-review-summary').text()).toBe('2 of 2 installed')
     expect(action(w).text()).toContain('Continue')
     await action(w).trigger('click')
     expect(done()).toEqual([{ status: 'completed', installed_count: 2, profile: 'track', profiles: ['track'] }])
   })
 
-  it('keeps going after a failed package and retries only the failed one', async () => {
+  it('shows each failed package with the server reason and retries only the failed one', async () => {
     seed({ failInstall: ['kickside/work'] })
     const w = await open()
     await action(w).trigger('click')
     await settle()
-    // The refused package was attempted first; the queue went on to the next one.
     expect(installs()).toEqual(['kickside/work', 'kickside/inbox'])
-    const rows = w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())
-    expect(rows).toEqual(['Work Install refusedFailed', 'Inbox Installed'])
+    expect(progress(w)).toEqual(['Work Failed Install refused', 'Inbox Installed'])
+    expect(w.find('[aria-label="Install progress"] li.is-failed .obm-review-reason').attributes('title')).toBe('Install refused')
     expect(action(w).text()).toContain('Retry failed')
-    fixture.hub.install.mockImplementation(async (payload: { component: string }) => ({ success: true, component: payload.component }))
     await action(w).trigger('click')
     await settle()
-    expect(fixture.hub.planInstall.mock.calls.map(([args]) => (args as { component: string }).component)).toEqual(['kickside/work', 'kickside/inbox', 'kickside/work'])
-    expect(w.findAll('[aria-label="Install progress"] li').map(row => row.text().replace(/\s+/g, ' ').trim())).toEqual(['Work Installed', 'Inbox Installed'])
+    expect(fixture.hub.startInstallRun.mock.calls[1][0]).toEqual([{ component: 'kickside/work' }])
+  })
+
+  it('shows a run that kept going after setup was left, with the picks locked until it ends', async () => {
+    seed({ run: { success: true, id: 'run-a', status: 'running', active: true, modules: [
+      { component: 'kickside/work', status: 'installed' }, { component: 'kickside/inbox', status: 'installing' }] } })
+    const w = await open()
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Installing'])
+    expect(w.find('.obm-review-summary').text()).toBe('1 of 2 installed')
+    expect(action(w).text()).toContain('Installing')
+    expect(action(w).attributes('disabled')).toBeDefined()
+    expect(w.find('.obm-back').attributes('disabled')).toBeUndefined()
+    fixture.run = { success: true, id: 'run-a', status: 'completed', active: false, modules: [
+      { component: 'kickside/work', status: 'installed' }, { component: 'kickside/inbox', status: 'installed' }] }
+    await vi.advanceTimersByTimeAsync(2000)
+    await settle()
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Installed'])
+    expect(action(w).attributes('disabled')).toBeUndefined()
+    expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
+  })
+
+  it('offers to resume a run that stopped before it finished', async () => {
+    seed({ run: { success: true, id: 'run-b', status: 'running', active: false, modules: [
+      { component: 'kickside/work', status: 'installed' }, { component: 'kickside/inbox', status: 'pending' }] } })
+    const w = await open()
+    expect(w.find('[aria-label="Install progress"]').text()).toContain('The install stopped before it finished.')
+    expect(action(w).text()).toContain('Resume install')
+    await action(w).trigger('click')
+    await settle()
+    expect(fixture.hub.startInstallRun.mock.calls[0][0]).toEqual([{ component: 'kickside/inbox' }])
+  })
+
+  it('says which settings a package needs and opens System, Modules for them', async () => {
+    seed({ needsSettings: ['kickside/inbox'] })
+    const w = await open()
+    await action(w).trigger('click')
+    await settle()
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Open Modules Needs settings: kickside.inbox:token'])
+    await named(w, 'Open Modules').trigger('click')
+    expect(fixture.navigate).toHaveBeenCalledWith('/system/modules')
   })
 
   it('finishes as skipped when nothing is chosen and nothing was installed', async () => {
@@ -212,7 +257,7 @@ describe('Hub setup step: installing', () => {
     expect(action(w).text()).toContain('Continue')
     await action(w).trigger('click')
     expect(done()).toEqual([{ status: 'skipped', installed_count: 0 }])
-    expect(fixture.hub.install).not.toHaveBeenCalled()
+    expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
   })
 })
 
@@ -236,7 +281,7 @@ describe('Hub setup step: recommendations', () => {
     await recommend(w)
     expect(w.find('.obm-recommendation-result').text()).toContain('2 packages added to your selection')
     expect(w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())).toEqual(['Work', 'Inbox', 'notes', 'journal'])
-    expect(fixture.hub.install).not.toHaveBeenCalled()
+    expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
     const request = fixture.emit.mock.calls.find(([name]) => name === 'instrumentRecommendations')![1] as { candidate_ids: string[] }
     expect(request.candidate_ids).toContain('kickside/notes')
     expect(request.candidate_ids).not.toContain('kickside/invented')
@@ -255,7 +300,7 @@ describe('Hub setup step: recommendations', () => {
     const queued = w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())
     expect(queued.slice(0, 2)).toEqual(['Work', 'Inbox'])
     expect(queued.slice(2).sort()).toEqual(['journal', 'notes'])
-    expect(fixture.hub.install).not.toHaveBeenCalled()
+    expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
   })
 
   it('drops the catalog match notice once the matched packages leave the selection', async () => {
@@ -291,6 +336,6 @@ describe('Hub setup step: catalog problems', () => {
     expect(w.find('[aria-label="Not available"]').exists()).toBe(true)
     await action(w).trigger('click')
     await settle()
-    expect(fixture.hub.install).not.toHaveBeenCalled()
+    expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
   })
 })
