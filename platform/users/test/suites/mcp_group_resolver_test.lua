@@ -43,7 +43,7 @@ local function define_tests()
             local user, create_err = user_repo.create({ email = suffix .. "@test.local",
                 password = "Northwind-2026!", full_name = "Realtime Member", status = "active" })
             test.is_nil(create_err)
-            local group = "realtime-" .. suffix
+            local group = "app.security:realtime_members"
             local _, assign_err = user_groups_repo.assign_user_to_group(user.user_id, group)
             test.is_nil(assign_err)
             local policy, policy_err = security.policy("app:group_members_caller")

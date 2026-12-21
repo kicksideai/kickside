@@ -5,19 +5,20 @@
 --   * scopes    — built-in implicit groups (app.security:*), registry-shipped
 --                 security.scope entries, and DB-backed custom scopes
 -- Private, service-only, and internal scopes are reserved for diagnostics.
--- DB custom scopes are the source of truth for their own rows. Their
--- projected security.scope registry entries are owned by the projection service.
+-- DB custom scopes are the source of truth for their own rows. A role's
+-- permissions come from the Security resolver, the same one requests use.
 
 local registry = require("registry")
+local funcs = require("funcs")
 local consts = require("security_consts")
 local store = require("scope_store")
 local stypes = require("security_types")
-local scope_key = require("scope_key")
 local composition = require("policy_composition")
 local grants = require("policy_grants")
 local visibility = require("policy_visibility")
 
 local M = {}
+local RESOLVER = "kickside.security.runtime:resolve_groups"
 local meta_of = visibility.meta_of
 
 M.is_restricted = visibility.is_restricted
@@ -60,22 +61,14 @@ local function policy_index(): (any?, error?)
     local entries, read_err = registry.find({ [".kind"] = consts.POLICY_KIND })
     if read_err then return nil, read_err end
     local by_id: { [string]: stypes.PolicySummary } = {}
-    local group_policies, native_groups, permissions = {}, {}, {}
+    local native, permissions = {}, {}
     for _, entry in ipairs(entries :: { any }) do
         local summary = policy_summary(entry)
-        local native = not composition.is_derived(entry)
-        for _, group in ipairs(entry.data.groups or {}) do
-            group_policies[group] = group_policies[group] or {}
-            group_policies[group][#group_policies[group] + 1] = summary.id
-            if native then
-                native_groups[group] = native_groups[group] or {}
-                native_groups[group][#native_groups[group] + 1] = summary.id
-            end
-        end
+        if not composition.is_derived(entry) then native[#native + 1] = entry end
         if visibility.is_permission(entry) then permissions[summary.id] = true end
         by_id[summary.id] = summary
     end
-    return {by_id = by_id, entries = entries, groups = group_policies, native_groups = native_groups, permissions = permissions}, nil
+    return {by_id = by_id, entries = native, permissions = permissions}, nil
 end
 
 function M.policies(opts: any?): ({ stypes.PolicySummary }?, error?)
@@ -172,29 +165,21 @@ local function default_label(id: string): string
     return id:match("([^:%.]+)$") or id
 end
 
-local function descriptor_policies(data, groups, sources)
-    local selected, out = {}, {}
-    local function include(ids)
-        for _, id in ipairs(ids or {}) do
-            if not selected[id] then selected[id] = true; out[#out + 1] = id end
-        end
+-- granted(id, original) lists the security.policy IDs the resolver grants a
+-- role's holders; original leaves out the permissions stored rows add to this
+-- role itself. A role no declaration or enabled row feeds grants nothing.
+local function granted(id: string, original: boolean, by_id: { [string]: stypes.PolicySummary }): ({ string }?, error?)
+    local resolved, err = funcs.call(RESOLVER, {groups = {id}, without_rows_of = original and id or nil})
+    if err then
+        local details = errors.is(err, errors.NOT_FOUND) and err:details() or nil
+        if type(details) == "table" and details.code == "group_not_found" then return {}, nil end
+        return nil, err
     end
-    include(data.policies)
-    include(data.direct_policies)
-    for _, ids in ipairs(sources) do include(ids) end
-    for _, group in ipairs(data.groups or {}) do include(groups[group]) end
-    table.sort(out)
-    return out
-end
-
-local function original_policies(id, data, index, projections)
-    local route = (projections[id] or {}).data or {}
-    local sources = {route.direct_policies or {}, index.native_groups[id] or {}}
-    for _, group in ipairs(route.groups or {}) do
-        local inherited = (projections[group] or {}).data or {}
-        sources[#sources + 1] = inherited.policies or index.native_groups[group] or {}
+    local out = {}
+    for _, policy_id in ipairs(resolved.policy_ids) do
+        if by_id[policy_id] then out[#out + 1] = policy_id end
     end
-    return descriptor_policies(data, index.native_groups, sources)
+    return out, nil
 end
 
 -- scopes returns the merged scope/role catalog. include_internal defaults false.
@@ -205,16 +190,6 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
     local include_unavailable = opts.include_unavailable == true
     local index, policies_err = policy_index()
     if policies_err then return nil, policies_err end
-    local projections, projection_err = registry.find({[".kind"] = "registry.entry", ["meta.type"] = scope_key.META_TYPE})
-    if projection_err then return nil, projection_err end
-    local by_target = {}
-    for _, entry in ipairs(projections or {}) do
-        local meta = entry.meta or {}
-        if entry.kind == "registry.entry" and meta.type == scope_key.META_TYPE
-            and meta.managed_by == consts.MANAGED_BY and type(meta.target) == "string" then
-            by_target[meta.target] = entry
-        end
-    end
     local descriptors, roles_err = M.role_descriptors(registry.find)
     if roles_err then return nil, roles_err end
     local scope_entries, scopes_err = registry.find({ [".kind"] = consts.SCOPE_KIND })
@@ -236,9 +211,20 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
 
         local overlay = overlays_by_target[scope.id]
         local stored = scope.source == consts.SOURCE.CUSTOM
-        local ids = scope.policies
-        if permissions_only and overlay then
-            ids = original_policies(scope.id, declared and declared.data or {}, index, by_target)
+        local ids, original_ids = scope.policies, nil
+        if overlay then
+            local original_err
+            original_ids, original_err = granted(scope.id, true, by_id)
+            if original_err then return nil, original_err end
+        end
+        if stored then
+            ids = scope.policies
+        elseif overlay and permissions_only then
+            ids = original_ids
+        else
+            local granted_err
+            ids, granted_err = granted(scope.id, false, by_id)
+            if granted_err then return nil, granted_err end
         end
         local policies, policy_err = resolve_policies(ids, by_id, stored, include_unavailable)
         if policy_err then return nil, policy_err end
@@ -254,7 +240,6 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
 
         if overlay then
             if not permissions_only then
-                local original_ids = original_policies(scope.id, declared and declared.data or {}, index, by_target)
                 local base_policies, base_err = resolve_policies(original_ids, by_id, false, include_unavailable)
                 if base_err then return nil, base_err end
                 scope.base_policies = base_policies
@@ -273,9 +258,11 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
     if rows_err then return nil, rows_err end
     for _, row in ipairs(rows :: { stypes.ScopeRow }) do
         local r = row :: stypes.ScopeRow
-        if r.target ~= "" then
-            overlays_by_target[r.target] = r
-        else
+        if r.target ~= "" then overlays_by_target[r.target] = r end
+    end
+    for _, row in ipairs(rows :: { stypes.ScopeRow }) do
+        local r = row :: stypes.ScopeRow
+        if r.target == "" then
             local _, emit_err = emit({
                 id = consts.CUSTOM_SCOPE_NS .. ":" .. r.slug,
                 slug = r.slug,
@@ -291,40 +278,35 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
         end
     end
 
-    -- 2. Host-declared roles referenced by policies. Role descriptors are the
-    -- ownership boundary; package code never assumes the host's namespace.
-    local group_policies: { [string]: { string } } = {}
-    for _, entry in ipairs(scope_entries or {}) do
-        local id = tostring(entry.id)
-        if descriptors[id] then
-            local route = (by_target[id] or {}).data or {}
-            group_policies[id] = descriptor_policies(entry.data or {}, index.groups, {route.policies or {}})
-        end
-    end
-    for id, projection in pairs(by_target) do
-        if descriptors[id] and not group_policies[id] then group_policies[id] = projection.data.policies or {} end
-    end
+    -- 2. Host-declared roles: role descriptors named by a security.scope, a
+    -- policy, a composition or an overlay. Role descriptors are the ownership
+    -- boundary; package code never assumes the host's namespace.
+    local roles: { [string]: boolean } = {}
     local group_internal: { [string]: boolean } = {}
-    local group_order: { string } = {}
-    for group in pairs(group_policies) do group_order[#group_order + 1] = group end
-    local policy_entries = index.entries
-    for _, entry in ipairs(policy_entries :: { any }) do
-        local groups = entry.data.groups
+    for _, entry in ipairs(scope_entries or {}) do
+        if descriptors[tostring(entry.id)] then roles[tostring(entry.id)] = true end
+    end
+    for _, entry in ipairs(index.entries :: { any }) do
         local entry_internal = meta_of(entry).internal == true
-        if type(groups) == "table" then
-            for _, g in ipairs(groups) do
-                if type(g) == "string" and descriptors[g] then
-                    if not group_policies[g] then group_policies[g] = {}; group_order[#group_order + 1] = g end
-                    -- A group is internal when any policy carrying it is marked
-                    -- meta.internal in the registry (the canonical signal).
-                    if entry_internal then group_internal[g] = true end
-                    local exists = false
-                    for _, id in ipairs(group_policies[g]) do if id == tostring(entry.id) then exists = true; break end end
-                    if not exists then group_policies[g][#group_policies[g] + 1] = tostring(entry.id) end
-                end
+        for _, g in ipairs(entry.data.groups or {}) do
+            if type(g) == "string" and descriptors[g] then
+                roles[g] = true
+                -- A group is internal when any policy carrying it is marked
+                -- meta.internal in the registry (the canonical signal).
+                if entry_internal then group_internal[g] = true end
             end
         end
     end
+    local compositions, composition_err = composition.composition_index(registry.find)
+    if composition_err then return nil, composition_err end
+    for g in pairs(compositions) do
+        if descriptors[g] then roles[g] = true end
+    end
+    for target, overlay in pairs(overlays_by_target) do
+        if overlay.enabled and descriptors[target] then roles[target] = true end
+    end
+    local group_order: { string } = {}
+    for g in pairs(roles) do group_order[#group_order + 1] = g end
     table.sort(group_order)
     for _, g in ipairs(group_order) do
         local desc = descriptors[g] or {}
@@ -336,7 +318,6 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
             internal = group_internal[g] == true,
             built_in = desc.protected == true,
             enabled = true,
-            policies = group_policies[g] or {},
         })
         if emit_err then return nil, emit_err end
     end
@@ -348,7 +329,6 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
         local id = tostring(entry.id)
         local meta = meta_of(entry)
         if meta.managed_by ~= consts.MANAGED_BY then
-            local route = (by_target[id] or {}).data or {}
             local _, emit_err = emit({
                 id = id,
                 label = meta.title or id,
@@ -356,7 +336,6 @@ function M.scopes(opts: any?): ({ stypes.CatalogScope }?, error?)
                 source = consts.SOURCE.REGISTRY,
                 built_in = false,
                 enabled = true,
-                policies = descriptor_policies(entry.data or {}, index.groups, {route.policies or {}}),
             })
             if emit_err then return nil, emit_err end
         end
