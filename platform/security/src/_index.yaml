@@ -5,7 +5,7 @@ namespace: kickside.security
 # DB resolver, and the UI mount. The layers live in sub-namespaces and import
 # this root, never the reverse:
 #   kickside.security.persist  — DB CRUD for custom scopes (sql only)
-#   kickside.security.service  — boot sweep of generated entries; custom role delete cleanup
+#   kickside.security.service  — generated role entries for published readers; custom role delete cleanup
 #   kickside.security.api      — read model + HTTP endpoints
 #   kickside.security.migrations — schema
 
@@ -30,6 +30,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       component: kickside.component:component
       scope_catalog: kickside.security.api:scope_catalog
+      trigger_reconcile: kickside.security:trigger_reconcile
   # A save reads its target's live status through the principal directory.
   # Each contract authorization step stays a separate save-only grant:
   # definition/get, canonical binding/open, and groups/call.
@@ -190,6 +191,13 @@ entries:
       comment: Scope and policy kinds, internal classification, custom-scope namespace, and db id resolver.
     source: file://consts.lua
     modules: [registry]
+
+  - name: trigger_reconcile
+    kind: library.lua
+    source: file://trigger_reconcile.lua
+    modules: [channel, time, funcs]
+    imports:
+      security_consts: kickside.security:security_consts
 
   - name: security_types
     kind: library.lua

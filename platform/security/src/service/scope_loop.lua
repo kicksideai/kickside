@@ -1,75 +1,105 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Supervised service that removes, at boot, the registry entries older Security
--- versions generated to express roles (bindings, metadata, routes and custom
--- role descriptors), then idles until it is cancelled or upgraded. Access is
--- resolved from declarations and stored rows; nothing regenerates the entries.
+-- Supervised service and only writer of the generated role entries. It runs one
+-- pass at boot, after every registry commit it did not make and for every
+-- request, and answers a request after its pass. A failed pass is logged and
+-- returned to the request; the next commit, request or boot runs the next one.
 
 local logger = require("logger"):named("kickside.security.scope_service")
+local channel = require("channel")
 local process = require("process")
 local registry = require("registry")
+local events = require("events")
+local await = require("await")
 local consts = require("security_consts")
 local error_envelope = require("error_envelope")
+local role_entries = require("role_entries")
 
 local M = {}
+
+local function migrations_applied(): (boolean?, error?)
+    return await.wait({namespace = "kickside.security.migrations"})
+end
 
 local function exit_retryable(message: string, cause: error?): (nil, error)
     return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true, message = message,
         details = cause and {cause = error_envelope.encode(cause)} or nil}) :: error)
 end
 
-local function generated(entry: any): boolean
-    local meta = entry.meta or {}
-    if meta.managed_by ~= consts.MANAGED_BY then return false end
-    local kind = tostring(entry.kind)
-    if kind == consts.POLICY_KIND then return meta.scope_metadata == true or meta.scope_projection_policy ~= nil end
-    if kind == "registry.entry" then return meta.type == consts.PROJECTION_META_TYPE end
-    return kind == consts.SCOPE_KIND
-end
-
--- sweep deletes every generated entry in one registry changeset and returns
--- how many it deleted.
-function M.sweep(): (integer?, error?)
-    local snap, snapshot_err = registry.snapshot()
-    if snapshot_err then return nil, snapshot_err end
-    if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
-        message = "registry snapshot failed"}) :: error) end
-    local changes, deleted = snap:changes(), 0
-    for _, filter in ipairs({
-        {[".kind"] = consts.POLICY_KIND, ["meta.managed_by"] = consts.MANAGED_BY},
-        {[".kind"] = "registry.entry", ["meta.type"] = consts.PROJECTION_META_TYPE},
-        {[".kind"] = consts.SCOPE_KIND, ["meta.managed_by"] = consts.MANAGED_BY},
-    }) do
-        local entries, find_err = snap:find(filter)
-        if find_err then return nil, find_err end
-        for _, entry in ipairs(entries or {}) do
-            if generated(entry) then
-                changes:delete(tostring(entry.id))
-                deleted = deleted + 1
-            end
-        end
+-- A caller that has left concerns that caller, never the service.
+local function answer(message: any, err: error?): ()
+    if type(message) ~= "table" or type(message.reply_pid) ~= "string" or type(message.reply_topic) ~= "string" then
+        logger:warn("role entries request names no reply destination")
+        return
     end
-    if deleted == 0 then return 0, nil end
-    local _, apply_err = changes:apply()
-    if apply_err then return nil, apply_err end
-    return deleted, nil
+    local sent, send_err = process.send(message.reply_pid, message.reply_topic, err
+        and {success = false, error = tostring(err), error_native = error_envelope.encode(err)} or {success = true})
+    if not sent then
+        logger:warn("role entries reply undelivered; the caller has left",
+            {reply_pid = message.reply_pid, error = tostring(send_err)})
+    end
 end
 
 function M.run(dependencies: any?)
     local deps = type(dependencies) == "table" and dependencies or {}
     local process = deps.process or process
-    local sweep = deps.sweep or M.sweep
+    local project = deps.project or role_entries.project
+    local migrations_ready = deps.migrations_ready or migrations_applied
     local opted, options_err = process.set_options({ upgradable = true })
     if options_err or not opted then
         return exit_retryable("scope service upgrade opt-in failed: " .. tostring(options_err), options_err)
     end
-    local events_ch = process.events()
-    local deleted, sweep_err = sweep()
-    if sweep_err then return exit_retryable("generated scope entries were not removed: " .. tostring(sweep_err), sweep_err) end
-    if deleted > 0 then logger:info("generated scope entries removed", { deleted = deleted }) end
+    -- The subscription precedes every pass, so a commit that conflicts with a
+    -- pass arrives as the next event.
+    local subscription, subscribe_err = events.subscribe("registry", "registry.commit")
+    if subscribe_err or not subscription then
+        return exit_retryable("scope service registry subscription failed: " .. tostring(subscribe_err), subscribe_err)
+    end
+    local registered, register_err = process.registry.register(consts.SCOPE_PROJECTION_TOPIC, nil, process.registry.LOCAL)
+    if register_err or not registered then
+        subscription:close()
+        return exit_retryable("scope service name registration failed: " .. tostring(register_err), register_err)
+    end
+    local events_ch, commits = process.events(), subscription:channel()
+    local requests = process.listen(consts.RECONCILE_TOPIC, { message = true })
+    local ready, ready_err = migrations_ready()
+    if ready_err or not ready then
+        process.unlisten(requests)
+        subscription:close()
+        return exit_retryable("scope service migrations not applied: " .. tostring(ready_err), ready_err)
+    end
+
+    local left_at = nil
+    local function pass(): error?
+        local version, err, changed = project()
+        left_at = version and version:id() or nil
+        if err then
+            logger:error("role entries pass failed", { error = err })
+        elseif (changed or 0) > 0 then
+            logger:info("role entries updated", { changed = changed })
+        end
+        return err
+    end
+    pass()
     while true do
-        local event = events_ch:receive()
-        if not event or event.kind == process.event.CANCEL then return end
-        if event.kind == process.event.OUTDATED then return process.upgrade() end
+        local result = channel.select({ events_ch:case_receive(), requests:case_receive(), commits:case_receive() })
+        if result.channel == events_ch then
+            local event = result.value
+            if not event or event.kind == process.event.CANCEL then
+                process.unlisten(requests)
+                subscription:close()
+                return
+            end
+            if event.kind == process.event.OUTDATED then
+                -- Unread requests stay queued for the next generation.
+                subscription:close()
+                return process.upgrade()
+            end
+        elseif result.channel == requests then
+            answer(result.value:payload():data(), pass())
+        else
+            local current = registry.current_version()
+            if not left_at or not current or current:id() ~= left_at then pass() end
+        end
     end
 end
 

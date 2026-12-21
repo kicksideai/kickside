@@ -7,9 +7,11 @@ namespace: kickside.security.persist
 entries:
   - name: group_sets
     kind: library.lua
-    meta: { comment: Stable group-set name reported by GET /security/projection. }
+    meta: { comment: Group sets Users 0.2.8 registers at sign-in, and their stable names. }
     source: file://group_sets.lua
+    modules: [sql, json]
     imports:
+      persisted_json: kickside.contract:persisted_json
       security_consts: kickside.security:security_consts
       canonical_json: kickside.contract:canonical_json
 

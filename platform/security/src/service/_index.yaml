@@ -1,9 +1,9 @@
 version: "1.0"
 namespace: kickside.security.service
 
-# Service layer: the supervised process that removes, at boot, the registry
-# entries older versions generated for roles, and the custom role delete
-# cleanup. It runs under a dedicated trust group (not wippy.security:process,
+# Service layer: the supervised process that writes the registry entries
+# published modules read roles from, and the custom role delete cleanup. The
+# process runs under a dedicated trust group (not wippy.security:process,
 # which denies registry writes) so it may registry.apply.
 
 entries:
@@ -16,14 +16,46 @@ entries:
       actions: process.send
       effect: allow
 
-  # Scope administration reaches the custom role delete cleanup through
-  # Security's own identity.
+  - name: reconcile_request
+    kind: function.lua
+    meta:
+      private: true
+      comment: Hands one request to the registered role entries service.
+    source: file://../trigger_reconcile.lua
+    method: deliver
+    modules: [channel, time, funcs]
+    imports:
+      security_consts: kickside.security:security_consts
+    security:
+      actor:
+        id: kickside.security.service:reconcile_request
+      policies:
+        - kickside.security.service:projection_transport
+
+  - name: role_entries
+    kind: library.lua
+    meta: { comment: Generated bindings and metadata that express roles in the policy group index for published modules. }
+    source: file://role_entries.lua
+    modules: [registry]
+    imports:
+      security_consts: kickside.security:security_consts
+      scope_store: kickside.security.persist:scope_store
+      group_sets: kickside.security.persist:group_sets
+      policy_composition: kickside.security:policy_composition
+
+  - name: changeset_view
+    kind: library.lua
+    meta: { comment: Registry snapshot view with a planned changeset applied. }
+    source: file://changeset_view.lua
+
+  # Role administration reaches the delete cleanup and the entries service
+  # through Security's own identity.
   - name: reconcile_request_access
     kind: security.policy
     meta:
-      comment: Lets scope administration run the custom role delete cleanup through Security's own identity.
+      comment: Lets role administration run the custom role delete cleanup and reach the role entries service through Security's own identity.
     policy:
-      resources: kickside.security.service:clear_deleted_scope
+      resources: [kickside.security.service:reconcile_request, kickside.security.service:clear_deleted_scope]
       actions: funcs.call
       effect: allow
 
@@ -57,29 +89,31 @@ entries:
 
   - name: scope_loop
     kind: library.lua
-    meta: { comment: Boot sweep of the registry entries older versions generated for roles. }
+    meta: { comment: Runs the role entries passes at boot, after registry commits and on request. }
     source: file://scope_loop.lua
-    modules: [logger, registry, process]
+    modules: [logger, channel, events, registry, process]
     imports:
+      await: wippy.migration:await
+      role_entries: kickside.security.service:role_entries
       error_envelope: kickside.contract:error_envelope
       security_consts: kickside.security:security_consts
 
   - name: scope_projection_proc
     kind: process.lua
     meta:
-      comment: Removes the registry entries older versions generated for roles at boot, then idles until cancelled or upgraded.
+      comment: Keeps the registry entries published modules read roles from up to date.
     source: file://scope_service.lua
     method: main
     imports:
       scope_loop: kickside.security.service:scope_loop
 
-  # Dedicated trust group for the sweep. wippy.security:process is denied
+  # Dedicated trust group for the role entries service. wippy.security:process is denied
   # registry writes (registry.no_write), so the service runs under this group,
   # which permits registry.apply. Scoped to this one infra service.
   - name: scope_projection_trust
     kind: security.policy
     meta:
-      comment: Grants the scope service registry read/write to remove the entries older versions generated for roles.
+      comment: Grants the scope service registry read/write and database access for the generated role entries.
     groups:
       - kickside.security.service:scope_projection_writer
     policy:
@@ -90,13 +124,13 @@ entries:
   - name: scope_projection.service
     kind: process.service
     meta:
-      comment: Supervised scope service; removes generated role entries at boot. host is injected by the process_host requirement.
+      comment: Supervised single writer of the generated role entries. host is injected by the process_host requirement.
     process: kickside.security.service:scope_projection_proc
     lifecycle:
       depends_on: [wippy.bootloader:bootloader.service]
       auto_start: true
       restart:
-        # A failed sweep exits retryably; the supervisor starts it again.
+        # The service exits retryably only when it cannot start serving.
         initial_delay: 2s
         max_delay: 60s
         max_attempts: 0

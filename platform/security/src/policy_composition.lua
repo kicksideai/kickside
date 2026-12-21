@@ -119,8 +119,8 @@ function M.authorize_mutation(ids: any, gate: string, retained: boolean?, saved:
     end, retained, saved and function(id) return saved[id] == true end)
 end
 
--- Entries older versions generated for roles carry these markers until the
--- boot sweep removes them; resolution and the catalog never read them.
+-- Entries this module generates for published readers carry these markers;
+-- resolution and the catalog never read them.
 function M.is_derived(policy: any): boolean
     local meta = policy.meta or {}
     return meta.managed_by == consts.MANAGED_BY

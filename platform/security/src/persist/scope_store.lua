@@ -63,6 +63,17 @@ function M.list(): (any, error?)
     return out
 end
 
+-- list_enabled returns only enabled rows (what the generated role entries express).
+function M.list_enabled(): (any, error?)
+    local all, err = M.list()
+    if err then return nil, err end
+    local out = {}
+    for _, row in ipairs(all) do
+        if (row :: any).enabled then out[#out + 1] = row end
+    end
+    return out
+end
+
 function M.get(slug: any): (any?, error?)
     if type(slug) ~= "string" or slug == "" then return nil, (errors.new({kind = errors.INVALID, retryable = false, message = "slug is required"}) :: error) end
     local db, err = open()

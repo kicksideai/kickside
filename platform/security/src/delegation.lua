@@ -4,6 +4,7 @@ local contract = require("contract")
 local time = require("time")
 local identity = require("execution_identity")
 local catalog = require("scope_catalog")
+local reconcile = require("trigger_reconcile")
 local component = require("component")
 local funcs = require("funcs")
 local M = {}
@@ -114,6 +115,8 @@ local function mutate(args, operation)
         return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "delegation registry commit has no committed version"}) :: error)
     end
+    local _, entries_err = reconcile.trigger()
+    if entries_err then return nil, entries_err end
     return {success = true, policy_id = policy_id, resource = resource}, nil
 end
 

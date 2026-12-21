@@ -346,7 +346,7 @@ entries:
   - name: registry_fixture
     kind: library.lua
     source: file://registry_fixture.lua
-    modules: [registry, time]
+    modules: [registry, time, channel]
 
   - name: registry_fixture_test
     kind: function.lua
@@ -626,6 +626,7 @@ entries:
     modules: [funcs, uuid, sql, registry]
     imports:
       test: wippy.test:test
+      registry_fixture: app:registry_fixture
       probe: app:http_output_native_fixture
       scopes: kickside.security.persist:scope_store
 
@@ -825,15 +826,38 @@ entries:
     modules: [funcs, security, registry, store]
     imports:
       test: wippy.test:test
-      sweep: kickside.security.service:scope_loop
       scope_store: kickside.security.persist:scope_store
       execution_identity: kickside.execution:execution_identity
+
+  - name: role_entries_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://role_entries_test.lua
+    method: run
+    modules: [funcs, security, registry, time]
+    imports:
+      test: wippy.test:test
+      registry_fixture: app:registry_fixture
+      role_entries: kickside.security.service:role_entries
+      scope_store: kickside.security.persist:scope_store
+      trigger_reconcile: kickside.security:trigger_reconcile
+      execution_identity: kickside.execution:execution_identity
+
+  # Declares only a composed group, the way Mail up to 0.1.9 does.
+  - name: re_consumer_probe
+    kind: function.lua
+    source: file://re_consumer_probe.lua
+    method: run
+    modules: [security]
+    security:
+      groups: [app:re_consumer]
 
   - name: scope_service_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}
     source: file://scope_service_test.lua
     method: run
+    modules: [channel, registry]
     imports:
       test: wippy.test:test
       scope_loop: kickside.security.service:scope_loop

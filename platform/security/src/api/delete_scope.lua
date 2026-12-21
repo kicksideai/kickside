@@ -7,6 +7,7 @@ local api_errors = require("api_errors")
 local security = require("security")
 local store = require("scope_store")
 local funcs = require("funcs")
+local trigger_reconcile = require("trigger_reconcile")
 
 local GATE = "kickside.security.api:delete_scope.endpoint"
 
@@ -34,6 +35,13 @@ local function handler()
     if clear_err then
         return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
             (errors.wrap(clear_err, "scope deleted but its assignments remain") :: error), {slug = slug}, true)
+    end
+
+    local _, entries_err = trigger_reconcile.trigger()
+    if entries_err then
+        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
+            (errors.wrap(entries_err, "role deleted, but modules that read its registry entries do not see the change yet") :: error),
+            {slug = slug}, true)
     end
 
     return api_errors.respond(res, http.STATUS.OK, { success = true, slug = slug }, true)

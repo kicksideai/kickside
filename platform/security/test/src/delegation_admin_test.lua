@@ -11,7 +11,7 @@ local time = require("time")
 local scopes = require("scope_store")
 local identity = require("execution_identity")
 local sql = require("sql")
-local owned, target, root, group, group2, state, composed_slug
+local owned, target, root, group, group2, state, composed_slug, service
 local save = "app:delegation_save"
 local revoke = "app:delegation_revoke"
 
@@ -66,8 +66,10 @@ return {run = test.run_cases(function()
             owned[#owned + 1] = state.id
             replace(state)
             execute("INSERT INTO kickside_components (component_id,impl_id) VALUES ($1,$2)", {root, "app:delegation_fixture_root"})
+            service = registry_fixture.start_projector()
         end)
         test.after_each(function()
+            registry_fixture.stop_projector(service)
             if composed_slug then test.is_true((scopes.delete(composed_slug))) end
             local changes = assert(registry.snapshot()):changes()
             for _, entry in ipairs(assert(registry.find({["meta.intent"] = "execution_delegation"}))) do

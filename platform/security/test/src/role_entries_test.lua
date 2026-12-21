@@ -1,0 +1,242 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+-- Published modules read roles through the runtime's policy group index: Mail
+-- up to 0.1.9 declares composed groups on its functions, Work up to 0.1.73
+-- opens named scopes, Users 0.2.8 registers a group set, saved dataflow runs
+-- name binding ids. Each case reads the way one of them does.
+local test = require("test")
+local registry = require("registry")
+local funcs = require("funcs")
+local security = require("security")
+local time = require("time")
+local store = require("scope_store")
+local role_entries = require("role_entries")
+local writer = require("registry_fixture")
+local trigger_reconcile = require("trigger_reconcile")
+local execution = require("execution_identity")
+
+local NS = "kickside.security.scopes"
+local LETTERS = {"a", "b", "c", "d"}
+
+local function hex(id)
+    return (id:gsub(".", function(c) return string.format("%02x", string.byte(c)) end))
+end
+local function binding(id) return NS .. ".bindings:" .. hex(id) end
+
+local function apply(build)
+    local _, err = writer.apply(function(changes, snapshot) build(changes, snapshot) end, time.now():add(5 * time.SECOND))
+    test.is_nil(err)
+end
+
+local function policy(letter, groups)
+    return {id = "app:re_" .. letter, kind = "security.policy", data = {groups = groups,
+        policy = {actions = "read", resources = "app:re_item_" .. letter, effect = "allow"}}}
+end
+
+local function allowed(scope)
+    local actor, out = assert(security.new_actor("published-reader")), {}
+    for _, letter in ipairs(LETTERS) do
+        if scope:evaluate(actor, "read", "app:re_item_" .. letter) == "allow" then out[#out + 1] = letter end
+    end
+    return table.concat(out, ",")
+end
+
+-- named(group) and resolved(group) -> what a published and a current reader may read.
+local function named(group)
+    local scope, err = security.named_scope(group)
+    if not scope then return nil, err end
+    return allowed(scope), nil
+end
+local function resolved(group)
+    local result = assert(funcs.call("kickside.security.runtime:resolve_groups", {groups = {group}}))
+    return allowed(assert(execution.scope_from_groups(result.groups, result.policy_ids)))
+end
+
+local function save(slug, policies, target)
+    assert(store.upsert({slug = slug, policies = policies, target = target}))
+    test.is_true(assert(trigger_reconcile.trigger()))
+end
+
+local function run()
+    test.describe("role entries for published readers", function()
+        local original, service
+        test.before_each(function()
+            original = assert(registry.current_version())
+            apply(function(changes)
+                changes:create(policy("a", {"app:re_builtin"}))
+                for _, letter in ipairs({"b", "c", "d"}) do changes:create(policy(letter)) end
+                changes:create({id = "app:re_composition", kind = "registry.entry",
+                    meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_composed", groups = {"app:re_builtin", NS .. ":re_custom"}, policies = {"app:re_c"}}})
+                changes:create({id = "app:re_old_reader", kind = "registry.entry",
+                    meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_consumer", policies = {"app:re_c"}}})
+            end)
+            service = writer.start_projector()
+        end)
+        test.after_each(function()
+            for _, slug in ipairs({"re_custom", "re_empty", "re_added"}) do store.delete(slug) end
+            writer.stop_projector(service)
+            assert(registry.apply_version(original))
+        end)
+
+        test.it("opens a named scope with exactly the access the resolver gives", function()
+            save("re_custom", {"app:re_b"})
+            save("re_empty", {})
+            save("re_added", {"app:re_d"}, "app:re_builtin")
+            for group, want in pairs({["app:re_builtin"] = "a,d", ["app:re_composed"] = "a,b,c,d",
+                [NS .. ":re_custom"] = "b", [NS .. ":re_empty"] = ""}) do
+                test.eq((named(group)), want, group)
+                test.eq(resolved(group), want, group)
+            end
+        end)
+
+        test.it("runs a function that declares only a composed group", function()
+            local got, err = funcs.call("app:re_consumer_probe")
+            test.is_nil(err, tostring(err))
+            test.eq(got, "allow")
+        end)
+
+        test.it("shows a saved, changed and deleted role as soon as the write has answered", function()
+            local group = NS .. ":re_custom"
+            save("re_custom", {"app:re_b"})
+            test.eq((named(group)), "b")
+            test.eq((named("app:re_composed")), "a,b,c", "a composing role follows")
+            save("re_custom", {"app:re_d"})
+            test.eq((named(group)), "d")
+            test.eq((named("app:re_composed")), "a,c,d")
+            assert(store.delete("re_custom"))
+            assert(trigger_reconcile.trigger())
+            local gone, err = named(group)
+            test.is_nil(gone)
+            test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
+            test.eq((named("app:re_composed")), "a,c")
+            test.not_nil((security.policy(binding("app:re_b"))), "a saved run still finds its binding")
+        end)
+
+        test.it("removes permissions added to a built-in role with their row", function()
+            save("re_added", {"app:re_d"}, "app:re_builtin")
+            test.eq((named("app:re_builtin")), "a,d")
+            assert(store.delete("re_added"))
+            assert(trigger_reconcile.trigger())
+            test.eq((named("app:re_composed")), "a,c")
+        end)
+
+        test.it("follows a registry change without a request", function()
+            apply(function(changes)
+                changes:create({id = "app:re_late", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_late_group", policies = {"app:re_d"}}})
+            end)
+            local deadline, got = time.now():add(5 * time.SECOND), nil
+            while not got and time.now():before(deadline) do
+                got = named("app:re_late_group")
+                if not got then time.sleep("20ms") end
+            end
+            test.eq(got, "d")
+        end)
+
+        test.it("plans the entries of a module into the registry version that installs it", function()
+            local planned = {id = "app:re_module", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                data = {group_id = "app:re_module_group", policies = {"app:re_b", "app:re_module_policy"}}}
+            local shipped = {id = "app:re_module_policy", kind = "security.policy", data = {policy = {
+                actions = "read", resources = "app:re_item_d", effect = "allow"}}}
+            local result = assert(funcs.call("kickside.security.binding:registry_before_apply", {phase = "before_apply",
+                planned = {{op = "create", entry = planned}, {op = "create", entry = shipped}}}))
+            writer.stop_projector(service)
+            local version = assert(registry.current_version()):id()
+            apply(function(changes)
+                changes:create(planned)
+                changes:create(shipped)
+                for _, op in ipairs(result.ops) do
+                    if op.kind == "entry.create" then changes:create(op.entry)
+                    elseif op.kind == "entry.update" then changes:update(op.entry)
+                    else changes:delete(op.entry.id) end
+                end
+            end)
+            test.eq((named("app:re_module_group")), "b,d")
+            test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1)
+            service = writer.start_projector()
+            test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1, "nothing is left to write")
+        end)
+
+        test.it("answers Keeper after the entries follow its change", function()
+            apply(function(changes) changes:delete(binding("app:re_c")) end)
+            assert(funcs.call("kickside.security.binding:registry_observer", {}))
+            test.eq((named("app:re_consumer")), "c")
+        end)
+
+        test.it("signs a person of Users 0.2.8 in with the union of the groups", function()
+            save("re_custom", {"app:re_b"})
+            local groups = {"app:re_consumer", NS .. ":re_custom"}
+            local set = assert(funcs.call("kickside.security.binding:materialize_group_set", {groups = groups}))
+            test.eq((named(set.scope_name)), "b,c")
+            save("re_custom", {"app:re_d"})
+            local again = assert(funcs.call("kickside.security.binding:materialize_group_set", {groups = groups}))
+            test.eq(again.scope_name, set.scope_name)
+            test.eq((named(set.scope_name)), "c,d")
+            local none, err = funcs.call("kickside.security.binding:materialize_group_set", {groups = {"app:re_nowhere"}})
+            test.is_nil(none)
+            test.contains(tostring(err), "app:re_nowhere")
+        end)
+
+        test.it("replaces the entries of an older version by the same ids and drops only what has no reader", function()
+            writer.stop_projector(service)
+            local kept = binding("app:re_c")
+            local routes = {"kickside.security.projection:scope_re", NS .. ":re_descriptor"}
+            apply(function(changes, snapshot)
+                local entry = assert(snapshot:get(kept))
+                entry.meta.comment = nil
+                changes:update(entry)
+                changes:create({id = routes[1], kind = "registry.entry", data = {groups = {}},
+                    meta = {type = "kickside.security.scope_projection", managed_by = NS, target = "app:re_builtin"}})
+                changes:create({id = routes[2], kind = "security.scope", meta = {managed_by = NS}, data = {policies = {}}})
+                changes:create({id = "app:re_foreign", kind = "security.scope", meta = {managed_by = "app.other"}, data = {policies = {}}})
+            end)
+            local before = {}
+            for _, entry in ipairs(assert(registry.find({[".kind"] = "security.policy", ["meta.managed_by"] = NS}))) do
+                before[tostring(entry.id)] = true
+            end
+            local version = assert(registry.current_version()):id()
+            service = writer.start_projector()
+            for id in pairs(before) do test.not_nil((registry.get(id)), id) end
+            for _, id in ipairs(routes) do test.is_nil((registry.get(id)), id) end
+            test.not_nil((registry.get("app:re_foreign")))
+            test.contains(tostring(assert(registry.get(kept)).meta.comment), "Mail up to 0.1.9")
+            test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1, "one registry version")
+            assert(trigger_reconcile.trigger())
+            test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1, "a second pass writes nothing")
+        end)
+
+        test.it("keeps the shape of a policy with an unbound resource and still updates the others", function()
+            apply(function(changes)
+                changes:create({id = "app:re_unbound", kind = "security.policy",
+                    data = {policy = {actions = "read", resources = {""}, effect = "allow"}}})
+                changes:create({id = "app:re_no_resource", kind = "security.policy",
+                    data = {policy = {actions = "read", resources = table.create(1, 0), effect = "allow"}}})
+            end)
+            save("re_custom", {"app:re_unbound", "app:re_no_resource", "app:re_b"})
+            test.eq((named(NS .. ":re_custom")), "b")
+        end)
+
+        test.it("returns a failed pass, keeps current access right and recovers with the next change", function()
+            save("re_custom", {"app:re_b"})
+            apply(function(changes)
+                changes:create({id = "app:re_cycle", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_builtin", groups = {"app:re_composed"}}})
+            end)
+            assert(store.upsert({slug = "re_custom", policies = {"app:re_d"}}))
+            local ready, err = trigger_reconcile.trigger()
+            test.is_nil(ready)
+            test.contains(tostring(err), "group composition cycle")
+            test.eq(resolved(NS .. ":re_custom"), "d")
+            apply(function(changes) changes:delete("app:re_cycle") end)
+            assert(trigger_reconcile.trigger())
+            test.eq((named(NS .. ":re_custom")), "d")
+        end)
+
+        test.it("changes nothing when the entries already match", function()
+            test.eq(#assert(role_entries.plan(assert(registry.snapshot()))), 0)
+        end)
+    end)
+end
+
+return {run = test.run_cases(run)}

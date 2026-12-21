@@ -413,6 +413,16 @@ local function define_tests()
             _, apply_err = changes:apply()
             test.is_nil(apply_err)
         end)
+        test.it("keeps legacy group materialization unavailable to an ordinary caller", function()
+            local policy = assert(security.policy("app:projection_caller"))
+            local scope = assert(security.new_scope({policy}))
+            local bound = assert(funcs.new()):with_actor(security.new_actor("ordinary_member")):with_scope(scope)
+            local result, err = bound:call("kickside.security.binding:materialize_group_set", {
+                groups = {"app.security:admin", "app.security:user"}})
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+        end)
+
         test.it("preserves unchanged unrestricted access during allow-only updates and applies an added group on the next request", function()
             local uid = "group_session_unrestricted"
             local created, create_err = user_repo.create({user_id = uid, email = uid .. "@test.local", password = PASSWORD, status = "active"})

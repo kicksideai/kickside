@@ -7,7 +7,6 @@ local funcs = require("funcs")
 local security = require("security")
 local store = require("scope_store")
 local execution = require("execution_identity")
-local sweep = require("sweep")
 local storage = require("store")
 
 local RESOURCES = {"a", "b", "c", "d", "e", "f", "g", "leak"}
@@ -101,10 +100,10 @@ local function run()
             assert(store.upsert({slug = "am_transient", policies = {"app:am_extra_b"}}))
             test.eq(granted({"kickside.security.scopes:am_transient"}), "b")
             test.is_true(assert(store.delete("am_transient")))
-            test.eq(assert(registry.current_version()):id(), version, "a scope write performs no registry write")
+            test.eq(assert(registry.current_version()):id(), version, "a role row is in force without a registry write")
         end)
 
-        test.it("grants nothing from generated entries an older version left", function()
+        test.it("grants nothing from generated entries", function()
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = "kickside.security.scopes.bindings:am_leftover", kind = "security.policy",
                 meta = {private = true, managed_by = "kickside.security.scopes", scope_projection_policy = "app:am_extra_b"},
@@ -123,58 +122,6 @@ local function run()
             changes = assert(registry.snapshot()):changes()
             changes:delete("kickside.security.scopes.bindings:am_leftover")
             changes:delete("kickside.security.scopes.metadata:am_leftover")
-            assert(changes:apply())
-            if not ok then error(failure) end
-        end)
-
-        test.it("sweeps every generated entry an older version left in one changeset", function()
-            local generated = {
-                {id = "kickside.security.scopes.bindings:am_sweep", kind = "security.policy",
-                    meta = {private = true, managed_by = "kickside.security.scopes", scope_projection_policy = "app:am_extra_b"},
-                    data = {groups = {"app:am_native_only"}, policy = {actions = "read", resources = "app:am_leak", effect = "allow"}}},
-                {id = "kickside.security.scopes.metadata:am_sweep", kind = "security.policy",
-                    meta = {private = true, managed_by = "kickside.security.scopes", scope_metadata = true},
-                    data = {groups = {CUSTOM}, policy = {actions = "registry.get", resources = CUSTOM, effect = "allow"}}},
-                {id = "kickside.security.projection:scope_am_sweep", kind = "registry.entry",
-                    meta = {type = "kickside.security.scope_projection", managed_by = "kickside.security.scopes", target = CUSTOM},
-                    data = {groups = {}, scope_sources = {{slug = "am_custom", group_id = CUSTOM}}}},
-                {id = CUSTOM, kind = "security.scope",
-                    meta = {managed_by = "kickside.security.scopes", target = ""}, data = {policies = {"app:am_extra_b"}}},
-            }
-            local foreign = {
-                {id = "app:am_sweep_delegation", kind = "security.policy",
-                    meta = {managed_by = "kickside.security", intent = "execution_delegation"},
-                    data = {groups = {"app:am_native_only"}, policy = {actions = "security.actor.delegate", resources = "*", effect = "allow"}}},
-                {id = "app:am_sweep_route", kind = "registry.entry",
-                    meta = {type = "kickside.security.scope_projection", managed_by = "app.other"}, data = {}},
-                {id = "app:am_sweep_scope", kind = "security.scope", meta = {managed_by = "app.other"}, data = {policies = {}}},
-            }
-            local people = {{"app:am_builtin"}, {"app:am_composed"}, {CUSTOM}, {"app:am_authored", CUSTOM}, {"app:am_native_only"}}
-            local changes = assert(registry.snapshot()):changes()
-            for _, entry in ipairs(generated) do changes:create(entry) end
-            for _, entry in ipairs(foreign) do changes:create(entry) end
-            assert(changes:apply())
-            local before = {}
-            for i, groups in ipairs(people) do before[i] = assert(resolve(groups)).policy_ids end
-            local ok, failure = pcall(function()
-                local version = assert(registry.current_version()):id()
-                test.eq(assert(sweep.sweep()), #generated)
-                for _, entry in ipairs(generated) do test.is_nil((registry.get(entry.id)), entry.id) end
-                for _, entry in ipairs(foreign) do test.not_nil((registry.get(entry.id)), entry.id) end
-                local swept = assert(registry.current_version()):id()
-                test.eq(tonumber(swept), (tonumber(version) or 0) + 1, "one changeset")
-                test.eq(assert(sweep.sweep()), 0)
-                test.eq(assert(registry.current_version()):id(), swept, "a second sweep writes nothing")
-                for i, groups in ipairs(people) do
-                    test.eq(table.concat(assert(resolve(groups)).policy_ids, ","), table.concat(before[i], ","))
-                end
-            end)
-            changes = assert(registry.snapshot()):changes()
-            for _, list in ipairs({generated, foreign}) do
-                for _, entry in ipairs(list) do
-                    if registry.get(entry.id) then changes:delete(entry.id) end
-                end
-            end
             assert(changes:apply())
             if not ok then error(failure) end
         end)
