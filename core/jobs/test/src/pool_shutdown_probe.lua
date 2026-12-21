@@ -2,6 +2,7 @@
 local channel = require("channel")
 local process = require("process")
 local sql = require("sql")
+local time = require("time")
 local worker_pool = require("worker_pool")
 local fixture = require("job_fixture")
 local claim = require("claim")
@@ -78,6 +79,14 @@ local function run_pool(observer: string, topic: string, blocked_step: string): 
         }
     end
     return worker_pool.new({
+        time = blocked_step == "instant_timeout" and {
+            now = time.now,
+            after = function()
+                local expired = channel.new(0)
+                expired:close()
+                return expired
+            end,
+        } or nil,
         events = pool_events,
         policy = function() return policy, nil end,
         migrations_ready = function() return true, nil end,
@@ -108,7 +117,7 @@ local function run_pool(observer: string, topic: string, blocked_step: string): 
                         else
                             announce("retention")
                         end
-                        if blocked_step == "retention" then gate:receive() end
+                        if blocked_step == "retention" or blocked_step == "instant_timeout" then gate:receive() end
                     end,
                 }
             end,
