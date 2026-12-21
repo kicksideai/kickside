@@ -141,31 +141,10 @@ function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
         if source ~= nil and native[source] then by_policy[source] = {} end
     end
     for group, policies in pairs(scopes) do
-        local remaining, candidates = {}, {}
         for _, id in ipairs(policies) do
             if not native[id] then return nil, (errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy unavailable: " .. tostring(id)}) :: error) end
             by_policy[id] = by_policy[id] or {}
-            if not remaining[id] then candidates[#candidates + 1] = id end
-            remaining[id] = fingerprints[id]
-        end
-        table.sort(candidates, function(left, right)
-            local a, b = profiles[fingerprints[left].digest], profiles[fingerprints[right].digest]
-            local a_size, b_size = #a.actions * #a.resources, #b.actions * #b.resources
-            if a_size ~= b_size then return a_size < b_size end
-            return left < right
-        end)
-        local grants = coverage.grants(remaining, profiles)
-        for _, id in ipairs(candidates) do
-            local fingerprint = remaining[id]
-            local redundant = false
-            if fingerprint.effect == "allow" then
-                coverage.revoke(grants, id, fingerprint, profiles)
-                redundant = coverage.covers(fingerprint, grants, profiles)
-                if not redundant then coverage.grant(grants, id, fingerprint, profiles) end
-            end
-            if not redundant then
-                by_policy[id][group] = true
-            end
+            by_policy[id][group] = true
         end
         local policy_set = canonical_json.object({})
         for id in pairs(effective[group] or {}) do

@@ -651,7 +651,7 @@ const He = ["aria-labelledby"], Ke = {
   class: "ks-empty"
 }, St = {
   key: 4,
-  class: "ks-shell"
+  class: "ks-shell kx-settings-shell"
 }, At = { class: "ks-pane-head" }, Mt = { class: "ks-pane-ico" }, Ct = { class: "ks-pane-head-text" }, Nt = { key: 0 }, jt = {
   key: 2,
   class: "ks-empty"
@@ -713,7 +713,7 @@ const He = ["aria-labelledby"], Ke = {
           "onUpdate:value": E
         }, null, 8, ["value", "groups"]),
         y("section", {
-          class: B(["ks-pane", { "ks-pane-flush": !c.value && p.value && p.value.component_tag }])
+          class: B(["ks-pane kx-settings-pane", { "ks-pane-flush": !c.value && p.value && p.value.component_tag }])
         }, [
           c.value ? (n(), i(O, { key: 0 }, [
             f[0] || (f[0] = y("header", { class: "ks-pane-head" }, [
@@ -760,4 +760,4 @@ const He = ["aria-labelledby"], Ke = {
 export {
   Dt as mountConfig
 };
-//# sourceMappingURL=lazy-mount-C8tPNoTn.js.map
+//# sourceMappingURL=lazy-mount-Drg3nrH2.js.map

@@ -4257,6 +4257,15 @@ entries:
       runtime_policy: kickside.core.jobs.policy:runtime
       policy_settings_fixture: app:policy_settings_fixture
 
+  - name: settings_block_test
+    kind: function.lua
+    meta: {type: test, suite: jobs_settings_block, comment: Jobs settings carry a readable name and a section in the Settings catalog.}
+    source: file://settings_block_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      settings_blocks: kickside.settings:settings_blocks
+
   - name: settings_binding_authority_test
     kind: function.lua
     meta: {type: test, suite: jobs_settings_binding_authority, comment: Resolves Jobs policy through the declared default Settings binding without caller Settings authority.}
