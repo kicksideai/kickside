@@ -96,14 +96,6 @@ function M.grant(grants, id, fingerprint, profiles)
         grants.exact[pair][id] = fingerprint
     end)
 end
-function M.revoke(grants, id, fingerprint, profiles)
-    local profile = profiles[fingerprint.digest]
-    grants.patterned[id] = nil
-    if not profile then return end
-    each_pair(profile, function(pair)
-        if grants.exact[pair] then grants.exact[pair][id] = nil end
-    end)
-end
 function M.grants(policies, profiles)
     local grants = {exact = {}, patterned = {}}
     for id, fingerprint in pairs(policies or {}) do M.grant(grants, id, fingerprint, profiles) end
