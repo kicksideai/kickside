@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.51](https://github.com/kicksideai/kickside/compare/users-v0.2.50...users-v0.2.51) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.2.50](https://github.com/kicksideai/kickside/compare/users-v0.2.49...users-v0.2.50) (2026-12-21)
 
 
