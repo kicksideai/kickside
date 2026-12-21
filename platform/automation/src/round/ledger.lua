@@ -303,6 +303,17 @@ local function upsert_rows(tx: any, rows: { { any } }, dbtype: string): error?
     return nil
 end
 
+-- counted_uncertain(row) -> whether an existing ledger row is an uncertain item
+-- the drive's uncertain_count holds. A delivery reserved by a round that is
+-- still live is uncertain in the ledger but not counted until the round
+-- loses the ability to commit.
+function M.counted_uncertain(row: Map?): boolean
+    if row == nil or row.state ~= M.STATE.UNCERTAIN then return false end
+    local item = type(row.item) == "table" and row.item or {}
+    local reservation = item.reservation
+    return not (type(reservation) == "table" and reservation.recorded ~= true)
+end
+
 -- record_tx keeps the drive's ledger count and all item writes in the caller's
 -- fenced transaction. Reads use bounded key lists; writes use bounded batches.
 function M.record_tx(tx: any, owner_id: string, source_port: string, outcomes: { Map }, now: string, resolved_expires_at: string, round: Map?): (integer?, error?, boolean?, Map?, integer?)
@@ -321,7 +332,7 @@ function M.record_tx(tx: any, owner_id: string, source_port: string, outcomes: {
         local identity = tostring(item.delivery_key)
         local existing = prior[tostring(item.item_key) .. "\n" .. identity]
         local was_unresolved = existing ~= nil and UNRESOLVED[tostring(existing.state)] == true
-        if existing ~= nil and existing.state == M.STATE.UNCERTAIN then uncertain_delta = uncertain_delta - 1 end
+        if M.counted_uncertain(existing) then uncertain_delta = uncertain_delta - 1 end
         if o.state == M.STATE.UNCERTAIN then uncertain_delta = uncertain_delta + 1 end
         if o.state == M.STATE.RESOLVED then
             if was_unresolved then
@@ -333,6 +344,12 @@ function M.record_tx(tx: any, owner_id: string, source_port: string, outcomes: {
             for k, v in pairs(item) do if k ~= "attempts" and k ~= "delivery_evidence" then stored[k] = v end end
             local prior_item: Map? = existing and existing.item or nil
             if prior_item and stored.reservation == nil then stored.reservation=prior_item.reservation end
+            if o.state == M.STATE.UNCERTAIN and type(stored.reservation) == "table" then
+                local settled: Map = {}
+                for k, v in pairs(stored.reservation) do settled[k] = v end
+                settled.recorded = true
+                stored.reservation = settled
+            end
             local pending = o.state == M.STATE.WAITING and type(o.error) == "table"
                 and o.error.code == failure_classification.EFFECT_PENDING
             stored.pending_effect = (pending or (prior_item and prior_item.pending_effect == true)) and true or nil

@@ -1,5 +1,7 @@
 local sql = require("sql")
 local automation_db = require("automation_db")
+local drive = require("drive")
+local round_abandon = require("round_abandon")
 
 local M = {}
 
@@ -36,6 +38,10 @@ function M.fence(request: any): (any?, error?)
         if row.phase == "blocked_source_deleted" then
             return { fenced = true, consumer_status = "blocked_source_deleted" }, nil
         end
+        local locked, lock_err = drive.lock_tx(tx, owner, { drive_key })
+        if lock_err or not locked then return nil, failure("source fence drive lock failed", lock_err or "missing row") end
+        local _, abandon_err = round_abandon.record_tx(tx, (locked :: any)[drive_key], drive.utc_now())
+        if abandon_err then return nil, abandon_err end
         local result, update_err = tx:execute("UPDATE kickside_automation_drive SET phase='blocked_source_deleted',"
             .. " enabled=$1, revision=revision+1, round_token=NULL, round_until=NULL,"
             .. " last_error_json=$2 WHERE automation_id=$3 AND drive_key=$4 AND source_thread_id=$5",

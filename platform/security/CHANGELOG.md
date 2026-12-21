@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.42](https://github.com/kicksideai/kickside/compare/security-v0.2.41...security-v0.2.42) (2026-12-21)
+
+
+### Bug Fixes
+
+* **security:** name an unavailable permission by its id ([#1343](https://github.com/kicksideai/kickside/issues/1343)) ([b79e012](https://github.com/kicksideai/kickside/commit/b79e012813f8101bc4d8db03dcfdede781f88025))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+
 ## [0.2.41](https://github.com/kicksideai/kickside/compare/security-v0.2.40...security-v0.2.41) (2026-12-19)
 
 

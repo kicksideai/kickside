@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.44](https://github.com/kicksideai/kickside/compare/component-v0.3.43...component-v0.3.44) (2026-12-21)
+
+
+### Bug Fixes
+
+* **component:** a component's delete takes the children it owns ([#1341](https://github.com/kicksideai/kickside/issues/1341)) ([87aab8b](https://github.com/kicksideai/kickside/commit/87aab8b74b4d45563b2adac62992d66c28a84175))
+* **component:** a runtime read that finds no component names it ([#1357](https://github.com/kicksideai/kickside/issues/1357)) ([2514c70](https://github.com/kicksideai/kickside/commit/2514c7081d7ff80df28e180dede9765b88424af7))
+* **component:** an owned child that finishes deleting during the parent's admission does not refuse the parent ([#1358](https://github.com/kicksideai/kickside/issues/1358)) ([b0b6df2](https://github.com/kicksideai/kickside/commit/b0b6df21789f11dcb8b061fcee03ca60017819f1))
+* **core:** a delete of a deleted thread answers denied access every time ([#1372](https://github.com/kicksideai/kickside/issues/1372)) ([d7098f7](https://github.com/kicksideai/kickside/commit/d7098f755ef8f2d0fac57f64684c1bfcfd25fac8))
+
 ## [0.3.43](https://github.com/kicksideai/kickside/compare/component-v0.3.42...component-v0.3.43) (2026-12-19)
 
 

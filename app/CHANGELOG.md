@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.106](https://github.com/kicksideai/kickside/compare/kickside-v0.2.105...kickside-v0.2.106) (2026-12-21)
+
+
+### Bug Fixes
+
+* **app:** keep viewBox on SVG charts in the chat ([#1362](https://github.com/kicksideai/kickside/issues/1362)) ([3f15856](https://github.com/kicksideai/kickside/commit/3f15856cc9c4ddfdaf03959bf884989e1cfe113a))
+* **app:** lock Keeper 0.5.132 ([#1351](https://github.com/kicksideai/kickside/issues/1351)) ([6285f76](https://github.com/kicksideai/kickside/commit/6285f766abc4c63cc89af3de031e586bf4a43185))
+* **app:** lock Keeper 0.5.133 ([#1356](https://github.com/kicksideai/kickside/issues/1356)) ([3de8789](https://github.com/kicksideai/kickside/commit/3de8789201547dfb39da1a2fbd69bdb234f31db7))
+* **app:** refresh the lock to the modules released since 0.2.104 ([#1347](https://github.com/kicksideai/kickside/issues/1347)) ([dc7f1d6](https://github.com/kicksideai/kickside/commit/dc7f1d687d5433dd58d3ab24fe6e3bcfa8e7cff9))
+* **app:** secondary text buttons take the muted text colour ([#1371](https://github.com/kicksideai/kickside/issues/1371)) ([4844046](https://github.com/kicksideai/kickside/commit/4844046191b28489e312b0a485a258f1fb4c3855))
+* **app:** Sign out revokes the session on the server ([#1335](https://github.com/kicksideai/kickside/issues/1335)) ([c1e5d12](https://github.com/kicksideai/kickside/commit/c1e5d127c98a6079f67290e89bb0de81cd766ef7))
+* **app:** the light danger colour carries white text at 4.5:1 ([#1324](https://github.com/kicksideai/kickside/issues/1324)) ([c8dc17c](https://github.com/kicksideai/kickside/commit/c8dc17c3363216c406ae55a39a1f02b3475c00f6))
+* **app:** the light warn Tag reads at 4.5:1 ([#1349](https://github.com/kicksideai/kickside/issues/1349)) ([a713341](https://github.com/kicksideai/kickside/commit/a7133411fc9f39354952e6547cc4ed7c1f382c3b))
+* **component:** a component's delete takes the children it owns ([#1341](https://github.com/kicksideai/kickside/issues/1341)) ([87aab8b](https://github.com/kicksideai/kickside/commit/87aab8b74b4d45563b2adac62992d66c28a84175))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+* **ui:** sm shell layout for phones ([#1320](https://github.com/kicksideai/kickside/issues/1320)) ([cbfda29](https://github.com/kicksideai/kickside/commit/cbfda29c8f1a1b25c2a2dd0a33fa57bc7cea1edf))
+
 ## [0.2.105](https://github.com/kicksideai/kickside/compare/kickside-v0.2.104...kickside-v0.2.105) (2026-12-20)
 
 

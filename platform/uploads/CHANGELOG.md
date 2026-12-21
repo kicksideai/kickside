@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.56](https://github.com/kicksideai/kickside/compare/uploads-v0.3.55...uploads-v0.3.56) (2026-12-21)
+
+
+### Bug Fixes
+
+* **uploads:** a failed upload states the reason recognition gave for its page ([#1353](https://github.com/kicksideai/kickside/issues/1353)) ([47a0b89](https://github.com/kicksideai/kickside/commit/47a0b89b39990c37cd05d1ff0462b65a88957bd0))
+* **uploads:** the OCR image budget is checked before the format ([#1344](https://github.com/kicksideai/kickside/issues/1344)) ([e870989](https://github.com/kicksideai/kickside/commit/e870989ae2a5185cf8fc7228a095de7748ecefe3))
+* **uploads:** the preview's failure banner keeps its icon, sentence and Retry on one centre line ([#1364](https://github.com/kicksideai/kickside/issues/1364)) ([7d3aa87](https://github.com/kicksideai/kickside/commit/7d3aa87237f3b499fc3052d753f141368a21b749))
+
 ## [0.3.55](https://github.com/kicksideai/kickside/compare/uploads-v0.3.54...uploads-v0.3.55) (2026-12-20)
 
 

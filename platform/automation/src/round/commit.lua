@@ -23,6 +23,7 @@ local ledger = require("round_ledger")
 local reconcile = require("round_reconcile")
 local row_limit = require("row_limit")
 local history = require("round_history")
+local round_abandon = require("round_abandon")
 
 local M = {}
 
@@ -400,6 +401,8 @@ function M.settle_tx(tx: any, round: Map, failure: Map): (Map?, error?)
         attempts = failure.attempts, at = round.now, next_attempt_at = failure.next_run_at,
     })
     if enc_err then return nil, internal("failed to encode the round failure", enc_err) end
+    local _, abandon_err = round_abandon.record_tx(tx, d, round.now)
+    if abandon_err then return nil, abandon_err end
     local write_err = write(tx, round, {
         round_token = sql.NULL, round_until = sql.NULL,
         phase = failure.phase, last_error_json = encoded, last_round_at = round.now,

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.111](https://github.com/kicksideai/kickside/compare/models-v0.1.110...models-v0.1.111) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
 ## [0.1.110](https://github.com/kicksideai/kickside/compare/models-v0.1.109...models-v0.1.110) (2026-12-19)
 
 
