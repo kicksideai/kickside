@@ -1,9 +1,9 @@
 import { u as D, a as B, W as q } from "./wc-runtime-D-UdhneU.js";
 import { defineComponent as H, ref as N, onMounted as R, onBeforeUnmount as O, openBlock as j, createElementBlock as F } from "vue";
 import { getLayoutManager as W, on as z, define as K } from "@wippy-fe/proxy";
-import { s as b, a as U, l as h, e as V, i as p, C as Z, b as G, m as J, M as Q, c as X, A as i } from "./hostRoute-zAgJIcxb.js";
+import { s as b, a as U, l as h, e as V, i as p, C as Z, b as G, m as J, M as Q, c as X, A as i } from "./hostRoute-BJSD5zt1.js";
 import { e as Y, c as $ } from "./chatStart-CkrD1wpS.js";
-import { u as tt } from "./useHostRoute-CdzDcqsP.js";
+import { u as tt } from "./useHostRoute-L_GuhQLb.js";
 import { u as et } from "./useSessionsApi-BIuCYu5K.js";
 const ot = { "aria-hidden": "true" }, y = "artifact-modal", at = /* @__PURE__ */ H({
   __name: "ArtifactCoordinator",

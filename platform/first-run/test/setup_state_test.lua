@@ -4,6 +4,7 @@ local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local http_client = require("http_client")
 local json = require("json")
+local time = require("time")
 local registry = require("registry")
 local sql = require("sql")
 local http_address = require("http_address")
@@ -82,14 +83,14 @@ local function create_member()
     return sign_in(MEMBER)
 end
 
--- The Finish setup entry among the navigation items the caller gets.
-local function setup_entry(token)
+-- What the workspace shell gets: the splash offered to the caller, and whether
+-- any navigation item leads to setup.
+local function shell(token)
     local status, body = request("GET", "/api/v1/nav/list", token)
     test.eq(status, 200, json.encode(body))
-    for _, item in ipairs(body.items or {}) do
-        if item.route_name == "first_run_setup" then return item end
-    end
-    return nil
+    local navigation = json.encode({items = body.items, categories = body.categories})
+    test.is_nil((navigation:find("setup", 1, true)))
+    return body.splash and body.splash.id or nil
 end
 
 local function denied(status)
@@ -128,11 +129,7 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_true(body.modules_reviewed)
-            local entry = setup_entry(token)
-            test.not_nil(entry)
-            test.eq(entry.path, "/finish-setup")
-            test.eq(entry.component_tag, "kickside-first-run-resume")
-            test.eq(entry.description, "Name your workspace, add a model, modules or an external agent.")
+            test.eq(shell(token), "first_run_setup")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
@@ -161,7 +158,17 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_false(body.open)
-            test.is_nil(setup_entry(token))
+            test.is_nil(shell(token))
+        end)
+
+        test.it("offers setup again at the next sign-in while it is open", function()
+            local token = create_admin()
+            test.eq(shell(token), "first_run_setup")
+            local status, body = request("POST", "/api/v1/ui/splash/first_run_setup/seen", token)
+            test.eq(status, 200, json.encode(body))
+            test.is_nil(shell(token))
+            time.sleep("1100ms")
+            test.eq(shell(sign_in(ADMIN)), "first_run_setup")
         end)
 
         test.it("refuses recommendations when setup is closed", function()
