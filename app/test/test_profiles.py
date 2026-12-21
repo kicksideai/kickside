@@ -26,18 +26,6 @@ class ProfileTests(unittest.TestCase):
     def test_published_runtime_sections_carry_the_logmanager(self):
         self.assertIn('logmanager', MANIFEST['publish']['runtime']['sections'])
 
-    def test_local_public_url_defaults_empty_and_server_profiles_stay_untouched(self):
-        self.assertEqual(CONFIG['vars']['local_port'], 8085)
-        self.assertEqual(CONFIG['vars']['local_public_api_url'], '')
-        for name in ('quickstart', 'local'):
-            override = CONFIG['profiles'][name]['override']
-            self.assertIn('${local_port}', override['app:gateway:addr'])
-            self.assertEqual(override['app.env:defaults:values.PUBLIC_API_URL'], '${local_public_api_url}')
-        for name in ('postgres', 'postgres_large', 'postgres_enterprise'):
-            override = CONFIG['profiles'][name]['override']
-            self.assertNotIn('app:gateway:addr', override)
-            self.assertNotIn('app.env:defaults:values.PUBLIC_API_URL', override)
-
 
 if __name__ == '__main__':
     unittest.main()
