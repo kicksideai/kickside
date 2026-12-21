@@ -139,6 +139,11 @@ a { color: var(--p-primary-color); }
 .fr-hint { font-size: 12.5px; color: var(--p-text-muted-color); }
 .fr-loading { display: flex; align-items: center; gap: 10px; color: var(--p-text-muted-color); font-size: 13.5px; padding: 6px 0; }
 .fr-loading svg { width: 18px; height: 18px; }
+.fr-spin {
+  width: 16px; height: 16px; flex: none; display: inline-block; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: kx-spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .fr-spin { animation: none; } }
 
 /* ─── Fields ────────────────────────────────────────────────────────── */
 .fr-form { display: flex; flex-direction: column; gap: 18px; }

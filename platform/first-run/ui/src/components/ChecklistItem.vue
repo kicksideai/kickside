@@ -23,7 +23,7 @@ const CHIPS: Record<ItemState, string> = { done: 'Done', optional: 'Optional', i
   <li class="fr-item" :class="[props.state, { open: props.open }]" :data-state="props.state">
     <button type="button" class="fr-item-head" :aria-expanded="props.open" :aria-controls="bodyId" @click="emit('toggle')">
       <span class="fr-item-marker" aria-hidden="true">
-        <span v-if="props.state === 'installing'" class="kx-spin" />
+        <span v-if="props.state === 'installing'" class="fr-spin" />
         <Icon v-else :icon="props.state === 'done' ? 'tabler:check' : props.state === 'attention' ? 'tabler:alert-triangle' : 'tabler:circle-dashed'" />
       </span>
       <span class="fr-item-text">
