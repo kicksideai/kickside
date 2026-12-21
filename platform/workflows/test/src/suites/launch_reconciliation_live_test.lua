@@ -129,6 +129,18 @@ local function pending_event(row: Map): boolean
     return row.terminal_event_pending == true or row.terminal_event_pending == 1
 end
 
+-- One run written by an automation, as its round writes it.
+local function write_run(id: string): string
+    local sink = run_writable.new({ load_identity = function() return identity.capture({}) end,
+        repo = { ACCESS = { READ = 1 }, require_access = function() return nil end } })
+    local automation_id = uuid.v4()
+    local result = sink.write({ config = { flow_ref = { kind = "flow", id = id, version = 1 } }, input = { count = 23 },
+        sink_op = "create", identity_key = "item-1", idempotency_key = uuid.v4(), origin = automation_id,
+        automation_ref = { kind = "automation", id = automation_id, revision = 1 } })
+    if not result.success then error(tostring(result.error and result.error.message)) end
+    return result.dest_ref.run_id
+end
+
 local function define_tests()
     test.describe("live workflow and Dataflow reconciliation", function()
         test.it("failed creation retains its cause when the flow remains absent", function()
@@ -530,21 +542,31 @@ local function define_tests()
         -- a flow that maintenance creates.
         test.it("a run started under the approval guard stores it for the flow", function()
             local id = published()
-            local function guard_of(context: any): (any, any)
+            local function guard_of(context: any, by_automation: boolean): (any, any)
                 local executor: any = funcs.new():with_context(context)
-                local answer, err = executor:call("kickside.workflows.agent:flows_manage",
-                    { action = "run", id = id, version = 1, input = { count = 21 } })
+                local run_id, err
+                if by_automation then
+                    run_id, err = executor:call("app:launch_reconciliation_write_run", id)
+                else
+                    local answer
+                    answer, err = executor:call("kickside.workflows.agent:flows_manage",
+                        { action = "run", id = id, version = 1, input = { count = 21 } })
+                    run_id = answer and answer.run_id
+                end
                 test.is_nil(err, tostring(err))
-                local row = read_row(answer.run_id)
+                local row = read_row(run_id)
                 local payload = assert(json.decode(row.creation_payload_json)) :: any
                 return payload.options.metadata.tool_approval_guard, flow_metadata(row.dataflow_id).tool_approval_guard
             end
-            local stored, kept = guard_of({ tool_approval_guard = { set_by = "test" } })
-            test.eq(stored and stored.set_by, "test")
-            test.eq(kept and kept.set_by, "test")
-            stored, kept = guard_of({})
-            test.is_nil(stored)
-            test.is_nil(kept)
+            for _, by_automation in ipairs({ false, true }) do
+                local label = by_automation and "written by an automation" or "launched by a tool"
+                local stored, kept = guard_of({ tool_approval_guard = { set_by = "test" } }, by_automation)
+                test.eq(stored and stored.set_by, "test", label)
+                test.eq(kept and kept.set_by, "test", label)
+                stored, kept = guard_of({}, by_automation)
+                test.is_nil(stored, label)
+                test.is_nil(kept, label)
+            end
         end)
 
         test.it("a flow that maintenance creates takes the guard from the stored payload", function()
@@ -905,6 +927,7 @@ local function run_actor(entry: string, options: any): any
 end
 
 return {
+    write_run = write_run,
     run = function(options: any): any return run_actor("app:launch_reconciliation_live_actor_run", options) end,
     actor_run = function(options: any): any return cases(options) end,
     admission_run = function(options: any): any return run_actor("app:native_admission_recovery_actor_run", options) end,

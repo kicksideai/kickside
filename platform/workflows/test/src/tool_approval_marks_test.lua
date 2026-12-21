@@ -5,7 +5,7 @@ local registry = require("registry")
 -- An agent asks before it creates, changes or deletes work that runs later without a person.
 -- Such work is not checked when it runs, so the question belongs here.
 local MARKED: {[string]: {string}} = {
-    ["kickside.workflows.agent:flows_manage"] = { "create", "import", "apply", "publish", "restore", "delete" },
+    ["kickside.workflows.agent:flows_manage"] = { "publish", "restore", "delete" },
 }
 
 local function define_tests()

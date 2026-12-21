@@ -5,8 +5,8 @@ local registry = require("registry")
 -- An agent asks before it creates, changes or deletes work that runs later without a person.
 -- Such work is not checked when it runs, so the question belongs here.
 local MARKED: {[string]: {string}} = {
-    ["kickside.automation.agent:automations_manage"] = { "install", "reconfigure", "import", "uninstall", "set_execution_identity" },
-    ["kickside.automation.agent:recurring_tasks"] = { "create", "update", "delete" },
+    ["kickside.automation.agent:automations_manage"] = { "install", "reconfigure", "resume", "import", "uninstall", "set_execution_identity" },
+    ["kickside.automation.agent:recurring_tasks"] = { "create", "update", "resume", "delete" },
 }
 
 local function define_tests()

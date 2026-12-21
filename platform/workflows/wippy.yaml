@@ -24,6 +24,7 @@ embed:
   - kickside.workflows:ui_fs
 exclude:
   - "app:**"
+  - "scripts/**"
   - "app.env:**"
   - "ui/node_modules:**"
   - "ui/coverage:**"

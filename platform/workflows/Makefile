@@ -12,6 +12,7 @@ dev:
 	$(MAKE) -C ../.. watch MOD=$(MODULE)
 watch: dev
 lint:
+	./scripts/run-creation.sh
 	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	cd test && ./run-tests.sh

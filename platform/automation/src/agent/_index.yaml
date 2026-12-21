@@ -113,10 +113,11 @@ entries:
       title: Automations Manage
       approval:
         required: true
-        when: { action: [install, reconfigure, import, uninstall, set_execution_identity] }
+        when: { action: [install, reconfigure, resume, import, uninstall, set_execution_identity] }
         summary:
           install: "Install an automation of the type {type}"
           reconfigure: "Change the settings of an automation"
+          resume: "Turn an automation on again"
           import: "Import an automation"
           uninstall: "Remove an automation"
           set_execution_identity: "Change who an automation runs as"
@@ -365,10 +366,11 @@ entries:
       title: Recurring Tasks
       approval:
         required: true
-        when: { action: [create, update, delete] }
+        when: { action: [create, update, resume, delete] }
         summary:
           create: "Create the scheduled task {title}"
           update: "Change a scheduled task"
+          resume: "Turn a scheduled task on again"
           delete: "Delete a scheduled task"
         note: "A scheduled task runs later without asking."
       mcp:
