@@ -189,6 +189,7 @@ local function define_tests()
                 {status = {state = "pending"}, open = true, ended = false},
                 {status = {state = "sealed", claim = "local"}, open = true, ended = false},
                 {status = {state = "sealed"}, open = false, ended = true},
+                {status = {state = "sealed", claim = "other"}, open = false, ended = false},
                 {status = assert(funcs.call("kickside.hub.first_boot:setup_disabled")), open = false, ended = false},
             }
             for _, case in ipairs(cases) do

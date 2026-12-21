@@ -97,12 +97,13 @@ local function main(): number
         now = function(): number return time.now():unix() end,
         stopping = function() return stopping end,
     }
-    -- Whether first-run is a root of this deployment, which is what Keeper can uninstall.
-    local function setup_installed(): (boolean?, unknown?)
+    -- Whether first-run is a root of this deployment that no other root needs, which is what Keeper can uninstall.
+    local function setup_removable(): (boolean?, unknown?)
         local inventory, list_err = hub_service.list_dependencies({ component = workspace_setup.COMPONENT,
-            include_modules = false, include_entries = false, include_migrations = false })
+            include_entries = false, include_migrations = false })
         if not inventory then return nil, list_err end
-        return #(inventory.dependencies or {}) > 0, nil
+        local root = (inventory.dependencies or {})[1]
+        return root ~= nil and root.used_by_count == 0, nil
     end
     local function uninstall(args: table): (unknown?, unknown?)
         return hub_service.uninstall(args, { actor_id = actor })
@@ -113,13 +114,23 @@ local function main(): number
     end
     local _, setup_err = retry(function()
         local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install)
-            or workspace_setup.remove(workspace_setup.ended, setup_installed, uninstall)
         local pending = failure.temporary(failure.inspect(err))
-        return err == nil, err, pending and "Applying workspace setup." or nil
+        return err == nil, err, pending and "Installing workspace setup." or nil
     end)
     if setup_err then
         if failure.inspect(setup_err).kind == errors.CANCELED then return 0 end
         error(setup_err)
+    end
+    -- The chosen modules install whether or not the ended setup could be removed; a refused removal fails the service at its end.
+    local _, removal_err = retry(function()
+        local err = workspace_setup.remove(workspace_setup.ended, setup_removable, uninstall)
+        local pending = failure.temporary(failure.inspect(err))
+        return err == nil, err, pending and "Removing workspace setup." or nil
+    end)
+    if removal_err then
+        local cause = failure.inspect(removal_err)
+        if cause.kind == errors.CANCELED then return 0 end
+        log:warn("workspace setup was not removed", { kind = cause.kind, code = cause.code })
     end
     local result, err = retry(function()
         local result, err = installer.run(deps)
@@ -140,6 +151,7 @@ local function main(): number
     elseif terminal and terminal.status ~= "none" then
         log:info("first boot module install finished", { status = terminal.status })
     end
+    if removal_err then error(removal_err) end
     return 0
 end
 

@@ -439,6 +439,36 @@ entries:
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_migrations_workspace
 
+  - name: first_boot_unremovable_workspace
+    kind: library.lua
+    modules: [process]
+    source: |
+      local process = require("process")
+      return {
+          needed = function() return false, nil end,
+          ensure = function() return nil end,
+          ended = function() return true, nil end,
+          remove = function()
+              assert(process.send("app:first_boot_migrations_observer", "trace", "remove"))
+              return errors.new({kind = errors.CONFLICT, message = "another change is being applied"})
+          end,
+      }
+
+  - name: first_boot_unremovable_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_ok
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_unremovable_workspace
+
   - name: first_boot_migrations_failing_process
     kind: process.lua
     source: file://first_boot_retry_source.lua

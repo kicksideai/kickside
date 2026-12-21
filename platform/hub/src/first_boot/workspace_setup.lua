@@ -39,7 +39,7 @@ function M.is_open(status: BootstrapStatus): boolean
 end
 
 function M.is_ended(status: BootstrapStatus): boolean
-    return status.state == "sealed" and status.claim ~= "local"
+    return status.state == "sealed" and status.claim == nil
 end
 
 local function bootstrap(answer: (BootstrapStatus) -> boolean): (boolean?, error?)
@@ -86,11 +86,11 @@ end
 -- remove uninstalls first-run through Keeper once setup has ended. The checklist
 -- does the same on Finish and Skip; this covers a module left installed because
 -- that request never reached Keeper or was refused.
-function M.remove(ended, installed, uninstall): unknown?
+function M.remove(ended, removable, uninstall): unknown?
     local over, state_err = ended()
     if not over then return state_err end
-    local present, inventory_err = installed()
-    if not present then return inventory_err end
+    local root, inventory_err = removable()
+    if not root then return inventory_err end
     local _, uninstall_err = uninstall({component = M.COMPONENT})
     return uninstall_err
 end

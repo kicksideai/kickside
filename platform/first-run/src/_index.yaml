@@ -126,7 +126,7 @@ entries:
       title: Finish setup
       icon: tabler:sparkles
       scope: user
-      audience: all
+      audience: admin
       priority: 100
       required_access:
         - kickside.first-run.api:recommendations.endpoint
