@@ -91,7 +91,9 @@ local function define_tests()
                 local listed = member_endpoints[id] == true
                 local router_data = {}
                 if product or listed then
-                    local router, router_err = registry.get(meta.router)
+                    -- a router without a namespace is one of the endpoint's own namespace
+                    local router_id = meta.router:find(":", 1, true) and meta.router or (id:match("^[^:]+:") .. meta.router)
+                    local router, router_err = registry.get(router_id)
                     test.is_nil(router_err, id)
                     test.not_nil(router, id)
                     router_data = router and (router.data or router) or {}
