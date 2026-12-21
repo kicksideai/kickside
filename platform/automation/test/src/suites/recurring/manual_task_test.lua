@@ -77,16 +77,19 @@ return {run = test.run_cases(function()
         end)
         test.it("ignores forged principal and input on run_now and deduplicates replay", function()
             local id, request = install(), uuid.v7()
-            local forged, err = env.caller:call(TOOL, {
-                action = "control",
-                id = id,
-                control = "run_now",
+            local payload = {
                 request_id = request,
                 principal = {kind = "user", id = "forged-principal"},
                 input = {text = "forged"},
+            }
+            local forged, err = env.caller:call(TOOL, {
+                action = "call",
+                id = id,
+                method = "run_now",
+                args = payload,
             })
             test.is_nil(err, tostring(err))
-            test.eq(forged.state, "succeeded")
+            test.eq(forged.result.state, "succeeded")
             local ran, run_err = env.run(id, "main")
             test.is_nil(run_err, tostring(run_err))
             test.not_nil(ran)
@@ -95,15 +98,13 @@ return {run = test.run_cases(function()
             test.eq(rows[1].actor_id, env.owner)
             test.eq(json.decode(rows[1].body).text, "explicit")
             local replay, replay_err = env.caller:call(TOOL, {
-                action = "control",
+                action = "call",
                 id = id,
-                control = "run_now",
-                request_id = request,
-                principal = {kind = "user", id = "forged-principal"},
-                input = {text = "forged"},
+                method = "run_now",
+                args = payload,
             })
             test.is_nil(replay_err, tostring(replay_err))
-            test.eq(replay.state, "succeeded")
+            test.eq(replay.result.state, "succeeded")
             env.run(id, "main")
             test.eq(#h.query("SELECT * FROM recurring_fixture_log WHERE owner_id=$1", {id}), 1)
             test.eq(h.read_drive(id, "main").event_seq, 1)
