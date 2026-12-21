@@ -10,6 +10,8 @@
 :host {
   display: block;
   min-width: 0;
+  /* The reset above names the system font; a viewer reads like the page that shows it. */
+  font-family: inherit;
   --rv-text: var(--p-text-color);
   --rv-muted: var(--p-text-muted-color);
   --rv-faint: color-mix(in srgb, var(--p-text-color) 45%, transparent);
