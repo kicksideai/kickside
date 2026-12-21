@@ -560,6 +560,7 @@ local function define_tests()
                 test.is_nil(err, how .. ": " .. tostring(err))
                 local row = read_row(run_id)
                 local payload = assert(json.decode(row.creation_payload_json)) :: any
+                wait_terminal(client.new(), row.dataflow_id)
                 return payload.options.metadata.tool_approval_guard, flow_metadata(row.dataflow_id).tool_approval_guard
             end
             for _, how in ipairs({ "launch", "simulation", "automation" }) do
@@ -570,6 +571,7 @@ local function define_tests()
                 test.is_nil(stored, how)
                 test.is_nil(kept, how)
             end
+            test.is_true(store.purge(id), "the runs are removed")
         end)
 
         test.it("a flow that maintenance creates takes the guard from the stored payload", function()
@@ -580,6 +582,8 @@ local function define_tests()
             test.is_nil(tick_err)
             test.eq(tick.failures, 0, tostring(tick.last_error))
             test.eq(flow_metadata(row.dataflow_id).tool_approval_guard.set_by, "test")
+            wait_terminal(client.new(), row.dataflow_id)
+            test.is_true(store.purge(id), "the run is removed")
         end)
 
         test.it("the supervised worker reconciles under the run owner rather than its own actor", function()

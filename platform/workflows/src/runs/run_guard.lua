@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local ctx = require("ctx")
 
 -- The approval guard of a run (wippy.agent:approval_guard). Work that an agent started from a chat
