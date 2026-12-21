@@ -5,9 +5,9 @@ import U from "primevue/button";
 import oe from "primevue/selectbutton";
 import { Icon as H } from "@iconify/vue";
 import { _ as ue } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
-import { S as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BtmC7__n.js";
+import { w as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-D8m5UovT.js";
 import { api as ce } from "@wippy-fe/proxy";
-import { x as de } from "./http-error-6ETmuVeZ.js";
+import { h as de } from "./http-error-gW18TN2S.js";
 function T(s) {
   const o = s.trim();
   if (!o) return { value: null, error: "" };
@@ -58,12 +58,12 @@ async function he(s, o, a = {}, t) {
     return I ? { error: q(I, n instanceof Error && n.message ? n.message : F) } : { error: n instanceof Error && n.message ? n.message : F };
   }
   if (!d || typeof d != "object") return { error: z, unavailable: !0 };
-  const y = d;
-  if (y.success === !1) return { error: q(y, F) };
-  const r = y.schema;
-  return !r || typeof r != "object" || Array.isArray(r) ? { error: "The assistant returned no schema." } : { schema: r, notes: y.notes != null ? String(y.notes) : void 0 };
+  const w = d;
+  if (w.success === !1) return { error: q(w, F) };
+  const r = w.schema;
+  return !r || typeof r != "object" || Array.isArray(r) ? { error: "The assistant returned no schema." } : { schema: r, notes: w.notes != null ? String(w.notes) : void 0 };
 }
-const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
+const we = { class: "wf-sed" }, ye = { class: "wf-sed-bar" }, be = {
   key: 0,
   class: "wf-panel-label wf-sed-label"
 }, ge = {
@@ -96,7 +96,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
   },
   emits: ["update:modelValue", "change", "clear", "valid"],
   setup(s, { emit: o }) {
-    const a = s, t = o, i = B(() => a.mode !== "value"), v = B(() => a.mode === "value" && ie(a.schema)), d = f("code"), y = [
+    const a = s, t = o, i = B(() => a.mode !== "value"), v = B(() => a.mode === "value" && ie(a.schema)), d = f("code"), w = [
       { label: "Form", value: "form" },
       { label: "JSON", value: "code" }
     ], r = f(""), n = f("");
@@ -122,13 +122,13 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       const e = { ...a.modelValue || {}, ...l };
       r.value = JSON.stringify(e, null, 2), t("update:modelValue", e), t("change", e);
     }
-    const E = f(""), m = f(!1), V = f(""), A = f(!1), k = f(""), w = f(null), Y = B(() => w.value !== null);
+    const E = f(""), m = f(!1), V = f(""), A = f(!1), k = f(""), y = f(null), Y = B(() => y.value !== null);
     let C = null, J = 0;
     function j() {
       J++, C?.abort(), C = null, m.value = !1;
     }
     function D() {
-      w.value = null, k.value = "", V.value = "";
+      y.value = null, k.value = "", V.value = "";
     }
     async function L() {
       if (m.value) {
@@ -140,19 +140,19 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       const e = new AbortController(), u = ++J;
       C = e, m.value = !0, V.value = "";
       const Z = T(r.value).value, N = await he(l, Z, { surface: a.surface, sample: a.sample }, e.signal);
-      e.signal.aborted || C !== e || u !== J || (C = null, m.value = !1, pe(N) ? (w.value = r.value, r.value = JSON.stringify(N.schema, null, 2), k.value = N.notes || "Drafted from your description — accept it or undo.", n.value = "", E.value = "") : (N.unavailable && (A.value = !0), V.value = N.error));
+      e.signal.aborted || C !== e || u !== J || (C = null, m.value = !1, pe(N) ? (y.value = r.value, r.value = JSON.stringify(N.schema, null, 2), k.value = N.notes || "Drafted from your description — accept it or undo.", n.value = "", E.value = "") : (N.unavailable && (A.value = !0), V.value = N.error));
     }
     function Q() {
       const { value: l, error: e } = T(r.value);
-      n.value = e, t("valid", !e), !(e || !l) && (t("update:modelValue", l), t("change", l), w.value = null, k.value = "");
+      n.value = e, t("valid", !e), !(e || !l) && (t("update:modelValue", l), t("change", l), y.value = null, k.value = "");
     }
     function X() {
-      w.value !== null && (r.value = w.value, w.value = null, k.value = "", n.value = "", t("valid", !0));
+      y.value !== null && (r.value = y.value, y.value = null, k.value = "", n.value = "", t("valid", !0));
     }
     return ae(() => a.resetKey, () => {
       j(), x();
-    }, { immediate: !0 }), te(j), (l, e) => (c(), p("div", ye, [
-      b("div", we, [
+    }, { immediate: !0 }), te(j), (l, e) => (c(), p("div", we, [
+      b("div", ye, [
         s.label ? (c(), p("span", be, _(s.label), 1)) : S("", !0),
         e[3] || (e[3] = b("span", { class: "wf-sed-spacer" }, null, -1)),
         v.value ? (c(), K(h(oe), {
@@ -160,7 +160,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
           modelValue: d.value,
           "onUpdate:modelValue": e[0] || (e[0] = (u) => d.value = u),
           class: "wf-sed-views",
-          options: y,
+          options: w,
           "option-label": "label",
           "option-value": "value",
           "aria-label": "Editor view"
