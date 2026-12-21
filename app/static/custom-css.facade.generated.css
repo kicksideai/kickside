@@ -533,8 +533,9 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 }
 
 /* --- custom/85-toggleswitch.css --- */
-.p-toggleswitch-input {
-  z-index: auto;
+/* Confines PrimeVue's input z-index to the switch stacking context so menus and dialogs stay above it. */
+.p-toggleswitch {
+  isolation: isolate;
 }
 
 /* --- custom/90-chat-prose.css --- */
