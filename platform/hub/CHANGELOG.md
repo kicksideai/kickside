@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.94](https://github.com/kicksideai/kickside/compare/hub-v0.1.93...hub-v0.1.94) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hub:** removal dialog renders a blocked preview; an unreachable Hub shows as an unavailable catalog ([#1339](https://github.com/kicksideai/kickside/issues/1339)) ([2a41026](https://github.com/kicksideai/kickside/commit/2a410260707ac377530579061c8a917c089f054c))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+
 ## [0.1.93](https://github.com/kicksideai/kickside/compare/hub-v0.1.92...hub-v0.1.93) (2026-12-19)
 
 

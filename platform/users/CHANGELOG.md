@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.50](https://github.com/kicksideai/kickside/compare/users-v0.2.49...users-v0.2.50) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+* **users:** show the server's reason when saving an account is refused ([#1333](https://github.com/kicksideai/kickside/issues/1333)) ([6407d1e](https://github.com/kicksideai/kickside/commit/6407d1eae0eba2281f7ea7e4f324d3243ef4c3a2))
+
 ## [0.2.49](https://github.com/kicksideai/kickside/compare/users-v0.2.48...users-v0.2.49) (2026-12-19)
 
 
