@@ -84,3 +84,33 @@ it('summarizes the newest run and the failed runs for the activity header', asyn
     wrapper.unmount()
   }
 })
+
+it('names each recorded delivery state and counts a dead delivery as failed', async () => {
+  const entry = {
+    drive_key: 'main', round_token: 'round', source_port: 'source', item_key: 'item',
+    evidence_status: 'absent', round_at: '2026-11-20T16:00:00Z',
+  }
+  vi.mocked(api.get).mockImplementation(async (_path: string, options?: Parameters<typeof api.get>[1]) => {
+    const kind = options?.params?.kind
+    const entries = kind === 'deliveries' ? [
+      { ...entry, identity_key: 'dead', state: 'dead', error: { message: 'Inbox item content is required' } },
+      { ...entry, identity_key: 'retrying', state: 'retrying', round_at: '2026-11-20T15:00:00Z' },
+      { ...entry, identity_key: 'parked', state: 'parked', round_at: '2026-11-20T14:00:00Z' },
+    ] : [
+      { generation: 1, request_id: 'install', state: 'succeeded', created_at: '2026-11-20T13:00:00Z' },
+      { generation: 2, request_id: 'pause', state: 'failed', created_at: '2026-11-20T12:00:00Z' },
+    ]
+    return { data: { success: true, kind, entries } } as Awaited<ReturnType<typeof api.get>>
+  })
+  const onSummary = vi.fn()
+  const wrapper = mount(ExecutionHistory, { props: { root: 'automation', onSummary } })
+  try {
+    await flushPromises()
+    const states = wrapper.findAll('.kx-history-state').map(state => state.text())
+    expect(states).toEqual(['Failed', 'Retrying', 'Access needed', 'Accepted', 'Failed'])
+    expect(wrapper.text()).not.toContain('Outcome unavailable')
+    expect(onSummary).toHaveBeenLastCalledWith({ latest: 'Failed', failed: 1, more: false })
+  } finally {
+    wrapper.unmount()
+  }
+})

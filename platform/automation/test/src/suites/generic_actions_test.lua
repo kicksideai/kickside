@@ -129,7 +129,7 @@ local function define_tests(): ()
                         return true, nil
                     end,
                 },
-                command = { record_receipt_tx = function(_tx: any, id: string, request_id: string,
+                command = { INITIATION_RECEIPT = "initiation", record_receipt_tx = function(_tx: any, id: string, request_id: string,
                     generation: integer, digest: string, step: string, receipt: Map): any
                     receipts[#receipts + 1] = {id = id, request_id = request_id, generation = generation,
                         digest = digest, step = step, receipt = receipt}

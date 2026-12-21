@@ -60,11 +60,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return automation_error(message, errors.INVALID)
     end
 
-    local function record_initiation_tx(tx: any, automation_id: string, request_id: string,
+    -- record_initiation_tx records, on a reserved command's op, the authenticated
+    -- account that requested it.
+    function P.record_initiation_tx(tx: any, automation_id: string, request_id: string,
         generation: integer, digest: string, actor_id: string?): error?
         if actor_id == nil then return nil end
         return (dependencies.command :: any).record_receipt_tx(tx, automation_id, request_id, generation,
-            digest, "initiation", {actor_id = actor_id})
+            digest, (dependencies.command :: any).INITIATION_RECEIPT, {actor_id = actor_id})
     end
 
     local function set(tx: any, automation_id: string, drive_key: string, fields: Map): error?
@@ -144,7 +146,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local counted, count_err = tx:query("SELECT COUNT(*) AS n FROM " .. ledger.TABLE
             .. " WHERE owner_id = $1 AND source_port = $2 AND state IN ('retrying', 'waiting', 'uncertain', 'parked')", { d.automation_id, port })
         if count_err then return nil, automation_error("replay recount failed", errors.INTERNAL, count_err) end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0) })
+        local uncertain, uncertain_err = tx:query("SELECT COUNT(*) AS n FROM " .. ledger.TABLE
+            .. " WHERE owner_id = $1 AND source_port = $2 AND state = 'uncertain'", { d.automation_id, port })
+        if uncertain_err then return nil, automation_error("replay recount failed", errors.INTERNAL, uncertain_err) end
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0),
+            uncertain_count = math.floor(tonumber((uncertain :: { Map })[1].n) or 0) })
         if set_err then return nil, set_err end
         return { replayed = replayed }, nil
     end
@@ -170,7 +176,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 if state == "uncertain" then released = released + count end
             end
         end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released) })
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released),
+            uncertain_count = math.max(0, d.uncertain_count - released) })
         if set_err then return nil, set_err end
         return { discarded = discarded }, nil
     end
@@ -476,7 +483,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 })
                 if err or not result then return nil, err end
                 if not result.existing then
-                    local initiation_err = record_initiation_tx(tx, component_id, request_id, result.generation, digest, actor_id)
+                    local initiation_err = P.record_initiation_tx(tx, component_id, request_id, result.generation, digest, actor_id)
                     if initiation_err then return nil, initiation_err end
                 end
                 return result, nil
@@ -528,7 +535,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     local restart_err = restart_reconcile_tx(inner, component_id)
                     if restart_err then return nil, restart_err end
                 end
-                local initiation_err = record_initiation_tx(inner, component_id, request_id,
+                local initiation_err = P.record_initiation_tx(inner, component_id, request_id,
                     drives[command_keys[1]].command_generation, digest, actor_id)
                 if initiation_err then return nil, initiation_err end
                 if #outcomes == 1 then return outcomes[1].outcome, nil end

@@ -385,6 +385,29 @@ local function define_tests()
             test.eq(#query("SELECT id FROM round_fixture_log WHERE drive_key='sink' AND item_key=$1", { key }), 1)
         end)
 
+        test.it("keeps an uncertain history event and count for a send whose round can no longer commit", function()
+            local held = stamped((uuid.v7()))
+            local id = tostring(held.automation_id)
+            local notify, sink_err = round_write.describe_sink(NOTIFY)
+            test.is_nil(sink_err, tostring(sink_err))
+            if not notify then error("notify sink is missing") end
+            local key = "fenced-" .. id
+            local item = { item_key = key, dedup_key = key }
+            local request = { config = {}, sink_op = "upsert", input = { directive = "" },
+                identity_key = key, idempotency_key = key .. "@1" }
+            admit(held, request.idempotency_key, round_write.keys(held, item).idempotency_key)
+            test.eq(round_write.write(notify, request, held, item).state, "delivered")
+            local events = query("SELECT state,round_token,source_port,error_json FROM kickside_automation_delivery_history WHERE automation_id=$1 AND item_key=$2", { id, key })
+            test.eq(#events, 1)
+            test.eq(events[1].state, "uncertain")
+            test.eq(events[1].round_token, "round-" .. id)
+            test.eq(events[1].source_port, "fixture:records")
+            test.contains(events[1].error_json, "result was not confirmed")
+            local counted = query("SELECT unresolved_count,uncertain_count FROM kickside_automation_drive WHERE automation_id=$1 AND drive_key='main'", { id })
+            test.eq(tonumber(counted[1].unresolved_count), 1)
+            test.eq(tonumber(counted[1].uncertain_count), 1)
+        end)
+
         test.it("names the invoking automation on every write, apart from the sink input", function()
             local id = uuid.v7()
             local held = stamped(id)

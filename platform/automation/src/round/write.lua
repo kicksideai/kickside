@@ -37,6 +37,7 @@ local failure_classification = require("failure_classification")
 local capacity = require("connection_capacity").new()
 local automations_lib = require("automations_lib")
 local ledger = require("round_ledger")
+local history = require("round_history")
 local commit = require("round_commit")
 local jobs = require("jobs")
 local prepared_output = require("round_prepared")
@@ -299,9 +300,14 @@ local function reserve_uncertain(d: Map, item: Map, request: Map, admission_key:
         local decision, delta, record_err = ledger.reserve_uncertain_tx(tx, owner, tostring(d.ledger_port), item,
             { key = request.idempotency_key, op = request.sink_op, hash = payload_hash }, drive.utc_now(),evidence_json)
         if record_err then return nil, record_err end
-        if delta ~= 0 then
+        if decision.send then
+            local history_err = history.reserve_tx(tx, { automation_id = owner, drive_key = d.drive_key,
+                round_token = (d.fence :: Map).round_token, source_port = tostring(d.ledger_port), now = drive.utc_now() },
+                item, evidence_json)
+            if history_err then return nil, history_err end
             local _, count_err = drive.update_cas_tx(tx, owner, tostring(d.drive_key), {},
-                { unresolved_count = math.max(0, ((held :: Map).unresolved_count :: integer) + (delta :: integer)) })
+                { unresolved_count = math.max(0, ((held :: Map).unresolved_count :: integer) + (delta :: integer)),
+                  uncertain_count = ((held :: Map).uncertain_count :: integer) + 1 })
             if count_err then return nil, count_err end
         end
         return decision, nil
