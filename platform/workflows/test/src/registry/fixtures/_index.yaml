@@ -306,6 +306,38 @@ entries:
         ports: [{ id: result, direction: out }, { id: failed, direction: out }]
         execution: { kind: function, function_id: app:engine_item_or_fail }
 
+  - name: block.engine_run_code
+    kind: registry.entry
+    meta: *test_block_meta
+    data:
+      block:
+        api_version: kickside.block/v1
+        input: *object_schema
+        config: *object_schema
+        output: *object_schema
+        ports:
+          - { id: result, direction: out, condition: "output.ok == true" }
+          - id: error
+            direction: out
+            condition: "output.ok == false"
+            role: error
+            error_transform: "{ code: output.error.kind, message: output.error.message }"
+        execution: { kind: function, function_id: app:engine_run_code }
+
+  - name: block.engine_review_outcome
+    kind: registry.entry
+    meta: *test_block_meta
+    data:
+      block:
+        api_version: kickside.block/v1
+        input: *object_schema
+        config: *object_schema
+        output: *object_schema
+        ports:
+          - { id: then, direction: out, condition: "output.outcome == 'approve'" }
+          - { id: else, direction: out, condition: "output.outcome == 'reject'" }
+        execution: { kind: function, function_id: app:engine_review_outcome }
+
   - name: block.coverage_cycle_step
     kind: registry.entry
     meta: *test_block_meta

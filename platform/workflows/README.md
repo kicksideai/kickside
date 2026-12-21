@@ -205,6 +205,15 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 Synchronous execution results and run detail responses expose optional `error_details` from Dataflow alongside the existing error message. Run detail reads these diagnostics from its existing engine snapshot and applies the same secret redaction. Stored run rows and routed Error output shapes remain unchanged.
 
+When a block step leaves a conditional output port unconnected (including a leaf
+step in a workflow with no Finish boundary), the port's declaration decides how
+the run ends. A port declaring
+`role: error` terminates the run as `failed` (with `discriminator: error` and
+the optional `error_transform` expression applied to `output` so the run error
+carries the block's code and message). Any other unrouted conditional port (for
+example Review's Reject branch) ends the run as `completed` with the step result.
+Blocks that omit `role: error` keep their existing behavior until they declare it.
+
 ## Retry policies and execution timeouts
 
 Function Blocks accept optional `execution.retry_policy`,
