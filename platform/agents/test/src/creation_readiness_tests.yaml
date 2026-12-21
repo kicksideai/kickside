@@ -1,0 +1,11 @@
+version: '1.0'
+namespace: app.creation_readiness
+entries:
+  - name: test
+    kind: function.lua
+    meta: {type: test, suite: creation_readiness}
+    source: file://creation_readiness_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      readiness: kickside.agents:creation_readiness
