@@ -3,13 +3,12 @@
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
-import { relativeTime } from '@widgets/app/datetime'
 import type { HubModuleListItem } from '../keeper-hub.ts'
 import {
-  fmtNum, formatLicense, isAppModule, moduleAccent, moduleComponent, moduleIcon, moduleIsPrivate, moduleLabel,
+  fmtNum, isAppModule, moduleAccent, moduleComponent, moduleIcon, moduleIsPrivate, moduleLabel,
 } from '../lib.ts'
 
-// One module of the catalog. The width of its .mod-grid decides the shape: a tile, or on a phone a two-line row.
+// One module of the catalog: a two-line row that opens the module page.
 const props = defineProps<{ module: HubModuleListItem }>()
 defineEmits<{ open: [] }>()
 const m = computed(() => props.module)
@@ -26,12 +25,7 @@ const m = computed(() => props.module)
       <span class="hub-tag kx-tag-sm">{{ m.latest_version || '—' }}</span>
     </span>
     <span v-cut-title class="mod-org kx-cut">{{ moduleComponent(m) }}</span>
-    <span v-cut-title class="mod-desc">{{ m.description }}</span>
-    <span class="mod-foot">
-      <span class="foot-stat"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" /> {{ fmtNum(m.total_downloads) }}</span>
-      <span v-if="m.favorites_count" class="foot-stat"><Icon icon="tabler:star" class="km-i-xs" aria-hidden="true" /> {{ m.favorites_count }}</span>
-      <span v-if="m.license" class="foot-stat km-dim" :title="m.license">{{ formatLicense(m.license) }}</span>
-      <span v-if="m.update_time" class="foot-stat km-dim km-ml-auto">{{ relativeTime(m.update_time, { maxUnit: 'year' }) }}</span>
-    </span>
+    <span class="mod-downloads" :title="`${fmtNum(m.total_downloads)} downloads`"><Icon icon="tabler:download" class="km-i-xs" aria-hidden="true" />{{ fmtNum(m.total_downloads) }}</span>
+    <span v-cut-title class="mod-desc kx-cut">{{ m.description }}</span>
   </button>
 </template>

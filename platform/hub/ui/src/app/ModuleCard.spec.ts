@@ -17,7 +17,7 @@ describe('ModuleCard', () => {
     expect(w.get('.mod-org').text()).toBe('acme/tools')
     expect(w.get('.mod-desc').text()).toBe('Tools for the team')
     expect(w.findAll('.mod-tags > span').map(tag => tag.text())).toEqual(['private', 'deprecated', '1.2.0'])
-    expect(w.get('.foot-stat[title]').attributes('title')).toBe('LicenseRef-Acme-1.0')
+    expect(w.get('.mod-downloads').attributes('title')).toBe('1.2k downloads')
   })
 
   it('opens from anywhere on the card', async () => {
