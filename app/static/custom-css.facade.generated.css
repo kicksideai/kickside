@@ -257,6 +257,12 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 .p-button:not(:disabled):hover { transform: translateY(-1px); }
 .p-button:not(:disabled):active { transform: translateY(0); }
 
+/* Raw .p-button elements omit .p-component, which is the selector the theme dims. */
+.p-button:disabled {
+  opacity: var(--p-disabled-opacity);
+  cursor: default;
+}
+
 .p-button.p-component.p-button-sm {
   font-size: var(--p-button-sm-font-size);
   padding: var(--p-button-sm-padding-y) var(--p-button-sm-padding-x);
