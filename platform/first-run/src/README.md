@@ -13,7 +13,8 @@ workspace.
   recommendation library; `kickside.first-run.security` holds the policies.
 - `splash.setup` offers Finish setup through the workspace splash; its element
   `kickside-first-run-resume` opens the checklist and carries the note to keep
-  the terminal open. It returns at each sign-in while setup is open;
+  the terminal open and to start KickSide again, in the words of the startup
+  banner. It returns at each sign-in while setup is open;
   `setting.modules_reviewed` stores the setup progress that no owner API shows.
 - Checklist items read their state from the APIs that own the data.
 
