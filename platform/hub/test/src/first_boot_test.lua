@@ -473,6 +473,12 @@ local function define_readiness_tests()
             test.is_nil(result.reason)
         end)
 
+        test.it("reports ready to the public probe, whose caller brings no permission", function()
+            local result = assert(funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
+                :with_scope(security.new_scope({})):call("kickside.hub.first_boot:readiness"))
+            test.is_true(result.ready, result.reason)
+        end)
+
         test.it("reads the stored state with only the readiness policy", function()
             local value = {source = "acme/crm", status = "completed", modules = {}}
             put(value)
