@@ -369,6 +369,50 @@ return test.run_cases(function()
             test.eq(#h.query("SELECT idempotency_key FROM kickside_automation_prepared WHERE automation_id=$1",{env.automation_id}),1)
         end)
 
+        test.it("finishes an in-flight item during owner revocation and runs new work under replacement",function()
+            local env=h.setup("handoff_provenance")
+            local id=env.automation_id
+            h.new_drive({automation_id=id,drive_key="handoff",source_kind="collection",
+                applied={sink_port=STORE},policy={round={page_size=1}},
+                action={source_ref=PREPARED_PORT,
+                    config={items={{key="first",directive="revoke_authority",principal_id=env.owner,error_kind="subject"},{key="second"}}},
+                    schedule={type="interval",expression="30m"}}})
+            h.set_drive(id,"handoff","next_run_at=$1",{h.PAST})
+            run(env,"handoff")
+            local first_receipts=h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1",{id})
+            test.eq(#first_receipts,1)
+            test.eq(first_receipts[1].item_key,"first")
+            test.eq(#h.query("SELECT item_key FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND state<>'resolved'",{id}),0)
+            local before_prepared=h.query("SELECT idempotency_key,payload_hash,prepared_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})
+
+            local replacement=select_replacement(env)
+            h.set_drive(id,"handoff","next_run_at=$1",{h.PAST})
+            run(env,"handoff")
+
+            local receipts=h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1 ORDER BY item_key",{id})
+            test.eq(#receipts,2)
+            test.eq(receipts[1].item_key,"first")
+            test.eq(receipts[2].item_key,"second")
+            test.eq(#h.query("SELECT item_key FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND state<>'resolved'",{id}),0)
+            test.eq(#h.log_rows(id,"transform"),2)
+            local after_prepared=h.query("SELECT idempotency_key,payload_hash,prepared_json FROM kickside_automation_prepared WHERE automation_id=$1",{id})
+            for _,row in ipairs(before_prepared) do
+                local kept=false
+                for _,current in ipairs(after_prepared) do
+                    if current.idempotency_key == row.idempotency_key
+                        and current.payload_hash == row.payload_hash
+                        and current.prepared_json == row.prepared_json then
+                        kept=true
+                    end
+                end
+                test.is_true(kept,"original prepared row stays intact")
+            end
+            local sink_rows=sends(env)
+            test.eq(#sink_rows,2)
+            test.eq(json.decode(sink_rows[1].detail_json).actor_id,env.owner)
+            test.eq(json.decode(sink_rows[2].detail_json).actor_id,replacement)
+        end)
+
         test.it("retains admission when preparation fails before output persistence",function()
             local env=h.setup("preparation_crash_provenance")
             local held=stamp(env)

@@ -449,6 +449,15 @@ entries:
     source: file://test_failing_worker.lua
     method: run
 
+  - name: test_raising_worker
+    kind: function.lua
+    meta:
+      type: projection.worker
+      title: Test Raising Worker
+      comment: Test-only projection worker; raises the error its worker_config declares.
+    source: file://test_raising_worker.lua
+    method: run
+
   # A registered process.lua used as a proc:// projection worker by the runner
   # suite so a proc worker_ref resolves through worker.validate.
   - name: test_proc_worker

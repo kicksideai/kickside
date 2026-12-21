@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+entries:
+  - name: retention_recovery_hook_test
+    kind: function.lua
+    meta: { type: test, suite: retention_recovery_hook }
+    source: file://retention_recovery_hook_test.lua
+    method: run
+    modules: [registry, sql, process, time]
+    imports:
+      test: wippy.test:test
+      runner: kickside.core.retention.service:runner
