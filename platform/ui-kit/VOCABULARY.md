@@ -142,8 +142,9 @@ always comes from the theme, never from here.
 the app's own severity colour mixed towards black in light and towards white in
 dark, so it follows an app that restyles its severities and reads at 4.5:1 for
 any colour the app picks. The theme's own steps are fills, borders and graphics;
-as text they are too faint in one scheme or the other. A page that does not load
-the kit takes `--p-<severity>-700`. CI's "Check text colours" refuses the rest.
+as text they are too faint in one scheme or the other. The app's own pages take
+`--p-<severity>-700`: the app owns those values, and it is built with the kit of an
+earlier release. CI's "Check text colours" refuses the rest.
 
 **What is deliberately NOT here.** Anything the theme already publishes. There
 is no `--kx-text-color`, no `--kx-border-color`, no `--kx-primary`. Read

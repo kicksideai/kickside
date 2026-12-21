@@ -79,8 +79,8 @@ jobs:
         sources: |
           :(glob)platform/*/ui/src/**
           platform/ui-kit/package
-          app/frontend/applications/main/src
         page-sources: |
+          app/frontend/applications/main/src
           app/facade-src
           app/templates/plugin/ui/src
           app/src/app/login

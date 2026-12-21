@@ -123,10 +123,10 @@ export function badgeVisible(b: NavBadge): boolean {
 const badgeToneTokens: Record<string, { bg: string; fg: string }> = {
   neutral: { bg: 'var(--kx-surface-2)', fg: 'var(--p-text-muted-color)' },
   accent: { bg: 'var(--kx-wash-primary)', fg: 'var(--p-primary-color)' },
-  success: { bg: 'var(--kx-wash-success)', fg: 'var(--kx-ink-success)' },
-  info: { bg: 'var(--kx-wash-info)', fg: 'var(--kx-ink-info)' },
-  warn: { bg: 'var(--kx-wash-warn)', fg: 'var(--kx-ink-warn)' },
-  danger: { bg: 'var(--kx-wash-danger)', fg: 'var(--kx-ink-danger)' },
+  success: { bg: 'var(--kx-wash-success)', fg: 'var(--p-success-700)' },
+  info: { bg: 'var(--kx-wash-info)', fg: 'var(--p-info-700)' },
+  warn: { bg: 'var(--kx-wash-warn)', fg: 'var(--p-warn-700)' },
+  danger: { bg: 'var(--kx-wash-danger)', fg: 'var(--p-danger-700)' },
 }
 
 export function badgeStyle(b: NavBadge): Record<string, string> {
