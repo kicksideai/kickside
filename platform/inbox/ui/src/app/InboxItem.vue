@@ -236,7 +236,7 @@ watch(() => [props.tag, props.item.id], () => { wcFailed.value = false; void mou
           <p v-if="!formValid" class="kx-form-hint">Fill in the required fields to approve.</p>
         </div>
       </div>
-      <div v-else class="kx-native-body">
+      <div v-else class="kx-native-body kx-notice-body">
         <wc-render-markdown v-if="item.content" class="kx-md" :source="item.content"></wc-render-markdown>
         <dl v-if="metaFields.length" class="kx-fields">
           <div v-for="(f, i) in metaFields" :key="i" class="kx-field-row">

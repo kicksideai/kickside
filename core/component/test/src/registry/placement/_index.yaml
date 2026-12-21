@@ -96,3 +96,120 @@ entries:
   - name: root_attachment_plugin
     kind: registry.entry
     meta: {test_fixture: true, type: app.test.plugin, attachment: 'app:placement_root'}
+
+  - name: owned_delete_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: component_owned_delete
+      timeout: 300s
+    source: file://../../owned_delete_test.lua
+    method: run
+    security:
+      actor: { id: "system:kickside.automation.declaration" }
+      policies: [app:test_scope_policy]
+    modules: [sql, uuid, contract, security, funcs, json]
+    imports:
+      deletion_worker: app:deletion_test_worker
+      test: wippy.test:test
+      command: kickside.component:component_command
+      component: kickside.component:component
+
+  - name: owned_parent
+    kind: contract.binding
+    meta:
+      test_fixture: true
+      class: [owned_parent]
+      root_attachment_producers:
+        app.test.plugin: [app.component_suites.binding:register_test_child]
+      owned_child_producers:
+        app:owned_child: [app.component_suites.binding:register_test_child, app:owned_delete_test]
+        app:owned_racing: [app.component_suites.binding:register_test_child]
+        app:deletable_admission_binding: [app.component_suites.binding:register_test_child]
+    contracts:
+      - contract: kickside.contract:component
+        methods: { get_status: app:autoinit_test_status }
+      - contract: kickside.contract:deletable
+        methods: { delete: app:owned_order_delete }
+
+  - name: owned_finishing
+    kind: contract.binding
+    meta:
+      test_fixture: true
+      class: [owned_finishing]
+      delete_admission: fixture_owned_finish
+      owned_child_producers:
+        app:owned_child: [app.component_suites.binding:register_test_child]
+        app:owned_racing: [app.component_suites.binding:register_test_child]
+    contracts:
+      - contract: kickside.contract:component
+        methods: { get_status: app:autoinit_test_status }
+      - contract: kickside.contract:deletable
+        methods: { delete: app:owned_order_delete }
+
+  - name: owned_finish_validator
+    kind: library.lua
+    meta:
+      comment: Harness delete admission that lets the parent's owned children finish deleting while the parent's delete is admitted.
+    source: file://../../owned_finish_validator.lua
+    modules: [sql, contract, security, funcs]
+    imports:
+      deletion_worker: app:deletion_test_worker
+
+  - name: owned_finish_library
+    kind: ns.requirement
+    meta:
+      value_kind: library.lua
+    default: app:owned_finish_validator
+    targets:
+      - entry: kickside.component:delete_admission
+        path: .imports.fixture_owned_finish
+
+  - name: owned_child
+    kind: contract.binding
+    meta:
+      test_fixture: true
+      class: [owned_child]
+      owned_child_producers:
+        app:owned_child: [app.component_suites.binding:register_test_child]
+    contracts:
+      - contract: kickside.contract:component
+        methods: { get_status: app:autoinit_test_status }
+      - contract: kickside.contract:deletable
+        methods: { delete: app:owned_order_delete }
+
+  - name: owned_racing
+    kind: contract.binding
+    meta:
+      test_fixture: true
+      class: [owned_racing]
+      delete_admission: fixture_owned_race
+    contracts:
+      - contract: kickside.contract:component
+        methods: { get_status: app:autoinit_test_status }
+      - contract: kickside.contract:deletable
+        methods: { delete: app:owned_order_delete }
+
+  - name: owned_order_delete
+    kind: function.lua
+    meta:
+      comment: Harness deletable that records the order of deletes and fails while a gate row names the component.
+    source: file://../../owned_order_delete.lua
+    method: handle
+    modules: [sql, ctx]
+
+  - name: owned_race_validator
+    kind: library.lua
+    meta:
+      comment: Harness delete admission that places one more owned child under its parent while the admission runs.
+    source: file://../../owned_race_validator.lua
+    modules: [sql, funcs, security]
+
+  - name: owned_race_library
+    kind: ns.requirement
+    meta:
+      value_kind: library.lua
+    default: app:owned_race_validator
+    targets:
+      - entry: kickside.component:delete_admission
+        path: .imports.fixture_owned_race

@@ -20,6 +20,19 @@ export interface Upload {
   created_at: number | string
   updated_at?: number | string
   meta?: Record<string, unknown>
+  page_failure?: PageFailure
+}
+
+// The first page text recognition could not read, as the server recorded it.
+export interface PageFailure {
+  page: number
+  code: string
+  failed_pages: number
+  size?: number
+  width?: number
+  height?: number
+  max_bytes?: number
+  max_edge?: number
 }
 
 export interface ContentDescription {

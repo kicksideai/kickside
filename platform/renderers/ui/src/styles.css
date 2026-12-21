@@ -75,7 +75,7 @@
 /* ── Markdown prose — beacon-style ──────────────────────────────────────── */
 .md {
   font-size: 14.5px; line-height: 1.7; color: var(--rv-text);
-  overflow-wrap: break-word; max-width: 768px;
+  overflow-wrap: break-word;
 }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }

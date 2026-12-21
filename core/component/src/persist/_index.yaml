@@ -308,6 +308,20 @@ entries:
       placement: kickside.component.persist:placement
       jobs: kickside.core.jobs:jobs
 
+  - name: delete_custody
+    kind: library.lua
+    meta:
+      comment: A component's delete admits, enrolls and awaits the placed custody children it owns; foreign children refuse it.
+    source: file://delete_custody.lua
+    modules: [sql]
+    imports:
+      component_ops: kickside.component.persist:component_ops
+      delete_admission: kickside.component:delete_admission
+      job_listing: kickside.core.jobs.persist:listing
+      meta_service: kickside.component:meta_service
+      persisted_json: kickside.contract:persisted_json
+      error_envelope: kickside.contract:error_envelope
+
   - name: placement_ops
     kind: library.lua
     source: file://placement_ops.lua
@@ -351,4 +365,5 @@ entries:
       placement: kickside.component.persist:placement
       component_lifecycle: kickside.component:component_lifecycle
       delete_admission: kickside.component:delete_admission
+      delete_custody: kickside.component.persist:delete_custody
       job_listing: kickside.core.jobs.persist:listing

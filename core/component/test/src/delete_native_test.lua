@@ -2,7 +2,7 @@ local test = require("test")
 local ops = require("ops")
 local fixture = require("fixture")
 local sql = require("sql")
-local routes = {"tree", "children", "lock", "owner_delete_1", "owner_delete_2", "owner_delete_3", "owner_delete_4",
+local routes = {"tree", "custody", "children", "lock", "owner_delete_1", "owner_delete_2", "owner_delete_3", "owner_delete_4",
     "owner_read_1", "owner_read_2", "owner_read_3", "owner_read_4", "parent", "dialect", "paths", "path_write",
     "relink", "detach", "more_children", "unlink", "delete", "owner_final"}
 local function call(): (any, error?)
@@ -29,7 +29,7 @@ local function dependencies(first: integer, last: integer)
                         test.eq(err:details().code, "delete_dependency")
                         test.eq(err:details().nested.stage, stage)
                         test.eq(source:details().nested.stage, stage)
-                        if stage == "tree" or stage == "children" then test.eq(fixture.writes, 0) end
+                        if stage == "tree" or stage == "custody" or stage == "children" then test.eq(fixture.writes, 0) end
                     end)
                 end
             end
@@ -37,7 +37,7 @@ local function dependencies(first: integer, last: integer)
     end
 end
 local function proofs()
-    local fields = {children = "children.rows", lock = "component.lock", owner_delete_1 = "owner.delete",
+    local fields = {custody = "custody.rows", children = "children.rows", lock = "component.lock", owner_delete_1 = "owner.delete",
         owner_delete_2 = "owner.delete", owner_delete_3 = "owner.delete", owner_delete_4 = "owner.delete",
         owner_read_1 = "owner.rows", owner_read_2 = "owner.rows", owner_read_3 = "owner.rows", owner_read_4 = "owner.rows",
         parent = "parent", dialect = "database.type", paths = "child.paths", path_write = "child.path_update",
@@ -84,7 +84,7 @@ local function proofs()
             test.eq(fixture.owner_writes, 4)
             test.eq(fixture.owner_reads, 4)
         end)
-        for _, stage in ipairs({"owner_read_1", "relink", "more_children", "unlink"}) do
+        for _, stage in ipairs({"custody", "owner_read_1", "relink", "more_children", "unlink"}) do
             test.it("bounded continuation/" .. dialect .. "/" .. stage, function()
                 fixture.reset(stage, nil, dialect)
                 fixture.missing, fixture.proof = true, (stage == "relink" or stage == "unlink") and true or {{}}
@@ -120,6 +120,6 @@ return {
     run_dependencies_2 = group("native component deletion dependencies 2", function() dependencies(5, 8) end),
     run_dependencies_3 = group("native component deletion dependencies 3", function() dependencies(9, 12) end),
     run_dependencies_4 = group("native component deletion dependencies 4", function() dependencies(13, 16) end),
-    run_dependencies_5 = group("native component deletion dependencies 5", function() dependencies(17, 21) end),
+    run_dependencies_5 = group("native component deletion dependencies 5", function() dependencies(17, 22) end),
     run_proofs = group("native component deletion proofs", proofs),
 }

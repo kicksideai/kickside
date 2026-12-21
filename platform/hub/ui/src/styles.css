@@ -85,7 +85,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-min0 { min-width: 0; }
 .km-block { display: block; margin: 0 auto 8px; }
 .km-mono { font-family: ui-monospace, monospace; }
-.km-dim { color: var(--p-text-muted-color); opacity: .85; }
+.km-dim { color: var(--p-text-muted-color); }
 .km-muted { font-size: 13px; color: var(--p-text-muted-color); }
 .km-accent { color: var(--p-primary-color); }
 /* Decorative popularity marker; paired for contrast in both host schemes. */
@@ -195,7 +195,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Catalogue stamps. Sizing is .kx-tag-caps; these set only the tint. */
 .badge-installed { background: color-mix(in srgb, var(--p-success-500) 16%, transparent); color: var(--p-success-600); }
 .badge-warn { background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); color: var(--p-warn-600); }
-.badge-app { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); color: var(--p-primary-color); }
+.badge-app { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); color: var(--p-primary-700); }
 .badge-private { background: color-mix(in srgb, var(--p-help-500) 16%, transparent); color: var(--p-help-600); }
 
 .meta-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 500; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 7%, transparent); color: var(--p-text-color); border: 1px solid var(--p-content-border-color); }
@@ -583,7 +583,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-finding-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .km-finding-title { font-size: 13px; font-weight: 600; color: var(--p-text-color); }
 .km-finding-detail { font-size: 12px; line-height: 1.5; color: var(--p-text-muted-color); margin-top: 3px; }
-.km-finding-loc { font-size: 11px; color: var(--kx-text-faint); margin-top: 3px; }
+.km-finding-loc { font-size: 11px; color: var(--p-text-muted-color); margin-top: 3px; }
 .km-ack { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 3px 9px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-tag); background: var(--p-content-background); color: var(--p-text-muted-color); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .km-ack:hover { color: var(--p-text-color); border-color: var(--kx-border-strong); }
 .km-ack.done { color: var(--p-success-700); border-color: color-mix(in srgb, var(--p-success-500) 45%, var(--p-content-border-color)); background: var(--kx-wash-success); }
@@ -658,7 +658,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-offer-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .obm-offer-title { font: 700 13.5px/1.25 var(--kx-font-heading); color: var(--p-text-color); }
 .obm-offer-promise { font-size: 12.5px; line-height: 1.45; color: var(--p-text-muted-color); }
-.obm-offer-hint { font-size: 11.5px; line-height: 1.45; color: var(--kx-text-faint); }
+.obm-offer-hint { font-size: 11.5px; line-height: 1.45; color: var(--p-text-muted-color); }
 .obm-offer-state { display: inline-flex; align-items: center; gap: 5px; min-width: 76px; justify-content: flex-end; font: 600 12px/1 var(--kx-font-body); color: var(--p-text-muted-color); white-space: nowrap; }
 .obm-offer-state > svg { font-size: 18px; }
 .obm-offer.is-open .obm-offer-state { color: var(--p-primary-color); }

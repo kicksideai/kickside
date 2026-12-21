@@ -6,7 +6,7 @@ import { api, host } from '@wippy-fe/proxy'
 import Users from './users.vue'
 
 vi.mock('@wippy-fe/proxy', () => ({
-  api: { get: vi.fn(), delete: vi.fn() },
+  api: { get: vi.fn(), delete: vi.fn(), put: vi.fn() },
   host: { confirm: vi.fn() },
 }))
 vi.mock('@wippy-fe/webcomponent-vue', async () => {
@@ -141,4 +141,20 @@ it('shows two roles and a +N chip listing the rest, the administrator role first
   const chips = cell.findAll('.p-tag')
   expect(chips.map(chip => chip.text())).toEqual(['Administrators', 'Members', '+4'])
   expect(chips[2].attributes('title')).toBe('Role r3, Role r4, Role r5, Role r6')
+})
+
+it('shows the server reason when a save is refused', async () => {
+  const view = await mountWith(true)
+  const reason = 'The last active administrator cannot be removed, deactivated or deleted'
+  vi.mocked(api.put).mockRejectedValue(Object.assign(new Error('Request failed with status code 403'), {
+    response: { status: 403, data: { success: false, error: reason } },
+  }))
+  await view.get('button[aria-label="Edit Sam Admin"]').trigger('click')
+  await flushPromises()
+  const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
+    .find(button => /^save/i.test(button.textContent?.trim() ?? ''))!
+  save.click()
+  await flushPromises()
+  const alert = document.body.querySelector('[role="alert"].inline')
+  expect(alert?.textContent).toBe(reason)
 })

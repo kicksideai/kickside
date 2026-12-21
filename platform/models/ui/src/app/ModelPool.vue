@@ -100,9 +100,6 @@ watch(() => props.selectedProfileId, (id) => { f.state.profile = id || 'all' }, 
         icon="tabler:cpu"
         title="No models yet"
         hint="Connect a provider and discover its models, or add one manually."
-        cta="Add provider"
-        cta-icon="tabler:plus"
-        @cta="emit('add')"
       />
     </div>
 

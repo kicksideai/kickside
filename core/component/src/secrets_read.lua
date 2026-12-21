@@ -38,7 +38,13 @@ function M.runtime(input: unknown): types.AccessContextResult
     else return context_policy.domain_failure(errors.new({message = "component id or metadata required", kind = errors.INVALID})) end
     local rows, read_err = query:all()
     if read_err then return context_policy.domain_failure(read_err) end
-    if #rows == 0 then return context_policy.domain_failure(errors.new({message = "component not found", kind = errors.PERMISSION_DENIED})) end
+    if #rows == 0 then
+        if request.component_id then
+            return context_policy.domain_failure(errors.new({message = "component " .. request.component_id .. " not found or access denied",
+                kind = errors.PERMISSION_DENIED, details = {component_id = request.component_id}}))
+        end
+        return context_policy.domain_failure(errors.new({message = "component not found", kind = errors.PERMISSION_DENIED}))
+    end
     if #rows > 1 then return context_policy.domain_failure(errors.new({message = "multiple components match the specified metadata", kind = errors.INVALID})) end
     local row = rows[1]
     local mask_err = document.finish_runtime_read(row)
