@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Profile } from '../types.ts'
@@ -59,6 +60,6 @@ const discoverLabel = computed(() => {
       <IconButton icon="tabler:edit" label="Edit provider" size="sm" :disabled="busy" @click="emit('edit')" />
       <IconButton icon="tabler:trash" label="Delete provider" size="sm" variant="danger" :disabled="busy" @click="emit('delete')" />
     </div>
-    <div v-if="profile.message" class="km-prow-msg">{{ profile.message }}</div>
+    <div v-if="profile.message" v-cut-title class="km-prow-msg">{{ profile.message }}</div>
   </div>
 </template>
