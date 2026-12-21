@@ -76,6 +76,9 @@ entries:
     runtime_policy: kickside.automation:runtime_policy
     round_provenance: kickside.automation:round_provenance
     drive: kickside.automation:drive
+    round_abandon: kickside.automation:round_abandon
+    round_commit: kickside.automation:round_commit
+    round_claim: kickside.automation:round_claim
     round_harness: kickside.automation:round_harness
 - name: round_batch_test
   kind: function.lua

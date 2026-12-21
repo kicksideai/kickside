@@ -31,6 +31,8 @@ entries:
     modules: [sql]
     imports:
       automation_db: kickside.automation:automation_db
+      drive: kickside.automation:drive
+      round_abandon: kickside.automation:round_abandon
 
   - name: runtime_reader_list
     kind: function.lua
