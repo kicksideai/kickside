@@ -365,7 +365,7 @@ return { run = test.run_cases(function()
             test.eq(updated.status, "dismissed")
             test.eq(updated.action, "dismiss")
             test.eq(updated.resolved_at, resolved.resolved_at)
-            test.eq(updated.form, resolved.form)
+            test.eq(json.encode(updated.form), json.encode(resolved.form))
             test.eq(updated.created_event_id, genesis_id)
             test.eq(updated.metadata.revision, 2)
 
