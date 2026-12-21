@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 
-// Why something failed: a plain sentence, and the server's own text behind Details with
+// Why something failed: a plain sentence, and the server's own text behind Error details with
 // a copy button for whoever has to look into it.
 const props = defineProps<{ sentence: string; detail: string }>()
 
@@ -23,7 +23,7 @@ onBeforeUnmount(() => clearTimeout(reset))
   <div class="rs-failure">
     <p class="rs-sentence">
       {{ sentence }}
-      <button v-if="detail" type="button" class="rs-inline" :aria-expanded="open" :aria-controls="detailId" @click="open = !open">{{ open ? 'Hide details' : 'Details' }}</button>
+      <button v-if="detail" type="button" class="rs-inline" :aria-expanded="open" :aria-controls="detailId" @click="open = !open">{{ open ? 'Hide details' : 'Error details' }}</button>
     </p>
     <div v-if="detail && open" :id="detailId" class="rs-raw">
       <pre>{{ detail }}</pre>

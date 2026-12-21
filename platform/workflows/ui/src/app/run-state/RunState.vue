@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
       <ul v-else-if="live && at.length && !(memory.open && !single)" class="rs-now">
         <li v-for="step in at.slice(0, 3)" :key="step.id" class="rs-now-row">
           <RunGlyph :tone="stepTone(step)" />
-          <span class="rs-name" :title="nowLabel(step)">{{ nowLabel(step) }}</span>
+          <span class="rs-name" :title="nowLabel(step)"><template v-if="tone === 'waiting'">Needs an answer at <b>{{ stepName(step) }}</b></template><template v-else>{{ nowLabel(step) }}</template></span>
           <span v-if="!single" class="rs-dur">{{ stepTime(step, now) }}</span>
         </li>
         <li v-if="at.length > 3" class="rs-quiet">and {{ at.length - 3 }} more</li>
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
             :step="step"
             :now="now"
             :run="tone"
-            :parent="single ? state!.steps[0].kind : ''"
+            :parent="single ? state!.steps[0] : undefined"
             :opened="memory.steps"
             :details="details"
             @toggle="toggleStep"

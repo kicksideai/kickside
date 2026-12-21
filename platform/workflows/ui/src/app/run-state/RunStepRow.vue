@@ -16,7 +16,7 @@ const props = defineProps<{
   step: RunStep
   now: number
   run: RunTone
-  parent: string
+  parent?: RunStep
   opened: string[]
   details: Record<string, StepEntry>
 }>()
@@ -55,14 +55,14 @@ const empty = computed(() => tone.value === 'completed' && !props.step.steps.len
     <div v-if="open" class="rs-detail">
       <RunFailure v-if="tone === 'failed' && step.reason" :sentence="failureSentence(step.code)" :detail="step.reason" />
       <p v-if="entry?.error" class="rs-sentence" role="alert">{{ entry.error }}</p>
-      <ol v-if="step.steps.length" class="rs-steps">
+      <ol v-if="step.steps.length" class="rs-steps" :class="{ 'rs-steps--apart': step.kind === 'each' }">
         <RunStepRow
           v-for="child in step.steps"
           :key="child.id"
           :step="child"
           :now="now"
           :run="run"
-          :parent="step.kind"
+          :parent="step"
           :opened="opened"
           :details="details"
           @toggle="(s: RunStep) => emit('toggle', s)"

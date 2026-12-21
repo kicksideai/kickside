@@ -140,7 +140,7 @@ describe('kickside-run-state', () => {
     expect(wrapper.find('.rs-result').exists()).toBe(true)
   })
 
-  it('says where and why a run failed, with the server’s text and a copy of it behind Details', async () => {
+  it('says where and why a run failed, with the server’s text and a copy of it behind Error details', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     serve(FAILED)
@@ -155,6 +155,13 @@ describe('kickside-run-state', () => {
     expect(writeText).toHaveBeenCalledWith('Failed to load agent: user_agent:7f3a')
     expect(wrapper.get('.rs-raw .rs-inline').text()).toBe('Copied')
     vi.unstubAllGlobals()
+  })
+
+  it('says what a waiting run needs', async () => {
+    serve({ ...RUNNING, status: 'waiting', steps: [RUNNING.steps[0], { ...RUNNING.steps[1], title: 'Approve the note', status: 'waiting' }] })
+    const wrapper = await mountCard()
+    expect(wrapper.get('.rs-chip').text()).toBe('Waiting')
+    expect(wrapper.get('.rs-now .rs-name').text()).toBe('Needs an answer at Approve the note')
   })
 
   it('opens the run view for a workflow run', async () => {

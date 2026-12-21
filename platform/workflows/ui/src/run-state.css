@@ -29,12 +29,13 @@
   --rs-mark: calc(16 * var(--px));
   --rs-gap: calc(8 * var(--px));
   --rs-quiet: var(--p-text-muted-color);
-  --rs-running: color-mix(in srgb, var(--p-info-500) 62%, var(--p-text-color));
-  --rs-waiting: color-mix(in srgb, var(--p-warn-500) 45%, var(--p-text-color));
-  --rs-completed: color-mix(in srgb, var(--p-success-500) 48%, var(--p-text-color));
+  --rs-line: color-mix(in srgb, var(--p-text-color) 16%, var(--p-content-background));
+  --rs-running: color-mix(in srgb, var(--p-info-500) 56%, var(--p-text-color));
+  --rs-waiting: color-mix(in srgb, var(--p-warn-600) 58%, var(--p-text-color));
+  --rs-completed: color-mix(in srgb, var(--p-success-500) 40%, var(--p-text-color));
   --rs-failed: color-mix(in srgb, var(--p-danger-500) 72%, var(--p-text-color));
-  --rs-stopped: var(--p-text-muted-color);
-  border: 1px solid var(--p-content-border-color);
+  --rs-stopped: color-mix(in srgb, var(--p-text-muted-color) 50%, var(--p-text-color));
+  border: 1px solid var(--rs-line);
   border-radius: .375rem;
   background: var(--p-content-background);
   color: var(--p-text-color);
@@ -76,12 +77,14 @@
 /* ── What the run is about now ── */
 
 .rs-main { padding: calc(4 * var(--px)) var(--rs-pad) calc(12 * var(--px)); }
+.rs-main:empty { padding-bottom: calc(6 * var(--px)); }
 .rs-main > * + * { margin-top: calc(4 * var(--px)); }
 .rs-at b { font-weight: 600; }
 .rs-now { display: grid; gap: calc(4 * var(--px)); }
+.rs-now-row b { font-weight: 600; }
 .rs-now-row { display: grid; grid-template-columns: var(--rs-mark) minmax(0, 1fr) auto; align-items: center; column-gap: var(--rs-gap); min-height: calc(24 * var(--px)); }
-.rs-inline { color: var(--p-text-muted-color); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: .2em; }
-.rs-inline:hover { color: var(--p-text-color); text-decoration-color: currentColor; }
+.rs-inline { font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; }
+.rs-inline:hover { text-decoration-color: currentColor; }
 
 .rs-result { max-height: calc(180 * var(--px)); overflow: hidden; }
 .rs-result--all { max-height: none; }
@@ -99,10 +102,10 @@
 
 /* ── Steps: open in place, above the footer ── */
 
-.rs-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease; }
+.rs-fold { --rs-detail-end: calc(var(--rs-pad) + 24 * var(--px)); display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows .2s ease; }
 .rs--open .rs-fold { grid-template-rows: 1fr; }
-.rs-fold-inner { min-height: 0; overflow: hidden; }
-.rs-fold-inner > .rs-steps { padding: calc(6 * var(--px)) 0; border-top: 1px solid var(--p-content-border-color); }
+.rs-fold-inner { min-height: 0; }
+.rs-fold-inner > .rs-steps { padding: calc(6 * var(--px)) 0; border-top: 1px solid var(--rs-line); }
 
 .rs-row {
   display: grid;
@@ -116,24 +119,26 @@
 }
 .rs-row > .rs-name { grid-column: 2; }
 .rs-aside { display: flex; grid-column: 3; gap: calc(12 * var(--px)); white-space: nowrap; }
+/* A row that does not open lets its words and time end where the carets do. */
+div.rs-row > .rs-aside { grid-column: 3 / 5; }
 .rs-row > .rs-caret { grid-column: 4; }
 .rs-step:is(.rs-step--pending, .rs-step--idle) .rs-name { color: var(--rs-quiet); }
 .rs-step--failed > .rs-row .rs-word { color: var(--rs-failed); }
 
-/* The line that joins the marks: it runs from the mark of a step to the next one. */
+/* The line that joins the marks of steps that follow each other. */
 .rs-step { position: relative; }
-.rs-step:not(:last-child)::before {
+.rs-steps:not(.rs-steps--apart) > .rs-step:not(:last-child)::before {
   content: "";
   position: absolute;
   left: calc(var(--rs-pad) + var(--rs-mark) / 2 - .5px);
   top: calc(24 * var(--px));
   bottom: calc(-6 * var(--px));
   width: 1px;
-  background: var(--p-content-border-color);
+  background: var(--rs-line);
 }
 
-.rs-detail { padding: 0 calc(var(--rs-pad) + 24 * var(--px)) calc(8 * var(--px)) calc(var(--rs-pad) + var(--rs-mark) + var(--rs-gap)); }
-.rs-detail > ol.rs-steps { margin-right: calc(-1 * var(--rs-pad) - 24 * var(--px)); margin-left: calc(-1 * var(--rs-pad)); }
+.rs-detail { padding: 0 var(--rs-detail-end) calc(8 * var(--px)) calc(var(--rs-pad) + var(--rs-mark) + var(--rs-gap)); }
+.rs-detail > ol.rs-steps { margin-right: calc(-1 * var(--rs-detail-end)); margin-left: calc(-1 * var(--rs-pad)); }
 
 /* ── Marks ── */
 
@@ -148,7 +153,7 @@
 .rs-mark--completed { color: var(--rs-completed); }
 .rs-mark--failed { color: var(--rs-failed); }
 .rs-mark--stopped { color: var(--rs-stopped); }
-.rs-mark:is(.rs-mark--pending, .rs-mark--idle) { color: color-mix(in srgb, var(--p-text-color) 45%, var(--p-content-background)); }
+.rs-mark:is(.rs-mark--pending, .rs-mark--idle) { color: color-mix(in srgb, var(--p-text-color) 58%, var(--p-content-background)); }
 
 .rs-caret { width: calc(16 * var(--px)); height: calc(16 * var(--px)); flex: none; color: var(--rs-quiet); transition: transform .2s ease; }
 .rs-caret path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -158,24 +163,23 @@
 
 /* ── Footer: the steps folded into one line, and the way to the run ── */
 
-.rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); min-height: calc(42 * var(--px)); border-top: 1px solid var(--p-content-border-color); }
+.rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); min-height: calc(42 * var(--px)); border-top: 1px solid var(--rs-line); }
 .rs-toggle { display: flex; align-items: center; align-self: stretch; gap: var(--rs-gap); min-width: 0; flex: 1 1 auto; padding: 0 var(--rs-pad); color: var(--rs-quiet); text-align: left; white-space: nowrap; }
-.rs .rs-open { flex: none; margin: calc(6 * var(--px)) calc(6 * var(--px)) calc(6 * var(--px)) auto; }
+.rs .rs-open { flex: none; margin: calc(6 * var(--px)) var(--rs-pad) calc(6 * var(--px)) auto; }
 
 @media (hover: hover) {
   button.rs-row:hover { background: var(--kx-overlay-subtle); }
   .rs-toggle:hover { color: var(--p-text-color); }
 }
 
-/* Narrow cards (a phone, a side panel) give the names the room. */
+/* On a narrow card (a phone, a side panel) an opened step takes the full width. */
 @container (max-width: 420px) {
-  .rs-detail { padding-right: var(--rs-pad); }
-  .rs-detail > .rs-steps { margin-right: calc(-1 * var(--rs-pad)); }
+  .rs-fold { --rs-detail-end: var(--rs-pad); }
 }
 
 @media (pointer: coarse) {
   .rs-row, .rs-toggle { min-height: var(--wippy-host-details-touch-size, calc(44 * var(--px))); }
-  .rs-step:not(:last-child)::before { top: calc(30 * var(--px)); bottom: calc(-14 * var(--px)); }
+  .rs-steps:not(.rs-steps--apart) > .rs-step:not(:last-child)::before { top: calc(30 * var(--px)); bottom: calc(-14 * var(--px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

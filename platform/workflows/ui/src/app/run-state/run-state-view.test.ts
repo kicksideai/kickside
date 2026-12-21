@@ -73,7 +73,7 @@ describe('run state view', () => {
     expect(isSingle(run)).toBe(false)
     expect(isSingle(handoff)).toBe(true)
     expect(listedSteps(handoff).map((s) => s.title)).toEqual(['Search contracts'])
-    expect(stepsLabel(handoff, now)).toBe('1 tool call, 5 s')
+    expect(stepsLabel(handoff, now)).toBe('1 action, 5 s')
     expect(activity(agent)).toBe('Working on the answer')
     expect(activity({ ...agent, steps: [child({ title: 'Search contracts', status: 'running' })] })).toBe('Using Search contracts')
   })
@@ -90,10 +90,11 @@ describe('run state view', () => {
   })
 
   it('numbers the steps of an item or a round and counts each item once', () => {
-    expect(stepName({ title: 'Count', iteration: 3 }, 'each')).toBe('Item 3: Count')
-    expect(stepName({ title: 'Count', iteration: 3 }, 'loop')).toBe('Round 3: Count')
-    expect(stepName({ title: 'Search contracts', iteration: 1 }, 'agent')).toBe('Search contracts')
     const items = [child({ iteration: 1 }), child({ iteration: 1, title: 'Record' }), child({ iteration: 2 }), child({ iteration: 2, title: 'Record', status: 'running' })]
+    expect(stepName(items[2], { kind: 'each', steps: items })).toBe('Item 2: Count')
+    expect(stepName(items[2], { kind: 'each', steps: [items[0], items[2]] })).toBe('Item 2')
+    expect(stepName(items[2], { kind: 'loop', steps: [items[0], items[2]] })).toBe('Round 2')
+    expect(stepName({ title: 'Search contracts', iteration: 1 }, { kind: 'agent', steps: [] })).toBe('Search contracts')
     expect(childLabel({ kind: 'each', steps: items })).toBe('1 of 2 items done')
     expect(childLabel({ kind: 'each', steps: items.slice(0, 2) })).toBe('1 item')
     expect(childLabel({ kind: 'loop', steps: [child({ iteration: 1 }), child({ iteration: 2 })] })).toBe('2 rounds')
@@ -112,8 +113,8 @@ describe('run state view', () => {
     expect(readable({ supplier_name: 'Cocoa Traders', crates: 1200, approved: true, sites: ['Oslo', 'Porto'] })).toEqual({ kind: 'facts', facts: [
       { label: 'Supplier name', value: 'Cocoa Traders' }, { label: 'Crates', value: '1,200' }, { label: 'Approved', value: 'Yes' }, { label: 'Sites', value: 'Oslo, Porto' },
     ] })
-    expect(readable([{ a: 1 }, { a: 2 }])).toMatchObject({ kind: 'json', summary: 'A record of 2 entries.' })
-    expect(readable({ a: { b: 1 }, c: 2 })).toMatchObject({ kind: 'json', summary: 'A record of 2 fields.' })
+    expect(readable([{ a: 1 }, { a: 2 }])).toMatchObject({ kind: 'json', summary: 'A list of 2 entries.' })
+    expect(readable({ a: { b: 1 }, c: 2 })).toMatchObject({ kind: 'json', summary: 'Data in 2 parts.' })
     for (const nothing of [undefined, null, '', {}]) expect(readable(nothing)).toEqual({ kind: 'none' })
   })
 

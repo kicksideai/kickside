@@ -50,12 +50,12 @@ export function stepWord(step: Pick<RunStep, 'status'>, run: RunTone): string {
 }
 
 // The name a step shows. The steps a for-each or a loop repeats carry the number of their
-// item or round.
-export function stepName(step: Pick<RunStep, 'title' | 'iteration'>, parentKind = ''): string {
-  if (step.iteration === undefined) return step.title
-  if (parentKind === 'each') return `Item ${step.iteration}: ${step.title}`
-  if (parentKind === 'loop') return `Round ${step.iteration}: ${step.title}`
-  return step.title
+// item or round, and their own title where one item takes more than one step.
+export function stepName(step: Pick<RunStep, 'title' | 'iteration'>, parent?: Pick<RunStep, 'kind' | 'steps'>): string {
+  const noun = parent && ({ each: 'Item', loop: 'Round' } as Record<string, string>)[parent.kind]
+  if (!noun || step.iteration === undefined) return step.title
+  const number = `${noun} ${step.iteration}`
+  return parent.steps.every((s) => s.title === step.title) ? number : `${number}: ${step.title}`
 }
 
 // ── Time ────────────────────────────────────────────────────────────────────
@@ -175,9 +175,9 @@ function plural(n: number, one: string, many: string): string {
 }
 
 // The children of a step, counted in the step's own words: a for-each has items, a loop
-// has rounds, an agent used tools.
+// has rounds, an agent took actions.
 const CHILD_NOUNS: Record<string, [string, string]> = {
-  each: ['item', 'items'], loop: ['round', 'rounds'], agent: ['tool call', 'tool calls'],
+  each: ['item', 'items'], loop: ['round', 'rounds'], agent: ['action', 'actions'],
 }
 
 function countLabel(steps: RunStep[], kind: string, finished: boolean): string {
@@ -260,9 +260,9 @@ export function readable(value: unknown, maxLines = 24): ReadableValue {
     }
   }
   const t = truncatePayload(stringifyPayload(value), maxLines)
-  const size = Array.isArray(value) ? value.length : Object.keys(value).length
-  const noun = Array.isArray(value) ? plural(size, 'entry', 'entries') : plural(size, 'field', 'fields')
-  return { kind: 'json', summary: `A record of ${size} ${noun}.`, text: t.preview, hiddenLines: t.hiddenLines }
+  const size = Object.keys(value).length
+  const summary = Array.isArray(value) ? `A list of ${size} ${plural(size, 'entry', 'entries')}.` : `Data in ${size} ${plural(size, 'part', 'parts')}.`
+  return { kind: 'json', summary, text: t.preview, hiddenLines: t.hiddenLines }
 }
 
 // ── Memory ──────────────────────────────────────────────────────────────────
