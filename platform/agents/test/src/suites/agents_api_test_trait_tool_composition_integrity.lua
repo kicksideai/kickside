@@ -189,6 +189,17 @@ local function define_tests()
                 test.is_true(details[2].public)
             end)
 
+            test.it("offers every provider that implements the contract of a trait", function()
+                local function provider(meta: any): string?
+                    local row, err = list_traits.describe({id = "app:trait", meta = meta, data = {}})
+                    test.is_nil(err, tostring(err))
+                    return row.provider
+                end
+                test.eq(provider({provider = "discord"}), "discord")
+                test.eq(provider({provider_contract = "kickside.connection:connection"}), "discord,jira")
+                test.is_nil(provider({provider_contract = "app:unknown_contract"}))
+            end)
+
             test.it("every trait with web_component has the component registered", function()
                 local components = registry.find({
                     [".kind"] = "registry.entry",

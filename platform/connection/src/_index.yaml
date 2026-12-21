@@ -165,10 +165,10 @@ entries:
       title: Connection Capability Picker
       description: >-
         A capability config editor (tag kickside-connection-trait-picker) that
-        picks one connection of a given provider. Takes config (the current
-        capability context, { connection_id }), provider (filters the offered
-        connections; without it the picker renders a not-configured error), and
-        label (field caption, defaults to "<provider> connection"); every
+        picks one connection of the given providers. Takes config (the current
+        capability context, { connection_id }), provider (one or several,
+        separated by commas; without it the picker renders a not-configured error), and
+        label (field caption, defaults to "<provider> connection" for one provider); every
         selection is reported via config-changed { connection_id }.
       tag_name: kickside-connection-trait-picker
       base_path: kickside-connections
@@ -183,10 +183,10 @@ entries:
           description: "Current capability context: { connection_id }."
         provider:
           type: string
-          description: Connection provider whose connections are offered; without it the picker renders a not-configured error.
+          description: Connection providers whose connections are offered, separated by commas; without it the picker renders a not-configured error.
         label:
           type: string
-          description: Field caption; defaults to "<provider> connection".
+          description: Field caption; defaults to "<provider> connection" for one provider and "Connection" for several.
 
   - name: nav_item
     kind: registry.entry

@@ -1,4 +1,5 @@
 local trim = require("text_trim").trim
+local contract = require("contract")
 local http = require("http")
 local security = require("security")
 local registry = require("registry")
@@ -75,8 +76,35 @@ local function is_default(id: string): boolean
     return false
 end
 
+-- The connection providers a config picker of the trait offers, separated by
+-- commas: the declared one, or every provider with a binding of the contract in
+-- meta.provider_contract that the caller may use.
+local function trait_providers(meta: any): (string?, error?)
+    if type(meta.provider_contract) ~= "string" then return meta.provider, nil end
+    local ids, err = contract.find_implementations(meta.provider_contract)
+    if err then
+        if errors.is(err, errors.PERMISSION_DENIED) then return nil, nil end
+        return nil, errors.wrap(err, "trait provider contract " .. meta.provider_contract)
+    end
+    local providers: {string} = {}
+    local seen: {[string]: boolean} = {}
+    for _, id in ipairs(ids or {}) do
+        local entry, entry_err = registry.get(id)
+        if entry_err and not errors.is(entry_err, errors.PERMISSION_DENIED) then return nil, entry_err end
+        local provider = entry and entry.meta and entry.meta.provider
+        if type(provider) == "string" and provider ~= "" and not seen[provider] then
+            seen[provider] = true
+            providers[#providers + 1] = provider
+        end
+    end
+    table.sort(providers)
+    return #providers > 0 and table.concat(providers, ",") or nil, nil
+end
+
 -- The catalog row of a trait. `default` marks the traits a new agent starts with.
 function M.describe(entry: any): (any, error?)
+    local provider, provider_err = trait_providers(entry.meta)
+    if provider_err then return nil, provider_err end
     local entry_data = (type(entry.data) == "table" and entry.data) or {}
     local trait = {
         id = entry.id or "",
@@ -91,7 +119,7 @@ function M.describe(entry: any): (any, error?)
         context_requirements = capability_context.summary(entry.meta.context_schema),
         icon = entry.meta.icon,
         web_component = entry.meta.web_component,
-        provider = entry.meta.provider,
+        provider = provider,
     }
     local details, details_err = M.declared_tools(trait.tools)
     if details_err then return nil, details_err end
