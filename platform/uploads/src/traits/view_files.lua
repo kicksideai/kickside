@@ -295,6 +295,7 @@ local function handle(args)
                             filename = info.filename or "unknown",
                             content_type = content_result.content_type or info.content_type,
                             is_image = false,
+                            missing_text_reason = content_result.missing_text_reason,
                             image_artifacts = image_artifacts,
                             artifact_parts_total = artifact_total,
                             artifact_offset = clamp_int(args.artifact_offset, 0, 0, 1000000000),

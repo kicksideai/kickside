@@ -152,6 +152,7 @@ local function handle(args)
             content = content,
             content_type = raw and upload.mime_type or description.mime_type,
             content_description = description,
+            missing_text_reason = not raw and metadata_sanitizer.missing_text_reason(upload.metadata) or nil,
             size = #content,
             total_size = total_size,
             truncated = total_size and total_size > #content,
