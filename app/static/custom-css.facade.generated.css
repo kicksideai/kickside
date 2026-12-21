@@ -550,7 +550,7 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   & :is(ul, ol) { margin-block: 0 .75em; padding-inline-start: 1.5em; }
   & ul { list-style: disc; }
   & ol { list-style: decimal; }
-  & li { margin: .25em 0 0; }
+  & li { margin: .25em 0 0; padding-inline-start: .25em; }
   & li::marker { color: var(--p-text-muted-color); }
   & li > :is(ul, ol) { margin-block-end: 0; }
 
