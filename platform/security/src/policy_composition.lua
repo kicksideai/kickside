@@ -127,8 +127,6 @@ function M.is_derived(policy: any): boolean
         and (meta.scope_metadata == true or meta.scope_projection_policy ~= nil)
 end
 
-end
-
 -- native_runtime_policies(group) -> the policy IDs of both native kinds naming
 -- the group in the Runtime's own group index, or an empty set for a group no
 -- policy names.
