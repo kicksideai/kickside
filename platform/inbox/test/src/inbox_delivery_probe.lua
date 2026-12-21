@@ -22,6 +22,12 @@ local function run(input: any): any
         if err then return nil, err end
         return { id = id }
     end
+    if input.operation == "close" then
+        local id, err = events.resolve_aggregate({ source_id = input.source_id, aggregate_key = input.aggregate_key,
+            idempotency_key = input.delivery, metadata = input.metadata })
+        if err then return nil, err end
+        return { id = id }
+    end
     local id, create_err = events.create({ id = input.id, item_type = "notice", title = "Early deletion",
         content = "Durable body", idempotency_key = input.id .. ":create" })
     if create_err then return nil, create_err end
