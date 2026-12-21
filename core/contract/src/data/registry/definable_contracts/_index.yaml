@@ -158,7 +158,7 @@ entries:
           invalid_request/invalid_definition, rather than the code of whichever blocker came first;
           conflict/code_taken is the one refusal that is a race on the apply, not a blocker.
           Well-known blocker codes: unsupported_type, unsupported_option, invalid_code, code_taken,
-          type_conflict, key_unknown_column, key_nullable, period_conflict, immutable.
+          type_conflict, key_unknown_column, key_nullable, period_conflict, immutable, person_column.
 
           A target is a platform component: the receiver registers one for every target it creates
           and keeps it for the target's life. Every define that is not a dry run answers its
@@ -206,6 +206,15 @@ entries:
           key. A dry run carries it
           for a target that does not exist yet, so a caller can check rows against it before anything
           is created. A receiver that cannot say leaves it out.
+
+          filled_by = person on a column says that only a person fills it: a load may not name it,
+          and kickside.data:editable.save may change it in a row a load created. An empty string
+          removes the mark, and left out it stays as it is. Setting or removing it is a change
+          (filled_by_changed), touches no row and changes columns_version. A column of the key and a
+          column with nullable = false cannot carry the mark, nor can a column whose values save
+          cannot hold. Such a column is the blocker person_column. When nothing else stands in the
+          way the reason is invalid_request/person_column with details.column, beside
+          details.blockers; together with another blocker it stays invalid_definition.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -244,6 +253,7 @@ entries:
                       "properties": {
                         "name": { "type": "string", "minLength": 1 },
                         "type": { "type": "string", "minLength": 1, "description": "A name types() answered with. Required for a column the target does not hold; a column it holds keeps its type and may be named without one." },
+                        "filled_by": { "type": "string", "enum": ["person", ""], "description": "person: only a person fills this column. An empty string removes the mark." },
                         "nullable": { "type": "boolean" },
                         "role": {
                           "type": "string",
@@ -288,7 +298,7 @@ entries:
                         "action": {
                           "type": "string",
                           "minLength": 1,
-                          "description": "The receiver's own word for what it did. Well-known values: target_created, column_added, column_optional (a column asked for as required, added optional to a target that already exists), options_changed, key_set, period_set, label_changed (a column's label set or cleared), description_changed (the description of the target, or of the column the change names, set or cleared), title_changed (the target's title replaced)."
+                          "description": "The receiver's own word for what it did. Well-known values: target_created, column_added, column_optional (a column asked for as required, added optional to a target that already exists), options_changed, filled_by_changed (the person mark set or removed), key_set, period_set, label_changed (a column's label set or cleared), description_changed (the description of the target, or of the column the change names, set or cleared), title_changed (the target's title replaced)."
                         },
                         "column": { "type": "string" },
                         "detail": { "type": "string" }
@@ -313,6 +323,7 @@ entries:
                             "format": { "type": "string" },
                             "options": { "type": "object", "description": "The column's options as the receiver holds them, keyed as its types().options_schema names them, every default filled in: a string type's max_length, an enum's values. A caller that read options_schema knows the names; absent for a column whose type takes none." },
                             "role": { "type": "string", "enum": ["period"] },
+                            "filled_by": { "type": "string", "enum": ["person"] },
                             "nullable": { "type": "boolean" }
                           }
                         }

@@ -85,7 +85,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -141,7 +141,9 @@ entries:
           invalid_request/unsupported_option with details.option naming the flag: expect = false
           means no ownership record (describe_scope answers owners=[] and no data_version),
           multi_target = false means begin takes exactly one target, replace_scope = false means
-          append only, allow_shrink = false means no replace below the floor.
+          append only, allow_shrink = false means no replace below the floor. merge is the one flag
+          that a caller checks first: it is true when begin takes mode merge, and a receiver that does
+          not declare it may ignore the mode and append.
 
           Access: a target is a platform component (see definable), and loading into it takes read and write
           access to that component, grants on its ancestors included. It is decided under the
@@ -151,6 +153,9 @@ entries:
           without READ, even with WRITE or DELETE, is answered as if the target did not exist:
           not_found, as for a target this receiver does not publish. One that may read the target but
           not write it is permission_denied with details.target.
+
+          A column a person fills carries filled_by: person, and any other column leaves the field
+          out. Setting or removing the mark changes columns_version.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -203,6 +208,7 @@ entries:
                           "enum": ["period"],
                           "description": "What this column is for, as distinct from what it holds. A period column is the axis replace_scope.period_in replaces by; at most one column may carry it, and only a string, integer, date or datetime column can. A period value is not always a date -- 2025-08, 2025-Q1 -- which is why the role does not replace the storage type. Wherever a period is spelled as text (period_in, owners, scope) it is the column's canonical form: a string or date-like value as stored, an integer as plain decimal digits with no leading zeros or fraction."
                         },
+                        "filled_by": { "type": "string", "enum": ["person"], "description": "person when only a person fills this column: a load may not name it. Absent otherwise." },
                         "nullable": { "type": "boolean", "description": "False for a column every row must carry; a column of a non-empty key is never nullable." }
                       }
                     }
@@ -247,6 +253,10 @@ entries:
                       "can_define": {
                         "type": "boolean",
                         "description": "True when this receiver also binds kickside.data:definable, so a caller holding a file nobody has a target for can create one instead of stopping."
+                      },
+                      "merge": {
+                        "type": "boolean",
+                        "description": "True when begin takes mode merge. False or absent: a caller MUST NOT send the mode, because a receiver from before the mode existed ignores it and appends."
                       },
                       "rehearse": {
                         "type": "boolean",
@@ -300,7 +310,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -439,7 +449,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -521,6 +531,14 @@ entries:
 
           A begin for a run the receiver no longer remembers -- committed before rule 6's window ran
           out -- opens a new load, and the rows of both commits carry the run_id as one lineage.
+
+          A target may carry mode: merge, and its rows then update the rows the target holds by key
+          instead of being added. A caller sends mode only to a receiver whose describe answers
+          supports.merge = true. Without mode a load works as the rest of this contract says. The
+          receiver keeps the mode with the load: a repeated begin with another mode is
+          invalid_request/run_targets_differ. A merge into a target without a key is
+          invalid_request/key_missing. A receiver that cannot merge MUST refuse mode here with
+          invalid_request/unsupported_option, option merge.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -549,6 +567,7 @@ entries:
                       "required": ["target"],
                       "properties": {
                         "target": { "type": "string", "pattern": "^[^\\s:]+:[^\\s:]+$" },
+                        "mode": { "type": "string", "enum": ["merge"], "description": "merge updates rows by key. Absent: the load appends, or replaces what commit's replace_scope names." },
                         "columns_version": {
                           "type": "string", "minLength": 1,
                           "description": "From describe. Refused with conflict/schema_changed when it has moved."
@@ -609,7 +628,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, including one that a define names, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown load, or for a target that is unknown or the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, including one that a define names, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -670,6 +689,14 @@ entries:
           Appending to a committed or discarded load is invalid_request/load_closed; to an unknown
           load -- one another caller began included -- or to a target the load was not opened for,
           not_found.
+
+          A target opened with mode merge reads an absent value differently: a column the row leaves
+          out, and a null, keep the value the target holds, and an empty string clears it. Clearing
+          a required column is invalid_request/missing_value. Whether a row is new is known only at
+          commit, so a required column a new row leaves out is refused there.
+
+          In every mode a row that names a column marked filled_by: person is
+          invalid_request/person_column with details.column, whatever value it gives.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -731,7 +758,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -773,7 +800,8 @@ entries:
           with details.target. Refusal changes no target.
 
           Apply the load as one transaction across every target it was opened for. A target with no
-          plan entry is committed in append mode. The effect matrix is normative, per target:
+          plan entry is merged when begin opened it with mode merge, and appended otherwise. The
+          effect matrix is normative, per target opened without a mode:
           replace_scope omitted MUST insert and delete nothing and return result=appended;
           replace_scope.period_in MUST delete the loaded rows of exactly those periods and then
           insert, returning result=replaced; replace_scope.all MUST delete every loaded row of the
@@ -811,6 +839,20 @@ entries:
           on load_id: a repeat returns the same per-target results. A discarded or unknown load is
           not_found, and so is one another caller began. A load that carries define for any target is
           invalid_request/rehearsal_only.
+
+          A target opened with mode merge is matched by its key instead of the effects above. A
+          staged row whose key the target does not hold is inserted, and one whose key it holds
+          changes only the columns it gives. A new row that leaves a required column out is
+          invalid_request/missing_value; the same key twice in one load is conflict/duplicate_key.
+          A row of the target that carries no load stamp belongs to the person who typed it, so the
+          merge leaves it as it is. A merge removes no row. The answer is result merged with every
+          staged row counted once: inserted, updated (at least one value changed), unchanged (every
+          value was already there) or kept (the row of a person), and deleted is 0. replace_scope
+          for a target opened with merge is invalid_request/unsupported_option, option merge,
+          whatever columns the target has.
+
+          For a target opened without a mode, replace_scope is conflict/person_columns when the
+          target has a column marked filled_by: person, because it would remove what people entered.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -822,7 +864,7 @@ entries:
                   "load_id": { "type": "string", "minLength": 1 },
                   "targets": {
                     "type": "array",
-                    "description": "Per-target plan. A target of the load with no entry is committed in append mode.",
+                    "description": "Per-target plan. A target of the load with no entry is merged when begin opened it with mode merge, and appended otherwise.",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -899,9 +941,16 @@ entries:
                       "type": "object",
                       "additionalProperties": false,
                       "required": ["target", "result", "inserted", "deleted"],
+                      "allOf": [{
+                        "if": { "properties": { "result": { "const": "merged" } }, "required": ["result"] },
+                        "then": { "required": ["updated", "unchanged", "kept"] }
+                      }],
                       "properties": {
                         "target": { "type": "string" },
-                        "result": { "type": "string", "enum": ["appended", "replaced", "noop"] },
+                        "result": { "type": "string", "enum": ["appended", "replaced", "noop", "merged"] },
+                        "updated": { "type": "integer", "minimum": 0 },
+                        "unchanged": { "type": "integer", "minimum": 0 },
+                        "kept": { "type": "integer", "minimum": 0 },
                         "inserted": { "type": "integer", "minimum": 0 },
                         "deleted": { "type": "integer", "minimum": 0 },
                         "data_version": {
@@ -947,7 +996,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -1002,6 +1051,7 @@ entries:
           without READ it is not_found; a visible target without WRITE is permission_denied with
           details.target. Refusal changes no target. Ownership assertions compare only runs owning
           load-stamped rows, as in commit; an empty run_ids does not assert that no rows exist.
+          A target opened with mode merge is judged and counted as commit would.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -1013,7 +1063,7 @@ entries:
                   "load_id": { "type": "string", "minLength": 1 },
                   "targets": {
                     "type": "array",
-                    "description": "Per-target plan. A target of the load with no entry is committed in append mode.",
+                    "description": "Per-target plan. A target of the load with no entry is merged when begin opened it with mode merge, and appended otherwise.",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -1090,9 +1140,16 @@ entries:
                       "type": "object",
                       "additionalProperties": false,
                       "required": ["target", "result", "inserted", "deleted"],
+                      "allOf": [{
+                        "if": { "properties": { "result": { "const": "merged" } }, "required": ["result"] },
+                        "then": { "required": ["updated", "unchanged", "kept"] }
+                      }],
                       "properties": {
                         "target": { "type": "string" },
-                        "result": { "type": "string", "enum": ["appended", "replaced", "noop"] },
+                        "result": { "type": "string", "enum": ["appended", "replaced", "noop", "merged"] },
+                        "updated": { "type": "integer", "minimum": 0 },
+                        "unchanged": { "type": "integer", "minimum": 0 },
+                        "kept": { "type": "integer", "minimum": 0 },
                         "inserted": { "type": "integer", "minimum": 0 },
                         "deleted": { "type": "integer", "minimum": 0 },
                         "data_version": {
@@ -1138,7 +1195,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
@@ -1240,7 +1297,7 @@ entries:
                         "description": "Classifies blast radius. item-scope with retriable=false is a poison candidate."
                       },
                       "provider_code": { "type": "string" },
-                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
+                      "details": { "type": "object", "description": "reason, and what it names. invalid_request: malformed (a request the grammar does not take, with field), key_missing, person_column, unknown_column, type_mismatch (with column, row and the receiver's own rule), missing_value, batch_too_large, load_closed, period_missing, period_not_in_scope, period_unsupported, period_invalid, batches_incomplete, rehearsal_only, run_targets_differ, targets_not_co_located, unsupported_column, unsupported_option (with option), expect_invalid, define_target_mismatch, limit_exceeded (with limit). conflict: person_columns, owner_changed, version_changed, shrink, duplicate_key, schema_changed, already_committed (with result), batch_mismatch, run_taken. not_found for an unknown target or load, or an existing target the caller cannot read, even with WRITE or DELETE; permission_denied only for a visible target the caller may read but not write, with target; provider_unavailable with infrastructure or timeout." }
                     },
                     "required": ["code", "message", "retriable", "scope"],
                     "allOf": [
