@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -358,4 +358,20 @@ test('every module harness takes the modules of this repository from their sourc
   }
   assert.ok(harnesses > 20, `only ${harnesses} harnesses found`)
   assert.deepEqual(problems, [])
+})
+
+test('the application is published only as its released version', () => {
+  const make = args => spawnSync('make', ['-C', join(ROOT, 'app'), '-o', 'release-build', 'release-publish', 'WIPPY=true', ...args], { encoding: 'utf8' })
+  const refused = make(['VERSION=0.0.1'])
+  assert.notEqual(refused.status, 0)
+  assert.match(refused.stderr, /Use the Release Please application version/)
+
+  const version = read('app/version.txt').trim()
+  const steps = make(['-n']).stdout.split('\n').filter(line => line.trim() !== '')
+  const position = text => steps.findIndex(line => line.includes(text))
+  assert.ok(position(`kickside-v${version}^{commit}`) >= 0, 'the release tag is compared')
+  assert.ok(position('resolve-release-commit.py --repository .. --require-hosted') > position(`kickside-v${version}^{commit}`))
+  assert.equal(steps.findIndex(line => line.startsWith('true publish')), position('resolve-release-commit.py') + 1)
+  assert.match(steps[position('resolve-release-commit.py') + 1],
+    new RegExp(`^true publish --config \\. --version "${version.replaceAll('.', '\\.')}" --registry "https://hub\\.wippy\\.ai" --embed app:app_fs$`))
 })
