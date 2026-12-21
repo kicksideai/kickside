@@ -215,10 +215,14 @@ to keep the saved value or send an empty string to clear it.
 
 Retry is provider-level transport policy. `retry.attempts` is the number of
 transient failures to retry after the initial request, and `retry.backoff_ms`
-is the base exponential backoff delay. Both fields are optional. Attempts must
-be positive when set. Backoff accepts zero for an immediate retry. The transport
-applies its existing rounding and limits when sending requests and sends once
-if attempts is unset. Send an empty `retry` object to clear the policy.
+is the base exponential backoff delay. Both fields are optional and accept
+nonnegative numbers. When a profile omits `retry` or a field within it,
+managed profile calls default to `2` retries with `500` ms base backoff. A
+profile's own values win over the default; set `retry.attempts` to `0` to
+send once without retries, or `retry.backoff_ms` to `0` for immediate
+retries. The transport applies its existing rounding and limits when sending
+requests. Send an empty `retry` object to clear the saved override and return
+to the default.
 
 Invalid profile numbers return HTTP 400 with `kind: "Invalid"` and the field
 name in `details.field`. On upgrade, the migration converts valid timeout

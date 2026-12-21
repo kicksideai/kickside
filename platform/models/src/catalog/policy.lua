@@ -526,8 +526,8 @@ local function clean_profile_input(input: any, existing: any?, secret_config: an
     local retry = config.retry
     config.retry = nil
     if type(retry) == "table" then
-        if retry.attempts ~= nil and not models_types.is_positive_number(retry.attempts) then
-            return nil, invalid_number("retry.attempts", "a positive number")
+        if retry.attempts ~= nil and not models_types.is_nonnegative_number(retry.attempts) then
+            return nil, invalid_number("retry.attempts", "a nonnegative number")
         end
         if retry.backoff_ms ~= nil and not models_types.is_nonnegative_number(retry.backoff_ms) then
             return nil, invalid_number("retry.backoff_ms", "a nonnegative number")

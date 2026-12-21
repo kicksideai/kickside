@@ -57,7 +57,10 @@
         "postgres"
       ],
       "pg_database": "kickside_test_core",
-      "extra_tests": []
+      "extra_tests": [],
+      "load_tests": [
+        "event.read.test:freshness_load_test"
+      ]
     },
     "core/execution": {
       "path": "core/execution",
@@ -233,7 +236,7 @@
       "path": "platform/first-run",
       "organization": "kickside",
       "module": "first-run",
-      "type": "plugin",
+      "type": "library",
       "visibility": "public",
       "embed": [
         "kickside.first-run:ui_fs"

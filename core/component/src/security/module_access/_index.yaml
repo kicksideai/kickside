@@ -29,7 +29,7 @@ entries:
   kind: security.policy
   meta:
     private: true
-  groups: []
+  groups: [kickside.component.security:consumer]
   policy:
     resources:
     - kickside.component.api:get_component.endpoint
@@ -42,7 +42,7 @@ entries:
   kind: security.policy
   meta:
     private: true
-  groups: []
+  groups: [kickside.component.security:consumer]
   policy:
     resources:
     - kickside.component:*
@@ -66,6 +66,11 @@ entries:
       operator: nin
       value:
       - kickside.component:delete_worker
+- name: consumer
+  kind: security.scope
+  meta:
+    internal: true
+    comment: Runtime policies of Component for service functions of other modules that call Component. The module's own policies carry it; it is never assigned to a person.
 - name: user_security_scope
   kind: ns.requirement
   default: kickside.security.groups:members

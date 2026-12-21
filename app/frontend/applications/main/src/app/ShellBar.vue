@@ -18,7 +18,7 @@ if (!bar) throw new Error('ShellBar renders inside the shell, which provides its
     <button v-if="bar.sessionsRoute.value" type="button" class="shell-bar-btn" aria-label="Open sessions" title="Open sessions" @click="bar.openSessions">
       <Icon icon="tabler:messages" aria-hidden="true" />
     </button>
-    <span v-if="bar.title.value" class="shell-bar-title" :title="bar.title.value">{{ bar.title.value }}</span>
+    <h1 v-if="bar.title.value" class="shell-bar-title" :title="bar.title.value">{{ bar.title.value }}</h1>
   </div>
 </template>
 
@@ -45,6 +45,7 @@ if (!bar) throw new Error('ShellBar renders inside the shell, which provides its
   cursor: pointer;
 }
 .shell-bar-title {
+  margin: 0;
   flex: 1 1 auto;
   min-width: 0;
   padding-inline: .25rem;

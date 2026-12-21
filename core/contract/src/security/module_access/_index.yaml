@@ -34,7 +34,7 @@ entries:
   kind: security.policy
   meta:
     private: true
-  groups: []
+  groups: [kickside.contract.security:consumer]
   policy:
     resources:
     - kickside.contract:*
@@ -54,3 +54,8 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+- name: consumer
+  kind: security.scope
+  meta:
+    internal: true
+    comment: Runtime policies of Contract for service functions of other modules that call Contract. The module's own policies carry it; it is never assigned to a person.

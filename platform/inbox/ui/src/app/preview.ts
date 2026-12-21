@@ -21,3 +21,14 @@ export function previewText(markdown: string | undefined): string {
   }
   return ''
 }
+
+// The list preview of an item: the producer's plain one-line `metadata.preview`
+// when it carries text, else the first text line of the Markdown body.
+export function itemPreview(item: { content?: string; metadata?: Record<string, unknown> }): string {
+  const preview = item.metadata?.preview
+  if (typeof preview === 'string') {
+    const text = preview.replace(/\s+/g, ' ').trim()
+    if (text) return text
+  }
+  return previewText(item.content)
+}

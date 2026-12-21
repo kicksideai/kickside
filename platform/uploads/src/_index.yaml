@@ -582,6 +582,12 @@ entries:
       path: .security.policies +=
     - entry: kickside.uploads.security:module_access
       path: .meta.includes +=
+    - entry: kickside.uploads.binding:get_content_func
+      path: .security.policies +=
+    - entry: kickside.uploads:adopt_component_upload
+      path: .security.policies +=
+    - entry: kickside.uploads:reap_component_upload
+      path: .security.policies +=
 
   - name: upload_reference_key
     kind: registry.entry

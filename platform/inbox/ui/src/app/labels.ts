@@ -23,9 +23,14 @@ const STATUS_LABEL: Record<string, string> = {
   dismissed: 'Dismissed',
 }
 
-export function statusLabel(status?: string): string {
-  const key = status || ''
-  return STATUS_LABEL[key] || key
+// The word the list, the item's header and its footer show for where it stands:
+// the closing note's own word (`metadata.status_label`) when the producer closed
+// the item with one, else the status.
+export function statusLabel(item: { status?: string; metadata?: Record<string, unknown> }): string {
+  const key = item.status || ''
+  const word = key === 'pending' ? '' : item.metadata?.status_label
+  const text = typeof word === 'string' ? word.replace(/\s+/g, ' ').trim() : ''
+  return text || STATUS_LABEL[key] || key
 }
 
 // Fallback display for an item_type with no declared title: de-snake-case the raw

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import ListRail from './ListRail.vue'
 
@@ -29,6 +29,13 @@ defineEmits<{ 'update:value': [value: string] }>()
 const groups = computed(() => props.leadingItem
   ? [{ items: [props.leadingItem] }, ...props.groups]
   : props.groups)
+
+// The rail scrolls when its entries do not fit (on phones it is a part of the screen): the open entry stays visible.
+const rail = ref<HTMLElement>()
+const listed = computed(() => groups.value.some(group => group.items.some(item => item.value === props.value)))
+watch([rail, listed, () => props.value], () => {
+  rail.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}, { flush: 'post' })
 
 function moveFocus(event: KeyboardEvent) {
   const items = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('.kx-settings-rail-item')]
@@ -63,7 +70,7 @@ function moveFocus(event: KeyboardEvent) {
 <template>
   <component :is="title ? ListRail : 'div'" v-bind="title ? { title, count, settings: true } : { class: 'kx-settings-rail-standalone' }">
     <template v-if="title && $slots.actions" #actions><slot name="actions" /></template>
-    <nav class="kx-settings-rail" :class="{ 'kx-settings-rail-framed': title }" :aria-label="label" @keydown="moveFocus">
+    <nav ref="rail" class="kx-settings-rail" :class="{ 'kx-settings-rail-framed': title }" :aria-label="label" @keydown="moveFocus">
       <div v-for="(group, groupIndex) in groups" :key="group.items[0]?.value ?? groupIndex"
         class="kx-settings-rail-section" :class="{ 'kx-settings-rail-leading': leadingItem && groupIndex === 0 }">
         <div v-if="group.heading" class="kx-settings-rail-group">{{ group.heading }}</div>

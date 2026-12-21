@@ -3,7 +3,7 @@ local M = {}
 type Map = { [string]: any }
 type Err = { code: string, message: string, node_id: string?, edge_id: string? }
 function M.build(raw_nodes: { any }, doc: Map, blocks: Map, errors: { Err }, I: any,
-    validate_config_requirements: any): { nodes: { [string]: Map }, order: { string },
+    validate_config_requirements: any, invalid_blocks: Map?): { nodes: { [string]: Map }, order: { string },
     starts: { string }, finishes: { string }, error_boundaries: { string },
     entry_id: string?, synthesized_start: boolean, has_boundary: boolean }
 local str, is_reserved_id, err = I.str, I.is_reserved_id, I.err
@@ -12,6 +12,7 @@ local branch_predicate, is_str = I.branch_predicate, I.is_str
 local exact_flow_ref, generic_object_schema = I.exact_flow_ref, I.generic_object_schema
 local SYNTH_START_ID = I.SYNTH_START_ID
 local M = { validate_config_requirements = validate_config_requirements }
+local invalid_map: Map = type(invalid_blocks) == "table" and (invalid_blocks :: Map) or {}
     -- ── index + node validation ──────────────────────────────────────────
     local nodes: { [string]: Map } = {}
     local order: { string } = {}
@@ -33,7 +34,10 @@ local M = { validate_config_requirements = validate_config_requirements }
             if n.node_type ~= nil or n.lowerer ~= nil or n.execution ~= nil then
                 err(errors, "node_runtime_override_refused", "Flow nodes cannot override native execution", id)
             end
-            if kind == "block" and type(declared) ~= "table" then
+            local bad = kind == "block" and invalid_map[str(n.ref)] or nil
+            if kind == "block" and type(bad) == "table" then
+                -- Invalid declarations are emitted by validate_config_requirements with identity, namespace, and reason.
+            elseif kind == "block" and type(declared) ~= "table" then
                 err(errors, "block_unknown", "unknown Block reference: " .. tostring(n.ref), id)
             elseif not ALL_KINDS[kind] then
                 err(errors, "node_kind_unknown", "unknown node kind: " .. tostring(n.kind), id)
@@ -49,7 +53,7 @@ local M = { validate_config_requirements = validate_config_requirements }
     -- Apply the required Block config contract before graph analysis. `config.inputs`
     -- is intentionally not involved: it is the engine's routed-data readiness gate,
     -- while this validates static node configuration.
-    for _, problem in ipairs(M.validate_config_requirements(doc, blocks)) do
+    for _, problem in ipairs(M.validate_config_requirements(doc, blocks, invalid_map)) do
         errors[#errors + 1] = problem
     end
 

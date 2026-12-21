@@ -375,7 +375,7 @@ local function define_tests()
                 return {{ title = "Review", flow_ref = ref, input_schema = { type = "object" }, output_schema = { type = "object" } }}, nil
             end
             agent_tool._execute = function(): (Map?, string?)
-                return { run_id = "run-waiting", dataflow_id = "df-waiting", status = "running", success = false }, nil
+                return { run_id = "run-waiting", dataflow_id = "df-waiting", status = "waiting", waiting_for = "person", success = true }, nil
             end
             local result, err = agent_tool.flow_run_handler({ flow_ref = ref, input = {} })
             agent_tool._catalog = real_catalog
@@ -384,6 +384,7 @@ local function define_tests()
             test.is_nil(err)
             test.eq((result :: Map).status, "waiting")
             test.eq((result :: Map).run_id, "run-waiting")
+            test.contains(string.lower(tostring((result :: Map).message or "")), "waiting for a person")
         end)
 
         test.it("refuses an inexact Flow reference at the agent boundary", function()

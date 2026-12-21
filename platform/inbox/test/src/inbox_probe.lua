@@ -4,7 +4,11 @@ local M = {}
 
 function M.read(input: any): (any?, any?)
     if type(input) == "table" and input.list == true then
-        local items, err = inbox_reader.query():all()
+        local q = inbox_reader.query()
+        if type(input.status) == "string" and input.status ~= "" then
+            q:by_status(input.status)
+        end
+        local items, err = q:all()
         if err then return nil, err end
         local counts, count_err = inbox_reader.counts()
         if count_err then return nil, count_err end

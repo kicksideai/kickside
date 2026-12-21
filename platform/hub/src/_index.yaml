@@ -26,7 +26,7 @@ entries:
 
   - name: dep.wippy.migration
     kind: ns.dependency
-    version: '*'
+    version: '>=0.3.29'
     component: wippy/migration
 
   - name: api_router

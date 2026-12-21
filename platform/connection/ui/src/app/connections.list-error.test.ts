@@ -23,6 +23,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
@@ -139,4 +140,22 @@ it('keeps the reload current when a superseded page settles and load more is pre
   expect(listReads()).toHaveLength(4)
   expect(wrapper.text()).toContain('Next connection')
   expect(wrapper.find('.list-foot button').exists()).toBe(false)
+})
+
+// happy-dom lays nothing out: every element reports more text than it has room for.
+function cutEverything() {
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
+}
+
+it('gives a cut connection name and a cut service description their full text as a tooltip', async () => {
+  cutEverything()
+  const name = 'Northwind outreach automation of the autumn dispatch'
+  const description = 'Sign in to a remote MCP server with OAuth, or connect an access token.'
+  serve([{ success: true, connections: [{ component_id: 'fixture', name, provider: 'fixture', connection_state: 'connected' }] }],
+    [{ provider: 'fixture', title: 'Fixture service', description }])
+  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
+  await flushPromises()
+  expect(wrapper.get('.lc-name').attributes('title')).toBe(name)
+  expect(wrapper.get('.setup-desc').attributes('title')).toBe(description)
 })
