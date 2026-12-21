@@ -13,6 +13,14 @@ entries:
       jobs: kickside.core.jobs:jobs
       lifecycle: kickside.core.jobs.persist:lifecycle
       canonical_json: kickside.contract:canonical_json
+  - name: catalog_http_failure_test
+    kind: function.lua
+    source: file://catalog_http_failure_test.lua
+    method: run
+    meta: {type: test, suite: jobs_health_http}
+    modules: [sql, security, registry, http_client, json, uuid]
+    imports:
+      test: wippy.test:test
   - name: health_http_storage
     kind: store.memory
     lifecycle: {auto_start: true}
