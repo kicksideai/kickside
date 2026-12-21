@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.hub.install_run
+
+# Module installs an administrator starts (setup Modules, retry). POST /hub/install-run records the run in
+# the kickside.hub/install_run setting and spawns one worker under the administrator; the worker runs the
+# first-boot installer's per-module steps and is the only writer of the record. GET /hub/install-run reads it.
+# A run a restart interrupted is resumed by the first-boot service at start.
+
+entries:
+  - name: setting_state
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+      comment: Latest requested module install run.
+    namespace: kickside.hub
+    key: install_run
+    value_type: json
+    default: {}
+    description: State of the latest module install run an administrator started.
+    scope: global
+    editable: true
+    visible: false
+    read_access: admin
+
+  # The process_host requirement sets the host.
+  - name: config
+    kind: registry.entry
+    meta:
+      private: true
+      host: app:processes
+
+  - name: launch
+    kind: library.lua
+    source: file://launch.lua
+    modules: [process, registry, channel, time]
+
+  - name: worker
+    kind: process.lua
+    meta:
+      comment: Runs one requested module install run to its end.
+    source: file://worker.lua
+    method: main
+    modules: [process, channel, security, time, logger]
+    imports:
+      installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
+      steps: kickside.hub.first_boot:steps
+      failure: kickside.hub.first_boot:failure
+      launch: kickside.hub.install_run:launch
+
+  - name: start
+    kind: function.lua
+    meta:
+      comment: POST /hub/install-run - starts a module install run.
+    source: file://request.lua
+    method: start
+    modules: [http, json, env, security, time, uuid]
+    imports:
+      planner: keeper.hub:planner
+      installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
+      workspace_setup: kickside.hub.first_boot:workspace_setup
+      launch: kickside.hub.install_run:launch
+
+  - name: status
+    kind: function.lua
+    meta:
+      comment: GET /hub/install-run - per-module state of the latest run.
+    source: file://request.lua
+    method: status
+    modules: [http, json, env, security, time, uuid]
+    imports:
+      planner: keeper.hub:planner
+      installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
+      workspace_setup: kickside.hub.first_boot:workspace_setup
+      launch: kickside.hub.install_run:launch
+
+  - name: start.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: start
+    path: /hub/install-run
+
+  - name: status.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: status
+    path: /hub/install-run
+
+  - name: install_run_endpoint_access
+    kind: security.policy
+    meta:
+      title: Install modules
+      surface: Hub
+      intent: Start module installs, follow them and retry the ones that failed.
+      comment: Administrators may start and read requested module install runs.
+    groups: []
+    policy:
+      resources:
+        - kickside.hub.install_run:start.endpoint
+        - kickside.hub.install_run:status.endpoint
+      actions: access
+      effect: allow
+
+  - name: worker_spawn
+    kind: security.policy
+    meta:
+      private: true
+      comment: Starts the install run worker.
+    groups: []
+    policy:
+      resources: [kickside.hub.install_run:worker]
+      actions: [process.spawn]
+      effect: allow
+
+  # The process_host requirement sets the resource.
+  - name: worker_host
+    kind: security.policy
+    meta:
+      private: true
+      comment: Places the install run worker on the Hub's process host.
+    groups: []
+    policy:
+      resources: app:processes
+      actions: [process.host]
+      effect: allow
+
+  - name: worker_name
+    kind: security.policy
+    meta:
+      private: true
+      comment: The install run worker holds the run name while it runs.
+    groups: []
+    policy:
+      resources: [kickside.hub.install_run]
+      actions: [process.registry.register]
+      effect: allow
+
+  # The worker tells the process that started it, whichever that is, that it holds the run name.
+  - name: worker_started
+    kind: security.policy
+    meta:
+      private: true
+      comment: The install run worker answers its starter.
+    groups: []
+    policy:
+      resources: '*'
+      actions: [process.send]
+      effect: allow
+
+  # The bootstrap_status requirement adds the workspace-setup status function.
+  - name: run_reads
+    kind: security.policy
+    meta:
+      private: true
+      comment: Starting a run reads the worker host and whether first boot is still installing.
+    groups: []
+    policy:
+      resources:
+        - kickside.hub.install_run:config
+        - kickside.hub.first_boot:install_modules
+        - kickside.hub.first_boot:workspace_setup_config
+        - kickside.first-run.api:page.endpoint
+      actions: [registry.get, env.get, funcs.call]
+      effect: allow

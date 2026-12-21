@@ -102,7 +102,8 @@ and leaves the app visible through a light backdrop. Its visible close button
 and Escape dismiss it through `POST /api/v1/ui/splash/{id}/seen`. Dismissal and
 step completion keep it open on persistence failure and show the error for retry.
 A user-scoped dialog appears once per user, including after reload or on another
-device, unless an explicit replay action clears its seen record.
+device, unless its `dismissal` is `sign_in` or an explicit replay action clears
+its seen record.
 
 ### Eligibility
 
@@ -113,7 +114,16 @@ splash for that request; it does not mark the splash complete. Errors and
 nonboolean results return a typed error from resolution. Entries without the field keep their existing
 behavior.
 
-User-scoped splashes store seen IDs in the caller's `kickside.ui:seen_splashes`
+### Dismissal
+
+`meta.dismissal` of a user-scoped splash says how long a dismissal lasts:
+
+| Value | Dismissal |
+| --- | --- |
+| `user` (default) | The splash stays hidden for that user. |
+| `sign_in` | The splash stays hidden until the user signs in again; its `eligibility` decides whether it still applies. |
+
+User-scoped splashes store their dismissals in the caller's `kickside.ui:seen_splashes`
 profile field through the users profile owner. Instance-scoped splashes use the
 settings owner. `POST /ui/splash/{id}/seen` marks the current scope complete;
 `DELETE /ui/splash/{id}/seen` clears the mark. The shell persists completion

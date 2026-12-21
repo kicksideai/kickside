@@ -18,6 +18,21 @@ local workspace_setup = require("workspace_setup")
 
 local SELECTION = "kickside.hub.first_boot:install_modules"
 
+local function read_first_boot(): (table?, unknown?)
+    local value, _, err = state.read()
+    return value, err
+end
+
+local function write_first_boot(value: table): (boolean, unknown?)
+    local ok, _, err = state.write(value)
+    return ok, err
+end
+
+local function put(value: table)
+    local ok, _, err = state.write(value)
+    assert(ok, tostring(err))
+end
+
 -- Completes a fixture plan the way Keeper's planner does: applicability
 -- follows the blocked rows and the install payload carries the planned target.
 local function keeper_plan(fixture: table, args: table): installer.Plan
@@ -145,6 +160,56 @@ local function define_tests()
             }) do
                 local err = workspace_setup.ensure(needed, plan, function() return receipt end)
                 test.is_true(errors.is(err, errors.INTERNAL))
+            end
+        end)
+
+        test.it("removes first-run once Users has closed setup, and only then", function()
+            local component = "kickside/first-run"
+            local ended, installed, calls = false, true, 0
+            local function closed() return ended end
+            local function root() return installed end
+            local function uninstall(args)
+                calls = calls + 1
+                test.eq(args.component, component)
+                installed = false
+                return {operation_id = "first-run-uninstall", dependency = {component = component}}
+            end
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 0)
+            test.is_true(installed)
+
+            ended = true
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+            test.is_false(installed)
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+        end)
+
+        test.it("removes nothing when the claim or the inventory cannot be read, and reports a refused removal", function()
+            local unavailable = errors.new({kind = errors.UNAVAILABLE, message = "not readable"})
+            local refused = errors.new({kind = errors.CONFLICT, message = "still required"})
+            local function yes() return true end
+            local function unreadable() return nil, unavailable end
+            local function never() error("unexpected uninstall") end
+            test.eq(workspace_setup.remove(unreadable, yes, never), unavailable)
+            test.eq(workspace_setup.remove(yes, unreadable, never), unavailable)
+            test.eq(workspace_setup.remove(yes, yes, function() return nil, refused end), refused)
+        end)
+
+        test.it("reads each bootstrap state as open, ended or not managed by this host", function()
+            local cases = {
+                {status = {state = "pending"}, open = true, ended = false},
+                {status = {state = "sealed", claim = "local"}, open = true, ended = false},
+                {status = {state = "sealed"}, open = false, ended = true},
+                {status = {state = "sealed", claim = "other"}, open = false, ended = false},
+                {status = assert(funcs.call("kickside.hub.first_boot:setup_disabled")), open = false, ended = false},
+            }
+            for _, case in ipairs(cases) do
+                test.eq(workspace_setup.is_open(case.status), case.open, json.encode(case.status))
+                test.eq(workspace_setup.is_ended(case.status), case.ended, json.encode(case.status))
             end
         end)
 
@@ -408,16 +473,22 @@ local function define_readiness_tests()
             test.is_nil(result.reason)
         end)
 
+        test.it("reports ready to the public probe, whose caller brings no permission", function()
+            local result = assert(funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
+                :with_scope(security.new_scope({})):call("kickside.hub.first_boot:readiness"))
+            test.is_true(result.ready, result.reason)
+        end)
+
         test.it("reads the stored state with only the readiness policy", function()
             local value = {source = "acme/crm", status = "completed", modules = {}}
-            assert(state.write(value))
+            put(value)
             local function anonymous(id)
                 return funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
                     :with_scope(security.new_scope({})):call(id)
             end
             local stored = assert(anonymous("app:first_boot_state_probe"))
             local denied, denied_err = anonymous("app:first_boot_state_denied_probe")
-            assert(state.write({}))
+            put({})
             test.is_nil(denied)
             test.not_nil(denied_err)
             test.eq(stored.source, "acme/crm")
@@ -1024,10 +1095,10 @@ local function define_recovery_tests()
                 return { success = true, ready = external_status == "ready", status = external_status }
             end
             local deps, calls = fake(options)
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             assert(env.set(SELECTION, module))
-            assert(state.write({}))
+            put({})
 
             local function reporters()
                 local probe = assert(funcs.call("kickside.hub.first_boot:readiness"))
@@ -1063,7 +1134,7 @@ local function define_recovery_tests()
                 for _, call in ipairs(calls.setup) do test.eq(call, descriptor .. ":status") end
             end)
             assert(env.set(SELECTION, ""))
-            assert(state.write({}))
+            put({})
             if not ok then error(err) end
         end)
 
@@ -1306,11 +1377,11 @@ local function define_process_tests()
                 process.registry.unregister(retry_fixture.OBSERVER, process.registry.CONSISTENT)
                 registered = false
             end
-            assert(state.write({}))
+            put({})
         end)
 
         local function start(scenario)
-            assert(state.write(scenario and { scenario = scenario } or {}))
+            put(scenario and { scenario = scenario } or {})
             assert(process.registry.register(retry_fixture.OBSERVER, nil, process.registry.CONSISTENT))
             registered = true
             notices = assert(process.listen(retry_fixture.BACKOFF))
@@ -1338,9 +1409,9 @@ local function define_process_tests()
                 local lifecycle = process.events()
                 test.eq(start(operation), operation)
                 test.is_nil(await_exit(lifecycle, "15s").error)
-                local stored = assert(state.read())
+                local stored = assert((state.read()))
                 test.is_nil(installer.readiness("acme/crm", stored))
-                test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+                test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
             end)
         end
 
@@ -1359,12 +1430,12 @@ local function define_process_tests()
             test.eq(stored.modules[1].status, "installing")
             test.is_nil(stored.modules[1].operation_id)
             local deps, calls = fake({ env = "acme/crm" })
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             test.eq(assert(installer.run(deps)).modules[1].status, "installed")
             test.eq(#calls.install, 1)
-            test.is_nil(installer.readiness("acme/crm", assert(state.read())))
-            test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+            test.is_nil(installer.readiness("acme/crm", assert((state.read()))))
+            test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
         end)
 
         test.it("exits during retry backoff when the supervisor cancels it", function()

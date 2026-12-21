@@ -15,7 +15,7 @@ import FinishBar from '../steps/FinishBar.vue'
 import { OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { finishSetup } from './finish.ts'
-import { includedInstalled, ITEMS, itemState, type ItemId } from './items.ts'
+import { includedInstalled, installRunCounts, installRunNeedsAttention, ITEMS, itemState, type ItemId } from './items.ts'
 import type { NavLayout } from './identity.ts'
 
 // The Finish setup checklist inside the workspace: the host renders it at its
@@ -34,6 +34,8 @@ async function start() {
   await setup.boot()
   if (setup.view.value === 'closed') return openWorkspace()
   if (setup.view.value !== 'checklist') return
+  // A module install that is going, stopped or left failures opens the Modules item, where it shows.
+  if (installRunNeedsAttention(setup.facts)) openItem.value = 'instruments'
   try {
     await loadIdentity()
   } catch (cause) {
@@ -116,6 +118,10 @@ function detail(id: ItemId): string {
     case 'branding': return `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation`
     case 'models': return facts.modelReady ? 'A model backs the capabilities you picked.' : 'No model yet. Connect one in System → Models any time.'
     case 'instruments': {
+      const run = installRunCounts(facts)
+      if (facts.installRun.state === 'running') return `Installing ${run.installed} of ${run.total} ${plural(run.total, 'module', 'modules')}`
+      if (facts.installRun.state === 'interrupted') return 'The module install stopped. Open Modules to resume it.'
+      if (run.failed) return `${run.failed} ${plural(run.failed, 'module', 'modules')} failed to install. Open Modules to retry.`
       const pending = facts.pendingSetups.length
       if (pending) return `${pending} required ${plural(pending, 'setup', 'setups')} to finish in System → Modules`
       const included = includedInstalled(facts).length
@@ -155,7 +161,7 @@ onMounted(start)
     <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
-  <div v-else class="fr-check-page">
+  <div v-else-if="setup.view.value === 'checklist'" class="fr-check-page">
     <header class="fr-check-top">
       <div class="fr-identity">
         <span class="fr-mark"><img v-if="identity.logoUrl" :src="identity.logoUrl" alt=""><template v-else>{{ (identity.name.trim() || 'K').slice(0, 1).toUpperCase() }}</template></span>
@@ -208,7 +214,7 @@ onMounted(start)
             />
           </ChecklistItem>
         </ul>
-        <FinishBar :finish="finish" @finished="finished" @open-workspace="openWorkspace" />
+        <FinishBar :finish="finish" :installing="setup.facts.installRun.state === 'running'" @finished="finished" @open-workspace="openWorkspace" />
       </div>
     </main>
   </div>

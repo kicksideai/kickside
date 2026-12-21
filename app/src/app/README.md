@@ -21,11 +21,10 @@ KickSide is ready: open http://localhost:8085/setup to create the administrator 
 ```
 
 Open <http://localhost:8085> on the same machine and create the administrator
-account. Setup then continues on the same page: name the workspace, add a logo,
-connect an AI model, install modules and connect an external agent. Any step
-can wait: Finish later opens the workspace, which offers Finish setup
-until you return. Enter workspace removes the setup page; later visits show the
-normal sign-in page.
+account. The workspace opens and offers a checklist: name the workspace, add a
+logo, connect an AI model, install modules and connect an external agent. Every
+item is optional. The checklist is offered at each sign-in until you finish or
+skip it, which removes setup from the workspace.
 
 `quickstart` is an explicit local-evaluation profile, not the default profile.
 It serves only on `127.0.0.1`, so only a browser on this machine can reach the
