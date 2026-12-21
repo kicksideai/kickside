@@ -321,9 +321,13 @@ function M.launch(workflow_id: any, opts: any): (Map?, any?)
     end
     if type(requirement_errors) == "table" and #(requirement_errors :: { any }) > 0 then
         local first = (requirement_errors :: { any })[1]
+        local code = "config_requirements_unbound"
+        if type(first) == "table" and (first :: Map).code == "block_declaration_invalid" then
+            code = "block_declaration_invalid"
+        end
         local message = type(first) == "table" and tostring((first :: Map).message or "workflow config is unbound")
             or "workflow config is unbound"
-        return nil, launch_error("config_requirements_unbound", message, { errors = requirement_errors })
+        return nil, launch_error(code, message, { errors = requirement_errors })
     end
     local compiled_commands = (vr :: Map).compiled_commands
     input_schema = (vr :: Map).input_schema

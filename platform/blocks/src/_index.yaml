@@ -29,7 +29,7 @@ entries:
     meta:
       comment: Exact Block discovery and headless native lowering.
     source: file://blocks.lua
-    modules: [registry, json]
+    modules: [registry, json, logger]
     imports:
       contract: kickside.blocks:contract
       keyset: kickside.contract:keyset
@@ -105,7 +105,7 @@ entries:
           next_cursor: { type: string, description: Pass as cursor for the next page; absent on the last page. }
     source: file://blocks.lua
     method: list
-    modules: [registry, json]
+    modules: [registry, json, logger]
     imports:
       contract: kickside.blocks:contract
       keyset: kickside.contract:keyset
@@ -144,7 +144,7 @@ entries:
           declaration: { type: object }
     source: file://blocks.lua
     method: get
-    modules: [registry, json]
+    modules: [registry, json, logger]
     imports:
       contract: kickside.blocks:contract
       keyset: kickside.contract:keyset

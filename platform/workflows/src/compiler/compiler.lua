@@ -19,8 +19,8 @@ type Map = { [string]: any }
 
 -- Expose the module-owned required-config gate independently of a full graph
 -- compile so the run plane can defend a newly-published artifact before launch.
-function M.validate_config_requirements(document: any, blocks: any): { Map }
-    return graph.validate_config_requirements(document, blocks)
+function M.validate_config_requirements(document: any, blocks: any, invalid_blocks: any?): { Map }
+    return graph.validate_config_requirements(document, blocks, invalid_blocks)
 end
 
 -- compile(document, opts) -> (result, err). opts: { workflow_id, version }.

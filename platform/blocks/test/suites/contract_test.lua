@@ -81,26 +81,79 @@ local function define_tests()
             test.is_nil((catalog :: any)["app:wrong_kind_tool"])
         end)
 
-        test.it("fails the catalog with a typed error and no partial catalog when a declaration is invalid", function()
+        test.it("omits an invalid declaration without losing valid blocks and logs once per registry version", function()
             local invalid = declaration()
             invalid.id = "app:invalid_block_" .. tostring(time.now():unix_nano())
-            invalid.data.block.config = nil
+            invalid.data.block.unexpected_field = true
+            local original_log = blocks._log
+            local warnings: { { message: string, fields: any } } = {}
+            blocks._log = {
+                warn = function(_self: any, message: string, fields: any)
+                    warnings[#warnings + 1] = { message = message, fields = fields }
+                end,
+            }
             local _, apply_err = fixture_write(function()
                 local changes = assert(registry.snapshot()):changes()
                 changes:create(invalid)
                 return changes:apply()
             end)
             test.is_nil(apply_err)
-            local catalog, err = blocks.catalog()
+            local catalog, err, invalid_map = blocks.catalog()
+            local catalog_again, err_again, invalid_again = blocks.catalog()
+            local listed, list_err = blocks.list({ limit = 100 })
+            local resolved, resolve_err = blocks.resolve(invalid.id)
+            local got, get_err = blocks.get({ block_id = invalid.id })
             local _, cleanup_err = fixture_write(function()
                 local cleanup = assert(registry.snapshot()):changes()
                 cleanup:delete(invalid.id)
                 return cleanup:apply()
             end)
+            blocks._log = original_log
             test.is_nil(cleanup_err)
-            test.is_nil(catalog)
-            test.is_true(errors.is(err, errors.INTERNAL))
-            test.contains(tostring(err), invalid.id)
+
+            test.is_nil(err)
+            test.is_nil(err_again)
+            test.not_nil(catalog)
+            test.not_nil((catalog :: any)["app:public_block"])
+            test.not_nil((catalog :: any)["app:public_tool_table"])
+            test.is_nil((catalog :: any)[invalid.id])
+            test.not_nil(invalid_map)
+            local entry = (invalid_map :: any)[invalid.id]
+            test.not_nil(entry)
+            test.eq(entry.id, invalid.id)
+            test.eq(entry.namespace, "app")
+            test.eq(entry.code, "block_declaration_invalid")
+            test.contains(tostring(entry.reason), "unexpected_field")
+            test.eq(entry.message, "Block " .. invalid.id .. " of app is invalid: " .. tostring(entry.reason))
+            test.not_nil((invalid_again :: any)[invalid.id])
+            test.eq(#warnings, 1)
+            test.eq(warnings[1].fields.count, 1)
+            test.eq(warnings[1].fields.invalid_blocks[1].id, invalid.id)
+
+            test.is_nil(list_err)
+            local found_valid = false
+            local found_invalid = false
+            for _, item in ipairs((listed :: any).blocks) do
+                if item.id == "app:public_block" then found_valid = true end
+                if item.id == invalid.id then found_invalid = true end
+            end
+            test.is_true(found_valid)
+            test.is_false(found_invalid)
+
+            test.is_nil(resolved)
+            test.is_true(errors.is(resolve_err, errors.INVALID))
+            local details = (resolve_err :: any):details()
+            test.eq(details.code, "block_declaration_invalid")
+            test.eq(details.block_id, invalid.id)
+            test.eq(details.namespace, "app")
+            test.contains(tostring(details.reason), "unexpected_field")
+            test.eq((resolve_err :: any):message(), entry.message)
+
+            test.is_nil(got)
+            test.is_true(errors.is(get_err, errors.INVALID))
+            test.eq((get_err :: any):details().code, "block_declaration_invalid")
+            test.eq((get_err :: any):details().block_id, invalid.id)
+            test.eq((get_err :: any):details().namespace, "app")
         end)
 
         test.it("decodes table and JSON-string schemas while making fixed overrides partial", function()
