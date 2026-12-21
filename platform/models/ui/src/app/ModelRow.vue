@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { ModelCard, ModelProbeState } from '../types.ts'
@@ -28,21 +27,15 @@ const emit = defineEmits<{
   (e: 'toggle-enabled'): void
 }>()
 
-// Classes, then capabilities, on one line; the rest is a count that names them in its tooltip.
-const CHIP_LIMIT = 3
+const CAP_LIMIT = 5
 const caps = computed(() => props.model.capabilities ?? [])
+const shownCaps = computed(() => caps.value.slice(0, CAP_LIMIT))
+const extraCaps = computed(() => Math.max(0, caps.value.length - CAP_LIMIT))
 const isReasoning = computed(() => (
   caps.value.includes('reasoning') ||
   caps.value.includes('extended_thinking') ||
   optionString(props.model, 'reasoning_model_request') === 'true'
 ))
-const chips = computed(() => [
-  ...(props.model.class ?? []).map(label => ({ key: `k-${label}`, label, severity: '' as const, icon: 'tabler:category-2' as string | undefined })),
-  ...(isReasoning.value ? [{ key: 'reasoning', label: 'reasoning', severity: 'info' as const, icon: 'tabler:bulb' as string | undefined }] : []),
-  ...caps.value.map(label => ({ key: `c-${label}`, label, severity: 'secondary' as const, icon: capIcon(label) || undefined })),
-])
-const shownChips = computed(() => chips.value.slice(0, CHIP_LIMIT))
-const hiddenChips = computed(() => chips.value.slice(CHIP_LIMIT))
 const canProbe = computed(() => (
   props.model.enabled !== false &&
   (caps.value.includes('generate') || caps.value.includes('tool_use'))
@@ -97,11 +90,11 @@ function onProbeAction() {
 
     <div class="km-mrow-id">
       <div class="km-mrow-title">
-        <span v-cut-title class="km-mrow-title-text">{{ model.title || model.name }}</span>
+        <span class="km-mrow-title-text">{{ model.title || model.name }}</span>
         <Pill :severity="sourceSeverity(model.source)">{{ sourceLabel(model.source) }}</Pill>
         <Pill v-if="model.enabled === false" severity="secondary" icon="tabler:ban">disabled</Pill>
       </div>
-      <div v-cut-title class="km-mrow-sub">
+      <div class="km-mrow-sub">
         <span class="km-mrow-prov">{{ providerTitle || '—' }}</span>
         <template v-if="model.provider_profile_id"> · {{ profileTitle }}</template>
         <span class="km-mrow-mono"> · {{ model.name }}</span>
@@ -109,8 +102,14 @@ function onProbeAction() {
     </div>
 
     <div class="km-mrow-tags">
-      <Pill v-for="chip in shownChips" v-cut-title :key="chip.key" :severity="chip.severity" :icon="chip.icon">{{ chip.label }}</Pill>
-      <Pill v-if="hiddenChips.length" severity="secondary" :title="hiddenChips.map(chip => chip.label).join(', ')">+{{ hiddenChips.length }}</Pill>
+      <span v-if="(model.class || []).length" class="km-tag-group km-tag-classes">
+        <Pill v-for="cls in model.class || []" :key="`k-${cls}`" severity="" icon="tabler:category-2">{{ cls }}</Pill>
+      </span>
+      <span class="km-tag-group km-tag-caps">
+        <Pill v-if="isReasoning" severity="info" icon="tabler:bulb">reasoning</Pill>
+        <Pill v-for="cap in shownCaps" :key="`c-${cap}`" severity="secondary" :icon="capIcon(cap) || undefined">{{ cap }}</Pill>
+        <Pill v-if="extraCaps" severity="secondary">+{{ extraCaps }}</Pill>
+      </span>
     </div>
 
     <div class="km-mrow-limits">

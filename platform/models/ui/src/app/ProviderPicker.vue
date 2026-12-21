@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { Preset } from '../types.ts'
@@ -24,7 +23,7 @@ const compatible = computed(() => props.presets.filter(isCompatiblePreset))
           <span class="km-picker-ico"><Icon :icon="presetIcon(preset)" aria-hidden="true" /></span>
           <span class="km-picker-body">
             <span class="km-picker-name">{{ preset.title }}</span>
-            <span v-cut-title class="km-picker-desc">{{ preset.description }}</span>
+            <span class="km-picker-desc">{{ preset.description }}</span>
           </span>
           <Icon icon="tabler:chevron-right" class="km-picker-go" aria-hidden="true" />
         </button>
@@ -38,7 +37,7 @@ const compatible = computed(() => props.presets.filter(isCompatiblePreset))
           <span class="km-picker-ico"><Icon :icon="presetIcon(preset)" aria-hidden="true" /></span>
           <span class="km-picker-body">
             <span class="km-picker-name">{{ preset.title }}</span>
-            <span v-cut-title class="km-picker-desc">{{ preset.config?.base_url || preset.description }}</span>
+            <span class="km-picker-desc">{{ preset.config?.base_url || preset.description }}</span>
           </span>
           <Icon icon="tabler:chevron-right" class="km-picker-go" aria-hidden="true" />
         </button>

@@ -17,7 +17,6 @@ vi.mock('@wippy-fe/webcomponent-vue', async () => {
 let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
-  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
@@ -158,21 +157,4 @@ it('shows the server reason when a save is refused', async () => {
   await flushPromises()
   const alert = document.body.querySelector('[role="alert"].inline')
   expect(alert?.textContent).toBe(reason)
-})
-
-// happy-dom lays nothing out: every element reports more text than it has room for.
-function cutEverything() {
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400)
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
-}
-
-it('gives a cut account name and e-mail their full text as a tooltip', async () => {
-  cutEverything()
-  vi.mocked(api.get).mockImplementation(async (url: string) => ({
-    data: url.endsWith('/assignable-scopes') ? { success: true, scopes: [] } : { success: true, users: [user] },
-  }) as Awaited<ReturnType<typeof api.get>>)
-  const view = wrapper = mount(Users, { global: { plugins: [PrimeVue], stubs: { Dialog: true } } })
-  await flushPromises()
-  expect(view.get('.ku-name').attributes('title')).toBe('Riley Chen')
-  expect(view.get('.ku-email').attributes('title')).toBe('riley@example.test')
 })
