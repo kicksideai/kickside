@@ -184,7 +184,7 @@ entries:
       comment: Holds the configured channel process host used by dynamic child spawns.
 
   - name: __dependency.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     meta:
       comment: Migration system dependency.
