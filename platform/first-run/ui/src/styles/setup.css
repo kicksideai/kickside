@@ -268,6 +268,7 @@ pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-he
 }
 .fr-item-marker svg { width: 15px; height: 15px; }
 .fr-item.done .fr-item-marker { border: 0; background: var(--kx-wash-success); color: var(--fr-ok); }
+.fr-item.installing .fr-item-marker { border: 0; background: var(--kx-overlay-subtle); }
 .fr-item.attention .fr-item-marker { border: 0; background: var(--kx-wash-warn); color: var(--p-warn-700, #92400e); }
 .fr-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .fr-item-label { font-weight: 600; font-size: 14.5px; }
@@ -355,6 +356,8 @@ pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-he
 .fr-fill { min-height: 100vh; min-height: 100dvh; }
 a.kx-btn { text-decoration: none; }
 .fr-component:empty { display: none; }
+/* A mounted element's own reset sets the browser's sans font on its host. */
+.fr-component > * { font-family: inherit; }
 
 .fr-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--p-text-color); }
 .fr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }

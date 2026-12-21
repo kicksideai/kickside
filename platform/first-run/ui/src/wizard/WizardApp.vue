@@ -35,7 +35,7 @@ async function start() {
   if (setup.view.value === 'closed') return openWorkspace()
   if (setup.view.value !== 'checklist') return
   // A module install that is going, stopped or left failures opens the Modules item, where it shows.
-  if (installRunNeedsAttention(setup.facts)) openItem.value = 'instruments'
+  if (setup.facts.installRun.state === 'running' || installRunNeedsAttention(setup.facts)) openItem.value = 'instruments'
   try {
     await loadIdentity()
   } catch (cause) {
