@@ -296,8 +296,9 @@ entries:
   - name: creation_readiness
     kind: library.lua
     meta:
-      comment: Whether an agent created now can answer -- the model create assigns resolves to an available card.
+      comment: Whether the caller can create an agent now -- permission to create plus an available model.
     source: file://creation_readiness.lua
+    modules: [security]
     imports:
       llm: wippy.llm:llm
       agent_types: kickside.agents:types
