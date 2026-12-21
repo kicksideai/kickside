@@ -171,13 +171,13 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
       </div>
     </header>
 
-    <nav class="kx-tabs" role="tablist">
+    <nav class="kx-drawer-tabs" role="tablist">
       <button
         v-for="t in TABS"
         :key="t.id"
         type="button"
         role="tab"
-        class="kx-tab"
+        class="kx-drawer-tab"
         :class="tab === t.id && 'is-active'"
         :aria-selected="tab === t.id"
         :data-testid="`drawer-tab-${t.id}`"
