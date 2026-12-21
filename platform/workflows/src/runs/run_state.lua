@@ -269,19 +269,18 @@ local function load(dataflow_id: any): (Map?, error?)
     return { flow = flow, run = run, title = title }, nil
 end
 
--- Where the caller answers the run's parked steps, by node id. The person who started the run
--- answers them; anyone else who can read the run gets none.
-local function answers_for(flow: Map, nodes: { Map }): (Map, error?)
+-- Answer routes of parked nodes whose arm declares meta.answer_route, keyed by node id.
+function M.waiting_answers(dataflow_id: string, node_ids: { string }?, reader: any?): (Map?, error?)
     local out: Map = {}
-    local actor = security.actor()
-    if not actor or str(flow.actor_id) ~= tostring(actor:id()) then return out, nil end
-    local waiting: { string } = {}
-    for _, node in ipairs(nodes) do
-        if str(node.status) == "waiting" then waiting[#waiting + 1] = str(node.node_id) end
+    if node_ids and #node_ids == 0 then return out, nil end
+    local query, query_err = (reader or node_reader).with_dataflow(dataflow_id)
+    if query_err or not query then return out, engine_error(query_err or "node reader unavailable") end
+    if node_ids then
+        query = query:with_nodes(node_ids)
+    else
+        query = query:with_statuses("waiting")
     end
-    if #waiting == 0 then return out, nil end
-    local id = str(flow.dataflow_id)
-    local rows, err = node_reader.with_dataflow(id):with_nodes(waiting):fetch_options({ config = true, metadata = false }):all()
+    local rows, err = query:fetch_options({ config = true, metadata = false }):all()
     if err then return out, engine_error(err) end
     for _, row in ipairs(rows or {}) do
         local config = map(decode((row :: Map).config))
@@ -290,10 +289,24 @@ local function answers_for(flow: Map, nodes: { Map }): (Map, error?)
             local arm, arm_err = registry.get(config.arm_id)
             if arm_err and not errors.is(arm_err, errors.NOT_FOUND) then return out, engine_error(arm_err) end
             local signal_id = str(config.signal_id) ~= "" and str(config.signal_id) or node_id
-            out[node_id] = answer_route(map(map(arm).meta).answer_route, id, signal_id)
+            out[node_id] = answer_route(map(map(arm).meta).answer_route, dataflow_id, signal_id)
         end
     end
     return out, nil
+end
+
+-- Where the caller answers the run's parked steps, by node id. The person who started the run
+-- answers them; anyone else who can read the run gets none.
+local function answers_for(flow: Map, nodes: { Map }): (Map, error?)
+    local actor = security.actor()
+    if not actor or str(flow.actor_id) ~= tostring(actor:id()) then return {}, nil end
+    local waiting: { string } = {}
+    for _, node in ipairs(nodes) do
+        if str(node.status) == "waiting" then waiting[#waiting + 1] = str(node.node_id) end
+    end
+    if #waiting == 0 then return {}, nil end
+    local answers, err = M.waiting_answers(str(flow.dataflow_id), waiting)
+    return answers or {}, err
 end
 
 function M.read(dataflow_id: any): (Map?, error?)

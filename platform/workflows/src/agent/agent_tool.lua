@@ -180,11 +180,9 @@ function M.flow_run_handler(args: any): (any?, error?)
     if not descriptor then return tool_result.fail(errors.INTERNAL, "Flow execution returned no descriptor") end
     if str(descriptor.run_id) == "" then return tool_result.fail(errors.INTERNAL, "Flow execution returned no run_id") end
     if descriptor.status == "waiting" then
-        local message = "The Flow is waiting to resume; follow it with WorkflowsRead action=run_detail using run_id."
+        local message = "The Flow is waiting to resume and continues on its own; follow it with WorkflowsRead action=run_state using run_id."
         if descriptor.waiting_for == "person" then
-            message = "The Flow is waiting for a person, such as an Inbox review; it continues after their decision. Follow it with WorkflowsRead action=run_detail using run_id."
-        elseif descriptor.waiting_for == "timer" then
-            message = "The Flow is waiting for a timer and continues on its own; follow it with WorkflowsRead action=run_detail using run_id."
+            message = "The Flow is waiting for a person, such as an Inbox review; it continues after their decision. Follow it with WorkflowsRead action=run_state using run_id."
         end
         return { status = "waiting", run_id = descriptor.run_id, message = message }, nil
     end
@@ -192,7 +190,7 @@ function M.flow_run_handler(args: any): (any?, error?)
         return {
             status = "running",
             run_id = descriptor.run_id,
-            message = "The Flow is still running and continues on its own; follow it with WorkflowsRead action=run_detail using run_id.",
+            message = "The Flow is still running and continues on its own; follow it with WorkflowsRead action=run_state using run_id.",
         }, nil
     end
     if descriptor.success == false then

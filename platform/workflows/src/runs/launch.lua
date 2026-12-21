@@ -5,6 +5,7 @@ local errors = require("errors")
 local time = require("time")
 local policy = require("policy")
 local launch_budget = require("launch_budget")
+local run_state = require("run_state")
 
 local function attach(M: any, I: any): ()
 type Map = { [string]: any }
@@ -21,34 +22,6 @@ local string_value = I.string_value
 local RUN_DEDUP_MAX_LENGTH = I.RUN_DEDUP_MAX_LENGTH
 local exact_automation_ref = I.exact_automation_ref
 local execution_identity = I.execution_identity
-
-local INBOX_REVIEW_ARM = "kickside.inbox:arm_decision"
-
--- Inspect waiting engine nodes to distinguish a human Inbox review from an
--- automated timer or non-person signal wait.
-local function classify_wait(dataflow_id: string): (string?, any?)
-    local reader, reader_err = I.node_reader().with_dataflow(dataflow_id)
-    if reader_err or not reader then
-        return nil, reader_err or errors.new({ kind = errors.INTERNAL, message = "node reader unavailable" })
-    end
-    local nodes, nodes_err = reader:with_statuses("waiting"):fetch_options({ config = true, metadata = false }):all()
-    if nodes_err then return nil, nodes_err end
-    local reason: string? = nil
-    for _, raw in ipairs(type(nodes) == "table" and (nodes :: { any }) or {}) do
-        local node = type(raw) == "table" and (raw :: Map) or {}
-        local node_type = tostring(node.type or "")
-        local cfg = type(node.config) == "table" and (node.config :: Map) or {}
-        if node_type == "kickside.blocks:await" then
-            if tostring(cfg.arm_id or "") == INBOX_REVIEW_ARM then return "person", nil end
-            reason = reason or "signal"
-        elseif node_type == "userspace.dataflow.node.signal:node" then
-            reason = reason or "signal"
-        else
-            reason = reason or "timer"
-        end
-    end
-    return reason, nil
-end
 
 -- ── launch ──────────────────────────────────────────────────────────────────
 -- start_compiled reserves the run, materializes the engine dataflow, and admits it.
@@ -286,9 +259,9 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
             result.data = current.output
         end
         if result.status == "waiting" then
-            local wait_reason, wait_err = classify_wait(dataflow_id)
+            local answers, wait_err = run_state.waiting_answers(dataflow_id, nil, I.node_reader())
             if wait_err then return nil, wait_err end
-            result.waiting_for = wait_reason
+            if answers and next(answers) ~= nil then result.waiting_for = "person" end
         end
     end
     return result, nil

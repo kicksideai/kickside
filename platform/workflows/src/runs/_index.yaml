@@ -362,6 +362,7 @@ entries:
       engine_api: kickside.workflows.runs:engine_api
       policy: kickside.workflows:policy_config
       launch_budget: kickside.workflows.runs:launch_budget
+      run_state: kickside.workflows.runs:run_state
 
   - name: runs_completion
     kind: library.lua
