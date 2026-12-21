@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Draws a data chart from a chart spec into SVG plus a Markdown data table.
+-- Draws a data chart from a chart spec into SVG plus a data table figure.
 --
 -- The result is text that renders wherever Markdown renders: inline in the chat
 -- thread (sanitized, no script and no style) and in the artifact panel, isolated
@@ -30,7 +30,7 @@
 --   series  = { { name = string, values = { number, ... } }, ... },  -- 1..8; pie: exactly 1
 --   units   = string?,                       -- shown with values, e.g. "USD" or "%"
 -- }
--- chart_svg.render(chart, fallback_title) -> { svg, table, markdown } or nil, message
+-- chart_svg.render(chart, fallback_title) -> { svg, table (the data table figure), markdown } or nil, message
 
 local chart_svg = {}
 
@@ -49,10 +49,6 @@ local CUT = 12
 
 local function escape(text)
     return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
-end
-
-local function cell(text)
-    return (tostring(text):gsub("|", "\\|"):gsub("[\r\n]+", " "))
 end
 
 local function coord(value)
@@ -197,19 +193,19 @@ end
 -- Title, caption and (for bars, or more than four lines) the legend; returns the top of the plot.
 local function header(parts, chart, title)
     local y = TITLE + 2
-    label_text(parts, 0, y, cut(title, 44), { size = TITLE, weight = "600" })
+    label_text(parts, 2, y, cut(title, 44), { size = TITLE, weight = "600" })
     if chart.caption then
         y = y + CAPTION + 8
-        label_text(parts, 0, y, cut(chart.caption, 56), { size = CAPTION })
+        label_text(parts, 2, y, cut(chart.caption, 56), { size = CAPTION })
     end
     local legend = #chart.series > 1 and (chart.kind == "bar" or #chart.series > 4)
     if legend then
         y = y + 12
-        local x = 0
+        local x = 2
         for _, entry in ipairs(chart.series) do
             local name = cut(entry.name, 18)
             local width = 16 + text_width(name, LABEL) + 18
-            if x + width > WIDTH and x > 0 then x, y = 0, y + LABEL + 8 end
+            if x + width > WIDTH and x > 2 then x, y = 2, y + LABEL + 8 end
             add(parts, '<rect x="%s" y="%s" width="10" height="10" rx="2" fill="%s"/>', coord(x), coord(y + 2), entry.color)
             label_text(parts, x + 15, y + 11, name)
             x = x + width
@@ -264,7 +260,7 @@ local function draw_cartesian(parts, chart, top)
             tick == 0 and "0.5" or "0.12")
         label_text(parts, LEFT - 8, y + 4, compact(tick), { anchor = "end" })
     end
-    if chart.units then label_text(parts, LEFT - 8, top - 16, chart.units, { anchor = "end" }) end
+    if chart.units then label_text(parts, 2, top - 16, cut(chart.units, 12)) end
 
     local band = (plot_right - LEFT) / #chart.labels
     local longest = 0
@@ -272,7 +268,11 @@ local function draw_cartesian(parts, chart, top)
     local stride = math.max(1, math.ceil((longest + 10) / band))
     for index, label in ipairs(chart.labels) do
         if (index - 1) % stride == 0 then
-            label_text(parts, LEFT + band * (index - 0.5), bottom + 18, cut(label, CUT), { anchor = "middle" })
+            -- A label wider than its band is held inside the plot at either end.
+            local text = cut(label, CUT)
+            local x, half, anchor = LEFT + band * (index - 0.5), text_width(text, LABEL) / 2, "middle"
+            if x - half < LEFT then x, anchor = LEFT, "start" elseif x + half > plot_right then x, anchor = plot_right, "end" end
+            label_text(parts, x, bottom + 18, text, { anchor = anchor })
         end
     end
 
@@ -382,20 +382,45 @@ local function draw_pie(parts, chart, top)
     end
 end
 
-local function data_table(chart)
-    local header = { "Label" }
-    local rule = { ":---" }
-    for _, entry in ipairs(chart.series) do
-        header[#header + 1] = cell(chart.units and (entry.name .. " (" .. chart.units .. ")") or entry.name)
-        rule[#rule + 1] = "---:"
+-- The data table, drawn as its own SVG figure under the chart so it shares the chart's type, colours and
+-- spacing (the thread's sanitizer keeps no style or class on an HTML table): a caption tied to the chart title,
+-- a header row over a quiet rule, labels left, values right-aligned with grouped thousands, the unit in each
+-- value header, hairline row rules. Its desc holds every value as text for assistive technology and export.
+local ROW = 26
+
+local function data_table(chart, title)
+    local columns = #chart.series
+    local size = columns > 4 and 12 or LABEL
+    local value_width = math.min(110, (WIDTH - 120) / columns)
+    local label_right = WIDTH - value_width * columns
+    local parts = {}
+    local caption = "Data for " .. cut(title, 40)
+    label_text(parts, 2, 16, caption, { size = CAPTION, weight = "600" })
+    local header_y = 16 + ROW
+    for index, entry in ipairs(chart.series) do
+        local name = cut(entry.name, columns > 4 and 8 or 12)
+        if chart.units then name = name .. " (" .. chart.units .. ")" end
+        label_text(parts, label_right + value_width * index - 4, header_y, name, { anchor = "end", size = size, weight = "600" })
     end
-    local rows = { "| " .. table.concat(header, " | ") .. " |", "| " .. table.concat(rule, " | ") .. " |" }
+    add(parts, '<path d="M0 %sH%d" stroke="currentColor" stroke-width="1" opacity="0.45"/>', coord(header_y + 9), WIDTH)
+    local cells = {}
     for position, label in ipairs(chart.labels) do
-        local row = { cell(label) }
-        for _, entry in ipairs(chart.series) do row[#row + 1] = full(entry.values[position]) end
-        rows[#rows + 1] = "| " .. table.concat(row, " | ") .. " |"
+        local y = header_y + ROW * position
+        label_text(parts, 2, y, cut(label, 18), { size = size })
+        local row = { label .. ":" }
+        for index, entry in ipairs(chart.series) do
+            local value = full(entry.values[position])
+            label_text(parts, label_right + value_width * index - 4, y, value, { anchor = "end", size = size })
+            row[#row + 1] = entry.name .. " " .. with_units(value, chart.units)
+        end
+        cells[#cells + 1] = table.concat(row, " ")
+        if position < #chart.labels then
+            add(parts, '<path d="M0 %sH%d" stroke="currentColor" stroke-width="1" opacity="0.12"/>', coord(y + 9), WIDTH)
+        end
     end
-    return table.concat(rows, "\n")
+    local height = header_y + ROW * #chart.labels + 12
+    return string.format('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" role="img" aria-label="%s"><title>%s</title><desc>%s</desc>%s</svg>',
+        WIDTH, height, escape(caption), escape(caption), escape(table.concat(cells, "; ")), table.concat(parts))
 end
 
 local function summary(chart)
@@ -414,7 +439,7 @@ function chart_svg.render(spec, fallback_title)
     if chart.kind == "pie" then draw_pie(parts, chart, top - 8) else draw_cartesian(parts, chart, top) end
     local svg = string.format('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" role="img" aria-label="%s"><title>%s</title><desc>%s</desc>%s</svg>',
         WIDTH, HEIGHT, escape(title), escape(title), escape(summary(chart)), table.concat(parts))
-    local data = data_table(chart)
+    local data = data_table(chart, title)
     return { svg = svg, table = data, markdown = svg .. "\n\n" .. data .. "\n" }, nil
 end
 

@@ -73,10 +73,10 @@ local function define_tests()
         test.it("scales to its container and keeps its proportions: a viewBox, a width of 100% and no fixed height", function()
             for _, kind in ipairs({ "bar", "line", "area", "pie" }) do
                 local drawn = chart_svg.render({ kind = kind, labels = { "A", "B" }, series = { { name = "S", values = { 1, 2 } } } }, "T")
-                local root = drawn.svg:match("^<svg[^>]*>")
+                local root = drawn.svg:match("^<svg[^>]*>") or ""
                 test.contains(root, 'viewBox="0 0 420 300"')
                 test.contains(root, 'width="100%"')
-                test.is_nil(root:find(" height=", 1, true))
+                test.is_nil((root:find(" height=", 1, true)))
             end
         end)
 
@@ -89,24 +89,29 @@ local function define_tests()
         test.it("names the chart for assistive technology and follows the theme with currentColor text", function()
             local drawn = chart_svg.render({ kind = "bar", labels = { "A" }, series = { { name = "S", values = { 3 } } } }, "Units by product")
             test.contains(drawn.svg, 'role="img" aria-label="Units by product"><title>Units by product</title><desc>bar chart of S')
-            test.is_nil(drawn.svg:find('<text[^>]*fill="#'))
-            test.is_nil(drawn.svg:find("style", 1, true))
+            test.is_nil((drawn.svg:find('<text[^>]*fill="#')))
+            test.is_nil((drawn.svg:find("style", 1, true)))
         end)
 
         test.it("escapes labels and names in the drawing and in the table", function()
             local drawn = chart_svg.render({ kind = "bar", labels = { '<b>"A"</b> | x' }, series = { { name = "S&P", values = { 1 } } } }, "T")
-            test.is_nil(drawn.svg:find("<b>", 1, true))
+            test.is_nil((drawn.svg:find("<b>", 1, true)))
             test.contains(drawn.svg, "S&amp;P")
-            test.contains(drawn.table, "\\| x")
+            test.is_nil((drawn.table:find("<b>", 1, true)))
         end)
 
-        test.it("gives a data table with one row per label and one column per series", function()
+        test.it("draws a data table figure: caption, value headers with the unit, right-aligned grouped values, the data as text", function()
             local drawn = chart_svg.render({ kind = "bar", labels = QUARTERS, units = "USD",
-                series = { { name = "2025", values = { 1000, 2, 3, 4.5 } }, { name = "2026", values = { 5, 6, 7, 8 } } } }, "T")
-            test.eq(drawn.table, table.concat({
-                "| Label | 2025 (USD) | 2026 (USD) |", "| :--- | ---: | ---: |",
-                "| Q1 | 1,000 | 5 |", "| Q2 | 2 | 6 |", "| Q3 | 3 | 7 |", "| Q4 | 4.5 | 8 |" }, "\n"))
-            test.eq(drawn.markdown, drawn.svg .. "\n\n" .. drawn.table .. "\n")
+                series = { { name = "2025", values = { 1000, 2, 3, 4.5 } }, { name = "2026", values = { 5, 6, 7, 8 } } } }, "Revenue")
+            local data = drawn.table
+            test.contains(data, 'viewBox="0 0 420 ')
+            test.contains(data, 'font-weight="600" fill="currentColor">Data for Revenue</text>')
+            test.contains(data, 'text-anchor="end" font-weight="600" fill="currentColor">2025 (USD)</text>')
+            test.contains(data, 'text-anchor="end" fill="currentColor">1,000</text>')
+            test.contains(data, 'opacity="0.45"')
+            test.eq(count(data, 'opacity="0.12"'), 3)
+            test.contains(data, "<desc>Q1: 2025 1,000 USD 2026 5 USD; Q2:")
+            test.eq(drawn.markdown, drawn.svg .. "\n\n" .. data .. "\n")
         end)
 
         test.it("thins category labels that would collide and keeps the first", function()
