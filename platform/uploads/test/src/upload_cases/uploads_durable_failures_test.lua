@@ -1295,6 +1295,36 @@ local function define_tests()
 			end
 		end)
 
+		test.it("records a stage's coded failure on the upload and clears it when the next attempt starts", function()
+			local storage = fs.get("app:uploads")
+			test.not_nil(storage)
+			local upload_id = "coded-failure-" .. uuid_v4()
+			local user_id = "coded-failure-user-" .. uuid_v4()
+			ensure_uploads_component(user_id)
+			local path = upload_id .. ".bin"
+			local bytes = "coded failure bytes " .. upload_id
+			test.is_nil(select(2, storage:writefile(path, bytes)))
+			local coded = { code = "document_too_large", size = 10, limit = 5 }
+			local metadata = metadata_with_identity(user_id, "large.bin", { coded_failure_test = coded })
+			local upload = assert(upload_record_repo.create(upload_id, user_id, #bytes,
+				"application/x-kickside-failing-stage-test", "app:uploads", path, "app:types.failing", metadata, "uploaded"))
+
+			local success, _, _, retriable = pipeline_lib.process_upload(upload)
+			test.is_false(success)
+			test.eq(retriable, false)
+			local row = assert(upload_query_repo.get(upload_id))
+			test.eq(row.metadata.processing_failure.code, "document_too_large")
+			test.eq(row.metadata.processing_failure.size, 10)
+			test.eq(row.metadata.processing_failure.limit, 5)
+
+			row.metadata.coded_failure_test = nil
+			row.metadata.fail_stage_test = true
+			assert(upload_record_repo.update_metadata(upload_id, row.metadata))
+			success = pipeline_lib.process_upload(assert(upload_query_repo.get(upload_id)))
+			test.is_false(success)
+			test.is_nil(assert(upload_query_repo.get(upload_id)).metadata.processing_failure)
+		end)
+
 		local function create_transcription_upload(prefix: string, extra: any): any
 			local storage = fs.get("app:uploads")
 			test.not_nil(storage)
