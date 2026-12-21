@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 # kickside/first-run — the browser setup page and its owner endpoints.
 MODULE := first-run
-TYPE   := plugin
+TYPE   := library
 VIS    := public
 
 .PHONY: lockrefresh lint test test-postgres test-ui build-ui publish

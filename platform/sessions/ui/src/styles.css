@@ -434,6 +434,9 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-chat-start-note { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note.is-error { color: var(--p-danger-hover-color); }
 .kx-chat-start-note svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+/* Preflight strips anchors to the surrounding text; a link in a note reads as a link. */
+.kx-chat-start-note a { color: var(--p-primary-color); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.kx-chat-start-note a:hover { text-decoration-thickness: 2px; }
 .kx-chat-start-retry { padding: .25rem .375rem; border-radius: var(--kx-radius-6); color: var(--p-primary-color); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* ── Responsive ───────────────────────────────────────────────── */

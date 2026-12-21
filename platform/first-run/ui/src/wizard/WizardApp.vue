@@ -161,7 +161,7 @@ onMounted(start)
     <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
-  <div v-else class="fr-check-page">
+  <div v-else-if="setup.view.value === 'checklist'" class="fr-check-page">
     <header class="fr-check-top">
       <div class="fr-identity">
         <span class="fr-mark"><img v-if="identity.logoUrl" :src="identity.logoUrl" alt=""><template v-else>{{ (identity.name.trim() || 'K').slice(0, 1).toUpperCase() }}</template></span>

@@ -115,12 +115,8 @@ export function useModulesPage() {
     return set
   })
   const browseItems = computed(() => filterCatalog(catalog.value, browseFilter.value))
-  const notInstalled = computed(() => browseItems.value.filter(m => !isInstalled(m)))
-  const availableItems = computed(() => notInstalled.value.filter(m => !isLibraryModule(m)))
-  // Libraries come last, folded; a filter that finds some opens them.
-  const libraryItems = computed(() => sortCatalog(notInstalled.value.filter(isLibraryModule), sortBy.value))
-  const librariesOpen = ref(false)
-  watch(browseFilter, filter => { librariesOpen.value = Boolean(filter.trim()) })
+  // Libraries come with the modules that need them, so the catalog leaves them out.
+  const availableItems = computed(() => browseItems.value.filter(m => !isInstalled(m) && !isLibraryModule(m)))
   const featured = computed(() => {
     if (browseFilter.value.trim() || availableItems.value.length < 7) return []
     return [...availableItems.value]
@@ -401,8 +397,6 @@ export function useModulesPage() {
     browseFilter,
     sortBy,
     availableItems,
-    libraryItems,
-    librariesOpen,
     featured,
     sortedItems,
     visibleInstalled,

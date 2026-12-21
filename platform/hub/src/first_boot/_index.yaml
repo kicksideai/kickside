@@ -2,8 +2,9 @@
 version: "1.0"
 namespace: kickside.hub.first_boot
 
-# Installs workspace setup when needed and the modules named by KICKSIDE_INSTALL_MODULES once, through the
-# same per-module steps as requested install runs (kickside.hub.install_run). The run state lives
+# Installs workspace setup when needed, removes it once setup has ended, and installs the modules named by
+# KICKSIDE_INSTALL_MODULES once, through the same per-module steps as requested install runs
+# (kickside.hub.install_run). The run state lives
 # in the kickside.hub/first_boot_install setting, so a restart does not repeat a
 # finished run. Administrators read per-module state from GET /hub/first-boot.
 
@@ -77,7 +78,7 @@ entries:
     default: kickside.hub.first_boot:setup_disabled
     meta:
       value_kind: function.lua
-      description: Users bootstrap status function for installing workspace setup on first boot.
+      description: Users bootstrap status function that decides whether workspace setup is installed or removed at a start.
     targets:
       - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.status}
       - {entry: kickside.hub.first_boot:workspace_setup_read, path: ".policy.resources +="}
@@ -90,7 +91,7 @@ entries:
   - name: setup_disabled
     kind: function.lua
     source: |
-      return { status = function() return {state = "sealed"} end }
+      return { status = function() return {state = "disabled"} end }
     method: status
 
   - name: workspace_setup_read
@@ -195,6 +196,7 @@ entries:
       policies:
         - kickside.hub.first_boot:readiness_read
         - kickside.hub.first_boot:workspace_setup_read
+        - kickside.hub.first_boot:readiness_supervisor
 
   - name: readiness_read
     kind: security.policy
@@ -213,4 +215,15 @@ entries:
         - contract.open
         - contract.call
         - access
+      effect: allow
+
+  - name: readiness_supervisor
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: The readiness check reads the state of the first-boot service from the supervisor.
+    policy:
+      resources: supervisor
+      actions: system.read
       effect: allow

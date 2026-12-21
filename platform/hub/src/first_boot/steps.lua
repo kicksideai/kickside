@@ -12,6 +12,8 @@ type Steps = {
     plan: (table) -> (installer.Plan?, unknown?),
     install: (table) -> (installer.InstallResult?, unknown?),
     setup: (string, string) -> (installer.SetupResult?, unknown?, unknown?),
+    removable: (string) -> (boolean?, unknown?),
+    uninstall: (table) -> (unknown?, unknown?),
 }
 
 -- keeper answers the steps that install as actor.
@@ -40,6 +42,17 @@ function M.keeper(actor: string): Steps
         setup = function(descriptor: string, action: string): (installer.SetupResult?, unknown?, unknown?)
             local result, err, cause = required_setup.invoke(descriptor, action)
             return result :: installer.SetupResult?, err, cause
+        end,
+        -- Whether the component is a root of this deployment that no other root needs, which is what Keeper can uninstall.
+        removable = function(component: string): (boolean?, unknown?)
+            local inventory, list_err = hub_service.list_dependencies({ component = component,
+                include_entries = false, include_migrations = false })
+            if not inventory then return nil, list_err end
+            local root = (inventory.dependencies or {})[1]
+            return root ~= nil and root.used_by_count == 0, nil
+        end,
+        uninstall = function(args: table): (unknown?, unknown?)
+            return hub_service.uninstall(args, { actor_id = actor })
         end,
     }
 end
