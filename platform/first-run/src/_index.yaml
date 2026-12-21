@@ -31,13 +31,6 @@ entries:
     meta:
       comment: Shows Finish setup through the workspace splash, ordered before other splashes.
 
-  - name: dep.keeper
-    kind: ns.dependency
-    component: keeper/keeper
-    version: '*'
-    meta:
-      comment: The setup checklist reads Keeper's installed-module inventory and its issued agent tokens.
-
   - name: dep.kickside.contract
     kind: ns.dependency
     component: kickside/contract
@@ -119,28 +112,6 @@ entries:
     security:
       policies:
         - kickside.users.security:bootstrap_read
-
-  # The state of each Finish setup item, worked out from the data its owner
-  # holds. The checklist endpoint and the navigation entry both read it.
-  - name: setup_state
-    kind: library.lua
-    meta:
-      comment: How each Finish setup item's state derives from the facts its owner holds.
-    source: file://setup_items.lua
-    modules: &setup_items_modules [contract, funcs, registry]
-    imports: &setup_items_imports
-      hub_service: keeper.hub:service
-      required_setup: kickside.hub.api:required_setup_runtime
-      mcp_tokens: keeper.mcp.auth:tokens
-
-  - name: setup_items
-    kind: function.lua
-    meta:
-      comment: Each Finish setup item's state and the facts it derives from, read from Settings, Models, Keeper and Hub.
-    source: file://setup_items.lua
-    method: read
-    modules: *setup_items_modules
-    imports: *setup_items_imports
 
   # Finish setup: a splash ordered before other splashes (higher priority), so
   # the workspace offers the checklist first. Its element sends the

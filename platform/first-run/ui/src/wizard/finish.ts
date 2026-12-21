@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import type { api as hostApi } from '@wippy-fe/proxy'
+import { readInstalled } from './facts.ts'
 
 type SetupApi = Pick<typeof hostApi, 'get' | 'post'>
 const FIRST_RUN = 'kickside/first-run'
@@ -14,24 +15,6 @@ interface UninstallReply {
   error?: string
   code?: string
   details?: { apply_error?: { code?: string; message?: string } }
-}
-
-interface Inventory {
-  success?: boolean
-  error?: string
-  dependencies?: { component?: unknown; installed?: boolean }[]
-  modules?: { name?: unknown; installed?: boolean }[]
-}
-
-// Whether Keeper's inventory still reports first-run installed. A read that
-// fails rejects: an unreadable inventory is never an uninstalled module.
-async function stillInstalled(api: SetupApi): Promise<boolean> {
-  const { data } = await api.get<Inventory>(DEPENDENCIES, { params: { entries: '0', migrations: '0' } })
-  if (!data || typeof data !== 'object') throw new Error('The installed modules returned no answer.')
-  if (data.success === false) throw new Error(data.error || 'The installed modules could not be read.')
-  const named = (value: unknown) => typeof value === 'string' && value.toLowerCase() === FIRST_RUN
-  return (data.dependencies || []).some((row: { component?: unknown; installed?: boolean }) => row.installed !== false && named(row.component))
-    || (data.modules || []).some((row: { name?: unknown; installed?: boolean }) => row.installed !== false && named(row.name))
 }
 
 function uninstallMessage(reply?: UninstallReply): string {
@@ -65,7 +48,7 @@ export async function finishSetup(api: SetupApi): Promise<void> {
   }
 
   // Keeper may have removed the module even if the uninstall reply was lost.
-  if (await stillInstalled(api)) {
+  if ((await readInstalled(api)).has(FIRST_RUN)) {
     throw new Error(uninstallMessage(failure), { cause: uninstallError })
   }
 }

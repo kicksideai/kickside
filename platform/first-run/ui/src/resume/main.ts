@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The welcome element that offers the checklist of unfinished setup items as a
-// splash step. The splash host mounts it by tag and opens the path its navigate
-// event names.
-import { define } from '@wippy-fe/proxy'
+// The welcome element that offers the checklist of unfinished setup items, as a splash step and as the Finish setup
+// surface of the navigation. The host mounts it by tag and opens the path its
+// navigate event names.
+import { define, host } from '@wippy-fe/proxy'
 import tokens from '@kickside/ui-kit/kx-tokens.css?inline'
 import controls from '@kickside/ui-kit/kx-controls.css?inline'
 import focus from '@kickside/ui-kit/focus.css?inline'
@@ -12,9 +12,11 @@ export const RESUME_PATH = '/setup/continue'
 const STYLE = `
 :host { display: block; }
 section { display: grid; gap: 12px; justify-items: start; font-family: var(--kx-font-body); color: var(--p-text-color); }
+:host(:not([splash-id])) section { max-width: 640px; padding: 40px 32px; }
 h2 { margin: 0; font-family: var(--kx-font-heading); font-size: 20px; line-height: 1.3; }
 p { margin: 0; color: var(--p-text-muted-color); line-height: 1.55; }
 .note { font-size: 13px; }
+:host(:not([splash-id])) [data-action="later"] { display: none; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 `
@@ -33,15 +35,22 @@ export class FirstRunResumeElement extends HTMLElement {
     <button type="button" class="kx-btn kx-btn-ghost lg kx-focus-outline" data-action="later">Later</button>
   </div>
 </section>`
-    // The splash host dismisses the dialog and opens the path.
+    // The splash host dismisses the dialog and opens the path; on the navigation
+    // surface the element asks the Web Host, which renders the setup page.
     root.querySelector('[data-action="open"]')!.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('navigate', { detail: { path: RESUME_PATH } }))
+      if (this.hasAttribute('splash-id')) this.dispatchEvent(new CustomEvent('navigate', { detail: { path: RESUME_PATH } }))
+      else host.navigate(RESUME_PATH)
     })
-    // Later closes the splash dialog; the Finish setup entry of the navigation
-    // stays and opens the checklist.
+    // Later closes the splash dialog, where the host sets splash-id; the Finish
+    // setup entry of the navigation stays. The navigation surface has no Later.
     root.querySelector('[data-action="later"]')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('done', { detail: { status: 'skipped' } }))
     })
+  }
+
+  // The navigation surface host waits for this event before it counts the element as mounted.
+  connectedCallback() {
+    this.dispatchEvent(new Event('load'))
   }
 }
 

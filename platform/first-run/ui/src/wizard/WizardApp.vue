@@ -15,7 +15,7 @@ import FinishBar from '../steps/FinishBar.vue'
 import { OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { finishSetup } from './finish.ts'
-import { ITEMS, type ItemId } from './items.ts'
+import { includedInstalled, ITEMS, itemState, type ItemId } from './items.ts'
 import type { NavLayout } from './identity.ts'
 
 // The Finish setup checklist inside the workspace: the host renders it at its
@@ -69,8 +69,8 @@ async function readFacts(read: () => Promise<unknown>, what: string): Promise<bo
 }
 
 async function workspaceSaved() {
-  if (!await readFacts(setup.refresh, 'The workspace settings')) return
-  if (setup.state.value.facts.appearance.title) close()
+  if (!await readFacts(setup.refreshAppearance, 'The workspace settings')) return
+  if (setup.facts.appearance.title) close()
   else setup.stepError.value = 'The workspace name did not save. Try again.'
 }
 
@@ -88,42 +88,42 @@ function brandingClosed() {
 
 async function brandingDone(changed: boolean) {
   if (!changed) return brandingClosed()
-  if (!await readFacts(() => Promise.all([setup.refresh(), loadIdentity()]), 'The workspace settings')) return
+  if (!await readFacts(() => Promise.all([setup.refreshAppearance(), loadIdentity()]), 'The workspace settings')) return
   close()
 }
 
 async function modelsDone() {
-  if (!await readFacts(setup.refresh, 'The model setup')) return
+  if (!await readFacts(setup.refreshModels, 'The model setup')) return
   close()
 }
 
 async function instrumentsDone() {
-  if (!await readFacts(async () => { await setup.markModulesReviewed(); await setup.refresh() }, 'The installed modules')) return
+  if (!await readFacts(() => Promise.all([setup.refreshInstalled(), setup.refreshSetups(), setup.markModulesReviewed()]), 'The installed modules')) return
   close()
 }
 
 async function agentDone() {
-  if (!await readFacts(setup.refresh, 'The agent tokens')) return
+  if (!await readFacts(setup.refreshTokens, 'The agent tokens')) return
   close()
 }
 
 function plural(count: number, one: string, many: string) { return count === 1 ? one : many }
 
 function detail(id: ItemId): string {
-  const facts = setup.state.value.facts
+  const facts = setup.facts
   switch (id) {
     case 'workspace': return identity.saved.name || 'KickSide'
     case 'branding': return `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation`
-    case 'models': return facts.model_ready ? 'A model backs the capabilities you picked.' : 'No model yet. Connect one in System → Models any time.'
+    case 'models': return facts.modelReady ? 'A model backs the capabilities you picked.' : 'No model yet. Connect one in System → Models any time.'
     case 'instruments': {
-      const pending = facts.pending_setups.length
+      const pending = facts.pendingSetups.length
       if (pending) return `${pending} required ${plural(pending, 'setup', 'setups')} to finish in System → Modules`
-      const included = facts.included_installed
+      const included = includedInstalled(facts).length
       if (!included) return 'Add modules in System → Modules any time.'
       return `${included} built-in ${plural(included, 'module', 'modules')} installed. Add more in System → Modules.`
     }
-    case 'agent': return facts.agent_tokens
-      ? `${facts.agent_tokens} agent ${plural(facts.agent_tokens, 'token', 'tokens')} issued`
+    case 'agent': return facts.agentTokens
+      ? `${facts.agentTokens} agent ${plural(facts.agentTokens, 'token', 'tokens')} issued`
       : 'None connected. Issue a token in MCP, in the sidebar, any time.'
   }
 }
@@ -179,7 +179,7 @@ onMounted(start)
             :key="item.id"
             :label="item.label"
             :detail="detail(item.id)"
-            :state="setup.itemState(item.id)"
+            :state="itemState(item.id, setup.facts)"
             :open="openItem === item.id"
             @toggle="toggle(item.id)"
           >
@@ -195,14 +195,14 @@ onMounted(start)
             <InstrumentsStep
               v-else-if="item.id === 'instruments'"
               :recommendations-endpoint="`${OWNER_API}/recommendations`"
-              :model-ready="setup.state.value.facts.model_ready"
+              :model-ready="setup.facts.modelReady"
               @next="instrumentsDone"
               @back="close"
             />
             <AgentStep
               v-else
               :workspace-name="identity.saved.name || identity.name"
-              :existing-tokens="setup.state.value.facts.agent_tokens"
+              :existing-tokens="setup.facts.agentTokens"
               @done="agentDone"
               @back="close"
             />

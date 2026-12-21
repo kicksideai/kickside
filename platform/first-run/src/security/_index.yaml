@@ -21,7 +21,6 @@ entries:
         - kickside.first-run.api:setup.endpoint
         - kickside.first-run.api:finish.endpoint
         - kickside.first-run:setup_open
-        - kickside.first-run:setup_items
       effect: allow
 
   - name: setup_open_call

@@ -117,8 +117,8 @@ wippy-loading, wippy-error { height: 100%; }
 .ks-tag { background: color-mix(in srgb, var(--p-text-color) 10%, transparent); color: var(--p-text-muted-color); }
 .ks-tag-on { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
 .ks-desc { font-size: 12px; color: var(--p-text-muted-color); margin: 3px 0 0; }
-.ks-hint { font-size: 11px; color: var(--p-text-muted-color); opacity: .85; margin: 3px 0 0; font-family: ui-monospace, monospace; }
-.ks-prov { font-size: 11px; color: var(--p-text-muted-color); opacity: .8; margin-top: 4px; }
+.ks-hint { font-size: 11px; color: var(--p-text-muted-color); margin: 3px 0 0; font-family: ui-monospace, monospace; }
+.ks-prov { font-size: 11px; color: var(--p-text-muted-color); margin-top: 4px; }
 
 /* Row gains a subtle danger wash when its field fails validation. */
 .ks-row-invalid { background: color-mix(in srgb, var(--p-danger-500) 5%, transparent); }

@@ -177,7 +177,8 @@ local function fit_page(entry: any, ref: any, page: any, opts: any): (any?, any?
             dpi = math.max(1, math.floor(dpi * scale))
         else
             return nil, {page = page.page, code = "image_too_large", error = "Page exceeds OCR image limits.",
-                size = size, width = width, height = height}, nil
+                size = size, width = width, height = height,
+                max_bytes = opts.max_bytes, max_edge = opts.max_edge > 0 and opts.max_edge or nil}, nil
         end
         local smaller, err, diagnostic = render_call(entry, ref, {page.page},
             {dpi = dpi, quality = quality, format = opts.format}, "fit_page")

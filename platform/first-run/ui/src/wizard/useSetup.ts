@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The checklist state: each item's state and the facts behind it, as
-// first-run's server reads them from their owners. A reload shows what the
-// owners report.
-import { ref } from 'vue'
+// The checklist state: the facts each item derives from. Every fact is read
+// from the API that owns it, so a reload shows what the owners report.
+import { reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import { readAgentTokens, readIncludedComponents, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
-import { ITEMS, type Facts, type ItemId, type ItemState, type SetupState } from './items.ts'
+import type { Facts } from './items.ts'
 
 // closed: setup does not continue on this instance; the workspace takes over.
 export type View = 'loading' | 'password' | 'checklist' | 'error' | 'finished' | 'closed'
@@ -26,51 +26,57 @@ interface MeResponse {
   user?: { id?: string; email?: string; full_name?: string; current_password_required?: boolean }
 }
 
-type SetupAnswer = { success?: boolean; error?: string; open?: boolean } & Partial<SetupState>
-
-const EMPTY: Facts = {
-  appearance: { title: false, logo: false, layout: false },
-  model_ready: false,
-  included: 0,
-  included_installed: 0,
-  pending_setups: [],
-  agent_tokens: 0,
-  modules_reviewed: false,
+// Appearance's manage read reports which workspace settings an administrator
+// has saved, as Settings reports them.
+interface NavManageResponse {
+  overridden?: string[]
 }
 
 export function useSetup() {
   const view = ref<View>('loading')
   const loadError = ref('')
   const owner = ref<Owner | null>(null)
-  const state = ref<SetupState>({ items: [], remaining: 0, facts: EMPTY })
+  const facts = reactive<Facts>({
+    appearance: { title: false, logo: false, layout: false },
+    modelReady: false,
+    installed: new Set<string>(),
+    included: [],
+    pendingSetups: [],
+    agentTokens: 0,
+    modulesReviewed: false,
+  })
   const stepError = ref('')
 
-  // read asks the setup endpoint; the endpoint policy refuses an account
-  // without setup access, and an established instance has no setup to continue.
-  async function read(): Promise<SetupAnswer> {
-    const { data } = await api.get<SetupAnswer>(`${OWNER_API}/setup`)
-    if (!data || typeof data !== 'object') throw new Error('The setup state returned no answer.')
-    if (data.success === false) throw new Error(data.error || 'The setup state could not be read.')
-    return data
+  async function refreshAppearance() {
+    const { data } = await api.get<NavManageResponse>('/api/v1/nav/list', { params: { manage: 1 } })
+    if (!Array.isArray(data.overridden)) throw new Error('The workspace settings returned no saved keys.')
+    const saved = new Set(data.overridden)
+    facts.appearance = { title: saved.has('title'), logo: saved.has('logo_url'), layout: saved.has('layout') }
   }
 
-  function apply(answer: SetupAnswer) {
-    const { items, facts, remaining } = answer
-    if (!Array.isArray(items) || !facts || typeof remaining !== 'number'
-      || !ITEMS.every(item => items.some(row => row.id === item.id))) {
-      throw new Error('The setup state returned no checklist.')
-    }
-    state.value = { items, remaining, facts }
+  async function refreshInstalled() {
+    facts.installed = await readInstalled(api)
   }
 
-  // refresh reads the checklist again after an item.
-  async function refresh() {
-    const answer = await read()
-    if (answer.open !== true) {
-      view.value = 'closed'
-      return
-    }
-    apply(answer)
+  async function refreshIncluded() {
+    facts.included = await readIncludedComponents(api)
+  }
+
+  async function refreshSetups() {
+    facts.pendingSetups = await readPendingSetups(api)
+  }
+
+  async function refreshModels() {
+    facts.modelReady = await readModelReady(api)
+  }
+
+  async function refreshTokens() {
+    facts.agentTokens = await readAgentTokens(api)
+  }
+
+  // The rest of the facts, read once the workspace settings answered.
+  async function loadFacts() {
+    await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens()])
   }
 
   async function boot() {
@@ -80,9 +86,11 @@ export function useSetup() {
       const { data: me } = await api.get<MeResponse>('/api/v1/user/me')
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
       const passwordPending = me.user?.current_password_required === false
-      let answer: SetupAnswer
+      // The first setup read: the setup endpoint policy refuses an account
+      // without setup access, and an established instance has no setup to continue.
+      let state: { open?: boolean; modules_reviewed?: boolean }
       try {
-        answer = await read()
+        state = (await api.get<{ open?: boolean; modules_reviewed?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
         const status = (cause as { response?: { status?: number } } | null)?.response?.status
         if (status === 403) {
@@ -92,10 +100,11 @@ export function useSetup() {
         }
         throw cause
       }
-      if (answer.open !== true) {
+      if (state.open !== true) {
         view.value = 'closed'
         return
       }
+      await refreshAppearance()
       // An owner still on the generated password sets one on the setup page,
       // which returns here afterwards.
       if (passwordPending) {
@@ -103,7 +112,8 @@ export function useSetup() {
         openSetupPage()
         return
       }
-      apply(answer)
+      facts.modulesReviewed = state.modules_reviewed === true
+      await loadFacts()
       view.value = 'checklist'
     } catch (cause) {
       loadError.value = errMsg(cause, 'Setup could not load. Check the connection and try again.')
@@ -111,19 +121,19 @@ export function useSetup() {
     }
   }
 
-  function itemState(id: ItemId): ItemState {
-    return state.value.items.find(item => item.id === id)!.state
-  }
-
   // markModulesReviewed stores in the workspace that the owner went through the
   // module picker.
   async function markModulesReviewed() {
-    if (state.value.facts.modules_reviewed) return
+    if (facts.modulesReviewed) return
     const { data } = await api.put<{ success?: boolean; error?: string }>('/api/v1/settings', { namespace: SETTINGS_NAMESPACE, key: 'modules_reviewed', value: true })
     if (data?.success !== true) throw new Error(data?.error || 'The setup progress could not be saved.')
+    facts.modulesReviewed = true
   }
 
-  return { view, loadError, owner, state, stepError, boot, refresh, itemState, markModulesReviewed }
+  return {
+    view, loadError, owner, facts, stepError,
+    boot, loadFacts, refreshAppearance, refreshInstalled, refreshSetups, refreshModels, refreshTokens, markModulesReviewed,
+  }
 }
 
 export type Setup = ReturnType<typeof useSetup>

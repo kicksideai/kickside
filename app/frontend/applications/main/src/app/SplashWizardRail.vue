@@ -83,14 +83,14 @@ function stepState(index: number): string {
   font-family: var(--kx-font-heading); font-size: 11.5px; font-weight: 700; transition: all .2s;
 }
 .sp-step-item.completed .sp-step-num { background: var(--p-primary-color); color: var(--p-primary-contrast-color); }
-.sp-step-item.skipped .sp-step-num { background: var(--kx-surface-3); color: var(--kx-text-faint); }
+.sp-step-item.skipped .sp-step-num { background: var(--kx-surface-3); color: var(--p-text-muted-color); }
 .sp-step-item.now .sp-step-num { background: var(--p-primary-color); color: var(--p-primary-contrast-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
-.sp-step-item.wait .sp-step-num { background: var(--kx-surface-3); color: var(--kx-text-fainter); border: 1.5px solid var(--p-content-border-color); }
-.sp-step-label { font-size: 13px; color: var(--kx-text-faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-step-item.wait .sp-step-num { background: var(--kx-surface-3); color: var(--p-text-muted-color); border: 1.5px solid var(--p-content-border-color); }
+.sp-step-label { font-size: 13px; color: var(--p-text-muted-color); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-step-item.completed .sp-step-label { color: var(--p-text-muted-color); }
-.sp-step-item.skipped .sp-step-label { color: var(--kx-text-faint); }
+.sp-step-item.skipped .sp-step-label { color: var(--p-text-muted-color); }
 .sp-step-item.now .sp-step-label { color: var(--p-text-color); font-weight: 700; }
-.sp-aside-foot { position: relative; margin-top: auto; font-size: 11px; color: var(--kx-text-fainter); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.sp-aside-foot { position: relative; margin-top: auto; font-size: 11px; color: var(--p-text-muted-color); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
 
 @media (max-width: 760px) {
   .sp-aside { width: auto; flex-direction: row; align-items: center; gap: 20px; padding: 16px 20px; border-right: 0; border-bottom: 1px solid var(--p-content-border-color); }

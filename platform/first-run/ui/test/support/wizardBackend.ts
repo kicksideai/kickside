@@ -94,32 +94,6 @@ function profileEntry(profile: Profile) {
 
 const PAGE_LIMIT = 100
 
-// What first-run's server answers on GET /first-run/setup: the facts from
-// each owner and the item states it works out from them.
-function serverState(s: BackendState) {
-  const included = [...new Set(s.profiles.filter(p => p.placement === 'included').flatMap(p => p.packages.map(c => c.toLowerCase())))]
-  const installed = new Set(s.installed.map(c => c.toLowerCase()))
-  const pending_setups = Object.entries(s.setups).filter(([, setup]) => !setup.ready).map(([requirement, setup]) => ({ requirement, title: setup.title }))
-  const facts = {
-    appearance: { ...s.appearance },
-    model_ready: !s.absent.includes('/api/v1/models/readiness') && s.modelReady,
-    included: included.length,
-    included_installed: included.filter(c => installed.has(c)).length,
-    pending_setups,
-    agent_tokens: s.tokens.length,
-    modules_reviewed: s.modulesReviewed,
-  }
-  const state: Record<string, string> = {
-    workspace: facts.appearance.title ? 'done' : 'optional',
-    branding: facts.appearance.logo || facts.appearance.layout ? 'done' : 'optional',
-    models: facts.model_ready ? 'done' : 'optional',
-    instruments: pending_setups.length ? 'attention' : facts.modules_reviewed && facts.included_installed === facts.included ? 'done' : 'optional',
-    agent: facts.agent_tokens > 0 ? 'done' : 'optional',
-  }
-  const items = ['workspace', 'branding', 'models', 'instruments', 'agent'].map(id => ({ id, state: state[id] }))
-  return { items, remaining: items.filter(item => item.state !== 'done').length, facts }
-}
-
 function route(method: string, url: string, body?: unknown, params: Record<string, unknown> = {}): Promise<Reply> {
   backend.calls.push({ method, url, body })
   const s = backend.state
@@ -127,11 +101,7 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
   if (s.forbidden.includes(url)) return refuse('Request failed with status code 403', 403, { success: false, code: 'FORBIDDEN', error: `${url} is not allowed for this account.` })
   if (s.absent.includes(url)) return refuse('Request failed with status code 404', 404, { success: false, error: `No route matches ${url}` })
   if (url === '/api/v1/user/me') return reply({ success: true, user: s.me })
-  if (url === '/api/v1/first-run/setup') {
-    if (!s.setupOpen) return reply({ success: true, open: false })
-    if (s.unreadableProfiles.length) return refuse('Request failed with status code 500', 500, { success: false, error: 'The registry could not read the entry.' })
-    return reply({ success: true, open: true, ...serverState(s) })
-  }
+  if (url === '/api/v1/first-run/setup') return reply({ success: true, open: s.setupOpen, modules_reviewed: s.modulesReviewed })
   if (url === '/api/v1/settings' && method === 'PUT') {
     const { namespace, key, value } = body as { namespace: string; key: string; value: boolean }
     if (namespace === 'kickside.first-run' && key === 'modules_reviewed') s.modulesReviewed = value

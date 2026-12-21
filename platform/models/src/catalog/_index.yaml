@@ -50,21 +50,6 @@ entries:
     imports:
       model_catalog: kickside.models.catalog:model_catalog
 
-  # The fast class's model for callers outside Models, such as the setup
-  # checklist: the same answer GET /models/readiness gives.
-  - name: fast_readiness
-    kind: function.lua
-    meta:
-      comment: The model class:fast resolves to when it can run, else nil.
-    source: file://readiness.lua
-    method: read
-    imports:
-      model_catalog: kickside.models.catalog:model_catalog
-    security:
-      policies:
-        - kickside.models:reload_profiles_call
-        - kickside.models.catalog:catalog_read
-
   - name: model_resolver_func
     kind: function.lua
     source: file://resolver.lua

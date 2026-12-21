@@ -315,25 +315,13 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [contract, env, funcs, http_client, json, logger, registry, sql, time]
+    modules: [env, http_client, json, registry, sql]
     imports:
       test: wippy.test:test
       http_address: wippy.test:http_address
       trigger_reconcile: kickside.security:trigger_reconcile
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
-      hub_service: keeper.hub:service
-      required_setup: kickside.hub.api:required_setup_runtime
-      mcp_tokens: keeper.mcp.auth:tokens
-
-  - name: setup_items_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_first_run}
-    source: file://setup_items_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      setup_state: kickside.first-run:setup_state
 
   - name: recommendations_test
     kind: function.lua

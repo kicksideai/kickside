@@ -26,9 +26,7 @@ const props = withDefaults(defineProps<{
   collapsedCats: Set<string>
   currentUser: { email: string; full_name: string } | null
   accountItems: AccountItem[]
-  // Whether a page of the Web Host claims the path; the host renders such an entry.
-  hostOwns?: (path: string) => boolean
-}>(), { collapsible: true, hostOwns: () => false })
+}>(), { collapsible: true })
 const {
   layout, appTitle, markUrl, isNewChatRoute, renderableCategories, navItems,
   loaded, navError, railCollapsed, collapsedCats,
@@ -69,12 +67,10 @@ const newChatShortcut = (isApple ? '\u2318' : 'Ctrl+') + 'Shift+O'
 const collapseShortcut = (isApple ? '\u2318' : 'Ctrl+') + 'B'
 const chatAction = (item: NavItem) => chatActionVisible.value && isChatItem(item)
 const profileOpen = ref(false)
-// An entry opens when this bundle renders it or a host page owns its path.
-const opens = (item: NavItem) => canRender(item) || (!!item.path && props.hostOwns(item.path))
 const categoryItems = computed<MenuItem[]>(() => (activeCategory.value?.items || []).map(item => ({
   label: item.label,
   icon: item.icon,
-  disabled: !opens(item),
+  disabled: !canRender(item),
   active: isActive(item),
   badge: item.badge,
   command: () => emit('navigate', item.path),
@@ -176,7 +172,7 @@ function userInitials(user: { email: string; full_name: string }): string {
               class="app-nav-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors"
               :class="isActive(item) && 'is-active'"
               :aria-current="isActive(item) ? 'page' : undefined"
-              :disabled="!opens(item)"
+              :disabled="!canRender(item)"
               @click="emit('navigate', item.path)"
             >
               <Icon :icon="item.icon" class="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -290,8 +286,8 @@ function userInitials(user: { email: string; full_name: string }): string {
                 class="app-nav-item rail-row"
                 :class="[isActive(item) && 'is-active', chatAction(item) && 'rail-row--action']"
                 :aria-current="isActive(item) ? 'page' : undefined"
-                :disabled="!opens(item)"
-                :title="!opens(item) ? item.label + ' \u2014 no renderer installed' : undefined"
+                :disabled="!canRender(item)"
+                :title="!canRender(item) ? item.label + ' \u2014 no renderer installed' : undefined"
                 @pointerenter="titleWhenTruncated"
                 @focus="titleWhenTruncated"
                 @click="emit('navigate', item.path)"
@@ -310,7 +306,7 @@ function userInitials(user: { email: string; full_name: string }): string {
                   <span v-if="item.badge!.style === 'dot'" class="rail-text nav-dot" :style="{ background: badgeStyle(item.badge!).color }" aria-hidden="true" />
                   <span v-else class="rail-text nav-badge" :style="badgeStyle(item.badge!)">{{ item.badge!.value }}</span>
                 </template>
-                <Icon v-if="!opens(item)" icon="tabler:plug-off" class="rail-text rail-unavailable" aria-hidden="true" />
+                <Icon v-if="!canRender(item)" icon="tabler:plug-off" class="rail-text rail-unavailable" aria-hidden="true" />
               </button>
               <span class="rail-peek" :class="chatAction(item) && 'rail-peek--action'">
                 <span class="rail-peek-label" aria-hidden="true">{{ item.label }}</span>
@@ -366,8 +362,8 @@ function userInitials(user: { email: string; full_name: string }): string {
         >
           <Avatar :label="userInitials(currentUser)" shape="circle" class="profile-avatar text-xs font-semibold rail-avatar" />
           <span class="rail-text rail-account-text">
-            <span class="rail-account-name">{{ currentUser.full_name || currentUser.email }}</span>
-            <span v-if="currentUser.full_name" class="rail-account-mail">{{ currentUser.email }}</span>
+            <span class="rail-account-name" :title="currentUser.full_name || currentUser.email">{{ currentUser.full_name || currentUser.email }}</span>
+            <span v-if="currentUser.full_name" class="rail-account-mail" :title="currentUser.email">{{ currentUser.email }}</span>
           </span>
           <Icon icon="tabler:selector" class="rail-text rail-account-caret" aria-hidden="true" />
         </button>

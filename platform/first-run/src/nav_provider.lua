@@ -1,8 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- The Finish setup navigation entry: a link to the checklist page. It exists
--- while setup is open for the caller: setup_open answers only to callers with
--- setup access, so everyone else gets no entry, and a closed setup leaves none
--- behind.
+-- The Finish setup navigation entry. It exists while setup is open for the
+-- caller: setup_open answers only to callers with setup access, so everyone else
+-- gets no entry, and a closed setup leaves none behind.
 local funcs = require("funcs")
 
 local ITEM = {
@@ -10,9 +9,11 @@ local ITEM = {
     title = "Finish setup",
     description = "Name your workspace, add a model, modules or an external agent.",
     icon = "tabler:sparkles",
-    path = "/setup/continue",
+    path = "/finish-setup",
     route_name = "first_run_setup",
     order = 5,
+    render = "component",
+    component_tag = "kickside-first-run-resume",
 }
 
 local function list(_args: any): ({items: {any}, categories: {any}}, any?)

@@ -6,13 +6,6 @@ local http_client = require("http_client")
 local json = require("json")
 local registry = require("registry")
 local sql = require("sql")
-local funcs = require("funcs")
-local time = require("time")
-local logger = require("logger")
-local contract = require("contract")
-local hub_service = require("hub_service")
-local required_setup = require("required_setup")
-local mcp_tokens = require("mcp_tokens")
 local http_address = require("http_address")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
@@ -99,13 +92,6 @@ local function setup_entry(token)
     return nil
 end
 
--- Each item and its state, in checklist order.
-local function item_states(body)
-    local out = {}
-    for _, item in ipairs(body.items or {}) do out[#out + 1] = item.id .. "=" .. item.state end
-    return table.concat(out, ",")
-end
-
 local function denied(status)
     return status == 401 or status == 403
 end
@@ -135,30 +121,17 @@ return {run = test.run_cases(function()
             test.eq(status, 200, json.encode(body))
             test.is_true(body.success)
             test.is_true(body.open)
-            test.is_false(body.facts.modules_reviewed)
-            test.eq(item_states(body), "workspace=optional,branding=optional,models=optional,instruments=optional,agent=optional")
-            test.eq(body.remaining, 5)
+            test.is_false(body.modules_reviewed)
             local saved, saved_body = request("PUT", "/api/v1/settings", token,
                 {namespace = "kickside.first-run", key = "modules_reviewed", value = true})
             test.eq(saved, 200, json.encode(saved_body))
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
-            test.is_true(body.facts.modules_reviewed)
-            -- The harness places no included profile, so going through the picker completes the item.
-            test.eq(item_states(body), "workspace=optional,branding=optional,models=optional,instruments=done,agent=optional")
-            local named, named_body = request("PUT", "/api/v1/settings", token, {namespace = "kickside.ui", key = "title", value = "Northwind"})
-            test.eq(named, 200, json.encode(named_body))
-            status, body = request("GET", SETUP, token)
-            test.eq(status, 200, json.encode(body))
-            test.is_true(body.facts.appearance.title)
-            test.eq(body.remaining, 3)
+            test.is_true(body.modules_reviewed)
             local entry = setup_entry(token)
             test.not_nil(entry)
-            test.eq(entry.label, "Finish setup")
-            -- The entry opens the checklist page itself, not a welcome screen.
-            test.eq(entry.path, "/setup/continue")
-            test.eq(entry.render, "surface")
-            test.eq(entry.component_tag, "")
+            test.eq(entry.path, "/finish-setup")
+            test.eq(entry.component_tag, "kickside-first-run-resume")
             test.eq(entry.description, "Name your workspace, add a model, modules or an external agent.")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
@@ -170,54 +143,6 @@ return {run = test.run_cases(function()
                 local denied_status = request("GET", SETUP, caller.token)
                 test.is_true(denied(denied_status), caller.label .. " " .. tostring(denied_status))
             end
-        end)
-
-        test.it("counts the distinct packages of the enabled public profiles placed as included", function()
-            local token = create_admin()
-            -- The harness has no Keeper inventory, so no included package counts as installed here.
-            local listed, inventory = request("GET", "/api/v1/keeper/hub/dependencies?entries=0&migrations=0", token)
-            test.eq(listed, 200, json.encode(inventory))
-            test.eq(#(inventory.dependencies or {}), 0)
-            local changes = assert(registry.snapshot()):changes()
-            local function profile(name, meta, data)
-                meta.type = "kickside.hub:onboarding_profile"
-                changes:create({id = "app:onboarding_profile." .. name, kind = "registry.entry", meta = meta, data = data})
-            end
-            profile("base", {}, {placement = "included", packages = {{component = "example/first"}, {component = "Example/First"}, {component = "example/second"}}})
-            profile("hidden", {private = true}, {placement = "included", packages = {{component = "example/hidden"}}})
-            profile("off", {}, {placement = "included", enabled = false, packages = {{component = "example/disabled"}}})
-            profile("offer", {}, {placement = "offer", packages = {{component = "example/offered"}}})
-            assert(changes:apply())
-            local status, body = request("GET", SETUP, token)
-            test.eq(status, 200, json.encode(body))
-            test.eq(body.facts.included, 2)
-            test.eq(body.facts.included_installed, 0)
-        end)
-
-        test.it("reads the checklist state from its owners and reports how long each owner takes", function()
-            create_admin()
-            local function measure(label, call)
-                local times = {}
-                for _ = 1, 50 do
-                    local started = time.now():unix_nano()
-                    call()
-                    times[#times + 1] = (time.now():unix_nano() - started) / 1000000
-                end
-                table.sort(times)
-                local median, worst = (times[25] + times[26]) / 2, times[50]
-                logger:info("setup checklist read timing", {source = label, calls = 50, median_ms = median, worst_ms = worst})
-                return median, worst
-            end
-            local settings = assert(assert(contract.get("kickside.settings:settings")):open())
-            measure("settings", function() assert(settings:get_namespace({namespace = "kickside.ui"})) end)
-            measure("keeper inventory", function() assert(hub_service.list_dependencies({include_entries = false, include_migrations = false})) end)
-            measure("onboarding profiles", function() assert(registry.find({[".kind"] = "registry.entry", ["meta.type"] = "kickside.hub:onboarding_profile"})) end)
-            measure("hub required setups", function() assert(required_setup.installed()) end)
-            measure("keeper tokens", function() assert(mcp_tokens.list()) end)
-            measure("setup_items", function()
-                local state = assert(funcs.call("kickside.first-run:setup_items"))
-                test.eq(#state.items, 5)
-            end)
         end)
 
         test.it("finishes setup through Users and persists the closed state", function()
@@ -303,7 +228,7 @@ return {run = test.run_cases(function()
             test.eq(policy.kind, "security.policy")
             test.eq(#policy.data.groups, 0)
             test.eq(table.concat(policy.data.policy.resources, ","),
-                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run.api:finish.endpoint,kickside.first-run:setup_open,kickside.first-run:setup_items")
+                "kickside.first-run.api:recommendations.endpoint,kickside.first-run.api:setup.endpoint,kickside.first-run.api:finish.endpoint,kickside.first-run:setup_open")
             test.eq(table.concat(policy.data.policy.actions, ","), "access,funcs.call")
         end)
     end)
