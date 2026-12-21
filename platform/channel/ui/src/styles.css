@@ -111,7 +111,7 @@
 .kx-number-sm { flex: 0 0 96px; width: 96px; min-height: 30px; padding: 4px 8px; }
 .kx-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
 .kx-error {
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--p-danger-700);
   font-size: 12.5px;
   line-height: 1.4;
 }

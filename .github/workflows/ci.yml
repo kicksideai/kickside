@@ -73,6 +73,8 @@ jobs:
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
+    - name: Check text colours
+      run: python3 -m unittest discover -s tests -p test_text_inks.py
     - name: Select module gates
       id: select
       run: python3 scripts/ci_matrix.py

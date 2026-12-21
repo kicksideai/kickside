@@ -137,6 +137,11 @@ overlay; a sunken well on the page wants a surface.
 Pair one with `--p-<severity>-700` for the text on it. The severity itself
 always comes from the theme, never from here.
 
+**Severity text** is `--p-<severity>-700`, on a wash, a card or the page: it reads
+at 4.5:1 in both schemes. The 400, 500 and 600 steps are fills, borders and
+graphics; as text they are too faint in one scheme or the other.
+`tests/test_text_inks.py` refuses them.
+
 **What is deliberately NOT here.** Anything the theme already publishes. There
 is no `--kx-text-color`, no `--kx-border-color`, no `--kx-primary`. Read
 `--p-text-color`, `--p-content-border-color`, `--p-primary-color` directly. A

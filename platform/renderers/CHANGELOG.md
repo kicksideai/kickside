@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.48](https://github.com/kicksideai/kickside/compare/renderers-v0.1.47...renderers-v0.1.48) (2026-12-21)
+
+
+### Bug Fixes
+
+* **renderers,inbox:** markdown and inbox details fill the space their pane gives them ([#1327](https://github.com/kicksideai/kickside/issues/1327)) ([a53b587](https://github.com/kicksideai/kickside/commit/a53b5879103b6e55c7612c797ec4781b8763d404))
+
 ## [0.1.47](https://github.com/kicksideai/kickside/compare/renderers-v0.1.46...renderers-v0.1.47) (2026-12-13)
 
 

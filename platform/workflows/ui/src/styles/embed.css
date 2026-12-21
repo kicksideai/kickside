@@ -45,11 +45,11 @@
   display: inline-flex; align-items: center; gap: 5px; flex: none;
 }
 .wf-embed-input { display: flex; flex-direction: column; gap: 8px; }
-.wf-embed-gate { margin: 0; color: var(--p-warn-500); font-size: var(--wf-fs-meta); }
+.wf-embed-gate { margin: 0; color: var(--p-warn-700); font-size: var(--wf-fs-meta); }
 .wf-embed-actions { display: flex; gap: 8px; }
 .wf-embed-status { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--wf-fs-meta); }
 .wf-embed-status.is-running { color: var(--wf-muted); }
-.wf-embed-status.is-ok { color: var(--p-success-500); }
+.wf-embed-status.is-ok { color: var(--p-success-700); }
 .wf-embed-status.is-error { color: var(--wf-danger); }
 .wf-embed-runid { color: var(--wf-faint); font-weight: 500; font-family: var(--wf-mono); }
 .wf-embed-result { display: flex; flex-direction: column; gap: 10px; }

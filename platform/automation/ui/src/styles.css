@@ -102,8 +102,8 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-rowmsg-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kx-rowmsg svg { width: 13px; height: 13px; flex: none; }
-.kx-rowmsg-error { color: var(--p-danger-600, var(--p-danger-500)); }
-.kx-rowmsg-success { color: var(--p-success-600, var(--p-success-500)); }
+.kx-rowmsg-error { color: var(--p-danger-700); }
+.kx-rowmsg-success { color: var(--p-success-700); }
 .kx-recover { flex: none; margin-left: 2px; }
 
 /* Sizing is .kx-tag-sm and the fill is the Tag's own severity; this only places
@@ -169,7 +169,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
-.kx-req { color: var(--p-danger-500); }
+.kx-req { color: var(--p-danger-700); }
 .kx-input {
   height: 36px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--p-text-color);
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color);
@@ -305,12 +305,12 @@ wippy-loading, wippy-error { height: 100%; }
 /* Transform auto-detect notice: whether pass-through suffices or a mapping is needed. */
 .kx-detect {
   display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35;
-  padding: 7px 9px; border-radius: 8px; color: var(--p-success-600, var(--p-success-500));
+  padding: 7px 9px; border-radius: 8px; color: var(--p-success-700);
   background: color-mix(in srgb, var(--p-success-500) 10%, transparent);
 }
 .kx-detect svg { width: 14px; height: 14px; flex: none; }
 .kx-detect-warn {
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
 }
 .kx-flow-enable { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--p-text-muted-color); cursor: pointer; }
@@ -397,11 +397,11 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-menu-item-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .kx-menu-item-label { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; }
 .kx-menu-item-desc { font-size: 11px; line-height: 1.35; color: var(--p-text-muted-color); }
-.kx-menu-item-warn { width: 12px; height: 12px; color: var(--p-warn-600, var(--p-warn-500)); }
+.kx-menu-item-warn { width: 12px; height: 12px; color: var(--p-warn-700); }
 .kx-menu-item.is-warn .kx-menu-item-ico { color: var(--p-warn-600, var(--p-warn-500)); }
 .kx-menu-item.is-danger .kx-menu-item-ico { color: var(--p-danger-600, var(--p-danger-500)); }
 .kx-menu-item.is-danger:hover, .kx-menu-item.is-danger:focus-visible { background: var(--kx-wash-danger); }
-.kx-menu-item.is-danger .kx-menu-item-label { color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-menu-item.is-danger .kx-menu-item-label { color: var(--p-danger-700); }
 
 /* ─── Detail drawer ─────────────────────────────────────────────────────
    Right slide-over, shadow-safe (rendered in this tree, sits below PrimeVue's
@@ -454,7 +454,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-dsub { display: flex; flex-direction: column; gap: 8px; }
 .kx-dsub-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dnote { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 0; }
-.kx-dnote-err { color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-dnote-err { color: var(--p-danger-700); }
 .kx-dsec-foot { padding-top: 4px; }
 .kx-dmsg { margin: 0; font-size: 12.5px; line-height: 1.5; padding: 10px 12px; border-radius: var(--kx-radius-10); background: var(--kx-surface-1); color: var(--p-text-color); word-break: break-word; }
 .kx-dmsg.is-err { background: var(--kx-wash-danger); color: var(--p-danger-700, var(--p-danger-600, var(--p-danger-500))); }

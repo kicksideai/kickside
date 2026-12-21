@@ -221,7 +221,7 @@
 .wf-connections-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem; }
 .wf-connections-field { display: grid; gap: 6px; min-width: 0; }
 .wf-connections-field > label { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
-.wf-connections-field > small { font-size: 11.5px; color: var(--p-danger-500); }
+.wf-connections-field > small { font-size: 11.5px; color: var(--p-danger-700); }
 .wf-connections-existing { margin-top: 18px; }
 .wf-connections-existing h3 {
   margin: 0 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
@@ -260,5 +260,5 @@
   padding: 24px 0;
   justify-content: center;
 }
-.wfp-error { color: var(--p-danger-500); padding: 24px 16px; }
+.wfp-error { color: var(--p-danger-700); padding: 24px 16px; }
 .wfp-flow { flex: 1; min-height: 0; }

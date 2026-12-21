@@ -271,7 +271,7 @@
 .wf-hue--teal { --wfn-hue: var(--wf-teal); }
 .wf-hue--rose { --wfn-hue: var(--wf-rose); }
 .wf-hue--slate { --wfn-hue: var(--wf-muted); }
-.wf-hue--ok { --wfn-hue: var(--p-success-500); }
+.wf-hue--ok { --wfn-hue: var(--p-success-700); }
 .wf-hue--danger { --wfn-hue: var(--wf-danger); }
 .wf-hue--contract-in { --wfn-hue: var(--wf-contract-in); }
 .wf-hue--contract-out { --wfn-hue: var(--wf-contract-out); }

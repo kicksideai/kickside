@@ -79,6 +79,6 @@
   background: transparent; color: inherit; border-color: var(--p-content-border-color);
 }
 
-.ks-error { color: var(--p-danger-color); font-size: 0.85rem; margin: 12px 0 0; }
+.ks-error { color: var(--p-danger-700); font-size: 0.85rem; margin: 12px 0 0; }
 .ks-notice { color: var(--p-text-muted-color); font-size: 0.85rem; margin: 12px 0 0; }
 .ks-file { display: none; }

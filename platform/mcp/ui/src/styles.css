@@ -78,7 +78,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-status {
   text-transform: uppercase;
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
 }
 
@@ -149,11 +149,11 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Status pill: green when active, danger tint when revoked (overrides kx-status). */
 .kx-status-on {
-  color: var(--p-success-600, var(--p-success-500));
+  color: var(--p-success-700);
   background: color-mix(in srgb, var(--p-success-500) 14%, transparent);
 }
 .kx-status-off {
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--p-danger-700);
   background: color-mix(in srgb, var(--p-danger-500) 14%, transparent);
 }
 

@@ -116,8 +116,8 @@ wippy-loading, wippy-error { height: 100%; }
   font-size: 13px;
   font-weight: 600;
 }
-.km-banner-ok { background: color-mix(in srgb, var(--p-success-500) 14%, transparent); color: var(--p-success-600); }
-.km-banner-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
+.km-banner-ok { background: color-mix(in srgb, var(--p-success-500) 14%, transparent); color: var(--p-success-700); }
+.km-banner-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
 
 /* access denied */
 .km-denied { flex: 1; display: flex; align-items: center; justify-content: center; }
@@ -152,7 +152,7 @@ wippy-loading, wippy-error { height: 100%; }
   margin-left: 2px; font-size: 10px; font-weight: 700;
   padding: 2px 7px; border-radius: 999px;
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
 }
 .km-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .km-toggle, .km-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-muted-color); cursor: pointer; }
@@ -182,7 +182,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg > .km-i { flex: none; }
 .km-msg .km-code { flex: none; }
 .km-msg .km-mt { margin: 0 0 0 auto; }
-.km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
+.km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
 .km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); color: var(--p-primary-color); }
 .km-code { font-weight: 700; margin-right: 4px; }
 
@@ -193,10 +193,10 @@ wippy-loading, wippy-error { height: 100%; }
 .hub-section-sub { font-size: 11px; color: var(--p-text-muted-color); margin-left: 2px; }
 
 /* Catalogue stamps. Sizing is .kx-tag-caps; these set only the tint. */
-.badge-installed { background: color-mix(in srgb, var(--p-success-500) 16%, transparent); color: var(--p-success-600); }
-.badge-warn { background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); color: var(--p-warn-600); }
+.badge-installed { background: color-mix(in srgb, var(--p-success-500) 16%, transparent); color: var(--p-success-700); }
+.badge-warn { background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); color: var(--p-warn-700); }
 .badge-app { background: color-mix(in srgb, var(--p-primary-color) 18%, transparent); color: var(--p-primary-700); }
-.badge-private { background: color-mix(in srgb, var(--p-help-500) 16%, transparent); color: var(--p-help-600); }
+.badge-private { background: color-mix(in srgb, var(--p-help-500) 16%, transparent); color: var(--p-help-700); }
 
 .meta-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 500; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 7%, transparent); color: var(--p-text-color); border: 1px solid var(--p-content-border-color); }
 
@@ -246,19 +246,19 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .inst-update.available, .inst-update.planning, .inst-update.updating {
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
 }
 .inst-update.updated {
   background: color-mix(in srgb, var(--p-success-500) 14%, transparent);
-  color: var(--p-success-600, var(--p-success-500));
+  color: var(--p-success-700);
 }
 .inst-update.blocked, .inst-update.failed {
   background: color-mix(in srgb, var(--p-danger-500) 13%, transparent);
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--p-danger-700);
 }
 .inst-update-msg {
   margin-top: 3px; font-size: 11px; line-height: 1.35;
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--p-danger-700);
   overflow-wrap: anywhere;
 }
 .inst-ver { flex-shrink: 0; font-size: 10px; font-family: ui-monospace, monospace; padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-color); }
@@ -271,8 +271,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-icon-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--p-text-muted-color); cursor: pointer; transition: background .15s, color .15s; }
 .km-icon-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .km-icon-btn:disabled { opacity: .4; cursor: default; }
-.km-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); }
-.km-danger-fg { color: var(--p-danger-600, var(--p-danger-500)); }
+.km-danger:hover { color: var(--p-danger-700); }
+.km-danger-fg { color: var(--p-danger-700); }
 
 /* Module detail page */
 .provides-pill { font-size: 11px; font-family: ui-monospace, monospace; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); color: var(--p-text-color); border: 1px solid var(--p-content-border-color); }
@@ -354,7 +354,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-req-list { display: flex; flex-direction: column; gap: 10px; max-height: 288px; overflow: auto; padding-right: 4px; }
 .km-req-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .km-req-name { font-size: 11px; color: var(--p-text-color); }
-.km-req-flag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-warn-600); }
+.km-req-flag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-warn-700); }
 .km-req-input { font-size: 12px; }
 .km-input.km-req-warn { border-color: var(--p-warn-500); }
 .km-req-desc { margin-top: 6px; font-size: 11px; color: var(--p-text-muted-color); }
@@ -450,8 +450,8 @@ wippy-loading, wippy-error { height: 100%; }
   border-color: color-mix(in srgb, var(--p-warn-500) 35%, var(--p-content-border-color));
 }
 .km-hub-auth-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-color); }
-.km-hub-ok { color: var(--p-success-500); }
-.km-hub-warn { color: var(--p-warn-600, var(--p-warn-500)); }
+.km-hub-ok { color: var(--p-success-700); }
+.km-hub-warn { color: var(--p-warn-700); }
 .km-hub-auth-meta { font-size: 11px; color: var(--p-text-muted-color); margin-top: 3px; word-break: break-all; }
 .km-hub-auth-orgs { margin-top: 8px; }
 .km-hub-auth-orgs-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted-color); margin-bottom: 4px; }
@@ -483,7 +483,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .km-dot-danger { background: var(--p-danger-500); }
 .km-dot-warn { background: var(--p-warn-500); }
-.km-sev-ok-fg { color: var(--p-success-500); }
+.km-sev-ok-fg { color: var(--p-success-700); }
 
 /* Right pane */
 .km-2p-main { min-width: 0; min-height: 0; overflow-y: auto; padding: 16px 20px; }
@@ -843,8 +843,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-name { font-family: var(--p-font-mono-family, monospace); }
 .km-first-boot-state { color: var(--p-text-muted-color); }
 .km-first-boot-msg { margin: 0; color: var(--p-text-muted-color); flex-basis: 100%; }
-.km-first-boot-installed { color: var(--p-success-600, var(--p-success-500)); }
-.km-first-boot-failed { color: var(--p-danger-600, var(--p-danger-500)); }
+.km-first-boot-installed { color: var(--p-success-700); }
+.km-first-boot-failed { color: var(--p-danger-700); }
 .km-install-run-item { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 .km-install-run-item > :not(.km-install-run-note) { flex: none; }
 .km-install-run-note { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); }

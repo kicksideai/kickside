@@ -86,7 +86,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-status {
   text-transform: uppercase;
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
 }
 

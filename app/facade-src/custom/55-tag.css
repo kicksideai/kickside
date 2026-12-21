@@ -31,14 +31,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not(.w-theme-light) .p-tag-warn,
   :host(:not(.w-theme-light)) .p-tag-warn {
-    color: var(--p-warn-400, var(--p-warn-500));
+    color: var(--p-warn-700);
     background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
   }
 }
 
 :root.w-theme-dark .p-tag-warn,
 :host(.w-theme-dark) .p-tag-warn {
-  color: var(--p-warn-400, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
 }
 

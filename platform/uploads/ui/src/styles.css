@@ -102,7 +102,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-sub { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-err-reason { font-size: 12px; color: var(--p-danger-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-err-reason { font-size: 12px; color: var(--p-danger-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-err-reason[role="alert"] { color: var(--p-text-color); white-space: normal; overflow-wrap: anywhere; }
 .kx-type { color: var(--p-text-color); font-weight: 600; }
 /* Sizing is .kx-tag-sm and the fill is the Tag's own severity; this only adds

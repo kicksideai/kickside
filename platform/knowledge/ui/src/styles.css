@@ -88,7 +88,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-notice strong { color: var(--p-text-color); }
 .kx-notice-error {
   background: color-mix(in srgb, var(--p-danger-500) 12%, transparent);
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--p-danger-700);
 }
 .kx-cat-retry { margin-top: 8px; align-self: flex-start; }
 

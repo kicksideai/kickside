@@ -33,11 +33,11 @@
 }
 .ap-dirty {
   display: inline-flex; align-items: center; height: 34px; font-size: 12px; font-weight: 600;
-  color: var(--p-warn-600, var(--p-warn-500)); background: color-mix(in srgb, var(--p-warn-500) 16%, transparent);
+  color: var(--p-warn-700); background: color-mix(in srgb, var(--p-warn-500) 16%, transparent);
   padding: 0 11px; border-radius: 8px; margin-right: auto;
 }
 .ap-msg { margin: 12px var(--system-surface-gutter) 0; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
-.ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500)); }
+.ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
 .ap-loading { display: flex; align-items: center; gap: 8px; color: var(--p-text-muted-color); font-size: 13px; padding: 24px; }
 
 .ap-cards { display: flex; flex-direction: column; gap: 16px; padding: 16px var(--system-surface-gutter) 0; }

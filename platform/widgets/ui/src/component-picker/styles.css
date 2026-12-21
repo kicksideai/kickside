@@ -37,12 +37,12 @@
   width: 28px; height: 28px; margin-right: 4px; padding: 0; border: none; border-radius: 8px;
   background: transparent; color: var(--p-text-muted-color); cursor: pointer; transition: background .1s, color .1s;
 }
-.cp-row-del:hover { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-500); }
+.cp-row-del:hover { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
 .cp-row-del:disabled { opacity: .6; cursor: default; }
-.cp-row-del-yes { color: var(--p-danger-500); }
+.cp-row-del-yes { color: var(--p-danger-700); }
 .cp-del-err {
   margin: 4px 2px; padding: 8px 10px; border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--p-danger-500) 32%, transparent);
   background: color-mix(in srgb, var(--p-danger-500) 7%, transparent);
-  font-size: 12px; line-height: 1.4; color: var(--p-danger-600, var(--p-danger-500));
+  font-size: 12px; line-height: 1.4; color: var(--p-danger-700);
 }

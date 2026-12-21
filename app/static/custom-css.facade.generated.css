@@ -5,7 +5,7 @@
    Facade parameter: custom_css
    Delivered to: the SPA host document AND every iframe/web-component shadow root.
    Holds: PrimeVue .p-* component chrome.
-   Assembled from: 00-fonts.css, 10-overlay-mask.css, 20-dialog.css, 25-control-geometry.css, 30-inputtext.css, 35-drawer.css, 40-button.css, 45-tabs.css, 50-confirmdialog.css, 55-tag.css, 60-tooltip.css, 70-popover.css, 80-select.css, 85-toggleswitch.css
+   Assembled from: 00-fonts.css, 10-overlay-mask.css, 20-dialog.css, 25-control-geometry.css, 30-inputtext.css, 35-drawer.css, 40-button.css, 45-tabs.css, 50-confirmdialog.css, 55-tag.css, 60-tooltip.css, 70-popover.css, 80-select.css, 85-toggleswitch.css, 90-chat-prose.css
    ===================================================================== */
 
 /* --- custom/00-fonts.css --- */
@@ -452,14 +452,14 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 @media (prefers-color-scheme: dark) {
   :root:not(.w-theme-light) .p-tag-warn,
   :host(:not(.w-theme-light)) .p-tag-warn {
-    color: var(--p-warn-400, var(--p-warn-500));
+    color: var(--p-warn-700);
     background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
   }
 }
 
 :root.w-theme-dark .p-tag-warn,
 :host(.w-theme-dark) .p-tag-warn {
-  color: var(--p-warn-400, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
 }
 
@@ -512,4 +512,160 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 /* --- custom/85-toggleswitch.css --- */
 .p-toggleswitch-input {
   z-index: auto;
+}
+
+/* --- custom/90-chat-prose.css --- */
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* Markdown in the chat: an agent's answer (`.chat-message__body.data-body`) and an
+   inline Markdown artifact (`.w-artifact-content__markdown`) read the same.
+
+   The Web Host draws both inside the chat's shadow root and takes theme rules for them
+   from this payload (`@wippy-fe/theme` THEMING.md, "Chat messages"). Its own rules for
+   `.data-body` weigh up to (0,3,2) in dark, so the prose scope repeats its class. */
+
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) {
+  --chat-prose-line: var(--p-content-border-color);
+  --chat-prose-wash: color-mix(in srgb, var(--p-text-color) 5%, transparent);
+  --chat-prose-mono: var(--p-font-mono-family, ui-monospace), SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  color: var(--p-text-color);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  & > :first-child { margin-block-start: 0; }
+  & > :last-child { margin-block-end: 0; }
+
+  & :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1.25em .5em;
+    color: var(--p-text-color);
+    font-family: inherit;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  & h1 { font-size: 1.4em; }
+  & h2 { font-size: 1.2em; }
+  & h3 { font-size: 1.08em; }
+  & :is(h4, h5, h6) { font-size: 1em; }
+  & p { margin-block: 0 .75em; }
+
+  & :is(ul, ol) { margin-block: 0 .75em; padding-inline-start: 1.5em; }
+  & ul { list-style: disc; }
+  & ol { list-style: decimal; }
+  & li { margin: .25em 0 0; padding-inline-start: .25em; }
+  & li::marker { color: var(--p-text-muted-color); }
+  & li > :is(ul, ol) { margin-block-end: 0; }
+
+  & blockquote {
+    margin: 0 0 .75em;
+    padding-inline-start: .75em;
+    border-inline-start: 3px solid var(--chat-prose-line);
+    color: var(--p-text-muted-color);
+    font-style: normal;
+  }
+  & hr { margin-block: 1em; border: 0; border-block-start: 1px solid var(--chat-prose-line); }
+  & img { max-inline-size: 100%; block-size: auto; }
+
+  /* Inline code. The Host inverts it in dark; here it takes the theme's text colour. */
+  & :not(pre) > code {
+    padding: .125em .375em;
+    border-radius: var(--p-content-border-radius, 6px);
+    background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
+    color: var(--p-text-color);
+    font-family: var(--chat-prose-mono);
+    font-size: .9231em;
+    font-weight: 500;
+    filter: none;
+  }
+
+  /* A code block: one frame that scrolls sideways, code inside it without a second box. */
+  & pre:not(.mermaid) {
+    display: block;
+    margin: 0 0 .75em;
+    padding: .75em .875em;
+    overflow-x: auto;
+    border: 1px solid var(--chat-prose-line);
+    border-radius: 8px;
+    background: var(--chat-prose-wash) !important;
+    color: var(--p-text-color);
+    font-family: var(--chat-prose-mono);
+    font-size: .9231em;
+    line-height: 1.6;
+    overflow-wrap: normal;
+  }
+  & pre:not(.mermaid) > code {
+    display: block;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: pre;
+  }
+  & pre:last-child { margin-block-end: 0; }
+
+  /* Tables: a frame, a quiet header and one line between rows. A wide table scrolls in its frame. */
+  & table {
+    display: block;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    margin: 0 0 .75em;
+    overflow-x: auto;
+    border: 1px solid var(--chat-prose-line);
+    border-radius: 8px;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--p-text-color);
+    font-size: 1em;
+    line-height: 1.5;
+    text-align: start;
+  }
+  & thead { border: 0; }
+  & tbody tr { background: none; }
+  & :is(thead, tbody) :is(th, td) {
+    padding: .5em .875em;
+    border: 0;
+    border-block-start: 1px solid var(--chat-prose-line);
+    background: none;
+    text-align: start;
+    vertical-align: top;
+    white-space: normal;
+  }
+  & thead :is(th, td) {
+    border-block-start: 0;
+    background: var(--chat-prose-wash);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+/* The time under a message: the muted ink, at the smallest size the app uses for text. */
+.chat-message .chat-message__footer .chat-message__time.chat-message__time.chat-message__time {
+  color: var(--p-text-muted-color);
+  font-size: 11px;
+}
+
+/* An inline document (Markdown or HTML) has the surface and border of a card. An artifact that is a
+   component draws its own edge, so it is left as the Web Host places it. */
+.chat-message--artifact .chat-message__content.chat-message__content.chat-message__content:has(> .w-full > .w-artifact-content__markdown) {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 8px;
+  background: var(--p-content-background);
+}
+
+/* Syntax colours come from one light highlighting theme. Darkened, each reads on the light
+   code surface; inverted, on the dark one. The frame around the code is not filtered. */
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+  filter: brightness(.65);
+}
+@media (prefers-color-scheme: dark) {
+  :host(:not(.w-theme-light)) :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+    filter: invert(1) hue-rotate(180deg) brightness(1.5);
+  }
+}
+:host(.w-theme-dark) :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+  filter: invert(1) hue-rotate(180deg) brightness(1.5);
 }

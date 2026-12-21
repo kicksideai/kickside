@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/kicksideai/kickside/compare/mcp-v0.2.24...mcp-v0.2.25) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation,mcp,skills,webhooks:** lists and card grids use the full page width ([#1326](https://github.com/kicksideai/kickside/issues/1326)) ([bc7dbfe](https://github.com/kicksideai/kickside/commit/bc7dbfebb70c31910250bc6902fef21b889064ee))
+
 ## [0.2.24](https://github.com/kicksideai/kickside/compare/mcp-v0.2.23...mcp-v0.2.24) (2026-12-19)
 
 

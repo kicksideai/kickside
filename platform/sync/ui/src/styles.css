@@ -20,7 +20,7 @@
 
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
-.kx-req { color: var(--p-danger-500); }
+.kx-req { color: var(--p-danger-700); }
 .kx-input {
   height: 36px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--p-text-color);
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color);
@@ -35,7 +35,7 @@
 .kx-2p-r-note { margin: 0; font-size: 12.5px; color: var(--p-text-muted-color); }
 .kx-alert {
   margin: 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
-  color: var(--p-danger-600, var(--p-danger-500)); border-radius: 8px;
+  color: var(--p-danger-700); border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--p-danger-500) 32%, transparent);
   background: color-mix(in srgb, var(--p-danger-500) 8%, transparent);
 }
@@ -80,12 +80,12 @@
 /* Transform auto-detect notice: whether pass-through suffices or a mapping is needed. */
 .kx-detect {
   display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35;
-  padding: 7px 9px; border-radius: 8px; color: var(--p-success-600, var(--p-success-500));
+  padding: 7px 9px; border-radius: 8px; color: var(--p-success-700);
   background: color-mix(in srgb, var(--p-success-500) 10%, transparent);
 }
 .kx-detect svg { width: 14px; height: 14px; flex: none; }
 .kx-detect-warn {
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
 }
 

@@ -61,8 +61,8 @@ wippy-loading, wippy-error { height: 100%; }
 /* Priority is a state, so these are named for the priority and read the theme's
    severity ramp. There is no KickSide colour class in between: a red that means
    "urgent" has to come from the danger ramp so re-theming reaches it. */
-.kx-priority-urgent { color: var(--p-danger-600, var(--p-danger-500)); }
-.kx-priority-high { color: var(--p-warn-600, var(--p-warn-500)); }
+.kx-priority-urgent { color: var(--p-danger-700); }
+.kx-priority-high { color: var(--p-warn-700); }
 .kx-priority-normal { color: var(--p-primary-color); }
 .kx-priority-low { color: var(--p-text-muted-color); }
 .kx-priority-dot.kx-priority-urgent { background-color: var(--p-danger-500); }
@@ -133,7 +133,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-decision-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-form-field { display: flex; flex-direction: column; gap: 6px; }
 .kx-form-label { font-size: 12px; font-weight: 600; color: var(--p-text-color); }
-.kx-required { margin-left: 2px; color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-required { margin-left: 2px; color: var(--p-danger-700); }
 .kx-checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--p-text-color); }
 .kx-checkbox-row label { cursor: pointer; }
 .kx-form-hint { margin: 0; font-size: 12px; color: var(--p-text-muted-color); }
