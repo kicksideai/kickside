@@ -45,7 +45,7 @@
 .rs, .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }
 :where(.rs) :where(p, h3, ul, ol, dl, dd, pre) { margin: 0; padding: 0; }
 :where(.rs-now, .rs-steps) { list-style: none; }
-:where(.rs) button:where(:not(.kx-btn)) { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+:where(.rs button:not(.kx-btn)) { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .rs button:focus-visible {
   outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
   outline-offset: -2px;
@@ -165,7 +165,7 @@ div.rs-row > .rs-aside { grid-column: 3 / 5; }
 /* ── Footer: the steps folded into one line, and the way to the run ── */
 
 .rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); padding: calc(6 * var(--px)) var(--rs-pad); border-top: 1px solid var(--rs-line); }
-.rs-toggle { display: flex; align-items: center; gap: var(--rs-gap); min-width: 0; min-height: calc(30 * var(--px)); flex: 1 1 auto; color: var(--rs-quiet); text-align: left; white-space: nowrap; }
+.rs-toggle { display: flex; align-items: center; gap: var(--rs-gap); min-width: 0; min-height: calc(30 * var(--px)); flex: 1 1 auto; margin-left: calc(-8 * var(--px)); padding: 0 calc(8 * var(--px)); border-radius: calc(6 * var(--px)); color: var(--rs-quiet); text-align: left; white-space: nowrap; }
 .rs-open { flex: none; margin-left: auto; }
 
 @media (hover: hover) {
