@@ -126,8 +126,8 @@ modules:
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
     - name: wippy/dataflow
-      version: 0.7.47
-      hash: 552aaa13782587c7df2048814354754935df19558d62e945bcf7462d7e80540a
+      version: 0.7.49
+      hash: ca276233fc4f7217d53e3f80154c7eadb219530688d0d59f693a9f230666705a
     - name: wippy/facade
       version: 0.6.62
       hash: d5af1f698bc69fa7edf58a23b6a842f85e838d50686d0fce2dad8e7ede859913
