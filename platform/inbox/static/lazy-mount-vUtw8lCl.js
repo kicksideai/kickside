@@ -1,5 +1,5 @@
 import { s as de, B as ie, b as Xe, c as he, d as ce, f as te, R as Ue, k as St, e as fe, Q as Ze, z as Ce, g as ge, T as xe, C as An, K as Ye, v as Qt, V as Ft, q as Bn, p as Pn, M as Vt, h as et, i as Tn, F as Fn, j as Mt, m as Vn, Y as Mn, n as Dn, I as _n, D as En, x as at, S as jn, O as Nn, L as Rn, o as Kn, $ as Un, J as Hn, r as we, u as Wn, t as Gn, w as qn, P as Zn } from "./wc-runtime-DwoJldyZ.js";
-import { openBlock as s, createElementBlock as u, mergeProps as c, createElementVNode as g, renderSlot as O, createTextVNode as ne, toDisplayString as A, resolveComponent as Y, resolveDirective as He, withDirectives as ke, createBlock as F, resolveDynamicComponent as le, withCtx as ee, createCommentVNode as $, normalizeClass as q, Transition as Xt, createVNode as E, normalizeStyle as Yn, toHandlers as Je, Fragment as G, renderList as ue, normalizeProps as Jn, createSlots as Qn, withModifiers as Xn, defineComponent as Ct, ref as _, watch as Se, onUnmounted as Ot, unref as T, computed as se, onMounted as ei } from "vue";
+import { openBlock as s, createElementBlock as u, mergeProps as c, createElementVNode as g, renderSlot as O, createTextVNode as ne, toDisplayString as A, resolveComponent as J, resolveDirective as He, withDirectives as ke, createBlock as F, resolveDynamicComponent as le, withCtx as ee, createCommentVNode as $, normalizeClass as q, Transition as Xt, createVNode as E, normalizeStyle as Yn, toHandlers as Je, Fragment as G, renderList as ue, normalizeProps as Jn, createSlots as Qn, withModifiers as Xn, defineComponent as Ct, ref as _, watch as Se, onUnmounted as Ot, unref as T, computed as se, onMounted as ei } from "vue";
 import { Icon as Oe } from "@iconify/vue";
 import { api as Ie, loadByTagName as lt, on as ti } from "@wippy-fe/proxy";
 var it = {
@@ -1098,7 +1098,7 @@ var ze = {
   }
 }, $i = ["data-p"], Si = ["data-p"];
 function Ci(e, t, n, i, r, o) {
-  var a = Y("SpinnerIcon"), l = Y("Badge"), d = He("ripple");
+  var a = J("SpinnerIcon"), l = J("Badge"), d = He("ripple");
   return e.asChild ? O(e.$slots, "default", {
     key: 1,
     class: q(e.cx("root")),
@@ -2390,7 +2390,7 @@ function vo(e, t) {
 }
 var yo = ["data-p"], ko = ["data-p"], wo = ["data-p"], xo = ["aria-label", "data-p"], Io = ["data-p"];
 function $o(e, t, n, i, r, o) {
-  var a = Y("TimesIcon"), l = He("ripple");
+  var a = J("TimesIcon"), l = He("ripple");
   return s(), F(Xt, c({
     name: "p-message",
     appear: ""
@@ -3199,7 +3199,7 @@ var ln = {
   }
 }, rr = ["data-p-checked", "data-p-indeterminate", "data-p-disabled", "data-p"], ar = ["id", "value", "name", "checked", "tabindex", "disabled", "readonly", "required", "aria-labelledby", "aria-label", "aria-invalid"], sr = ["data-p"];
 function lr(e, t, n, i, r, o) {
-  var a = Y("CheckIcon"), l = Y("MinusIcon");
+  var a = J("CheckIcon"), l = J("MinusIcon");
   return s(), u("div", c({
     class: e.cx("root")
   }, o.getPTOptions("root"), {
@@ -4462,8 +4462,8 @@ var cn = {
           B && U === 1 ? f += 1 : !B && this.isNumeralChar(L) && (f += -1 * U + 1), this._group.lastIndex = 0, this.$refs.input.$el.setSelectionRange(f, f);
         } else if (a === "-" && i === "insert") {
           this.$refs.input.$el.setSelectionRange(0, 0);
-          var V = this.initCursor(), J = V + n.length + 1;
-          this.$refs.input.$el.setSelectionRange(J, J);
+          var V = this.initCursor(), Q = V + n.length + 1;
+          this.$refs.input.$el.setSelectionRange(Q, Q);
         } else
           f = f + (v - d), this.$refs.input.$el.setSelectionRange(f, f);
       }
@@ -4573,7 +4573,7 @@ var cn = {
   }
 }, Nr = ["data-p"], Rr = ["data-p"], Kr = ["disabled", "data-p"], Ur = ["disabled", "data-p"], Hr = ["disabled", "data-p"], Wr = ["disabled", "data-p"];
 function Gr(e, t, n, i, r, o) {
-  var a = Y("InputText"), l = Y("TimesIcon");
+  var a = J("InputText"), l = J("TimesIcon");
   return s(), u("span", c({
     class: e.cx("root")
   }, e.ptmi("root"), {
@@ -5477,15 +5477,15 @@ var yn = {
       }) : t > -1;
       if (a) {
         var l = this.first, d = this.element, p = d.scrollTop, h = p === void 0 ? 0 : p, y = d.scrollLeft, f = y === void 0 ? 0 : y, v = this.calculateNumItems(), x = v.numToleratedItems, I = this.getContentPosition(), z = this.itemSize, C = function() {
-          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, J = arguments.length > 1 ? arguments[1] : void 0;
-          return V <= J ? 0 : V;
-        }, D = function(V, J, oe) {
-          return V * J + oe;
+          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, Q = arguments.length > 1 ? arguments[1] : void 0;
+          return V <= Q ? 0 : V;
+        }, D = function(V, Q, oe) {
+          return V * Q + oe;
         }, M = function() {
-          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, J = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, Q = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
             left: V,
-            top: J,
+            top: Q,
             behavior: i
           });
         }, L = r ? {
@@ -5680,15 +5680,15 @@ var yn = {
         return j ? j > K ? j - K : j : 0;
       }, d = function(j, K) {
         return Math.floor(j / (K || j));
-      }, p = function(j, K, W, N, Q, X) {
-        return j <= Q ? Q : X ? W - N - Q : K + Q - 1;
-      }, h = function(j, K, W, N, Q, X, m, P) {
+      }, p = function(j, K, W, N, Y, X) {
+        return j <= Y ? Y : X ? W - N - Y : K + Y - 1;
+      }, h = function(j, K, W, N, Y, X, m, P) {
         if (j <= X) return 0;
         var k = Math.max(0, m ? j < K ? W : j - X : j > K ? W : j - 2 * X), H = n.getLast(k, P);
-        return k > H ? H - Q : k;
-      }, y = function(j, K, W, N, Q, X) {
-        var m = K + N + 2 * Q;
-        return j >= Q && (m += Q + 1), n.getLast(m, X);
+        return k > H ? H - Y : k;
+      }, y = function(j, K, W, N, Y, X) {
+        var m = K + N + 2 * Y;
+        return j >= Y && (m += Y + 1), n.getLast(m, X);
       }, f = l(i.scrollTop, a.top), v = l(i.scrollLeft, a.left), x = r ? {
         rows: 0,
         cols: 0
@@ -5717,8 +5717,8 @@ var yn = {
       } else {
         var U = o ? v : f, B = this.lastScrollPos <= U;
         if (!this.appendOnly || this.appendOnly && B) {
-          var V = d(U, this.itemSize), J = p(V, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, B);
-          x = h(V, J, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, B), I = y(V, x, this.last, this.numItemsInViewport, this.d_numToleratedItems), z = x !== this.first || I !== this.last || this.isRangeChanged, C = U;
+          var V = d(U, this.itemSize), Q = p(V, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, B);
+          x = h(V, Q, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, B), I = y(V, x, this.last, this.numItemsInViewport, this.d_numToleratedItems), z = x !== this.first || I !== this.last || this.isRangeChanged, C = U;
         }
       }
       return {
@@ -5856,7 +5856,7 @@ var yn = {
   }
 }, Va = ["tabindex"];
 function Ma(e, t, n, i, r, o) {
-  var a = Y("SpinnerIcon");
+  var a = J("SpinnerIcon");
   return e.disabled ? (s(), u(G, {
     key: 1
   }, [O(e.$slots, "default"), O(e.$slots, "content", {
@@ -7102,7 +7102,7 @@ var kn = {
   }
 }, qa = ["id", "data-p"], Za = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Ya = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], Ja = ["data-p"], Qa = ["id"], Xa = ["id"], es = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function ts(e, t, n, i, r, o) {
-  var a = Y("SpinnerIcon"), l = Y("InputText"), d = Y("SearchIcon"), p = Y("InputIcon"), h = Y("IconField"), y = Y("CheckIcon"), f = Y("BlankIcon"), v = Y("VirtualScroller"), x = Y("Portal"), I = He("ripple");
+  var a = J("SpinnerIcon"), l = J("InputText"), d = J("SearchIcon"), p = J("InputIcon"), h = J("IconField"), y = J("CheckIcon"), f = J("BlankIcon"), v = J("VirtualScroller"), x = J("Portal"), I = He("ripple");
   return s(), u("div", c({
     ref: "container",
     id: e.$id,
@@ -7866,7 +7866,7 @@ const Ps = { class: "kx-detail" }, Ts = { class: "kx-detail-head" }, Fs = { clas
     function V(m) {
       return m ? new Date(m * 1e3).toLocaleString() : "";
     }
-    function J(m) {
+    function Q(m) {
       return wn(m, { maxUnit: "year" });
     }
     function oe(m) {
@@ -7885,12 +7885,12 @@ const Ps = { class: "kx-detail" }, Ts = { class: "kx-detail-head" }, Fs = { clas
     function N(m) {
       m.setAttribute("content", n.item.content || ""), W(m, "data-meta", n.item.metadata ? JSON.stringify(n.item.metadata) : void 0), W(m, "data-status", n.item.status), W(m, "data-action", n.item.action), W(m, "data-created-at", n.item.created_at ? String(n.item.created_at) : void 0), W(m, "data-resolved-at", n.item.resolved_at ? String(n.item.resolved_at) : void 0);
     }
-    function Q() {
+    function Y() {
       a && (a.removeEventListener("inbox-resolve", K), a = null);
     }
     async function X() {
       if (!(!n.tag || !r.value)) {
-        Q();
+        Y();
         try {
           await lt(n.tag, { timeoutMs: 8e3 });
           const m = document.createElement(n.tag);
@@ -7903,7 +7903,7 @@ const Ps = { class: "kx-detail" }, Ts = { class: "kx-detail-head" }, Fs = { clas
     return ei(() => {
       lt("wc-render-markdown", { timeoutMs: 8e3 }).catch(() => {
       }), X();
-    }), Ot(Q), Se(() => [n.tag, n.item.id], () => {
+    }), Ot(Y), Se(() => [n.tag, n.item.id], () => {
       o.value = !1, X();
     }), Se(() => [n.item.content, n.item.metadata, n.item.status, n.item.action, n.item.resolved_at], () => {
       a && N(a);
@@ -7928,7 +7928,7 @@ const Ps = { class: "kx-detail" }, Ts = { class: "kx-detail-head" }, Fs = { clas
             g("span", null, A(B.value), 1),
             g("span", {
               title: V(e.item.created_at)
-            }, A(J(e.item.created_at)), 9, Ds),
+            }, A(Q(e.item.created_at)), 9, Ds),
             l.value ? $("", !0) : (s(), F(T(tt), {
               key: 0,
               severity: "secondary",
@@ -8253,21 +8253,18 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
 }, Ll = {
   key: 2,
   class: "kx-list-empty"
-}, Al = ["onClick"], Bl = { class: "kx-item-main" }, Pl = { class: "kx-item-line" }, Tl = ["title"], Fl = {
-  key: 0,
-  class: "kx-preview"
-}, Vl = { class: "kx-detail-pane" }, Ml = {
+}, Al = ["onClick"], Bl = { class: "kx-item-main" }, Pl = { class: "kx-item-line" }, Tl = ["title"], Fl = ["title"], Vl = ["title"], Ml = { class: "kx-detail-pane" }, Dl = {
   key: 0,
   class: "kx-detail-empty",
   role: "alert",
   "data-testid": "inbox-link-error"
-}, Dl = {
+}, _l = {
   key: 1,
   class: "kx-detail-empty"
-}, _l = {
+}, El = {
   key: 2,
   class: "kx-detail-card"
-}, El = /* @__PURE__ */ Ct({
+}, jl = /* @__PURE__ */ Ct({
   __name: "inbox",
   setup(e) {
     const t = [
@@ -8278,7 +8275,7 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
     let I = null, z = "", C = 0, D = !1;
     const M = /* @__PURE__ */ new Map();
     let L = 0;
-    const Z = bl(), U = ml(), { linkedItem: B, linkError: V, linkPending: J, open: oe, follow: j, clear: K } = yl(), W = se(() => h.value === y.value), N = se(() => n.value.find((b) => b.id === f.value) || (B.value?.id === f.value ? B.value : null)), Q = se(() => new Map(n.value.map((b) => [b.id, hl(b)]))), X = (b) => o.value[b], m = (b, S) => Object.prototype.hasOwnProperty.call(b, S), P = se(() => y.value === "pending" ? Number(i.value.pending_count ?? r.value ?? n.value.length) : y.value === "resolved" ? Number(i.value.resolved_count ?? r.value ?? n.value.length) : y.value === "all" ? Number(i.value.item_count ?? r.value ?? n.value.length) : Number(r.value || n.value.length));
+    const Z = bl(), U = ml(), { linkedItem: B, linkError: V, linkPending: Q, open: oe, follow: j, clear: K } = yl(), W = se(() => h.value === y.value), N = se(() => n.value.find((b) => b.id === f.value) || (B.value?.id === f.value ? B.value : null)), Y = se(() => new Map(n.value.map((b) => [b.id, hl(b)]))), X = (b) => o.value[b], m = (b, S) => Object.prototype.hasOwnProperty.call(b, S), P = se(() => y.value === "pending" ? Number(i.value.pending_count ?? r.value ?? n.value.length) : y.value === "resolved" ? Number(i.value.resolved_count ?? r.value ?? n.value.length) : y.value === "all" ? Number(i.value.item_count ?? r.value ?? n.value.length) : Number(r.value || n.value.length));
     function k(b) {
       return `kx-priority-${b === "urgent" || b === "high" || b === "low" ? b : "normal"}`;
     }
@@ -8323,7 +8320,7 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
       const Ge = { urgent: 4, high: 3, normal: 2, low: 1 };
       n.value = [...me.values()].sort((re, qe) => (Ge[qe.priority] || 0) - (Ge[re.priority] || 0) || (qe.created_at || 0) - (re.created_at || 0));
       const Tt = Math.min(S.item_count || 0, Math.max(S.resolved_count || 0, L));
-      i.value = { ...S, resolved_count: Tt, pending_count: (S.item_count || 0) - Tt }, r.value = w, !N.value && !J.value && !V.value && (f.value = n.value[0]?.id || "");
+      i.value = { ...S, resolved_count: Tt, pending_count: (S.item_count || 0) - Tt }, r.value = w, !N.value && !Q.value && !V.value && (f.value = n.value[0]?.id || "");
     }
     async function be() {
       if (D) return;
@@ -8513,14 +8510,19 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
             g("div", Bl, [
               g("div", Pl, [
                 g("span", {
-                  class: q(["kx-item-title", { pending: w.status === "pending" }])
-                }, A(w.title), 3),
+                  class: q(["kx-item-title", { pending: w.status === "pending" }]),
+                  title: w.title
+                }, A(w.title), 11, Tl),
                 g("span", {
                   class: "kx-time",
                   title: In(w.created_at)
-                }, A(At(w.created_at)), 9, Tl)
+                }, A(At(w.created_at)), 9, Fl)
               ]),
-              Q.value.get(w.id) ? (s(), u("span", Fl, A(Q.value.get(w.id)), 1)) : $("", !0),
+              Y.value.get(w.id) ? (s(), u("span", {
+                key: 0,
+                class: "kx-preview",
+                title: Y.value.get(w.id)
+              }, A(Y.value.get(w.id)), 9, Vl)) : $("", !0),
               w.status !== "pending" ? (s(), F(T(tt), {
                 key: 1,
                 severity: "secondary",
@@ -8530,8 +8532,8 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
             ])
           ], 10, Al))), 128))
         ]),
-        g("section", Vl, [
-          T(V) ? (s(), u("div", Ml, A(T(V)), 1)) : W.value && n.value.length && !N.value ? (s(), u("div", Dl, " Select an item to view it. ")) : W.value && N.value ? (s(), u("div", _l, [
+        g("section", Ml, [
+          T(V) ? (s(), u("div", Dl, A(T(V)), 1)) : W.value && n.value.length && !N.value ? (s(), u("div", _l, " Select an item to view it. ")) : W.value && N.value ? (s(), u("div", El, [
             (s(), F(al, {
               key: N.value.id,
               item: N.value,
@@ -8550,11 +8552,11 @@ const kl = { class: "kx-inbox" }, wl = { class: "kx-head-bar" }, xl = { class: "
       ])
     ]));
   }
-}), Ul = {
-  rootComponent: El,
+}), Hl = {
+  rootComponent: jl,
   plugins: [Zn]
 };
 export {
-  Ul as mountConfig
+  Hl as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CiD_H0sp.js.map
+//# sourceMappingURL=lazy-mount-vUtw8lCl.js.map
