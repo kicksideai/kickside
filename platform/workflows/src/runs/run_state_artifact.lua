@@ -2,8 +2,7 @@
 -- Shows a run in the chat it started from: a component tag artifact for
 -- <kickside-run-state>, announced to the session. Dataflow calls it when a run starts
 -- (init function); it receives { dataflow_id, metadata } with session_id in the call
--- context. Workflow runs started from chat name it in launch.lua; delegation and flow
--- builder runs reach it through Dataflow's session_artifact_func_id requirement.
+-- context. Workflow runs started from chat name it in launch.lua.
 -- A chat that requires tool approval shows agent content isolated, and the Host mounts
 -- no component there; such a chat gets no run card and the call answers why.
 
@@ -50,31 +49,43 @@ function M.content(dataflow_id: string, metadata: Map, title: string): (string?,
     return encoded, nil
 end
 
+-- The artifact that shows a run in its chat, { kind, title, content, meta }, or nil and
+-- the reason the chat gets none.
+function M.build(run: any): (Map?, string?)
+    local protection, protection_err = approval_projection.artifact_field(run.session_id)
+    if not protection then return nil, "Failed to read the chat's tool approval: " .. tostring(protection_err) end
+    if protection.active then
+        return nil, "This chat requires tool approval, and runs are not shown inline in such chats"
+    end
+    local metadata = type(run.metadata) == "table" and (run.metadata :: Map) or {}
+    local ref = type(metadata.flow_ref) == "table" and metadata.flow_ref or metadata.draft_ref
+    local title = str(metadata.title)
+    if type(ref) == "table" then title = workflow_title(str(ref.id)) or title end
+    if title == "" then title = "Run" end
+    local content, content_err = M.content(run.dataflow_id, metadata, title)
+    if not content then return nil, content_err end
+    return {
+        kind = "inline",
+        title = title,
+        content = content,
+        meta = {
+            content_type = "application/json",
+            description = "Run state",
+            status = "active",
+            display_type = "inline",
+        },
+    }, nil
+end
+
 function M.handle(args: any): Map
     local a = type(args) == "table" and (args :: Map) or {}
     local dataflow_id = str(a.dataflow_id)
     if dataflow_id == "" then return { success = false, error = "dataflow_id is required" } end
     local session_id = str((ctx.get("session_id")))
     if session_id == "" then return { success = false, error = "session_id not found in context" } end
-    local protection, protection_err = approval_projection.artifact_field(session_id)
-    if not protection then return { success = false, error = "Failed to read the chat's tool approval: " .. tostring(protection_err) } end
-    if protection.active then
-        return { success = false, error = "This chat requires tool approval, and runs are not shown inline in such chats" }
-    end
-    local metadata = type(a.metadata) == "table" and (a.metadata :: Map) or {}
-    local ref = type(metadata.flow_ref) == "table" and metadata.flow_ref or metadata.draft_ref
-    local title = str(metadata.title)
-    if type(ref) == "table" then title = workflow_title(str(ref.id)) or title end
-    if title == "" then title = "Run" end
-
-    local content, content_err = M.content(dataflow_id, metadata, title)
-    if not content then return { success = false, error = content_err } end
-    local _, create_err = artifact_repo.create(dataflow_id, session_id, "inline", title, content, {
-        content_type = "application/json",
-        description = "Run state",
-        status = "active",
-        display_type = "inline",
-    })
+    local built, build_err = M.build({ dataflow_id = dataflow_id, session_id = session_id, metadata = a.metadata })
+    if not built then return { success = false, error = build_err } end
+    local _, create_err = artifact_repo.create(dataflow_id, session_id, built.kind, built.title, built.content, built.meta)
     if create_err then return { success = false, error = "Failed to create artifact: " .. tostring(create_err) } end
     process.send("session." .. session_id, "command", { command = "artifact", artifact_id = dataflow_id })
     return { success = true, artifact_id = dataflow_id }

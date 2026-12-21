@@ -384,7 +384,7 @@ entries:
           description: Component whose Automations and target Workflows are managed.
 
   # A run in the chat it started from. Runs started from chat (launch.lua) and
-  # delegated agent runs (Dataflow session_artifact_func_id) carry this tag as a
+  # delegated agent runs carry this tag as a
   # component tag artifact; the component reads the run's state and follows its events.
 
   - name: run_state_view
