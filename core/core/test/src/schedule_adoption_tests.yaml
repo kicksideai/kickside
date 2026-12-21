@@ -82,6 +82,29 @@ entries:
           events:
             input: [{type: "kickside.test.threads:trigger"}]
 
+  - name: schedule_deferred_kind
+    kind: contract.binding
+    meta:
+      events:
+        input: [{type: "kickside.test.threads:trigger"}]
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: "kickside.core.threads:thread_status"}
+
+  - name: schedule_deferred_descriptor
+    kind: registry.entry
+    meta:
+      impl_id: app:schedule_deferred_kind
+      thread: {class: test.schedule.deferred}
+      projections:
+        - kind: test.schedule
+          worker_ref: "proc://app:range_checkpoint_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+          events:
+            input: [{type: "kickside.test.threads:trigger"}]
+
   - name: schedule_adoption_test
     kind: function.lua
     meta: {type: test, suite: kickside_core, group: Core Projections}

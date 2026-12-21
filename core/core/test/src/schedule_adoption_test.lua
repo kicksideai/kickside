@@ -201,9 +201,9 @@ return {run = test.run_cases(function()
             same(after, before, "stored")
         end)
 
-        test.it("hands an unscheduled cursor to a compatible worker with the declared schedule", function()
-            local descriptor = "app:schedule_transition_descriptor"
-            local id = component("app:schedule_transition_kind", descriptor)
+        -- A cursor without a schedule that still runs the worker the installed one replaces.
+        local function predecessor(kind, descriptor)
+            local id = component(kind, descriptor)
             local installed = stored(id)
             local body = installed.projection.body
             if type(body) == "string" then body = assert(json.decode(body)) end
@@ -212,9 +212,27 @@ return {run = test.run_cases(function()
                     worker_input_mode = "prefetch_events", events = body.events, execution_identity_row = {
                         actor_id = installed.cursor.actor_id, actor_context = installed.cursor.execution_identity_json}}))
             end)
-            assert(f.run_as(f.owner, "pause_projection", {thread_id = id, kind = KIND}))
-            local before, unset = stored(id)
+            local _, unset = stored(id)
             same(unset, {0, 0}, "schedule")
+            return id
+        end
+
+        test.it("changes nothing when a member's call only observes a worker change", function()
+            local descriptor = "app:schedule_deferred_descriptor"
+            local id = predecessor("app:schedule_deferred_kind", descriptor)
+            local before, _, touched = stored(id)
+            local _, err = ensure(id, descriptor)
+            test.is_nil(err)
+            local after, schedule, touched_after = stored(id)
+            same(schedule, {0, 0}, "schedule")
+            same(after, before, "stored")
+            test.eq(touched_after, touched)
+        end)
+
+        test.it("hands an unscheduled cursor to a compatible worker with the declared schedule", function()
+            local id = predecessor("app:schedule_transition_kind", "app:schedule_transition_descriptor")
+            assert(f.run_as(f.owner, "pause_projection", {thread_id = id, kind = KIND}))
+            local before = stored(id)
 
             local refusal = start_up(f, id)
             test.is_nil(refusal, refusal and refusal.reason)
