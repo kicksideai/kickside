@@ -1,4 +1,4 @@
-import { d as a } from "./wc-runtime-Vcu3yWjv.js";
+import { d as a } from "./wc-runtime-Bm6CmkcG.js";
 import { openBlock as i, createElementBlock as l, mergeProps as C, createElementVNode as u } from "vue";
 var s = {
   name: "SpinnerIcon",
@@ -45,4 +45,4 @@ s.render = d;
 export {
   s
 };
-//# sourceMappingURL=index-CWLxPt_A.js.map
+//# sourceMappingURL=index-Dypnjn8z.js.map

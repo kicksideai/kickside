@@ -1,4 +1,4 @@
-import { W as t, l as i } from "./wc-runtime-Vcu3yWjv.js";
+import { W as t, l as i } from "./wc-runtime-Bm6CmkcG.js";
 import { s as r } from "./styles-BBBRKMio.js";
 import { define as s } from "@wippy-fe/proxy";
 const n = {
@@ -26,7 +26,7 @@ class o extends t {
     };
   }
   static get vueConfig() {
-    return i(() => import("./SchemaForm-D__i_sPm.js").then((e) => ({ rootComponent: e.default })), { surface: "compact", loading: "Loading schema form…", failed: "Could not load the schema form. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./SchemaForm-QE5oC2bn.js").then((e) => ({ rootComponent: e.default })), { surface: "compact", loading: "Loading schema form…", failed: "Could not load the schema form. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function p() {
