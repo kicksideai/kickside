@@ -1,11 +1,31 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 version: '1.0'
 namespace: app.creation_readiness
 entries:
+  - name: allow_all
+    kind: security.policy
+    policy:
+      resources: '*'
+      actions: '*'
+      effect: allow
+  - name: no_agent_creation
+    kind: security.policy
+    policy:
+      resources: kickside.agents.api:create_user_agent.endpoint
+      actions: access
+      effect: deny
+  - name: probe
+    kind: function.lua
+    source: file://creation_readiness_probe.lua
+    method: run
+    imports:
+      readiness: kickside.agents:creation_readiness
   - name: test
     kind: function.lua
     meta: {type: test, suite: creation_readiness}
     source: file://creation_readiness_test.lua
     method: run
+    modules: [funcs, security]
     imports:
       test: wippy.test:test
       readiness: kickside.agents:creation_readiness
