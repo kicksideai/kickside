@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/kicksideai/kickside/compare/first-run-v0.1.6...first-run-v0.1.7) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+
 ## [0.1.6](https://github.com/kicksideai/kickside/compare/first-run-v0.1.5...first-run-v0.1.6) (2026-12-19)
 
 
