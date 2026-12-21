@@ -1,13 +1,13 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-local role_entries = require("role_entries")
+local funcs = require("funcs")
+local security = require("security")
 
--- Runs one pass over the generated role entries. A registry conflict means that
--- another commit came first: the change of the caller is stored, and the scope
--- service runs a pass after that commit, which includes it.
+-- Runs a pass in the scope of the Security service. The scope replaces the
+-- caller's, whose own refusals would otherwise reach the registry write.
 local function run(): (boolean?, error?)
-    local version, err = role_entries.project()
-    if not version and not errors.is(err, errors.CONFLICT) then return nil, err end
-    return true, nil
+    local scope, scope_err = security.named_scope("kickside.security.service:scope_projection_writer")
+    if not scope then return nil, scope_err end
+    return funcs.new():with_scope(scope):call("kickside.security.service:role_entries_pass")
 end
 
 return { run = run }

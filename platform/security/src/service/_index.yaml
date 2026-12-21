@@ -23,13 +23,24 @@ entries:
       comment: Runs one pass over the generated role entries for a role or delegation write and for Keeper.
     source: file://reconcile_request.lua
     method: run
-    imports:
-      role_entries: kickside.security.service:role_entries
+    modules: [funcs, security]
     security:
       actor:
         id: kickside.security.service:reconcile_request
       groups:
         - kickside.security.service:scope_projection_writer
+
+  # Declares no authority of its own: it writes only in the scope
+  # reconcile_request gives it.
+  - name: role_entries_pass
+    kind: function.lua
+    meta:
+      private: true
+      comment: One pass over the generated role entries.
+    source: file://role_entries_pass.lua
+    method: run
+    imports:
+      role_entries: kickside.security.service:role_entries
 
   - name: role_entries
     kind: library.lua
