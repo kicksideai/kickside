@@ -346,14 +346,14 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
             local state = states[tostring(row.component_id)]
             if decl.own or state.has_primary then
                 local refusal: error? = nil
-                local transition = false
+                local transition, unscheduled = false, false
                 if row.cursor_id then
                     local stored, body_err = persisted_json.decode_table(row.declaration_body, "kickside_projection.body")
                     refusal = body_err
-                    local same_debounce = tonumber(row.debounce_idle_ms) == decl.idle
-                        and tonumber(row.debounce_max_ms) == decl.maximum
-                    if not refusal and (not proj_register.declaration_matches(stored, decl.body) or not same_debounce) then
-                        if not decl.own and same_debounce and row.job_id then
+                    local accepted, takes_schedule = proj_register.schedule_accepts(row, decl.idle, decl.maximum)
+                    unscheduled = takes_schedule
+                    if not refusal and (not proj_register.declaration_matches(stored, decl.body) or not accepted) then
+                        if not decl.own and accepted and row.job_id then
                             if not predecessor_checked then
                                 local _
                                 predecessor, _, predecessor_err = proj_register.transition_predecessor(decl.body)
@@ -371,7 +371,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                     state.refusals[#state.refusals + 1] = refusal
                 elseif transition then
                     state.transitions[tostring(decl.index)] = true
-                elseif row.job_id == nil then
+                elseif row.job_id == nil or unscheduled then
                     if decl.own then
                         state.lifecycle_missing[#state.lifecycle_missing + 1] = decl.raw
                     else
