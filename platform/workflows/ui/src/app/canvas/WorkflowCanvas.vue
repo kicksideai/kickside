@@ -250,46 +250,63 @@ function rebuild(refit = false) {
 // Load is strictly read-only: it folds the fetched /state into the doc and rebuilds
 // the canvas. Default positions for unplaced nodes stay in-memory (graph-sync fills
 // them) and are never written back — a position is persisted only on a real user
-// drag. An in-flight guard collapses concurrent load calls into one fetch per mount.
+// drag. One read runs at a time; a load asked for during it reads once more, so its
+// answer is never older than the reason for asking.
 let loadInFlight: Promise<void> | null = null
+let readAgain = false
+let refitDue = false
 let journal: WorkflowEditJournal | null = null
 let writerKey = ''
-async function load(refit = false): Promise<void> {
-  if (loadInFlight) return loadInFlight
-  loadInFlight = (async () => {
-    loading.value = true
-    try {
-      if (!journal) {
-        const me = await get('/api/v1/user/me')
-        const user = asRecord(me.user)
-        const owner = String(user.id || user.email || '')
-        if (!owner) throw new Error('Unable to identify the Workflow editor session.')
-        writerKey = `${owner}:${props.workflowId}`
-        await finishPreviousWorkflowWriter(writerKey)
-        journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
-      }
-      const state = await getState(props.workflowId)
-      engine.reset(state)
-      if (!initializedWriter) {
-        const pending = journal.read(engine.doc)
-        journal.write(pending)
-        initializedWriter = true
-        registerWorkflowWriter(writerKey, saveEdits)
-        for (const commands of pending) void saveEdits(commands)
-      }
-      publishIssues.value = new Map()
-      error.value = ''
-      rebuild(refit)
-    } catch (e) {
-      error.value = humanError(e, 'Couldn’t load this Workflow.')
-    } finally {
-      loading.value = false
+// Edits need the first document and its recovered journal.
+const documentReady = ref(false)
+
+async function readDocument() {
+  try {
+    if (!journal) {
+      const me = await get('/api/v1/user/me')
+      const user = asRecord(me.user)
+      const owner = String(user.id || user.email || '')
+      if (!owner) throw new Error('Unable to identify the Workflow editor session.')
+      writerKey = `${owner}:${props.workflowId}`
+      await finishPreviousWorkflowWriter(writerKey)
+      journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
     }
-  })()
-  try { await loadInFlight } finally { loadInFlight = null }
+    const state = await getState(props.workflowId)
+    engine.reset(state)
+    if (!documentReady.value) {
+      const pending = journal.read(engine.doc)
+      journal.write(pending)
+      documentReady.value = true
+      registerWorkflowWriter(writerKey, saveEdits)
+      for (const commands of pending) void saveEdits(commands)
+    }
+    publishIssues.value = new Map()
+    error.value = ''
+    rebuild(refitDue)
+    refitDue = false
+  } catch (e) {
+    error.value = humanError(e, 'Couldn’t load this Workflow.')
+  }
 }
 
-let initializedWriter = false
+function load(refit = false): Promise<void> {
+  refitDue ||= refit
+  if (loadInFlight) {
+    readAgain = true
+    return loadInFlight
+  }
+  loadInFlight = (async () => {
+    loading.value = true
+    do {
+      readAgain = false
+      await readDocument()
+    } while (readAgain)
+    loading.value = false
+    loadInFlight = null
+  })()
+  return loadInFlight
+}
+
 const saveEdits = workflowEdits({
   checkpoint: commands => {
     if (!journal) throw new Error('Workflow edits are not ready to save.')
@@ -318,7 +335,7 @@ async function leaveCanvas(action: () => void) {
 async function apply(cmds: C.Command[], refit = false) {
   if (viewingRun.value) { error.value = 'Exit run view to edit this Workflow.'; return }
   if (!cmds.length) return
-  if (!initializedWriter || loading.value) { error.value = 'Wait for Workflow edits to finish loading.'; return }
+  if (!documentReady.value) { error.value = 'Wait for Workflow edits to finish loading.'; return }
   try { await saveEdits(cmds, refit) }
   catch (cause) { error.value = humanError(cause, 'Couldn’t preserve the pending change.') }
 }
@@ -329,7 +346,8 @@ async function runHistory(action: 'undo' | 'redo') {
   if (action === 'redo' && !engine.doc.canRedo) return
   try {
     if (!await saveEdits.flush()) return
-    await (action === 'undo' ? undo : redo)(props.workflowId)
+    engine.applyResponse(await (action === 'undo' ? undo : redo)(props.workflowId))
+    rebuild()
     // Undo/redo may rewind the log; refetch the folded truth to stay exact.
     await load()
   } catch (e) {
@@ -515,7 +533,7 @@ const viewModel = proxyRefs({
   openFailedDetails, connectStatus, connectHintPosition, connectMessage, autoMapAnchored,
   measureAuto, openAutoMapped, dismissAutoMapped, pendingEdge, pendingAnchor,
   availableSteps, pendingOverlaySize, measurePending, acceptPending, showSuggestedNode,
-  openPendingMapper, dismissPending, loading, panelOpen, hasSelection, openInspector,
+  openPendingMapper, dismissPending, loading, documentReady, panelOpen, hasSelection, openInspector,
   narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus,
   viewingNodeHeaders, clearSelection, rerunSameInput, selectedEdge, selectedNote,
   selectedEdgeUpstream, selectedEdgeDownstream, selectedEdgeSourceTitle, selectedEdgeTargetTitle,

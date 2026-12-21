@@ -138,7 +138,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       <Palette
         v-if="model.paletteOpen && !model.viewingRun"
         :items="model.catalog"
-        :loading="model.catalogLoading"
+        :loading="model.catalogLoading || (model.loading && !model.documentReady)"
         :errors="model.catalogErrors"
         @place="model.placeItem"
         @place-note="() => model.placeNote()"
