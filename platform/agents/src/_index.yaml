@@ -293,6 +293,16 @@ entries:
     imports:
       text_trim: kickside.contract:text_trim
 
+  - name: creation_readiness
+    kind: library.lua
+    meta:
+      comment: Whether the caller can create an agent now -- permission to create plus an available model.
+    source: file://creation_readiness.lua
+    modules: [security]
+    imports:
+      llm: wippy.llm:llm
+      agent_types: kickside.agents:types
+
   - name: checkpoint_policy
     kind: library.lua
     meta:

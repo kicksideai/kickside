@@ -8,13 +8,15 @@ import type { SplashOutcome } from './splashTypes'
 import { cycleDialogTab } from './dialogFocus'
 
 const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
-const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
+const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'withdraw'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
 
 const wippy = useWippy()
 const isDialog = computed(() => props.splash.presentation === 'dialog')
 const dialogEl = ref<HTMLDialogElement | null>(null)
 function dismissDialog() {
-  if (isDialog.value && !props.dismissing) emit('dismiss')
+  if (!isDialog.value || props.dismissing) return
+  if (unavailable.value) emit('withdraw')
+  else emit('dismiss')
 }
 function handleDialogKeydown(event: KeyboardEvent) {
   if (!isDialog.value) return
@@ -33,6 +35,9 @@ let mountedEl: HTMLElement | null = null
 let mountAttempt = 0
 const componentLoading = ref(false)
 const componentLoadError = ref('')
+// The mounted step reports that this person cannot use it: closing it withdraws
+// the splash for now and leaves it unseen.
+const unavailable = ref(false)
 
 const stepOutcomes = ref<Record<string, SplashOutcome>>({})
 
@@ -68,6 +73,7 @@ type ComponentDoneDetail = {
   [key: string]: unknown
 }
 function componentStepDone(event: Event) {
+  if (unavailable.value) { emit('withdraw'); return }
   const detail = (event as CustomEvent<ComponentDoneDetail>).detail || {}
   recordOutcome(detail.status === 'skipped' ? 'skipped' : 'completed', detail)
   advance()
@@ -79,6 +85,7 @@ async function mountStep() {
   if (mountedEl) { mountedEl.remove(); mountedEl = null }
   componentLoading.value = false
   componentLoadError.value = ''
+  unavailable.value = false
   // A component can synchronously emit `done`, replacing this keyed content
   // node with the next component step. Even a post-flush watcher may observe
   // the old template ref during that nested update, so wait for Vue to bind the
@@ -98,6 +105,7 @@ async function mountStep() {
     el.setAttribute('splash-id', props.splash.id)
     el.setAttribute('step-id', step.value?.id || '')
     el.addEventListener('done', componentStepDone)
+    el.addEventListener('unavailable', () => { unavailable.value = true })
     el.addEventListener('navigate', (event: Event) => {
       const detail = (event as CustomEvent).detail
       if (!detail || typeof detail.path !== 'string' || !detail.path.startsWith('/')) return
