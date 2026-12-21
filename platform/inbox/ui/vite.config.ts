@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { wippyComponentPlugin } from '@wippy-fe/vite-plugin'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { hostExternals, wcRuntimeChunk } from '../../widgets/ui/wc-build'
 
 export default defineConfig({
@@ -9,6 +9,8 @@ export default defineConfig({
   // wc-* tags are shared web components (e.g. wc-render-markdown), not Vue
   // components — the compiler must leave them as native custom elements.
   plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('wc-') } } }), wippyComponentPlugin({ required: true, lazyEntries: ['index'] })],
+  // Specs assert stylesheet rules, so CSS runs through the Vite pipeline under vitest.
+  test: { css: { include: [/\.css(\?|$)/] } },
   // Lib builds don't auto-replace process.env; provide it so deps that read
   // NODE_ENV don't throw "process is not defined" in the browser/shadow DOM.
   define: {

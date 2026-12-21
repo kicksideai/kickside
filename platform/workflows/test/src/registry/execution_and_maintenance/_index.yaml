@@ -155,6 +155,28 @@ entries:
     method: item_or_fail
     modules: [ctx]
 
+  - name: engine_run_code
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only Run Code outcome helper returning ok/error values.
+    source: file://../../suites/engine_execution_helper.lua
+    method: run_code_outcome
+    modules: [ctx]
+
+  - name: engine_review_outcome
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only Review outcome helper returning approve/reject values.
+    source: file://../../suites/engine_execution_helper.lua
+    method: review_outcome
+    modules: [ctx]
+
   - name: engine_lane_guard
     kind: function.lua
     meta:
@@ -184,6 +206,7 @@ entries:
       private: true
       environment: test
       comment: Test-only no-op arm target for the generic external Await provider.
+      answer_route: /answers/{dataflow_id}/{signal_id}
     source: file://../../suites/engine_execution_test_seams.lua
     method: await_arm
     modules: [sql, json, funcs, uuid, time, security]
@@ -213,7 +236,7 @@ entries:
       comment: Live engine execution — runs after fixture-only suites because its durable dataflow actors share the harness process host and DB.
     source: file://../../suites/engine_execution_test.lua
     method: run
-    modules: [sql, json, funcs, uuid, time, security]
+    modules: [sql, json, funcs, uuid, time, security, registry]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow

@@ -1,7 +1,7 @@
 organization: kickside
 module: workflows
 type: plugin
-description: Optional visual authoring, versioning, and run lifecycle for published Workflows composed from canonical Blocks and native Dataflow nodes.
+description: "Build and run multi-step workflows on a visual canvas."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

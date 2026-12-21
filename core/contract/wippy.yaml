@@ -2,7 +2,7 @@ organization: kickside
 module: contract
 version: 0.3.17
 type: library
-description: KickSide base contracts
+description: "The common rules modules use to work together."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

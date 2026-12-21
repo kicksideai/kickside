@@ -3,6 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import Inbox from './inbox.vue'
+import styles from '../styles.css?inline'
 
 const api = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@wippy-fe/proxy', () => ({ api, loadByTagName: vi.fn(async () => {}) }))
@@ -43,6 +44,45 @@ describe('Inbox list excerpts', () => {
     expect(preview('No body').exists()).toBe(false)
     expect(view.find('.kx-item wc-render-markdown').exists()).toBe(false)
     view.unmount()
+  })
+
+  it('carries full title and preview text as tooltips on each list row', async () => {
+    const longTitle = 'Approve quarterly vendor renewal and budget allocation for platform operations'
+    const longPreview = 'Kestrel Labs requested approval for the annual renewal covering support, hosting, and compliance audits.'
+    serve([
+      {
+        id: 'long',
+        item_type: 'notice',
+        title: longTitle,
+        status: 'pending',
+        priority: 'high',
+        content: `- ${longPreview}\n\nAdditional details in the body.`,
+      },
+    ])
+    const view = mount(Inbox, { global: { plugins: [PrimeVuePlugin] } })
+    try {
+      await flushPromises()
+      const row = view.get('.kx-item')
+      expect(row.get('.kx-item-title').attributes('title')).toBe(longTitle)
+      expect(row.get('.kx-preview').attributes('title')).toBe(longPreview)
+    } finally {
+      view.unmount()
+    }
+  })
+
+  it('vertically centers list row parts and keeps title and preview on one ellipsised line', () => {
+    const block = (selector: string) => {
+      const match = styles.match(new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`))
+      expect(match, `missing CSS rule for ${selector}`).not.toBeNull()
+      return match![1]
+    }
+    expect(block('.kx-item')).toMatch(/align-items:\s*center/)
+    expect(block('.kx-priority-dot')).not.toMatch(/margin-top:/)
+    expect(block('.kx-item-line')).toMatch(/align-items:\s*center/)
+    expect(block('.kx-item-title')).toMatch(/white-space:\s*nowrap/)
+    expect(block('.kx-item-title')).toMatch(/text-overflow:\s*ellipsis/)
+    expect(block('.kx-preview')).toMatch(/white-space:\s*nowrap/)
+    expect(block('.kx-preview')).toMatch(/text-overflow:\s*ellipsis/)
   })
 })
 
