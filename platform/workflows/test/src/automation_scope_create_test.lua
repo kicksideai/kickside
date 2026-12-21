@@ -41,8 +41,10 @@ end
 local function define_tests()
     test.describe("automation composed execution scope", function()
         for _, case in ipairs({
-            {name="native groups", extra="app:automation_delivery_extra", native_count=2, policy_count=0},
-            {name="a group and authored policies", extra="app:automation_delivery_authored", native_count=1, policy_count=1},
+            {name="native groups", extra="app:automation_delivery_extra",
+                policies="app:automation_delivery_member"},
+            {name="a group and authored policies", extra="app:automation_delivery_authored",
+                policies="app:automation_delivery_member,kickside.workflows.security:maintenance_actor"},
         }) do
             test.it("starts a workflow run with " .. case.name .. " and no scope creation grant", function()
                 local owner = "scope-member-" .. uuid.v4()
@@ -73,8 +75,9 @@ local function define_tests()
                 })
                 test.is_nil(resolve_err, tostring(resolve_err))
                 test.eq(#resolved.groups, 2, "delivery resolves both live member groups")
-                test.eq(#resolved.scope_groups, case.native_count)
-                test.eq(#resolved.scope_policy_ids, case.policy_count)
+                table.sort(resolved.scope_policy_ids)
+                test.eq(table.concat(resolved.scope_policy_ids, ","), case.policies, "delivery holds exactly the policies of both groups")
+                test.is_nil(resolved.scope_groups, "every policy is named, none is left to a group")
                 local member_scope, member_scope_err = security.named_scope("app:automation_delivery_member")
                 test.is_nil(member_scope_err, tostring(member_scope_err))
                 test.eq(member_scope:evaluate(actor, "security.scope.create", "custom"), "undefined")
