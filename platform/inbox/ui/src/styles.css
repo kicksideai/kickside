@@ -142,7 +142,7 @@ wippy-loading, wippy-error { height: 100%; }
   display: flex; align-items: center; gap: 8px; padding-top: 16px; margin-top: 16px;
   border-top: 1px solid var(--p-content-border-color);
 }
-.kx-resolved { flex: 1; color: var(--p-text-muted-color); font-size: 12px; text-transform: capitalize; }
+.kx-resolved { flex: 1; color: var(--p-text-muted-color); font-size: 12px; }
 
 /* Phones: the top bar names the page and the ui-kit header hides its title, so the tabs start under the bar. */
 @media (max-width: 767px) {
@@ -164,7 +164,8 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-field-row dd { text-align: left; }
   .kx-detail-foot { flex-wrap: wrap; }
   .kx-detail-action { flex: 1; min-width: 0; }
-  .kx-resolved { flex-basis: 100%; }
+  /* As tall as the decision buttons it replaces: Delete starts below them. */
+  .kx-resolved { flex-basis: 100%; min-height: var(--kx-control-height); align-content: center; }
 }
 
 .kx-files { margin-top: 16px; }

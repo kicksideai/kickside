@@ -189,6 +189,7 @@ entries:
 
   - name: process_host
     kind: ns.requirement
+    default: app:processes
     meta:
       value_kind: process.host
       comment: Process host for durable Block Await nodes.

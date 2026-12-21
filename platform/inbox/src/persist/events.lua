@@ -238,10 +238,11 @@ function M.resolve_aggregate(params: any): (string?, any?, string?)
     local id, identity_err = aggregate_identity(params.source_id, params.aggregate_key)
     if identity_err then return nil, identity_err end
     local key = type(params.idempotency_key) == "string" and params.idempotency_key ~= "" and params.idempotency_key or uuid.v4()
+    local patch = type(params.metadata) == "table" and next(params.metadata) ~= nil and params.metadata or nil
     local body = { id = id, source_id = params.source_id, aggregate_key = params.aggregate_key,
-        status = inbox_types.STATUS.RESOLVED, delivery_key = key, resolved_at = os.time() }
+        status = inbox_types.STATUS.RESOLVED, delivery_key = key, resolved_at = os.time(), metadata = patch }
     local claimed, claim_err = M.claim_delivery(key, "resolve", id, {
-        source_id = params.source_id, aggregate_key = params.aggregate_key,
+        source_id = params.source_id, aggregate_key = params.aggregate_key, metadata = patch,
     })
     if not claimed then return nil, claim_err end
     local _, err = append(EV.VERSION, body, "delivery:" .. key, params.trace_context)

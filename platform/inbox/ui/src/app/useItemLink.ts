@@ -34,17 +34,31 @@ export function useItemLink() {
     linkError.value = ''
   }
 
+  async function readItem(id: string): Promise<Item | null> {
+    const { data } = await api.get(`/api/v1/inbox?status=all&id=${encodeURIComponent(id)}`)
+    if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isItem)) {
+      throw new Error('Invalid inbox item response.')
+    }
+    return data.items.find(candidate => candidate.id === id) ?? null
+  }
+
+  /**
+   * Keeps the open item once its folder no longer lists it: another device, its
+   * producer or a deadline ended it. A deleted item leaves nothing to keep.
+   */
+  async function follow(id: string): Promise<void> {
+    const current = read
+    const item = await readItem(id)
+    if (current === read) linkedItem.value = item
+  }
+
   async function open(id: string): Promise<Item | null> {
     clear()
     const current = read
     linkPending.value = true
     try {
-      const { data } = await api.get(`/api/v1/inbox?status=all&id=${encodeURIComponent(id)}`)
+      const item = await readItem(id)
       if (current !== read) return null
-      if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isItem)) {
-        throw new Error('Invalid inbox item response.')
-      }
-      const item = data.items.find(candidate => candidate.id === id) ?? null
       if (item) linkedItem.value = item
       else linkError.value = ITEM_NOT_FOUND
       return item
@@ -56,5 +70,5 @@ export function useItemLink() {
     }
   }
 
-  return { linkedItem, linkError, linkPending, open, clear }
+  return { linkedItem, linkError, linkPending, open, follow, clear }
 }
