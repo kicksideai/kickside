@@ -1,3 +1,4 @@
+import { connectionLost, gotNoAnswer } from './useConnection'
 import { ref, computed } from 'vue'
 import type { Component } from 'vue'
 import { useApi } from './useWippy'
@@ -283,13 +284,14 @@ export function useSurfaces() {
           else if (splash.value?.id !== next.id) splash.value = next
         }
         error.value = null
+        connectionLost.value = false
         for (const off of badgeUnsubs) off()
         badgeUnsubs = installBadgeSubscriptions(categories.value)
       }
-    } catch {
-      navItems.value = []
-      categories.value = []
-      error.value = loadErrorMessage()
+    } catch (cause) {
+      if (gotNoAnswer(cause)) connectionLost.value = true
+      // A failed read says nothing about the menu: the one on screen stays.
+      if (!navItems.value.length) error.value = loadErrorMessage()
     } finally {
       loaded.value = true
       loading.value = false

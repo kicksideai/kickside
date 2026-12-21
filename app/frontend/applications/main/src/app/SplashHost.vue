@@ -7,7 +7,7 @@ import SplashWizardRail from './SplashWizardRail.vue'
 import type { SplashOutcome } from './splashTypes'
 import { cycleDialogTab } from './dialogFocus'
 
-const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean }>()
+const props = defineProps<{ splash: SplashInfo; dismissError?: string; dismissing?: boolean; aside?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'dismiss'): void; (e: 'navigate', detail: {path: string; startToken?: string}): void }>()
 
 const wippy = useWippy()
@@ -120,8 +120,15 @@ async function mountStep() {
 // Mount only after that DOM update; a pre-flush watch mounts into the outgoing
 // node and Vue immediately discards the component, leaving a blank step.
 watch(idx, () => { void mountStep() }, { flush: 'post' })
+// The splash steps aside while KickSide does not answer: nothing in it can be done then.
+// The mounted step keeps what the person entered.
+watch(() => props.aside, aside => {
+  if (!isDialog.value) return
+  if (aside) dialogEl.value!.close()
+  else dialogEl.value!.showModal()
+})
 onMounted(async () => {
-  if (isDialog.value) dialogEl.value!.showModal()
+  if (isDialog.value && !props.aside) dialogEl.value!.showModal()
   if (steps.value.length) await mountStep()
 })
 onBeforeUnmount(() => {
@@ -136,7 +143,7 @@ function goTo(i: number) {
 </script>
 
 <template>
-  <component :is="isDialog ? 'dialog' : 'div'" ref="dialogEl"
+  <component :is="isDialog ? 'dialog' : 'div'" ref="dialogEl" v-show="isDialog || !aside"
     :class="isDialog ? 'sp-dialog' : 'sp-screen'" role="dialog" aria-modal="true"
     :aria-labelledby="componentHeading ? undefined : 'sp-title'" :aria-label="componentHeading ? brand : undefined"
     @cancel.prevent="dismissDialog" @keydown.capture="handleDialogKeydown">
