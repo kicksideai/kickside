@@ -112,6 +112,7 @@ end
 -- the validated policy with the size so dispatch uses the same snapshot.
 local pool_database: string? = nil
 local owner_policy: any = nil
+local owns_name = false
 local function detect_size_policy(candidate: table?): (integer?, table?, error?)
     if not pool_database then
         local db, err = sql_get()
@@ -199,7 +200,16 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
     local registry_ch = subscription:channel()
     local idle_ch = pool_process.listen(cfg.IDLE_TOPIC)
     local wake_ch = pool_process.listen(cfg.WAKE_TOPIC)
-    local registered, standby_stopped, register_err, stop_kind = proc_supervisor.claim_singleton(cfg.POOL_NAME, events_ch, { process = pool_process, registry = pool_names, channel = pool_channel })
+    local claim_names: any = native_lifecycle and {
+        register = function(name: string, target: any, scope: any): any
+            local ok, err = pool_names.register(name, target, scope)
+            if ok and not err and name == cfg.POOL_NAME then owns_name = true end
+            return ok, err
+        end,
+        lookup = pool_names.lookup,
+        unregister = pool_names.unregister,
+    } or pool_names
+    local registered, standby_stopped, register_err, stop_kind = proc_supervisor.claim_singleton(cfg.POOL_NAME, events_ch, { process = pool_process, registry = claim_names, channel = pool_channel })
     if standby_stopped or register_err or not registered then
         if stop_kind == pool_process.event.OUTDATED and native_lifecycle then return nil, nil, {} end
         subscription:close()
@@ -209,10 +219,12 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         if standby_stopped then return nil, nil end
         return nil, unavailable("job worker pool process registration failed", register_err)
     end
+    owns_name = true
     -- Subscribe first, then take the initial version snapshot. Registry commits
     -- refresh this cached value and resize the pool.
     local version, version_err = registry_version.id(pool_registry)
     if version_err or not version then
+        owns_name = false
         pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
         subscription:close()
         pool_process.unlisten(idle_ch)
@@ -666,6 +678,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         subscription:close()
         pool_process.unlisten(idle_ch)
         pool_process.unlisten(wake_ch)
+        owns_name = false
         pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
         return nil
     end
@@ -1067,10 +1080,22 @@ function pool.main(handover: any?): (any?, error?)
         finished:send(true)
     end)
 
+    local function finish_timeout(): (any?, error?)
+        -- Release the singleton name before exiting so a successor sees it free on EXIT.
+        if owns_name then
+            owns_name = false
+            local _, unregister_err = pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
+            if unregister_err and not errors.is(unregister_err, errors.NOT_FOUND) then
+                logger:error("job_worker pool name release failed: " .. tostring(unregister_err))
+            end
+        end
+        return nil, unavailable("job worker pool drain timed out", nil)
+    end
+
     local owner_finished = false
     while true do
         if shutdown_at and pool_time.now():unix_nano() >= shutdown_at then
-            return nil, unavailable("job worker pool drain timed out", nil)
+            return finish_timeout()
         end
         if owner_finished and (not cleanup_requested or cleanup_started) then
             if cleanup_err then return nil, unavailable("job worker pool shutdown start failed", cleanup_err) end
@@ -1118,7 +1143,7 @@ function pool.main(handover: any?): (any?, error?)
         elseif selected.channel == drain_started then
             start_shutdown(false)
         elseif selected.channel == deadline then
-            return nil, unavailable("job worker pool drain timed out", nil)
+            return finish_timeout()
         end
     end
 end
