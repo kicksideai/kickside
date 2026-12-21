@@ -22,9 +22,11 @@ local function data_dir(id: unknown): string?
     return type(directory) == "string" and directory or nil
 end
 
--- read answers the startup banner for the current state and whether the
--- instance is ready for the step it names.
-local function read(): ({text: string, ready: boolean}?, error?)
+type Startup = {text: string, ready: boolean, start_again: banner.StartAgain?}
+
+-- read answers the startup banner for the current state, whether the instance
+-- is ready for the step it names, and how it is started again.
+local function read(): (Startup?, error?)
     local state, state_err = funcs.call("kickside.users:bootstrap_status")
     if state_err then return nil, state_err end
     local public_url, url_err = local_request.public_url()
@@ -32,7 +34,7 @@ local function read(): ({text: string, ready: boolean}?, error?)
     local config, config_err = registry.get(CONFIG)
     if config_err then return nil, config_err end
     local cwd = system.process.cwd()
-    local text, ready = banner.render({
+    local info: banner.Info = {
         state = state.state,
         loopback_setup = state.loopback_setup,
         setup_scheme = state.setup_scheme,
@@ -41,8 +43,9 @@ local function read(): ({text: string, ready: boolean}?, error?)
         listening = (web_server.state()),
         data_dir = data_dir(config.meta.data_dir),
         cwd = type(cwd) == "string" and cwd or nil,
-    })
-    return {text = text, ready = ready}, nil
+    }
+    local text, ready = banner.render(info)
+    return {text = text, ready = ready, start_again = banner.start_again(info)}, nil
 end
 
 return {read = read}

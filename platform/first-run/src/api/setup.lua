@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Tells the checklist whether setup continues on this instance and how far the
--- administrator got; the endpoint policy decides who may ask.
+-- Tells setup whether it continues on this instance, how far the administrator
+-- got, and how KickSide is started again; the endpoint policy decides who may ask.
 local http = require("http")
 local funcs = require("funcs")
 local contract = require("contract")
@@ -27,7 +27,11 @@ local function handler(): (nil, error?)
     if err then return setup_http.fail(res, err) end
     local reviewed, reviewed_err = modules_reviewed()
     if reviewed_err then return setup_http.fail(res, reviewed_err) end
-    setup_http.json(res, http.STATUS.OK, {success = true, open = open == true, modules_reviewed = reviewed})
+    local startup, startup_err = funcs.call("kickside.users:startup_banner")
+    if startup_err then return setup_http.fail(res, startup_err) end
+    setup_http.json(res, http.STATUS.OK, {
+        success = true, open = open == true, modules_reviewed = reviewed, start_again = startup.start_again,
+    })
     return nil, nil
 end
 

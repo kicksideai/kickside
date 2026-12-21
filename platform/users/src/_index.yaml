@@ -531,7 +531,7 @@ entries:
   - name: startup_banner
     kind: function.lua
     meta:
-      comment: Reads the state the startup banner describes and whether the instance is ready for the step it names.
+      comment: Reads the state the startup banner describes, whether the instance is ready for the step it names, and how it is started again.
     source: file://banner_state.lua
     method: read
     modules: [funcs, registry, system]
