@@ -849,7 +849,7 @@ entries:
     source: file://re_conflict_source.lua
   - name: re_conflict_probe
     kind: function.lua
-    source: file://../../src/service/reconcile_request.lua
+    source: file://re_reconcile_source.lua
     method: run
     imports:
       role_entries: app:re_conflict_source
