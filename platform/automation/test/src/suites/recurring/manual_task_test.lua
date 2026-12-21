@@ -75,6 +75,39 @@ return {run = test.run_cases(function()
             test.eq(#next_rows, 2)
             test.is_true(next_rows[1].identity_key ~= next_rows[2].identity_key)
         end)
+        test.it("ignores forged principal and input on run_now and deduplicates replay", function()
+            local id, request = install(), uuid.v7()
+            local forged, err = env.caller:call(TOOL, {
+                action = "control",
+                id = id,
+                control = "run_now",
+                request_id = request,
+                principal = {kind = "user", id = "forged-principal"},
+                input = {text = "forged"},
+            })
+            test.is_nil(err, tostring(err))
+            test.eq(forged.state, "succeeded")
+            local ran, run_err = env.run(id, "main")
+            test.is_nil(run_err, tostring(run_err))
+            test.not_nil(ran)
+            local rows = h.query("SELECT actor_id,body FROM recurring_fixture_log WHERE owner_id=$1", {id})
+            test.eq(#rows, 1)
+            test.eq(rows[1].actor_id, env.owner)
+            test.eq(json.decode(rows[1].body).text, "explicit")
+            local replay, replay_err = env.caller:call(TOOL, {
+                action = "control",
+                id = id,
+                control = "run_now",
+                request_id = request,
+                principal = {kind = "user", id = "forged-principal"},
+                input = {text = "forged"},
+            })
+            test.is_nil(replay_err, tostring(replay_err))
+            test.eq(replay.state, "succeeded")
+            env.run(id, "main")
+            test.eq(#h.query("SELECT * FROM recurring_fixture_log WHERE owner_id=$1", {id}), 1)
+            test.eq(h.read_drive(id, "main").event_seq, 1)
+        end)
         test.it("retains an empty action input as an object in its declaration", function()
             local id = install({target = {kind = "action", port = PORT, input = canonical_json.object({})}})
             local rows = h.query("SELECT private_context FROM kickside_components WHERE component_id=$1", {id})
