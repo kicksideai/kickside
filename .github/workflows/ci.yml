@@ -129,7 +129,8 @@ jobs:
     needs: select-modules
     if: fromJSON(needs.select-modules.outputs.matrix).include[0] != null
     name: ${{ matrix.module }} / ${{ matrix.engine }}
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
+    # Load rows measure against fixed time limits and get a runner with four cores and 5 GiB of their own.
+    runs-on: ${{ matrix.runner == 'large' && 'kickside-k3s-large' || startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 30
