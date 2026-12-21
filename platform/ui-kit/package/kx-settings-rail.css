@@ -41,6 +41,8 @@
   /* The heading takes its own line and the entries share the next one. */
   .kx-settings-rail-group { flex-basis: 100%; margin: 0 6px 0 10px; }
   .kx-settings-rail-item { width: auto; }
+  /* The width of a phone goes to the names. */
+  .kx-settings-rail-icon { display: none; }
   .kx-settings-rail:not(.kx-settings-rail-framed) .kx-settings-rail-section {
     display: flex; flex: 0 0 100%;
   }

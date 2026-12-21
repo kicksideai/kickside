@@ -77,6 +77,13 @@ it('lays the entries of a group side by side on phones, under the group heading'
   expect(phone).toMatch(/\.kx-settings-rail-group\s*{[^}]*flex-basis:\s*100%/)
 })
 
+it('names its entries in text alone on phones, so a group of four fits one line', () => {
+  const css = readFileSync(resolve(__dirname, '../package/kx-settings-rail.css'), 'utf8')
+  const start = css.indexOf('@media (max-width: 640px)')
+  const phone = css.slice(start, css.indexOf('\n}\n', start))
+  expect(phone).toMatch(/\.kx-settings-rail-icon\s*{[^}]*display:\s*none/)
+})
+
 it('brings the open entry into view when it opens and when it changes', async () => {
   const shown: string[] = []
   const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) { shown.push(this.textContent!.trim()) })
