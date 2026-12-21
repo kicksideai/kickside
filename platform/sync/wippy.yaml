@@ -1,7 +1,7 @@
 organization: kickside
 module: sync
 type: plugin
-description: KickSide Data Sync automation kind — source-to-destination synchronization built on the shared automation engine.
+description: "Copy new items from one connected service to another as they appear."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
