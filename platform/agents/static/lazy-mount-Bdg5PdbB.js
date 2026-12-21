@@ -1,19 +1,19 @@
 import { j as le, u as de, m as re, P as ce } from "./wc-runtime-BREvwtdZ.js";
-import { defineComponent as Z, computed as K, openBlock as _, createElementBlock as g, withModifiers as M, Fragment as W, createElementVNode as i, createTextVNode as R, toDisplayString as D, createCommentVNode as A, createVNode as c, unref as p, watch as F, onBeforeUnmount as ue, ref as b, withDirectives as pe, vModelText as ve, withCtx as z, normalizeClass as B, renderList as me, withKeys as X } from "vue";
-import { s as O, _ as fe, e as Y } from "./AgentForm.vue_vue_type_script_setup_true_lang-B4lgHicd.js";
+import { defineComponent as Z, computed as K, openBlock as _, createElementBlock as h, withModifiers as M, Fragment as W, createElementVNode as i, createTextVNode as R, toDisplayString as D, createCommentVNode as A, createVNode as c, unref as p, watch as F, onBeforeUnmount as ue, ref as b, withDirectives as pe, vModelText as ve, withCtx as z, normalizeClass as B, renderList as me, withKeys as X } from "vue";
+import { s as O, _ as fe, e as Y } from "./AgentForm.vue_vue_type_script_setup_true_lang-v5C4P8vd.js";
 import { s as _e } from "./index-C6kCivCd.js";
-import { on as ge, host as he, api as q, loadByTagName as be } from "@wippy-fe/proxy";
+import { on as he, host as ge, api as q, loadByTagName as be } from "@wippy-fe/proxy";
 import { Icon as k } from "@iconify/vue";
 import { l as ke } from "./toolCatalog-W6OjlU7E.js";
-const ye = { key: 0 }, Ce = /* @__PURE__ */ Z({
+const ye = { key: 0 }, xe = /* @__PURE__ */ Z({
   __name: "ComponentDeletion",
   props: {
     state: {}
   },
   emits: ["retry"],
-  setup(s) {
-    const l = s, h = K(() => l.state.deletion_job === null || ["dead", "cancelled"].includes(l.state.deletion_job?.status || ""));
-    return (d, r) => s.state.deleting_at ? (_(), g("span", {
+  setup(a) {
+    const l = a, g = K(() => l.state.deletion_job === null || ["dead", "cancelled"].includes(l.state.deletion_job?.status || ""));
+    return (d, r) => a.state.deleting_at ? (_(), h("span", {
       key: 0,
       class: "component-deletion",
       role: "status",
@@ -22,19 +22,19 @@ const ye = { key: 0 }, Ce = /* @__PURE__ */ Z({
       onKeydown: r[2] || (r[2] = M(() => {
       }, ["stop"]))
     }, [
-      h.value ? (_(), g(W, { key: 0 }, [
+      g.value ? (_(), h(W, { key: 0 }, [
         i("span", null, [
           r[3] || (r[3] = R("Deletion failed", -1)),
-          s.state.deletion_job?.last_error ? (_(), g("span", ye, ": " + D(s.state.deletion_job.last_error), 1)) : A("", !0)
+          a.state.deletion_job?.last_error ? (_(), h("span", ye, ": " + D(a.state.deletion_job.last_error), 1)) : A("", !0)
         ]),
         c(p(O), {
           label: "Retry deletion",
           severity: "secondary",
           size: "small",
           outlined: "",
-          onClick: r[0] || (r[0] = M((a) => d.$emit("retry"), ["stop"]))
+          onClick: r[0] || (r[0] = M((s) => d.$emit("retry"), ["stop"]))
         })
-      ], 64)) : (_(), g(W, { key: 1 }, [
+      ], 64)) : (_(), h(W, { key: 1 }, [
         c(p(_e), {
           class: "component-deletion-spinner",
           "aria-label": "Deletion in progress"
@@ -44,41 +44,41 @@ const ye = { key: 0 }, Ce = /* @__PURE__ */ Z({
     ], 32)) : A("", !0);
   }
 });
-function I(s) {
-  return !!s && typeof s == "object" && !Array.isArray(s);
+function I(a) {
+  return !!a && typeof a == "object" && !Array.isArray(a);
 }
-function xe(s, l) {
-  return s;
+function Ce(a, l) {
+  return a;
 }
-function je(s, l, h) {
-  const d = I(s) ? s : {}, r = [
+function je(a, l, g) {
+  const d = I(a) ? a : {}, r = [
     d,
     I(d.data) ? d.data : null,
     I(d.payload) ? d.payload : null,
     I(d.detail) ? d.detail : null
   ].filter(Boolean);
-  for (const a of r) {
-    if (a.event !== "component.meta.changed" && a.event !== "component.deleting" && a.event !== "component.deleted") continue;
-    const w = String(a.component_id || ""), x = String(d.topic || a.topic || "");
-    if (!w && (!x.startsWith("component.") || x === "component.")) continue;
-    const j = w || l || x.slice(10);
-    return a.event === "component.deleting" && typeof a.deletion_job_id == "string" && a.deletion_job_id ? { event: a.event, component_id: j, deletion_job_id: a.deletion_job_id } : a.event !== "component.meta.changed" ? { event: a.event, component_id: j } : {
+  for (const s of r) {
+    if (s.event !== "component.meta.changed" && s.event !== "component.deleting" && s.event !== "component.deleted") continue;
+    const w = String(s.component_id || ""), C = String(d.topic || s.topic || "");
+    if (!w && (!C.startsWith("component.") || C === "component.")) continue;
+    const j = w || l || C.slice(10);
+    return s.event === "component.deleting" && typeof s.deletion_job_id == "string" && s.deletion_job_id ? { event: s.event, component_id: j, deletion_job_id: s.deletion_job_id } : s.event !== "component.meta.changed" ? { event: s.event, component_id: j } : {
       event: "component.meta.changed",
       component_id: j,
-      meta: xe(I(a.meta) ? a.meta : {}),
-      deleted: Array.isArray(a.deleted) ? a.deleted.map(String) : []
+      meta: Ce(I(s.meta) ? s.meta : {}),
+      deleted: Array.isArray(s.deleted) ? s.deleted.map(String) : []
     };
   }
   return null;
 }
-function we(s, l) {
-  const h = je(s, l);
-  return h && h.event !== "component.meta.changed" ? h : null;
+function we(a, l) {
+  const g = je(a, l);
+  return g && g.event !== "component.meta.changed" ? g : null;
 }
-function $e(s, l, h, d) {
-  const r = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Map();
-  function w(C, v) {
-    const m = s.value.find((L) => l(L) === C), o = a.get(C), u = v?.job_id || o?.state.deletion_job_id || m?.deletion_job_id, S = o ? o.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
+function $e(a, l, g, d) {
+  const r = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new Map();
+  function w(x, v) {
+    const m = a.value.find((L) => l(L) === x), o = s.get(x), u = v?.job_id || o?.state.deletion_job_id || m?.deletion_job_id, S = o ? o.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
     if ((o || m?.deleting_at) && u === S || u && o?.superseded.has(u)) return;
     const y = {
       deleting_at: o?.state.deleting_at || m?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
@@ -86,19 +86,19 @@ function $e(s, l, h, d) {
     }, E = new Set(o?.superseded);
     for (const L of [o?.state.deletion_job_id, m?.deletion_job_id])
       L && L !== u && E.add(L);
-    a.set(C, { state: y, superseded: E }), m && (Object.assign(m, y), m.deletion_job = void 0);
+    s.set(x, { state: y, superseded: E }), m && (Object.assign(m, y), m.deletion_job = void 0);
   }
-  const x = F(() => s.value, (C, v = []) => {
-    const m = C.filter((o) => !r.has(l(o)));
+  const C = F(() => a.value, (x, v = []) => {
+    const m = x.filter((o) => !r.has(l(o)));
     for (const o of v)
       r.has(l(o)) || m.some((u) => l(u) === l(o)) || o.deleting_at && d?.(l(o));
-    if (m.length !== C.length) {
-      s.value = m;
+    if (m.length !== x.length) {
+      a.value = m;
       return;
     }
-    for (const o of C) {
+    for (const o of x) {
       o.deleting_at && o.deletion_job === void 0 && !v.includes(o) && (o.deletion_job = null);
-      const u = a.get(l(o));
+      const u = s.get(l(o));
       if (u) {
         const y = o.deletion_job_id;
         o.deleting_at && y && y !== u.state.deletion_job_id && !u.superseded.has(y) && (u.state.deletion_job_id && u.superseded.add(u.state.deletion_job_id), u.state.deletion_job_id = y), y !== u.state.deletion_job_id && (o.deletion_job = void 0), Object.assign(o, u.state);
@@ -106,25 +106,25 @@ function $e(s, l, h, d) {
       const S = v.find((y) => l(y) === l(o));
       o.deletion_job === void 0 && S?.deletion_job_id === o.deletion_job_id && (o.deletion_job = S?.deletion_job);
     }
-  }, { immediate: !0 }), j = ge("@message", (C) => {
-    const v = we(C);
+  }, { immediate: !0 }), j = he("@message", (x) => {
+    const v = we(x);
     if (!v) return;
-    const m = s.value.find((o) => l(o) === v.component_id);
-    v.event === "component.deleted" ? (m && !r.has(v.component_id) && d?.(v.component_id), r.add(v.component_id), a.delete(v.component_id), s.value = s.value.filter((o) => l(o) !== v.component_id)) : m && w(v.component_id, { job_id: v.deletion_job_id });
+    const m = a.value.find((o) => l(o) === v.component_id);
+    v.event === "component.deleted" ? (m && !r.has(v.component_id) && d?.(v.component_id), r.add(v.component_id), s.delete(v.component_id), a.value = a.value.filter((o) => l(o) !== v.component_id)) : m && w(v.component_id, { job_id: v.deletion_job_id });
   });
   return ue(() => {
-    x(), typeof j == "function" && j();
+    C(), typeof j == "function" && j();
   }), { acceptDeletion: w };
 }
 const De = () => de(), Se = () => le();
 function Ee() {
-  let s = 0;
+  let a = 0;
   return () => {
-    const l = ++s;
-    return () => l === s;
+    const l = ++a;
+    return () => l === a;
   };
 }
-const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-icon" }, Re = { class: "kx-head-actions" }, Ae = { class: "kx-count" }, Me = { class: "kx-search" }, Pe = {
+const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-icon" }, Re = { class: "kx-head-actions" }, Ae = { class: "kx-count-muted" }, Me = { class: "kx-search kx-search-bar" }, Pe = {
   key: 0,
   class: "kx-err"
 }, Ie = {
@@ -155,13 +155,13 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
   "data-testid": "agent-model-missing"
 }, Ze = { class: "kx-card-desc" }, et = ["disabled", "onClick", "title"], tt = /* @__PURE__ */ Z({
   __name: "agents",
-  setup(s) {
-    const l = b(!1), h = b(""), d = b([]), r = b(""), a = b([]), w = b([]), x = b([]), j = Se(), C = De();
+  setup(a) {
+    const l = b(!1), g = b(""), d = b([]), r = b(""), s = b([]), w = b([]), C = b([]), j = Se(), x = De();
     function v(e) {
       return e && e.charAt(0).toUpperCase() + e.slice(1);
     }
     function m(e) {
-      return e ? e.startsWith("class:") ? v(e.slice(6)) : x.value.find((n) => n.name === e)?.title || e : "";
+      return e ? e.startsWith("class:") ? v(e.slice(6)) : C.value.find((n) => n.name === e)?.title || e : "";
     }
     function o(e) {
       return !!e && e.startsWith("class:");
@@ -174,13 +174,13 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
     }), S = b(!1), y = Ee();
     async function E() {
       const e = y();
-      l.value = !0, h.value = "";
+      l.value = !0, g.value = "";
       try {
         const { data: n } = await q.get("/api/v1/user-agents");
         if (!n?.success) throw new Error(n?.error || "failed to load agents");
         e() && (d.value = n.agents || [], S.value = !0);
       } catch (n) {
-        e() && (h.value = Y(n, "could not load agents"));
+        e() && (g.value = Y(n, "could not load agents"));
       } finally {
         e() && (l.value = !1);
       }
@@ -188,9 +188,9 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
     async function L() {
       try {
         const { data: e } = await q.get("/api/v1/agents/traits");
-        a.value = e?.success ? e.traits || [] : [];
+        s.value = e?.success ? e.traits || [] : [];
       } catch {
-        a.value = [];
+        s.value = [];
       }
       try {
         w.value = await ke();
@@ -199,9 +199,9 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
       }
       try {
         const { data: e } = await q.get("/api/v1/models/list?capability=generate", { headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } });
-        x.value = e?.success ? e.models || [] : [];
+        C.value = e?.success ? e.models || [] : [];
       } catch {
-        x.value = [];
+        C.value = [];
       }
     }
     function ee(e) {
@@ -221,7 +221,7 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
       J(), E();
     }
     const G = K(() => {
-      const e = (C.value.route ?? "").replace(/^\/+|\/+$/g, "");
+      const e = (x.value.route ?? "").replace(/^\/+|\/+$/g, "");
       try {
         return decodeURIComponent(e);
       } catch {
@@ -242,7 +242,7 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
       N.value = e, $.value = !0;
     }, { immediate: !0 });
     async function Q(e) {
-      if (await he.confirm({
+      if (await ge.confirm({
         header: "Delete agent",
         message: `Delete “${e.title || "(untitled)"}”? This can't be undone.`,
         icon: "tabler:trash",
@@ -250,13 +250,13 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
         rejectLabel: "Cancel",
         acceptClass: "p-button-danger"
       })) {
-        h.value = "";
+        g.value = "";
         try {
           const { data: t } = await q.delete(`/api/v1/user-agents/${e.id}`);
           if (!t?.success) throw new Error(t?.error || "delete failed");
           ie(e.id, t), await E();
         } catch (t) {
-          h.value = Y(t, "delete failed");
+          g.value = Y(t, "delete failed");
         }
       }
     }
@@ -264,10 +264,10 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
     function oe(e) {
       H.value = e, P.value = !0;
     }
-    function se() {
+    function ae() {
       P.value = !1, H.value = null;
     }
-    async function ae() {
+    async function se() {
       const e = H.value;
       if (!T.value || !e) return;
       if (T.value.innerHTML = "", !customElements.get("kickside-share"))
@@ -281,15 +281,15 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
         access_url: `/api/v1/component-access/grants/${encodeURIComponent(e.id)}`,
         share_url: `/api/v1/component-access/share/${encodeURIComponent(e.id)}`,
         title: e.title || ""
-      })), n.style.display = "block", n.addEventListener("close", se), T.value.appendChild(n);
+      })), n.style.display = "block", n.addEventListener("close", ae), T.value.appendChild(n);
     }
     F([P, T], async () => {
-      P.value && T.value && await ae();
+      P.value && T.value && await se();
     }), re(async () => {
       await Promise.all([E(), L()]);
     });
     const { acceptDeletion: ie } = $e(d, (e) => e.id, void 0, E);
-    return (e, n) => (_(), g("div", Le, [
+    return (e, n) => (_(), h("div", Le, [
       i("header", Ne, [
         i("div", Te, [
           c(p(k), {
@@ -341,18 +341,18 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
           })
         ])
       ]),
-      h.value ? (_(), g("div", Pe, D(h.value), 1)) : A("", !0),
-      U.value ? (_(), g("div", Ie, D(U.value), 1)) : A("", !0),
+      g.value ? (_(), h("div", Pe, D(g.value), 1)) : A("", !0),
+      U.value ? (_(), h("div", Ie, D(U.value), 1)) : A("", !0),
       i("div", Oe, [
-        l.value && !d.value.length ? (_(), g("div", Ve, [
+        l.value && !d.value.length ? (_(), h("div", Ve, [
           c(p(k), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
           }),
           n[3] || (n[3] = R(" Loading… ", -1))
-        ])) : d.value.length ? u.value.length ? (_(), g("div", qe, [
-          (_(!0), g(W, null, me(u.value, (t) => (_(), g("div", {
+        ])) : d.value.length ? u.value.length ? (_(), h("div", qe, [
+          (_(!0), h(W, null, me(u.value, (t) => (_(), h("div", {
             key: t.id,
             class: "kx-card kx-focus-halo",
             tabindex: "0",
@@ -362,7 +362,7 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
               X(M((f) => !t.deleting_at && V(t), ["prevent"]), ["space"])
             ]
           }, [
-            c(Ce, {
+            c(xe, {
               state: t,
               onRetry: (f) => Q(t)
             }, null, 8, ["state", "onRetry"]),
@@ -378,7 +378,7 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
                   class: "kx-card-name",
                   title: t.title || "(untitled)"
                 }, D(t.title || "(untitled)"), 9, Je),
-                t.model ? (_(), g("div", Ge, [
+                t.model ? (_(), h("div", Ge, [
                   i("span", {
                     class: "kx-model",
                     title: t.model
@@ -389,7 +389,7 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
                     }, null, 8, ["icon"]),
                     R(" " + D(m(t.model)), 1)
                   ], 8, Qe)
-                ])) : t.deleting_at ? A("", !0) : (_(), g("div", Xe, [
+                ])) : t.deleting_at ? A("", !0) : (_(), h("div", Xe, [
                   i("span", Ye, [
                     c(p(k), {
                       icon: "tabler:alert-triangle",
@@ -477,10 +477,10 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
               n[8] || (n[8] = R(" Chat ", -1))
             ], 8, et)
           ], 40, He))), 128))
-        ])) : (_(), g("div", Be, [...n[6] || (n[6] = [
+        ])) : (_(), h("div", Be, [...n[6] || (n[6] = [
           i("div", { class: "kx-empty-title" }, "No matches", -1),
           i("div", { class: "kx-empty-sub" }, "No agents match the current search.", -1)
-        ])])) : (_(), g("div", Ue, [
+        ])])) : (_(), h("div", Ue, [
           i("div", ze, [
             c(p(k), {
               icon: "tabler:robot",
@@ -494,14 +494,14 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
       c(fe, {
         open: $.value,
         "agent-id": N.value,
-        traits: a.value,
+        traits: s.value,
         tools: w.value,
-        models: x.value,
+        models: C.value,
         agents: d.value,
         onClose: J,
         onSaved: ne
       }, null, 8, ["open", "agent-id", "traits", "tools", "models", "agents"]),
-      P.value ? (_(), g("div", {
+      P.value ? (_(), h("div", {
         key: 2,
         ref_key: "shareHost",
         ref: T
@@ -515,4 +515,4 @@ const Le = { class: "kx" }, Ne = { class: "kx-head" }, Te = { class: "kx-head-ic
 export {
   rt as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DNGmjGFY.js.map
+//# sourceMappingURL=lazy-mount-Bdg5PdbB.js.map

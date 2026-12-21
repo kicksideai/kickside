@@ -9,6 +9,7 @@ import WcMount from '@widgets/app/WcMount.vue'
 import AgentNav from './AgentNav.vue'
 import CapabilityPicker from './CapabilityPicker.vue'
 import IconField from '@kickside/ui-kit/IconField.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { useAgentCapabilities } from './useAgentCapabilities.ts'
 import { useAgentRouting } from './useAgentRouting.ts'
 import { useAgentFormPersistence } from './useAgentFormPersistence.ts'
@@ -214,7 +215,7 @@ const navItems = computed(() => [
         <span class="kx-modal-head-icon"><Icon :icon="form.icon || 'tabler:robot'" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ isEdit ? 'Edit agent' : 'New agent' }}</span>
-          <span class="kx-modal-head-sub">{{ form.title.trim() || 'Configure persona, model and capabilities.' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ form.title.trim() || 'Configure persona, model and capabilities.' }}</span>
         </span>
         <button class="kx-modal-x" aria-label="Close" @click="emit('close')"><Icon icon="tabler:x" aria-hidden="true" /></button>
       </div>
@@ -328,14 +329,14 @@ const navItems = computed(() => [
 
             <!-- Routing — delegates + redirects merged, segmented toggle. -->
             <div v-else-if="tab === 'routing'" class="kx-form">
-              <div class="kx-seg" role="tablist">
-                <button type="button" role="tab" class="kx-seg-btn" :class="routeView === 'delegates' && 'kx-seg-btn-on'" :aria-selected="routeView === 'delegates'" @click="routeView = 'delegates'">
+              <div class="kx-route-seg" role="tablist">
+                <button type="button" role="tab" class="kx-route-seg-btn" :class="routeView === 'delegates' && 'kx-route-seg-btn-on'" :aria-selected="routeView === 'delegates'" @click="routeView = 'delegates'">
                   <Icon icon="tabler:arrow-ramp-right-3" aria-hidden="true" /> Delegates
-                  <span v-if="form.delegates.length" class="kx-seg-count">{{ form.delegates.length }}</span>
+                  <span v-if="form.delegates.length" class="kx-route-seg-count">{{ form.delegates.length }}</span>
                 </button>
-                <button type="button" role="tab" class="kx-seg-btn" :class="routeView === 'redirects' && 'kx-seg-btn-on'" :aria-selected="routeView === 'redirects'" @click="routeView = 'redirects'">
+                <button type="button" role="tab" class="kx-route-seg-btn" :class="routeView === 'redirects' && 'kx-route-seg-btn-on'" :aria-selected="routeView === 'redirects'" @click="routeView = 'redirects'">
                   <Icon icon="tabler:arrows-split-2" aria-hidden="true" /> Redirects
-                  <span v-if="redirectTargets.length" class="kx-seg-count">{{ redirectTargets.length }}</span>
+                  <span v-if="redirectTargets.length" class="kx-route-seg-count">{{ redirectTargets.length }}</span>
                 </button>
               </div>
 

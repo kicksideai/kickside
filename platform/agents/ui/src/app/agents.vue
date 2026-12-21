@@ -206,8 +206,8 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
         <p class="kx-head-sub">Configured assistants — a model, a prompt, and the capabilities and tools they use.</p>
       </div>
       <div class="kx-head-actions">
-        <span class="kx-count"><Icon icon="tabler:robot" aria-hidden="true" /> {{ agents.length }} agent{{ agents.length !== 1 ? 's' : '' }}</span>
-        <div class="kx-search">
+        <span class="kx-count-muted"><Icon icon="tabler:robot" aria-hidden="true" /> {{ agents.length }} agent{{ agents.length !== 1 ? 's' : '' }}</span>
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search agents…" />
         </div>

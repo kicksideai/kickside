@@ -13,6 +13,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-tone.css";
+@import "@kickside/ui-kit/kx-controls.css";
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
 @import "@widgets/app/multiselect-field.css";
@@ -50,18 +51,10 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-y: auto;
   overflow-x: hidden;
 }
-.kx-count { font-size: 12.5px; color: var(--p-text-muted-color); display: inline-flex; align-items: center; gap: 5px; }
 
-.kx-search { position: relative; display: flex; align-items: center; }
 .kx-search-full { width: 100%; }
 .kx-search-full .kx-search-input { width: 100%; max-width: none; }
 .kx-search-wide { width: 100%; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 
@@ -471,16 +464,16 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-mini-btn-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
 
 /* Segmented toggle (Routing: delegates / redirects). */
-.kx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
-.kx-seg-btn {
+.kx-route-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
+.kx-route-seg-btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; border-radius: 8px;
   background: transparent; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--p-text-muted-color);
   transition: background .14s, color .14s;
 }
-.kx-seg-btn:hover { color: var(--p-text-color); }
-.kx-seg-btn svg { width: 15px; height: 15px; }
-.kx-seg-btn-on { background: var(--p-content-background); color: var(--p-text-color); box-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 12%, transparent); }
-.kx-seg-count {
+.kx-route-seg-btn:hover { color: var(--p-text-color); }
+.kx-route-seg-btn svg { width: 15px; height: 15px; }
+.kx-route-seg-btn-on { background: var(--p-content-background); color: var(--p-text-color); box-shadow: 0 1px 3px color-mix(in srgb, var(--p-text-color) 12%, transparent); }
+.kx-route-seg-count {
   min-width: 17px; height: 17px; padding: 0 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
   font-size: 10.5px; font-weight: 700; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
 }
@@ -549,14 +542,8 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
    and actions get full width, and tighten list rows to stop horizontal overflow. */
 @media (max-width: 640px) {
   .kx-field-row { flex-direction: column; gap: 14px; }
-  .kx-head-actions { margin-left: 0; width: 100%; }
   .kx-row { gap: 10px; padding: 11px 12px; }
   .kx-card-actions { opacity: 1; }
-}
-
-@media (max-width: 560px) {
-  .kx-search { width: 100%; }
-  .kx-search-input { width: 100%; max-width: none; }
 }
 
 /* AgentView: entry-scoped read-only agent view mounted in the workspace. Lives in
