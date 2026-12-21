@@ -72,6 +72,19 @@ local function define_tests()
             test.is_true(again.success, "repeat failed: " .. tostring(again.error))
             test.eq(again.identity_generation, 1)
             test.eq(again.generation, selected.generation)
+
+            local history = call(exec, "kickside.automation:history_read_public", { id = id, kind = "controls" })
+            test.eq(history.status, 200)
+            local by_request: Map = {}
+            for _, entry in ipairs(history.body.entries :: { Map }) do
+                by_request[entry.request_id] = entry
+            end
+            test.not_nil(by_request["install:" .. id])
+            test.not_nil(by_request["install:" .. id].initiation)
+            test.eq(by_request["install:" .. id].initiation.actor_id, owner)
+            test.not_nil(by_request["set_execution_identity-self"])
+            test.not_nil(by_request["set_execution_identity-self"].initiation)
+            test.eq(by_request["set_execution_identity-self"].initiation.actor_id, owner)
         end)
 
         test.it("refuses a direct component SET on the automation-owned component", function()
@@ -98,6 +111,17 @@ local function define_tests()
                 principal = { kind = "group", id = "eng" }, request_id = "set_execution_identity-group", expected_identity_generation = 1 })
             test.not_nil(refused)
             test.contains(tostring(refused), "may_act_as denied", tostring(refused))
+
+            local history = call(exec, "kickside.automation:history_read_public", { id = id, kind = "controls" })
+            test.eq(history.status, 200)
+            local found: Map? = nil
+            for _, entry in ipairs(history.body.entries :: { Map }) do
+                if entry.request_id == "set_execution_identity-group" then found = entry end
+            end
+            test.not_nil(found)
+            test.eq((found :: Map).state, "failed")
+            test.not_nil((found :: Map).initiation)
+            test.eq((found :: Map).initiation.actor_id, owner)
         end)
 
         test.it("refuses a caller without ADMIN", function()
