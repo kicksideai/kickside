@@ -215,9 +215,12 @@ end
 local function load_event_threads(db: DB, dbtype: string, policy: table,
         after_id: string?, end_id: string?, start_rotation: boolean): ({ table }?, error?)
     local policy_join = [[LEFT JOIN kickside_retention_policy p ON p.thread_id=t.id]]
-    local event_join = [[LEFT JOIN kickside_event e INDEXED BY uq_kickside_event_thread_seq
-            ON t.deleting_at IS NULL AND e.thread_id=t.id AND e.seq=t.max_pruned_seq+1
-                AND (p.enabled IS NULL OR p.enabled=1)]]
+    -- The head is the first stored event after the boundary. Sequences can have
+    -- holes: an append accepts an explicit one, and a thread can predate its
+    -- boundary. Appends and prunes hold the thread lock, so a hole is settled.
+    local event_join = [[LEFT JOIN kickside_event e ON t.deleting_at IS NULL AND (p.enabled IS NULL OR p.enabled=1)
+            AND e.rowid=(SELECT n.rowid FROM kickside_event n INDEXED BY uq_kickside_event_thread_seq
+                WHERE n.thread_id=t.id AND n.seq>t.max_pruned_seq ORDER BY n.seq LIMIT 1)]]
     local cursor_table = "kickside_projection_cursor pc INDEXED BY idx_kickside_projection_cursor_thread"
     local params: table = {}
     if dbtype == sql.type.POSTGRES then
@@ -231,7 +234,7 @@ local function load_event_threads(db: DB, dbtype: string, policy: table,
             WHERE t.deleting_at IS NULL AND e.thread_id=t.id AND e.seq>t.max_pruned_seq
                 AND (p.enabled IS NULL OR p.enabled=TRUE)
             ORDER BY e.seq LIMIT 1
-        ) e ON e.seq=t.max_pruned_seq+1 AND e.created_at<'infinity'::timestamptz]]
+        ) e ON e.created_at<'infinity'::timestamptz]]
         cursor_table = "kickside_projection_cursor pc"
         params = { policy.events_ms }
     end
@@ -262,8 +265,7 @@ local function load_event_threads(db: DB, dbtype: string, policy: table,
         .. rotation_end .. "\nFROM (SELECT id,max_pruned_seq,deleting_at FROM kickside_thread"
         .. where .. " ORDER BY id LIMIT " .. tostring(EVENT_THREAD_PAGE) .. ") t\n" .. policy_join .. "\n" .. event_join
     if dbtype == sql.type.POSTGRES then
-        -- The join already proved the head contiguous and excluded positive
-        -- infinity. A negative infinite timestamp is already eligible by age.
+        -- The join already excluded positive infinity. A negative infinite timestamp is already eligible by age.
         statement = [[SELECT candidate.*, CASE WHEN head_blocked<>1 THEN
             CASE WHEN head_created_at='-infinity'::timestamptz THEN 0
                 ELSE (FLOOR(EXTRACT(EPOCH FROM head_created_at)*1000)
@@ -497,7 +499,8 @@ function sweeper.run_for_thread(db: DB, thread_id: string): (table?, error?)
     local event_head = dbtype == sql.type.POSTGRES and "NULLIF(e.created_at,'infinity'::timestamptz)" or "e.created_at"
     local rows, read_err = db:query([[SELECT t.id,p.event_hot_retention_days,p.enabled,]] .. event_head .. [[ AS head_created_at
         FROM kickside_thread t LEFT JOIN kickside_retention_policy p ON p.thread_id=t.id
-        LEFT JOIN kickside_event e ON e.thread_id=t.id AND e.seq=t.max_pruned_seq+1
+        LEFT JOIN kickside_event e ON e.thread_id=t.id AND e.seq=(
+            SELECT MIN(n.seq) FROM kickside_event n WHERE n.thread_id=t.id AND n.seq>t.max_pruned_seq)
         WHERE t.id=$1 AND t.deleting_at IS NULL]], { thread_id })
     if read_err then return nil, errors.wrap(read_err, "failed to load thread policy") end
     local thread_rows, rows_err = rows_result(rows, "thread_policy.query")

@@ -51,13 +51,13 @@ local function make_thread(database_id: string?): string
 end
 
 -- Insert events at the given sequences, each created age_days ago.
-local function add_events(thread_id: string, seqs: { integer }, age_days: number): ()
-    local created_at = ts(-age_days)
+local function add_events(thread_id: string, seqs: { integer }, age_days: number, database_id: string?): ()
+    local created_at = ts(-age_days, database_id)
     for _, seq in ipairs(seqs) do
         local event_id = uuid.v7()
         exec("INSERT INTO kickside_event (id, thread_id, type, role, body, seq, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            { event_id, thread_id, "kickside.threads:message.created", "user", "{}", seq, created_at })
-        exec("UPDATE kickside_thread SET event_count=$1 WHERE id=$2 AND event_count<$1", { seq, thread_id })
+            { event_id, thread_id, "kickside.threads:message.created", "user", "{}", seq, created_at }, database_id)
+        exec("UPDATE kickside_thread SET event_count=$1 WHERE id=$2 AND event_count<$1", { seq, thread_id }, database_id)
     end
 end
 
