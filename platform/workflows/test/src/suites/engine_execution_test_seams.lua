@@ -96,6 +96,26 @@ local function seam(args: any): any
             end
         end
         return { success = true, workflow_id = id }
+    elseif a.op == "workflow_create_and_publish" then
+        local created, create_err = workflow_repo.create(a.title)
+        if create_err or not created then return { success = false, error = tostring(create_err or "create failed") } end
+        local id = tostring((created :: Map).id or "")
+        local actor = security.actor()
+        local actor_id = actor and tostring(actor:id() or "") or "engine-test"
+        local commands: { any } = {}
+        for _, node in ipairs(type(a.nodes) == "table" and (a.nodes :: { any }) or {}) do
+            commands[#commands + 1] = cmd(C.NODE_ADD, node)
+        end
+        for _, edge in ipairs(type(a.edges) == "table" and (a.edges :: { any }) or {}) do
+            commands[#commands + 1] = cmd(C.EDGE_ADD, edge)
+        end
+        local _, apply_err = workflow.apply(id, commands, actor_id)
+        if apply_err then return { success = false, error = tostring(apply_err) } end
+        local published, publish_err = version_publish.publish(id, actor_id)
+        if publish_err or type(published) ~= "table" or (published :: Map).ok ~= true then
+            return { success = false, error = tostring(publish_err or "publish failed") }
+        end
+        return { success = true, workflow_id = id }
     elseif a.op == "workflow_trait_publish" then
         local actor = security.actor()
         local actor_id = actor and tostring(actor:id() or "") or "engine-test"
@@ -139,6 +159,16 @@ local function seam(args: any): any
                 flow_ref = { kind = "flow", id = tostring(a.workflow_id or ""), version = tonumber(a.version) or 1 },
                 input = type(a.input) == "table" and a.input or {},
             })
+        return { success = invoke_err == nil, result = result, error = invoke_err }
+    elseif a.op == "workflow_traits_invoke_raw" then
+        restore_real_engine()
+        local actor = security.actor()
+        local scope = security.scope()
+        if not actor or not scope then return { success = false, error = "actor and scope are required" } end
+        local result, invoke_err = funcs.new()
+            :with_actor(actor)
+            :with_scope(scope)
+            :call("kickside.workflows.agent:flow_run_tool", a.args)
         return { success = invoke_err == nil, result = result, error = invoke_err }
     elseif a.op == "workflow_published_catalog" then
         local items, list_err = published_catalog.bindable_items()

@@ -1,7 +1,7 @@
 organization: kickside
 module: realtime-dispatch
 type: library
-description: Bounded audience dispatch through the selected realtime owner
+description: "Sends live updates to the right people."
 license: LicenseRef-KickSide-Community-1.0
 exclude: ["test/**", "app:**", "app.**:**"]
 exclude_meta:

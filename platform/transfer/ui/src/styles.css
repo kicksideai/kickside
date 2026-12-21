@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -79,6 +80,6 @@
   background: transparent; color: inherit; border-color: var(--p-content-border-color);
 }
 
-.ks-error { color: var(--p-danger-color); font-size: 0.85rem; margin: 12px 0 0; }
+.ks-error { color: var(--kx-ink-danger); font-size: 0.85rem; margin: 12px 0 0; }
 .ks-notice { color: var(--p-text-muted-color); font-size: 0.85rem; margin: 12px 0 0; }
 .ks-file { display: none; }

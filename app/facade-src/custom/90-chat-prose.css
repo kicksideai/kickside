@@ -46,6 +46,8 @@
   }
   & hr { margin-block: 1em; border: 0; border-block-start: 1px solid var(--chat-prose-line); }
   & img { max-inline-size: 100%; block-size: auto; }
+  /* A drawing with a size of its own scales down to the message; the viewBox keeps its proportions. */
+  & svg[viewBox][width] { max-inline-size: 100%; block-size: auto; }
 
   /* Inline code. The Host inverts it in dark; here it takes the theme's text colour. */
   & :not(pre) > code {

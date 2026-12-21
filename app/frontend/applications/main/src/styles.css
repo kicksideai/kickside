@@ -125,7 +125,7 @@ html, body {
 .icon-btn svg { width: 17px; height: 17px; }
 .icon-btn.sm { width: 28px; height: 28px; }
 .icon-btn.sm svg { width: 15px; height: 15px; }
-.icon-btn.danger:hover { background: var(--kx-wash-danger); color: var(--p-danger-500); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
+.icon-btn.danger:hover { background: var(--kx-wash-danger); color: var(--p-danger-700); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
 
 /* Ghost action button. */
 .ghost-action {

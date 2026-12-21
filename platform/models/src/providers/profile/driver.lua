@@ -12,6 +12,8 @@ local providers = require("providers")
 
 local M = {}
 
+local DEFAULT_RETRY = {attempts = 2, backoff_ms = 500}
+
 -- Explicit unset values retain driver default resolution without inheriting caller
 -- configuration. These keys supplement the bindings' declared context schemas.
 local STRING_CONTEXT = {
@@ -19,6 +21,18 @@ local STRING_CONTEXT = {
     "access_key", "secret_key", "session_token", "google_credentials", "access_token",
     "project", "location", "client_id", "timeout",
 }
+
+local function resolved_retry(value: any): any
+    if value == false then return false end
+    if type(value) ~= "table" then
+        return {attempts = DEFAULT_RETRY.attempts, backoff_ms = DEFAULT_RETRY.backoff_ms}
+    end
+    local attempts = value.attempts
+    if attempts == nil then attempts = DEFAULT_RETRY.attempts end
+    local backoff_ms = value.backoff_ms
+    if backoff_ms == nil then backoff_ms = DEFAULT_RETRY.backoff_ms end
+    return {attempts = attempts, backoff_ms = backoff_ms}
+end
 
 local function driver_context(provider_id: string, profile: any, options: any): (any?, any?, any?)
     local entry, entry_err = registry.get(provider_id)
@@ -43,6 +57,7 @@ local function driver_context(provider_id: string, profile: any, options: any): 
     for key, value in pairs(options or {}) do
         if key ~= "timeout" or value ~= "" then context[key] = value end
     end
+    context.retry = resolved_retry(context.retry)
     local execution = ctx.all() or {}
     for _, key in ipairs({"deadline_at", "timeout", "cancel"}) do
         if execution[key] ~= nil then context[key] = execution[key] end

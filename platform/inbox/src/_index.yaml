@@ -32,6 +32,7 @@ entries:
 
   - name: api_router
     kind: ns.requirement
+    default: app:api
     meta:
       value_kind: http.router
       comment: Authenticated HTTP router the inbox endpoints attach to. Must enforce auth + endpoint_firewall.
@@ -53,6 +54,7 @@ entries:
   # ─── Inbox page UI (self-served web component) ──────────────────────
   - name: ui_server
     kind: ns.requirement
+    default: app:gateway
     meta:
       value_kind: http.service
       comment: HTTP server the inbox UI static mount attaches to.
@@ -184,7 +186,7 @@ entries:
     kind: library.lua
     meta: { comment: "Validates and applies a declared action synchronously, then appends the terminal resolution event after the idempotent callback succeeds." }
     source: file://resolve.lua
-    modules: [funcs, security]
+    modules: [funcs, security, logger, time]
     imports:
       object_fields: kickside.inbox.persist:object_fields
       inbox_types: kickside.inbox:inbox_types
