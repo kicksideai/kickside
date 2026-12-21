@@ -59,6 +59,10 @@ completion is still pending. A cleared claim never returns. If the uninstall did
 not reach Keeper, Hub's first boot removes First Run at the next start; it
 installs First Run only while setup is open.
 
+First Run is a `library` module: Hub brings it, a person never picks it, so the
+module catalog does not offer it. Installed by name after setup ended, it stays
+closed and the next start removes it.
+
 ## Who may continue
 
 The page asks Users (`GET /api/public/user/bootstrap`) whether the instance
