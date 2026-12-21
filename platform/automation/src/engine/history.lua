@@ -2,6 +2,7 @@ local json = require("json")
 local errors = require("errors")
 local provenance = require("round_provenance")
 local history = require("round_history")
+local drive = require("drive")
 
 type Map = { [string]: any }
 local M = {}
@@ -159,9 +160,16 @@ function M.list(db: any, id: string, opts: any, validate: any): (Map?,error?)
             if held_err or type(held) ~= "table" then return nil,internal("history ledger read fails",held_err or "missing rows") end
             local open: Map={}
             for _,row in ipairs(held) do open[row.source_port .. "\n" .. row.item_key .. "\n" .. row.identity_key]=true end
+            local rounds,rounds_err=db:query("SELECT drive_key,round_token,round_until FROM kickside_automation_drive WHERE automation_id=$1",{id})
+            if rounds_err or type(rounds) ~= "table" then return nil,internal("history drive read fails",rounds_err or "missing rows") end
+            local now=drive.utc_now()
+            local live: Map={}
+            for _,row in ipairs(rounds) do
+                if row.round_token ~= nil and tostring(row.round_until) > now then live[row.drive_key .. "\n" .. tostring(row.round_token)]=true end
+            end
             for _,entry in ipairs(entries) do
                 if entry.state == "uncertain" and open[entry.source_port .. "\n" .. entry.item_key .. "\n" .. entry.identity_key] then
-                    entry.awaiting_action=true
+                    if live[entry.drive_key .. "\n" .. entry.round_token] then entry.in_flight=true else entry.awaiting_action=true end
                 end
             end
         end

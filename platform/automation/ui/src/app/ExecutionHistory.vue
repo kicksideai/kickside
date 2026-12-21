@@ -14,7 +14,7 @@ interface WorkflowRun {
 }
 interface Delivery {
   drive_key: string; round_token: string; source_port: string; item_key: string; identity_key: string
-  state: string; awaiting_action?: boolean; round_at: string; evidence_status: 'recorded' | 'absent' | 'inferred' | 'unresolved'
+  state: string; awaiting_action?: boolean; in_flight?: boolean; round_at: string; evidence_status: 'recorded' | 'absent' | 'inferred' | 'unresolved'
   evidence?: { identity?: { principal: Subject; authorized_by?: Subject } }
   error?: unknown
   workflow_run?: WorkflowRun
@@ -66,6 +66,7 @@ const workflowOutcomes: Record<WorkflowRun['status'], string> = {
   failed: 'Failed', cancelled: 'Cancelled', terminated: 'Terminated',
 }
 function deliveryResult(row: Delivery) {
+  if (row.in_flight) return 'Running'
   return row.workflow_run ? workflowOutcomes[row.workflow_run.status] : outcome(deliveryOutcomes, row.state)
 }
 function deliveryFailed(row: Delivery) {
@@ -81,10 +82,10 @@ function sourceLink(value?: string) {
   }
 }
 const history = computed(() => [
-  ...deliveries.value.map(row => ({ key: deliveryKey(row), at: row.round_at, outcome: outcome(deliveryOutcomes, row.state),
+  ...deliveries.value.map(row => ({ key: deliveryKey(row), at: row.round_at, outcome: row.in_flight ? 'Running' : outcome(deliveryOutcomes, row.state),
     account: runAccount(row), role: 'Run by', authorizer: row.evidence?.identity?.authorized_by
       ? historicalAccount(row, row.evidence.identity.authorized_by) : undefined,
-    error: errorMessage(row.error), recover: row.awaiting_action ? { drive: row.drive_key, item: row.item_key } : undefined, workflowRun: row.workflow_run, sourceLink: sourceLink(row.source_url) })),
+    error: row.in_flight ? '' : errorMessage(row.error), recover: row.awaiting_action ? { drive: row.drive_key, item: row.item_key } : undefined, workflowRun: row.workflow_run, sourceLink: sourceLink(row.source_url) })),
   ...controls.value.map(row => ({ key: `${row.generation}:${row.request_id}`, at: row.created_at, outcome: outcome(controlOutcomes, row.state),
     account: row.initiation ? subject({ kind: 'user', id: row.initiation.actor_id }) : 'Account not recorded',
     role: 'Requested by', authorizer: undefined, error: '', recover: undefined, workflowRun: undefined, sourceLink: undefined })),
@@ -184,11 +185,11 @@ onBeforeUnmount(() => { sequence += 1 })
       <article v-for="row in history" :key="row.key" class="kx-history-entry">
         <div class="kx-history-head">
           <time class="kx-history-meta" :datetime="row.at">{{ relativeTime(row.at, { future: true }) }}</time>
-          <span class="kx-history-state">{{ row.outcome }}</span>
           <span v-if="row.recover" class="kx-history-actions">
             <Button type="button" label="Replay" size="small" text :disabled="busy" aria-label="Replay this run" @click="recover('replay', row.recover)" />
             <Button type="button" label="Discard" size="small" text severity="secondary" :disabled="busy" aria-label="Discard this run" @click="recover('discard', row.recover)" />
           </span>
+          <span class="kx-history-state">{{ row.outcome }}</span>
         </div>
         <dl class="kx-history-kv">
           <dt class="kx-dfact-k">{{ row.role }}</dt><dd class="kx-history-v" :aria-label="row.role">{{ row.account }}</dd>

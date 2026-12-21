@@ -239,6 +239,7 @@ entries:
     modules: [json]
     imports:
       round_history: kickside.automation:round_history
+      drive: kickside.automation:drive
       round_provenance: kickside.automation:round_provenance
 
   - name: selected_install
