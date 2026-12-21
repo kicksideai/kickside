@@ -140,6 +140,16 @@ local function seam(args: any): any
                 input = type(a.input) == "table" and a.input or {},
             })
         return { success = invoke_err == nil, result = result, error = invoke_err }
+    elseif a.op == "workflow_traits_invoke_raw" then
+        restore_real_engine()
+        local actor = security.actor()
+        local scope = security.scope()
+        if not actor or not scope then return { success = false, error = "actor and scope are required" } end
+        local result, invoke_err = funcs.new()
+            :with_actor(actor)
+            :with_scope(scope)
+            :call("kickside.workflows.agent:flow_run_tool", a.args)
+        return { success = invoke_err == nil, result = result, error = invoke_err }
     elseif a.op == "workflow_published_catalog" then
         local items, list_err = published_catalog.bindable_items()
         return { success = list_err == nil, items = items or {}, error = list_err }

@@ -214,7 +214,7 @@ entries:
       comment: Live engine execution — runs after fixture-only suites because its durable dataflow actors share the harness process host and DB.
     source: file://../../suites/engine_execution_test.lua
     method: run
-    modules: [sql, json, funcs, uuid, time, security]
+    modules: [sql, json, funcs, uuid, time, security, registry]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow
