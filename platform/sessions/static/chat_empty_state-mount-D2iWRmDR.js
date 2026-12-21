@@ -6,7 +6,7 @@ import { host as w, on as te, api as Ae } from "@wippy-fe/proxy";
 import { d as Pe, u as Re } from "./useSessionsApi-BIuCYu5K.js";
 import Ee from "markdown-it";
 import { i as Le } from "./hostRoute-BJSD5zt1.js";
-import { C as ae, d as ne, g as R, a as re, h as Ie, b as oe } from "./chatStart-CkrD1wpS.js";
+import { C as ae, d as ne, g as E, a as re, h as Ie, b as oe } from "./chatStart-CkrD1wpS.js";
 var Ve = `
     .p-textarea {
         font-family: inherit;
@@ -121,27 +121,27 @@ var Ve = `
     };
   }
 };
-function E(e) {
+function L(e) {
   "@babel/helpers - typeof";
-  return E = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
+  return L = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(n) {
     return typeof n;
   } : function(n) {
     return n && typeof Symbol == "function" && n.constructor === Symbol && n !== Symbol.prototype ? "symbol" : typeof n;
-  }, E(e);
+  }, L(e);
 }
 function Me(e, n, o) {
   return (n = Oe(n)) in e ? Object.defineProperty(e, n, { value: o, enumerable: !0, configurable: !0, writable: !0 }) : e[n] = o, e;
 }
 function Oe(e) {
   var n = Ue(e, "string");
-  return E(n) == "symbol" ? n : n + "";
+  return L(n) == "symbol" ? n : n + "";
 }
 function Ue(e, n) {
-  if (E(e) != "object" || !e) return e;
+  if (L(e) != "object" || !e) return e;
   var o = e[Symbol.toPrimitive];
   if (o !== void 0) {
     var d = o.call(e, n);
-    if (E(d) != "object") return d;
+    if (L(d) != "object") return d;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (n === "string" ? String : Number)(e);
@@ -277,9 +277,9 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
 }, xt = /* @__PURE__ */ be({
   __name: "ChatEmptyState",
   setup(e) {
-    const n = Re(), o = ye(), d = ge(), x = k(() => d.value?.surface === "sessions" ? "sessions" : "sidebar"), u = c(Pe(x.value)), le = k(() => u.value.intro === "markdown" ? je(u.value.markdown) : ""), L = c(""), C = c([]), I = c(""), T = c(!0), $ = c(""), m = c(!1), V = c(""), z = c(""), j = c(!1), W = c(!1), F = c(!1), H = k(() => !!z.value || j.value || F.value), A = c(""), B = c(null), G = c(null);
+    const n = Re(), o = ye(), d = ge(), x = k(() => d.value?.surface === "sessions" ? "sessions" : "sidebar"), u = c(Pe(x.value)), le = k(() => u.value.intro === "markdown" ? je(u.value.markdown) : ""), I = c(""), C = c([]), V = c(""), T = c(!0), $ = c(""), m = c(!1), H = c(""), z = c(""), j = c(!1), W = c(!1), F = c(!1), B = k(() => !!z.value || j.value || F.value), A = c(""), N = c(null), G = c(null);
     let P = 0;
-    const N = [], f = k(() => C.value.flatMap((a) => a.agents).find((a) => a.name === (u.value.show_agent_picker ? I.value : u.value.default_agent))), Q = k(() => !!f.value && !T.value && !$.value && W.value && !H.value), M = k(() => C.value.length > 0), K = c(!1);
+    const M = [], f = k(() => C.value.flatMap((a) => a.agents).find((a) => a.name === (u.value.show_agent_picker ? V.value : u.value.default_agent))), Q = k(() => !!f.value && !T.value && !$.value && W.value && !B.value), R = k(() => C.value.length > 0), K = c(!1);
     async function ue() {
       try {
         const { data: a } = await Ae.get("/api/v1/user/me");
@@ -289,7 +289,7 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
       }
     }
     const Y = k(() => {
-      const a = V.value.trim().toLowerCase();
+      const a = H.value.trim().toLowerCase();
       return a ? C.value.map((t) => ({
         title: t.title,
         agents: t.agents.filter((l) => l.title.toLowerCase().includes(a) || (l.comment || "").toLowerCase().includes(a))
@@ -297,10 +297,10 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
     });
     async function O() {
       const a = ++P;
-      T.value = !0, $.value = "";
+      T.value = !R.value, $.value = "";
       try {
         const t = await n.chatAgents(x.value);
-        a === P && (C.value = t.groups, u.value = t.screen, t.screen.show_agent_picker || S(), t.groups.length === 0 && ue(), t.groups.some((l) => l.agents.some((v) => v.name === I.value)) || (I.value = ""));
+        a === P && (C.value = t.groups, u.value = t.screen, t.screen.show_agent_picker || S(), t.groups.length === 0 && ue(), t.groups.some((l) => l.agents.some((v) => v.name === V.value)) || (V.value = ""));
       } catch (t) {
         a === P && ($.value = t.message || "Could not load agents");
       } finally {
@@ -308,13 +308,13 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
       }
     }
     function de() {
-      H.value || !M.value || (m.value ? S() : m.value = !0);
+      B.value || !R.value || (m.value ? S() : m.value = !0);
     }
     function S(a = !1) {
-      m.value && (m.value = !1, V.value = "", a && X(() => G.value?.focus()));
+      m.value && (m.value = !1, H.value = "", a && X(() => G.value?.focus()));
     }
     function ce(a) {
-      I.value = a.name, S(!0);
+      V.value = a.name, S(!0);
     }
     function pe() {
       window.location.reload();
@@ -324,31 +324,31 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
       if (!Q.value || !a) return;
       const t = crypto.getRandomValues(new Uint32Array(4)).join("-");
       z.value = t, A.value = "", S();
-      const l = { id: t, token: a, message: u.value.show_message ? L.value : "" };
-      o ? o.send(R, oe, l) : w.layout.send(R, oe, l);
+      const l = { id: t, token: a, message: u.value.show_message ? I.value : "" };
+      o ? o.send(E, oe, l) : w.layout.send(E, oe, l);
     }
     function D(a) {
-      a.sourcePanelId !== R || !Le(a.payload) || (a.channel === ae && (W.value = a.payload.ready === !0, j.value = a.payload.pending === !0), !(a.channel !== ne || a.payload.id !== z.value) && a.payload.state !== "accepted" && (z.value = "", a.payload.state === "finished" && (F.value = !0, L.value = ""), typeof a.payload.error == "string" && (A.value = a.payload.error)));
+      a.sourcePanelId !== E || !Le(a.payload) || (a.channel === ae && (W.value = a.payload.ready === !0, j.value = a.payload.pending === !0), !(a.channel !== ne || a.payload.id !== z.value) && a.payload.state !== "accepted" && (z.value = "", a.payload.state === "finished" && (F.value = !0, I.value = ""), typeof a.payload.error == "string" && (A.value = a.payload.error)));
     }
     function J(a) {
-      m.value && B.value && !a.composedPath().includes(B.value) && S();
+      m.value && N.value && !a.composedPath().includes(N.value) && S();
     }
     function he(a) {
       a.key === "Escape" && m.value && (a.stopPropagation(), S(!0));
     }
     return _e(m, (a) => {
-      a && X(() => B.value?.querySelector("#chat-start-search")?.focus());
+      a && X(() => N.value?.querySelector("#chat-start-search")?.focus());
     }), xe(O), we(() => {
-      o ? N.push(o.subscribe(D)) : N.push(w.layout.on(ae, D), w.layout.on(ne, D)), o ? o.send(R, re, {}) : w.layout.send(R, re, {}), N.push(te("nav.changed", () => {
+      o ? M.push(o.subscribe(D)) : M.push(w.layout.on(ae, D), w.layout.on(ne, D)), o ? o.send(E, re, {}) : w.layout.send(E, re, {}), M.push(te("nav.changed", () => {
         O();
       }), te("welcome", () => {
         O();
       })), document.addEventListener("pointerdown", J, !0);
     }), Se(() => {
-      P++, N.forEach((a) => a()), document.removeEventListener("pointerdown", J, !0);
+      P++, M.forEach((a) => a()), document.removeEventListener("pointerdown", J, !0);
     }), (a, t) => (r(), s("section", {
       ref_key: "root",
-      ref: B,
+      ref: N,
       class: Ce(["kx-chat-start", { "kx-chat-start--sessions": x.value === "sessions" }]),
       "aria-label": "Start a chat",
       onKeydown: he
@@ -379,8 +379,8 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
               i("span", { class: "kx-chat-start-optional" }, "(optional)")
             ], -1)),
             y(p(ie), {
-              modelValue: L.value,
-              "onUpdate:modelValue": t[1] || (t[1] = (l) => L.value = l),
+              modelValue: I.value,
+              "onUpdate:modelValue": t[1] || (t[1] = (l) => I.value = l),
               placeholder: "Type a message…",
               readonly: !!z.value,
               rows: "3",
@@ -396,7 +396,7 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
                 class: "kx-btn kx-btn-ghost kx-chat-start-picker",
                 "aria-controls": "chat-start-agents",
                 "aria-expanded": m.value,
-                disabled: T.value || H.value || !M.value,
+                disabled: T.value || B.value || !R.value,
                 onClick: de
               }, [
                 y(p(g), {
@@ -417,8 +417,8 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
                   }, "Search agents", -1)),
                   y(p(ze), {
                     id: "chat-start-search",
-                    modelValue: V.value,
-                    "onUpdate:modelValue": t[2] || (t[2] = (l) => V.value = l),
+                    modelValue: H.value,
+                    "onUpdate:modelValue": t[2] || (t[2] = (l) => H.value = l),
                     type: "search",
                     placeholder: "Search agents…",
                     autocomplete: "off",
@@ -463,7 +463,7 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
               disabled: !Q.value,
               onClick: fe
             }, [
-              H.value ? (r(), Te(p(g), {
+              B.value ? (r(), Te(p(g), {
                 key: 0,
                 icon: "tabler:loader-2",
                 class: "spin",
@@ -480,7 +480,7 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
             class: "kx-chat-start-retry",
             onClick: O
           }, "Retry")
-        ])) : T.value ? (r(), s("p", ht, "Loading agents…")) : !u.value.show_agent_picker && !f.value ? (r(), s("p", vt, " The default agent is unavailable for your account. ")) : !M.value && K.value ? (r(), s("p", mt, [
+        ])) : T.value ? (r(), s("p", ht, "Loading agents…")) : !u.value.show_agent_picker && !f.value ? (r(), s("p", vt, " The default agent is unavailable for your account. ")) : !R.value && K.value ? (r(), s("p", mt, [
           y(p(g), {
             icon: "tabler:alert-circle",
             "aria-hidden": "true"
@@ -498,7 +498,7 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
             }, "Agents"),
             t[12] || (t[12] = b(". ", -1))
           ])
-        ])) : M.value ? h("", !0) : (r(), s("p", yt, [
+        ])) : R.value ? h("", !0) : (r(), s("p", yt, [
           y(p(g), {
             icon: "tabler:alert-circle",
             "aria-hidden": "true"
@@ -524,4 +524,4 @@ const Fe = { class: "kx-chat-start-body" }, Ge = {
 export {
   Pt as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-CcCZFe9e.js.map
+//# sourceMappingURL=chat_empty_state-mount-D2iWRmDR.js.map
