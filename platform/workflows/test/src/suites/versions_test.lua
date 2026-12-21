@@ -423,6 +423,57 @@ local function define_tests()
             local r = select(1, version_publish.publish(id, "tester"))
             test.is_true((r :: Map).ok)
         end)
+
+        test.it("publishes valid workflows and refuses only workflows using an invalid block", function()
+            local invalid_id = "acme.broken:bad_step"
+            local invalid_entry: Map = {
+                id = invalid_id,
+                module = "acme.broken",
+                reason = invalid_id .. ".data.block contains unsupported field stray",
+                source_kind = "block",
+                code = "block_declaration_invalid",
+                message = "Block " .. invalid_id .. " from module acme.broken is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
+            }
+            local versions = version_publish.new({ block_catalog = function()
+                local catalog, catalog_err = blocks.catalog()
+                if catalog_err or type(catalog) ~= "table" then return catalog, catalog_err end
+                return catalog, nil, { [invalid_id] = invalid_entry }
+            end })
+
+            local valid_id = wid()
+            seed_valid(valid_id)
+            local ok_result, ok_err = versions.publish(valid_id, "tester")
+            test.is_nil(ok_err)
+            test.is_true((ok_result :: Map).ok)
+            local valid_doc = (select(1, version_read.get(valid_id, 1)) :: Map).document
+            local valid_req_errors, valid_req_err = versions.validate_published_config_requirements(valid_doc)
+            test.is_nil(valid_req_err)
+            test.eq(#(valid_req_errors :: { any }), 0)
+
+            local bad_id = wid()
+            workflow.apply(bad_id, {
+                cmd(C.NODE_ADD, { id = "bad_node", kind = "block", ref = invalid_id, title = "Broken" }),
+            }, "tester")
+            local bad_result, bad_err = versions.publish(bad_id, "tester")
+            test.is_nil(bad_err)
+            test.is_false((bad_result :: Map).ok)
+            local first = ((bad_result :: Map).errors :: { Map })[1]
+            test.eq(first.code, "block_declaration_invalid")
+            test.eq(first.block_id, invalid_id)
+            test.eq(first.module, "acme.broken")
+            test.contains(tostring(first.reason), "stray")
+            test.contains(tostring(first.message), invalid_id)
+            test.contains(tostring(first.message), "acme.broken")
+            test.eq(select(1, version_read.head(bad_id)), 0)
+
+            local bad_doc = { nodes = { { id = "bad_node", kind = "block", ref = invalid_id } }, edges = {} }
+            local bad_req_errors, bad_req_err = versions.validate_published_config_requirements(bad_doc)
+            test.is_nil(bad_req_err)
+            test.eq(#(bad_req_errors :: { Map }), 1)
+            test.eq((bad_req_errors :: { Map })[1].code, "block_declaration_invalid")
+            test.eq((bad_req_errors :: { Map })[1].block_id, invalid_id)
+            test.eq((bad_req_errors :: { Map })[1].module, "acme.broken")
+        end)
     end)
 
 end

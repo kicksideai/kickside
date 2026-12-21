@@ -7,6 +7,7 @@ entries:
     meta:
       comment: Projects the canonical explicit and virtual-tool Block catalog into Flow compiler and visual-editor descriptors.
     source: file://block_catalog.lua
+    modules: [logger]
     imports:
       blocks: kickside.blocks:blocks
 

@@ -145,6 +145,37 @@ return test.run_cases(function()
             test.not_nil(captured.body.block.config)
             test.eq(captured.body.block.execution.kind, "function")
             test.is_true(captured.body.block.extension.retained)
+
+            test.eq(exec_api.error_status({ code = "block_declaration_invalid", message = "invalid block" }), 422)
+            local mixed_catalog = {
+                catalog = function()
+                    return {
+                        ["acme.good:step"] = { id = "acme.good:step", label = "Good", public = true },
+                    }, nil, {
+                        ["acme.bad:step"] = {
+                            id = "acme.bad:step",
+                            module = "acme.bad",
+                            reason = "acme.bad:step.data.block contains unsupported field stray",
+                            code = "block_declaration_invalid",
+                            message = "Block acme.bad:step from module acme.bad is invalid: acme.bad:step.data.block contains unsupported field stray",
+                        },
+                    }
+                end,
+            }
+            local mixed_api = blocks_api.new({ http = http, http_params = params, security = { actor = function() return {} end }, catalog = mixed_catalog,
+                errors = { classify = function() return 500 end } })
+            query.id = nil
+            mixed_api.handler()
+            test.eq(captured.status, 200)
+            test.eq(#captured.body.blocks, 1)
+            test.eq(captured.body.blocks[1].id, "acme.good:step")
+            query.id = "acme.bad:step"
+            mixed_api.handler()
+            test.eq(captured.status, 422)
+            test.eq(captured.body.code, "block_declaration_invalid")
+            test.eq(captured.body.details.block_id, "acme.bad:step")
+            test.eq(captured.body.details.module, "acme.bad")
+            test.contains(captured.body.details.reason, "stray")
         end)
     end)
 end)

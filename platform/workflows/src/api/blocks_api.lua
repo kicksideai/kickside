@@ -50,7 +50,7 @@ local function new(dependencies: any): any
         return
     end
 
-    local catalog, err = catalog_source.catalog()
+    local catalog, err, invalid_blocks = catalog_source.catalog()
     if err then
         res:set_status(h.STATUS.INTERNAL_ERROR)
         res:write_json({ success = false, error = tostring(err) })
@@ -60,6 +60,22 @@ local function new(dependencies: any): any
     if id ~= "" then
         local block = type(catalog) == "table" and (catalog :: Map)[id] or nil
         if type(block) ~= "table" or (block :: Map).public ~= true then
+            local bad = type(invalid_blocks) == "table" and (invalid_blocks :: Map)[id] or nil
+            if type(bad) == "table" then
+                local record = bad :: Map
+                res:set_status(422)
+                res:write_json({
+                    success = false,
+                    code = "block_declaration_invalid",
+                    error = tostring(record.message),
+                    details = {
+                        block_id = record.id,
+                        module = record.module,
+                        reason = record.reason,
+                    },
+                })
+                return
+            end
             res:set_status(h.STATUS.NOT_FOUND)
             res:write_json({ success = false, error = "Block not found" })
             return

@@ -370,6 +370,48 @@ local function define_tests()
                 test.eq(sink.created, 0)
             end)
         end)
+
+        test.it("refuses to launch a published workflow whose block declaration became invalid", function()
+            local invalid_id = "test.blocks:sink"
+            local invalid_mode = false
+            local invalid_entry: Map = {
+                id = invalid_id,
+                module = "test.blocks",
+                reason = invalid_id .. ".data.block contains unsupported field stray",
+                source_kind = "block",
+                code = "block_declaration_invalid",
+                message = "Block " .. invalid_id .. " from module test.blocks is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
+            }
+            local sink_versions = version_publish.new({ block_catalog = function()
+                local catalog, catalog_err = blocks.catalog()
+                if catalog_err or type(catalog) ~= "table" then return catalog, catalog_err end
+                if invalid_mode then
+                    return catalog, nil, { [invalid_id] = invalid_entry }
+                end
+                local copied: Map = {}
+                for id, declaration in pairs(catalog :: Map) do copied[id] = declaration end
+                for id, declaration in pairs(SINK_KIND) do copied[id] = declaration end
+                return copied, nil
+            end })
+            local scoped_runs = runs.new({ version_publish = sink_versions })
+            local id = wid()
+            publishable_sink(id, sink_versions)
+
+            invalid_mode = true
+            local sink: Map = { created = 0, started = 0 }
+            scoped_runs._client_new = function() return stub_client(sink) end
+            scoped_runs._update_public_meta = function(_c, _p) end
+            local launched, launch_err = scoped_runs.launch(id, { version = 1, input = {} })
+
+            test.is_nil(launched)
+            test.eq((launch_err :: Map).code, "block_declaration_invalid")
+            test.contains(tostring((launch_err :: Map).message), invalid_id)
+            test.contains(tostring((launch_err :: Map).message), "test.blocks")
+            test.contains(tostring((launch_err :: Map).message), "stray")
+            test.eq((((launch_err :: Map).details :: Map).errors :: { Map })[1].code, "block_declaration_invalid")
+            test.eq((((launch_err :: Map).details :: Map).errors :: { Map })[1].module, "test.blocks")
+            test.eq(sink.created, 0)
+        end)
     end)
 
 
