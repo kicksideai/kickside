@@ -156,6 +156,20 @@ local function open_component_service()
     return service, nil
 end
 
+-- A user agent that was deleted or is not shared with the caller, which the component
+-- service answers alike. Only the user_agent: form names nothing else; a bare id may still
+-- name a registry agent, so it answers nil.
+local function missing(agent_id: string, component_id: string, refusal: any): (any?, error?)
+    local kind = type(refusal) == "table" and refusal.kind or nil
+    if not agent_ref.is_user(agent_id) or (kind ~= errors.PERMISSION_DENIED and kind ~= errors.NOT_FOUND) then return nil, nil end
+    return nil, errors.new({
+        kind = errors.NOT_FOUND,
+        retryable = false,
+        message = "The agent no longer exists, or it is not shared with you.",
+        details = { code = "agent_not_found", component_id = component_id },
+    })
+end
+
 local function resolve(input)
     local agent_id = input.agent_id
     if not agent_id or type(agent_id) ~= "string" or agent_id == "" then
@@ -182,14 +196,14 @@ local function resolve(input)
             component_id = component_id,
             err = tostring(comp_err or (comp_result and comp_result.error) or "not found"),
         })
-        return nil
+        return missing(agent_id, component_id, comp_result)
     end
 
     -- Only user agent components are agents. KBs, connections, and automations
     -- share the components table; a bare id pointing at one of those must fall
     -- through (return nil) rather than resolve as an agent.
     if comp_result.impl_id ~= agent_types.USER_AGENT_IMPL then
-        return nil
+        return missing(agent_id, component_id, { kind = errors.NOT_FOUND })
     end
 
     local ctx_result, ctx_err = service:get_access_context({
@@ -202,7 +216,7 @@ local function resolve(input)
             component_id = component_id,
             err = tostring(ctx_err or (ctx_result and ctx_result.error) or "no access"),
         })
-        return nil
+        return missing(agent_id, component_id, ctx_result)
     end
 
     local meta = comp_result.meta or {}
