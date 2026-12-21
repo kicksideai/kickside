@@ -30,6 +30,21 @@ local function define_tests()
             test.is_false(provider_errors.requires_reauth(400, nil))
         end)
 
+        test.it("requires reconnect when the provider asks for the person's interaction or consent", function()
+            for _, code in ipairs({"interaction_required", "login_required", "consent_required", "account_selection_required"}) do
+                test.is_true(provider_errors.requires_reauth(400, code), code)
+                test.is_false(provider_errors.requires_reauth(503, code), code)
+                test.is_false(provider_errors.requires_reauth(429, code), code)
+            end
+        end)
+
+        test.it("keeps the connection when the application itself is refused", function()
+            for _, code in ipairs({"invalid_client", "unauthorized_client", "invalid_scope", "invalid_request", "server_error"}) do
+                test.is_false(provider_errors.requires_reauth(400, code), code)
+                test.is_false(provider_errors.requires_reauth(401, code), code)
+            end
+        end)
+
         test.it("formats HTTP failures without raw provider body text", function()
             local msg = provider_errors.http_failure("Failed", 400, "invalid_grant")
             test.eq(msg, "Failed: HTTP 400 (invalid_grant)")
