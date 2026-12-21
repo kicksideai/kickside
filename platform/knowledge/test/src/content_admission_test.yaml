@@ -32,6 +32,15 @@ entries:
       actor: { id: "knowledge-tests" }
     modules: *admission_modules
     imports: *admission_imports
+  - name: source_delete_test
+    kind: function.lua
+    meta: { type: test, suite: knowledge_admission }
+    source: file://content_admission_test.lua
+    method: run_source_delete
+    security:
+      actor: { id: "knowledge-tests" }
+    modules: *admission_modules
+    imports: *admission_imports
   - name: source_retry_http_test
     kind: function.lua
     meta: { type: test, suite: knowledge_admission }

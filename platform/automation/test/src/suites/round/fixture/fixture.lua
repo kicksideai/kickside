@@ -358,6 +358,10 @@ function M.write(request: any): (any, any)
             return { success = false, error = { code = "provider_unavailable", retriable = true,
                 message = "destination deletion has no acknowledgment" } }, nil
         end
+        if type(r.dest_ref) == "table" and (r.dest_ref :: Map).id == "changed-document" then
+            return { success = false, error = { code = "conflict", scope = "item", retriable = false,
+                message = "the destination changed since the delivery" } }, nil
+        end
         return { success = true, result = "deleted" }, nil
     elseif what == "slots" then
         return { success = true, dest_refs = {

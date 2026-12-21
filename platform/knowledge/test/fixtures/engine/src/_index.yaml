@@ -70,6 +70,18 @@ entries:
             input:
               - type: kickside.knowledge.events:content.upserted
 
+  - name: test_engine_version
+    kind: function.lua
+    source: file://test_engine_document.lua
+    method: version
+    modules: [sql, json]
+
+  - name: test_engine_matches
+    kind: function.lua
+    source: file://test_engine_document.lua
+    method: matches
+    modules: [sql, json]
+
   - name: test_engine_files
     kind: contract.binding
     meta:
@@ -78,7 +90,40 @@ entries:
       title: File harness engine
       store_contract: shared:kb_store
       accepts_files: true
-      upload_publication_match: app:maintenance_stub
+      upload_publication_match: knowledge.fixture:test_engine_matches
+      document_version: knowledge.fixture:test_engine_version
+      events:
+        output:
+          - type: kickside.knowledge.events:content.upserted
+          - type: kickside.knowledge.events:content.deleted
+          - type: kickside.knowledge.events:delivery.claimed
+      projections:
+        - kind: knowledge.injection.source
+          projection_key: source
+          cursor_key: source
+          worker_ref: "func://knowledge.fixture:test_projection_worker"
+          input_mode: prefetch_events
+          batch_size: 1
+          events:
+            input:
+              - type: "kickside.knowledge.events:content.upserted"
+              - type: "kickside.knowledge.events:content.deleted"
+
+    contracts:
+      - contract: kickside.contract:embeddable
+        context_required: [component_id]
+        methods:
+          embed_content: test.kb:embed_content
+          embed_reference: test.kb:embed_reference
+
+  - name: test_engine_files_unversioned
+    kind: contract.binding
+    meta:
+      kb_type: files
+      title: File harness engine without document versions
+      store_contract: shared:kb_store
+      accepts_files: true
+      upload_publication_match: knowledge.fixture:test_engine_matches
       events:
         output:
           - type: kickside.knowledge.events:content.upserted
