@@ -695,6 +695,7 @@ entries:
         value: {type: string, default: ""}
         root: {type: string, default: ""}
         disabled: {type: boolean, default: false}
+        default-me: {type: boolean, default: false}
 
   # Self-service profile popup (kickside-profile): a standalone element served
   # from the same bundle. Reads GET /user/me and writes editable fields via
