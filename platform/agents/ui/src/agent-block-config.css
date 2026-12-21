@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@widgets/picker-base.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@widgets/app/multiselect-field.css";
