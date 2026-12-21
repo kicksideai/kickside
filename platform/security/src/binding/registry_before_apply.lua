@@ -14,7 +14,7 @@ local function run(args)
     local snap, snap_err = registry.snapshot()
     if not snap then return nil, snap_err end
     local ops, err = role_entries.plan(changeset_view.of(snap, args.planned))
-    if not ops then return nil, errors.wrap(err, "role entries cannot be planned for the registry changeset") end
+    if not ops then return nil, (errors.wrap(err :: error, "role entries cannot be planned for the registry changeset") :: error) end
     return {ops = ops}, nil
 end
 

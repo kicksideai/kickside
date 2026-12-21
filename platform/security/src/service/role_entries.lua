@@ -35,15 +35,6 @@ local function list(values: any): any
     return out
 end
 
-local function rule(policy: any): any
-    local out = {}
-    for field, value in pairs(policy) do out[field] = value end
-    for _, field in ipairs({"actions", "resources"}) do
-        if type(out[field]) == "table" then out[field] = list(out[field]) end
-    end
-    return out
-end
-
 -- roles(view) -> group id -> {policies = set, sources = group ids}: composed
 -- groups, stored roles and permissions, and registered group sets.
 local function roles(view: any): (any?, error?)
@@ -118,13 +109,11 @@ local function grants(all: any, native: any): (any?, error?)
     return selected, nil
 end
 
--- plan(view) returns the registry operations that make the generated entries
--- match the roles view declares and the database stores. view is a registry
--- snapshot or a preview of one.
-function M.plan(view: any): (any?, error?)
+-- read(view) -> the source policies and the present generated entries, by id.
+local function read(view: any): (any?, any?, error?)
     local entries, entries_err = view:find({[".kind"] = consts.POLICY_KIND})
-    if not entries then return nil, entries_err end
-    local native, present, wanted = {}, {}, {}
+    if not entries then return nil, nil, entries_err end
+    local native, present = {}, {}
     for _, entry in ipairs(entries) do
         if composition.is_derived(entry) then present[tostring(entry.id)] = entry
         else native[tostring(entry.id)] = entry end
@@ -135,40 +124,45 @@ function M.plan(view: any): (any?, error?)
         {[".kind"] = consts.SCOPE_KIND, ["meta.managed_by"] = consts.MANAGED_BY},
     }) do
         local found, found_err = view:find(filter)
-        if not found then return nil, found_err end
+        if not found then return nil, nil, found_err end
         for _, entry in ipairs(found) do present[tostring(entry.id)] = entry end
     end
-    local all, roles_err = roles(view)
-    if not all then return nil, roles_err end
-    local granted, granted_err = grants(all, native)
-    if not granted then return nil, granted_err end
+    return native, present, nil
+end
 
-    -- A saved run names its binding ids, so a binding stays while its policy exists.
-    local holders = {}
+local function metadata(group: string): any
+    return {id = generated_id("metadata", group), kind = consts.POLICY_KIND,
+        meta = {private = true, managed_by = consts.MANAGED_BY, scope_metadata = true, comment = READERS},
+        data = {groups = {group}, policy = {actions = "registry.get", resources = group, effect = "allow"}}}
+end
+
+local function binding(source: string, groups: any, policy: any): any
+    table.sort(groups)
+    return {id = generated_id("bindings", source), kind = consts.POLICY_KIND,
+        meta = {private = true, managed_by = consts.MANAGED_BY, scope_projection_policy = source, comment = READERS},
+        data = {groups = list(groups), policy = policy}}
+end
+
+-- holders(granted, native, present) -> policy id -> the groups granting it. A
+-- saved run names its binding ids, so a binding stays while its policy exists.
+local function holders(granted: any, native: any, present: any): any
+    local out = {}
     for _, entry in pairs(present) do
         local source = entry.meta.scope_projection_policy
-        if source and native[source] then holders[source] = {} end
+        if source and native[source] then out[source] = {} end
     end
     for group, policies in pairs(granted) do
         for id in pairs(policies) do
             if native[id] then
-                holders[id] = holders[id] or {}
-                holders[id][#holders[id] + 1] = group
+                out[id] = out[id] or {}
+                out[id][#out[id] + 1] = group
             end
         end
-        local id = generated_id("metadata", group)
-        wanted[id] = {id = id, kind = consts.POLICY_KIND,
-            meta = {private = true, managed_by = consts.MANAGED_BY, scope_metadata = true, comment = READERS},
-            data = {groups = {group}, policy = {actions = "registry.get", resources = group, effect = "allow"}}}
     end
-    for source, groups in pairs(holders) do
-        table.sort(groups)
-        local id = generated_id("bindings", source)
-        wanted[id] = {id = id, kind = consts.POLICY_KIND,
-            meta = {private = true, managed_by = consts.MANAGED_BY, scope_projection_policy = source, comment = READERS},
-            data = {groups = list(groups), policy = rule(native[source].data.policy)}}
-    end
+    return out
+end
 
+local function difference(wanted: any, present: any): any
     local ops = {}
     for id, want in pairs(wanted) do
         local have = present[id]
@@ -181,7 +175,29 @@ function M.plan(view: any): (any?, error?)
     for id in pairs(present) do
         if not wanted[id] then ops[#ops + 1] = {kind = "entry.delete", entry = {id = id}} end
     end
-    return ops, nil
+    return ops
+end
+
+-- plan(view) returns the registry operations that make the generated entries
+-- match the roles view declares and the database stores. view is a registry
+-- snapshot or a preview of one.
+function M.plan(view: any): (any?, error?)
+    local native, present, read_err = read(view)
+    if not native then return nil, read_err end
+    local all, roles_err = roles(view)
+    if not all then return nil, roles_err end
+    local granted, granted_err = grants(all, native)
+    if not granted then return nil, granted_err end
+    local wanted = {}
+    for group in pairs(granted) do
+        local entry = metadata(group)
+        wanted[entry.id] = entry
+    end
+    for source, groups in pairs(holders(granted, native, present)) do
+        local entry = binding(source, groups, native[source].data.policy)
+        wanted[entry.id] = entry
+    end
+    return difference(wanted, present), nil
 end
 
 -- project() applies the plan in one registry version and returns the version

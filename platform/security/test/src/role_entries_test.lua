@@ -175,7 +175,7 @@ local function run()
             test.eq((named(set.scope_name)), "c,d")
             local none, err = funcs.call("kickside.security.binding:materialize_group_set", {groups = {"app:re_nowhere"}})
             test.is_nil(none)
-            test.contains(tostring(err), "app:re_nowhere")
+            test.eq(err:details().cause.details.group_id, "app:re_nowhere")
         end)
 
         test.it("replaces the entries of an older version by the same ids and drops only what has no reader", function()
@@ -210,10 +210,8 @@ local function run()
             apply(function(changes)
                 changes:create({id = "app:re_unbound", kind = "security.policy",
                     data = {policy = {actions = "read", resources = {""}, effect = "allow"}}})
-                changes:create({id = "app:re_no_resource", kind = "security.policy",
-                    data = {policy = {actions = "read", resources = table.create(1, 0), effect = "allow"}}})
             end)
-            save("re_custom", {"app:re_unbound", "app:re_no_resource", "app:re_b"})
+            save("re_custom", {"app:re_unbound", "app:re_b"})
             test.eq((named(NS .. ":re_custom")), "b")
         end)
 

@@ -6,7 +6,7 @@ local trigger_reconcile = require("trigger_reconcile")
 -- generated role entries find them up to date when it answers.
 local function run()
     local ready, err = trigger_reconcile.trigger()
-    if not ready then return nil, errors.wrap(err, "role entries are not up to date after the registry change") end
+    if not ready then return nil, (errors.wrap(err :: error, "role entries are not up to date after the registry change") :: error) end
     return {success = true}, nil
 end
 
