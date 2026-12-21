@@ -158,9 +158,10 @@ entries:
       comment: Generic durable approval wait; persists the wait before invoking its declared arm.
     source: file://await.lua
     method: run
-    modules: [ctx]
+    modules: [ctx, logger]
     imports:
       node: userspace.dataflow:node
+      wait_close: kickside.blocks.internal:wait_close
 
   - name: resume
     kind: function.lua
@@ -202,6 +203,8 @@ entries:
     kind: library.lua
     source: file://review_signal.lua
     imports:
+      consts: userspace.dataflow:consts
+      destination: kickside.blocks.internal:signal_destination
       dataflow_repo: userspace.dataflow.persist:dataflow_repo
 
   - name: authorize_arm

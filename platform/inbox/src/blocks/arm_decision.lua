@@ -1,4 +1,5 @@
 local decision_content = require("decision_content")
+local decision_item = require("decision_item")
 local files = require("inbox_files")
 local expr = require("expr")
 local security = require("security")
@@ -112,7 +113,7 @@ local function decision_params(args: Map, owner: string): (Map?, string?)
     end
     local file_refs, files_err = files.normalize(emit.files)
     if files_err then return nil, tostring(files_err) end
-    local item_id = "workflow-decision:" .. dataflow_id .. ":" .. signal_id
+    local item_id = decision_item.id(dataflow_id, signal_id)
     return {
         id = item_id,
         item_type = ITEM_TYPE,

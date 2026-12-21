@@ -1,6 +1,10 @@
 local node = require("node")
+local logger = require("logger")
+local wait_close = require("wait_close")
 
 local M = {}
+local log = logger:named("kickside.blocks.await")
+local TIMEOUT_CODE = "SIGNAL_TIMEOUT"
 
 type Map = { [string]: any }
 
@@ -66,6 +70,17 @@ function M.run(args: any)
         }, "Block wait failed")
     end
     if result == nil then return 0 end
+    local ended = map(result)
+    if ended.timeout == true and ended.code == TIMEOUT_CODE then
+        -- The timeout is the committed outcome of the wait; the arm's own answer
+        -- path refuses a wait that has ended.
+        local _, close_err = wait_close.close(arm_id, { dataflow_id = n.dataflow_id, signal_id = signal_id,
+            reason = wait_close.TIMED_OUT })
+        if close_err then
+            log:warn("timed out wait is not closed", { dataflow_id = n.dataflow_id, arm_id = arm_id,
+                error = tostring(close_err) })
+        end
+    end
     return n:complete(result, "Block Signal received")
 end
 

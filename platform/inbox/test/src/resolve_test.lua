@@ -260,6 +260,27 @@ local function run()
             test.eq(second_args.resolution_id, first_args.resolution_id)
         end)
 
+        for _, source in ipairs({ "item", "durable event" }) do
+            test.it("answers a review closed by its producer with the closing note of the " .. source, function()
+                local observed: Map = {}
+                local closed = { status = inbox_types.STATUS.RESOLVED, metadata = { closing_note = "The run was cancelled." } }
+                local item = pending()
+                if source == "item" then item.status, item.metadata = closed.status, closed.metadata end
+                setup(item, { value = "review", actions = { "approve" }, on_resolve = "review:resolve" }, {}, observed)
+                if source ~= "item" then
+                    resolve._events.resolution_event = function(): any return { body = closed }, nil end
+                end
+                local result, err = resolve.apply("i1", "approve")
+                reset()
+                test.is_nil(result)
+                test.eq(err.callback_refusal, true)
+                test.eq(err.code, inbox_types.ERROR.CLOSED)
+                test.eq(err.message, "The run was cancelled.")
+                test.is_nil(observed.calls)
+                test.is_nil(observed.write)
+            end)
+        end
+
         test.it("rejects a durable resolution before callbacks despite a pending projection", function()
             local observed: Map = {}
             setup(pending(), { value = "review", actions = { "approve" }, on_resolve = "review:resolve" }, {}, observed)

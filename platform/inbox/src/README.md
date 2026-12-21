@@ -112,6 +112,19 @@ Source lifecycle resolution does not invoke human action callbacks. Human
 actions still go through `inbox_resolve`; each refreshed aggregate version has
 its own resolution identity so reopened work can receive a new decision.
 
+### Reviews whose run ends
+
+`inbox_writer.close(id, note)` closes a plain item of the current actor for its
+producer; `note` merges into the metadata like the closing note above. A close and
+an answer share the item's one resolution identity, so the first of them wins.
+
+An Inbox review is closed this way when its wait ends without an answer: the step
+times out, or the run is cancelled, fails or is stopped. The item then shows
+`Timed out`, `Cancelled`, `Run failed` or `Run stopped`, and `metadata.closing_note`
+carries the sentence an answer to it is refused with (`inbox.closed`). A review left
+open by a run that ended before this behavior existed is closed by the first answer
+to it, which is refused the same way.
+
 ### Inbox reviews after upgrade
 
 An Inbox review goes to the person running the Flow. Owner-addressed notices

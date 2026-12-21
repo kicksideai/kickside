@@ -30,6 +30,18 @@ local function decode_body(ev: any): (any?, any?)
     return nil, errors.new({ message = "Inbox event body is not an object", kind = errors.INTERNAL })
 end
 
+-- The producer's closing note (why the work ended) is merged into the item.
+local function merge_note(item: any, note: any): any?
+    if type(note) ~= "table" then return nil end
+    local merged = object_fields.object(item.metadata)
+    for key, value in pairs(note) do merged[key] = value end
+    item.metadata = merged
+    local encoded, encode_err = json.encode(merged)
+    if encode_err then return encode_err end
+    item.metadata_json = encoded
+    return nil
+end
+
 -- Fold one event into body.items.
 local function apply(items: any, ev: any): any?
     local etype = (ev :: any).type
@@ -73,18 +85,7 @@ local function apply(items: any, ev: any): any?
                 it.version_event_id = (ev :: any).id
                 it.resolved_at = it.status == inbox_types.STATUS.RESOLVED and body.resolved_at or nil
                 it.action, it.form, it.resolution_id, it.resolved_by, it.resolved_event_id = nil, nil, nil, nil, nil
-                if it.status == inbox_types.STATUS.RESOLVED then
-                    -- The producer's closing note (why the work ended) is merged into the item.
-                    if type(body.metadata) == "table" then
-                        local merged = object_fields.object(it.metadata)
-                        for key, value in pairs(body.metadata) do merged[key] = value end
-                        it.metadata = merged
-                        local encoded, encode_err = json.encode(merged)
-                        if encode_err then return encode_err end
-                        it.metadata_json = encoded
-                    end
-                    return nil
-                end
+                if it.status == inbox_types.STATUS.RESOLVED then return merge_note(it, body.metadata) end
             end
             it.item_type = body.item_type or it.item_type
             it.title = body.title or it.title
@@ -108,6 +109,7 @@ local function apply(items: any, ev: any): any?
             it.resolution_id = type(body.resolution_id) == "string" and body.resolution_id or nil
             it.resolved_by = type(body.resolved_by) == "string" and body.resolved_by or nil
             it.resolved_event_id = (ev :: any).id
+            return merge_note(it, body.metadata)
         end
     elseif etype == EV.DELETED then
         items[id] = nil

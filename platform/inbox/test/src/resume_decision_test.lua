@@ -68,6 +68,53 @@ local function run()
             end
         end
 
+        for _, ended in ipairs({ "flow", "wait" }) do
+            test.it("closes the review and refuses the answer when the " .. ended .. " has ended", function()
+                local observed: Map = {}
+                installed(observed)
+                local node = review_signal._dataflow_repo.get_nodes_for_dataflow()[1]
+                node.status = ended == "wait" and "completed" or "waiting"
+                review_signal._dataflow_repo = {
+                    get = function(): any return { actor_id = "owner-1", status = ended == "flow" and "cancelled" or "running" }, nil end,
+                    get_nodes_for_dataflow = function(): any return { node }, nil end,
+                }
+                local executor: any = {}
+                function executor:with_actor(): any return self end
+                function executor:with_scope(): any return self end
+                function executor:call(target: string, args: any): any
+                    observed.target, observed.args = target, args
+                    return { ok = true, message = "The workflow run no longer waits for this review." }, nil
+                end
+                handler._funcs = { new = function(): any return executor, nil end }
+                local result, err = handler.resume({ item = item(), action = "approve" })
+                reset()
+                test.is_nil(err, tostring(err))
+                test.eq(observed.target, "kickside.inbox:close_decision")
+                test.eq(observed.args.dataflow_id, "df-1")
+                test.eq(observed.args.signal_id, "review-1")
+                test.eq(result.refusal.code, "inbox.closed")
+                test.contains(result.refusal.message, "no longer waits")
+            end)
+        end
+
+        test.it("keeps a review whose wait has not parked yet open", function()
+            local observed: Map = {}
+            installed(observed)
+            local refused = errors.new({ kind = errors.NOT_FOUND, message = "Pending signal not found",
+                details = { code = "BLOCK_SIGNAL_NOT_FOUND" } })
+            local targets: { string } = {}
+            local executor: any = {}
+            function executor:with_actor(): any return self end
+            function executor:with_scope(): any return self end
+            function executor:call(target: string): any targets[#targets + 1] = target; return nil, refused end
+            handler._funcs = { new = function(): any return executor, nil end }
+            local result, err = handler.resume({ item = item(), action = "approve" })
+            reset()
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.NOT_FOUND))
+            test.eq(table.concat(targets, ","), "kickside.blocks:resume")
+        end)
+
         test.it("translates a decision action to the canonical Signal payload", function()
             local observed: Map = {}
             installed(observed)
