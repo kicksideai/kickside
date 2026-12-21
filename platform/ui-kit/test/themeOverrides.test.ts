@@ -40,3 +40,40 @@ it.each(['blue', 'violet', 'amber', 'neutral'])('keeps the %s tone fill with its
   expect(rule).toContain(`color: var(${ink});`)
   expect(rule).toContain(`background-color: color-mix(in srgb, var(${fill}) ${weight}%, transparent);`)
 })
+
+it.each(['before', 'after'])('keeps small tag sizing when theme CSS loads %s', (order) => {
+  const kit = document.createElement('style')
+  kit.textContent = read('kx-tag.css')
+  const theme = document.createElement('style')
+  theme.textContent = '.p-tag { padding: 4px 10px; font-size: 14px; }'
+  document.head.append(...(order === 'before' ? [theme, kit] : [kit, theme]))
+  const root = document.createElement('div')
+  document.body.append(root)
+  try {
+    root.innerHTML = '<span class="p-tag kx-tag-sm">Status</span>'
+    const style = getComputedStyle(root.children[0])
+    expect(style.padding).toBe('1px 7px')
+    expect(style.fontSize).toBe('10.5px')
+  } finally {
+    root.remove()
+    kit.remove()
+    theme.remove()
+  }
+})
+
+it('declares focus-visible outline and halo overrides for PrimeVue buttons', () => {
+  const css = read('focus.css')
+  const block = (selector: string) => {
+    const start = css.indexOf(selector)
+    expect(start).toBeGreaterThanOrEqual(0)
+    return css.slice(start).split('}')[0]
+  }
+  const halo = block('.p-button.kx-focus-halo:focus-visible')
+  expect(halo).toContain('border-color: var(--p-focus-ring-color) !important;')
+  expect(halo).toContain('outline: none !important;')
+  expect(halo).toContain('box-shadow: var(--p-focus-ring-shadow) !important;')
+  const outline = block('.p-button.kx-focus-outline:focus-visible')
+  expect(outline).toContain('outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color) !important;')
+  expect(outline).toContain('outline-offset: var(--p-focus-ring-offset) !important;')
+  expect(outline).toContain('box-shadow: none !important;')
+})
