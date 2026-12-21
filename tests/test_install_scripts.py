@@ -45,6 +45,15 @@ STUB_SH = '#!/bin/sh\n' \
           'exit "${STUB_EXIT:-0}"\n'
 
 
+KICKSIDE_LOCK = 'directories:\n  modules: .wippy\nmodules:\n  - name: kickside/kickside\n    version: 0.2.102\n    root: true\n'
+OTHER_LOCK = 'directories:\n  modules: .wippy\nmodules:\n  - name: other/app\n    version: 1.0.0\n    root: true\n'
+
+
+def write_kickside_marker(folder, lock=KICKSIDE_LOCK):
+    (folder / '.wippy').mkdir(exist_ok=True)
+    (folder / 'wippy.lock').write_text(lock)
+
+
 def write_stub(directory, version=None):
     """A `wippy` that records its working directory, arguments and path."""
     directory.mkdir(parents=True, exist_ok=True)
@@ -243,6 +252,7 @@ class InstallCases:
 
     def test_second_run_changes_nothing(self):
         self.run_script()
+        write_kickside_marker(self.work / 'kickside')
         env_file = self.env_file()
         before, mtime = env_file.read_bytes(), env_file.stat().st_mtime_ns
         again = self.run_script(cwd=self.work / 'kickside')
@@ -260,7 +270,7 @@ class InstallCases:
         self.assertEqual(self.env_file().read_bytes(), before)
 
     def test_existing_installation_folder_is_used_and_lines_are_kept(self):
-        (self.work / '.wippy').mkdir()
+        write_kickside_marker(self.work)
         (self.work / '.wippy' / '.env').write_bytes(b'GOV_MANAGED_NAMESPACES=app.deps\nPUBLIC_API_URL=http://localhost:8085')
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -272,7 +282,7 @@ class InstallCases:
         self.assertSameFolder((self.out / 'cwd').read_text(), self.work)
 
     def test_existing_key_is_never_changed_or_printed(self):
-        (self.work / '.wippy').mkdir()
+        write_kickside_marker(self.work)
         content = 'A=1\n' + PRESET_LINE + '\nB=2\n'
         (self.work / '.wippy' / '.env').write_bytes(content.encode())
         result = self.run_script()
@@ -281,7 +291,7 @@ class InstallCases:
         self.assertNotIn(PRESET_HEX, result.stdout + result.stderr)
 
     def test_empty_key_line_is_replaced_and_other_lines_are_kept(self):
-        (self.work / '.wippy').mkdir()
+        write_kickside_marker(self.work)
         (self.work / '.wippy' / '.env').write_bytes(b'A=1\nENCRYPTION_KEY=\nB=2\n')
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -292,10 +302,53 @@ class InstallCases:
         self.assertEqual(len(lines), 3)
 
     def test_existing_installation_without_env_file_gets_one(self):
-        (self.work / '.wippy').mkdir()
+        write_kickside_marker(self.work)
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(key_lines(self.env_file(self.work))), 1)
+
+    def test_other_wippy_project_is_not_a_kickside_installation(self):
+        write_kickside_marker(self.work, lock=OTHER_LOCK)
+        (self.work / '.wippy' / 'app.db').write_bytes(b'other')
+        (self.work / '.wippy' / '.env').write_bytes(b'OTHER=1\n')
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.work / 'kickside').is_dir())
+        self.assertEqual((self.work / '.wippy' / '.env').read_bytes(), b'OTHER=1\n')
+        self.assertSameFolder((self.out / 'cwd').read_text(), self.work / 'kickside')
+
+    def test_kickside_lock_without_sqlite_db_is_recognized(self):
+        lock = 'modules:\n  - name: "kickside/kickside"\n    version: 0.2.109\n'
+        write_kickside_marker(self.work, lock=lock)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.work / 'kickside').exists())
+        self.assertSameFolder((self.out / 'cwd').read_text(), self.work)
+
+    def test_file_named_kickside_says_a_file_is_in_the_way(self):
+        (self.work / 'kickside').write_text('not a folder')
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('file named kickside', result.stderr)
+        self.assertNotIn('folder you can write to', result.stderr)
+
+    def test_existing_wippy_in_wippy_home_is_used_without_downloading(self):
+        home_bin = self.base / 'wippy-home' / 'bin'
+        write_stub(home_bin, version='0.3.77a')
+        result = self.run_script(with_stub=False, extra={'WIPPY_INSTALL_URL': self.installer_url('fail')})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        used = (self.out / 'bin').read_text().strip()
+        self.assertSameFolder(str(Path(used).parent), home_bin)
+
+    def test_newer_wippy_in_wippy_home_beats_old_path_without_downloading(self):
+        home_bin = self.base / 'wippy-home' / 'bin'
+        write_stub(home_bin, version='0.3.77a')
+        write_stub(self.binary, version='0.3.62a')
+        result = self.run_script(extra={'WIPPY_INSTALL_URL': self.installer_url('fail')})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        used = (self.out / 'bin').read_text().strip()
+        self.assertSameFolder(str(Path(used).parent), home_bin)
+        self.assertIn(str(self.binary), result.stdout + result.stderr)
 
     def test_key_is_random_per_installation(self):
         self.run_script()
@@ -416,6 +469,7 @@ class InstallCases:
 
     def test_installation_in_a_synced_folder_starts_and_names_the_move(self):
         self.run_script()
+        write_kickside_marker(self.work / 'kickside')
         before = self.env_file().read_bytes()
         (self.work / '.dropbox.cache').mkdir()
         for cwd in (self.work, self.work / 'kickside'):
@@ -428,6 +482,7 @@ class InstallCases:
 
     def test_failed_start_in_a_synced_folder_ends_with_the_move(self):
         self.run_script()
+        write_kickside_marker(self.work / 'kickside')
         (self.work / '.dropbox.cache').mkdir()
         result = self.run_script(extra={'STUB_EXIT': '3'})
         self.assertNotEqual(result.returncode, 0)
@@ -437,6 +492,7 @@ class InstallCases:
         self.work = self.base / "it's my work"
         self.work.mkdir()
         self.run_script()
+        write_kickside_marker(self.work / 'kickside')
         before = self.env_file().read_bytes()
         (self.work / '.dropbox.cache').mkdir()
         (self.base / 'kickside').mkdir()

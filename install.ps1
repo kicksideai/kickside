@@ -110,9 +110,19 @@ function Install-Wippy {
 function Select-Wippy {
     $old = Get-Command wippy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $oldPath = if ($old) { $old.Source } else { $null }
+    $oldVersion = $null
     if ($oldPath) {
         $oldVersion = Get-WippyVersion $oldPath
         if (Test-WippyVersion $oldVersion $MinWippyVersion) { return $oldPath }
+    }
+    $homeWippy = Get-HomeWippy
+    if ($homeWippy -and (Test-WippyVersion (Get-WippyVersion $homeWippy) $MinWippyVersion)) {
+        if ($oldPath -and -not (Test-SameFile $oldPath $homeWippy)) {
+            Write-Host "An older Wippy is still at $oldPath; using $homeWippy."
+        }
+        return $homeWippy
+    }
+    if ($oldPath) {
         if ($oldVersion) {
             Write-Host "Wippy $oldVersion at $oldPath is older than $MinWippyVersion; installing a newer Wippy."
         } else {
@@ -126,7 +136,7 @@ function Select-Wippy {
     return $installed
 }
 
-# The Wippy home directory is also named .wippy; it does not make its parent an installation.
+# The Wippy home directory is also named .wippy; a KickSide installation also records kickside/kickside in wippy.lock.
 # The physical path, so that a link in the path cannot hide that two folders are the same.
 function Get-PhysicalPath([string] $Path) {
     $full = [IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
@@ -137,14 +147,19 @@ function Get-PhysicalPath([string] $Path) {
     return $full
 }
 
-function Test-Installation {
-    $local = Join-Path (Get-Location).Path '.wippy'
+function Test-Installation([string] $Folder = '.') {
+    $base = if ($Folder -eq '.') { (Get-Location).Path } else { $Folder }
+    $local = Join-Path $base '.wippy'
     if (-not (Test-Path -LiteralPath $local -PathType Container)) { return $false }
     $wippyHome = if ($env:WIPPY_HOME) { $env:WIPPY_HOME } else { Join-Path $env:USERPROFILE '.wippy' }
-    if (-not (Test-Path -LiteralPath $wippyHome -PathType Container)) { return $true }
-    $a = Get-PhysicalPath $local
-    $b = Get-PhysicalPath $wippyHome
-    return -not [string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)
+    if (Test-Path -LiteralPath $wippyHome -PathType Container) {
+        $a = Get-PhysicalPath $local
+        $b = Get-PhysicalPath $wippyHome
+        if ([string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    }
+    $lock = Join-Path $base 'wippy.lock'
+    if (-not (Test-Path -LiteralPath $lock -PathType Leaf)) { return $false }
+    return [bool](Select-String -LiteralPath $lock -Pattern '^\s*-?\s*name:\s*["'']?kickside/kickside["'']?\s*$' -Quiet)
 }
 
 # The folders that sync services manage: the ones registered with Windows, and OneDrive's own variables.
@@ -202,7 +217,7 @@ function Test-Folder {
     $below = Join-Path $here 'kickside'
     if (Test-Installation) {
         $installed = $here
-    } elseif (Test-Path -LiteralPath (Join-Path $below '.wippy') -PathType Container) {
+    } elseif (Test-Installation $below) {
         $installed = $below
     } else {
         Write-Host "This folder is synced by $service. KickSide's data cannot live there."
@@ -218,6 +233,10 @@ function Enter-Folder {
     if (Test-Installation) {
         Write-Host "Using the current folder, which holds a KickSide installation: $((Get-Location).Path)"
         return
+    }
+    $existing = Get-Item -LiteralPath 'kickside' -Force -ErrorAction SilentlyContinue
+    if ($existing -and -not $existing.PSIsContainer) {
+        Stop-Install 'a file named kickside is in the way in this folder. Rename or move it, or run this command in another folder.'
     }
     try {
         New-Item -ItemType Directory -Path 'kickside' -Force | Out-Null

@@ -95,6 +95,19 @@ select_wippy() {
       WIPPY_BIN=$old_wippy
       return
     fi
+  fi
+  home_wippy="${WIPPY_HOME:-$HOME/.wippy}/bin/wippy"
+  if [ -f "$home_wippy" ] && [ -x "$home_wippy" ]; then
+    home_version=$(wippy_version "$home_wippy")
+    if version_ge "$home_version" "$MIN_WIPPY_VERSION"; then
+      WIPPY_BIN=$home_wippy
+      if [ -n "$old_wippy" ] && ! same_file "$old_wippy" "$WIPPY_BIN"; then
+        printf 'An older Wippy is still at %s; using %s.\n' "$old_wippy" "$WIPPY_BIN"
+      fi
+      return
+    fi
+  fi
+  if [ -n "$old_wippy" ]; then
     if [ -n "$old_version" ]; then
       printf 'Wippy %s at %s is older than %s; installing a newer Wippy.\n' "$old_version" "$old_wippy" "$MIN_WIPPY_VERSION"
     else
@@ -107,14 +120,18 @@ select_wippy() {
   fi
 }
 
-# The Wippy home directory is also named .wippy; it does not make its parent an installation.
+# The Wippy home directory is also named .wippy; a KickSide installation also records kickside/kickside in wippy.lock.
 has_installation() {
-  [ -d ./.wippy ] || return 1
+  dir=${1:-.}
+  [ -d "$dir/.wippy" ] || return 1
   home=${WIPPY_HOME:-$HOME/.wippy}
-  [ -d "$home" ] || return 0
-  here=$(cd ./.wippy && pwd -P)
-  there=$(cd "$home" && pwd -P)
-  [ "$here" != "$there" ]
+  if [ -d "$home" ]; then
+    here=$(cd "$dir/.wippy" && pwd -P)
+    there=$(cd "$home" && pwd -P)
+    [ "$here" != "$there" ] || return 1
+  fi
+  [ -f "$dir/wippy.lock" ] || return 1
+  grep -Eq '^[[:space:]]*-?[[:space:]]*name:[[:space:]]*["'\'']?'"$APP"'["'\'']?[[:space:]]*$' "$dir/wippy.lock"
 }
 
 # Whether macOS says that iCloud Drive or another file provider controls the folder. It reads one
@@ -175,7 +192,7 @@ check_folder() {
   [ -n "$service" ] || return 0
   if has_installation; then
     installed=$here
-  elif [ -d "$FOLDER/.wippy" ]; then
+  elif has_installation "$FOLDER"; then
     installed=$here/$FOLDER
   else
     printf "This folder is synced by %s. KickSide's data cannot live there.\n" "$service"
@@ -189,6 +206,9 @@ enter_folder() {
   if has_installation; then
     printf 'Using the current folder, which holds a KickSide installation: %s\n' "$(pwd -P)"
     return
+  fi
+  if [ -e "$FOLDER" ] || [ -L "$FOLDER" ]; then
+    [ -d "$FOLDER" ] || fail "a file named $FOLDER is in the way in this folder. Rename or move it, or run this command in another folder."
   fi
   mkdir -p "$FOLDER" || fail "could not create the folder $FOLDER here. Run this command in a folder you can write to."
   cd "$FOLDER" || fail "could not enter the folder $FOLDER."
