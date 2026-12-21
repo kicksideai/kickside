@@ -1,7 +1,7 @@
 organization: kickside
 module: identity
 type: plugin
-description: Links a provider account (Discord, Slack, Telegram, and others) to a KickSide user through short-lived dashboard-issued codes, so any bot resolves an external sender provider-neutrally.
+description: "Link your chat accounts to your workspace account."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

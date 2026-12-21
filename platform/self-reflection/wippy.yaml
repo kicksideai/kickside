@@ -1,7 +1,7 @@
 organization: kickside
 module: self-reflection
 type: plugin
-description: Optional Self Reflection agent capability for read-only registry/app introspection.
+description: "Let an agent tell you what is installed in this workspace."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
