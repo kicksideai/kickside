@@ -65,15 +65,27 @@ local function define_tests()
         }
         local FIXTURE_CARDS = { "public-scrub-test", "retry-card-normalize", "db-class-test", "disabled-db-model" }
 
+        local function without_profile_changed(body: () -> ())
+            local original_emit = models_repo.emit_profile_changed
+            models_repo.emit_profile_changed = function(): (boolean, any?)
+                return false, nil
+            end
+            local ok, err = pcall(body)
+            models_repo.emit_profile_changed = original_emit
+            if not ok then error(err) end
+        end
+
         local function remove_fixtures()
-            for _, id in ipairs(FIXTURE_PROFILES) do
-                local _, err = models_repo.delete_profile(id)
-                test.is_nil(err)
-            end
-            for _, name in ipairs(FIXTURE_CARDS) do
-                local _, err = models_repo.delete_card(name)
-                test.is_nil(err)
-            end
+            without_profile_changed(function()
+                for _, id in ipairs(FIXTURE_PROFILES) do
+                    local _, err = models_repo.delete_profile(id)
+                    test.is_nil(err)
+                end
+                for _, name in ipairs(FIXTURE_CARDS) do
+                    local _, err = models_repo.delete_card(name)
+                    test.is_nil(err)
+                end
+            end)
         end
 
         test.before_all(remove_fixtures)
@@ -142,26 +154,28 @@ local function define_tests()
         end)
 
         test.it("keeps Vertex project derivation in provider context", function()
-            local profile, perr = models_repo.create_profile({
-                id = "vertex-project-context-test",
-                name = "Vertex Project Context Test",
-                provider_id = "wippy.llm.google.vertex:provider",
-                location = "us-central1",
-                google_credentials = '{"project_id":"vertex-derived"}',
-            })
-            test.is_nil(perr)
-            test.not_nil(profile)
+            without_profile_changed(function()
+                local profile, perr = models_repo.create_profile({
+                    id = "vertex-project-context-test",
+                    name = "Vertex Project Context Test",
+                    provider_id = "wippy.llm.google.vertex:provider",
+                    location = "us-central1",
+                    google_credentials = '{"project_id":"vertex-derived"}',
+                })
+                test.is_nil(perr)
+                test.not_nil(profile)
 
-            local stored = models_repo.get_profile("vertex-project-context-test")
-            test.not_nil(stored)
-            local context = catalog_policy.provider_context(stored)
-            test.eq(context.project, "vertex-derived")
-            test.eq(context.location, "us-central1")
-            test.eq(context.google_credentials, '{"project_id":"vertex-derived"}')
+                local stored = models_repo.get_profile("vertex-project-context-test")
+                test.not_nil(stored)
+                local context = catalog_policy.provider_context(stored)
+                test.eq(context.project, "vertex-derived")
+                test.eq(context.location, "us-central1")
+                test.eq(context.google_credentials, '{"project_id":"vertex-derived"}')
 
-            local deleted, derr = models_repo.delete_profile("vertex-project-context-test")
-            test.eq(deleted, true)
-            test.is_nil(derr)
+                local deleted, derr = models_repo.delete_profile("vertex-project-context-test")
+                test.eq(deleted, true)
+                test.is_nil(derr)
+            end)
         end)
 
         test.it("routes Vertex validation and normalization through provider-declared hooks", function()
@@ -198,66 +212,70 @@ local function define_tests()
         end)
 
         test.it("keeps a refreshed Vertex bearer out of the catalog store", function()
-            local profile, err = models_repo.create_profile({
-                id = "vertex-direct-cache-fixture", name = "Vertex cache fixture",
-                provider_id = "wippy.llm.google.vertex:provider", project = "vertex-fixture",
-                location = "us-central1", access_token = "vertex-cache-bearer-fixture",
-            })
-            test.is_nil(err)
-            test.not_nil(profile)
-            local refresh, refresh_err = vertex_token_engine.refresh_once()
-            test.is_nil(refresh_err)
-            test.eq(refresh.failed, 0)
-            test.eq(refresh.external + refresh.cached, 1)
-            local cache = assert(store.get(models_types.CACHE_ID))
-            local token = cache:get("google_oauth2_token")
-            cache:release()
-            local value = type(token) == "table" and (token :: any).access_token or nil
-            test.is_nil(value, "the catalog store held the Vertex bearer")
+            without_profile_changed(function()
+                local profile, err = models_repo.create_profile({
+                    id = "vertex-direct-cache-fixture", name = "Vertex cache fixture",
+                    provider_id = "wippy.llm.google.vertex:provider", project = "vertex-fixture",
+                    location = "us-central1", access_token = "vertex-cache-bearer-fixture",
+                })
+                test.is_nil(err)
+                test.not_nil(profile)
+                local refresh, refresh_err = vertex_token_engine.refresh_once()
+                test.is_nil(refresh_err)
+                test.eq(refresh.failed, 0)
+                test.eq(refresh.external + refresh.cached, 1)
+                local cache = assert(store.get(models_types.CACHE_ID))
+                local token = cache:get("google_oauth2_token")
+                cache:release()
+                local value = type(token) == "table" and (token :: any).access_token or nil
+                test.is_nil(value, "the catalog store held the Vertex bearer")
+            end)
         end)
 
         test.it("skips unsafe Vertex token refresh for multiple live credentials", function()
-            local profile_a, perr_a = models_repo.create_profile({
-                id = "vertex-topology-a",
-                name = "Vertex Topology A",
-                provider_id = "wippy.llm.google.vertex:provider",
-                project = "vertex-a",
-                location = "us-central1",
-                google_credentials_env = "MODELS_VERTEX_CREDS_A",
-            })
-            test.is_nil(perr_a)
-            test.not_nil(profile_a)
+            without_profile_changed(function()
+                local profile_a, perr_a = models_repo.create_profile({
+                    id = "vertex-topology-a",
+                    name = "Vertex Topology A",
+                    provider_id = "wippy.llm.google.vertex:provider",
+                    project = "vertex-a",
+                    location = "us-central1",
+                    google_credentials_env = "MODELS_VERTEX_CREDS_A",
+                })
+                test.is_nil(perr_a)
+                test.not_nil(profile_a)
 
-            local profile_b, perr_b = models_repo.create_profile({
-                id = "vertex-topology-b",
-                name = "Vertex Topology B",
-                provider_id = "wippy.llm.google.vertex:provider",
-                project = "vertex-b",
-                location = "us-central1",
-                google_credentials_env = "MODELS_VERTEX_CREDS_B",
-            })
-            test.is_nil(perr_b)
-            test.not_nil(profile_b)
+                local profile_b, perr_b = models_repo.create_profile({
+                    id = "vertex-topology-b",
+                    name = "Vertex Topology B",
+                    provider_id = "wippy.llm.google.vertex:provider",
+                    project = "vertex-b",
+                    location = "us-central1",
+                    google_credentials_env = "MODELS_VERTEX_CREDS_B",
+                })
+                test.is_nil(perr_b)
+                test.not_nil(profile_b)
 
-            local result = vertex_token_engine.refresh_once()
-            test.eq(result.scanned, 2)
-            test.eq(result.refreshed, 0)
-            test.eq(result.skipped, 2)
-            test.eq(result.failed, 2)
+                local result = vertex_token_engine.refresh_once()
+                test.eq(result.scanned, 2)
+                test.eq(result.refreshed, 0)
+                test.eq(result.skipped, 2)
+                test.eq(result.failed, 2)
 
-            local public_a = models_repo.get_profile_public("vertex-topology-a")
-            local public_b = models_repo.get_profile_public("vertex-topology-b")
-            test.eq(public_a.status, "unhealthy")
-            test.contains(public_a.message, "global")
-            test.eq(public_b.status, "unhealthy")
-            test.contains(public_b.message, "global")
+                local public_a = models_repo.get_profile_public("vertex-topology-a")
+                local public_b = models_repo.get_profile_public("vertex-topology-b")
+                test.eq(public_a.status, "unhealthy")
+                test.contains(public_a.message, "global")
+                test.eq(public_b.status, "unhealthy")
+                test.contains(public_b.message, "global")
 
-            local deleted_a, derr_a = models_repo.delete_profile("vertex-topology-a")
-            test.eq(deleted_a, true)
-            test.is_nil(derr_a)
-            local deleted_b, derr_b = models_repo.delete_profile("vertex-topology-b")
-            test.eq(deleted_b, true)
-            test.is_nil(derr_b)
+                local deleted_a, derr_a = models_repo.delete_profile("vertex-topology-a")
+                test.eq(deleted_a, true)
+                test.is_nil(derr_a)
+                local deleted_b, derr_b = models_repo.delete_profile("vertex-topology-b")
+                test.eq(deleted_b, true)
+                test.is_nil(derr_b)
+            end)
         end)
 
     end)
