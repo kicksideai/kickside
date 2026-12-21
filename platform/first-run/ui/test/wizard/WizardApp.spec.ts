@@ -111,6 +111,15 @@ describe('setup checklist', () => {
     expect(backend.calls.filter(c => c.method !== 'GET' && !c.url.includes('/splash/'))).toEqual([])
   })
 
+  it('says how many modules are built in and how many the person added', async () => {
+    includeCrm()
+    backend.state.profiles.push({ id: 'mcp', title: 'Connect your AI tool', placement: 'offer', packages: ['kickside/mcp'] })
+    backend.state.installed = [CRM, 'kickside/core', 'kickside/mcp', 'kickside/picked']
+    backend.state.installRun = { success: true, status: 'completed', id: 'r1', active: false, modules: [{ component: 'kickside/picked', status: 'installed' }] }
+    await open()
+    expect(details()['Modules']).toBe('1 built in, 2 added. Add more in System → Modules.')
+  })
+
   it('does not carry the running note: the workspace shows it once', async () => {
     await open()
     expect(wrapper!.text()).not.toContain('Keep KickSide running')
