@@ -28,6 +28,7 @@ local workflow_repo = require("workflow_repo")
 local exact_automation_ref = require("automation_ref")
 local execution_identity = require("execution_identity")
 local persisted_json = require("persisted_json")
+local launch_policy = require("launch_policy")
 
 local State = {}
 
@@ -137,6 +138,7 @@ I.types, I.store, I.version_read, I.version_publish, I.compiler, I.schema_valida
     types, store, deps.version_read or version_read, deps.version_publish or version_publish, compiler, schema_validate
 I.client, I.dataflow_repo, I.log = client, dataflow_repo, log
 I.client_new = deps.client_new or client.new
+I.launch_policy = deps.launch_policy or launch_policy.policy
 I.dataflow_get = deps.dataflow_get or dataflow_repo.get
 I.node_reader = deps.node_reader or function(): any return node_reader end
 I.data_reader = deps.data_reader or function(): any return data_reader end

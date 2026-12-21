@@ -210,11 +210,11 @@ local function define_tests()
                 req.config.correlation_fields = { "board_id", "item", "visit", "attempt", "flag", "run_id", "status" }
                 req.input = { board_id = "board-1", item = "item-1", visit = 3, attempt = 2, flag = false,
                     run_id = "untrusted", status = "untrusted", secret = "never publish" }
-                -- Failure may already be terminal when start returns, before any node executes.
-                local start = cli.start
+                -- Failure may already be terminal when the activation returns, before any node executes.
+                local activate = cli.activate
                 if status == "failed" then
-                    function cli:start(id, options)
-                        local result, err = start(self, id, options)
+                    function cli:activate(id, options)
+                        local result, err = activate(self, id, options)
                         engine[id].status = "failed"
                         return result, err
                     end

@@ -8,13 +8,13 @@ local function stub_client(): any
             return options.dataflow_id, nil
         end,
         get_status = function(_self: any, dataflow_id: string): (any?, any?) return statuses[dataflow_id], nil end,
-        start = function(_self: any, dataflow_id: string, _options: any): (any?, any?)
-            statuses[dataflow_id] = "running"
-            return dataflow_id, nil
+        activate = function(_self: any, dataflow_id: string, _options: any): (any?, any?)
+            return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
         end,
-        execute = function(_self: any, dataflow_id: string, _options: any): (any?, any?)
-            statuses[dataflow_id] = "completed"
-            return { success = true, dataflow_id = dataflow_id }, nil
+        release = function() error("the caller waits for its run") end,
+        wait = function(_self: any, activation: any): (any?, any?)
+            statuses[activation.dataflow_id] = "completed"
+            return { success = true, dataflow_id = activation.dataflow_id }, nil
         end,
         output = function(_self: any, _dataflow_id: string): (any?, any?) return {}, nil end,
     }, nil
