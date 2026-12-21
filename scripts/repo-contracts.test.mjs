@@ -297,3 +297,65 @@ test('every module in the application lock names its published artifact', () => 
   const unpinned = rows.filter(row => !/^\s+hash:\s*['"]?[0-9a-f]{64}['"]?\s*$/m.test(row)).map(row => row.split('\n')[0].trim())
   assert.deepEqual(unpinned, [])
 })
+
+// Names the modules that the declarations below a directory depend on.
+function declaredDependencies(relDir, options) {
+  const found = new Set()
+  for (const file of walk(relDir, p => /\.ya?ml$/.test(p) && !p.includes('/static/'), options)) {
+    for (const entry of read(file).split(/^\s*-\s+(?=\{|name:|kind:)/m).slice(1)) {
+      if (!/\bkind:\s*['"]?ns\.dependency\b/.test(entry)) continue
+      const component = entry.match(/\bcomponent:\s*['"]?([\w-]+\/[\w-]+)/)
+      if (component) found.add(component[1])
+    }
+  }
+  return found
+}
+
+function moduleName(relDir) {
+  const manifest = join(relDir, 'wippy.yaml')
+  if (!existsSync(join(ROOT, manifest))) return null
+  const field = name => read(manifest).match(new RegExp(`^${name}:\\s*['"]?([\\w-]+)`, 'm'))?.[1]
+  return `${field('organization')}/${field('module')}`
+}
+
+test('every module harness takes the modules of this repository from their sources', () => {
+  const modules = new Map()
+  for (const group of ['core', 'platform']) {
+    for (const directory of readdirSync(join(ROOT, group))) {
+      const name = moduleName(join(group, directory))
+      if (name) modules.set(name, join(group, directory))
+    }
+  }
+  const needs = new Map([...modules].map(([name, path]) => [name, declaredDependencies(join(path, 'src'))]))
+  const problems = []
+  let harnesses = 0
+  for (const path of modules.values()) {
+    for (const config of walk(path, p => p.endsWith('/.wippy.yaml'))) {
+      const harness = dirname(config)
+      const manifest = join(ROOT, harness, 'wippy.yaml')
+      if (harness === path || !existsSync(manifest) || !/^type:\s*application/m.test(readFileSync(manifest, 'utf8'))) continue
+      harnesses += 1
+      const replaced = new Map()
+      const block = read(config).match(/^workspace:\n(?:[ \t]*#.*\n)*  replacements:\n((?:[ \t]+.*\n|\n)*)/m)?.[1] ?? ''
+      for (const row of block.matchAll(/^ {4}['"]?([\w-]+\/[\w-]+)['"]?:\s*['"]?([^\s'"#]+)/gm)) replaced.set(row[1], row[2])
+      const lock = existsSync(join(ROOT, harness, 'wippy.lock')) ? read(join(harness, 'wippy.lock')).split(/^\s*- name:\s*/m).slice(1) : []
+      const fromHub = new Set(lock.filter(row => /^\s+hash:/m.test(row)).map(row => row.split('\n')[0].trim().replace(/['"]/g, '')))
+      const source = read(join(harness, 'wippy.yaml')).match(/^directories:\n(?:[ \t]+.*\n)*?[ \t]+src:\s*(\S+)/m)?.[1]
+        ?? (existsSync(join(ROOT, harness, 'src')) ? 'src' : '.')
+      const pending = [...declaredDependencies(join(harness, source))]
+      const seen = new Set()
+      while (pending.length > 0) {
+        const name = pending.pop()
+        if (seen.has(name) || !modules.has(name)) continue
+        seen.add(name)
+        const target = replaced.get(name)
+        if (!target) problems.push(`${harness}: ${name} has no replacement`)
+        else if (moduleName(join(harness, target)) !== name) problems.push(`${harness}: the replacement of ${name} is another module`)
+        if (fromHub.has(name)) problems.push(`${harness}: the lock takes ${name} from the Hub`)
+        pending.push(...needs.get(name))
+      }
+    }
+  }
+  assert.ok(harnesses > 20, `only ${harnesses} harnesses found`)
+  assert.deepEqual(problems, [])
+})
