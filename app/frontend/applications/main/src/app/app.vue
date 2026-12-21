@@ -71,7 +71,7 @@ const panelComponents = {
 }
 const {
   renderableCategories, navItems, layout, newChat, home, splash, splashError, splashSaving,
-  loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
+  loaded, error: navError, loadNav, reloadNav, dismissSplash, withdrawSplash, advanceSplash,
 } = useSurfaces()
 
 const sessionWorkspace = useSessionWorkspace({
@@ -355,6 +355,7 @@ onUnmounted(() => {
     :dismissing="splashSaving"
     @done="advanceSplash"
     @dismiss="dismissSplash"
+    @withdraw="withdrawSplash"
     @navigate="completeSplashNavigation"
   />
   <div class="managed-app-shell h-full" :class="rail.animating.value && 'managed-app-shell--rail-motion'" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
