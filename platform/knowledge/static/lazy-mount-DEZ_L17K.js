@@ -1,6 +1,6 @@
 import { B as Ke, s as Be, f as Qe, u as Xe, P as Ze } from "./wc-runtime-CPT3aEO7.js";
 import { openBlock as c, createElementBlock as f, mergeProps as ue, createElementVNode as h, defineComponent as je, computed as be, withModifiers as _e, Fragment as ee, createTextVNode as Z, toDisplayString as H, createCommentVNode as b, createVNode as j, unref as a, watch as we, onBeforeUnmount as Se, createBlock as B, resolveDynamicComponent as et, renderSlot as Ve, renderList as Ce, ref as M, nextTick as Le, normalizeStyle as tt, onMounted as nt, withDirectives as at, isRef as ot, vModelText as st, withCtx as U, normalizeClass as J } from "vue";
-import { s as X, e as le, _ as it } from "./KbDialog.vue_vue_type_script_setup_true_lang-DdA3h4nO.js";
+import { s as X, e as le, _ as it } from "./KbDialog.vue_vue_type_script_setup_true_lang-RJ-sF_if.js";
 import { on as We, api as V, loadByTagName as Ue, host as rt } from "@wippy-fe/proxy";
 import { c as lt, a as ct, s as dt, u as ut, b as pt } from "./constants-CBuugbZG.js";
 import { Icon as O } from "@iconify/vue";
@@ -930,8 +930,8 @@ async function Bt(e) {
 }
 const Vt = { class: "kx" }, Wt = { class: "kx-head" }, Ut = { class: "kx-head-icon" }, Jt = { class: "kx-head-actions" }, Yt = {
   key: 0,
-  class: "kx-count"
-}, Gt = { class: "kx-search" }, Ft = {
+  class: "kx-count-muted"
+}, Gt = { class: "kx-search kx-search-bar" }, Ft = {
   key: 0,
   class: "kx-err"
 }, Qt = {
@@ -1397,7 +1397,8 @@ const Vt = { class: "kx" }, Wt = { class: "kx-head" }, Ut = { class: "kx-head-ic
                 "onUpdate:modelValue": l[0] || (l[0] = (i) => ot(k) ? k.value = i : null),
                 class: "kx-search-input",
                 type: "text",
-                placeholder: "Search knowledge bases…"
+                placeholder: "Search",
+                "aria-label": "Search knowledge bases"
               }, null, 512), [
                 [st, a(k)]
               ])
@@ -1627,4 +1628,4 @@ const Vt = { class: "kx" }, Wt = { class: "kx-head" }, Ut = { class: "kx-head-ic
 export {
   zn as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DBXTMsqy.js.map
+//# sourceMappingURL=lazy-mount-DEZ_L17K.js.map
