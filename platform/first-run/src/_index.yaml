@@ -115,7 +115,8 @@ entries:
 
   # Finish setup: a splash ordered before other splashes (higher priority), so
   # the workspace offers the checklist first. Its element sends the
-  # administrator to the checklist while Users reports setup is open.
+  # administrator to the checklist while Users reports setup is open. It is the
+  # only way in, so a dismissal lasts until the next sign-in.
   - name: splash.setup
     kind: registry.entry
     meta:
@@ -125,10 +126,11 @@ entries:
       title: Finish setup
       icon: tabler:sparkles
       scope: user
-      audience: all
+      audience: admin
       priority: 100
       required_access:
         - kickside.first-run.api:recommendations.endpoint
+      dismissal: sign_in
       eligibility: kickside.first-run:setup_open
 
   - name: splash.setup.step.resume
@@ -150,27 +152,6 @@ entries:
       tag_name: kickside-first-run-resume
       base_path: kickside-first-run
       entry_point: resume.js
-
-  # The way back to the checklist after the dialog was dismissed: a navigation
-  # entry that exists while setup is open for the caller.
-  - name: nav_provider
-    kind: function.lua
-    meta:
-      comment: Contributes the Finish setup navigation entry while setup is open for the caller.
-    source: file://nav_provider.lua
-    method: list
-    modules: [funcs]
-
-  - name: nav_provider_binding
-    kind: contract.binding
-    meta:
-      title: Finish setup navigation
-      comment: Implements kickside.ui:nav_provider with the Finish setup entry.
-      priority: 10
-    contracts:
-      - contract: kickside.ui:nav_provider
-        methods:
-          list: kickside.first-run:nav_provider
 
   # Whether the administrator went through the module picker. The included
   # modules are installed before setup starts, so the inventory alone cannot

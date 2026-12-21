@@ -11,6 +11,7 @@ local ui_types = require("ui_types")
 
 local SETUP = "ui_test_setup"
 local TOUR = "ui_test_tour"
+local REMINDER = "ui_test_reminder"
 local PROBE = "kickside.ui:splash_probe"
 
 local function policy(id: string): security.Policy
@@ -27,17 +28,18 @@ local function member_scope(): any
     return security.new_scope({ policy("app:member"), policy("app:member_admin_denied") })
 end
 
-local function call(actor_id: string, scope: any, op: string, id: string?): any
+local function call(actor_id: string, scope: any, op: string, id: string?, login_time: string?): any
+    local meta = login_time and { session = { login_time = login_time } } or {}
     local result, err = funcs.new()
-        :with_actor(security.new_actor(actor_id, {}))
+        :with_actor(security.new_actor(actor_id, meta))
         :with_scope(scope)
         :call(PROBE, op, id)
     if err then error("splash probe " .. op .. ": " .. tostring(err)) end
     return result
 end
 
-local function resolved_id(actor_id: string, scope: any): string?
-    local r = call(actor_id, scope, "resolve")
+local function resolved_id(actor_id: string, scope: any, login_time: string?): string?
+    local r = call(actor_id, scope, "resolve", nil, login_time)
     if r.splash then return tostring(r.splash.id) end
     return nil
 end
@@ -60,6 +62,29 @@ local function contains(list: { any }, value: string): boolean
         if v == value then return true end
     end
     return false
+end
+
+-- The caller's dismissal records, read and written through the profile contract.
+local function profile(actor_id: string): any
+    local def, derr = contract.get("kickside.users.profile:profile")
+    if not def then error("profile contract: " .. tostring(derr)) end
+    local inst, oerr = def
+        :with_actor(security.new_actor(actor_id, {}))
+        :with_scope(member_scope())
+        :open()
+    if not inst then error("profile open: " .. tostring(oerr)) end
+    return inst
+end
+
+local function seen_records(actor_id: string): { any }
+    local r = profile(actor_id):get({ namespace = "kickside.ui", key = "seen_splashes" })
+    test.eq(r.success, true, tostring(r.error))
+    return r.value or {}
+end
+
+local function write_seen_records(actor_id: string, records: { any })
+    local r = profile(actor_id):set({ namespace = "kickside.ui", key = "seen_splashes", value = records })
+    test.eq(r.success, true, tostring(r.error))
 end
 
 -- Clears instance completion so a case starts from an instance that has not
@@ -153,6 +178,56 @@ local function define_tests()
 
             test.is_nil(resolved_id("app:ui_test_member_c2", member_scope()))
             test.eq(resolved_id("app:ui_test_member_d2", member_scope()), TOUR)
+        end)
+
+        test.it("shows a splash dismissed for one sign-in again at the next sign-in", function()
+            local actor = "app:ui_test_reminder_member"
+            local first, second = "2026-01-01T08:00:00Z", "2026-01-02T08:00:00Z"
+            test.eq(resolved_id(actor, member_scope(), first), REMINDER)
+            for _, login_time in ipairs({ first, second }) do
+                test.eq(resolved_id(actor, member_scope(), login_time), REMINDER)
+                test.eq(call(actor, member_scope(), "mark_seen", REMINDER, login_time).ok, true)
+                test.eq(call(actor, member_scope(), "mark_seen", REMINDER, login_time).ok, true)
+                test.neq(resolved_id(actor, member_scope(), login_time), REMINDER)
+            end
+            local records = 0
+            for _, record in ipairs(seen_records(actor)) do
+                if type(record) == "table" and record.id == REMINDER then records = records + 1 end
+            end
+            test.eq(records, 1)
+        end)
+
+        test.it("keeps a once-per-user splash dismissed across sign-ins", function()
+            local actor = "app:ui_test_tour_member"
+            local first, second = "2026-01-01T08:00:00Z", "2026-01-02T08:00:00Z"
+            test.eq(call(actor, member_scope(), "mark_seen", TOUR, first).ok, true)
+            test.is_nil(resolved_id(actor, member_scope(), second))
+            test.eq(call(actor, member_scope(), "mark_seen", REMINDER, first).ok, true)
+            test.is_nil(resolved_id(actor, member_scope(), second))
+        end)
+
+        test.it("shows a reminder again that an earlier release recorded as seen for good", function()
+            local actor = "app:ui_test_reminder_upgraded"
+            write_seen_records(actor, { REMINDER })
+            test.eq(resolved_id(actor, member_scope(), "2026-01-01T08:00:00Z"), REMINDER)
+        end)
+
+        test.it("replays a reminder dismissed in the current sign-in", function()
+            local actor = "app:ui_test_reminder_replay"
+            local login_time = "2026-01-01T08:00:00Z"
+            test.eq(call(actor, member_scope(), "mark_seen", REMINDER, login_time).ok, true)
+            test.eq(call(actor, member_scope(), "mark_unseen", REMINDER, login_time).ok, true)
+            test.eq(resolved_id(actor, member_scope(), login_time), REMINDER)
+        end)
+
+        test.it("validates the optional dismissal declaration", function()
+            test.eq(ui_types.splash_dismissal(nil), "user")
+            test.eq(ui_types.splash_dismissal("sign_in"), "sign_in")
+            for _, value in ipairs({ "session", "", true, 1 }) do
+                local dismissal, err = ui_types.splash_dismissal(value)
+                test.is_nil(dismissal)
+                test.is_true(string.find(tostring(err), "splash dismissal", 1, true) ~= nil)
+            end
         end)
 
         test.it("reopens personal onboarding only for the requesting user", function()

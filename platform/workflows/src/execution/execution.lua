@@ -84,6 +84,7 @@ local function run_version(workflow_id: string, version: number, input: any, opt
         run_id = res.run_id,
         dataflow_id = res.dataflow_id,
         status = str(res.status) ~= "" and res.status or "running",
+        waiting_for = str(res.waiting_for) ~= "" and res.waiting_for or nil,
         success = res.success,
         data = res.data,
         error = res.error,

@@ -6,6 +6,7 @@ local security = require("security")
 local arm = require("arm_decision")
 local test_identity = require("test_identity")
 local contract = require("contract")
+local registry = require("registry")
 local component = require("component")
 
 type Map = { [string]: any }
@@ -113,6 +114,17 @@ local function define_tests()
             test.eq(((params :: Map).metadata :: Map).run_id, "run-1")
             test.eq(((params :: Map).trace_context :: Map).correlation_key, "review-1")
             test.eq((((params :: Map).metadata :: Map).form :: Map).type, "object")
+        end)
+
+        test.it("declares the route of the item it creates", function()
+            local input = args("reviewer")
+            local params, err = arm.preview_decision(input)
+            test.is_nil(err)
+            local entry, entry_err = registry.get(ARM_ID)
+            test.is_nil(entry_err)
+            local ids: { [string]: string } = { dataflow_id = input.dataflow_id, signal_id = input.signal_id }
+            local route = tostring((entry :: any).meta.answer_route):gsub("{([%w_]+)}", ids)
+            test.eq(route, "/inbox/" .. (params :: Map).id)
         end)
 
         test.it("derives a distinct title and editable defaults from each reviewed input", function()

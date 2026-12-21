@@ -184,11 +184,11 @@ onBeforeUnmount(() => { sequence += 1 })
       <article v-for="row in history" :key="row.key" class="kx-history-entry">
         <div class="kx-history-head">
           <time class="kx-history-meta" :datetime="row.at">{{ relativeTime(row.at, { future: true }) }}</time>
-          <span class="kx-history-state">{{ row.outcome }}</span>
           <span v-if="row.recover" class="kx-history-actions">
             <Button type="button" label="Replay" size="small" text :disabled="busy" aria-label="Replay this run" @click="recover('replay', row.recover)" />
             <Button type="button" label="Discard" size="small" text severity="secondary" :disabled="busy" aria-label="Discard this run" @click="recover('discard', row.recover)" />
           </span>
+          <span class="kx-history-state">{{ row.outcome }}</span>
         </div>
         <dl class="kx-history-kv">
           <dt class="kx-dfact-k">{{ row.role }}</dt><dd class="kx-history-v" :aria-label="row.role">{{ row.account }}</dd>

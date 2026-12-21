@@ -4,6 +4,7 @@ local uuid_v4 = uuid.v4
 local json = require("json")
 local funcs = require("funcs")
 local security = require("security")
+local registry = require("registry")
 local time = require("time")
 local workflow = require("workflow")
 local version_publish = require("version_publish")
@@ -84,6 +85,43 @@ local function define_tests()
             })) :: Map
             test.is_false(invalid.success)
             test.contains(tostring(invalid.error), "input does not match Start schema")
+        end)
+
+        test.it("declares Run Workflow without private so approval applies while keeping it out of discovery", function()
+            local entry, entry_err = registry.get("kickside.workflows.agent:flow_run_tool")
+            test.is_nil(entry_err)
+            test.not_nil(entry)
+            local meta = ((entry :: Map).meta or {}) :: Map
+            test.is_nil(meta.private)
+            test.is_true(meta.public ~= true)
+            test.is_nil(meta.approval)
+            test.eq(meta.title, "Run Workflow")
+            test.is_true(type(meta.title) == "string" and not (meta.title :: string):find("[:_]"))
+            test.is_true(type(meta.description) == "string" and #(meta.description :: string) > 0)
+            test.is_true(not (meta.description :: string):find("[:_]"))
+            test.eq(meta.icon, "tabler:player-play")
+        end)
+
+        test.it("refuses Run Workflow calls without a valid cataloged workflow reference", function()
+            local owner = "workflow-unbound-" .. uuid_v4()
+            local missing_ref = select(1, call_as(owner, {
+                op = "workflow_traits_invoke_raw",
+                args = {},
+            })) :: Map
+            test.is_false(missing_ref.success)
+
+            local missing_input = select(1, call_as(owner, {
+                op = "workflow_traits_invoke_raw",
+                args = { flow_ref = { kind = "flow", id = "wf-" .. uuid_v4(), version = 1 } },
+            })) :: Map
+            test.is_false(missing_input.success)
+
+            local unknown = select(1, call_as(owner, {
+                op = "workflow_traits_invoke_raw",
+                args = { flow_ref = { kind = "flow", id = "wf-" .. uuid_v4(), version = 1 }, input = {} },
+            })) :: Map
+            test.is_false(unknown.success)
+            test.contains(tostring(unknown.error), "not published and callable")
         end)
 
         test.it("lists a published Flow for exact Automation binding selection", function()

@@ -146,6 +146,59 @@ local function run()
             local agent = (catalog :: Map)["kickside.agents:block.agent"] :: Map
             test.eq((((agent.declaration :: Map).data :: Map).block :: Map).api_version, "kickside.block/v1")
         end)
+
+        test.it("keeps valid descriptors when upstream or normalization reports an invalid block", function()
+            local valid = explicit_descriptor("acme.good:step")
+            local malformed: Map = {
+                id = "acme.bad:step",
+                ports = "not-an-array",
+            }
+            local upstream_invalid: Map = {
+                ["acme.other:broken"] = {
+                    id = "acme.other:broken",
+                    namespace = "acme.other",
+                    reason = "acme.other:broken.data.block contains unsupported field extra",
+                    source_kind = "block",
+                    code = "block_declaration_invalid",
+                    message = "Block acme.other:broken of acme.other is invalid: acme.other:broken.data.block contains unsupported field extra",
+                },
+            }
+            local old = block_catalog._blocks
+            block_catalog._blocks = {
+                catalog = function()
+                    return {
+                        ["acme.good:step"] = valid,
+                        ["acme.bad:step"] = malformed,
+                    }, nil, upstream_invalid
+                end,
+                invalid_record = old.invalid_record,
+                invalid_error = old.invalid_error,
+            }
+            local catalog, err, invalid = block_catalog.catalog()
+            local resolved_bad, resolve_bad_err = block_catalog.resolve("acme.other:broken")
+            local resolved_missing, resolve_missing_err = block_catalog.resolve("acme.missing:step")
+            block_catalog._blocks = old
+
+            test.is_nil(err)
+            test.not_nil((catalog :: Map)["acme.good:step"])
+            test.is_nil((catalog :: Map)["acme.bad:step"])
+            test.is_nil((catalog :: Map)["acme.other:broken"])
+            test.not_nil((invalid :: Map)["acme.other:broken"])
+            test.not_nil((invalid :: Map)["acme.bad:step"])
+            test.eq((invalid :: Map)["acme.bad:step"].namespace, "acme.bad")
+            test.eq((invalid :: Map)["acme.bad:step"].code, "block_declaration_invalid")
+            test.eq((invalid :: Map)["acme.bad:step"].message, "Block acme.bad:step of acme.bad is invalid: " .. tostring((invalid :: Map)["acme.bad:step"].reason))
+
+            test.is_nil(resolved_bad)
+            test.is_true(errors.is(resolve_bad_err, errors.INVALID))
+            test.eq((resolve_bad_err :: any):details().code, "block_declaration_invalid")
+            test.eq((resolve_bad_err :: any):details().block_id, "acme.other:broken")
+            test.eq((resolve_bad_err :: any):details().namespace, "acme.other")
+            test.eq((resolve_bad_err :: any):message(), "Block acme.other:broken of acme.other is invalid: acme.other:broken.data.block contains unsupported field extra")
+
+            test.is_nil(resolved_missing)
+            test.is_true(errors.is(resolve_missing_err, errors.NOT_FOUND))
+        end)
     end)
 end
 

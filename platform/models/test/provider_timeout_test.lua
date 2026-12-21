@@ -77,13 +77,12 @@ local function define_tests()
             assert(ok, tostring(failure))
         end)
 
-        test.it("rejects invalid retry numbers and allows a retry policy to be cleared", function()
+        test.it("rejects invalid retry numbers and allows zero attempts or clearing", function()
             local id = "provider-retry-validation"
             local profile
             local ok, failure = pcall(function()
                 for _, field in ipairs({"attempts", "backoff_ms"}) do
                     local invalid = {false, -1, "30 seconds", "30", 0/0, math.huge}
-                    if field == "attempts" then table.insert(invalid, 0) end
                     for _, value in ipairs(invalid) do
                         local retry = {attempts = 2, backoff_ms = 250, [field] = value}
                         local created, err = repo.create_profile({
@@ -94,19 +93,22 @@ local function define_tests()
                     end
                 end
                 profile = assert(repo.create_profile({
-                    id = id, name = id, provider_id = provider, retry = {attempts = 2, backoff_ms = 250},
+                    id = id, name = id, provider_id = provider, retry = {attempts = 0},
                 }))
+                test.eq(profile.config.retry.attempts, 0)
+                test.eq(assert(repo.get_profile(id)).config.retry.attempts, 0)
                 for _, field in ipairs({"attempts", "backoff_ms"}) do
                     local invalid = {false, -1, "30 seconds", "30", 0/0, math.huge}
-                    if field == "attempts" then table.insert(invalid, 0) end
                     for _, value in ipairs(invalid) do
                         local updated, err = repo.update_profile(id, {retry = {attempts = 2, [field] = value}})
                         assert_invalid_number(updated, err, "retry." .. field)
                     end
                 end
+                test.eq(assert(repo.update_profile(id, {retry = {attempts = 2, backoff_ms = 250}})).config.retry.attempts, 2)
                 local retry = assert(repo.get_profile(id)).config.retry
                 test.eq(retry.attempts, 2)
                 test.eq(retry.backoff_ms, 250)
+                test.eq(assert(repo.update_profile(id, {retry = {attempts = 0}})).config.retry.attempts, 0)
                 test.is_nil(assert(repo.update_profile(id, {retry = {}})).config.retry)
             end)
             if profile then assert(repo.delete_profile(profile.id)) end

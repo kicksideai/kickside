@@ -26,6 +26,8 @@ entries:
     method: adopt
     modules: *asset_modules
     imports: *asset_imports
+    security:
+      policies: []
 
   - name: reap_component_upload
     kind: function.lua
@@ -35,3 +37,5 @@ entries:
     method: reap
     modules: *asset_modules
     imports: *asset_imports
+    security:
+      policies: []

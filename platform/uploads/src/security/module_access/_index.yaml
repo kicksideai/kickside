@@ -32,7 +32,7 @@ entries:
   kind: security.policy
   meta:
     private: true
-  groups: []
+  groups: [kickside.uploads.security:consumer]
   policy:
     resources:
     - kickside.uploads:*

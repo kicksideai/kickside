@@ -59,6 +59,10 @@ A wait Block can declare `execution.arm_id`, the function invoked after
 `dataflow_id`, `node_id`, `signal_id`, `input`, `config`, and opaque `run_context`,
 plus Dataflow's stable `idempotency_key`. Arm side effects must be idempotent.
 
+An arm whose wait a person ends declares where they answer in `meta.answer_route`, an app
+route with `{dataflow_id}` and `{signal_id}` in place of the wait's ids. An arm without it
+opens a wait that continues without a person.
+
 An arm is also callable directly. Before writing an external request, call
 `kickside.blocks:authorize_arm` through `funcs.call` under the current actor:
 
@@ -144,7 +148,7 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 | Requirement | Declared default |
 | --- | --- |
-| [`kickside.blocks:process_host`](src/_index.yaml) | Host supplies the value |
+| [`kickside.blocks:process_host`](src/_index.yaml) | `app:processes` |
 
 ## Links
 

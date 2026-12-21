@@ -26,7 +26,7 @@ entries:
 
   - name: dep.wippy.migration
     kind: ns.dependency
-    version: '*'
+    version: '>=0.3.29'
     component: wippy/migration
 
   - name: api_router
@@ -52,16 +52,24 @@ entries:
         path: .meta.router
       - entry: kickside.hub.first_boot:status.endpoint
         path: .meta.router
+      - entry: kickside.hub.install_run:start.endpoint
+        path: .meta.router
+      - entry: kickside.hub.install_run:status.endpoint
+        path: .meta.router
 
   - name: process_host
     kind: ns.requirement
     default: app:processes
     meta:
       value_kind: process.host
-      description: Process host the first-boot module installer runs on.
+      description: Process host the first-boot module installer and the module install run worker run on.
     targets:
       - entry: kickside.hub.first_boot:service
         path: .host
+      - entry: kickside.hub.install_run:config
+        path: .meta.host
+      - entry: kickside.hub.install_run:worker_host
+        path: .policy.resources
 
   # ─── Hub UI (self-served web component) ───────────────────────────────
   - name: ui_server

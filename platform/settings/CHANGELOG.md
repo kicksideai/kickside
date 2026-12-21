@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.28](https://github.com/kicksideai/kickside/compare/settings-v0.3.27...settings-v0.3.28) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.3.27](https://github.com/kicksideai/kickside/compare/settings-v0.3.26...settings-v0.3.27) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+
 ## [0.3.26](https://github.com/kicksideai/kickside/compare/settings-v0.3.25...settings-v0.3.26) (2026-12-19)
 
 

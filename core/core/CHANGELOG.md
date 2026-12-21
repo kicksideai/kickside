@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.74](https://github.com/kicksideai/kickside/compare/core-v0.3.73...core-v0.3.74) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.3.73](https://github.com/kicksideai/kickside/compare/core-v0.3.72...core-v0.3.73) (2026-12-21)
+
+
+### Bug Fixes
+
+* **core:** a delete of a deleted thread answers denied access every time ([#1372](https://github.com/kicksideai/kickside/issues/1372)) ([d7098f7](https://github.com/kicksideai/kickside/commit/d7098f755ef8f2d0fac57f64684c1bfcfd25fac8))
+
 ## [0.3.72](https://github.com/kicksideai/kickside/compare/core-v0.3.71...core-v0.3.72) (2026-12-19)
 
 

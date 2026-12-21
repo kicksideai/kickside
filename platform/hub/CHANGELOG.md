@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.96](https://github.com/kicksideai/kickside/compare/hub-v0.1.95...hub-v0.1.96) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.1.95](https://github.com/kicksideai/kickside/compare/hub-v0.1.94...hub-v0.1.95) (2026-12-21)
+
+
+### Features
+
+* **hub:** module installs run on the server and survive leaving setup ([#1346](https://github.com/kicksideai/kickside/issues/1346)) ([0ea00d0](https://github.com/kicksideai/kickside/commit/0ea00d0c5fe59c6776854325e362c0e614bc2c9c))
+
+
+### Bug Fixes
+
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+* **hub:** the readiness probe may read the first-boot service state ([#1384](https://github.com/kicksideai/kickside/issues/1384)) ([ea02ec0](https://github.com/kicksideai/kickside/commit/ea02ec06ca9d06ab0e0afe69a9ff5e01716c919c))
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+* **sessions, hub:** chat note links look like links, the match notice follows the selection, the chat tab waits for an agent ([#1350](https://github.com/kicksideai/kickside/issues/1350)) ([df9d22a](https://github.com/kicksideai/kickside/commit/df9d22af58548f52284f47e1bb1f55ce5a28ba9b))
+
+## [0.1.94](https://github.com/kicksideai/kickside/compare/hub-v0.1.93...hub-v0.1.94) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hub:** removal dialog renders a blocked preview; an unreachable Hub shows as an unavailable catalog ([#1339](https://github.com/kicksideai/kickside/issues/1339)) ([2a41026](https://github.com/kicksideai/kickside/commit/2a410260707ac377530579061c8a917c089f054c))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+
 ## [0.1.93](https://github.com/kicksideai/kickside/compare/hub-v0.1.92...hub-v0.1.93) (2026-12-19)
 
 

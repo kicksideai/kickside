@@ -377,7 +377,6 @@ entries:
       failure_classification: kickside.automation:failure_classification
       automations_lib: kickside.automation:automation
       round_ledger: kickside.automation:round_ledger
-      round_history: kickside.automation:round_history
       round_commit: kickside.automation:round_commit
       round_prepared: kickside.automation:round_prepared
       round_provenance: kickside.automation:round_provenance

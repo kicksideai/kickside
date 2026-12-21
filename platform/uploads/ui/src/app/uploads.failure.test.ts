@@ -67,6 +67,41 @@ describe('the reason a failed upload gives', () => {
       reason: 'Text recognition failed.',
     },
     {
+      kind: 'a document over the size limit',
+      upload: failed({ mime_type: 'application/pdf', filename: 'large.pdf', size: 6 * 1024, meta: {}, failure: { code: 'document_too_large', size: 6 * 1024, limit: 5000 } }),
+      reason: 'This file is 6.0 KB; files up to 4.9 KB can be added.',
+    },
+    {
+      kind: 'a document over a limit the record does not name',
+      upload: failed({ mime_type: 'application/pdf', filename: 'large.pdf', meta: {}, failure: { code: 'document_too_large' } }),
+      reason: 'This file is larger than files that can be added.',
+    },
+    {
+      kind: 'a document that cannot be read',
+      upload: failed({ mime_type: 'application/pdf', filename: 'broken.pdf', meta: {}, failure: { code: 'document_unreadable' } }),
+      reason: 'This file could not be read. It may be damaged.',
+    },
+    {
+      kind: 'recognition whose model could not be used',
+      upload: failed({ mime_type: 'application/pdf', filename: 'scan.pdf', failure: { code: 'recognition_unavailable' } }),
+      reason: 'Text recognition could not use its model. Retry, or check the recognition model in settings.',
+    },
+    {
+      kind: 'a document page that could not be turned into an image',
+      upload: failed({ mime_type: 'application/pdf', filename: 'scan.pdf', page_failure: { page: 4, code: 'render_failed', failed_pages: 1 } }),
+      reason: 'Page 4 could not be turned into an image for text recognition.',
+    },
+    {
+      kind: 'a document failure ahead of its page failure',
+      upload: failed({ mime_type: 'application/pdf', filename: 'scan.pdf', failure: { code: 'recognition_unavailable' }, page_failure: { page: 1, code: 'transcription_failed', failed_pages: 1 } }),
+      reason: 'Text recognition could not use its model. Retry, or check the recognition model in settings.',
+    },
+    {
+      kind: 'a failure code the screen does not know',
+      upload: failed({ mime_type: 'application/pdf', meta: {}, failure: { code: 'something_new' } }),
+      reason: GENERIC,
+    },
+    {
       kind: 'a failure the server gave no code for',
       upload: failed({ mime_type: 'application/pdf', meta: {} }),
       reason: GENERIC,

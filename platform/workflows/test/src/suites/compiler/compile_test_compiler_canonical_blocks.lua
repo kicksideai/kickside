@@ -250,6 +250,34 @@ local REVIEW_KIND = {
     }),
 }
 
+local RUN_CODE_KIND = {
+    ["kickside.workflows.test.block:run_code"] = explicit_fixture("kickside.workflows.test.block:run_code", {
+        kind = "block",
+        execution = { kind = "function", function_id = "example.code:run" },
+        ports = {
+            { id = "result", direction = "out", condition = "output.ok == true" },
+            { id = "error", direction = "out", condition = "output.ok == false",
+                role = "error", error_transform = "{ code: output.error.kind, message: output.error.message }" },
+        },
+    }),
+    ["kickside.workflows.test.block:custom_error_id"] = explicit_fixture("kickside.workflows.test.block:custom_error_id", {
+        kind = "block",
+        execution = { kind = "function", function_id = "example.code:run" },
+        ports = {
+            { id = "result", direction = "out", condition = "output.ok == true" },
+            { id = "problem", direction = "out", condition = "output.ok == false", role = "error" },
+        },
+    }),
+    ["kickside.workflows.test.block:unmarked_error_id"] = explicit_fixture("kickside.workflows.test.block:unmarked_error_id", {
+        kind = "block",
+        execution = { kind = "function", function_id = "example.code:run" },
+        ports = {
+            { id = "result", direction = "out", condition = "output.ok == true" },
+            { id = "error", direction = "out", condition = "output.ok == false" },
+        },
+    }),
+}
+
 local TOOL_KIND = {
     ["app:tool_count_files"] = {
         id = "app:tool_count_files",
@@ -388,6 +416,137 @@ local function define_tests()
             test.is_true((res :: Map).ok)
             test.eq(#targets_of(res, "review"), 2)
             test.eq(tostring((first_target(res, "review", "stopped") :: Map).condition), "output.outcome == 'reject'")
+        end)
+
+        test.it("fails the run when an unrouted conditional port declares role error", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("code", "run_code", { config = {} }),
+                    fn("done", { ref = "m:done" }),
+                },
+                {
+                    e("e0", "t", "code"),
+                    e("ok", "code", "done", { source_port = "result" }),
+                }), { blocks = RUN_CODE_KIND }))
+            test.is_true((res :: Map).ok)
+
+            local ok_target, err_target = nil, nil
+            for _, tg in ipairs(targets_of(res, "code")) do
+                if tg.condition == "output.ok == true" then ok_target = tg
+                elseif tg.condition == "output.ok == false" then err_target = tg end
+            end
+            test.eq(tostring((ok_target :: Map).node_id), "done")
+            test.not_nil(err_target)
+            test.eq(tostring((err_target :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring((err_target :: Map).discriminator), "error")
+            test.eq(tostring((err_target :: Map).node_id), "code")
+            test.is_nil((err_target :: Map).key)
+            test.eq(tostring((err_target :: Map).transform), "{ code: output.error.kind, message: output.error.message }")
+        end)
+
+        test.it("decides unrouted failure ports by declaration role rather than port id", function()
+            local marked = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("code", "custom_error_id", { config = {} }),
+                    fn("done", { ref = "m:done" }),
+                },
+                {
+                    e("e0", "t", "code"),
+                    e("ok", "code", "done", { source_port = "result" }),
+                }), { blocks = RUN_CODE_KIND }))
+            test.is_true((marked :: Map).ok)
+            local marked_err = nil
+            for _, tg in ipairs(targets_of(marked, "code")) do
+                if tg.condition == "output.ok == false" then marked_err = tg end
+            end
+            test.not_nil(marked_err)
+            test.eq(tostring((marked_err :: Map).discriminator), "error")
+            test.eq(tostring((marked_err :: Map).node_id), "code")
+            test.is_nil((marked_err :: Map).transform)
+
+            local unmarked = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("code", "unmarked_error_id", { config = {} }),
+                    fn("done", { ref = "m:done" }),
+                },
+                {
+                    e("e0", "t", "code"),
+                    e("ok", "code", "done", { source_port = "result" }),
+                }), { blocks = RUN_CODE_KIND }))
+            test.is_true((unmarked :: Map).ok)
+            local unmarked_err = nil
+            for _, tg in ipairs(targets_of(unmarked, "code")) do
+                if tg.condition == "output.ok == false" then unmarked_err = tg end
+            end
+            test.not_nil(unmarked_err)
+            test.eq(tostring((unmarked_err :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring((unmarked_err :: Map).key), "result")
+            test.is_nil((unmarked_err :: Map).discriminator)
+        end)
+
+        test.it("sends a wired role error port only to its own branch", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    fn("t"),
+                    declared_step("code", "run_code", { config = {} }),
+                    fn("done", { ref = "m:done" }),
+                    fn("handle", { ref = "m:handle" }),
+                },
+                {
+                    e("e0", "t", "code"),
+                    e("ok", "code", "done", { source_port = "result" }),
+                    e("err", "code", "handle", { source_port = "error" }),
+                }), { blocks = RUN_CODE_KIND }))
+            test.is_true((res :: Map).ok)
+            test.eq(#targets_of(res, "code"), 2)
+            local handle_target = first_target(res, "code", "handle")
+            test.eq(tostring((handle_target :: Map).condition), "output.ok == false")
+            test.eq(tostring((handle_target :: Map).discriminator), "default")
+        end)
+
+        test.it("routes unrouted role error ports on a leaf block when no Finish boundary exists", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    declared_step("code", "run_code", { config = {} }),
+                },
+                {}), { blocks = RUN_CODE_KIND }))
+            test.is_true((res :: Map).ok)
+            test.is_true((res :: Map).synthesized_start)
+            local ok_target: Map? = nil
+            local err_target: Map? = nil
+            for _, tg in ipairs(targets_of(res, "code")) do
+                if tg.condition == "output.ok == true" then ok_target = tg end
+                if tg.condition == "output.ok == false" then err_target = tg end
+            end
+            test.not_nil(ok_target)
+            test.eq(tostring((ok_target :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring((ok_target :: Map).key), "result")
+            test.is_nil((ok_target :: Map).discriminator)
+            test.not_nil(err_target)
+            test.eq(tostring((err_target :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring((err_target :: Map).discriminator), "error")
+            test.eq(tostring((err_target :: Map).node_id), "code")
+            test.eq(tostring((err_target :: Map).transform), "{ code: output.error.kind, message: output.error.message }")
+        end)
+
+        test.it("still requires a Finish boundary when a conditional leaf block has no outgoing edges", function()
+            local res = select(1, compiler.compile(doc(
+                {
+                    { id = "start", kind = "start", title = "Start", config = { input_schema = object_schema() } },
+                    n("b", "branch", { config = { predicate = "output.go == true" } }),
+                    declared_step("code", "run_code", { config = {} }),
+                    { id = "finish", kind = "finish", title = "Finish", config = { output_schema = object_schema() } },
+                },
+                {
+                    e("e0", "start", "b"),
+                    e("yes", "b", "finish", { source_port = "true" }),
+                    e("no", "b", "code", { source_port = "false" }),
+                }), { blocks = RUN_CODE_KIND }))
+            test.is_false((res :: Map).ok)
+            test.is_true(error_codes(res).workflow_leaf_must_finish)
         end)
 
         test.it("refuses a Block missing a required config field", function()
