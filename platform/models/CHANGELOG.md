@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/models-v0.1.112...models-v0.1.113) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.1.112](https://github.com/kicksideai/kickside/compare/models-v0.1.111...models-v0.1.112) (2026-12-21)
 
 

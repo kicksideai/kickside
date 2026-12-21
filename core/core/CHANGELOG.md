@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.74](https://github.com/kicksideai/kickside/compare/core-v0.3.73...core-v0.3.74) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.3.73](https://github.com/kicksideai/kickside/compare/core-v0.3.72...core-v0.3.73) (2026-12-21)
 
 
