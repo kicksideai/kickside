@@ -7,6 +7,7 @@
 
 local json = require("json")
 local security = require("security")
+local registry = require("registry")
 local types = require("types")
 local store = require("store")
 local workflow_repo = require("workflow_repo")
@@ -132,8 +133,18 @@ local function order_of(node: Map): number
     return tonumber(map(map(decode(node.metadata)).presentation).order) or 0
 end
 
--- fold(input) -> state. input = { flow, nodes, inputs?, run?, title?, output? }; inputs are
--- the nodes' input rows, oldest first. Pure.
+-- Where a parked step is answered. The function that opened the wait (its arm) declares the
+-- way in meta.answer_route, with {dataflow_id} and {signal_id} in place of the wait's ids.
+local function answer_route(declared: any, dataflow_id: string, signal_id: string): string?
+    local route = str(declared)
+    if route == "" then return nil end
+    local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
+    return (route:gsub("{([%w_]+)}", ids))
+end
+
+-- fold(input) -> state. input = { flow, nodes, inputs?, run?, title?, output?, answers? }; inputs
+-- are the nodes' input rows, oldest first; answers is where the caller answers a step, by its
+-- node id. Pure.
 function M.fold(input: Map): Map
     local flow = map(input.flow)
     local run = input.run and map(input.run) or nil
@@ -164,7 +175,10 @@ function M.fold(input: Map): Map
     end
     local ended: Map? = TERMINAL[status] and finished_at ~= "" and { status = status, at = finished_at } or nil
     for _, node in ipairs(nodes) do
-        by_id[str(node.node_id)] = step_of(node, input_at[str(node.node_id)], ended)
+        local id = str(node.node_id)
+        local step = step_of(node, input_at[id], ended)
+        if step.status == "waiting" then step.answer_route = map(input.answers)[id] end
+        by_id[id] = step
     end
     local steps: { Map } = {}
     local counts: Map = { total = 0, done = 0, failed = 0, running = 0 }
@@ -255,6 +269,33 @@ local function load(dataflow_id: any): (Map?, error?)
     return { flow = flow, run = run, title = title }, nil
 end
 
+-- Where the caller answers the run's parked steps, by node id. The person who started the run
+-- answers them; anyone else who can read the run gets none.
+local function answers_for(flow: Map, nodes: { Map }): (Map, error?)
+    local out: Map = {}
+    local actor = security.actor()
+    if not actor or str(flow.actor_id) ~= tostring(actor:id()) then return out, nil end
+    local waiting: { string } = {}
+    for _, node in ipairs(nodes) do
+        if str(node.status) == "waiting" then waiting[#waiting + 1] = str(node.node_id) end
+    end
+    if #waiting == 0 then return out, nil end
+    local id = str(flow.dataflow_id)
+    local rows, err = node_reader.with_dataflow(id):with_nodes(waiting):fetch_options({ config = true, metadata = false }):all()
+    if err then return out, engine_error(err) end
+    for _, row in ipairs(rows or {}) do
+        local config = map(decode((row :: Map).config))
+        local node_id = str((row :: Map).node_id)
+        if str(config.arm_id) ~= "" then
+            local arm, arm_err = registry.get(config.arm_id)
+            if arm_err and not errors.is(arm_err, errors.NOT_FOUND) then return out, engine_error(arm_err) end
+            local signal_id = str(config.signal_id) ~= "" and str(config.signal_id) or node_id
+            out[node_id] = answer_route(map(map(arm).meta).answer_route, id, signal_id)
+        end
+    end
+    return out, nil
+end
+
 function M.read(dataflow_id: any): (Map?, error?)
     local loaded, err = load(dataflow_id)
     if err or not loaded then return nil, err end
@@ -264,6 +305,8 @@ function M.read(dataflow_id: any): (Map?, error?)
     local inputs, inputs_err = data_reader.with_dataflow(id):with_data_types(consts.DATA_TYPE.NODE_INPUT)
         :fetch_options({ content = false, metadata = false, resolve_references = false }):all()
     if inputs_err then return nil, engine_error(inputs_err) end
+    local answers, answers_err = answers_for(loaded.flow :: Map, nodes or {})
+    if answers_err then return nil, answers_err end
     local status = loaded.run and str(loaded.run.status) or str(loaded.flow.status)
     local output: any = nil
     if status == "completed" then
@@ -273,7 +316,7 @@ function M.read(dataflow_id: any): (Map?, error?)
         if out_err then return nil, engine_error(out_err) end
         output = out
     end
-    return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, inputs = inputs, output = output }), nil
+    return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, inputs = inputs, output = output, answers = answers }), nil
 end
 
 -- step(dataflow_id, node_id) -> { output? } for one step, read on demand.
@@ -310,7 +353,7 @@ end
 local function step_lines(lines: { string }, steps: { Map }, depth: number): ()
     for index, step in ipairs(steps) do
         local line = string.rep("  ", depth) .. tostring(index) .. ". " .. str(step.title)
-            .. (step.iteration and (" (item " .. tostring(math.floor(step.iteration) + 1) .. ")") or "")
+            .. (step.iteration and (" (item " .. tostring(math.floor(step.iteration)) .. ")") or "")
             .. ": " .. str(step.status) .. duration_text(step.duration_ms)
         if step.reason then line = line .. " - " .. str(step.reason) end
         lines[#lines + 1] = line

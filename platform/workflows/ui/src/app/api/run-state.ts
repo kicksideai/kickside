@@ -17,6 +17,8 @@ export interface RunStep {
   reason?: string
   code?: string
   note?: string
+  /** Where the person who reads this answers the waiting step, as an app route. */
+  answer_route?: string
   steps: RunStep[]
 }
 
@@ -71,6 +73,7 @@ function asStep(raw: unknown): RunStep {
     reason: text(r.reason),
     code: text(r.code),
     note: text(r.note),
+    answer_route: text(r.answer_route),
     steps: Array.isArray(r.steps) ? r.steps.map(asStep) : [],
   }
 }

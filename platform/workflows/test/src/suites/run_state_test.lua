@@ -67,7 +67,7 @@ local function define_tests()
                     node("second", "running", "2026-12-20T10:00:02Z", { metadata = { title = "Second", presentation = { order = 2 } } }),
                     node("first", "completed", "2026-12-20T10:00:01Z", { metadata = { title = "First", presentation = { order = 1 } } }),
                     node("body", "template", "2026-12-20T10:00:01Z", { parent_node_id = "second" }),
-                    node("item-0", "completed", "2026-12-20T10:00:03Z", { parent_node_id = "second", metadata = { title = "Item", iteration = 0 } }),
+                    node("item-0", "completed", "2026-12-20T10:00:03Z", { parent_node_id = "second", metadata = { title = "Item", iteration = 1 } }),
                 },
             })
             test.eq(state.status, "running")
@@ -77,7 +77,8 @@ local function define_tests()
             test.eq(state.steps[2].title, "Second")
             test.is_nil(state.steps[2].finished_at)
             test.eq(#state.steps[2].steps, 1)
-            test.eq(state.steps[2].steps[1].iteration, 0)
+            test.eq(state.steps[2].steps[1].iteration, 1)
+            test.contains(run_state.text(state), "Item (item 1): completed")
             test.eq(state.counts.total, 2)
             test.eq(state.counts.done, 1)
             test.eq(state.counts.running, 1)
@@ -161,6 +162,17 @@ local function define_tests()
             test.eq(state.code, "agent_not_found")
         end)
 
+        test.it("says where a waiting step is answered, and only while it waits", function()
+            local answers: Map = { review = "/inbox/one", done = "/inbox/two" }
+            local state = run_state.fold({
+                flow = { dataflow_id = "df-9", status = "waiting", created_at = "2026-12-20T10:00:00Z", metadata = {} },
+                nodes = { node("done", "completed", "2026-12-20T10:00:01Z"), node("review", "waiting", "2026-12-20T10:00:02Z") },
+                answers = answers,
+            })
+            test.is_nil((find_step(state.steps, "done") :: Map).answer_route)
+            test.eq((find_step(state.steps, "review") :: Map).answer_route, "/inbox/one")
+        end)
+
         test.it("names the run state component and the run it shows in the artifact content", function()
             local encoded = run_state_card.content("df-3", {
                 run_id = "run-3", flow_ref = { kind = "flow", id = "wf-3", version = 2 },
@@ -217,6 +229,42 @@ local function define_tests()
             local stranger = state_as("run-state-stranger-" .. uuid_v4(), { op = "run_state", dataflow_id = dataflow_id })
             test.is_false(stranger.success)
             test.is_true(stranger.not_found)
+        end)
+
+        test.it("tells the person who started a waiting run where to answer, and no other reader", function()
+            local owner, reader = "run-state-owner-" .. uuid_v4(), "run-state-reader-" .. uuid_v4()
+            local id = component_workflow(owner, "Ask first")
+            local shared, share_err = call_as(owner, { op = "workflow_component_grant", workflow_id = id, subject_id = reader })
+            test.is_nil(share_err)
+            test.is_true((shared :: Map).success, tostring((shared :: Map).error))
+            apply_and_publish(id, {
+                fixture("t"),
+                sc.n("ask", "block", { ref = "app:block.test_external_wait", title = "Approve it", config = {} }),
+                fn("yes", { ref = "app:engine_arm_a" }),
+                fn("no", { ref = "app:engine_arm_b" }),
+            }, {
+                e("e0", "t", "ask"),
+                e("e1", "ask", "yes", { source_port = "then" }),
+                e("e2", "ask", "no", { source_port = "else" }),
+            })
+            local launched = launch_as(owner, id, { amount = 1 })
+            local dataflow_id = tostring((launched :: Map).dataflow_id)
+            local signal = sc.wait_await_signal(dataflow_id)
+
+            local asked: Map = {}
+            for _ = 1, 50 do
+                local own = state_as(owner, { op = "run_state", dataflow_id = dataflow_id })
+                test.is_true(own.success, tostring(own.error))
+                asked = find_step((own.state :: Map).steps, "Approve it") :: Map
+                if asked.status == "waiting" then break end
+                time.sleep("100ms")
+            end
+            test.eq(asked.status, "waiting")
+            test.eq(asked.answer_route, "/answers/" .. dataflow_id .. "/" .. signal.signal_id)
+
+            local other = state_as(reader, { op = "run_state", dataflow_id = dataflow_id })
+            test.is_true(other.success, tostring(other.error))
+            test.is_nil((find_step((other.state :: Map).steps, "Approve it") :: Map).answer_route)
         end)
 
         test.it("reads a failed workflow run with the failing step's reason", function()

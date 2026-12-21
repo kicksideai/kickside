@@ -13,7 +13,7 @@ import RunGlyph from './RunGlyph.vue'
 import RunStepRow, { type StepEntry } from './RunStepRow.vue'
 import RunValue from './RunValue.vue'
 import {
-  activity, currentSteps, isLive, isSingle, listedSteps, openRunRoute, readMemory, readable, runFailure, runTime, runTone, runWord,
+  activity, answerRoute, currentSteps, isLive, isSingle, listedSteps, openRunRoute, readMemory, readable, runFailure, runTime, runTone, runWord,
   stepName, stepTime, stepTone, stepsLabel, writeMemory, type CardMemory,
 } from './run-state-view'
 
@@ -117,6 +117,7 @@ const steps = computed(() => (state.value ? stepsLabel(state.value, now.value) :
 const at = computed(() => (state.value ? currentSteps(state.value) : []))
 const failure = computed(() => (state.value ? runFailure(state.value) : null))
 const route = computed(() => (state.value ? openRunRoute(state.value) : ''))
+const answer = computed(() => (state.value ? answerRoute(state.value) : ''))
 const hasResult = computed(() => tone.value === 'completed' && readable(state.value?.result).kind !== 'none')
 const listed = computed(() => (state.value ? listedSteps(state.value) : []))
 const foldable = computed(() => listed.value.length > 0)
@@ -144,8 +145,8 @@ function nowLabel(step: RunStep): string {
   return single.value ? activity(step) : stepName(step)
 }
 
-function openRun(): void {
-  if (route.value) host.navigate(route.value)
+function go(to: string): void {
+  if (to) host.navigate(to)
 }
 
 const stops: Array<() => void> = []
@@ -219,12 +220,13 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <footer v-if="foldable || route" class="rs-foot">
+    <footer v-if="foldable || route || answer" class="rs-foot">
       <button v-if="foldable" type="button" class="rs-toggle" :aria-expanded="memory.open" :aria-controls="bodyId" @click="memory.open = !memory.open">
         <svg class="rs-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
         <span>{{ steps }}</span>
       </button>
-      <button v-if="route" type="button" class="rs-open kx-btn kx-btn-ghost sm" @click="openRun">Open run</button>
+      <button v-if="answer" type="button" class="rs-open kx-btn kx-btn-primary sm" @click="go(answer)">Answer</button>
+      <button v-else-if="route" type="button" class="rs-open kx-btn kx-btn-ghost sm" @click="go(route)">Open run</button>
     </footer>
   </section>
 </template>

@@ -26,7 +26,7 @@ entries:
     kind: library.lua
     meta: { comment: "One run's state (status, timing, result, steps with reasons) for the chat card and its text form for the agent." }
     source: file://run_state.lua
-    modules: [json, security]
+    modules: [json, security, registry]
     imports:
       types: kickside.workflows:types
       store: kickside.workflows.store:store

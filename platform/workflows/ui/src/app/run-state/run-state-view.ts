@@ -233,6 +233,20 @@ export function openRunRoute(state: Pick<RunState, 'workflow_id' | 'run_id'>): s
   return `/workflows/${encodeURIComponent(state.workflow_id)}/runs/${encodeURIComponent(state.run_id)}`
 }
 
+// Where the reader answers a waiting run: the first waiting step that names a place. Empty
+// when nobody waits for this person.
+export function answerRoute(state: Pick<RunState, 'status' | 'steps'>): string {
+  if (runTone(state) !== 'waiting') return ''
+  const find = (steps: RunStep[]): string => {
+    for (const step of steps) {
+      const route = step.answer_route || find(step.steps)
+      if (route) return route
+    }
+    return ''
+  }
+  return find(state.steps)
+}
+
 // ── Values ──────────────────────────────────────────────────────────────────
 
 // How a result reads: prose for text, labelled facts for a small flat record, its

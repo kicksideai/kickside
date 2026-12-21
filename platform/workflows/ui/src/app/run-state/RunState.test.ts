@@ -164,6 +164,20 @@ describe('kickside-run-state', () => {
     expect(wrapper.get('.rs-now .rs-name').text()).toBe('Needs an answer at Approve the note')
   })
 
+  it('leads the person who answers to the place where they answer, and anyone else to the run', async () => {
+    const asked = { ...RUNNING.steps[1], title: 'Approve the note', status: 'waiting' }
+    const waiting = (step: object) => ({ ...FINISHED, status: 'waiting', result: undefined, steps: [RUNNING.steps[0], step] })
+    serve(waiting({ ...asked, answer_route: '/inbox/workflow-decision:df-1:s2' }))
+    const mine = await mountCard()
+    expect(mine.findAll('.rs-open').map((b) => b.text())).toEqual(['Answer'])
+    await mine.get('.rs-open').trigger('click')
+    expect(proxy.navigate).toHaveBeenCalledWith('/inbox/workflow-decision:df-1:s2')
+    mine.unmount()
+    serve(waiting(asked))
+    const other = await mountCard()
+    expect(other.findAll('.rs-open').map((b) => b.text())).toEqual(['Open run'])
+  })
+
   it('reads the run once when the connection is back', async () => {
     proxy.get.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
     const wrapper = await mountCard()
