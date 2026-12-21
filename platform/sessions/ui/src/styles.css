@@ -148,7 +148,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-row-agent { max-width: 160px; }
 .kx-tok svg { width: 12px; height: 12px; opacity: .8; }
 .kx-tok { display: inline-flex; align-items: center; gap: 3px; }
-.kx-sub-bad { color: var(--p-danger-600, var(--p-danger-500)); font-weight: 600; }
+.kx-sub-bad { color: var(--p-danger-hover-color); font-weight: 600; }
 .kx-edit {
   width: 100%; font: inherit; font-size: 14px; font-weight: 600; padding: 3px 8px;
   border: 1px solid var(--p-primary-color); border-radius: 8px;
@@ -172,7 +172,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-menu-item:hover:not(:disabled), .kx-menu-item:focus-visible { background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
 .kx-menu-item:disabled { opacity: .55; cursor: default; }
 .kx-menu-item svg { width: 15px; height: 15px; flex: none; color: var(--p-text-muted-color); }
-.kx-menu-item-danger, .kx-menu-item-danger svg { color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-menu-item-danger, .kx-menu-item-danger svg { color: var(--p-danger-hover-color); }
 
 .kx-fav { color: var(--p-text-muted-color); }
 /* Favorite marker is a decorative gold (not a severity) — a mid-gold that
@@ -217,7 +217,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-session-artifact svg { width: 14px; height: 14px; color: var(--p-text-muted-color); }
 .kx-session-artifact span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-session-artifact-state { margin: 0; padding: 8px; color: var(--p-text-muted-color); font-size: 11.5px; }
-.kx-session-artifact-error { display: flex; align-items: center; gap: 6px; color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-session-artifact-error { display: flex; align-items: center; gap: 6px; color: var(--p-danger-hover-color); }
 .kx-session-artifact-error button { margin-left: auto; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .kx-session-artifact-more { width: 100%; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 7px; background: transparent; color: var(--p-text-muted-color); font: inherit; font-size: 11.5px; cursor: pointer; }
 .kx-session-artifact-more:hover:not(:disabled) { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
@@ -249,7 +249,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-panel-action:hover:not(:disabled), .kx-panel-close:hover { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .kx-panel-action:disabled { opacity: .45; cursor: default; }
 .kx-panel-action svg, .kx-panel-close svg { width: 15px; height: 15px; }
-.kx-artifact-panel-error { flex: none; margin: 0; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; background: color-mix(in srgb, var(--p-danger-500) 11%, transparent); color: var(--p-danger-600, var(--p-danger-500)); font-size: 12px; }
+.kx-artifact-panel-error { flex: none; margin: 0; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; background: color-mix(in srgb, var(--p-danger-500) 11%, transparent); color: var(--p-danger-hover-color); font-size: 12px; }
 .kx-artifact-panel-retry { flex: none; border: 0; border-radius: 6px; padding: 4px 7px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .kx-artifact-panel-retry:hover:not(:disabled), .kx-artifact-panel-retry:focus-visible { background: color-mix(in srgb, currentColor 9%, transparent); }
 .kx-artifact-panel-retry:disabled { opacity: .5; cursor: default; }
@@ -285,7 +285,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-drawer-title svg { width: 18px; height: 18px; color: var(--p-primary-color); flex: none; }
 .kx-drawer-b { min-height: 0; }
 .kx-drawer-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 10px; color: var(--p-text-muted-color); font-size: 13px; }
-.kx-drawer-state.err { color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-drawer-state.err { color: var(--p-danger-hover-color); }
 
 .kx-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .kx-msg { padding: 10px 12px; border: 1px solid var(--p-content-border-color); border-radius: 10px;
@@ -432,7 +432,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-chat-start-item-comment { display: block; padding-inline-start: 1.5rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-empty { margin: 0; padding: .625rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--p-text-muted-color); font-size: .875rem; }
-.kx-chat-start-note.is-error { color: var(--p-danger-500); }
+.kx-chat-start-note.is-error { color: var(--p-danger-hover-color); }
 .kx-chat-start-note svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 .kx-chat-start-retry { padding: .25rem .375rem; border-radius: var(--kx-radius-6); color: var(--p-primary-color); font: inherit; font-weight: 600; cursor: pointer; }
 

@@ -93,7 +93,7 @@ wippy-loading, wippy-error { height: 100%; }
   white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
 }
 .kx-model svg { flex: none; width: 12px; height: 12px; opacity: .8; }
-.kx-model-missing { color: var(--p-danger-600, var(--p-danger-500)); background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); }
+.kx-model-missing { color: var(--p-danger-hover-color); background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); }
 .kx-sub { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .kx-actions { display: flex; gap: 6px; }
@@ -469,7 +469,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-mini-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-mini-btn svg { width: 14px; height: 14px; }
 .kx-mini-btn-on { color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent); }
-.kx-mini-btn-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
+.kx-mini-btn-danger:hover { color: var(--p-danger-hover-color); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
 
 /* Segmented toggle (Routing: delegates / redirects). */
 .kx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
@@ -522,7 +522,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 /* Range, validation, toggle */
 .kx-range { width: 100%; accent-color: var(--p-primary-color); cursor: pointer; }
 .kx-input-err { border-color: var(--p-danger-500); }
-.kx-field-err { font-size: 11.5px; color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-field-err { font-size: 11.5px; color: var(--p-danger-hover-color); }
 .kx-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .kx-toggle-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .kx-toggle-desc { font-size: 11.5px; line-height: 1.35; color: var(--p-text-muted-color); }

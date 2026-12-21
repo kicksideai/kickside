@@ -1300,7 +1300,6 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
         i("div", kn, [
           v(p(oe), {
             type: "button",
-            size: "small",
             label: "New chat",
             onClick: Oe
           }, {
@@ -1530,4 +1529,4 @@ const on = { class: "kx-drawer-title" }, rn = { class: "kx-drawer-b" }, ln = {
 export {
   Yn as mountConfig
 };
-//# sourceMappingURL=index-mount-CvPCFPP-.js.map
+//# sourceMappingURL=index-mount-6DYObYeB.js.map
