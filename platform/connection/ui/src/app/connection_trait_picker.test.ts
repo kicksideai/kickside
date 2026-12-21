@@ -49,8 +49,8 @@ describe('ConnectionTraitPicker', () => {
     await flushPromises()
 
     expect(w.element.querySelector('wc-connection-picker')!.getAttribute('providers')).toBe('alpha,beta')
-    expect(w.text()).toContain('Connection')
-    expect(w.text()).toContain('Connected')
+    expect(w.find('.connpick-field span').text()).toBe('Connection')
+    expect(w.find('.connpick-meta').text()).toBe('beta · Connected')
 
     w.unmount()
   })

@@ -100,7 +100,7 @@ onMounted(() => {
     </label>
 
     <div v-if="selected" class="connpick-meta" :class="`state-${connState(selected)}`">
-      {{ statusLabel(selected) }}
+      <template v-if="providers.length > 1 && selected.provider">{{ selected.provider }} · </template>{{ statusLabel(selected) }}
     </div>
     <p v-if="provider && !connections.length && !loading" class="connpick-hint">No {{ noun }} yet.</p>
     <p v-if="!provider" class="connpick-error">Connection provider is not configured for this capability.</p>

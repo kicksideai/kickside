@@ -183,7 +183,7 @@ entries:
     meta:
       comment: Lists available agent traits
     source: file://list_traits.lua
-    modules: [contract, http, security, registry]
+    modules: [contract, http, logger, security, registry]
     imports:
       text_trim: kickside.contract:text_trim
       query_params: kickside.agents.api:query_params

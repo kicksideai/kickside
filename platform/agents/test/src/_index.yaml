@@ -51,6 +51,56 @@ entries:
     kind: registry.entry
     meta: { type: agent.trait, title: Trait probe public, comment: Tests capability discovery with reordered query words., icon: tabler:test-pipe, public: true }
 
+  - name: service_trait_probe
+    kind: registry.entry
+    meta: { type: agent.trait, title: Service trait probe, comment: Offers every provider with a binding of the harness service., icon: tabler:test-pipe, public: true, provider_contract: app:trait_service }
+
+  - name: unserved_trait_probe
+    kind: registry.entry
+    meta: { type: agent.trait, title: Unserved trait probe, comment: Names a contract nobody implements., icon: tabler:test-pipe, public: true, provider_contract: app:absent_service }
+
+  - name: trait_service
+    kind: contract.definition
+    meta: { comment: Harness service that several providers implement. }
+    methods:
+      - name: ping
+        description: Answers when the service is there.
+
+  - name: service_beta
+    kind: contract.binding
+    meta: { title: Beta service, provider: beta }
+    contracts:
+      - contract: app:trait_service
+        methods: { ping: app:stub_connection_status }
+
+  - name: service_alpha
+    kind: contract.binding
+    meta: { title: Alpha service, provider: alpha }
+    contracts:
+      - contract: app:trait_service
+        methods: { ping: app:stub_connection_status }
+
+  - name: service_alpha_again
+    kind: contract.binding
+    meta: { title: Second alpha service, provider: alpha }
+    contracts:
+      - contract: app:trait_service
+        methods: { ping: app:stub_connection_status }
+
+  - name: service_without_provider
+    kind: contract.binding
+    meta: { title: Service without a provider }
+    contracts:
+      - contract: app:trait_service
+        methods: { ping: app:stub_connection_status }
+
+  - name: service_with_a_list
+    kind: contract.binding
+    meta: { title: Service with a list, provider: [gamma] }
+    contracts:
+      - contract: app:trait_service
+        methods: { ping: app:stub_connection_status }
+
   - name: internal_trait_probe
     kind: registry.entry
     meta: { type: agent.trait, title: Internal trait probe }

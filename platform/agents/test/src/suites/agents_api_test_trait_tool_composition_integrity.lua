@@ -189,15 +189,21 @@ local function define_tests()
                 test.is_true(details[2].public)
             end)
 
-            test.it("offers every provider that implements the contract of a trait", function()
-                local function provider(meta: any): string?
-                    local row, err = list_traits.describe({id = "app:trait", meta = meta, data = {}})
-                    test.is_nil(err, tostring(err))
-                    return row.provider
-                end
-                test.eq(provider({provider = "discord"}), "discord")
-                test.eq(provider({provider_contract = "kickside.connection:connection"}), "discord,jira")
-                test.is_nil(provider({provider_contract = "app:unknown_contract"}))
+            test.it("lists every capability beside a binding with a bad provider", function()
+                local rows, err = list_traits.list()
+                test.is_nil(err, tostring(err))
+                local by_id = {}
+                for _, row in ipairs(rows) do by_id[row.id] = row end
+                test.eq(by_id["app:service_trait_probe"].provider, "alpha,beta")
+                test.not_nil(by_id["app:unserved_trait_probe"])
+                test.is_nil(by_id["app:unserved_trait_probe"].provider)
+                test.not_nil(by_id["app:public_trait_probe"])
+            end)
+
+            test.it("keeps the one provider a capability declares", function()
+                local row, err = list_traits.describe({id = "app:trait", meta = {provider = "discord"}, data = {}})
+                test.is_nil(err, tostring(err))
+                test.eq(row.provider, "discord")
             end)
 
             test.it("every trait with web_component has the component registered", function()
