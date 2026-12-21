@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { host, on } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { humanError } from '../api/http'
 import { httpStatus } from '../api/http-error'
@@ -163,7 +164,7 @@ onBeforeUnmount(() => {
     :aria-busy="!state && !loadError"
   >
     <header class="rs-head">
-      <h3 class="rs-title" :title="title">{{ title }}</h3>
+      <h3 v-cut-title class="rs-title kx-cut">{{ title }}</h3>
       <span v-if="word" class="rs-chip kx-tag-sm">{{ word }}</span>
       <span v-if="time && !foldable" class="rs-time">{{ time }}</span>
     </header>
@@ -171,7 +172,7 @@ onBeforeUnmount(() => {
     <div v-if="loadError || state" class="rs-main">
       <p v-if="loadError" class="rs-sentence" role="alert">{{ loadError }}</p>
       <template v-if="failure">
-        <p v-if="failure.step && !single" class="rs-at" :title="failure.step">Failed at <b>{{ failure.step }}</b></p>
+        <p v-if="failure.step && !single" v-cut-title class="rs-at kx-cut">Failed at <b>{{ failure.step }}</b></p>
         <RunFailure :sentence="failure.sentence" :detail="failure.detail" />
       </template>
       <template v-else-if="hasResult">
@@ -181,11 +182,11 @@ onBeforeUnmount(() => {
         <button v-if="resultCut || memory.result" type="button" class="rs-inline" :aria-expanded="memory.result" @click="memory.result = !memory.result">{{ memory.result ? 'Show less' : 'Show all' }}</button>
       </template>
       <p v-else-if="state && tone === 'completed'" class="rs-quiet">The run returned nothing.</p>
-      <p v-else-if="tone === 'stopped' && at.length && !single" class="rs-at" :title="stepName(at[0])">{{ word }} at <b>{{ stepName(at[0]) }}</b></p>
+      <p v-else-if="tone === 'stopped' && at.length && !single" v-cut-title class="rs-at kx-cut">{{ word }} at <b>{{ stepName(at[0]) }}</b></p>
       <ul v-else-if="live && at.length && !(memory.open && !single)" class="rs-now">
         <li v-for="step in at.slice(0, 3)" :key="step.id" class="rs-now-row">
           <RunGlyph :tone="stepTone(step)" />
-          <span class="rs-name" :title="nowLabel(step)"><template v-if="tone === 'waiting'">Needs an answer at <b>{{ stepName(step) }}</b></template><template v-else>{{ nowLabel(step) }}</template></span>
+          <span v-cut-title class="rs-name kx-cut"><template v-if="tone === 'waiting'">Needs an answer at <b>{{ stepName(step) }}</b></template><template v-else>{{ nowLabel(step) }}</template></span>
           <span v-if="!single" class="rs-dur">{{ stepTime(step, now) }}</span>
         </li>
         <li v-if="at.length > 3" class="rs-quiet">and {{ at.length - 3 }} more</li>

@@ -1,6 +1,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/spin.css";
 @import "../../../widgets/ui/src/chatIntro.css";
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
@@ -57,8 +58,6 @@
 .rs--failed { --rs-ink: var(--rs-failed); }
 .rs--stopped { --rs-ink: var(--rs-stopped); }
 
-/* Names stay on one line; the full text is their title attribute. */
-.rs-title, .rs-name, .rs-at { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs-time, .rs-dur, .rs-word, .rs-toggle { font-variant-numeric: tabular-nums; }
 .rs-quiet, .rs-time, .rs-dur, .rs-word { color: var(--rs-quiet); }
 .rs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -23,6 +23,14 @@ local function dependencies(first: integer, last: integer)
                     local value, err = call(stage)
                     test.is_nil(value)
                     test.eq(type(err), "userdata")
+                    if stage == "gate" and kind == errors.NOT_FOUND then
+                        -- The delete conceals an absent thread as denied access.
+                        test.eq(err:kind(), errors.PERMISSION_DENIED)
+                        test.is_false(err:retryable())
+                        test.eq(err:details().code, "thread_writer_access_denied")
+                        test.eq(fixture.page_calls, 0)
+                        return
+                    end
                     test.eq(err:kind(), source:kind())
                     test.eq(err:retryable(), source:retryable())
                     test.eq(err:details().code, "teardown_dependency")

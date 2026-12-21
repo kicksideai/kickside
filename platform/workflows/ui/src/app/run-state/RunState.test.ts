@@ -192,10 +192,14 @@ describe('kickside-run-state', () => {
   it('keeps names on one line with the full name as the tooltip', async () => {
     const wrapper = await mountCard()
     await wrapper.get('.rs-toggle').trigger('click')
-    for (const name of wrapper.findAll('.rs-name, .rs-title')) expect(name.attributes('title')).toBe(name.text())
-    const css = readFileSync(resolve('src/run-state.css'), 'utf8')
-    expect(css).toMatch(/\.rs-title, \.rs-name, \.rs-at \{[^}]*text-overflow: ellipsis/)
-    expect(css).not.toMatch(/prefers-color-scheme/)
+    const names = wrapper.findAll('.rs-name, .rs-title')
+    expect(names).toHaveLength(3)
+    for (const name of names) expect(name.classes()).toContain('kx-cut')
+    const title = wrapper.get('.rs-title').element as HTMLElement
+    Object.defineProperty(title, 'scrollWidth', { configurable: true, value: 900 })
+    Object.defineProperty(title, 'clientWidth', { configurable: true, value: 300 })
+    await announce(FAILED)
+    expect(title.getAttribute('title')).toBe('Weekly report')
   })
 
   it('loads nothing from outside the app', () => {

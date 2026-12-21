@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed } from 'vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import type { RunStep, RunStepDetail } from '../api/run-state'
 import { runStatusLabel } from '../runs/run-history'
 import RunFailure from './RunFailure.vue'
@@ -43,7 +44,7 @@ const empty = computed(() => tone.value === 'completed' && !props.step.steps.len
       @click="opens && emit('toggle', step)"
     >
       <RunGlyph :tone="tone" />
-      <span class="rs-name" :title="name">{{ name }}</span>
+      <span v-cut-title class="rs-name kx-cut">{{ name }}</span>
       <span v-if="!word" class="rs-sr">{{ runStatusLabel(step.status) }}</span>
       <span class="rs-aside">
         <span v-if="word" class="rs-word">{{ word }}</span>

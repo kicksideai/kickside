@@ -343,6 +343,32 @@ local function define_tests()
                 end)
             end)
 
+            test.it("install_type retains the installer as the install command's initiator", function()
+                local writes: { any } = {}
+                with_loaded_modules({
+                    security = {
+                        actor = function(): any
+                            return { id = function(): any return "user-7" end, meta = function(): any return {} end }
+                        end,
+                        scope = function(): any return {} end,
+                    },
+                    registry = { get = function(id): any return installable_entry(id), nil end },
+                    funcs = install_funcs(function(): (any?, any)
+                        return { source = { source_kind = "none" }, state = { source_id = "src-1" }, metadata = { title = "X" } }, nil
+                    end, declared_writer(writes)),
+                }, function()
+                    local result, err = automations_lib.install_type("ns:automation", { source_id = "src-1" })
+                    test.is_nil(err, tostring(err))
+                    local db, db_err = (active_dependencies.sql :: any).get(automation_types.db_id())
+                    test.is_nil(db_err, tostring(db_err))
+                    local op, op_err = (active_dependencies.command :: any).read_op(db, result.id, writes[1].pending.request_id)
+                    db:release()
+                    test.is_nil(op_err, tostring(op_err))
+                    test.eq(op.state, "succeeded")
+                    test.eq(op.target_receipts.initiation.actor_id, "user-7")
+                end)
+            end)
+
             test.it("install_type rejects an anonymous (actor-less) install", function()
                 with_loaded_modules({
                     security = { actor = function(): any return nil end, scope = function(): any return {} end },
