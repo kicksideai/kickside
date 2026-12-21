@@ -24,6 +24,13 @@ local function define_tests()
                 end
             end
         end)
+
+        test.it("say what a workflow run does without making every run ask", function()
+            local approval = assert(registry.get("kickside.workflows.agent:flow_run_tool")).meta.approval :: any
+            test.eq(approval.summary, "Run a published workflow with these values")
+            test.is_nil(approval.required)
+            test.is_nil(approval.when)
+        end)
     end)
 end
 
