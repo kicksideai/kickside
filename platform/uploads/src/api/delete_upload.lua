@@ -93,7 +93,7 @@ local function delete_handler()
         deleted, del_err = executor:call("kickside.uploads:delete_owned", { upload_id = uuid })
     end
     if del_err then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:set_status(http_errors.classify(del_err))
         res:write_json({
             success = false,
             error = "Failed to delete upload",

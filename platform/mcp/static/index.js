@@ -13,7 +13,7 @@ class r extends a {
   }
   static get vueConfig() {
     return {
-      ...e(() => import("./lazy-mount-Ch8UL-HN.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the MCP credentials page. Reload the page to try again.", timeout: 3e4 })
+      ...e(() => import("./lazy-mount-Bvjmm4LU.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the MCP credentials page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

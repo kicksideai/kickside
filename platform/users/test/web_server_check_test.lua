@@ -60,10 +60,19 @@ return {run = test.run_cases(function()
             test.eq(d.looks(), 0)
         end)
 
-        test.it("names the address and the next step", function()
+        test.it("names the address and both ways to recover regardless of the error", function()
             local text = web_server.failure("127.0.0.1:8085", "address already in use")
             test.eq(text:match("^[^\n]+"), REASON)
             test.not_nil((text:find("\n  next: free this port", 1, true)))
+            test.not_nil((text:find("--set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090", 1, true)))
+
+            local other = web_server.failure("127.0.0.1:8085", "permission denied")
+            test.not_nil((other:find("\n  next: free this port", 1, true)))
+            test.not_nil((other:find("--set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090", 1, true)))
+
+            local empty = web_server.failure(nil, nil)
+            test.not_nil((empty:find("\n  next: free this port", 1, true)))
+            test.not_nil((empty:find("--set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090", 1, true)))
         end)
 
         test.it("is a boot gate", function()
