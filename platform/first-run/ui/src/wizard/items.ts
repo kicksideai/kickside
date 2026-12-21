@@ -45,6 +45,8 @@ export interface Facts {
   installed: ReadonlySet<string>
   // Onboarding profiles: component IDs every workspace includes, lower case.
   included: readonly string[]
+  // Onboarding profiles: component IDs the module picker offers, lower case.
+  offered: readonly string[]
   // Hub: required setups of installed modules that are not ready.
   pendingSetups: readonly PendingSetup[]
   // Hub: the latest module install run, lower-case component IDs.
@@ -59,6 +61,13 @@ export interface Facts {
 
 export function includedInstalled(facts: Pick<Facts, 'installed' | 'included'>): string[] {
   return facts.included.filter(component => facts.installed.has(component))
+}
+
+// addedInstalled lists the installed modules a person added: the ones the module picker offers and the
+// ones the latest install run brought. The rest of the inventory comes with every workspace.
+export function addedInstalled(facts: Pick<Facts, 'installed' | 'included' | 'offered' | 'installRun'>): string[] {
+  const candidates = new Set([...facts.offered, ...facts.installRun.modules.map(module => module.component)])
+  return [...candidates].filter(component => facts.installed.has(component) && !facts.included.includes(component))
 }
 
 // installRunCounts counts the run's modules. A failed module installed since then counts as installed.

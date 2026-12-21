@@ -40,28 +40,47 @@ async function profileIds(api: FactApi): Promise<string[]> {
   }
 }
 
-function includedPackages(entry: unknown): string[] {
-  const row = record(entry)
-  const meta = record(row.meta)
-  const payload = { ...record(row.data), ...row }
-  if (meta.type !== PROFILE_TYPE || meta.private === true || payload.enabled === false || payload.placement !== 'included') return []
-  const packages = Array.isArray(payload.packages) ? payload.packages : []
+function list(value: unknown): unknown[] { return Array.isArray(value) ? value : [] }
+
+function componentIds(packages: unknown[]): string[] {
   return packages.flatMap(raw => {
     const component = typeof raw === 'string' ? raw : record(raw).component
     return typeof component === 'string' && COMPONENT_ID.test(component.trim()) ? [component.trim().toLowerCase()] : []
   })
 }
 
-// readIncludedComponents lists the packages of every onboarding profile the
-// registry places as included in every workspace, lower case.
-export async function readIncludedComponents(api: FactApi): Promise<string[]> {
+// Lower-case component IDs of the onboarding profiles.
+export interface ProfileComponents {
+  // Every workspace includes them.
+  included: string[]
+  // The module picker offers them: packages, add-ons and provider choices.
+  offered: string[]
+}
+
+function profileComponents(entry: unknown): ProfileComponents {
+  const row = record(entry)
+  const meta = record(row.meta)
+  const payload = { ...record(row.data), ...row }
+  if (meta.type !== PROFILE_TYPE || meta.private === true || payload.enabled === false) return { included: [], offered: [] }
+  const packages = componentIds(list(payload.packages))
+  if (payload.placement === 'included') return { included: packages, offered: [] }
+  const choices = list(payload.choose_one).flatMap(group => list(record(group).options))
+  return { included: [], offered: [...packages, ...componentIds([...list(payload.addons), ...choices])] }
+}
+
+// readProfileComponents lists the packages of every onboarding profile the
+// registry declares. A package every workspace includes is not an offer.
+export async function readProfileComponents(api: FactApi): Promise<ProfileComponents> {
   const entries = await Promise.all((await profileIds(api)).map(async id => {
     const { data } = await api.get<Refusal & { entry?: unknown }>('/api/v1/keeper/registry/entry', { params: { id } })
     const detail = answered(data, `The onboarding profile ${id}`)
     if (!detail.entry) throw new Error(`The onboarding profile ${id} could not be read.`)
     return detail.entry
   }))
-  return [...new Set(entries.flatMap(includedPackages))]
+  const profiles = entries.map(profileComponents)
+  const included = new Set(profiles.flatMap(profile => profile.included))
+  const offered = new Set(profiles.flatMap(profile => profile.offered).filter(component => !included.has(component)))
+  return { included: [...included], offered: [...offered] }
 }
 
 interface Inventory extends Refusal {
