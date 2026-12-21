@@ -87,15 +87,15 @@ export function useSetup() {
       owner.value = { id: me.user?.id || '', email: me.user?.email || '', fullName: me.user?.full_name || '' }
       const passwordPending = me.user?.current_password_required === false
       // The first setup read: the setup endpoint policy refuses an account
-      // without setup access, and an established instance has no setup to continue.
+      // without setup access, and an established instance has no setup to
+      // continue. Neither has anything to see here.
       let state: { open?: boolean; modules_reviewed?: boolean }
       try {
         state = (await api.get<{ open?: boolean; modules_reviewed?: boolean }>(`${OWNER_API}/setup`)).data
       } catch (cause) {
         const status = (cause as { response?: { status?: number } } | null)?.response?.status
         if (status === 403) {
-          loadError.value = errMsg(cause, 'You need administrator access to continue setup.')
-          view.value = 'error'
+          view.value = 'closed'
           return
         }
         throw cause

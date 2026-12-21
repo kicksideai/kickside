@@ -380,7 +380,7 @@ entries:
   - name: first_boot_retry_workspace_setup
     kind: library.lua
     source: |
-      return {ensure = function() return nil end}
+      return {ensure = function() return nil end, remove = function() return nil end}
 
   - name: first_boot_migrations_ok
     kind: library.lua

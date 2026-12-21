@@ -13,9 +13,8 @@ Setup is two screens.
    to set one.
 2. The workspace opens with one dialog, **Your workspace is ready**: a line
    that KickSide runs only while its terminal stays open (Ctrl+C stops it),
-   **Open the checklist** and **Later**. After **Later**, a **Finish setup**
-   entry of the navigation leads back to the checklist for as long as setup is
-   open.
+   **Open the checklist** and **Later**. The dialog returns at each sign-in for
+   as long as setup is open; the navigation never shows setup.
 
 The checklist is a workspace page. Every item is optional and runs on a
 default until the person sets it:
@@ -36,7 +35,8 @@ An item opens in place and holds its owner's element: Appearance's
 `kickside-appearance-branding`, Models' `kickside-model-setup`, Hub's
 `kickside-onboard-modules`. The checklist uses the administrator's session and
 the API that owns the data: Settings, Models, Keeper and Hub; each owner's
-policies decide access. **Back to workspace** leaves setup open; the navigation entry and the dialog stay until **Finish setup** removes this module.
+policies decide access. **Back to workspace** leaves setup open. **Finish setup** and **Skip setup**
+both end it.
 
 An item's state derives from those owners' data and nothing else: the saved
 workspace name, logo and layout (Appearance), a usable model (Models), the
@@ -51,9 +51,13 @@ Known limitation: Keeper's token listing does not yet say which tokens are
 still active, so a revoked or expired token still completes the External agent
 item. wippyai/keeper#191 adds that state; first-run reads it once released.
 
-**Finish setup** on the checklist clears the local setup claim through Users
-and then uninstalls First Run through Keeper. The checklist checks Users and
-Keeper after a lost response and offers Retry if completion is still pending.
+**Finish setup** and **Skip setup** clear the local setup claim through Users
+and then uninstall First Run through Keeper: its routes, pages, splash and
+endpoints are gone, and the items already set up stay with their owners. The
+checklist checks Users and Keeper after a lost response and offers Retry if
+completion is still pending. A cleared claim never returns. If the uninstall did
+not reach Keeper, Hub's first boot removes First Run at the next start; it
+installs First Run only while setup is open.
 
 ## Who may continue
 
@@ -77,7 +81,7 @@ for a signed-in caller.
 Setup continues while Users is waiting for the first administrator or that
 administrator has an unfinished local setup claim. Credential provisioning
 leaves setup closed. Closed setup redirects `/setup` and `/setup/continue`
-home and hides the Finish setup splash.
+home and hides the splash.
 
 An instance reachable from other machines offers no account form. Start such an
 instance with `KICKSIDE_USERS_DEFAULT_ADMIN_EMAIL` and

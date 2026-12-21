@@ -97,14 +97,25 @@ local function main(): number
         now = function(): number return time.now():unix() end,
         stopping = function() return stopping end,
     }
+    -- Whether first-run is a root of this deployment, which is what Keeper can uninstall.
+    local function setup_installed(): (boolean?, unknown?)
+        local inventory, list_err = hub_service.list_dependencies({ component = workspace_setup.COMPONENT,
+            include_modules = false, include_entries = false, include_migrations = false })
+        if not inventory then return nil, list_err end
+        return #(inventory.dependencies or {}) > 0, nil
+    end
+    local function uninstall(args: table): (unknown?, unknown?)
+        return hub_service.uninstall(args, { actor_id = actor })
+    end
     local migrated, migrated_err = migrations.ready()
     if migrated_err or not migrated then
         error(migrated_err or errors.new({ kind = errors.UNAVAILABLE, message = "first boot migrations not applied" }))
     end
     local _, setup_err = retry(function()
         local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install)
+            or workspace_setup.remove(workspace_setup.ended, setup_installed, uninstall)
         local pending = failure.temporary(failure.inspect(err))
-        return err == nil, err, pending and "Installing workspace setup." or nil
+        return err == nil, err, pending and "Applying workspace setup." or nil
     end)
     if setup_err then
         if failure.inspect(setup_err).kind == errors.CANCELED then return 0 end
