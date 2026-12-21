@@ -2,7 +2,7 @@ import { mergeProps as U, resolveDirective as yt, withDirectives as ue, openBloc
 import { Icon as M } from "@iconify/vue";
 import { api as Xe } from "@wippy-fe/proxy";
 import { B as Re, R as kt, c as ot, f as at, p as an, d as sn, Q as Pe, z as Me, s as $t, o as He, T as rn, C as ln, K as Ee, j as cn, V as bt, A as dn } from "./wc-runtime-D9o8nEJ7.js";
-import { F as un, g as bn, i as fn, H as Ct, a as te, j as be, m as he, b as se, A as St, I as pn, s as hn, y as gn, x as mn, z as vn } from "./requiredSetup-DVLnVkFA.js";
+import { F as un, g as bn, i as fn, H as Ct, a as te, j as be, m as he, b as se, A as St, I as pn, s as hn, y as gn, x as mn, z as vn } from "./requiredSetup-CHZuoZZF.js";
 var yn = {
   root: function(t) {
     var n = t.instance, o = t.props;
@@ -2744,4 +2744,4 @@ const Qo = ["aria-pressed", "aria-controls", "disabled"], Yo = { class: "obm-off
 export {
   Vs as default
 };
-//# sourceMappingURL=OnboardRecommendations-vOvL_JR0.js.map
+//# sourceMappingURL=OnboardRecommendations-g69yyGja.js.map

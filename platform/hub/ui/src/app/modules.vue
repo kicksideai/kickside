@@ -28,7 +28,7 @@ const {
   updateScanLoading, updateAllRunning, updateAllError, availableUpdates,
   installedLoading, installedError, installedOpen, catalog, catalogLoading, catalogError,
   catalogInstalledTotal, visibleCatalogInstalled,
-  browseFilter, sortBy, availableItems, featured, sortedItems, visibleInstalled,
+  browseFilter, sortBy, availableItems, libraryItems, librariesOpen, featured, sortedItems, visibleInstalled,
   catalogItemFor, installedAccent, installedIcon, installedIsRoot, installedIsPrivate, installedRole,
   installedUsedBy, installedCanUpdate, installedUpdateDisabledReason,
   installedCanUninstall, installedUninstallDisabledReason, installedMigrationSummary,
@@ -145,7 +145,7 @@ function openTokenPanel() {
             <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
           </div>
 
-          <template v-else-if="availableItems.length > 0">
+          <template v-else-if="availableItems.length > 0 || libraryItems.length > 0">
             <div v-if="featured.length">
               <div class="hub-section-head">
                 <Icon icon="tabler:flame" class="km-i km-flame" aria-hidden="true" />
@@ -160,7 +160,7 @@ function openTokenPanel() {
             </div>
 
             <!-- Always headed, so the count is always visible. -->
-            <div>
+            <div v-if="availableItems.length">
               <div class="hub-section-head">
                 <Icon icon="tabler:apps" class="km-i km-accent" aria-hidden="true" />
                 <span class="hub-section-title">{{ featured.length ? 'All modules' : 'Available' }}</span>
@@ -169,6 +169,20 @@ function openTokenPanel() {
               <div class="mod-grid">
                 <div class="mod-list">
                   <ModuleCard v-for="m in sortedItems" :key="moduleKey(m)" class="mod-card" :module="m" @open="openDetail(m)" />
+                </div>
+              </div>
+            </div>
+
+            <div v-if="libraryItems.length" class="km-libraries">
+              <button type="button" class="km-fold-head km-libraries-head" :aria-expanded="librariesOpen" @click="librariesOpen = !librariesOpen">
+                <Icon :icon="librariesOpen ? 'tabler:chevron-down' : 'tabler:chevron-right'" class="km-i" aria-hidden="true" />
+                <span class="km-h2">Libraries</span>
+                <span class="km-sub">{{ libraryItems.length }}</span>
+                <span v-cut-title class="km-sub kx-cut">Building blocks other modules use.</span>
+              </button>
+              <div v-if="librariesOpen" class="mod-grid">
+                <div class="mod-list">
+                  <ModuleCard v-for="m in libraryItems" :key="moduleKey(m)" class="mod-card" :module="m" @open="openDetail(m)" />
                 </div>
               </div>
             </div>
@@ -189,7 +203,7 @@ function openTokenPanel() {
 
         <!-- Installed modules stay out of discovery, but remain immediately visible. -->
         <section v-if="installed.length > 0 || installedError" class="km-installed">
-          <button class="km-collapse-head" :aria-expanded="installedOpen" @click="installedOpen = !installedOpen">
+          <button class="km-fold-head km-collapse-head" :aria-expanded="installedOpen" @click="installedOpen = !installedOpen">
             <Icon :icon="installedOpen ? 'tabler:chevron-down' : 'tabler:chevron-right'" class="km-i" aria-hidden="true" />
             <span class="km-h2">Installed</span>
             <span v-cut-title class="km-sub kx-cut">

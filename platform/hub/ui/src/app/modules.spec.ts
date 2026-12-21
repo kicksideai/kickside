@@ -358,18 +358,42 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
-  it('keeps library modules out of the catalog and in the installed list', async () => {
+  describe('library modules', () => {
+    const row = (name: string, type: string, total_downloads: number) =>
+      ({ full_name: `acme/${name}`, display_name: name, type, total_downloads, latest_version: '1.0.0' })
     const rows = [
-      { full_name: 'acme/tools', display_name: 'Acme Tools', type: 'plugin', latest_version: '1.0.0' },
-      { full_name: 'acme/parser', display_name: 'Acme Parser', type: 'library', latest_version: '1.0.0' },
+      row('parser', 'library', 900),
+      ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name, i) => row(name, 'plugin', 10 - i)),
       { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'library', latest_version: '0.1.0' },
     ]
-    installHost(makeApi({ '/api/v1/keeper/hub/browse': { success: true, items: rows, total: rows.length } }))
-    const w = mount(Modules, { global: { stubs } })
-    await flushPromises()
-    expect(w.findAll('.mod-card, .feat-card').map(card => card.get('.mod-name').text())).toEqual(['Acme Tools'])
-    expect(w.findAll('.inst-row').some(row => row.text().includes('chestor/workspace'))).toBe(true)
-    w.unmount()
+    const names = (w: ReturnType<typeof mount>, selector: string) => w.findAll(selector).map(card => card.get('.mod-name').text())
+    beforeEach(() => {
+      installHost(makeApi({ '/api/v1/keeper/hub/browse': { success: true, items: rows, total: rows.length } }))
+    })
+
+    it('are never popular and wait folded at the end of the catalog', async () => {
+      const w = mount(Modules, { global: { stubs } })
+      await flushPromises()
+      expect(names(w, '.feat-card')).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+      expect(names(w, '.mod-card')).toEqual(['g'])
+      const head = w.get('.km-libraries-head')
+      expect(head.text()).toBe('Libraries1Building blocks other modules use.')
+      expect(head.attributes('aria-expanded')).toBe('false')
+      await head.trigger('click')
+      expect(names(w, '.mod-card')).toEqual(['g', 'parser'])
+      expect(w.findAll('.inst-row').some(item => item.text().includes('chestor/workspace'))).toBe(true)
+    })
+
+    it('are searched by the filter, which opens them on a match and folds them again when it is cleared', async () => {
+      const w = mount(Modules, { global: { stubs } })
+      await flushPromises()
+      const filter = w.get('.km-filter input')
+      await filter.setValue('parser')
+      expect(names(w, '.mod-card')).toEqual(['parser'])
+      expect(w.text()).not.toContain('No available modules match this filter')
+      await filter.setValue('')
+      expect(w.get('.km-libraries-head').attributes('aria-expanded')).toBe('false')
+    })
   })
 
   it('filters the catalog from the search box', async () => {

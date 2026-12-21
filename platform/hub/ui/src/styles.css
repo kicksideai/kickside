@@ -140,13 +140,16 @@ wippy-loading, wippy-error { height: 100%; }
   flex-direction: column;
   gap: 28px;
 }
+.km-libraries { margin-top: 16px; }
+.km-libraries .mod-grid { margin-top: 8px; }
+
 /* Installed: a collapsed-by-default section at the bottom. The header is a button
    that toggles the list. The km-list gap handles separation from the catalog, so
    no extra margin-top here (the border-top is the divider). */
 .km-installed { border-top: 1px solid var(--p-content-border-color); padding-top: 16px; }
-.km-collapse-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; color: var(--p-text-color); }
-.km-collapse-head > :not(.kx-cut) { flex: none; }
-.km-collapse-head:hover .km-h2 { color: var(--p-primary-color); }
+.km-fold-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; color: var(--p-text-color); }
+.km-fold-head > :not(.kx-cut) { flex: none; }
+.km-fold-head:hover .km-h2 { color: var(--p-primary-color); }
 .km-h2 { font-size: 14px; font-weight: 600; color: var(--p-text-color); }
 .km-sub { font-size: 12px; color: var(--p-text-muted-color); }
 /* Search and sort take one row; the page actions follow, on their own row where the first is full. */
@@ -418,7 +421,7 @@ wippy-loading, wippy-error { height: 100%; }
   .km { --kx-control-height: 40px; --kx-control-height-sm: 40px; }
   .km .p-button { min-height: 40px; }
   .km-list { gap: 20px; }
-  .km-collapse-head, .d-back, .d-link, .d-tab { min-height: 40px; }
+  .km-fold-head, .d-back, .d-link, .d-tab { min-height: 40px; }
 }
 
 /* Active-token identity block inside the dropdown. */
