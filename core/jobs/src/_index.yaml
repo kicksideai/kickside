@@ -310,7 +310,7 @@ entries:
     component: kickside/execution
 
   - name: dep.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     meta:
       comment: Migration framework for the module read-model tables.

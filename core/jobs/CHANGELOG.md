@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.111](https://github.com/kicksideai/kickside/compare/jobs-v0.1.110...jobs-v0.1.111) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.1.110](https://github.com/kicksideai/kickside/compare/jobs-v0.1.109...jobs-v0.1.110) (2026-12-19)
 
 

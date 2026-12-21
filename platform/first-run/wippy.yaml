@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 organization: kickside
 module: first-run
-type: plugin
+type: library
 description: "Guides the first setup of a new workspace in the browser."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside

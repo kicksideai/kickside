@@ -1,7 +1,7 @@
 export { typeIcon, formatSize } from '@widgets/app/fileMetadata'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { formatSize } from '@widgets/app/fileMetadata'
-import type { PageFailure, Upload, UploadArtifact } from './uploads.types.ts'
+import type { PageFailure, Upload, UploadArtifact, UploadFailure } from './uploads.types.ts'
 
 export function normStatus(status: string): string {
   return status === 'failed' ? 'error' : (status || 'uploaded')
@@ -143,16 +143,34 @@ function pageFailureReason(upload: Upload): string {
     reason = image ? 'This image format cannot be read by text recognition.' : `${page} is in an image format text recognition cannot read.`
   } else if (failure.code === 'transcription_failed' && !image) {
     reason = `Text recognition could not read page ${failure.page}.`
+  } else if (failure.code === 'render_failed' && !image) {
+    reason = `${page} could not be turned into an image for text recognition.`
   }
   const more = failure.failed_pages - 1
   if (!reason || image || more < 1) return reason
   return `${reason} ${more === 1 ? '1 more page' : `${more} more pages`} could not be read.`
 }
 
+// One sentence for the failure a stage named for the whole upload.
+function uploadFailureReason(failure: UploadFailure | undefined): string {
+  switch (failure?.code) {
+    case 'document_too_large':
+      return failure.size && failure.limit
+        ? `This file is ${formatSize(failure.size)}; files up to ${formatSize(failure.limit)} can be added.`
+        : 'This file is larger than files that can be added.'
+    case 'document_unreadable':
+      return 'This file could not be read. It may be damaged.'
+    case 'recognition_unavailable':
+      return 'Text recognition could not use its model. Retry, or check the recognition model in settings.'
+    default:
+      return ''
+  }
+}
+
 // Why a failed upload failed, for the list row and the preview.
 export function failureReason(upload: Upload): string {
   const code = transcriptionCode(upload)
-  return pageFailureReason(upload) || TRANSCRIPTION_MESSAGES[code] ||
+  return uploadFailureReason(upload.failure) || pageFailureReason(upload) || TRANSCRIPTION_MESSAGES[code] ||
     (code ? 'Text recognition failed.' : upload.error ? formatError(upload.error) : 'Upload processing failed.')
 }
 

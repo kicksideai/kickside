@@ -23,16 +23,7 @@ export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   const hubIdentity = computed(() => hubStatus.value?.username || hubStatus.value?.user_id || '')
   const hubTokenStored = computed(() => Boolean(hubStatus.value?.authenticated))
   const hubTokenExpired = computed(() => Boolean(hubStatus.value?.authenticated && hubStatus.value?.expired))
-  const hubTokenIcon = computed(() => {
-    if (hubConnected.value) return 'tabler:key'
-    if (hubTokenExpired.value) return 'tabler:alert-triangle'
-    return 'tabler:key-off'
-  })
-  const hubTokenButtonLabel = computed(() => {
-    if (hubConnected.value) return 'Hub token set'
-    if (hubTokenExpired.value) return 'Hub token expired'
-    return 'Set Hub token'
-  })
+  const hubTokenActionLabel = computed(() => (hubTokenStored.value ? 'Hub token' : 'Set Hub token'))
   const hubExpiry = computed(() => {
     const e = hubStatus.value?.expires_at
     if (!e) return ''
@@ -108,7 +99,7 @@ export function useModuleHubAuth({ hub, loadCatalog }: ModuleHubAuthOptions) {
   return {
     isAdmin, authLoaded, hubConnected, hubUsable, hubStatus, hubToken, showTokenPanel,
     hubConnecting, hubError, hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired,
-    hubTokenIcon, hubTokenButtonLabel, hubExpiry,
+    hubTokenActionLabel, hubExpiry,
     applyHubAuthStatus, loadAuth, loadHubAuth, saveHubToken, clearHubToken,
   }
 }

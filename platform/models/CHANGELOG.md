@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/models-v0.1.112...models-v0.1.113) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.1.112](https://github.com/kicksideai/kickside/compare/models-v0.1.111...models-v0.1.112) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+
 ## [0.1.111](https://github.com/kicksideai/kickside/compare/models-v0.1.110...models-v0.1.111) (2026-12-21)
 
 

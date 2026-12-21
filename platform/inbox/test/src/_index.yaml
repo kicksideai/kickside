@@ -105,6 +105,29 @@ entries:
       actions: [dismiss]
       action_owner: item
 
+  - name: resolution_callback_counts
+    kind: store.memory
+    meta:
+      comment: Counts on_resolve callback invocations for resolution visibility tests.
+
+  - name: counted_approval_item_type
+    kind: registry.entry
+    meta:
+      type: inbox.item_type
+      value: counted_approval
+      title: Counted Approval
+      actions: [approve, reject]
+      on_resolve: app:counted_approval_callback
+
+  - name: counted_approval_callback
+    kind: function.lua
+    meta:
+      type: test_helper
+      comment: Counts on_resolve invocations per item id and returns ok.
+    source: file://counted_approval_callback.lua
+    method: run
+    modules: [store]
+
   - name: inbox_read_probe
     kind: function.lua
     meta:

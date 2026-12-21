@@ -31,7 +31,7 @@ entries:
     private: true
     comment: Members receive Jobs runtime capabilities; this module declares no member
       endpoints.
-  groups: []
+  groups: [kickside.core.jobs.security:consumer]
   policy:
     resources:
     - kickside.core.jobs:*
@@ -54,7 +54,7 @@ entries:
   kind: security.policy
   meta:
     private: true
-  groups: []
+  groups: [kickside.core.jobs.security:consumer]
   policy:
     resources:
     - kickside.core.jobs:*
@@ -73,6 +73,11 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+- name: consumer
+  kind: security.scope
+  meta:
+    internal: true
+    comment: Runtime policies of Jobs for service functions of other modules that call Jobs. The module's own policies carry it; it is never assigned to a person.
 - name: user_security_scope
   kind: ns.requirement
   default: kickside.security.groups:members

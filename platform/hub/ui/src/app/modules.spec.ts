@@ -36,9 +36,9 @@ afterEach(() => { vi.useRealTimers() })
 // its full load path (auth → hub auth → installed + catalog) under a real mount.
 function makeApi(over: Record<string, any> = {}) {
   const browseItems = [
-    { full_name: 'acme/tools', display_name: 'Acme Tools', type: 'library', description: 'helpers', keywords: ['kickside'], total_downloads: 1200, latest_version: '1.0.0' },
+    { full_name: 'acme/tools', display_name: 'Acme Tools', type: 'plugin', description: 'helpers', keywords: ['kickside'], total_downloads: 1200, latest_version: '1.0.0' },
     { org: 'kickside', name: 'core', display_name: 'KickSide Core', type: 'app', description: 'engine', keywords: ['kickside'], total_downloads: 50, latest_version: '0.1.4' },
-    { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'library', description: 'workspace surface', keywords: ['kickside'], total_downloads: 25, latest_version: '0.1.0' },
+    { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'plugin', description: 'workspace surface', keywords: ['kickside'], total_downloads: 25, latest_version: '0.1.0' },
     { full_name: 'kickside/kickside', display_name: 'KickSide App', type: 'application', description: 'root app shell', keywords: ['kickside'], total_downloads: 5, latest_version: '0.1.34' },
     { full_name: 'kickside/demo', display_name: 'Demo App', type: 'application', description: 'temporary demo app', keywords: ['kickside'], total_downloads: 4, latest_version: '0.1.0' },
     { full_name: 'kickside/old', display_name: 'Old Module', type: 'library', deprecated: true, description: 'retired', keywords: ['kickside'], total_downloads: 3, latest_version: '0.1.0' },
@@ -125,7 +125,7 @@ describe('modules.vue (mounted)', () => {
     const wrapper = mount(Modules, { global: { stubs } })
     await flushPromises()
     const root = wrapper.element
-    const search = wrapper.get('input.km-filter')
+    const search = wrapper.get('.km-filter input')
     await search.setValue('acme')
     const count = (url: string) => (api.get as any).mock.calls.filter(([value]: [string]) => value === url).length
     const initial = new Map([
@@ -145,6 +145,28 @@ describe('modules.vue (mounted)', () => {
   })
 
 
+
+  it('shows the install run setup started and keeps Install and Update disabled until it ends', async () => {
+    const running = { success: true, id: 'run-1', status: 'running', active: true, modules: [{ component: 'acme/tools', status: 'installing' }] }
+    let run: Record<string, unknown> = running
+    installHost(makeApi({ __get: (url: string) => url === '/api/v1/hub/install-run' ? run : undefined }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('.km-install-run').text()).toContain('Installing modules')
+    await w.findAll('button').find(button => button.text().includes('Scan updates'))!.trigger('click')
+    await flushPromises()
+    const updateAll = () => w.findAll('button').find(button => button.text().includes('Update all'))!
+    expect(updateAll().attributes('disabled')).toBeDefined()
+    await w.find('.mod-card, .feat-card').trigger('click')
+    await flushPromises()
+    const install = () => w.findAll('button').find(button => button.text().trim() === 'Install')!
+    expect(install().attributes('disabled')).toBeDefined()
+    run = { ...running, status: 'completed', active: false, modules: [{ component: 'acme/tools', status: 'installed' }] }
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(install().attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
 
   it('waits for installed dependencies before rendering recommended modules', async () => {
     const deps = deferred<any>()
@@ -249,7 +271,7 @@ describe('modules.vue (mounted)', () => {
       '/api/v1/keeper/hub/browse': {
         success: true,
         items: [
-          { full_name: 'acme/crm', display_name: 'Acme CRM', type: 'library', description: 'CRM', keywords: ['kickside'], total_downloads: 1, latest_version: '0.1.12' },
+          { full_name: 'acme/crm', display_name: 'Acme CRM', type: 'plugin', description: 'CRM', keywords: ['kickside'], total_downloads: 1, latest_version: '0.1.12' },
         ],
         total: 1,
       },
@@ -281,7 +303,7 @@ describe('modules.vue (mounted)', () => {
       '/api/v1/keeper/hub/browse': {
         success: true,
         items: [
-          { full_name: 'acme/private-tools', display_name: 'Private Tools', type: 'library', description: 'internal helpers', keywords: ['kickside'], total_downloads: 8, latest_version: '1.0.0', visibility: 'private' },
+          { full_name: 'acme/private-tools', display_name: 'Private Tools', type: 'plugin', description: 'internal helpers', keywords: ['kickside'], total_downloads: 8, latest_version: '1.0.0', visibility: 'private' },
           { full_name: 'kickside/core', display_name: 'KickSide Core', type: 'library', description: 'engine', keywords: ['kickside'], total_downloads: 50, latest_version: '0.1.4', visibility: 'private' },
         ],
         total: 2,
@@ -307,10 +329,30 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('says what an installed module is for, and keeps its id and users for the module page', async () => {
+    installHost(makeApi({ '/api/v1/keeper/hub/dependencies': {
+      success: true,
+      dependencies: [{ id: 'app.deps:core', component: 'kickside/core', version: '0.1.4', is_root: true, source: 'hub', used_by: ['acme/one', 'acme/two'], used_by_count: 2 }],
+      modules: [
+        { name: 'kickside/core', version: '0.1.4', is_root: true, source: 'hub' },
+        { name: 'wippy/terminal', version: '0.1.0', transitive: true, is_root: false, source: 'hub', used_by: ['kickside/core'], used_by_count: 1 },
+      ],
+    } }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    const texts = Object.fromEntries(w.findAll('.inst-row').map(row => [row.get('.inst-name').text(), row.get('.inst-text').text()]))
+    expect(texts).toEqual({ 'kickside/core': 'engine', 'wippy/terminal': 'Used by 1 module' })
+    expect(w.get('.km-collapse-head').text()).toBe('Installed2 modules')
+    await w.findAll('.inst-row').find(row => row.text().includes('kickside/core'))!.trigger('click')
+    await flushPromises()
+    expect(w.get('.d-side').text()).toContain('app.deps:core')
+    expect(w.get('.d-used-by').text()).toBe('Used by acme/one, acme/two')
+  })
+
   it('searches and filters the installed list independently', async () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    const installedSearch = w.find('input[aria-label="Search installed modules"]')
+    const installedSearch = w.find('.inst-toolbar .km-filter input')
     expect(installedSearch.exists()).toBe(true)
     await installedSearch.setValue('workspace')
     let rows = w.findAll('.inst-row')
@@ -358,10 +400,26 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('leaves library modules out of the catalog and the filter, and keeps installed ones in the installed list', async () => {
+    const row = (name: string, type: string) => ({ full_name: `acme/${name}`, display_name: name, type, latest_version: '1.0.0' })
+    const rows = [row('parser', 'library'), row('tools', 'plugin'),
+      { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'library', latest_version: '0.1.0' }]
+    installHost(makeApi({ '/api/v1/keeper/hub/browse': { success: true, items: rows, total: rows.length } }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    const names = () => w.findAll('.mod-card, .feat-card').map(card => card.get('.mod-name').text())
+    expect(names()).toEqual(['tools'])
+    expect(w.get('.hub-section-sub').text()).toBe('1 available')
+    expect(w.findAll('.inst-row').some(item => item.text().includes('chestor/workspace'))).toBe(true)
+    await w.get('.km-filter input').setValue('parser')
+    expect(names()).toEqual([])
+    expect(w.text()).toContain('No available modules match this filter')
+  })
+
   it('filters the catalog from the search box', async () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()
-    const input = w.find('input.km-filter')
+    const input = w.find('.km-filter input')
     await input.setValue('nonexistent-xyz')
     expect(w.html()).toContain('No available modules match this filter')
     await input.setValue('acme')

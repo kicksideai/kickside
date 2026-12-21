@@ -70,8 +70,8 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 | Requirement | Declared default |
 | --- | --- |
-| [`kickside.inbox:api_router`](src/_index.yaml) | Host supplies the value |
-| [`kickside.inbox:ui_server`](src/_index.yaml) | Host supplies the value |
+| [`kickside.inbox:api_router`](src/_index.yaml) | `app:api` |
+| [`kickside.inbox:ui_server`](src/_index.yaml) | `app:gateway` |
 | [`kickside.inbox.security:user_security_scope`](src/security/module_access/_index.yaml) | `kickside.security.groups:members` |
 
 ## Links
