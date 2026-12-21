@@ -18,24 +18,52 @@ function contrast(a, b) {
   return (high + 0.05) / (low + 0.05)
 }
 
-// The page and text colours of the app's two schemes (app/static/css-variables.facade.json and the theme's defaults).
-const SCHEMES = {
-  light: { page: [255, 255, 255], text: [64, 64, 64], towards: 'black', end: [0, 0, 0] },
-  dark: { page: rgb('#0c0e12'), text: rgb('#c9d1d9'), towards: 'white', end: [255, 255, 255] },
+// Relative colours as browsers paint them: out-of-gamut channels are clipped.
+function toOklch(color) {
+  const [r, g, b] = color.map(value => value / 255).map(unit => unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+function painted([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+    .map(unit => Math.min(1, Math.max(0, unit))).map(unit => 255 * (unit <= 0.0031308 ? 12.92 * unit : 1.055 * unit ** (1 / 2.4) - 0.055))
 }
 
+// The page and text colours of the app's two schemes (app/static/css-variables.facade.json and the theme's defaults).
+const SCHEMES = {
+  light: { page: [255, 255, 255], text: [64, 64, 64] },
+  dark: { page: rgb('#0c0e12'), text: rgb('#c9d1d9') },
+}
+
+const plain = tokens.replace(/@supports[^{]+\{[^{}]+\{([^{}]+)\}\s*\}/, '')
+const limited = /@supports \(color: oklch\(from red clamp\(0, l, 1\) c h\)\) \{\s*:host,\s*:root \{([^{}]+)\}\s*\}/.exec(tokens)?.[1] ?? ''
 function rules(selector) {
-  return [...tokens.matchAll(/([^{}]+)\{([^{}]+)\}/g)].filter(([, found]) => found.replace(/\s+/g, '') === selector).map(([, , body]) => body)
+  return [...plain.matchAll(/([^{}]+)\{([^{}]+)\}/g)].filter(([, found]) => found.replace(/\s+/g, '') === selector).map(([, , body]) => body)
 }
 const BLOCKS = {
   light: rules(':host,:root'),
   dark: [...rules(':host(:not(.w-theme-light)),:root:not(.w-theme-light)'), ...rules(':host(.w-theme-dark),:root.w-theme-dark')],
 }
+const value = (block, name) => new RegExp(`${name}: ([^;]+);`).exec(block)?.[1]
+const LIMITS = ['--kx-ink-end', '--kx-ink-darkest', '--kx-ink-lightest']
 
-function share(block, severity, towards) {
-  const found = new RegExp(`--kx-ink-${severity}: color-mix\\(in srgb, var\\(--p-${severity}-500\\) (\\d+)%, ${towards}\\);`).exec(block)
-  assert.ok(found, `--kx-ink-${severity} is the app's own colour mixed towards ${towards}`)
-  return Number(found[1]) / 100
+// The two definitions of an ink, as functions of the app's colour in a scheme.
+const DEFINITIONS = {
+  'the mix every browser reads': (severity, limits) => {
+    const share = new RegExp(`^color-mix\\(in srgb, var\\(--p-${severity}-500\\) (\\d+)%, var\\(--kx-ink-end\\)\\)$`).exec(value(BLOCKS.light[0], `--kx-ink-${severity}`))
+    assert.ok(share, `--kx-ink-${severity} mixes the app's own colour`)
+    return base => mix(base, { black: [0, 0, 0], white: [255, 255, 255] }[limits[0]], Number(share[1]) / 100)
+  },
+  'the lightness limit': (severity, limits) => {
+    assert.equal(value(limited, `--kx-ink-${severity}`), `oklch(from var(--p-${severity}-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h)`)
+    const [darkest, lightest] = limits.slice(1).map(Number)
+    return base => { const [L, a, b] = toOklch(base); return painted([Math.min(lightest, Math.max(darkest, L)), a, b]) }
+  },
 }
 
 // Text stands on the page, on the surface ladder up to its third tier, and on its own severity's wash over the page or a card.
@@ -46,27 +74,32 @@ function grounds(base, { page, text }) {
   }
   return list
 }
+const STEPS = [0, 51, 102, 153, 204, 255]
+const BASES = [...STEPS.flatMap(r => STEPS.flatMap(g => STEPS.map(b => [r, g, b]))), ...['#dc2626', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#fde047', '#fef08a', '#78350f'].map(rgb)]
 
-test('both dark switches declare the same inks', () => {
+test('both dark switches set the same limits', () => {
   assert.equal(BLOCKS.light.length, 1)
   assert.equal(BLOCKS.dark.length, 2)
-  const [system, forced] = BLOCKS.dark.map(block => block.match(/--kx-ink-[^;]+;/g))
-  assert.equal(system?.length, SEVERITIES.length)
+  const [system, forced] = BLOCKS.dark.map(block => LIMITS.map(name => value(block, name)))
+  assert.ok(system.every(Boolean))
   assert.deepEqual(system, forced)
 })
 
 for (const [scheme, look] of Object.entries(SCHEMES)) {
-  test(`in ${scheme} an ink reads at 4.5:1 on every ground, whatever colour the app gives the severity`, () => {
-    for (const severity of SEVERITIES) {
-      const part = share(BLOCKS[scheme][0], severity, look.towards)
-      for (let r = 0; r <= 255; r += 51) for (let g = 0; g <= 255; g += 51) for (let b = 0; b <= 255; b += 51) {
-        const ink = mix([r, g, b], look.end, part)
-        for (const [where, ground] of grounds([r, g, b], look)) {
-          assert.ok(contrast(ink, ground) >= 4.5, `${severity} from rgb(${r}, ${g}, ${b}) on ${where}: ${contrast(ink, ground).toFixed(2)}:1`)
+  for (const [name, define] of Object.entries(DEFINITIONS)) {
+    test(`in ${scheme}, ${name} reads at 4.5:1 on every ground, whatever colour the app gives the severity`, () => {
+      const limits = LIMITS.map(limit => value(BLOCKS[scheme][0], limit))
+      for (const severity of SEVERITIES) {
+        const ink = define(severity, limits)
+        for (const base of BASES) {
+          for (const [where, ground] of grounds(base, look)) {
+            const found = contrast(ink(base), ground)
+            assert.ok(found >= 4.5, `${severity} from rgb(${base}) on ${where}: ${found.toFixed(2)}:1`)
+          }
         }
       }
-    }
-  })
+    })
+  }
 }
 
 test('a sheet that colours text with an ink brings the tokens along', () => {
