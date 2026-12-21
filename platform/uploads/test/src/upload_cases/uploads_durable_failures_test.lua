@@ -434,7 +434,9 @@ local function define_tests()
                             local pending = assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1]
                             test.eq(pending.status, "pending")
                         else
-                            test.eq(output.ok, spec.succeeds == true)
+                            -- A permanent failure the stage names settles the upload and ends the job with its reason.
+                            local named = spec.bytes == "convert-invalid"
+                            test.eq(output.ok, spec.succeeds == true or named)
                             test.eq(stored.storage_state, spec.succeeds and "completed" or "failed")
                             test.eq(settled.status, "done")
                             test.eq(#events, 1)
@@ -442,9 +444,11 @@ local function define_tests()
                             if spec.succeeds then
                                 test.is_true(output.output.success)
                                 test.eq(assert(artifact_parts_repo.read_primary_content(id)).content, "<!-- page 1 -->\nscan")
+                            elseif named then
+                                test.contains(output.output.job_error, "document cannot be decoded")
+                                test.eq(stored.metadata.processing_failure.code, "document_unreadable")
                             else
-                                test.contains(output.error_native.message, spec.bytes == "convert-invalid"
-                                    and "document cannot be decoded" or "converter call deadline exceeded")
+                                test.contains(output.error_native.message, "converter call deadline exceeded")
                             end
                         end
                     end
