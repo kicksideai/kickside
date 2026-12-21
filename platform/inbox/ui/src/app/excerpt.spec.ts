@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import Inbox from './inbox.vue'
-import styles from '../styles.css?inline'
+
+const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
 
 const api = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@wippy-fe/proxy', () => ({ api, loadByTagName: vi.fn(async () => {}) }))

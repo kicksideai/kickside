@@ -1,10 +1,10 @@
-import { s as se, B as X, b as Je, c as pe, d as le, f as J, R as Ne, k as xt, e as ce, Q as Ge, z as xe, g as fe, T as ye, C as On, K as qe, v as qt, V as At, q as zn, p as Ln, M as Bt, h as Qe, i as An, F as Bn, j as Pt, m as Pn, Y as Tn, n as Fn, I as Vn, D as Mn, x as ot, S as Dn, O as En, L as _n, o as jn, $ as Nn, J as Kn, r as ve, u as Rn, t as Un, w as Hn, P as Wn } from "./wc-runtime-DwoJldyZ.js";
-import { openBlock as s, createElementBlock as u, mergeProps as c, createElementVNode as m, renderSlot as C, createTextVNode as oe, toDisplayString as A, resolveComponent as q, resolveDirective as Ke, withDirectives as Ie, createBlock as T, resolveDynamicComponent as re, withCtx as Y, createCommentVNode as $, normalizeClass as W, Transition as Zt, createVNode as j, normalizeStyle as Gn, toHandlers as Ze, Fragment as H, renderList as ae, normalizeProps as qn, createSlots as Zn, withModifiers as Yn, defineComponent as It, ref as _, watch as ze, onUnmounted as $t, unref as V, computed as ie, onMounted as Jn } from "vue";
+import { s as le, B as X, b as Je, c as pe, d as ue, f as J, R as Ne, k as xt, e as ce, Q as Ge, z as xe, g as fe, T as ye, C as On, K as qe, v as qt, V as At, q as zn, p as Ln, M as Bt, h as Qe, i as An, F as Bn, j as Pt, m as Pn, Y as Tn, n as Fn, I as Vn, D as Mn, x as ot, S as Dn, O as En, L as _n, o as jn, $ as Nn, J as Kn, r as ve, u as Rn, t as Un, w as Hn, P as Wn } from "./wc-runtime-DwoJldyZ.js";
+import { openBlock as s, createElementBlock as u, mergeProps as c, createElementVNode as m, renderSlot as C, createTextVNode as oe, toDisplayString as A, resolveComponent as q, resolveDirective as Ke, withDirectives as Ie, createBlock as T, resolveDynamicComponent as re, withCtx as Y, createCommentVNode as $, normalizeClass as W, Transition as Zt, createVNode as j, normalizeStyle as Gn, toHandlers as Ze, Fragment as H, renderList as se, normalizeProps as qn, createSlots as Zn, withModifiers as Yn, defineComponent as It, ref as _, watch as ze, onUnmounted as $t, unref as V, computed as ie, onMounted as Jn } from "vue";
 import { Icon as $e } from "@iconify/vue";
 import { api as ke, loadByTagName as rt, on as Qn } from "@wippy-fe/proxy";
 var tt = {
   name: "SpinnerIcon",
-  extends: se
+  extends: le
 };
 function Xn(e) {
   return ii(e) || ni(e) || ti(e) || ei();
@@ -142,7 +142,7 @@ var ri = `
   classes: ai
 }), li = {
   name: "BaseBadge",
-  extends: le,
+  extends: ue,
   props: {
     value: {
       type: [String, Number],
@@ -910,7 +910,7 @@ var mi = {
   classes: mi
 }), vi = {
   name: "BaseButton",
-  extends: le,
+  extends: ue,
   props: {
     label: {
       type: String,
@@ -1163,7 +1163,7 @@ var $i = {
   classes: $i
 }), Ci = {
   name: "BaseTab",
-  extends: le,
+  extends: ue,
   props: {
     value: {
       type: [String, Number],
@@ -1357,7 +1357,7 @@ function Oi(e, t, n, i, r, o) {
 Jt.render = Oi;
 var Qt = {
   name: "ChevronLeftIcon",
-  extends: se
+  extends: le
 };
 function zi(e) {
   return Pi(e) || Bi(e) || Ai(e) || Li();
@@ -1399,7 +1399,7 @@ function Ti(e, t, n, i, r, o) {
 Qt.render = Ti;
 var Xt = {
   name: "ChevronRightIcon",
-  extends: se
+  extends: le
 };
 function Fi(e) {
   return Ei(e) || Di(e) || Mi(e) || Vi();
@@ -1451,7 +1451,7 @@ var ji = {
   classes: ji
 }), Ki = {
   name: "BaseTabList",
-  extends: le,
+  extends: ue,
   props: {},
   style: Ni,
   provide: function() {
@@ -1791,7 +1791,7 @@ var Zi = `
   classes: Yi
 }), Qi = {
   name: "BaseTabs",
-  extends: le,
+  extends: ue,
   props: {
     value: {
       type: [String, Number],
@@ -1857,7 +1857,7 @@ function Xi(e, t, n, i, r, o) {
 tn.render = Xi;
 var nt = {
   name: "TimesIcon",
-  extends: se
+  extends: le
 };
 function eo(e) {
   return oo(e) || io(e) || no(e) || to();
@@ -2234,7 +2234,7 @@ var ao = `
   classes: so
 }), uo = {
   name: "BaseMessage",
-  extends: le,
+  extends: ue,
   props: {
     severity: {
       type: String,
@@ -2522,7 +2522,7 @@ var xo = `
   classes: Io
 }), So = {
   name: "BaseTag",
-  extends: le,
+  extends: ue,
   props: {
     value: null,
     severity: null,
@@ -2595,7 +2595,7 @@ function Ao(e, t, n, i, r, o) {
 Xe.render = Ao;
 var St = {
   name: "CheckIcon",
-  extends: se
+  extends: le
 };
 function Bo(e) {
   return Vo(e) || Fo(e) || To(e) || Po();
@@ -2637,7 +2637,7 @@ function Mo(e, t, n, i, r, o) {
 St.render = Mo;
 var nn = {
   name: "MinusIcon",
-  extends: se
+  extends: le
 };
 function Do(e) {
   return No(e) || jo(e) || _o(e) || Eo();
@@ -2679,7 +2679,7 @@ function Ko(e, t, n, i, r, o) {
 nn.render = Ko;
 var Ro = {
   name: "BaseEditableHolder",
-  extends: le,
+  extends: ue,
   emits: ["update:modelValue", "value-change"],
   props: {
     modelValue: {
@@ -3258,7 +3258,7 @@ function rr(e, t, n, i, r, o) {
 on.render = rr;
 var rn = {
   name: "AngleDownIcon",
-  extends: se
+  extends: le
 };
 function ar(e) {
   return dr(e) || ur(e) || lr(e) || sr();
@@ -3300,7 +3300,7 @@ function cr(e, t, n, i, r, o) {
 rn.render = cr;
 var an = {
   name: "AngleUpIcon",
-  extends: se
+  extends: le
 };
 function pr(e) {
   return mr(e) || br(e) || hr(e) || fr();
@@ -4238,13 +4238,13 @@ var sn = {
               n >= o.length && this.suffixChar !== null && (n = o.length - this.suffixChar.length, this.$refs.input.$el.setSelectionRange(n, n));
               var h = o.charAt(n - 1), y = this.getDecimalCharIndexes(o), f = y.decimalCharIndex, g = y.decimalCharIndexWithoutPrefix;
               if (this.isNumeralChar(h)) {
-                var w = this.getDecimalLength(o);
+                var x = this.getDecimalLength(o);
                 if (this._group.test(h))
                   this._group.lastIndex = 0, a = o.slice(0, n - 2) + o.slice(n - 1);
                 else if (this._decimal.test(h))
-                  this._decimal.lastIndex = 0, w ? this.$refs.input.$el.setSelectionRange(n - 1, n - 1) : a = o.slice(0, n - 1) + o.slice(n);
+                  this._decimal.lastIndex = 0, x ? this.$refs.input.$el.setSelectionRange(n - 1, n - 1) : a = o.slice(0, n - 1) + o.slice(n);
                 else if (f > 0 && n > f) {
-                  var I = this.isDecimalMode() && (this.minFractionDigits || 0) < w ? "" : "0";
+                  var I = this.isDecimalMode() && (this.minFractionDigits || 0) < x ? "" : "0";
                   a = o.slice(0, n - 1) + I + o.slice(n);
                 } else g === 1 ? (a = o.slice(0, n - 1) + "0" + o.slice(n), a = this.parseValue(a) > 0 ? a : "") : a = o.slice(0, n - 1) + o.slice(n);
               }
@@ -4347,8 +4347,8 @@ var sn = {
       if (this._minusSign.lastIndex = 0, !(!this.allowMinusSign() && r !== -1)) {
         var o = this.$refs.input.$el.selectionStart, a = this.$refs.input.$el.selectionEnd, l = this.$refs.input.$el.value.trim(), d = this.getCharIndexes(l), p = d.decimalCharIndex, h = d.minusCharIndex, y = d.suffixCharIndex, f = d.currencyCharIndex, g;
         if (i.isMinusSign) {
-          var w = h === -1;
-          (o === 0 || o === f + 1) && (g = l, (w || a !== 0) && (g = this.insertText(l, n, 0, a)), this.updateValue(t, g, n, "insert"));
+          var x = h === -1;
+          (o === 0 || o === f + 1) && (g = l, (x || a !== 0) && (g = this.insertText(l, n, 0, a)), this.updateValue(t, g, n, "insert"));
         } else if (i.isDecimalSign)
           p > 0 && o === p ? this.updateValue(t, l, n, "insert") : p > o && p < a ? (g = this.insertText(l, n, o, a), this.updateValue(t, g, n, "insert")) : p === -1 && this.maxFractionDigits && (g = this.insertText(l, n, o, a), this.updateValue(t, g, n, "insert"));
         else {
@@ -4451,7 +4451,7 @@ var sn = {
         this.$refs.input.$el.value = l;
         var g = l.length;
         if (i === "range-insert") {
-          var w = this.parseValue((a || "").slice(0, y)), I = w !== null ? w.toString() : "", O = I.split("").join("(".concat(this.groupChar, ")?")), z = new RegExp(O, "g");
+          var x = this.parseValue((a || "").slice(0, y)), I = x !== null ? x.toString() : "", O = I.split("").join("(".concat(this.groupChar, ")?")), z = new RegExp(O, "g");
           z.test(l);
           var D = n.split("").join("(".concat(this.groupChar, ")?")), M = new RegExp(D, "g");
           M.test(l.slice(z.lastIndex)), f = z.lastIndex + M.lastIndex, this.$refs.input.$el.setSelectionRange(f, f);
@@ -4908,7 +4908,7 @@ function Xr(e, t, n, i, r, o) {
 ln.render = Xr;
 var un = {
   name: "BlankIcon",
-  extends: se
+  extends: le
 };
 function ea(e) {
   return oa(e) || ia(e) || na(e) || ta();
@@ -4952,7 +4952,7 @@ function ra(e, t, n, i, r, o) {
 un.render = ra;
 var dn = {
   name: "ChevronDownIcon",
-  extends: se
+  extends: le
 };
 function aa(e) {
   return da(e) || ua(e) || la(e) || sa();
@@ -4994,7 +4994,7 @@ function ca(e, t, n, i, r, o) {
 dn.render = ca;
 var cn = {
   name: "SearchIcon",
-  extends: se
+  extends: le
 };
 function pa(e) {
   return ma(e) || ba(e) || ha(e) || fa();
@@ -5089,7 +5089,7 @@ var va = `
   classes: ya
 }), wa = {
   name: "BaseIconField",
-  extends: le,
+  extends: ue,
   style: ka,
   provide: function() {
     return {
@@ -5115,7 +5115,7 @@ var Ia = {
   classes: Ia
 }), Sa = {
   name: "BaseInputIcon",
-  extends: le,
+  extends: ue,
   style: $a,
   props: {
     class: null
@@ -5219,7 +5219,7 @@ var Oa = `
   style: Oa
 }), La = {
   name: "BaseVirtualScroller",
-  extends: le,
+  extends: ue,
   props: {
     id: {
       type: String,
@@ -5476,7 +5476,7 @@ var bn = {
         return P > -1;
       }) : t > -1;
       if (a) {
-        var l = this.first, d = this.element, p = d.scrollTop, h = p === void 0 ? 0 : p, y = d.scrollLeft, f = y === void 0 ? 0 : y, g = this.calculateNumItems(), w = g.numToleratedItems, I = this.getContentPosition(), O = this.itemSize, z = function() {
+        var l = this.first, d = this.element, p = d.scrollTop, h = p === void 0 ? 0 : p, y = d.scrollLeft, f = y === void 0 ? 0 : y, g = this.calculateNumItems(), x = g.numToleratedItems, I = this.getContentPosition(), O = this.itemSize, z = function() {
           var F = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, Z = arguments.length > 1 ? arguments[1] : void 0;
           return F <= Z ? 0 : F;
         }, D = function(F, Z, ee) {
@@ -5493,9 +5493,9 @@ var bn = {
           cols: 0
         } : 0, G = !1, R = !1;
         r ? (L = {
-          rows: z(t[0], w[0]),
-          cols: z(t[1], w[1])
-        }, M(D(L.cols, O[1], I.left), D(L.rows, O[0], I.top)), R = this.lastScrollPos.top !== h || this.lastScrollPos.left !== f, G = L.rows !== l.rows || L.cols !== l.cols) : (L = z(t, w), o ? M(D(L, O, I.left), h) : M(f, D(L, O, I.top)), R = this.lastScrollPos !== (o ? f : h), G = L !== l), this.isRangeChanged = G, R && (this.first = L);
+          rows: z(t[0], x[0]),
+          cols: z(t[1], x[1])
+        }, M(D(L.cols, O[1], I.left), D(L.rows, O[0], I.top)), R = this.lastScrollPos.top !== h || this.lastScrollPos.left !== f, G = L.rows !== l.rows || L.cols !== l.cols) : (L = z(t, x), o ? M(D(L, O, I.left), h) : M(f, D(L, O, I.top)), R = this.lastScrollPos !== (o ? f : h), G = L !== l), this.isRangeChanged = G, R && (this.first = L);
       }
     },
     scrollInView: function(t, n) {
@@ -5517,8 +5517,8 @@ var bn = {
             if (o)
               h.first.rows - p.rows > t[0] ? y(h.first.cols * this.itemSize[1], (h.first.rows - 1) * this.itemSize[0]) : h.first.cols - p.cols > t[1] && y((h.first.cols - 1) * this.itemSize[1], h.first.rows * this.itemSize[0]);
             else if (h.first - p > t) {
-              var w = (h.first - 1) * this.itemSize;
-              a ? y(w, 0) : y(0, w);
+              var x = (h.first - 1) * this.itemSize;
+              a ? y(x, 0) : y(0, x);
             }
           } else if (g) {
             if (o)
@@ -5680,16 +5680,16 @@ var bn = {
         return E ? E > N ? E - N : E : 0;
       }, d = function(E, N) {
         return Math.floor(E / (N || E));
-      }, p = function(E, N, K, ue, b, B) {
-        return E <= b ? b : B ? K - ue - b : N + b - 1;
-      }, h = function(E, N, K, ue, b, B, k, U) {
+      }, p = function(E, N, K, ae, b, B) {
+        return E <= b ? b : B ? K - ae - b : N + b - 1;
+      }, h = function(E, N, K, ae, b, B, k, U) {
         if (E <= B) return 0;
         var ge = Math.max(0, k ? E < N ? K : E - B : E > N ? K : E - 2 * B), Ue = n.getLast(ge, U);
         return ge > Ue ? Ue - b : ge;
-      }, y = function(E, N, K, ue, b, B) {
-        var k = N + ue + 2 * b;
+      }, y = function(E, N, K, ae, b, B) {
+        var k = N + ae + 2 * b;
         return E >= b && (k += b + 1), n.getLast(k, B);
-      }, f = l(i.scrollTop, a.top), g = l(i.scrollLeft, a.left), w = r ? {
+      }, f = l(i.scrollTop, a.top), g = l(i.scrollLeft, a.left), x = r ? {
         rows: 0,
         cols: 0
       } : 0, I = this.last, O = !1, z = this.lastScrollPos;
@@ -5703,13 +5703,13 @@ var bn = {
             rows: p(L.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], D),
             cols: p(L.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], M)
           };
-          w = {
+          x = {
             rows: h(L.rows, G.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], D),
             cols: h(L.cols, G.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], M, !0)
           }, I = {
-            rows: y(L.rows, w.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
-            cols: y(L.cols, w.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
-          }, O = w.rows !== this.first.rows || I.rows !== this.last.rows || w.cols !== this.first.cols || I.cols !== this.last.cols || this.isRangeChanged, z = {
+            rows: y(L.rows, x.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
+            cols: y(L.cols, x.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
+          }, O = x.rows !== this.first.rows || I.rows !== this.last.rows || x.cols !== this.first.cols || I.cols !== this.last.cols || this.isRangeChanged, z = {
             top: f,
             left: g
           };
@@ -5718,11 +5718,11 @@ var bn = {
         var R = o ? g : f, P = this.lastScrollPos <= R;
         if (!this.appendOnly || this.appendOnly && P) {
           var F = d(R, this.itemSize), Z = p(F, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, P);
-          w = h(F, Z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, P), I = y(F, w, this.last, this.numItemsInViewport, this.d_numToleratedItems), O = w !== this.first || I !== this.last || this.isRangeChanged, z = R;
+          x = h(F, Z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, P), I = y(F, x, this.last, this.numItemsInViewport, this.d_numToleratedItems), O = x !== this.first || I !== this.last || this.isRangeChanged, z = R;
         }
       }
       return {
-        first: w,
+        first: x,
         last: I,
         isRangeChanged: O,
         scrollPos: z
@@ -5892,7 +5892,7 @@ function Ta(e, t, n, i, r, o) {
       ref: o.contentRef,
       class: o.contentClass,
       style: r.contentStyle
-    }, e.ptm("content")), [(s(!0), u(H, null, ae(o.loadedItems, function(l, d) {
+    }, e.ptm("content")), [(s(!0), u(H, null, se(o.loadedItems, function(l, d) {
       return C(e.$slots, "item", {
         key: d,
         item: l,
@@ -5908,7 +5908,7 @@ function Ta(e, t, n, i, r, o) {
     class: o.loaderClass
   }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (s(!0), u(H, {
     key: 0
-  }, ae(r.loaderArr, function(l, d) {
+  }, se(r.loaderArr, function(l, d) {
     return C(e.$slots, "loader", {
       key: d,
       options: o.getLoaderOptions(d, o.isBoth() && {
@@ -7102,7 +7102,7 @@ var mn = {
   }
 }, Ha = ["id", "data-p"], Wa = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Ga = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], qa = ["data-p"], Za = ["id"], Ya = ["id"], Ja = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function Qa(e, t, n, i, r, o) {
-  var a = q("SpinnerIcon"), l = q("InputText"), d = q("SearchIcon"), p = q("InputIcon"), h = q("IconField"), y = q("CheckIcon"), f = q("BlankIcon"), g = q("VirtualScroller"), w = q("Portal"), I = Ke("ripple");
+  var a = q("SpinnerIcon"), l = q("InputText"), d = q("SearchIcon"), p = q("InputIcon"), h = q("IconField"), y = q("CheckIcon"), f = q("BlankIcon"), g = q("VirtualScroller"), x = q("Portal"), I = Ke("ripple");
   return s(), u("div", c({
     ref: "container",
     id: e.$id,
@@ -7215,7 +7215,7 @@ function Qa(e, t, n, i, r, o) {
       "aria-hidden": "true",
       "data-p": o.dropdownIconDataP
     }, e.ptm("dropdownIcon")), null, 16, ["class", "data-p"]))];
-  })], 16), j(w, {
+  })], 16), j(x, {
     appendTo: e.appendTo
   }, {
     default: Y(function() {
@@ -7333,7 +7333,7 @@ function Qa(e, t, n, i, r, o) {
                 class: [e.cx("list"), z],
                 style: G,
                 role: "listbox"
-              }, e.ptm("list")), [(s(!0), u(H, null, ae(M, function(P, F) {
+              }, e.ptm("list")), [(s(!0), u(H, null, se(M, function(P, F) {
                 return s(), u(H, {
                   key: o.getOptionRenderKey(P, o.getOptionIndex(F, L))
                 }, [o.isOptionGroup(P) ? (s(), u("li", c({
@@ -7498,8 +7498,8 @@ function gn(e, t) {
   }
   const g = Math.max(0, f);
   if (g < l) return "just now";
-  const w = r ? " ago" : "";
-  return g < d ? `${Math.floor(g / l)}m${w}` : g < p ? `${Math.floor(g / d)}h${w}` : o === "year" ? g < h ? `${Math.floor(g / p)}d${w}` : g < y ? `${Math.floor(g / h)}mo${w}` : `${Math.floor(g / y)}y${w}` : `${Math.floor(g / p)}d${w}`;
+  const x = r ? " ago" : "";
+  return g < d ? `${Math.floor(g / l)}m${x}` : g < p ? `${Math.floor(g / d)}h${x}` : o === "year" ? g < h ? `${Math.floor(g / p)}d${x}` : g < y ? `${Math.floor(g / h)}mo${x}` : `${Math.floor(g / y)}y${x}` : `${Math.floor(g / p)}d${x}`;
 }
 function es(e) {
   const t = e || "";
@@ -7569,9 +7569,9 @@ const ns = {
             `/api/v1/inbox?id=${encodeURIComponent(t.itemId)}&status=all&limit=1`
           );
           if (f !== o) return;
-          const w = g?.items?.[0];
-          if (!g?.success || !et(w) || w.id !== t.itemId) throw new Error("Attached files are unavailable");
-          n.value = w.files || [];
+          const x = g?.items?.[0];
+          if (!g?.success || !et(x) || x.id !== t.itemId) throw new Error("Attached files are unavailable");
+          n.value = x.files || [];
         } catch (g) {
           f === o && (r.value = we(g, "Attached files are unavailable"));
         } finally {
@@ -7616,8 +7616,8 @@ const ns = {
         })
       ])) : $("", !0),
       m("ul", as, [
-        (s(!0), u(H, null, ae(n.value, (w, I) => (s(), u("li", { key: I }, [
-          w.locked ? (s(), u("div", ss, [
+        (s(!0), u(H, null, se(n.value, (x, I) => (s(), u("li", { key: I }, [
+          x.locked ? (s(), u("div", ss, [
             j(V($e), {
               icon: "tabler:lock",
               "aria-hidden": "true"
@@ -7626,12 +7626,12 @@ const ns = {
           ])) : (s(), u(H, { key: 1 }, [
             m("div", ls, [
               j(V($e), {
-                icon: V(es)(w.content_type || ""),
+                icon: V(es)(x.content_type || ""),
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
               m("div", us, [
-                m("span", ds, A(w.filename || "File"), 1),
-                w.size !== void 0 ? (s(), u("span", cs, A(V(ts)(w.size)), 1)) : $("", !0)
+                m("span", ds, A(x.filename || "File"), 1),
+                x.size !== void 0 ? (s(), u("span", cs, A(V(ts)(x.size)), 1)) : $("", !0)
               ]),
               j(V(Se), {
                 type: "button",
@@ -7643,22 +7643,22 @@ const ns = {
                 "aria-expanded": a.value === I,
                 onClick: (O) => y(I)
               }, null, 8, ["label", "aria-expanded", "onClick"]),
-              h(w.view_url) ? (s(), u("a", {
+              h(x.view_url) ? (s(), u("a", {
                 key: 0,
-                href: h(w.view_url),
+                href: h(x.view_url),
                 target: "_blank",
                 rel: "noopener noreferrer",
                 "data-testid": "inbox-file-open"
               }, [
                 g[1] || (g[1] = oe("Open", -1)),
-                m("span", fs, A(w.filename || "file"), 1)
+                m("span", fs, A(x.filename || "file"), 1)
               ], 8, ps)) : $("", !0)
             ]),
             a.value === I ? (s(), u("div", hs, [
               l.value ? (s(), u("p", bs, "Loading preview…")) : d.value ? (s(), u("p", ms, A(d.value), 1)) : (s(), u("wc-resource-view", {
                 key: 2,
-                "content-type": w.content_type || "",
-                filename: w.filename || "",
+                "content-type": x.content_type || "",
+                filename: x.filename || "",
                 "source-url": `/api/v1/inbox/${encodeURIComponent(t.itemId)}/files/${I + 1}`
               }, null, 8, gs))
             ])) : $("", !0)
@@ -7783,7 +7783,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
   class: "kx-form-hint"
 }, Zs = {
   key: 2,
-  class: "kx-native-body"
+  class: "kx-native-body kx-notice-body"
 }, Ys = ["source"], Js = {
   key: 1,
   class: "kx-fields"
@@ -7814,7 +7814,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
     }), f = ie(() => n.item.item_type === "flow_decision"), g = ie(() => {
       const b = n.item.metadata?.prompt;
       return typeof b == "string" && b !== n.item.title ? b : "";
-    }), w = ie(() => f.value ? Ht(n.item.metadata?.context) : { kind: "empty" }), I = ie(() => f.value ? $s(n.item.metadata?.form) : []), O = ie(() => {
+    }), x = ie(() => f.value ? Ht(n.item.metadata?.context) : { kind: "empty" }), I = ie(() => f.value ? $s(n.item.metadata?.form) : []), O = ie(() => {
       const b = Ht(n.item.form);
       return b.kind !== "rows" ? [] : b.rows.map((B) => ({ ...B, label: I.value.find((k) => k.key === B.key)?.label || B.label }));
     }), z = _(Ss(I.value)), D = ie(() => !Cs(I.value, z.value));
@@ -7852,7 +7852,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
     function K() {
       a && (a.removeEventListener("inbox-resolve", N), a = null);
     }
-    async function ue() {
+    async function ae() {
       if (!(!n.tag || !r.value)) {
         K();
         try {
@@ -7866,9 +7866,9 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
     }
     return Jn(() => {
       rt("wc-render-markdown", { timeoutMs: 8e3 }).catch(() => {
-      }), ue();
+      }), ae();
     }), $t(K), ze(() => [n.tag, n.item.id], () => {
-      o.value = !1, ue();
+      o.value = !1, ae();
     }), (b, B) => (s(), u("div", Os, [
       m("header", zs, [
         m("div", {
@@ -7912,12 +7912,12 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
             class: "kx-md",
             source: g.value
           }, null, 8, Vs)) : $("", !0),
-          w.value.kind === "text" ? (s(), u("wc-render-markdown", {
+          x.value.kind === "text" ? (s(), u("wc-render-markdown", {
             key: 1,
             class: "kx-md",
-            source: w.value.text
-          }, null, 8, Ms)) : w.value.kind === "rows" ? (s(), u("dl", Ds, [
-            (s(!0), u(H, null, ae(w.value.rows, (k) => (s(), u("div", {
+            source: x.value.text
+          }, null, 8, Ms)) : x.value.kind === "rows" ? (s(), u("dl", Ds, [
+            (s(!0), u(H, null, se(x.value.rows, (k) => (s(), u("div", {
               key: k.key,
               class: "kx-field-row"
             }, [
@@ -7932,7 +7932,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
             source: e.item.content
           }, null, 8, Es)) : $("", !0),
           l.value ? I.value.length ? (s(), u("div", Ks, [
-            (s(!0), u(H, null, ae(I.value, (k) => (s(), u("div", {
+            (s(!0), u(H, null, se(I.value, (k) => (s(), u("div", {
               key: k.key,
               class: "kx-form-field"
             }, [
@@ -7993,7 +7993,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
           ])) : $("", !0) : (s(), u("div", _s, [
             e.item.action ? (s(), u("p", js, "Outcome: " + A(h(e.item.action)), 1)) : $("", !0),
             O.value.length ? (s(), u("dl", Ns, [
-              (s(!0), u(H, null, ae(O.value, (k) => (s(), u("div", {
+              (s(!0), u(H, null, se(O.value, (k) => (s(), u("div", {
                 key: k.key,
                 class: "kx-field-row"
               }, [
@@ -8011,7 +8011,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
             source: e.item.content
           }, null, 8, Ys)) : $("", !0),
           y.value.length ? (s(), u("dl", Js, [
-            (s(!0), u(H, null, ae(y.value, (k, U) => (s(), u("div", {
+            (s(!0), u(H, null, se(y.value, (k, U) => (s(), u("div", {
               key: U,
               class: "kx-field-row"
             }, [
@@ -8029,7 +8029,7 @@ const Os = { class: "kx-detail" }, zs = { class: "kx-detail-head" }, Ls = { clas
         }, null, 8, ["item-id", "files", "count", "version"])) : $("", !0)
       ]),
       m("footer", Qs, [
-        l.value && e.actionOwner !== "component" ? (s(!0), u(H, { key: 0 }, ae(p.value, (k, U) => (s(), T(V(Se), {
+        l.value && e.actionOwner !== "component" ? (s(!0), u(H, { key: 0 }, se(p.value, (k, U) => (s(), T(V(Se), {
           key: k,
           type: "button",
           class: "kx-detail-action",
@@ -8201,40 +8201,37 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
 }, Il = {
   key: 2,
   class: "kx-list-empty"
-}, $l = ["onClick"], Sl = { class: "kx-item-main" }, Cl = { class: "kx-item-line" }, Ol = ["title"], zl = {
-  key: 0,
-  class: "kx-preview"
-}, Ll = { class: "kx-detail-pane" }, Al = {
+}, $l = ["onClick"], Sl = { class: "kx-item-main" }, Cl = { class: "kx-item-line" }, Ol = ["title"], zl = ["title"], Ll = ["title"], Al = { class: "kx-detail-pane" }, Bl = {
   key: 0,
   class: "kx-detail-empty",
   role: "alert",
   "data-testid": "inbox-link-error"
-}, Bl = {
+}, Pl = {
   key: 1,
   class: "kx-detail-empty"
-}, Pl = {
+}, Tl = {
   key: 2,
   class: "kx-detail-card"
-}, Tl = /* @__PURE__ */ It({
+}, Fl = /* @__PURE__ */ It({
   __name: "inbox",
   setup(e) {
     const t = [
       { key: "pending", label: "Pending", icon: "tabler:clock" },
       { key: "resolved", label: "Resolved", icon: "tabler:checks" },
       { key: "all", label: "All", icon: "tabler:inbox" }
-    ], n = _([]), i = _({}), r = _(0), o = _({}), a = _(!0), l = _(""), d = _(""), p = _(""), h = _(""), y = _("pending"), f = _(""), g = _(""), w = _("");
+    ], n = _([]), i = _({}), r = _(0), o = _({}), a = _(!0), l = _(""), d = _(""), p = _(""), h = _(""), y = _("pending"), f = _(""), g = _(""), x = _("");
     let I = null, O = "", z = 0, D = !1;
     const M = /* @__PURE__ */ new Map();
     let L = 0;
-    const G = ul(), R = dl(), { linkedItem: P, linkError: F, linkPending: Z, open: ee, clear: E } = fl(), N = ie(() => h.value === y.value), K = ie(() => n.value.find((v) => v.id === f.value) || (P.value?.id === f.value ? P.value : null)), ue = ie(() => new Map(n.value.map((v) => [v.id, ll(v.content)]))), b = (v) => o.value[v], B = (v, S) => Object.prototype.hasOwnProperty.call(v, S), k = ie(() => y.value === "pending" ? Number(i.value.pending_count ?? r.value ?? n.value.length) : y.value === "resolved" ? Number(i.value.resolved_count ?? r.value ?? n.value.length) : y.value === "all" ? Number(i.value.item_count ?? r.value ?? n.value.length) : Number(r.value || n.value.length));
+    const G = ul(), R = dl(), { linkedItem: P, linkError: F, linkPending: Z, open: ee, clear: E } = fl(), N = ie(() => h.value === y.value), K = ie(() => n.value.find((v) => v.id === f.value) || (P.value?.id === f.value ? P.value : null)), ae = ie(() => new Map(n.value.map((v) => [v.id, ll(v.content)]))), b = (v) => o.value[v], B = (v, S) => Object.prototype.hasOwnProperty.call(v, S), k = ie(() => y.value === "pending" ? Number(i.value.pending_count ?? r.value ?? n.value.length) : y.value === "resolved" ? Number(i.value.resolved_count ?? r.value ?? n.value.length) : y.value === "all" ? Number(i.value.item_count ?? r.value ?? n.value.length) : Number(r.value || n.value.length));
     function U(v) {
       return `kx-priority-${v === "urgent" || v === "high" || v === "low" ? v : "normal"}`;
     }
     function ge(v) {
       const S = {};
-      for (const x of Object.keys(Rt)) {
-        const Q = v[x];
-        B(v, x) && typeof Q == "number" && (S[x] = Q);
+      for (const w of Object.keys(Rt)) {
+        const Q = v[w];
+        B(v, w) && typeof Q == "number" && (S[w] = Q);
       }
       Object.keys(S).length && (i.value = { ...i.value, ...S });
     }
@@ -8248,8 +8245,8 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
       try {
         const { data: v } = await ke.get("/api/v1/inbox/item-types"), S = {};
         if (he(v) && Array.isArray(v.item_types))
-          for (const x of v.item_types)
-            he(x) && typeof x.value == "string" && typeof x.name == "string" && (x.icon === void 0 || typeof x.icon == "string") && (x.component_tag === void 0 || typeof x.component_tag == "string") && (x.actions === void 0 || Array.isArray(x.actions) && x.actions.every((Q) => typeof Q == "string")) && (x.action_owner === void 0 || x.action_owner === "component") && (S[x.value] = { value: x.value, name: x.name, icon: x.icon, component_tag: x.component_tag, actions: x.actions, action_owner: x.action_owner });
+          for (const w of v.item_types)
+            he(w) && typeof w.value == "string" && typeof w.name == "string" && (w.icon === void 0 || typeof w.icon == "string") && (w.component_tag === void 0 || typeof w.component_tag == "string") && (w.actions === void 0 || Array.isArray(w.actions) && w.actions.every((Q) => typeof Q == "string")) && (w.action_owner === void 0 || w.action_owner === "component") && (S[w.value] = { value: w.value, name: w.name, icon: w.icon, component_tag: w.component_tag, actions: w.actions, action_owner: w.action_owner });
         o.value = S, d.value = "";
       } catch (v) {
         d.value = we(v, "Could not load inbox item types.");
@@ -8258,7 +8255,7 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
     function wn(v) {
       return y.value === "all" || (y.value === "resolved" ? v.status !== "pending" : v.status === y.value);
     }
-    function Ot(v, S, x, Q = !0) {
+    function Ot(v, S, w, Q = !0) {
       if (Q)
         for (const te of v)
           te.status !== "pending" && M.delete(te.id);
@@ -8266,12 +8263,12 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
       const He = new Map(v.map((te) => [te.id, te]));
       for (const te of M.values()) {
         const We = He.has(te.id);
-        wn(te) ? (He.set(te.id, te), We || (x += 1)) : He.delete(te.id) && (x -= 1);
+        wn(te) ? (He.set(te.id, te), We || (w += 1)) : He.delete(te.id) && (w -= 1);
       }
       const zt = { urgent: 4, high: 3, normal: 2, low: 1 };
       n.value = [...He.values()].sort((te, We) => (zt[We.priority] || 0) - (zt[te.priority] || 0) || (We.created_at || 0) - (te.created_at || 0));
       const Lt = Math.min(S.item_count || 0, Math.max(S.resolved_count || 0, L));
-      i.value = { ...S, resolved_count: Lt, pending_count: (S.item_count || 0) - Lt }, r.value = x, !K.value && !Z.value && !F.value && (f.value = n.value[0]?.id || "");
+      i.value = { ...S, resolved_count: Lt, pending_count: (S.item_count || 0) - Lt }, r.value = w, !K.value && !Z.value && !F.value && (f.value = n.value[0]?.id || "");
     }
     async function be() {
       if (D) return;
@@ -8318,22 +8315,22 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
       }
       if (S === f.value && !F.value) return;
       f.value = "";
-      const x = await ee(S);
-      x && (f.value = x.id, y.value = pl(x));
+      const w = await ee(S);
+      w && (f.value = w.id, y.value = pl(w));
     }, { immediate: !0 });
     async function $n(v) {
-      l.value = "", g.value = v.id, w.value = v.action;
+      l.value = "", g.value = v.id, x.value = v.action;
       const S = i.value.resolved_count || 0;
       try {
-        const x = v.form ? { form: v.form } : void 0, { data: Q } = await ke.post(`/api/v1/inbox/${encodeURIComponent(v.id)}/${encodeURIComponent(v.action)}`, x);
+        const w = v.form ? { form: v.form } : void 0, { data: Q } = await ke.post(`/api/v1/inbox/${encodeURIComponent(v.id)}/${encodeURIComponent(v.action)}`, w);
         if (D) return;
         if (!he(Q) || Q.success !== !0 || !et(Q.item) || Q.item.id !== v.id || Q.item.status === "pending" || Q.item.action !== v.action)
           throw new Error("Invalid inbox resolution response.");
         ++z, E(), M.set(v.id, Q.item), L = Math.max(L + 1, S + 1), Ot(n.value, i.value, r.value, !1), await be();
-      } catch (x) {
-        l.value = we(x, "Could not resolve this item.");
+      } catch (w) {
+        l.value = we(w, "Could not resolve this item.");
       } finally {
-        g.value = "", w.value = "";
+        g.value = "", x.value = "";
       }
     }
     async function Sn(v) {
@@ -8377,7 +8374,7 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
         j(V(tn), {
           value: y.value,
           "data-kx-separator": "surface",
-          "onUpdate:value": S[0] || (S[0] = (x) => In(String(x)))
+          "onUpdate:value": S[0] || (S[0] = (w) => In(String(w)))
         }, {
           default: Y(() => [
             j(V(en), {
@@ -8385,18 +8382,18 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
               pt: { tabList: { class: "kx-tabs-list" } }
             }, {
               default: Y(() => [
-                (s(), u(H, null, ae(t, (x) => j(V(Jt), {
+                (s(), u(H, null, se(t, (w) => j(V(Jt), {
                   class: "kx-tab",
-                  key: x.key,
-                  value: x.key,
-                  "data-testid": `inbox-tab-${x.key}`
+                  key: w.key,
+                  value: w.key,
+                  "data-testid": `inbox-tab-${w.key}`
                 }, {
                   default: Y(() => [
                     j(V($e), {
-                      icon: x.icon,
+                      icon: w.icon,
                       "aria-hidden": "true"
                     }, null, 8, ["icon"]),
-                    oe(" " + A(x.label), 1)
+                    oe(" " + A(w.label), 1)
                   ]),
                   _: 2
                 }, 1032, ["value", "data-testid"])), 64))
@@ -8446,36 +8443,41 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
             ]),
             _: 1
           })) : !N.value && a.value ? (s(), u("div", xl, "Loading...")) : N.value && !n.value.length ? (s(), u("div", Il, A(y.value === "pending" ? "Inbox zero — nothing to review." : "Nothing here."), 1)) : $("", !0),
-          (s(!0), u(H, null, ae(N.value ? n.value : [], (x) => (s(), u("button", {
-            key: x.id,
-            class: W(["kx-item", { active: f.value === x.id }]),
-            onClick: (Q) => xn(x.id)
+          (s(!0), u(H, null, se(N.value ? n.value : [], (w) => (s(), u("button", {
+            key: w.id,
+            class: W(["kx-item", { active: f.value === w.id }]),
+            onClick: (Q) => xn(w.id)
           }, [
             m("span", {
-              class: W(["kx-priority-dot", U(x.priority)])
+              class: W(["kx-priority-dot", U(w.priority)])
             }, null, 2),
             m("div", Sl, [
               m("div", Cl, [
                 m("span", {
-                  class: W(["kx-item-title", { pending: x.status === "pending" }])
-                }, A(x.title), 3),
+                  class: W(["kx-item-title", { pending: w.status === "pending" }]),
+                  title: w.title
+                }, A(w.title), 11, Ol),
                 m("span", {
                   class: "kx-time",
-                  title: yn(x.created_at)
-                }, A(Ue(x.created_at)), 9, Ol)
+                  title: yn(w.created_at)
+                }, A(Ue(w.created_at)), 9, zl)
               ]),
-              ue.value.get(x.id) ? (s(), u("span", zl, A(ue.value.get(x.id)), 1)) : $("", !0),
-              x.status !== "pending" ? (s(), T(V(Xe), {
+              ae.value.get(w.id) ? (s(), u("span", {
+                key: 0,
+                class: "kx-preview",
+                title: ae.value.get(w.id)
+              }, A(ae.value.get(w.id)), 9, Ll)) : $("", !0),
+              w.status !== "pending" ? (s(), T(V(Xe), {
                 key: 1,
                 severity: "secondary",
-                value: V(wt)(x.status),
+                value: V(wt)(w.status),
                 class: "kx-status kx-tag-sm"
               }, null, 8, ["value"])) : $("", !0)
             ])
           ], 10, $l))), 128))
         ]),
-        m("section", Ll, [
-          V(F) ? (s(), u("div", Al, A(V(F)), 1)) : N.value && n.value.length && !K.value ? (s(), u("div", Bl, " Select an item to view it. ")) : N.value && K.value ? (s(), u("div", Pl, [
+        m("section", Al, [
+          V(F) ? (s(), u("div", Bl, A(V(F)), 1)) : N.value && n.value.length && !K.value ? (s(), u("div", Pl, " Select an item to view it. ")) : N.value && K.value ? (s(), u("div", Tl, [
             (s(), T(tl, {
               key: K.value.id,
               item: K.value,
@@ -8485,7 +8487,7 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
               actions: b(K.value.item_type)?.actions,
               "action-owner": b(K.value.item_type)?.action_owner,
               resolving: g.value === K.value.id,
-              "resolving-action": w.value,
+              "resolving-action": x.value,
               onResolve: $n,
               onDelete: Sn
             }, null, 8, ["item", "tag", "icon", "type-label", "actions", "action-owner", "resolving", "resolving-action"]))
@@ -8494,11 +8496,11 @@ const hl = { class: "kx-inbox" }, bl = { class: "kx-head-bar" }, ml = { class: "
       ])
     ]));
   }
-}), El = {
-  rootComponent: Tl,
+}), _l = {
+  rootComponent: Fl,
   plugins: [Wn]
 };
 export {
-  El as mountConfig
+  _l as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CxXn2Fdg.js.map
+//# sourceMappingURL=lazy-mount-Cwp47j3F.js.map

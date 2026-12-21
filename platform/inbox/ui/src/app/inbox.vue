@@ -329,12 +329,12 @@ onUnmounted(() => {
           <span class="kx-priority-dot" :class="priorityClass(item.priority)" />
           <div class="kx-item-main">
             <div class="kx-item-line">
-              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }">
+              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }" :title="item.title">
                 {{ item.title }}
               </span>
               <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
             </div>
-            <span v-if="previews.get(item.id)" class="kx-preview">{{ previews.get(item.id) }}</span>
+            <span v-if="previews.get(item.id)" class="kx-preview" :title="previews.get(item.id)">{{ previews.get(item.id) }}</span>
             <Tag
               v-if="item.status !== 'pending'"
               severity="secondary"
