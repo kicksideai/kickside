@@ -163,6 +163,56 @@ local function define_tests()
             end
         end)
 
+        test.it("removes first-run once Users has closed setup, and only then", function()
+            local component = "kickside/first-run"
+            local ended, installed, calls = false, true, 0
+            local function closed() return ended end
+            local function root() return installed end
+            local function uninstall(args)
+                calls = calls + 1
+                test.eq(args.component, component)
+                installed = false
+                return {operation_id = "first-run-uninstall", dependency = {component = component}}
+            end
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 0)
+            test.is_true(installed)
+
+            ended = true
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+            test.is_false(installed)
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+        end)
+
+        test.it("removes nothing when the claim or the inventory cannot be read, and reports a refused removal", function()
+            local unavailable = errors.new({kind = errors.UNAVAILABLE, message = "not readable"})
+            local refused = errors.new({kind = errors.CONFLICT, message = "still required"})
+            local function yes() return true end
+            local function unreadable() return nil, unavailable end
+            local function never() error("unexpected uninstall") end
+            test.eq(workspace_setup.remove(unreadable, yes, never), unavailable)
+            test.eq(workspace_setup.remove(yes, unreadable, never), unavailable)
+            test.eq(workspace_setup.remove(yes, yes, function() return nil, refused end), refused)
+        end)
+
+        test.it("reads each bootstrap state as open, ended or not managed by this host", function()
+            local cases = {
+                {status = {state = "pending"}, open = true, ended = false},
+                {status = {state = "sealed", claim = "local"}, open = true, ended = false},
+                {status = {state = "sealed"}, open = false, ended = true},
+                {status = {state = "sealed", claim = "other"}, open = false, ended = false},
+                {status = assert(funcs.call("kickside.hub.first_boot:setup_disabled")), open = false, ended = false},
+            }
+            for _, case in ipairs(cases) do
+                test.eq(workspace_setup.is_open(case.status), case.open, json.encode(case.status))
+                test.eq(workspace_setup.is_ended(case.status), case.ended, json.encode(case.status))
+            end
+        end)
+
         test.it("keeps workspace setup out of the configured module queue", function()
             local modules, err = installer.parse("kickside/first-run,example/add-on")
             test.is_nil(err)

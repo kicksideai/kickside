@@ -89,6 +89,17 @@ local function main(): number
         if failure.inspect(setup_err).kind == errors.CANCELED then return 0 end
         error(setup_err)
     end
+    -- The chosen modules install whether or not the ended setup could be removed; a refused removal fails the service at its end.
+    local _, removal_err = retry(function()
+        local err = workspace_setup.remove(workspace_setup.ended, keeper.removable, keeper.uninstall)
+        local pending = failure.temporary(failure.inspect(err))
+        return err == nil, err, pending and "Removing workspace setup." or nil
+    end)
+    if removal_err then
+        local cause = failure.inspect(removal_err)
+        if cause.kind == errors.CANCELED then return 0 end
+        log:warn("workspace setup was not removed", { kind = cause.kind, code = cause.code })
+    end
     -- A requested install run that a restart interrupted resumes before first boot's own modules and review.
     local _, resume_err = retry(function()
         local run, _, err = state.read(launch.KEY)
@@ -123,6 +134,7 @@ local function main(): number
     elseif terminal and terminal.status ~= "none" then
         log:info("first boot module install finished", { status = terminal.status })
     end
+    if removal_err then error(removal_err) end
     return 0
 end
 
