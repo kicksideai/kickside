@@ -1,7 +1,7 @@
 organization: kickside
 module: knowledge
 type: plugin
-description: KickSide knowledge bases — KB registry, document/graph KB schema and data-access stores, ingestion/injection workers, concept-graph enrichment, and a user-facing CRUD API.
+description: "Give agents documents to search, and see where each answer comes from."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

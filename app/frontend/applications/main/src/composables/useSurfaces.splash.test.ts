@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
-vi.mock('./useWippy', () => ({ useApi: () => ({ get, post: vi.fn() }) }))
+const post = vi.fn()
+vi.mock('./useWippy', () => ({ useApi: () => ({ get, post }) }))
 vi.mock('@kickside/ui-kit/componentRealtime', () => ({ subscribeComponentMeta: () => () => {} }))
 
 const { useSurfaces } = await import('./useSurfaces')
@@ -32,5 +33,18 @@ describe('splash after a navigation reload', () => {
     get.mockResolvedValueOnce(answer(undefined))
     await surfaces.reloadNav()
     expect(surfaces.splash.value).toBeNull()
+  })
+
+  it('withdraws a splash without recording it as seen', async () => {
+    const surfaces = useSurfaces()
+    get.mockResolvedValueOnce(answer({ id: 'first_agent', steps: [] }))
+    await surfaces.reloadNav()
+    surfaces.withdrawSplash()
+    expect(surfaces.splash.value).toBeNull()
+    expect(post).not.toHaveBeenCalled()
+
+    get.mockResolvedValueOnce(answer({ id: 'first_agent', steps: [] }))
+    await surfaces.reloadNav()
+    expect(surfaces.splash.value?.id).toBe('first_agent')
   })
 })
