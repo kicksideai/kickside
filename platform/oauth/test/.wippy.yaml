@@ -1,4 +1,6 @@
 version: "1.0"
+registry:
+  dispatch_internal_kinds: [registry.entry, ns.requirement, ns.dependency, ns.definition, security.scope]
 # These suites explicitly bootstrap and dispatch refresh demand and claim Jobs
 # slots. Ambient services would change the same generations and leases between
 # assertions; migration/key boot remains enabled through wippy/bootloader.
