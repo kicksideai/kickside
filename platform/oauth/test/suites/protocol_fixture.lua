@@ -3,6 +3,9 @@ function M.resolve(field)
     if field == "id" then return "protocol-client" end
     return "protocol-secret"
 end
+function M.tenant(): string?
+    return "public"
+end
 function M.named()
     return {debug = function(_, message, fields)
         local store = require("store")

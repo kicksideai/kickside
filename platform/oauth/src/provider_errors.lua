@@ -35,11 +35,31 @@ function M.from_body(body: any): string?
     return nil
 end
 
--- Only a rejected refresh grant requires user consent again. Rate limits,
--- server failures, malformed responses and client configuration errors do not
--- establish that the user's refresh token has been revoked.
+-- The codes only the person can clear: a rejected grant (RFC 6749) and the
+-- interaction answers of OpenID Connect. Rate limits, server failures, malformed
+-- responses and client configuration errors leave the grant valid.
+local PERSON_MUST_ACT = {
+    invalid_grant = true,
+    interaction_required = true,
+    login_required = true,
+    consent_required = true,
+    account_selection_required = true,
+}
+
 function M.requires_reauth(status_code: number, provider_code: string?): boolean
-    return status_code < 500 and status_code ~= 429 and provider_code == "invalid_grant"
+    return status_code < 500 and status_code ~= 429 and provider_code ~= nil
+        and PERSON_MUST_ACT[provider_code] == true
+end
+
+-- The provider's declared text (oauth_error_texts: code -> text) for the first
+-- of its codes that stands as a whole word in the answer.
+function M.declared_text(texts: any, answer: any): string?
+    if type(texts) ~= "table" or type(answer) ~= "string" then return nil end
+    for word in answer:sub(1, MAX_PARSE_BODY_LENGTH):gmatch("[%w_]+") do
+        local text = texts[word]
+        if type(text) == "string" and text ~= "" then return text .. " (" .. word .. ")" end
+    end
+    return nil
 end
 
 function M.http_failure(prefix: string, status_code: any, provider_code: string?, detail: string?): string
