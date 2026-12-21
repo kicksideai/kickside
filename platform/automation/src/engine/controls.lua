@@ -106,7 +106,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             end
             key_filter = " AND item_key IN (" .. table.concat(marks, ", ") .. ")"
         end
-        local rows, read_err = tx:query("SELECT item_key,identity_key,envelope_json FROM " .. ledger.TABLE
+        local rows, read_err = tx:query("SELECT item_key,identity_key,envelope_json,state FROM " .. ledger.TABLE
             .. " WHERE owner_id=$1 AND source_port=$2 AND state IN ('dead','uncertain','retrying','waiting','parked')" .. key_filter,
             params)
         if read_err then return nil, read_err end
@@ -124,10 +124,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 end
             end
         end
-        local replayed = 0
+        local replayed, released = 0, 0
         for _, row in ipairs(rows :: { Map }) do
             local item, decode_err = (dependencies.json :: any).decode(tostring(row.envelope_json))
             if decode_err then return nil, decode_err end
+            if ledger.counted_uncertain({ state = row.state, item = item }) then released = released + 1 end
             -- An accepted durable effect can only be polled under its original key.
             if item.pending_effect ~= true then
                 item.attempt_generation = math.floor(tonumber(item.attempt_generation) or 0) + 1
@@ -146,7 +147,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local counted, count_err = tx:query("SELECT COUNT(*) AS n FROM " .. ledger.TABLE
             .. " WHERE owner_id = $1 AND source_port = $2 AND state IN ('retrying', 'waiting', 'uncertain', 'parked')", { d.automation_id, port })
         if count_err then return nil, automation_error("replay recount failed", errors.INTERNAL, count_err) end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0) })
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.floor(tonumber((counted :: { Map })[1].n) or 0),
+            uncertain_count = math.max(0, d.uncertain_count - released) })
         if set_err then return nil, set_err end
         return { replayed = replayed }, nil
     end
@@ -159,8 +161,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local policy,policy_err=(dependencies.policy :: any).policy()
         if policy_err then return nil,policy_err end
         local expires_at=(dependencies.drive :: any).utc_after(policy.ledger_resolved_ms)
-        local discarded, released = 0, 0
+        local discarded, released, counted = 0, 0, 0
         for _, key in ipairs(keys) do
+            local held, held_err = tx:query("SELECT envelope_json FROM " .. ledger.TABLE
+                .. " WHERE owner_id=$1 AND source_port=$2 AND item_key=$3 AND state='uncertain'", { d.automation_id, port, tostring(key) })
+            if held_err then return nil, held_err end
+            for _, row in ipairs(held :: { Map }) do
+                local item, decode_err = (dependencies.json :: any).decode(tostring(row.envelope_json))
+                if decode_err then return nil, decode_err end
+                if ledger.counted_uncertain({ state = "uncertain", item = item }) then counted = counted + 1 end
+            end
             for _, state in ipairs({"uncertain", "dead"}) do
                 local result, err = tx:execute("UPDATE " .. ledger.TABLE
                     .. " SET state='resolved',envelope_json='{}',error_code='discarded',next_attempt_at=NULL,resolved_at=$1,expires_at=$2,updated_at=$1"
@@ -172,7 +182,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 if state == "uncertain" then released = released + count end
             end
         end
-        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released) })
+        local set_err = set(tx, d.automation_id, d.drive_key, { unresolved_count = math.max(0, d.unresolved_count - released),
+            uncertain_count = math.max(0, d.uncertain_count - counted) })
         if set_err then return nil, set_err end
         return { discarded = discarded }, nil
     end

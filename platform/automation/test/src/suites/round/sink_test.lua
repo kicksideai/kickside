@@ -215,6 +215,13 @@ local function define_tests(group: integer)
             test.eq((ledger_row(automation_id, "n-1") :: Map).state, "resolved")
             test.eq((ledger_row(automation_id, "n-2") :: Map).state, "uncertain")
             test.eq(read_drive(automation_id, "notify").unresolved_count, 1)
+            test.eq(read_drive(automation_id, "notify").uncertain_count, 1)
+            local events = {}
+            for _, row in ipairs(h.query("SELECT item_key,state FROM kickside_automation_delivery_history WHERE automation_id=$1 AND drive_key='notify'", { automation_id })) do
+                events[#events + 1] = row.item_key .. ":" .. row.state
+            end
+            table.sort(events)
+            test.eq(table.concat(events, ","), "n-1:resolved,n-2:uncertain")
         end)
 
         test.it("keeps an at-most-once delivery uncertain when its write call loses the answer after the send", function()
