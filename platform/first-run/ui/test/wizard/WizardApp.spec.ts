@@ -316,7 +316,8 @@ describe('setup checklist', () => {
     backend.state.installRun = { success: true, id: 'run-1', status: 'running', active: true, modules: [
       { component: CRM, status: 'installed' }, { component: 'example/docs', status: 'installing' }] }
     await open()
-    expect(state('Modules')).toBe('attention')
+    expect(state('Modules')).toBe('installing')
+    expect(item('Modules').find('.fr-item-marker .fr-spin').exists()).toBe(true)
     expect(expanded('Modules')).toBe(true)
     expect(details().Modules).toBe('Installing 1 of 2 modules')
     for (const label of ['Skip setup', 'Finish setup']) expect(button(label).attributes('disabled')).toBeDefined()

@@ -13,7 +13,7 @@ import IconField from '@kickside/ui-kit/IconField.vue'
 import { useAgentCapabilities } from './useAgentCapabilities.ts'
 import { useAgentRouting } from './useAgentRouting.ts'
 import { useAgentFormPersistence } from './useAgentFormPersistence.ts'
-import { ARTIFACTS_TRAIT, FILE_MANAGER_TRAIT, REDIRECT_TRAIT, type Agent, type Form, type Model, type Tool, type Trait } from './agent-form.types.ts'
+import { REDIRECT_TRAIT, type Agent, type Form, type Model, type Tool, type Trait } from './agent-form.types.ts'
 
 // Reuse the same editor chrome in standalone and host-provided modal layouts.
 const chromeSlot = shallowRef<Slot>()
@@ -79,11 +79,13 @@ function defaultModel(): string {
   return props.models[0]?.name || ''
 }
 
+const defaultTraits = () => props.traits.filter(trait => trait.default).map(trait => trait.id)
+
 function blank(includeCreateDefaults = true): Form {
   return {
     title: '', description: '', icon: 'tabler:robot', prompt: '', public: false,
     model: defaultModel(), temperature: null, max_tokens: null, thinking_effort: null,
-    traits: includeCreateDefaults ? [ARTIFACTS_TRAIT, FILE_MANAGER_TRAIT] : [], trait_contexts: {}, trait_agent_options: {}, tools: [], delegates: [], memory_target_id: '', memory_provider_id: '',
+    traits: includeCreateDefaults ? defaultTraits() : [], trait_contexts: {}, trait_agent_options: {}, tools: [], delegates: [], memory_target_id: '', memory_provider_id: '',
   }
 }
 const form = ref<Form>(blank())
@@ -145,6 +147,7 @@ const persistence = useAgentFormPersistence({
   agentId: () => props.agentId,
   parentId: () => props.parentId,
   models: () => props.models,
+  traitsLoaded: () => props.traits.length > 0,
   redirectTrait: REDIRECT_TRAIT,
   emitSaved: id => emit('saved', id),
 })
@@ -157,6 +160,13 @@ const { loading, saving, error, loadAgent, save } = persistence
 watch(() => props.models, () => {
   if (!isEdit.value && !form.value.model) form.value.model = defaultModel()
 }, { immediate: true })
+
+// A new agent starts with the traits the catalog marks as default. The catalog arrives after
+// mount; until then no trait can be chosen or removed, so its first arrival adds the defaults.
+watch(() => props.traits, (traits, previous) => {
+  if (isEdit.value || previous.length || !traits.length) return
+  form.value.traits = [...new Set([...defaultTraits(), ...form.value.traits])]
+})
 
 // Shared pickers: register the custom elements, apply their selections.
 onMounted(() => {
