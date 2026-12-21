@@ -7,7 +7,8 @@ local function failure(retryable: boolean): error
         return errors.new({ kind = errors.UNAVAILABLE, retryable = true,
             message = "converter call deadline exceeded" })
     end
-    return errors.new({ kind = errors.INVALID, retryable = false, message = "document cannot be decoded" })
+    return errors.new({ kind = errors.INVALID, retryable = false, message = "document cannot be decoded",
+        details = { code = "decode_failed" } })
 end
 
 function M.convert(request: any, _options: any): (any, error?)

@@ -91,10 +91,17 @@ data and delivery URLs.
 
 When text recognition could not read a page, get and list responses supply
 `page_failure`: the first failed page's `page`, its `code` (`image_too_large`,
-`unsupported_image_format`, `transcription_failed`), `failed_pages`, and the data
-the stage recorded for it (`size`, `width`, `height`, and for `image_too_large`
-the `max_bytes` and `max_edge` budget the page was held to). The Uploads page
-turns the code and its data into the sentence a failed row and its preview show.
+`unsupported_image_format`, `transcription_failed`, `render_failed`), `failed_pages`,
+and the data the stage recorded for it (`size`, `width`, `height`, and for
+`image_too_large` the `max_bytes` and `max_edge` budget the page was held to).
+
+A stage that fails for a reason it can name returns
+`{ success = false, retriable, error, failure = { code, ... } }`. The pipeline keeps
+`failure` in the upload metadata (`processing_failure`, cleared when the next attempt
+starts) and get and list responses supply it as `failure`: `document_too_large`
+(`size`, `limit`), `document_unreadable`, `recognition_unavailable`. The Uploads page
+turns these codes and their data into the sentence a failed row and its preview show;
+a failure without a code keeps the generic line.
 
 Authorized original and artifact responses supply `raw_url`: an expiring signed
 S3 URL or the authenticated raw endpoint for filesystem content. The existing raw

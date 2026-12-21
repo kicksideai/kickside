@@ -11,6 +11,9 @@ function M.process(params)
         if not alive then return nil, "job cancelled" end
     end
     local meta = type(params) == "table" and type(params.metadata) == "table" and params.metadata or {}
+    if type(meta.coded_failure_test) == "table" then
+        return { success = false, retriable = false, error = "coded test failure", failure = meta.coded_failure_test }
+    end
     if meta.fail_stage_test == true then
         return nil, "test unavailable resource: app:failing_stage"
     end
