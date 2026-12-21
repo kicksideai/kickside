@@ -285,11 +285,11 @@ entries:
     modules: *native_reconciliation_modules
     imports: *native_reconciliation_imports
 
-  - name: launch_reconciliation_write_run
+  - name: launch_reconciliation_start_run
     kind: function.lua
-    meta: { type: test_helper, private: true, environment: test, comment: Writes one automation run under the caller's context. }
+    meta: { type: test_helper, private: true, environment: test, comment: Starts one run under the caller's context. }
     source: file://../../suites/launch_reconciliation_live_test.lua
-    method: write_run
+    method: start_run
     modules: *native_reconciliation_modules
     imports: *native_reconciliation_imports
 
