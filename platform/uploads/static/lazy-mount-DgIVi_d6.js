@@ -1,5 +1,5 @@
-import { B as fe, s as J, f as wt, a as Me, p as Tn, M as Lt, b as Tt, c as st, R as Ne, d as An, _ as Dn, L as Bn, e as Be, v as Le, g as En, U as Rn, I as At, h as Fn, r as Vt, i as _n, j as On, x as rt, k as Mn, u as Nn, m as jn, n as Un, P as zn } from "./wc-runtime-C8fLLL_9.js";
-import { openBlock as s, createElementBlock as p, mergeProps as k, createBlock as $, resolveDynamicComponent as X, createCommentVNode as C, renderSlot as _, createElementVNode as y, toDisplayString as L, resolveComponent as K, createVNode as w, normalizeStyle as Vn, normalizeClass as T, toHandlers as qe, resolveDirective as Pe, withDirectives as me, createSlots as Kt, withCtx as D, Fragment as Z, renderList as de, createTextVNode as xe, normalizeProps as Kn, Transition as Wn, defineComponent as Wt, computed as O, unref as u, vShow as Gn, ref as R, watch as Ze, onMounted as Jn, onBeforeUnmount as Hn, withModifiers as Dt, withKeys as Bt, isRef as qn } from "vue";
+import { B as fe, s as J, f as wt, a as Me, p as Tn, M as Lt, b as Tt, c as st, R as Ne, d as An, _ as Dn, L as Bn, e as Be, v as Le, g as En, U as Rn, I as At, h as _n, r as Vt, i as Fn, j as On, x as rt, k as Mn, u as Nn, m as jn, n as Un, P as zn } from "./wc-runtime-C8fLLL_9.js";
+import { openBlock as s, createElementBlock as p, mergeProps as k, createBlock as $, resolveDynamicComponent as X, createCommentVNode as C, renderSlot as F, createElementVNode as y, toDisplayString as L, resolveComponent as K, createVNode as w, normalizeStyle as Vn, normalizeClass as T, toHandlers as qe, resolveDirective as Pe, withDirectives as me, createSlots as Kt, withCtx as D, Fragment as Z, renderList as de, createTextVNode as xe, normalizeProps as Kn, Transition as Wn, defineComponent as Wt, computed as O, unref as u, vShow as Gn, ref as R, watch as Ze, onMounted as Jn, onBeforeUnmount as Hn, withModifiers as Dt, withKeys as Bt, isRef as qn } from "vue";
 import { Icon as A } from "@iconify/vue";
 import { s as Gt, a as Jt, b as Zn, c as kt, d as U } from "./index-DIIaMBV6.js";
 import { on as Yn, api as pe, loadByTagName as Qn, host as Xn } from "@wippy-fe/proxy";
@@ -139,7 +139,7 @@ function lr(e, t, n, r, i, a) {
   }, e.ptm("icon")), null, 16, ["class"])) : e.icon ? (s(), p("span", k({
     key: 1,
     class: [e.cx("icon"), e.icon]
-  }, e.ptm("icon")), null, 16)) : C("", !0), e.value != null || e.$slots.default ? _(e.$slots, "default", {
+  }, e.ptm("icon")), null, 16)) : C("", !0), e.value != null || e.$slots.default ? F(e.$slots, "default", {
     key: 2
   }, function() {
     return [y("span", k({
@@ -276,7 +276,7 @@ var ur = `
 function fr(e, t, n, r, i, a) {
   return s(), p("div", k({
     class: e.cx("root")
-  }, e.ptmi("root")), [_(e.$slots, "default")], 16);
+  }, e.ptmi("root")), [F(e.$slots, "default")], 16);
 }
 qt.render = fr;
 var mr = {
@@ -302,7 +302,7 @@ var mr = {
 function br(e, t, n, r, i, a) {
   return s(), p("div", k({
     class: e.cx("root")
-  }, e.ptmi("root")), [_(e.$slots, "default")], 16);
+  }, e.ptmi("root")), [F(e.$slots, "default")], 16);
 }
 lt.render = br;
 var vr = `
@@ -558,7 +558,7 @@ function dt(e, t) {
   for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
   return r;
 }
-function Fr(e, t, n, r, i, a) {
+function _r(e, t, n, r, i, a) {
   return s(), p("svg", k({
     width: "14",
     height: "14",
@@ -570,12 +570,12 @@ function Fr(e, t, n, r, i, a) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Yt.render = Fr;
+Yt.render = _r;
 var Qt = {
   name: "AngleUpIcon",
   extends: Me
 };
-function _r(e) {
+function Fr(e) {
   return jr(e) || Nr(e) || Mr(e) || Or();
 }
 function Or() {
@@ -607,7 +607,7 @@ function Ur(e, t, n, r, i, a) {
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, e.pti()), _r(t[0] || (t[0] = [y("path", {
+  }, e.pti()), Fr(t[0] || (t[0] = [y("path", {
     d: "M10.4134 9.49931C10.3148 9.49977 10.2172 9.48055 10.1262 9.44278C10.0352 9.405 9.95263 9.34942 9.88338 9.27931L6.88338 6.27931L3.88338 9.27931C3.73811 9.34946 3.57409 9.3709 3.41567 9.34044C3.25724 9.30999 3.11286 9.22926 3.00395 9.11025C2.89504 8.99124 2.82741 8.84028 2.8111 8.67978C2.79478 8.51928 2.83065 8.35781 2.91338 8.21931L6.41338 4.71931C6.55401 4.57886 6.74463 4.49997 6.94338 4.49997C7.14213 4.49997 7.33276 4.57886 7.47338 4.71931L10.9734 8.21931C11.1138 8.35994 11.1927 8.55056 11.1927 8.74931C11.1927 8.94806 11.1138 9.13868 10.9734 9.27931C10.9007 9.35315 10.8132 9.41089 10.7168 9.44879C10.6203 9.48669 10.5169 9.5039 10.4134 9.49931Z",
     fill: "currentColor"
   }, null, -1)])), 16);
@@ -989,13 +989,13 @@ var zr = `
     };
   }
 };
-function Fe(e) {
+function _e(e) {
   "@babel/helpers - typeof";
-  return Fe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return _e = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, Fe(e);
+  }, _e(e);
 }
 function Et(e, t) {
   var n = Object.keys(e);
@@ -1023,14 +1023,14 @@ function pt(e, t, n) {
 }
 function Gr(e) {
   var t = Jr(e, "string");
-  return Fe(t) == "symbol" ? t : t + "";
+  return _e(t) == "symbol" ? t : t + "";
 }
 function Jr(e, t) {
-  if (Fe(e) != "object" || !e) return e;
+  if (_e(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
     var r = n.call(e, t);
-    if (Fe(r) != "object") return r;
+    if (_e(r) != "object") return r;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -1710,7 +1710,7 @@ function ia(e, t, n, r, i, a) {
     pt: e.ptm("pcInputText"),
     unstyled: e.unstyled,
     "data-p": a.dataP
-  }, null, 8, ["id", "name", "class", "style", "defaultValue", "aria-valuemin", "aria-valuemax", "aria-valuenow", "inputmode", "disabled", "readonly", "placeholder", "aria-labelledby", "aria-label", "required", "size", "invalid", "variant", "onInput", "onKeydown", "onKeypress", "onPaste", "onClick", "onFocus", "onBlur", "pt", "unstyled", "data-p"]), e.showClear && e.buttonLayout !== "vertical" ? _(e.$slots, "clearicon", {
+  }, null, 8, ["id", "name", "class", "style", "defaultValue", "aria-valuemin", "aria-valuemax", "aria-valuenow", "inputmode", "disabled", "readonly", "placeholder", "aria-labelledby", "aria-label", "required", "size", "invalid", "variant", "onInput", "onKeydown", "onKeypress", "onPaste", "onClick", "onFocus", "onBlur", "pt", "unstyled", "data-p"]), e.showClear && e.buttonLayout !== "vertical" ? F(e.$slots, "clearicon", {
     key: 0,
     class: T(e.cx("clearIcon")),
     clearCallback: a.onClearClick
@@ -1725,7 +1725,7 @@ function ia(e, t, n, r, i, a) {
     class: e.cx("buttonGroup")
   }, e.ptm("buttonGroup"), {
     "data-p": a.dataP
-  }), [_(e.$slots, "incrementbutton", {
+  }), [F(e.$slots, "incrementbutton", {
     listeners: a.upButtonListeners
   }, function() {
     return [y("button", k({
@@ -1737,14 +1737,14 @@ function ia(e, t, n, r, i, a) {
       type: "button"
     }, e.ptm("incrementButton"), {
       "data-p": a.dataP
-    }), [_(e.$slots, e.$slots.incrementicon ? "incrementicon" : "incrementbuttonicon", {}, function() {
+    }), [F(e.$slots, e.$slots.incrementicon ? "incrementicon" : "incrementbuttonicon", {}, function() {
       return [(s(), $(X(e.incrementIcon || e.incrementButtonIcon ? "span" : "AngleUpIcon"), k({
         class: [e.incrementIcon, e.incrementButtonIcon]
       }, e.ptm("incrementIcon"), {
         "data-pc-section": "incrementicon"
       }), null, 16, ["class"]))];
     })], 16, ta)];
-  }), _(e.$slots, "decrementbutton", {
+  }), F(e.$slots, "decrementbutton", {
     listeners: a.downButtonListeners
   }, function() {
     return [y("button", k({
@@ -1756,14 +1756,14 @@ function ia(e, t, n, r, i, a) {
       type: "button"
     }, e.ptm("decrementButton"), {
       "data-p": a.dataP
-    }), [_(e.$slots, e.$slots.decrementicon ? "decrementicon" : "decrementbuttonicon", {}, function() {
+    }), [F(e.$slots, e.$slots.decrementicon ? "decrementicon" : "decrementbuttonicon", {}, function() {
       return [(s(), $(X(e.decrementIcon || e.decrementButtonIcon ? "span" : "AngleDownIcon"), k({
         class: [e.decrementIcon, e.decrementButtonIcon]
       }, e.ptm("decrementIcon"), {
         "data-pc-section": "decrementicon"
       }), null, 16, ["class"]))];
     })], 16, na)];
-  })], 16, ea)) : C("", !0), _(e.$slots, "incrementbutton", {
+  })], 16, ea)) : C("", !0), F(e.$slots, "incrementbutton", {
     listeners: a.upButtonListeners
   }, function() {
     return [e.showButtons && e.buttonLayout !== "stacked" ? (s(), p("button", k({
@@ -1776,14 +1776,14 @@ function ia(e, t, n, r, i, a) {
       type: "button"
     }, e.ptm("incrementButton"), {
       "data-p": a.dataP
-    }), [_(e.$slots, e.$slots.incrementicon ? "incrementicon" : "incrementbuttonicon", {}, function() {
+    }), [F(e.$slots, e.$slots.incrementicon ? "incrementicon" : "incrementbuttonicon", {}, function() {
       return [(s(), $(X(e.incrementIcon || e.incrementButtonIcon ? "span" : "AngleUpIcon"), k({
         class: [e.incrementIcon, e.incrementButtonIcon]
       }, e.ptm("incrementIcon"), {
         "data-pc-section": "incrementicon"
       }), null, 16, ["class"]))];
     })], 16, ra)) : C("", !0)];
-  }), _(e.$slots, "decrementbutton", {
+  }), F(e.$slots, "decrementbutton", {
     listeners: a.downButtonListeners
   }, function() {
     return [e.showButtons && e.buttonLayout !== "stacked" ? (s(), p("button", k({
@@ -1796,7 +1796,7 @@ function ia(e, t, n, r, i, a) {
       type: "button"
     }, e.ptm("decrementButton"), {
       "data-p": a.dataP
-    }), [_(e.$slots, e.$slots.decrementicon ? "decrementicon" : "decrementbuttonicon", {}, function() {
+    }), [F(e.$slots, e.$slots.decrementicon ? "decrementicon" : "decrementbuttonicon", {}, function() {
       return [(s(), $(X(e.decrementIcon || e.decrementButtonIcon ? "span" : "AngleDownIcon"), k({
         class: [e.decrementIcon, e.decrementButtonIcon]
       }, e.ptm("decrementIcon"), {
@@ -2366,7 +2366,7 @@ function ht(e) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
   }, ht(e);
 }
-function Ft(e, t) {
+function _t(e, t) {
   return Ba(e) || Da(e, t) || Aa(e, t) || Ta();
 }
 function Ta() {
@@ -2375,12 +2375,12 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 function Aa(e, t) {
   if (e) {
-    if (typeof e == "string") return _t(e, t);
+    if (typeof e == "string") return Ft(e, t);
     var n = {}.toString.call(e).slice(8, -1);
-    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? _t(e, t) : void 0;
+    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Ft(e, t) : void 0;
   }
 }
-function _t(e, t) {
+function Ft(e, t) {
   (t == null || t > e.length) && (t = e.length);
   for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
   return r;
@@ -2478,7 +2478,7 @@ var pn = {
           a[B] = t.template[B];
         });
         for (var o = 0, l = Object.entries(Object.entries(a)); o < l.length; o++) {
-          var h = Ft(l[o], 2), g = h[0], d = Ft(h[1], 1), x = d[0], v = void 0, P = void 0;
+          var h = _t(l[o], 2), g = h[0], d = _t(h[1], 1), x = d[0], v = void 0, P = void 0;
           x !== "default" && typeof Object.keys(a)[g - 1] == "string" ? P = Number(Object.keys(a)[g - 1].slice(0, -2)) + 1 + "px" : P = Object.keys(a)[g - 1], v = Object.entries(a)[g - 1] ? "and (min-width:".concat(P, ")") : "", x === "default" ? r += `
                             @media screen `.concat(v, ` {
                                 .p-paginator[`).concat(this.$attrSelector, `],
@@ -2589,7 +2589,7 @@ function Ea(e, t, n, r, i, a) {
       })
     }, {
       ref_for: !0
-    }, e.ptm("root")), [e.$slots.container ? _(e.$slots, "container", {
+    }, e.ptm("root")), [e.$slots.container ? F(e.$slots, "container", {
       key: 0,
       first: i.d_first + 1,
       last: a.last,
@@ -2611,7 +2611,7 @@ function Ea(e, t, n, r, i, a) {
       class: e.cx("contentStart")
     }, {
       ref_for: !0
-    }, e.ptm("contentStart")), [_(e.$slots, "start", {
+    }, e.ptm("contentStart")), [F(e.$slots, "start", {
       state: a.currentState
     })], 16)) : C("", !0), y("div", k({
       class: e.cx("content")
@@ -2721,7 +2721,7 @@ function Ea(e, t, n, r, i, a) {
       class: e.cx("contentEnd")
     }, {
       ref_for: !0
-    }, e.ptm("contentEnd")), [_(e.$slots, "end", {
+    }, e.ptm("contentEnd")), [F(e.$slots, "end", {
       state: a.currentState
     })], 16)) : C("", !0)], 64))], 16);
   }), 128))], 16)) : C("", !0);
@@ -2733,7 +2733,7 @@ function Te(e) {
 function Ra(e, t) {
   return e;
 }
-function Fa(e, t, n) {
+function _a(e, t, n) {
   if (t !== void 0 && !t) return null;
   const r = Te(e) ? e : {}, i = [
     r,
@@ -2757,14 +2757,14 @@ function Fa(e, t, n) {
   }
   return null;
 }
-function _a(e, t, n) {
-  const r = Fa(e, t);
+function Fa(e, t, n) {
+  const r = _a(e, t);
   return r?.event === "component.meta.changed" ? r : null;
 }
 function Oa(e, t, n) {
   if (!e) return null;
   const r = Yn(`component.${e}`, (i) => {
-    const a = _a(i, e);
+    const a = Fa(i, e);
     a && t(a);
   });
   return typeof r == "function" ? r : null;
@@ -2794,13 +2794,13 @@ var Na = fe.extend({
 }), ja = En.extend({
   style: Na
 });
-function _e(e) {
+function Fe(e) {
   "@babel/helpers - typeof";
-  return _e = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
+  return Fe = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
     return typeof t;
   } : function(t) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
-  }, _e(e);
+  }, Fe(e);
 }
 function Ot(e, t) {
   var n = Object.keys(e);
@@ -2828,14 +2828,14 @@ function Ua(e, t, n) {
 }
 function za(e) {
   var t = Va(e, "string");
-  return _e(t) == "symbol" ? t : t + "";
+  return Fe(t) == "symbol" ? t : t + "";
 }
 function Va(e, t) {
-  if (_e(e) != "object" || !e) return e;
+  if (Fe(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
     var r = n.call(e, t);
-    if (_e(r) != "object") return r;
+    if (Fe(r) != "object") return r;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
   return (t === "string" ? String : Number)(e);
@@ -2915,12 +2915,12 @@ var Ka = ja.extend("focustrap", {
   }
 });
 function Wa() {
-  _n({
+  Fn({
     variableName: Vt("scrollbar.width").name
   });
 }
 function Ga() {
-  Fn({
+  _n({
     variableName: Vt("scrollbar.width").name
   });
 }
@@ -3404,7 +3404,7 @@ function ni(e, t, n, r, i, a) {
             role: e.modal ? "dialog" : "complementary",
             "aria-modal": e.modal ? !0 : void 0,
             "data-p": a.dataP
-          }, e.ptmi("root")), [e.$slots.container ? _(e.$slots, "container", {
+          }, e.ptmi("root")), [e.$slots.container ? F(e.$slots, "container", {
             key: 0,
             closeCallback: a.hide
           }) : (s(), p(Z, {
@@ -3412,14 +3412,14 @@ function ni(e, t, n, r, i, a) {
           }, [y("div", k({
             ref: a.headerContainerRef,
             class: e.cx("header")
-          }, e.ptm("header")), [_(e.$slots, "header", {
+          }, e.ptm("header")), [F(e.$slots, "header", {
             class: T(e.cx("title"))
           }, function() {
             return [e.header ? (s(), p("div", k({
               key: 0,
               class: e.cx("title")
             }, e.ptm("title")), L(e.header), 17)) : C("", !0)];
-          }), e.showCloseIcon ? _(e.$slots, "closebutton", {
+          }), e.showCloseIcon ? F(e.$slots, "closebutton", {
             key: 0,
             closeCallback: a.hide
           }, function() {
@@ -3435,7 +3435,7 @@ function ni(e, t, n, r, i, a) {
               "data-pc-group-section": "iconcontainer"
             }), {
               icon: D(function(g) {
-                return [_(e.$slots, "closeicon", {}, function() {
+                return [F(e.$slots, "closeicon", {}, function() {
                   return [(s(), $(X(e.closeIcon ? "span" : "TimesIcon"), k({
                     class: [e.closeIcon, g.class]
                   }, e.ptm("pcCloseButton").icon), null, 16, ["class"]))];
@@ -3446,11 +3446,11 @@ function ni(e, t, n, r, i, a) {
           }) : C("", !0)], 16), y("div", k({
             ref: a.contentRef,
             class: e.cx("content")
-          }, e.ptm("content")), [_(e.$slots, "default")], 16), e.$slots.footer ? (s(), p("div", k({
+          }, e.ptm("content")), [F(e.$slots, "default")], 16), e.$slots.footer ? (s(), p("div", k({
             key: 0,
             ref: a.footerContainerRef,
             class: e.cx("footer")
-          }, e.ptm("footer")), [_(e.$slots, "footer")], 16)) : C("", !0)], 64))], 16, ti)), [[h]]) : C("", !0)];
+          }, e.ptm("footer")), [F(e.$slots, "footer")], 16)) : C("", !0)], 64))], 16, ti)), [[h]]) : C("", !0)];
         }),
         _: 3
       }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, ei)) : C("", !0)];
@@ -3552,8 +3552,10 @@ const si = ["ocr_error", "asr_error", "conversion_error"], vt = {
   storage_pointer_missing: "The stored file is missing.",
   no_text_detected: "No text was found in this file.",
   too_large: "The file is too large for transcription.",
-  transcript_too_large: "The transcript is too large to keep."
-}, li = /* @__PURE__ */ new Set(["no_text_detected", "too_large", "transcript_too_large"]);
+  transcript_too_large: "The transcript is too large to keep.",
+  transcriber_missing: "This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.",
+  transcriber_unavailable: "This audio has no text because the transcriber could not be started. An administrator can check it in System > Modules. Then upload the file again."
+}, li = /* @__PURE__ */ new Set(["no_text_detected", "too_large", "transcript_too_large", "transcriber_missing", "transcriber_unavailable"]);
 function bn(e) {
   for (const t of si) {
     const n = e.meta?.[t];
@@ -3967,7 +3969,7 @@ const hi = {
       _: 1
     }, 8, ["visible"]));
   }
-}), Ae = 30, zt = 64 * 1024, Fi = /* @__PURE__ */ new Set([
+}), Ae = 30, zt = 64 * 1024, _i = /* @__PURE__ */ new Set([
   "image/apng",
   "image/avif",
   "image/bmp",
@@ -3979,12 +3981,12 @@ const hi = {
   "image/webp",
   "image/x-icon"
 ]);
-function _i(e) {
+function Fi(e) {
   return e.toLowerCase().split(";", 1)[0].trim();
 }
 function Oi(e, t) {
-  const n = _i(e.contentType || t);
-  return e.textAvailable || n.startsWith("text/") || n === "application/xml" || n.endsWith("+xml") ? "text/plain" : n === "application/pdf" || Fi.has(n) || /^(audio|video)\//.test(n) ? n : "application/octet-stream";
+  const n = Fi(e.contentType || t);
+  return e.textAvailable || n.startsWith("text/") || n === "application/xml" || n.endsWith("+xml") ? "text/plain" : n === "application/pdf" || _i.has(n) || /^(audio|video)\//.test(n) ? n : "application/octet-stream";
 }
 function Mi(e) {
   const t = R(null), n = R(null), r = R({}), i = R(!1), a = R(!1);
@@ -4013,14 +4015,14 @@ function Mi(e) {
     t.value?.uuid !== b.uuid || n.value || (o(b.uuid).source ?? b.content_description)?.inline === !1 && (n.value = g(b.uuid));
   }
   function x(b) {
-    const N = o(b.uuid), F = n.value, z = F ? F.content_description : N.source ?? b.content_description, te = z?.mime_type || "", V = z?.kind === "table", q = V ? z.text_preview : void 0, ce = q === void 0 ? 0 : new TextEncoder().encodeInto(q, new Uint8Array(zt)).read, ve = q?.slice(0, ce), re = F ? F.size : b.size, ae = !V || typeof re == "number" && re >= 0 && re <= zt, et = F ? F.raw_url : b.raw_url;
+    const N = o(b.uuid), _ = n.value, z = _ ? _.content_description : N.source ?? b.content_description, te = z?.mime_type || "", V = z?.kind === "table", q = V ? z.text_preview : void 0, ce = q === void 0 ? 0 : new TextEncoder().encodeInto(q, new Uint8Array(zt)).read, ve = q?.slice(0, ce), re = _ ? _.size : b.size, ae = !V || typeof re == "number" && re >= 0 && re <= zt, et = _ ? _.raw_url : b.raw_url;
     return {
       contentType: te,
       textAvailable: z?.text_available,
       sourceUrl: z?.inline && ve === void 0 && ae && et || "",
       previewText: ve,
       previewTruncated: q !== void 0 && (z?.preview_truncated === !0 || ce < q.length),
-      filename: F ? yn(F) : Q(b)
+      filename: _ ? yn(_) : Q(b)
     };
   }
   function v(b) {
@@ -4051,13 +4053,13 @@ function Mi(e) {
   function Ve() {
     return n.value ? n.value.label || n.value.artifact_id : t.value ? Q(t.value) : "download";
   }
-  async function Ke(b, N, F) {
+  async function Ke(b, N, _) {
     const z = t.value;
     if (!b || !z) return null;
     e.value = "";
     try {
       const V = (await pe.get(b, { responseType: "blob" })).data;
-      return URL.createObjectURL(F ? V.slice(0, V.size, Oi(F, V.type)) : V);
+      return URL.createObjectURL(_ ? V.slice(0, V.size, Oi(_, V.type)) : V);
     } catch (te) {
       const V = await ue(N, te, "Failed to fetch file");
       return t.value?.uuid === z.uuid && (e.value = V), null;
@@ -4069,8 +4071,8 @@ function Mi(e) {
       try {
         const b = Ve(), N = await Ke(ze(), b);
         if (!N) return;
-        const F = document.createElement("a");
-        F.href = N, F.download = b, F.click(), setTimeout(() => URL.revokeObjectURL(N), 1e4);
+        const _ = document.createElement("a");
+        _.href = N, _.download = b, _.click(), setTimeout(() => URL.revokeObjectURL(N), 1e4);
       } finally {
         a.value = !1;
       }
@@ -4087,12 +4089,12 @@ function Mi(e) {
       }
     }
   }
-  async function We(b, N = !1, F = 1) {
+  async function We(b, N = !1, _ = 1) {
     const z = o(b.uuid);
     if (!(z.loading || z.loaded && !N)) {
       l(b.uuid, { ...z, loading: !0, error: "" });
       try {
-        const te = (F - 1) * Ae, V = await pe.get(`/api/v1/uploads/${b.uuid}/artifacts`, { params: { limit: Ae, offset: te } }), { data: q } = V;
+        const te = (_ - 1) * Ae, V = await pe.get(`/api/v1/uploads/${b.uuid}/artifacts`, { params: { limit: Ae, offset: te } }), { data: q } = V;
         if (!q.success) throw { response: V };
         const ce = q.artifacts || [], ve = q.primary || ce.find((ae) => ae.role === "primary" && !!ae.raw_url) || null, re = ce.filter((ae) => !h(ae) && ae.role !== "primary");
         l(b.uuid, {
@@ -4103,8 +4105,8 @@ function Mi(e) {
           primary: ve,
           parts: re,
           total: Number(q.meta?.total ?? re.length),
-          page: F
-        }), F === 1 && d(b);
+          page: _
+        }), _ === 1 && d(b);
       } catch (te) {
         const V = await ue(Q(b), te, "Failed to load artifacts");
         l(b.uuid, { ...z, loaded: !1, loading: !1, error: V });
@@ -4212,7 +4214,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       partsPages: We,
       partsRangeStart: b,
       partsRangeEnd: N,
-      hasPrimary: F,
+      hasPrimary: _,
       primaryKind: z,
       artifactsLoading: te,
       artifactsError: V,
@@ -4693,7 +4695,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
         "parts-pages": u(We),
         "parts-range-start": u(b),
         "parts-range-end": u(N),
-        "has-primary": u(F),
+        "has-primary": u(_),
         "primary-kind": u(z),
         "artifacts-loading": u(te),
         "active-preview-source": u(be),
@@ -4717,4 +4719,4 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
 export {
   Po as mountConfig
 };
-//# sourceMappingURL=lazy-mount-02WfzBd4.js.map
+//# sourceMappingURL=lazy-mount-DgIVi_d6.js.map

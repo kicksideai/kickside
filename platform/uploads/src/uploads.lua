@@ -20,6 +20,7 @@ local upload_types = require("types")
 local pipeline_lib = require("pipeline_lib")
 local jobs = require("jobs")
 local process_worker = require("process_worker")
+local metadata_sanitizer = require("metadata_sanitizer")
 
 local log = logger:named("upload_lib")
 
@@ -415,12 +416,13 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
             if remove_err then lookup_err = tostring(lookup_err) .. "; " .. tostring(remove_err) end
             return nil, typed(lookup_err, errors.UNAVAILABLE, "infrastructure", "Failed to find existing upload: ")
         end
-        if existing and existing.storage_state == "failed" then
-            local _, release_err = upload_record_repo.release_content_hash(existing.uuid)
+        if existing and (existing.storage_state == "failed"
+            or (existing.storage_state == "completed" and metadata_sanitizer.awaits_transcriber(existing.metadata))) then
+            local _, release_err = upload_record_repo.release_content_hash(existing.uuid, existing.storage_state)
             if release_err then
                 local remove_err = remove_storage_path(storage, storage_path, upload_uuid)
                 if remove_err then release_err = tostring(release_err) .. "; " .. tostring(remove_err) end
-                return nil, typed(release_err, errors.UNAVAILABLE, "infrastructure", "Failed to release failed upload: ")
+                return nil, typed(release_err, errors.UNAVAILABLE, "infrastructure", "Failed to release earlier upload: ")
             end
             existing = nil
         end

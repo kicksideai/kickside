@@ -1386,6 +1386,22 @@ local function define_tests()
 			end
 		end)
 
+		test.it("completes an upload without a usable transcriber and keeps the reason public", function()
+			for _, code in ipairs({ "transcriber_missing", "transcriber_unavailable" }) do
+				local upload = create_transcription_upload("transcription-" .. code, {
+					transcription_error_test = "asr_error",
+					transcription_error_code = code,
+				})
+				local success, err = pipeline_lib.process_upload(upload)
+				test.is_nil(err)
+				test.is_true(success)
+				local row, row_err = upload_query_repo.get(upload.uuid)
+				test.is_nil(row_err)
+				test.eq(code, row.metadata.asr_error)
+				test.eq(code, metadata_sanitizer.public(row.metadata).asr_error)
+			end
+		end)
+
 		test.it("classifies transient and permanent transcription codes", function()
 			for _, case in ipairs({
 				{ code = "transcription_failed", retriable = true },

@@ -206,6 +206,10 @@ entries:
                   "truncated": {
                     "type": "boolean",
                     "description": "Whether content was truncated due to size limits"
+                  },
+                  "missing_text_reason": {
+                    "type": "string",
+                    "description": "Why the content has no text, in a sentence for the reader; present only then"
                   }
                 },
                 "required": ["content", "content_type", "size"]

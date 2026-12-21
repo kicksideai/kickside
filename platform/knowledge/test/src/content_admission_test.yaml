@@ -9,7 +9,7 @@ entries:
     method: run
     security:
       actor: { id: "knowledge-tests" }
-    modules: &admission_modules [sql, uuid, json, funcs, security, contract, http_client]
+    modules: &admission_modules [sql, uuid, json, funcs, security, contract, http_client, fs]
     imports: &admission_imports
       test: wippy.test:test
       http_address: wippy.test:http_address
@@ -63,6 +63,38 @@ entries:
     imports: { test: wippy.test:test }
   - name: admission_accepting_engine
     kind: contract.binding
+    contracts:
+      - contract: kickside.contract:embeddable
+        context_required: [component_id]
+        methods:
+          embed_content: app:admission_accept
+          embed_reference: kickside.knowledge.binding:embed_reference_func
+
+  # A library of documents that takes deliveries from automations.
+  - name: admission_delivery_engine
+    kind: contract.binding
+    meta:
+      type: kickside.kb_engine
+      kb_type: delivery_fixture
+      title: Delivery harness engine
+      store_contract: shared:kb_store
+      upload_publication_match: app:admission_accept
+      events:
+        output:
+          - type: kickside.knowledge.events:content.upserted
+          - type: kickside.knowledge.events:content.deleted
+          - type: kickside.knowledge.events:delivery.claimed
+      projections:
+        - kind: knowledge.injection.source
+          projection_key: source
+          cursor_key: source
+          worker_ref: "func://knowledge.fixture:test_projection_worker"
+          input_mode: prefetch_events
+          batch_size: 1
+          events:
+            input:
+              - type: "kickside.knowledge.events:content.upserted"
+              - type: "kickside.knowledge.events:content.deleted"
     contracts:
       - contract: kickside.contract:embeddable
         context_required: [component_id]
