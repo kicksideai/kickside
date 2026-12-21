@@ -113,7 +113,7 @@ it('shows the module install run setup started, and says Install and Update wait
     await wrapper.setProps({ run: { success: true, id: 'r', status: 'failed', active: false }, runRows: [
       rows[0], { component: 'acme/two', status: 'failed', code: 'REQUIREMENTS_MISSING', missing: ['acme.two:token'], needsSettings: true }] })
     expect(wrapper.find('.km-install-run .km-first-boot-title').text()).toBe('Some modules could not be installed')
-    expect(wrapper.find('.km-install-run .km-first-boot-reason').text()).toBe('The module needs settings before it can be installed.')
+    expect(wrapper.find('.km-install-run .km-first-boot-reason').text()).toBe('The module needs settings first.')
     const detail = wrapper.find('.km-install-run .km-first-boot-detail')
     expect(detail.text()).toBe('acme.two:token')
     expect(detail.attributes('title')).toBe('acme.two:token')

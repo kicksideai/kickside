@@ -744,8 +744,8 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-block { display: flex; flex-direction: column; gap: 6px; }
 .obm-review-block h3 { margin: 0; font: 600 11px/1.2 var(--kx-font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .obm-review-included { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--p-text-color); }
-.obm-review-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 22px; font-size: 12.5px; line-height: 1.35; }
+.obm-review-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 22px; font-size: 12.5px; line-height: 1.35; }
 .obm-review-list li > svg { color: var(--p-text-muted-color); font-size: 15px; }
 .obm-review-name { min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .obm-review-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

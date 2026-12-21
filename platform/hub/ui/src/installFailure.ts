@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 
-const SETUP_UNFINISHED = 'The module is installed, but its setup did not finish.'
+const SETUP_UNFINISHED = 'Installed, but its setup did not finish.'
 
-// What a failed install says first, by the server's code. The server's own text follows as the detail.
+// What a failed install says first, by the server's code; short enough for one line on a phone. The server's own
+// text follows as the detail.
 const SENTENCES: Record<string, string> = {
   MIGRATIONS_FAILED: 'Installation failed while updating the database.',
-  MIGRATION_SELECTION_STALE: 'Installation failed because the database changed during the install.',
+  MIGRATION_SELECTION_STALE: 'Installation failed because the database changed.',
   BOOTLOADERS_FAILED: 'Installation failed while the module was starting.',
-  ROLLBACK_FAILED: 'Installation failed and could not be undone completely.',
-  PRE_APPLY_VALIDATION_FAILED: 'The module did not pass the checks before installation.',
-  REQUIREMENTS_MISSING: 'The module needs settings before it can be installed.',
+  ROLLBACK_FAILED: 'Installation failed and was not fully undone.',
+  PRE_APPLY_VALIDATION_FAILED: 'The module did not pass the install checks.',
+  REQUIREMENTS_MISSING: 'The module needs settings first.',
   CONFLICT: 'The module conflicts with an installed module.',
-  CONSUMER_USE_BROKEN: 'An installed module does not work with this version.',
+  CONSUMER_USE_BROKEN: 'Another module does not work with this version.',
   INSTALL_PLAN_FAILED: 'The install could not be planned.',
   INSTALL_PLAN_INVALID: 'The install could not be planned.',
   INVENTORY_FAILED: 'The installed modules could not be read.',

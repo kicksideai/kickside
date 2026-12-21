@@ -246,7 +246,7 @@ describe('Hub setup step: installing', () => {
     const w = await open()
     await action(w).trigger('click')
     await settle()
-    expect(progress(w)).toEqual(['Work Installed', 'Inbox Open Modules The module needs settings before it can be installed. kickside.inbox:token'])
+    expect(progress(w)).toEqual(['Work Installed', 'Inbox Open Modules The module needs settings first. kickside.inbox:token'])
     await named(w, 'Open Modules').trigger('click')
     expect(fixture.navigate).toHaveBeenCalledWith('/system/modules')
   })

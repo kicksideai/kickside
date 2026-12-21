@@ -138,13 +138,13 @@ var ce = {
     }
   }
 };
-function L(e) {
+function T(e) {
   return String(e || "").trim().toLowerCase();
 }
 function A(e) {
   if (!e) return [];
   const t = /* @__PURE__ */ new Set(), n = (o) => {
-    const s = L(o);
+    const s = T(o);
     s && t.add(s);
   };
   if (n(e.full_name), n(e.component), n(e.module), e.org && e.name && n(`${e.org}/${e.name}`), typeof e.organization == "string" && e.name && n(`${e.organization}/${e.name}`), e.organization && typeof e.organization == "object" && e.name) {
@@ -152,13 +152,13 @@ function A(e) {
     o.slug && n(`${o.slug}/${e.name}`), o.name && n(`${o.name}/${e.name}`);
   }
   e.namespace && e.name && n(`${e.namespace}/${e.name}`);
-  const r = L(e.name);
+  const r = T(e.name);
   r.includes("/") && n(r);
-  const i = L(e.id);
+  const i = T(e.id);
   return i.includes("/") && n(i), Array.from(t);
 }
 function fe(e, t) {
-  const n = L(t);
+  const n = T(t);
   return n ? A(e).includes(n) : !1;
 }
 function pe(e) {
@@ -244,11 +244,11 @@ function X(e) {
 function Ne(e) {
   return X(e) ? "root" : "transitive";
 }
-function Te(e) {
+function Le(e) {
   const t = (e.used_by || []).filter(Boolean), n = e.used_by_count ?? t.length;
   return n <= 0 ? "" : t.length > 0 ? `used by ${t.join(", ")}` : `used by ${n} root${n === 1 ? "" : "s"}`;
 }
-function Le(e) {
+function Te(e) {
   const t = e.meta?.hub?.resolved_modules?.find((i) => i.name === e.component)?.version;
   if (t) return String(t);
   const n = (e.entries || []).find((i) => i.module === e.component && i.module_version)?.module_version;
@@ -450,7 +450,7 @@ function Be(e) {
   };
 }
 const B = "kickside:install-run-changed", ee = 2e3;
-function T(e) {
+function L(e) {
   window.dispatchEvent(new CustomEvent(e));
 }
 function qe(e, t, n) {
@@ -460,7 +460,7 @@ function qe(e, t, n) {
   function f(a, g) {
     if (a === null) return;
     const N = a.id === g.id, $ = new Map((N ? a.modules || [] : []).map((y) => [y.component, y.status]));
-    (!N || a.status !== g.status || a.active !== g.active || (g.modules || []).some((y) => $.get(y.component) !== y.status)) && ((g.modules || []).some((y) => y.status === "installed" && $.get(y.component) !== "installed") && (T("kickside:modules-changed"), T("kickside:nav-changed")), T(B));
+    (!N || a.status !== g.status || a.active !== g.active || (g.modules || []).some((y) => $.get(y.component) !== y.status)) && ((g.modules || []).some((y) => y.status === "installed" && $.get(y.component) !== "installed") && (L("kickside:modules-changed"), L("kickside:nav-changed")), L(B));
   }
   async function d() {
     s && clearTimeout(s), s = void 0;
@@ -486,7 +486,7 @@ function qe(e, t, n) {
     } finally {
       i.value = !1;
     }
-    await d(), T(B), g && !(N && r.value?.status === "running") && (o.value = g);
+    await d(), L(B), g && !(N && r.value?.status === "running") && (o.value = g);
   }
   function C() {
     return _(w.value.map((a) => ({ component: a.component })));
@@ -547,15 +547,15 @@ async function Ke(e, t, n = {}) {
       throw new h("SETUP_POSTCONDITION_FAILED", m.error || m.detail || "Required setup fails verification.", void 0, m);
   }
 }
-const S = "The module is installed, but its setup did not finish.", re = {
+const S = "Installed, but its setup did not finish.", re = {
   MIGRATIONS_FAILED: "Installation failed while updating the database.",
-  MIGRATION_SELECTION_STALE: "Installation failed because the database changed during the install.",
+  MIGRATION_SELECTION_STALE: "Installation failed because the database changed.",
   BOOTLOADERS_FAILED: "Installation failed while the module was starting.",
-  ROLLBACK_FAILED: "Installation failed and could not be undone completely.",
-  PRE_APPLY_VALIDATION_FAILED: "The module did not pass the checks before installation.",
-  REQUIREMENTS_MISSING: "The module needs settings before it can be installed.",
+  ROLLBACK_FAILED: "Installation failed and was not fully undone.",
+  PRE_APPLY_VALIDATION_FAILED: "The module did not pass the install checks.",
+  REQUIREMENTS_MISSING: "The module needs settings first.",
   CONFLICT: "The module conflicts with an installed module.",
-  CONSUMER_USE_BROKEN: "An installed module does not work with this version.",
+  CONSUMER_USE_BROKEN: "Another module does not work with this version.",
   INSTALL_PLAN_FAILED: "The install could not be planned.",
   INSTALL_PLAN_INVALID: "The install could not be planned.",
   INVENTORY_FAILED: "The installed modules could not be read.",
@@ -624,8 +624,8 @@ export {
   Ie as n,
   X as o,
   Ne as p,
-  Te as q,
-  Le as r,
+  Le as q,
+  Te as r,
   ce as s,
   Ue as t,
   qe as u,
@@ -635,4 +635,4 @@ export {
   ge as y,
   Re as z
 };
-//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-CQa_00dQ.js.map
+//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-B3DAfR4Z.js.map
