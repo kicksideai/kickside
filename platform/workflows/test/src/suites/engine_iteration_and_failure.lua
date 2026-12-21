@@ -69,13 +69,18 @@ local function define_tests()
             local row: Map = {}
             for _ = 1, 60 do
                 local db = sql.get("app:db")
-                local found, read_err = (db :: any):query([[SELECT r.run_id, r.dataflow_id, r.status, d.status AS engine_status
-                    FROM workflow_runs r JOIN dataflows d ON d.dataflow_id = r.dataflow_id
-                    JOIN dataflow_nodes n ON n.dataflow_id = r.dataflow_id AND n.status = 'running'
-                    WHERE r.workflow_id = $1]], { id })
+                local found, read_err = (db :: any):query(
+                    "SELECT run_id, dataflow_id, status FROM workflow_runs WHERE workflow_id = $1", { id })
+                local working: any, nodes_err: any = nil, nil
+                if found and found[1] then
+                    working, nodes_err = (db :: any):query(
+                        "SELECT node_id FROM dataflow_nodes WHERE dataflow_id = $1 AND status = 'running'",
+                        { found[1].dataflow_id })
+                end
                 ;(db :: any):release()
                 test.is_nil(read_err)
-                if found and found[1] then
+                test.is_nil(nodes_err)
+                if working and working[1] then
                     engine_running = true
                     row = found[1]
                     break
