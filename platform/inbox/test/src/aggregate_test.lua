@@ -4,7 +4,9 @@ local funcs = require("funcs")
 local contract = require("contract")
 local security = require("security")
 local channel = require("channel")
+local json = require("json")
 local uuid = require("uuid")
+local component = require("component")
 local identity = require("test_identity")
 
 local WRITE = "kickside.inbox.sink:inbox_write"
@@ -263,6 +265,190 @@ return { run = test.run_cases(function()
             test.not_nil(current)
             test.eq(current.status, "pending")
             test.eq(current.content, "Created while the projection lags")
+        end)
+
+        test.it("catches up across a multi-batch backlog and preserves review, dedup, deletion and cursor rules", function()
+            local owner_id = "aggregate-backlog-" .. uuid.v4()
+            local caller = frame(owner_id)
+            local actor = security.new_actor(owner_id, { security_groups = { "app:user" } })
+            local policy = security.policy("app:user")
+            local scope = security.new_scope({ policy })
+            local definition, def_err = contract.get("kickside.core:threads")
+            test.is_nil(def_err)
+            local threads, open_err = (definition :: any):with_actor(actor):with_scope(scope):open()
+            test.is_nil(open_err)
+            local seed_id, seed_err = caller:call("app:inbox_delivery_probe", {
+                operation = "create",
+                params = { item_type = "notice", title = "Inbox load seed", content = "Historical inbox volume" },
+            })
+            test.is_nil(seed_err, tostring(seed_err))
+            test.not_nil(seed_id)
+            local thread_id = component.singleton_component_id(owner_id, "kickside.inbox")
+            test.not_nil(thread_id)
+
+            local prefix = uuid.v4()
+            local total = 450
+            local offset = 0
+            while offset < total do
+                local size = math.min(200, total - offset)
+                local batch = {}
+                for i = 1, size do
+                    local index = offset + i
+                    local key = prefix .. "-" .. tostring(index)
+                    batch[i] = {
+                        type = "kickside.inbox.events:item.created",
+                        role = "user",
+                        body = {
+                            id = key,
+                            item_type = "notice",
+                            title = "Historical notice " .. tostring(index),
+                            content = "Historical committed notice",
+                            actor_id = owner_id,
+                            created_at = os.time() - 3600,
+                            priority = "normal",
+                            metadata = {},
+                            source_id = key,
+                        },
+                        external = {
+                            external_source = "kickside.inbox.backlog",
+                            external_id = key,
+                            external_version = "1",
+                        },
+                    }
+                end
+                local receipt, batch_err = threads:append_events({ thread_id = thread_id, events = batch })
+                test.is_nil(batch_err, tostring(batch_err))
+                test.eq(receipt.inserted, size)
+                offset = offset + size
+            end
+
+            local id, create_err = caller:call("app:inbox_delivery_probe", {
+                operation = "create",
+                params = { item_type = "notice", title = "Backlog version " .. prefix, content = "Original delivery" },
+            })
+            test.is_nil(create_err, tostring(create_err))
+            test.not_nil(id)
+            test.not_nil(item(caller, id))
+
+            local resolved, resolve_err = caller:call("app:inbox_delivery_probe", { operation = "resolve", id = id })
+            test.is_nil(resolve_err, tostring(resolve_err))
+            test.eq(resolved.status, "dismissed")
+            test.eq(item(caller, id).status, "dismissed")
+            local resolution_id = resolved.resolution_id
+            local genesis_id = resolved.created_event_id
+
+            local version_event = {
+                type = "kickside.inbox.events:item.version",
+                role = "user",
+                body = {
+                    id = id,
+                    item_type = "notice",
+                    title = "Updated inbox content",
+                    content = "Updated delivery after the review",
+                    metadata = { revision = 2 },
+                    delivery_key = "version-" .. id,
+                },
+                external = {
+                    external_source = "kickside.inbox",
+                    external_id = "delivery:" .. id,
+                    external_version = "1",
+                },
+            }
+            local appended, append_err = threads:append_event({ thread_id = thread_id, event = version_event })
+            test.is_nil(append_err, tostring(append_err))
+            test.eq(appended.inserted, 1)
+
+            local updated = item(caller, id)
+            test.not_nil(updated)
+            test.eq(updated.title, "Updated inbox content")
+            test.eq(updated.content, "Updated delivery after the review")
+            test.eq(updated.status, "dismissed")
+            test.eq(updated.action, "dismiss")
+            test.eq(updated.resolved_at, resolved.resolved_at)
+            test.eq(updated.form, resolved.form)
+            test.eq(updated.created_event_id, genesis_id)
+            test.eq(updated.metadata.revision, 2)
+
+            local cursor = 1
+            local has_genesis = false
+            local resolutions = {}
+            while cursor <= appended.max_seq do
+                local page, list_err = threads:list_events({
+                    thread_id = thread_id,
+                    from_seq = cursor,
+                    to_seq = appended.max_seq,
+                    ascending = true,
+                    limit = 200,
+                })
+                test.is_nil(list_err, tostring(list_err))
+                test.is_false(page.source_gap == true)
+                local rows = page.events or {}
+                test.is_true(#rows > 0)
+                local prev = cursor - 1
+                for _, ev in ipairs(rows) do
+                    test.is_true(ev.seq > prev and ev.seq <= appended.max_seq)
+                    prev = ev.seq
+                    if ev.id == genesis_id then has_genesis = true end
+                    if ev.type == "kickside.inbox.events:item.resolved" then
+                        local body = type(ev.body) == "string" and json.decode(ev.body) or ev.body
+                        if type(body) == "table" and body.id == id then
+                            resolutions[#resolutions + 1] = body
+                        end
+                    end
+                end
+                cursor = prev + 1
+            end
+            test.is_true(has_genesis)
+            test.eq(#resolutions, 1)
+            test.eq(resolutions[1].resolution_id, resolution_id)
+
+            local replay, replay_err = threads:append_event({ thread_id = thread_id, event = version_event })
+            test.is_nil(replay_err, tostring(replay_err))
+            test.eq(replay.inserted, 0)
+            test.eq(replay.duplicates, 1)
+
+            local absent_id = uuid.v4()
+            local _, absent_resolve_err = caller:call("app:inbox_delivery_probe", { operation = "resolve", id = absent_id })
+            test.is_true(errors.is(absent_resolve_err, errors.NOT_FOUND), tostring(absent_resolve_err))
+            local _, absent_delete_err = caller:call("app:inbox_delivery_probe", { operation = "delete", id = absent_id })
+            test.is_true(errors.is(absent_delete_err, errors.NOT_FOUND), tostring(absent_delete_err))
+
+            local deleted_once, del_err_1 = caller:call("app:inbox_delivery_probe", { operation = "delete", id = id })
+            test.is_nil(del_err_1, tostring(del_err_1))
+            test.is_true(deleted_once == true)
+            local deleted_twice, del_err_2 = caller:call("app:inbox_delivery_probe", { operation = "delete", id = id })
+            test.is_nil(del_err_2, tostring(del_err_2))
+            test.is_true(deleted_twice == true)
+            test.is_nil(item(caller, id))
+
+            local late_event = {
+                type = "kickside.inbox.events:item.version",
+                role = "user",
+                body = {
+                    id = id,
+                    item_type = "notice",
+                    title = "Updated inbox content",
+                    content = "Late delivery after deletion",
+                    metadata = { revision = 3 },
+                    delivery_key = "version-" .. id .. "-late",
+                },
+                external = {
+                    external_source = "kickside.inbox",
+                    external_id = "delivery:" .. id .. "-late",
+                    external_version = "1",
+                },
+            }
+            local late, late_err = threads:append_event({ thread_id = thread_id, event = late_event })
+            test.is_nil(late_err, tostring(late_err))
+            test.eq(late.inserted, 1)
+            local after_late = item(caller, id)
+            test.is_nil(after_late)
+            local pair, cur_err = threads:get_projection_cursor({
+                thread_id = thread_id,
+                kind = "kickside.inbox:items",
+            })
+            test.is_nil(cur_err, tostring(cur_err))
+            test.is_true(pair.cursor.last_seq >= late.max_seq)
         end)
 
         test.it("requires live source authority for writes and reads", function()

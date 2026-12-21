@@ -2,6 +2,12 @@ local events = require("inbox_events")
 local resolve = require("inbox_resolve")
 
 local function run(input: any): any
+    if input.operation == "create" then
+        return events.create(input.params)
+    end
+    if input.operation == "delete" then
+        return events.delete(input.id, input.idempotency_key)
+    end
     if input.operation == "resolve" then
         return resolve.apply(input.id, "dismiss", {})
     end
