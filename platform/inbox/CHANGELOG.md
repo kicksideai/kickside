@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.89](https://github.com/kicksideai/kickside/compare/inbox-v0.1.88...inbox-v0.1.89) (2026-12-21)
+
+
+### Bug Fixes
+
+* **renderers,inbox:** markdown and inbox details fill the space their pane gives them ([#1327](https://github.com/kicksideai/kickside/issues/1327)) ([a53b587](https://github.com/kicksideai/kickside/commit/a53b5879103b6e55c7612c797ec4781b8763d404))
+
+## [0.1.88](https://github.com/kicksideai/kickside/compare/inbox-v0.1.87...inbox-v0.1.88) (2026-12-19)
+
+
+### Bug Fixes
+
+* **inbox:** a link to an item opens that item, or says it cannot be opened ([#1279](https://github.com/kicksideai/kickside/issues/1279)) ([4a570fa](https://github.com/kicksideai/kickside/commit/4a570fa902353bd8002a4dfc54357c9dafe2b3cf))
+
+## [0.1.87](https://github.com/kicksideai/kickside/compare/inbox-v0.1.86...inbox-v0.1.87) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflows:** end a rejected approval as a completed run ([#1251](https://github.com/kicksideai/kickside/issues/1251)) ([7dd9411](https://github.com/kicksideai/kickside/commit/7dd94118d29d28da35279070cc57931288d44215))
+
 ## [0.1.86](https://github.com/kicksideai/kickside/compare/inbox-v0.1.85...inbox-v0.1.86) (2026-12-13)
 
 

@@ -12,11 +12,26 @@ local channel = require("channel")
 local process = require("process")
 local retry_fixture = require("retry_fixture")
 local hub_service = require("hub_service")
-local system = require("system")
+local http_address = require("http_address")
 local time = require("time")
 local workspace_setup = require("workspace_setup")
 
 local SELECTION = "kickside.hub.first_boot:install_modules"
+
+local function read_first_boot(): (table?, unknown?)
+    local value, _, err = state.read()
+    return value, err
+end
+
+local function write_first_boot(value: table): (boolean, unknown?)
+    local ok, _, err = state.write(value)
+    return ok, err
+end
+
+local function put(value: table)
+    local ok, _, err = state.write(value)
+    assert(ok, tostring(err))
+end
 
 -- Completes a fixture plan the way Keeper's planner does: applicability
 -- follows the blocked rows and the install payload carries the planned target.
@@ -145,6 +160,56 @@ local function define_tests()
             }) do
                 local err = workspace_setup.ensure(needed, plan, function() return receipt end)
                 test.is_true(errors.is(err, errors.INTERNAL))
+            end
+        end)
+
+        test.it("removes first-run once Users has closed setup, and only then", function()
+            local component = "kickside/first-run"
+            local ended, installed, calls = false, true, 0
+            local function closed() return ended end
+            local function root() return installed end
+            local function uninstall(args)
+                calls = calls + 1
+                test.eq(args.component, component)
+                installed = false
+                return {operation_id = "first-run-uninstall", dependency = {component = component}}
+            end
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 0)
+            test.is_true(installed)
+
+            ended = true
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+            test.is_false(installed)
+
+            test.is_nil(workspace_setup.remove(closed, root, uninstall))
+            test.eq(calls, 1)
+        end)
+
+        test.it("removes nothing when the claim or the inventory cannot be read, and reports a refused removal", function()
+            local unavailable = errors.new({kind = errors.UNAVAILABLE, message = "not readable"})
+            local refused = errors.new({kind = errors.CONFLICT, message = "still required"})
+            local function yes() return true end
+            local function unreadable() return nil, unavailable end
+            local function never() error("unexpected uninstall") end
+            test.eq(workspace_setup.remove(unreadable, yes, never), unavailable)
+            test.eq(workspace_setup.remove(yes, unreadable, never), unavailable)
+            test.eq(workspace_setup.remove(yes, yes, function() return nil, refused end), refused)
+        end)
+
+        test.it("reads each bootstrap state as open, ended or not managed by this host", function()
+            local cases = {
+                {status = {state = "pending"}, open = true, ended = false},
+                {status = {state = "sealed", claim = "local"}, open = true, ended = false},
+                {status = {state = "sealed"}, open = false, ended = true},
+                {status = {state = "sealed", claim = "other"}, open = false, ended = false},
+                {status = assert(funcs.call("kickside.hub.first_boot:setup_disabled")), open = false, ended = false},
+            }
+            for _, case in ipairs(cases) do
+                test.eq(workspace_setup.is_open(case.status), case.open, json.encode(case.status))
+                test.eq(workspace_setup.is_ended(case.status), case.ended, json.encode(case.status))
             end
         end)
 
@@ -363,10 +428,11 @@ local function define_readiness_tests()
             test.is_false(status.retryable)
             test.is_nil(status.retained)
             local item = status.modules[1]
-            local supported = { component = true, status = true, message = true, descriptors = true }
+            local supported = { component = true, status = true, code = true, message = true, descriptors = true }
             for key in pairs(item) do test.is_true(supported[key]) end
             test.eq(item.component, "acme/crm")
             test.eq(item.status, "failed")
+            test.eq(item.code, "SETUP_APPLY_UNCERTAIN")
             test.eq(item.message, "Check setup")
             test.eq(item.descriptors[1], "acme.crm:setup")
             test.eq(stored.modules[1].operation_id, "keeper:receipt")
@@ -390,22 +456,40 @@ local function define_readiness_tests()
             test.eq(installer.readiness("Not Valid", nil), "setup_failed")
         end)
 
+        test.it("keeps the setup pending while the first-boot service still runs or cannot be read", function()
+            -- The setup page entry is visible while the install that registers it is still applying.
+            local function service(status) return function() return {status = status} end end
+            local failing = function() return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "supervisor"}) end
+            test.is_true(workspace_setup.pending(false, nil, service("running")))
+            test.is_true(workspace_setup.pending(false, nil, service("starting")))
+            test.is_true(workspace_setup.pending(true, nil, service("exited")))
+            test.is_true(workspace_setup.pending(nil, errors.new({kind = errors.UNAVAILABLE, message = "registry"}), service("exited")))
+            test.is_true(workspace_setup.pending(false, nil, failing))
+            test.is_false(workspace_setup.pending(false, nil, service("exited")))
+        end)
+
         test.it("reports ready through the readiness function when nothing is configured", function()
             local result = assert(funcs.call("kickside.hub.first_boot:readiness"))
             test.is_true(result.ready)
             test.is_nil(result.reason)
         end)
 
+        test.it("reports ready to the public probe, whose caller brings no permission", function()
+            local result = assert(funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
+                :with_scope(security.new_scope({})):call("kickside.hub.first_boot:readiness"))
+            test.is_true(result.ready, result.reason)
+        end)
+
         test.it("reads the stored state with only the readiness policy", function()
             local value = {source = "acme/crm", status = "completed", modules = {}}
-            assert(state.write(value))
+            put(value)
             local function anonymous(id)
                 return funcs.new():with_actor(security.new_actor("first-boot-anonymous"))
                     :with_scope(security.new_scope({})):call(id)
             end
             local stored = assert(anonymous("app:first_boot_state_probe"))
             local denied, denied_err = anonymous("app:first_boot_state_denied_probe")
-            assert(state.write({}))
+            put({})
             test.is_nil(denied)
             test.not_nil(denied_err)
             test.eq(stored.source, "acme/crm")
@@ -418,9 +502,7 @@ local function admin_status()
     local store = assert(security.token_store("app:tokens"))
     local scope = assert(security.new_scope({ assert(security.policy("app:admin")) }))
     local token = assert(store:create(security.new_actor("first-boot-admin", {}), scope, { expiration = "1m" }))
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    local port = assert(tostring(gateway.details):match(":(%d+)$"))
-    local response = assert(http_client.get("http://127.0.0.1:" .. port .. "/api/hub/first-boot",
+    local response = assert(http_client.get(assert(http_address.url("app:gateway")) .. "/api/hub/first-boot",
         { headers = { Authorization = "Bearer " .. token } }))
     test.eq(response.status_code, 200, response.body)
     return assert(json.decode(assert(response.body)))
@@ -1014,10 +1096,10 @@ local function define_recovery_tests()
                 return { success = true, ready = external_status == "ready", status = external_status }
             end
             local deps, calls = fake(options)
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             assert(env.set(SELECTION, module))
-            assert(state.write({}))
+            put({})
 
             local function reporters()
                 local probe = assert(funcs.call("kickside.hub.first_boot:readiness"))
@@ -1053,7 +1135,7 @@ local function define_recovery_tests()
                 for _, call in ipairs(calls.setup) do test.eq(call, descriptor .. ":status") end
             end)
             assert(env.set(SELECTION, ""))
-            assert(state.write({}))
+            put({})
             if not ok then error(err) end
         end)
 
@@ -1296,11 +1378,11 @@ local function define_process_tests()
                 process.registry.unregister(retry_fixture.OBSERVER, process.registry.CONSISTENT)
                 registered = false
             end
-            assert(state.write({}))
+            put({})
         end)
 
         local function start(scenario)
-            assert(state.write(scenario and { scenario = scenario } or {}))
+            put(scenario and { scenario = scenario } or {})
             assert(process.registry.register(retry_fixture.OBSERVER, nil, process.registry.CONSISTENT))
             registered = true
             notices = assert(process.listen(retry_fixture.BACKOFF))
@@ -1328,9 +1410,9 @@ local function define_process_tests()
                 local lifecycle = process.events()
                 test.eq(start(operation), operation)
                 test.is_nil(await_exit(lifecycle, "15s").error)
-                local stored = assert(state.read())
+                local stored = assert((state.read()))
                 test.is_nil(installer.readiness("acme/crm", stored))
-                test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+                test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
             end)
         end
 
@@ -1349,12 +1431,12 @@ local function define_process_tests()
             test.eq(stored.modules[1].status, "installing")
             test.is_nil(stored.modules[1].operation_id)
             local deps, calls = fake({ env = "acme/crm" })
-            deps.read_state = state.read
-            deps.write_state = function(value) return state.write(value :: table) end
+            deps.read_state = read_first_boot
+            deps.write_state = write_first_boot
             test.eq(assert(installer.run(deps)).modules[1].status, "installed")
             test.eq(#calls.install, 1)
-            test.is_nil(installer.readiness("acme/crm", assert(state.read())))
-            test.eq(assert(installer.status("acme/crm", state.read)).status, "completed")
+            test.is_nil(installer.readiness("acme/crm", assert((state.read()))))
+            test.eq(assert(installer.status("acme/crm", read_first_boot)).status, "completed")
         end)
 
         test.it("exits during retry backoff when the supervisor cancels it", function()

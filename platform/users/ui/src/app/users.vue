@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -11,6 +12,7 @@ import Dialog from 'primevue/dialog'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { formatDate } from '@widgets/app/datetime'
+import { confirmPasswordChange, endSessionAfterPasswordChange } from './sessionEnd.ts'
 import { grantSummary, grantTitles, type RoleGrant } from './roleGrants.ts'
 
 // Standalone WC: no SPA composables — the authenticated API comes through the
@@ -124,7 +126,7 @@ async function fetchUsers(deletedUserId?: string) {
     users.value = data.success ? (data.users || []).filter((user: User) => user.user_id !== deletedUserId) : []
   } catch (e) {
     users.value = []
-    error.value = e instanceof Error ? e.message : 'failed to load users'
+    error.value = errMsg(e, 'failed to load users')
   } finally {
     loading.value = false
   }
@@ -152,7 +154,7 @@ async function fetchRoles() {
     }))
   } catch (e) {
     roles.value = []
-    rolesError.value = e instanceof Error ? e.message : 'failed to load roles'
+    rolesError.value = errMsg(e, 'failed to load roles')
   }
 }
 
@@ -188,7 +190,7 @@ async function createUser() {
       error.value = data.error || 'failed to create user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to create user'
+    error.value = errMsg(e, 'failed to create user')
   } finally {
     saving.value = false
   }
@@ -208,9 +210,19 @@ function openEdit(user: User) {
   showEdit.value = true
 }
 
+async function isOwnAccount(userId: string): Promise<boolean> {
+  try {
+    const { data } = await api.get<{ user?: { id?: string } }>('/api/v1/user/me')
+    return data.user?.id === userId
+  } catch {
+    return false
+  }
+}
+
 async function saveUser() {
   const userId = editForm.value.user_id
   if (!userId) return
+  if (!editingBot.value && editForm.value.password && await isOwnAccount(userId) && !await confirmPasswordChange()) return
   saving.value = true
   error.value = ''
   try {
@@ -219,15 +231,19 @@ async function saveUser() {
     if (editForm.value.full_name) updateData.full_name = editForm.value.full_name
     if (editForm.value.status) updateData.status = editForm.value.status
     if (!editingBot.value && editForm.value.password) updateData.password = editForm.value.password
-    const { data } = await api.put<{ success?: boolean; error?: string }>(`/api/v1/users/${userId}`, { ...updateData, groups: editForm.value.groups })
+    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${userId}`, { ...updateData, groups: editForm.value.groups })
     if (data.success) {
       showEdit.value = false
+      if (data.reauthentication_required) {
+        endSessionAfterPasswordChange()
+        return
+      }
       await fetchUsers()
     } else {
       error.value = data.error || 'failed to update user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to update user'
+    error.value = errMsg(e, 'failed to update user')
   } finally {
     saving.value = false
   }
@@ -259,7 +275,7 @@ async function askDelete(user: User) {
       error.value = data.error || 'failed to delete user'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'failed to delete user'
+    error.value = errMsg(e, 'failed to delete user')
   }
 }
 
@@ -294,8 +310,7 @@ useHostVisibilityRefresh(async () => {
         <EmptyState v-else-if="!users.length"
           :icon="accountTab === 'bots' ? 'tabler:robot' : 'tabler:users'"
           :title="accountTab === 'bots' ? 'No bots yet' : 'No users yet'"
-          :hint="accountTab === 'bots' ? 'Create a bot account and choose its roles.' : 'Create your first user to grant access to the workspace.'"
-          :cta="accountTab === 'bots' ? 'Create bot' : 'Create user'" cta-icon="tabler:user-plus" @cta="openCreate" />
+          :hint="accountTab === 'bots' ? 'Create a bot account and choose its roles.' : 'Create your first user to grant access to the workspace.'" />
 
         <DataTable v-else :value="users" data-key="user_id" class="ku-list" :row-class="() => 'ku-row'"
           :pt="{ table: { 'aria-label': accountTab === 'bots' ? 'Bots' : 'All users' } }">

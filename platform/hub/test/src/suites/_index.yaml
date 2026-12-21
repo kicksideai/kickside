@@ -5,9 +5,10 @@ entries:
   - name: instruments_http
     kind: library.lua
     source: file://instruments_http.lua
-    modules: [http_client, registry, security, system]
+    modules: [http_client, registry, security]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
 
   - name: requirement_review_test
     kind: function.lua

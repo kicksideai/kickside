@@ -12,7 +12,7 @@ dev:
 	cd ui && npm run dev
 lint:
 	bash test/prepare.sh
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.$(subst -,_,$(MODULE))' --ns 'kickside.$(subst -,_,$(MODULE)).*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	bash test/prepare.sh
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/uploads-test.XXXXXXXX.sqlite")" || exit $$?; \

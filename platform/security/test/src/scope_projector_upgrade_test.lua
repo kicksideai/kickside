@@ -34,9 +34,9 @@ local function update_source(topic: string): ()
     local data = {}
     for key, value in pairs(entry.data) do data[key] = value end
     local replaced
-    data.source, replaced = data.source:gsub("function M%.main%(%)",
-        "function M.main()\n    process.send(" .. string.format("%q", tostring(process.pid())) .. ", "
-        .. string.format("%q", topic) .. ", { generation = 2 })", 1)
+    data.source, replaced = data.source:gsub("return { main = loop%.main }",
+        "return { main = function()\n    process.send(" .. string.format("%q", tostring(process.pid())) .. ", "
+        .. string.format("%q", topic) .. ", { generation = 2 })\n    return loop.main()\nend }", 1)
     test.eq(replaced, 1, "the actual projector source must change")
     local _, err = registry_fixture.apply(function(changes)
         changes:update({ id = entry.id, kind = entry.kind, meta = entry.meta, data = data })

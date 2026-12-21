@@ -39,6 +39,43 @@ local function transcription_meta(metadata: any): any?
     return out
 end
 
+-- The first page text recognition could not read, with its code and the data
+-- the stage recorded for it, so the screen can say why in its own words.
+local function page_failure(metadata: any): any?
+    local outcomes = type(metadata) == "table" and metadata.ocr_page_outcomes or nil
+    if type(outcomes) ~= "table" then return nil end
+    local first, failed = nil, 0
+    for _, outcome in ipairs(outcomes) do
+        if type(outcome) == "table" and outcome.status == "failed" then
+            failed = failed + 1
+            first = first or outcome
+        end
+    end
+    if not first then return nil end
+    return {
+        page = first.page,
+        code = first.error,
+        failed_pages = failed,
+        size = first.size,
+        width = first.width,
+        height = first.height,
+        max_bytes = first.max_bytes,
+        max_edge = first.max_edge,
+    }
+end
+
+-- The failure a stage named for the whole upload: its code and the scalar data
+-- recorded with it (for example the size and the limit of a document too large).
+local function failure(metadata: any): any?
+    local recorded = type(metadata) == "table" and metadata.processing_failure or nil
+    if type(recorded) ~= "table" or type(recorded.code) ~= "string" then return nil end
+    local out = {}
+    for key, value in pairs(recorded) do
+        if type(key) == "string" and (type(value) == "string" or type(value) == "number") then out[key] = value end
+    end
+    return out
+end
+
 local function raw_path(upload_id: string, artifact_id: string?): string
     local path = "/api/v1/uploads/" .. upload_id
     if artifact_id then path = path .. "/artifacts/" .. artifact_id end
@@ -97,6 +134,8 @@ local function format_list_upload(upload: any, base: string?): any
         updated_at = upload.updated_at,
         filename = metadata.filename,
         meta = transcription_meta(metadata),
+        page_failure = page_failure(metadata),
+        failure = failure(metadata),
     }
 end
 
@@ -113,6 +152,8 @@ local function format_get_upload(upload: any, base: string?): any
         created_at = format_date(upload.created_at),
         updated_at = format_date(upload.updated_at),
         meta = metadata,
+        page_failure = page_failure(metadata),
+        failure = failure(metadata),
     }
 end
 

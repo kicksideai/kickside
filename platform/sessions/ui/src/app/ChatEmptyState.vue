@@ -1,10 +1,11 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
-import { host, on } from '@wippy-fe/proxy'
+import { api as hostApi, host, on } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh, useLayoutBus, useProps } from '@wippy-fe/webcomponent-vue'
 import { defaultChatScreen, type ChatSurface } from '@widgets/chatAppearance'
 import { followChatIntroLink, renderChatIntro } from '@widgets/chatIntroMarkdown'
@@ -12,7 +13,7 @@ import type { ChatAgent, ChatAgentGroup } from '../types.ts'
 import { isRecord } from './hostRoute.ts'
 import type { LayoutEvent } from './hostRoute.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
-import { CHAT_START_COORDINATOR, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, CONNECTION_LOST_MESSAGE } from './chatStart.ts'
+import { CHAT_START_COORDINATOR, CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, CONNECTION_LOST_MESSAGE } from './chatStart.ts'
 
 const api = useSessionsApi()
 const bus = useLayoutBus()
@@ -34,21 +35,33 @@ const query = ref('')
  */
 const pendingId = ref('')
 const coordinatorBusy = ref(false)
+const coordinatorReady = ref(false)
 const completed = ref(false)
 const starting = computed(() => Boolean(pendingId.value) || coordinatorBusy.value || completed.value)
 const startError = ref('')
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 let requestSequence = 0
-let replyTimer: ReturnType<typeof setTimeout> | undefined
 const stops: (() => void)[] = []
 
 const selected = computed(() => groups.value
   .flatMap(group => group.agents)
   .find(agent => agent.name === (screen.value.show_agent_picker ? selectedId.value : screen.value.default_agent)))
-const canStart = computed(() => !!selected.value && !loading.value && !error.value && !starting.value)
+const canStart = computed(() => !!selected.value && !loading.value && !error.value && coordinatorReady.value && !starting.value)
 
 const hasAgents = computed(() => groups.value.length > 0)
+const isAdmin = ref(false)
+
+// An administrator with no agents is the one who can create them: the empty
+// state names the next step for them, and leaves the contact line to everyone else.
+async function loadRole() {
+  try {
+    const { data } = await hostApi.get<{ security?: { is_admin?: boolean } }>('/api/v1/user/me')
+    isAdmin.value = data?.security?.is_admin === true
+  } catch {
+    isAdmin.value = false
+  }
+}
 
 const visibleGroups = computed(() => {
   const needle = query.value.trim().toLowerCase()
@@ -64,7 +77,8 @@ const visibleGroups = computed(() => {
 
 async function load() {
   const sequence = ++requestSequence
-  loading.value = true
+  // The host announces itself again after a module install; a list already on screen stays usable while it refreshes.
+  loading.value = !hasAgents.value
   error.value = ''
   try {
     const result = await api.chatAgents(surface.value)
@@ -72,6 +86,7 @@ async function load() {
       groups.value = result.groups
       screen.value = result.screen
       if (!result.screen.show_agent_picker) closeMenu()
+      if (result.groups.length === 0) void loadRole()
       if (!result.groups.some(group => group.agents.some(agent => agent.name === selectedId.value))) selectedId.value = ''
     }
   } catch (cause) {
@@ -110,11 +125,6 @@ function startChat() {
   pendingId.value = id
   startError.value = ''
   closeMenu()
-  replyTimer = setTimeout(() => {
-    if (pendingId.value !== id) return
-    pendingId.value = ''
-    startError.value = 'Chat did not respond. Please try again.'
-  }, 5000)
   const payload = { id, token, message: screen.value.show_message ? message.value : '' }
   if (bus) bus.send(CHAT_START_COORDINATOR, CHAT_START_REQUEST, payload)
   else host.layout.send(CHAT_START_COORDINATOR, CHAT_START_REQUEST, payload)
@@ -122,9 +132,11 @@ function startChat() {
 
 function onLayoutEvent(event: LayoutEvent) {
   if (event.sourcePanelId !== CHAT_START_COORDINATOR || !isRecord(event.payload)) return
-  if (event.channel === CHAT_START_STATE) coordinatorBusy.value = event.payload.pending === true
+  if (event.channel === CHAT_START_STATE) {
+    coordinatorReady.value = event.payload.ready === true
+    coordinatorBusy.value = event.payload.pending === true
+  }
   if (event.channel !== CHAT_START_RESULT || event.payload.id !== pendingId.value) return
-  clearTimeout(replyTimer)
   if (event.payload.state === 'accepted') return
   pendingId.value = ''
   if (event.payload.state === 'finished') {
@@ -158,12 +170,15 @@ onMounted(() => {
   else {
     stops.push(host.layout.on(CHAT_START_STATE, onLayoutEvent), host.layout.on(CHAT_START_RESULT, onLayoutEvent))
   }
+  // A coordinator that subscribed first announced itself before this element
+  // listened. One probe asks it to announce again.
+  if (bus) bus.send(CHAT_START_COORDINATOR, CHAT_START_PROBE, {})
+  else host.layout.send(CHAT_START_COORDINATOR, CHAT_START_PROBE, {})
   stops.push(on('nav.changed', () => { void load() }), on('welcome', () => { void load() }))
   document.addEventListener('pointerdown', onDocumentPointerDown, true)
 })
 onBeforeUnmount(() => {
   requestSequence++
-  clearTimeout(replyTimer)
   stops.forEach(stop => stop())
   document.removeEventListener('pointerdown', onDocumentPointerDown, true)
 })
@@ -210,7 +225,7 @@ onBeforeUnmount(() => {
               @click="toggleMenu"
             >
               <Icon :icon="selected?.icon || 'wippy:agent'" aria-hidden="true" />
-              <span>{{ selected ? selected.title : 'Select agent' }}</span>
+              <span v-cut-title class="kx-cut">{{ selected ? selected.title : 'Select agent' }}</span>
               <Icon icon="tabler:chevron-down" aria-hidden="true" />
             </button>
             <div v-if="open" id="chat-start-agents" class="kx-chat-start-menu">
@@ -238,9 +253,9 @@ onBeforeUnmount(() => {
                   >
                     <span class="kx-chat-start-item-title">
                       <Icon :icon="agent.icon || 'wippy:agent'" aria-hidden="true" />
-                      <span>{{ agent.title || agent.name }}</span>
+                      <span v-cut-title class="kx-cut">{{ agent.title || agent.name }}</span>
                     </span>
-                    <span v-if="agent.comment" class="kx-chat-start-item-comment">{{ agent.comment }}</span>
+                    <span v-if="agent.comment" v-cut-title class="kx-chat-start-item-comment kx-cut">{{ agent.comment }}</span>
                   </button>
                 </template>
                 <p v-if="visibleGroups.length === 0" class="kx-chat-start-empty">No agents match.</p>
@@ -249,7 +264,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-else-if="selected" class="kx-chat-start-default">
             <Icon :icon="selected.icon || 'wippy:agent'" aria-hidden="true" />
-            <span>{{ selected.title || selected.name }}</span>
+            <span v-cut-title class="kx-cut">{{ selected.title || selected.name }}</span>
           </div>
           <button type="button" class="kx-btn kx-btn-primary kx-chat-start-submit" :disabled="!canStart" @click="startChat">
             <Icon v-if="starting" icon="tabler:loader-2" class="spin" aria-hidden="true" />
@@ -264,6 +279,15 @@ onBeforeUnmount(() => {
       <p v-else-if="loading" class="kx-chat-start-note" role="status">Loading agents…</p>
       <p v-else-if="!screen.show_agent_picker && !selected" class="kx-chat-start-note" role="status">
         The default agent is unavailable for your account.
+      </p>
+      <p v-else-if="!hasAgents && isAdmin" class="kx-chat-start-note" role="status">
+        <Icon icon="tabler:alert-circle" aria-hidden="true" />
+        <span>
+          No agents yet. Set up a model in
+          <a href="/system/models" @click.prevent="host.navigate('/system/models')">System → Models</a>,
+          then create an agent in
+          <a href="/agents" @click.prevent="host.navigate('/agents')">Agents</a>.
+        </span>
       </p>
       <p v-else-if="!hasAgents" class="kx-chat-start-note" role="status">
         <Icon icon="tabler:alert-circle" aria-hidden="true" />

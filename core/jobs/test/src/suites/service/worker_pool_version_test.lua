@@ -21,7 +21,9 @@ local function define_tests()
                 query = function() return {}, nil end,
                 release = function() end,
             }
+            local gate = job_fixture.schema_gate()
             local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 sql_get = function() return db, nil end,
                 policy = function() return job_fixture.pool_policy({ worker_count_sqlite = 1, worker_count_postgres = 1, worker_awaited_slots = 1,
                     worker_claim_batch = 10, fairness_shares = { live = 1 },
@@ -73,6 +75,7 @@ local function define_tests()
                     after = function() return { case_receive = function(self) return self end } end,
                 },
                 channel = { select = function(cases: any)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         return { channel = events_ch, value = { kind = process.event.EXIT, from = worker_id } }

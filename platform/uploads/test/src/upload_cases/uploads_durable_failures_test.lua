@@ -1,4 +1,5 @@
 local worker_dispatch = require("worker_dispatch")
+local worker_completion = require("worker_completion")
 local proc_supervisor = require("proc_supervisor")
 local jobs_lifecycle = require("jobs_lifecycle")
 local jobs_claim = require("jobs_claim")
@@ -433,7 +434,9 @@ local function define_tests()
                             local pending = assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1]
                             test.eq(pending.status, "pending")
                         else
-                            test.eq(output.ok, spec.succeeds == true)
+                            -- A permanent failure the stage names settles the upload and ends the job with its reason.
+                            local named = spec.bytes == "convert-invalid"
+                            test.eq(output.ok, spec.succeeds == true or named)
                             test.eq(stored.storage_state, spec.succeeds and "completed" or "failed")
                             test.eq(settled.status, "done")
                             test.eq(#events, 1)
@@ -441,9 +444,11 @@ local function define_tests()
                             if spec.succeeds then
                                 test.is_true(output.output.success)
                                 test.eq(assert(artifact_parts_repo.read_primary_content(id)).content, "<!-- page 1 -->\nscan")
+                            elseif named then
+                                test.contains(output.output.job_error, "document cannot be decoded")
+                                test.eq(stored.metadata.processing_failure.code, "document_unreadable")
                             else
-                                test.contains(output.error_native.message, spec.bytes == "convert-invalid"
-                                    and "document cannot be decoded" or "converter call deadline exceeded")
+                                test.contains(output.error_native.message, "converter call deadline exceeded")
                             end
                         end
                     end
@@ -453,6 +458,49 @@ local function define_tests()
                 if not ok then error(err) end
             end)
         end
+
+		test.it("resumes an upload whose processing is cut by the database closing under it", function()
+			local id, owner = uuid_v4(), "shutdown-user-" .. uuid_v4()
+			ensure_uploads_component(owner)
+			local storage = assert(fs.get("app:uploads"))
+			assert(storage:writefile(id, "converts"))
+			local upload = assert(upload_record_repo.create(id, owner, 8,
+				"application/pdf", "app:uploads", id,
+				"app:types.classified_conversion", upload_metadata(owner, "document.pdf"), "uploaded"))
+			local queued = assert(process_worker.enqueue_upload_job(upload, true))
+			local db = assert(sql.get("app:db"))
+			local heartbeat = jobs.heartbeat
+			local ok, err = pcall(function()
+				local job = admit_job(db, queued.job_id, 1)
+				local input, _, input_err = worker_dispatch.build_worker_input(job)
+				test.is_nil(input_err)
+				jobs.heartbeat = function()
+					return nil, errors.new({ message = "acquire resource: connection pool is closed",
+						kind = errors.UNAVAILABLE, retryable = false })
+				end
+				local interrupted = process_job.main(input)
+				jobs.heartbeat = heartbeat
+				test.is_false(interrupted.ok)
+				local _, failure = worker_dispatch.interpret_proc_result({ value = interrupted })
+				test.not_nil(failure)
+				test.eq(worker_completion.failure_class_for(failure, true), "infrastructure")
+				test.eq(assert(upload_query_repo.get(id)).storage_state, "uploaded")
+				test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), tostring(failure), "infrastructure"))
+				test.eq(assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1].status, "pending")
+
+				local resumed_job = admit_job(db, queued.job_id, 2)
+				local resumed_input, _, resumed_err = worker_dispatch.build_worker_input(resumed_job)
+				test.is_nil(resumed_err)
+				local resumed = process_job.main(resumed_input)
+				test.is_true(resumed.ok, tostring(resumed.error_native and resumed.error_native.message))
+				test.eq(assert(upload_query_repo.get(id)).storage_state, "completed")
+				test.eq(assert(db:query("SELECT status FROM kickside_job WHERE id=$1", {queued.job_id}))[1].status, "done")
+			end)
+			jobs.heartbeat = heartbeat
+			db:release()
+			assert(storage:remove(id))
+			if not ok then error(err) end
+		end)
 
 		test.it("excludes forged attachment cleanup state from admission and worker processing", function()
 			local user_id = "attachment-user-" .. uuid_v4()
@@ -1251,6 +1299,36 @@ local function define_tests()
 			end
 		end)
 
+		test.it("records a stage's coded failure on the upload and clears it when the next attempt starts", function()
+			local storage = fs.get("app:uploads")
+			test.not_nil(storage)
+			local upload_id = "coded-failure-" .. uuid_v4()
+			local user_id = "coded-failure-user-" .. uuid_v4()
+			ensure_uploads_component(user_id)
+			local path = upload_id .. ".bin"
+			local bytes = "coded failure bytes " .. upload_id
+			test.is_nil(select(2, storage:writefile(path, bytes)))
+			local coded = { code = "document_too_large", size = 10, limit = 5 }
+			local metadata = metadata_with_identity(user_id, "large.bin", { coded_failure_test = coded })
+			local upload = assert(upload_record_repo.create(upload_id, user_id, #bytes,
+				"application/x-kickside-failing-stage-test", "app:uploads", path, "app:types.failing", metadata, "uploaded"))
+
+			local success, _, _, retriable = pipeline_lib.process_upload(upload)
+			test.is_false(success)
+			test.eq(retriable, false)
+			local row = assert(upload_query_repo.get(upload_id))
+			test.eq(row.metadata.processing_failure.code, "document_too_large")
+			test.eq(row.metadata.processing_failure.size, 10)
+			test.eq(row.metadata.processing_failure.limit, 5)
+
+			row.metadata.coded_failure_test = nil
+			row.metadata.fail_stage_test = true
+			assert(upload_record_repo.update_metadata(upload_id, row.metadata))
+			success = pipeline_lib.process_upload(assert(upload_query_repo.get(upload_id)))
+			test.is_false(success)
+			test.is_nil(assert(upload_query_repo.get(upload_id)).metadata.processing_failure)
+		end)
+
 		local function create_transcription_upload(prefix: string, extra: any): any
 			local storage = fs.get("app:uploads")
 			test.not_nil(storage)
@@ -1520,6 +1598,27 @@ local function define_tests()
 			local after = assert(db:query("SELECT status,heartbeat_at,lease_until,updated_at FROM kickside_job WHERE id=$1", { job.id }))[1]
 			db:release()
 			test.eq(after.status, "running")
+		end)
+
+		test.it("hands a retriable transcription failure to the job as an infrastructure failure", function()
+			local upload = create_transcription_upload("transcription-job", { transcription_error_test = "ocr_error" })
+			local queued = assert(process_worker.enqueue_upload_job(upload, true))
+			local db = assert(sql.get("app:db"))
+			local job = admit_job(db, queued.job_id, 1)
+			local input, _, input_err = worker_dispatch.build_worker_input(job)
+			test.is_nil(input_err)
+			local output = process_job.main(input)
+			test.is_false(output.ok)
+			test.is_true(output.error_native.retryable)
+			local _, failure = worker_dispatch.interpret_proc_result({ value = output })
+			test.not_nil(failure)
+			test.eq(worker_completion.failure_class_for(failure, true), "infrastructure")
+			test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), tostring(failure),
+				worker_completion.failure_class_for(failure, true)))
+			local after = assert(db:query("SELECT status FROM kickside_job WHERE id=$1", { job.id }))[1]
+			db:release()
+			test.eq(after.status, "pending")
+			test.eq(assert(upload_query_repo.get(upload.uuid)).storage_state, "uploaded")
 		end)
 
 		test.it("keeps existing primary text when enrichment transcription fails", function()

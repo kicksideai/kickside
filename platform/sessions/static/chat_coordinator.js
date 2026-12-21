@@ -1,66 +1,74 @@
-import { u as Le, a as xe, W as $e } from "./wc-runtime-D-UdhneU.js";
-import { defineComponent as He, onMounted as Ne, onBeforeUnmount as Fe, openBlock as Ke, createElementBlock as je, nextTick as Ue } from "vue";
-import { getLayoutManager as We, on as ze, config as Je, define as Qe } from "@wippy-fe/proxy";
-import { p as he, f as ye, A as te, C as i, g as O, l as Ve, d as Xe, h as H, j as ge, k as me, n as we, i as q, o as ne, M, m as se, q as N, r as be, c as oe, s as ve } from "./hostRoute-zAgJIcxb.js";
-import { C as Ge, a as Ye, b as Ze, e as et, c as tt, s as nt } from "./chatStart-BnNVHJnO.js";
-function st(w, k, r) {
-  let c = null, u = "", l = "", g = 0;
-  function h() {
-    !c || !u || u !== k() || l === c.value || (l = c.value, g++, r.write(u, l));
+import { u as je, a as Ue, W as We } from "./wc-runtime-D-UdhneU.js";
+import { defineComponent as ze, onMounted as Je, onBeforeUnmount as Qe, openBlock as Ve, createElementBlock as Xe, nextTick as Ge } from "vue";
+import { getLayoutManager as Ye, on as oe, config as Ze, define as et } from "@wippy-fe/proxy";
+import { f as P, p as be, g as ve, A as ae, C as i, l as tt, d as nt, h as N, j as Ce, k as Se, n as ke, o as ie, M as q, i as M, m as ce, q as F, r as Ae, c as ue, s as Te } from "./hostRoute-BJSD5zt1.js";
+import { C as st, a as rt, b as ot, d as at, e as it, f as ct, c as ut, s as lt } from "./chatStart-CkrD1wpS.js";
+import { u as ft } from "./useSessionsApi-BIuCYu5K.js";
+function dt(p, g, r) {
+  let c = null, u = "", l = "", w = 0;
+  function y() {
+    !c || !u || u !== g() || l === c.value || (l = c.value, w++, r.write(u, l));
   }
-  function b() {
-    const f = w.querySelector("textarea.chat-input__textarea"), d = k();
-    if (f === c && d === u) {
-      h();
+  function C() {
+    const d = p.querySelector("textarea.chat-input__textarea"), f = g();
+    if (d === c && f === u) {
+      y();
       return;
     }
     const B = u;
-    c = f, u = d;
-    const m = ++g;
-    if (!f || !d) return;
-    l = f.value, B && B !== d && D(""), r.read(d).then((S) => {
-      m === g && d === k() && S !== void 0 && D(S);
+    c = d, u = f;
+    const v = ++w;
+    if (!d || !f) return;
+    l = d.value, B && B !== f && E(""), r.read(f).then((S) => {
+      v === w && f === g() && S !== void 0 && E(S);
     });
-    function D(S) {
-      !f || f.value === S || (l = f.value = S, f.dispatchEvent(new Event("input", { bubbles: !0, composed: !0 })));
+    function E(S) {
+      !d || d.value === S || (l = d.value = S, d.dispatchEvent(new Event("input", { bubbles: !0, composed: !0 })));
     }
   }
-  const v = (f) => {
-    f.target === c && h();
+  const b = (d) => {
+    d.target === c && y();
   };
-  w.addEventListener("input", v);
-  const R = new MutationObserver(b);
-  return R.observe(w, { subtree: !0, childList: !0, attributes: !0, attributeFilter: ["disabled"] }), b(), {
-    sync: b,
+  p.addEventListener("input", b);
+  const D = new MutationObserver(C);
+  return D.observe(p, { subtree: !0, childList: !0, attributes: !0, attributeFilter: ["disabled"] }), C(), {
+    sync: C,
     dispose() {
-      g++, R.disconnect(), w.removeEventListener("input", v);
+      w++, D.disconnect(), p.removeEventListener("input", b);
     }
   };
 }
-const ot = 100;
-function rt(w) {
-  const k = w();
-  let r = !!k;
+const pt = 100;
+function ht(p) {
+  const g = p();
+  let r = !!g;
   const c = /* @__PURE__ */ new Map();
   function u() {
-    return r && k !== w() && (c.clear(), r = !1), r;
+    return r && g !== p() && (c.clear(), r = !1), r;
   }
   return {
     async read(l) {
       return u() ? c.get(l) ?? "" : void 0;
     },
-    write(l, g) {
-      if (u() && (c.delete(l), g && c.set(l, g), c.size > ot)) {
-        const h = c.keys().next().value;
-        h && c.delete(h);
+    write(l, w) {
+      if (u() && (c.delete(l), w && c.set(l, w), c.size > pt)) {
+        const y = c.keys().next().value;
+        y && c.delete(y);
       }
     }
   };
 }
-const at = { "aria-hidden": "true" }, Se = "chat-tab", Ce = "kickside:chat-draft", it = '[data-wippy-panel-mount="chat"] .layout-chat-wrapper', ct = /* @__PURE__ */ He({
+function gt(p, g) {
+  return g && !P(p);
+}
+async function yt(p) {
+  const { groups: g } = await p();
+  return g.some((r) => r.agents.length > 0);
+}
+const mt = { "aria-hidden": "true" }, Ie = "chat-tab", _e = "kickside:chat-draft", wt = '[data-wippy-panel-mount="chat"] .layout-chat-wrapper', bt = /* @__PURE__ */ ze({
   __name: "ChatCoordinator",
-  setup(w) {
-    const k = {
+  setup(p) {
+    const g = {
       kind: "builtin",
       id: "@HOST/panel-tab",
       chrome: !1,
@@ -68,244 +76,269 @@ const at = { "aria-hidden": "true" }, Se = "chat-tab", Ce = "kickside:chat-draft
       position: { x: 0, y: 0 },
       size: { width: 48, height: 80 },
       props: { target: i, mode: "auto", label: "Open chat" }
-    }, r = Le(), c = xe(), u = r ? We(r) : null, l = rt(() => Je.auth?.token);
-    let g = null, h, b;
-    const v = [], R = () => window.location.pathname + window.location.search + window.location.hash;
-    let f = R(), d = he(f), B = "", m = null, D = "default", S = "|", ke = 0, W = !1, z = !1, J = "", o = null, L = null;
-    const x = /* @__PURE__ */ new Map();
-    function C(e) {
+    }, r = je(), c = Ue(), u = r ? Ye(r) : null, l = ht(() => Ze.auth?.token);
+    let w = null, y, C;
+    const b = [], D = () => window.location.pathname + window.location.search + window.location.hash;
+    let d = D(), f = be(d), B = "", v = null, E = "default", S = "|", Pe = 0, J = !1, Q = !1, V = "", o = null, L = null;
+    const x = /* @__PURE__ */ new Map(), De = ft();
+    let X = !1, G = null;
+    function k(e) {
       return typeof e == "string" ? e : "";
     }
-    function y() {
-      return Ve(r);
+    function m() {
+      return tt(r);
     }
     function T() {
       if (!u) throw new Error("[kickside-chat-coordinator] used before it started");
       return u;
     }
-    function A(e) {
-      const t = Xe(e);
-      return he(t ?? f);
+    function I(e) {
+      const t = nt(e);
+      return be(t ?? d);
     }
-    function F(e) {
+    function K(e) {
       return `${e.path}${e.search}${e.hash}`;
     }
-    function Q(e) {
-      const t = H(e, i);
-      return `${C(t.sessionId)}|${t.startRequest ?? ""}`;
+    function Y(e) {
+      const t = N(e, i);
+      return `${k(t.sessionId)}|${t.startRequest ?? ""}`;
     }
     function _(e) {
-      "sessionId" in e && (L = C(e.sessionId)), r?.layout.updatePanel(i, { props: e });
+      "sessionId" in e && (L = k(e.sessionId)), r?.layout.updatePanel(i, { props: e });
     }
-    function Te(e) {
-      const t = H(e, i);
-      o && t.startRequest === o.request && !C(t.sessionId) && (o.seen = !0), L !== null && C(t.sessionId) === L && (L = null);
+    function Ee(e) {
+      const t = N(e, i);
+      o && t.startRequest === o.request && !k(t.sessionId) && (o.seen = !0), L !== null && k(t.sessionId) === L && (L = null);
     }
-    function V(e) {
+    function Z(e) {
       if (!e) return;
       const t = T();
-      ge(me(e, t.activeBreakpoint, i)) ? t.openDrawer(i) : t.expandPanel(i);
+      Ce(Se(e, t.activeBreakpoint, i)) ? t.openDrawer(i) : t.expandPanel(i);
     }
-    function $(e) {
+    function H(e) {
       if (!e) return;
       const t = T();
-      ge(me(e, t.activeBreakpoint, i)) ? t.closeDrawer(i) : t.collapsePanel(i);
+      Ce(Se(e, t.activeBreakpoint, i)) ? t.closeDrawer(i) : t.collapsePanel(i);
     }
-    function X(e) {
+    function ee(e) {
       const t = T().activeBreakpoint;
       return {
-        chat: we(e, t, i),
-        artifact: we(e, t, te)
+        chat: ke(e, t, i),
+        artifact: ke(e, t, ae)
       };
     }
-    function Ae(e) {
-      const { chat: t, artifact: n } = X(e);
+    function Oe(e) {
+      const { chat: t, artifact: n } = ee(e);
       if (t && n) {
-        const s = !W;
-        !z && !s ? T().closeDrawer(i) : s && T().closeDrawer(te);
+        const s = !J;
+        !Q && !s ? T().closeDrawer(i) : s && T().closeDrawer(ae);
       }
-      W = t, z = n;
+      J = t, Q = n;
     }
-    function re(e) {
+    function qe(e) {
       for (const [t, n] of Object.entries(e?.floating ?? {}))
-        !q(n) || !q(n.props) || n.props.target !== i || x.has(t) || (x.set(t, JSON.parse(JSON.stringify(n))), r?.layout.removeFloating(t));
+        !M(n) || !M(n.props) || n.props.target !== i || x.has(t) || (x.set(t, JSON.parse(JSON.stringify(n))), r?.layout.removeFloating(t));
     }
-    function G() {
+    function le() {
       for (const [e, t] of x) r?.layout.addFloating(e, t);
       x.clear();
     }
-    function ae(e, t) {
-      m = { sessionId: e, from: t }, K();
+    function te(e) {
+      gt(f.path, X) ? le() : qe(e);
     }
-    function K() {
-      if (!m) return;
-      const { sessionId: e, from: t } = m, n = F(t);
-      R() !== n || B !== n || (m = null, r?.navigate(`${oe(e)}${t.search}${t.hash}`, { replace: !0 }));
+    function j() {
+      X || G || (G = yt(() => De.chatAgents("sidebar")).then((e) => {
+        X = e, e && te(m());
+      }).catch((e) => {
+        console.error("[kickside-chat-coordinator] the chat agent list could not be read; the chat tab stays hidden", e);
+      }).finally(() => {
+        G = null;
+      }));
     }
-    function ie(e, t) {
-      !e || !q(e.context) || r?.setContext(e.context, t, e.source);
+    function fe(e, t) {
+      v = { sessionId: e, from: t }, U();
     }
-    function ce(e, t) {
-      return O(t.path) || e.sidebar === !1;
+    function U() {
+      if (!v) return;
+      const { sessionId: e, from: t } = v, n = K(t);
+      D() !== n || B !== n || (v = null, r?.navigate(`${ue(e)}${t.search}${t.hash}`, { replace: !0 }));
     }
-    function Y(e, t, n) {
-      c?.send(e.target, Ye, { id: e.id, state: t, error: n });
+    function de(e, t) {
+      !e || !M(e.context) || r?.setContext(e.context, t, e.source);
     }
-    function P(e, t = "failed", n = "Chat start was cancelled.") {
+    function pe(e, t) {
+      return P(t.path) || e.sidebar === !1;
+    }
+    function ne(e, t, n) {
+      c?.send(e.target, at, { id: e.id, state: t, error: n });
+    }
+    function W(e = !0) {
+      c?.broadcast(st, { ready: e, pending: e && o !== null });
+    }
+    function R(e, t = "failed", n = "Chat start was cancelled.") {
       const s = o !== null != (e !== null), a = o;
-      a?.controller.abort(), o = e, a?.screen && Y(a.screen, t, t === "failed" ? n : void 0), s && c?.broadcast(Ze, { pending: e !== null });
+      a?.controller.abort(), o = e, a?.screen && ne(a.screen, t, t === "failed" ? n : void 0), s && W();
     }
-    function j(e) {
+    function $(e) {
       const t = o;
-      t && (P(null, "failed", e), _({ startRequest: null, sessionId: t.previousSessionId || null }));
+      t && (R(null, "failed", e), _({ startRequest: null, sessionId: t.previousSessionId || null }));
     }
-    function _e(e, t) {
-      const n = y(), s = A(n);
-      if (ie(e.context, t), ce(e, s)) {
-        j(), r?.navigate(oe(t));
+    function Me(e, t) {
+      const n = m(), s = I(n);
+      if (de(e.context, t), pe(e, s)) {
+        $(), r?.navigate(ue(t));
         return;
       }
-      P(null), _({ sessionId: t, startRequest: null }), V(n);
+      R(null), _({ sessionId: t, startRequest: null }), Z(n);
     }
-    async function Pe(e) {
+    async function Be(e) {
       let t;
       try {
-        t = await et(e.token, e.controller.signal);
-      } catch {
+        t = await it(e.token, e.controller.signal);
+      } catch (s) {
         if (o !== e) return;
-        j("Could not start chat. Please try again."), e.screen || r?.toast({ severity: "error", summary: "Could not start chat" });
+        if (s instanceof ct) {
+          $(s.message), e.screen || r?.toast({ severity: "error", summary: s.message });
+          return;
+        }
+        $("Could not start chat. Please try again."), e.screen || r?.toast({ severity: "error", summary: "Could not start chat" });
         return;
       }
       if (o !== e) {
-        tt(t);
+        ut(t);
         return;
       }
-      if (ie(e.context, t), e.screen?.firstMessage) {
-        const s = e.screen.firstMessage, a = await nt(t, s);
+      if (de(e.context, t), e.screen?.firstMessage) {
+        const s = e.screen.firstMessage, a = await lt(t, s);
         if (o !== e) return;
         a === "rejected" ? (l.write(t, s), r?.toast({ severity: "error", summary: "Could not send the first message", detail: "The text is still in your draft." })) : a === "unconfirmed" && r?.toast({ severity: "warn", summary: "First message delivery is unconfirmed", detail: "Check the chat history before sending it again." });
       }
-      if (P(null, "finished"), e.fullPage) {
-        _({ sessionId: e.previousSessionId || null, startRequest: null }), r?.navigate(oe(t));
+      if (R(null, "finished"), e.fullPage) {
+        _({ sessionId: e.previousSessionId || null, startRequest: null }), r?.navigate(ue(t));
         return;
       }
       _({ sessionId: t, startRequest: null });
-      const n = A(y());
-      N(n) && ae(t, n);
+      const n = I(m());
+      F(n) && fe(t, n);
     }
-    function ue(e, t, n) {
-      const s = y(), a = A(s), p = ce(e, a), I = be(a.path);
-      if (p && s && ne(s, T().activeBreakpoint, i) && $(s), !n && !o?.screen && o?.token === t && o)
-        Object.assign(o, { fullPage: p, context: e.context, section: I });
+    function he(e, t, n) {
+      const s = m(), a = I(s), h = pe(e, a), A = Ae(a.path);
+      if (h && s && ie(s, T().activeBreakpoint, i) && H(s), !n && !o?.screen && o?.token === t && o)
+        Object.assign(o, { fullPage: h, context: e.context, section: A });
       else {
-        const U = o?.previousSessionId ?? L ?? C(H(s, i).sessionId), E = {
+        const z = o?.previousSessionId ?? L ?? k(N(s, i).sessionId), O = {
           token: t,
           controller: new AbortController(),
-          request: ++ke,
-          fullPage: p,
+          request: ++Pe,
+          fullPage: h,
           context: e.context,
-          section: I,
-          previousSessionId: U,
+          section: A,
+          previousSessionId: z,
           screen: n,
           seen: !1
         };
-        P(E), n && Y(n, "accepted"), _({ startRequest: E.request, sessionId: null }), Pe(E);
+        R(O), n && ne(n, "accepted"), _({ startRequest: O.request, sessionId: null }), Be(O);
       }
-      p || V(s);
+      h || Z(s);
     }
-    function Re() {
-      return C(H(y(), i).sessionId);
+    function Le() {
+      return k(N(m(), i).sessionId);
     }
-    function Z(e) {
-      const t = ne(e, T().activeBreakpoint, i), n = t ? document.querySelector(it) : null;
-      n !== g && (b?.dispose(), g = n, b = n ? st(n, Re, l) : void 0), !t || n ? (h?.disconnect(), h = void 0) : h || (h = new MutationObserver(() => {
-        const s = y();
-        s && Z(s);
-      }), h.observe(document.body, { childList: !0, subtree: !0 })), b?.sync();
+    function se(e) {
+      const t = ie(e, T().activeBreakpoint, i), n = t ? document.querySelector(wt) : null;
+      n !== w && (C?.dispose(), w = n, C = n ? dt(n, Le, l) : void 0), !t || n ? (y?.disconnect(), y = void 0) : y || (y = new MutationObserver(() => {
+        const s = m();
+        s && se(s);
+      }), y.observe(document.body, { childList: !0, subtree: !0 })), C?.sync();
     }
-    function le(e) {
-      const t = y();
-      return se(t) && ve(A(t).path) === e;
+    function ge(e) {
+      const t = m();
+      return ce(t) && Te(I(t).path) === e;
     }
-    async function De(e) {
-      if (e.sourcePanelId !== M || !q(e.payload)) return;
+    async function xe(e) {
+      if (e.sourcePanelId !== q || !M(e.payload)) return;
       const { kind: t, sessionId: n, requestId: s, draft: a } = e.payload;
-      if (!(typeof n != "string" || !n || !le(n)) && (t === "write" && typeof a == "string" && l.write(n, a), t === "read" && typeof s == "number")) {
-        const p = await l.read(n);
-        le(n) && c?.send(M, Ce, { requestId: s, draft: p });
+      if (!(typeof n != "string" || !n || !ge(n)) && (t === "write" && typeof a == "string" && l.write(n, a), t === "read" && typeof s == "number")) {
+        const h = await l.read(n);
+        ge(n) && c?.send(q, _e, { requestId: s, draft: h });
       }
     }
-    function Ee(e) {
-      if (e.channel === Ge) {
+    function He(e) {
+      if (e.channel === rt) {
+        W();
+        return;
+      }
+      if (e.channel === ot) {
         const a = e.sourcePanelId;
-        if (a !== M && a !== i || !q(e.payload)) return;
-        const { id: p, token: I, message: ee } = e.payload;
-        if (typeof p != "string" || !p || typeof I != "string" || !I || typeof ee != "string") return;
-        const U = { id: p, target: a, firstMessage: ee.trim() }, E = y(), pe = A(E), Be = a === M ? se(E) && N(pe) : !O(pe.path);
-        if (o || !Be) {
-          Y(U, "failed", o ? "Another chat is starting." : "This chat screen is no longer active.");
+        if (a !== q && a !== i || !M(e.payload)) return;
+        const { id: h, token: A, message: re } = e.payload;
+        if (typeof h != "string" || !h || typeof A != "string" || !A || typeof re != "string") return;
+        const z = { id: h, target: a, firstMessage: re.trim() }, O = m(), we = I(O), Ke = a === q ? ce(O) && F(we) : !P(we.path);
+        if (o || !Ke) {
+          ne(z, "failed", o ? "Another chat is starting." : "This chat screen is no longer active.");
           return;
         }
-        ue({ sidebar: a === i }, I, U);
+        he({ sidebar: a === i }, A, z);
         return;
       }
-      if (e.channel === Ce) {
-        De(e);
+      if (e.channel === _e) {
+        xe(e);
         return;
       }
-      if (e.channel !== "@HOST/intent" || !q(e.payload)) return;
-      if (e.payload.intent === "routeChanged" && e.sourcePanelId === M && se(y()) && typeof e.payload.route == "string") {
-        B = e.payload.route, K();
+      if (e.channel !== "@HOST/intent" || !M(e.payload)) return;
+      if (e.payload.intent === "routeChanged" && e.sourcePanelId === q && ce(m()) && typeof e.payload.route == "string") {
+        B = e.payload.route, U();
         return;
       }
-      const t = e.payload, n = C(t.uuid), s = C(t.startToken);
+      const t = e.payload, n = k(t.uuid), s = k(t.startToken);
       if (t.intent === "openSession" && n) {
-        e.sourcePanelId === i ? (o && (P(null), _({ sessionId: n, startRequest: null })), Ue(() => b?.sync())) : _e(t, n);
+        e.sourcePanelId === i ? (o && (R(null), _({ sessionId: n, startRequest: null })), Ge(() => C?.sync())) : Me(t, n);
         return;
       }
-      t.intent === "startChat" && s && ue(t, s);
+      t.intent === "startChat" && s && he(t, s);
     }
-    function Oe(e, t, n) {
-      m && (N(t) ? m.from = t : m = null);
-      let s = C(H(n, i).sessionId);
-      o?.fullPage && (be(t.path) !== o.section || o.screen?.target === M && !N(t)) && (s = o.previousSessionId, j());
-      const a = O(e.path), p = O(t.path);
-      if (p && !a)
-        $(n), re(n), s && N(t) && ae(s, t);
-      else if (!p && a) {
-        const I = ve(e.path);
-        I && (P(null), _({ sessionId: I, startRequest: null })), $(n), G();
+    function $e(e, t, n) {
+      v && (F(t) ? v.from = t : v = null);
+      let s = k(N(n, i).sessionId);
+      o?.fullPage && (Ae(t.path) !== o.section || o.screen?.target === q && !F(t)) && (s = o.previousSessionId, $());
+      const a = P(e.path), h = P(t.path);
+      if (h && !a)
+        H(n), s && F(t) && fe(s, t);
+      else if (!h && a) {
+        const A = Te(e.path);
+        A && (R(null), _({ sessionId: A, startRequest: null })), H(n);
       }
+      te(n), j();
     }
-    function qe(e) {
-      const t = Q(e);
-      t !== S && (t === "|" && (o?.seen && P(null), m = null), S = t), Ae(e);
+    function Ne(e) {
+      const t = Y(e);
+      t !== S && (t === "|" && (o?.seen && R(null), v = null), S = t), Oe(e);
     }
-    function fe(e) {
-      const { chat: t, artifact: n } = X(e);
-      return `${F(A(e))}#${Q(e)}#${t}#${n}`;
+    function ye(e) {
+      const { chat: t, artifact: n } = ee(e);
+      return `${K(I(e))}#${Y(e)}#${t}#${n}`;
     }
-    function de() {
-      const e = y();
+    function me() {
+      const e = m();
       if (!e) return;
-      Te(e), Z(e);
-      const t = fe(e);
-      if (t === J) {
-        K();
+      Ee(e), se(e);
+      const t = ye(e);
+      if (t === V) {
+        U();
         return;
       }
-      J = t;
-      const n = d;
-      d = A(e), F(n) !== F(d) && Oe(n, d, e), qe(e), K();
+      V = t;
+      const n = f;
+      f = I(e), K(n) !== K(f) && $e(n, f, e), Ne(e), U();
     }
-    function Me() {
-      const e = y();
+    function Fe() {
+      const e = m();
       if (!e) return;
-      const t = ye(e, T().activeBreakpoint), n = D;
-      t !== n && (D = t, ne(e, n, i) && !O(d.path) ? V(e) : $(e));
+      const t = ve(e, T().activeBreakpoint), n = E;
+      t !== n && (E = t, ie(e, n, i) && !P(f.path) ? Z(e) : H(e));
     }
-    return Ne(() => {
-      const e = y();
+    return Je(() => {
+      const e = m();
       if (!r || !u || !c || !e) {
         console.error("[kickside-chat-coordinator] not started: needs a managed layout host with a layout manager, a layout bus and a layout snapshot", {
           host: !!r,
@@ -315,29 +348,29 @@ const at = { "aria-hidden": "true" }, Se = "chat-tab", Ce = "kickside:chat-draft
         });
         return;
       }
-      d = A(e), D = ye(e, u.activeBreakpoint), S = Q(e);
-      const { chat: t, artifact: n } = X(e);
-      t && n && u.closeDrawer(te), W = t, z = n && !t, J = fe(e), e.floating?.[Se] || x.set(Se, k), O(d.path) ? ($(e), re(e)) : G(), Z(e), v.push(c.subscribe(Ee)), v.push(u.on("change", de)), v.push(u.on("breakpoint", Me)), v.push(ze("@history", ({ path: s }) => {
-        f = s === window.location.pathname ? R() : s, de();
-      }));
-    }), Fe(() => {
-      v.forEach((e) => e()), v.length = 0, h?.disconnect(), b?.dispose(), j(), G();
-    }), (e, t) => (Ke(), je("span", at));
+      f = I(e), E = ve(e, u.activeBreakpoint), S = Y(e);
+      const { chat: t, artifact: n } = ee(e);
+      t && n && u.closeDrawer(ae), J = t, Q = n && !t, V = ye(e), e.floating?.[Ie] || x.set(Ie, g), P(f.path) && H(e), te(e), j(), se(e), b.push(c.subscribe(He)), W(), b.push(u.on("change", me)), b.push(u.on("breakpoint", Fe)), b.push(oe("@history", ({ path: s }) => {
+        d = s === window.location.pathname ? D() : s, me();
+      })), b.push(oe("nav.changed", j), oe("welcome", j));
+    }), Qe(() => {
+      b.forEach((e) => e()), b.length = 0, W(!1), y?.disconnect(), C?.dispose(), $(), le();
+    }), (e, t) => (Ve(), Xe("span", mt));
   }
 });
-class Ie extends $e {
+class Re extends We {
   static get wippyConfig() {
     return { propsSchema: { type: "object", properties: {} } };
   }
   static get vueConfig() {
-    return { rootComponent: ct };
+    return { rootComponent: bt };
   }
 }
-async function ht() {
-  return Ie;
+async function It() {
+  return Re;
 }
-Qe(import.meta.url, Ie);
+et(import.meta.url, Re);
 export {
-  ht as webComponent
+  It as webComponent
 };
 //# sourceMappingURL=chat_coordinator.js.map

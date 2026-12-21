@@ -120,7 +120,7 @@ entries:
     meta: {type: test, suite: component_secret_envelopes}
     source: file://secret_cipher_errors_test.lua
     method: run
-    modules: [funcs, uuid, sql]
+    modules: [funcs, uuid, sql, security]
     imports:
       context_ops: kickside.component.persist:context_ops
       test: wippy.test:test
@@ -1414,6 +1414,7 @@ entries:
       sql: app:teardown_cause_sql
       contract: app:teardown_cause_contract
       delete_admission: kickside.component:delete_admission
+      delete_custody: kickside.component.persist:delete_custody
       component_ops: app:teardown_cause_fixture
       placement: kickside.component.persist:placement
       component_lifecycle: kickside.component:component_lifecycle
@@ -1498,6 +1499,7 @@ entries:
       contract: app:cleanup_setup_contract
       registry: app:cleanup_setup_fixture
       delete_admission: kickside.component:delete_admission
+      delete_custody: kickside.component.persist:delete_custody
       component_ops: kickside.component.persist:component_ops
       placement: kickside.component.persist:placement
       component_lifecycle: kickside.component:component_lifecycle
@@ -1870,6 +1872,19 @@ entries:
       placement: app:teardown_tx_cleanup_placement
       component_lifecycle: app:teardown_tx_cleanup_lifecycle
       delete_admission: app:teardown_admission_stub
+      delete_custody: app:teardown_tx_cleanup_custody
+
+  - name: teardown_tx_cleanup_custody
+    kind: library.lua
+    source: file://teardown_custody_source.lua
+    imports:
+      component_ops: app:teardown_tx_cleanup_fixture
+      sql: app:teardown_tx_cleanup_sql
+      delete_admission: app:teardown_admission_stub
+      job_listing: kickside.core.jobs.persist:listing
+      meta_service: app:deletion_notify_fixture
+      persisted_json: kickside.contract:persisted_json
+      error_envelope: kickside.contract:error_envelope
 
   - name: teardown_tx_cleanup_test
     kind: function.lua

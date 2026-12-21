@@ -39,10 +39,12 @@ nothing needs to be declared statically.
   surface always beats a dynamic item that would shadow it.
 - Providers are capped at `ui_types.NAV_LIMITS.PROVIDERS` and run concurrently through
   cancellable contract futures under one short deadline. Each receives the same
-  cooperative `timeout_ms` budget. A failed, timed-out, or malformed provider makes
-  navigation unavailable. Contributions over a provider's item or category cap are
-  dropped and logged with their count. The endpoint returns the stable public
-  `nav_unavailable` error, while raw details remain logs-only.
+  cooperative `timeout_ms` budget. A failed, timed-out, or malformed provider loses
+  only its own entries: the menu shows what the other providers returned and the
+  failure is logged with the provider id and a stable code. Contributions over a
+  provider's item or category cap are dropped and logged with their count. The
+  endpoint returns the stable public `nav_unavailable` error only when the fan-out
+  itself cannot run (no port, no bindings), while raw details remain logs-only.
 - Future cancellation is best-effort: it bounds the request's wait for normal Wippy
   operations but cannot preempt CPU-bound code that never yields. Installed in-process
   provider code is therefore privileged and reviewed like every other Wippy module;
@@ -100,7 +102,8 @@ and leaves the app visible through a light backdrop. Its visible close button
 and Escape dismiss it through `POST /api/v1/ui/splash/{id}/seen`. Dismissal and
 step completion keep it open on persistence failure and show the error for retry.
 A user-scoped dialog appears once per user, including after reload or on another
-device, unless an explicit replay action clears its seen record.
+device, unless its `dismissal` is `sign_in` or an explicit replay action clears
+its seen record.
 
 ### Eligibility
 
@@ -111,7 +114,16 @@ splash for that request; it does not mark the splash complete. Errors and
 nonboolean results return a typed error from resolution. Entries without the field keep their existing
 behavior.
 
-User-scoped splashes store seen IDs in the caller's `kickside.ui:seen_splashes`
+### Dismissal
+
+`meta.dismissal` of a user-scoped splash says how long a dismissal lasts:
+
+| Value | Dismissal |
+| --- | --- |
+| `user` (default) | The splash stays hidden for that user. |
+| `sign_in` | The splash stays hidden until the user signs in again; its `eligibility` decides whether it still applies. |
+
+User-scoped splashes store their dismissals in the caller's `kickside.ui:seen_splashes`
 profile field through the users profile owner. Instance-scoped splashes use the
 settings owner. `POST /ui/splash/{id}/seen` marks the current scope complete;
 `DELETE /ui/splash/{id}/seen` clears the mark. The shell persists completion

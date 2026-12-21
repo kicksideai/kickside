@@ -28,6 +28,45 @@ return { run = test.run_cases(function()
                 test.is_nil(stored.raw_url)
             end
         end)
+        test.it("names the first page that could not be read, with its code and data, in list and detail", function()
+            local upload = { uuid = "file", status = "error", error = "ocr_error: transcription_failed", metadata = {
+                ocr_error = "transcription_failed",
+                ocr_page_outcomes = {
+                    { page = 1, status = "readable", source = "text" },
+                    { page = 2, status = "failed", source = "ocr", error = "image_too_large",
+                      size = 4500054, width = 1500, height = 1000, max_bytes = 3932160, max_edge = 8000 },
+                    { page = 3, status = "failed", source = "ocr", error = "transcription_failed" },
+                },
+            } }
+            for _, format in ipairs({ response.format_list_upload, response.format_get_upload }) do
+                local failure = format(upload).page_failure
+                test.eq(failure.page, 2)
+                test.eq(failure.code, "image_too_large")
+                test.eq(failure.size, 4500054)
+                test.eq(failure.width, 1500)
+                test.eq(failure.height, 1000)
+                test.eq(failure.max_bytes, 3932160)
+                test.eq(failure.max_edge, 8000)
+                test.eq(failure.failed_pages, 2)
+                test.is_nil(failure.source)
+            end
+            for _, format in ipairs({ response.format_list_upload, response.format_get_upload }) do
+                test.is_nil(format({ uuid = "file", status = "completed", metadata = { ocr_page_outcomes = {
+                    { page = 1, status = "readable", source = "ocr" } } } }).page_failure)
+                test.is_nil(format({ uuid = "file", status = "error", error = "x", metadata = {} }).page_failure)
+            end
+        end)
+        test.it("names the stage's coded failure of the upload in list and detail", function()
+            local upload = { uuid = "file", status = "error", error = "x", metadata = {
+                processing_failure = { code = "document_too_large", size = 6000, limit = 5000 } } }
+            for _, format in ipairs({ response.format_list_upload, response.format_get_upload }) do
+                local failure = format(upload).failure
+                test.eq(failure.code, "document_too_large")
+                test.eq(failure.size, 6000)
+                test.eq(failure.limit, 5000)
+                test.is_nil(format({ uuid = "file", status = "error", error = "x", metadata = {} }).failure)
+            end
+        end)
         test.it("does not invent errors for successful uploads", function()
             test.is_nil(response.format_list_upload({ status = "completed", metadata = {} }).error)
         end)

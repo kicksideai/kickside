@@ -13,17 +13,29 @@ describe('setup resume splash step', () => {
     expect(await webComponent()).toBe(FirstRunResumeElement)
   })
 
-  it('prompts to finish setup and asks the splash host to open the setup wizard', () => {
+  it('offers the checklist of optional setup items and asks the splash host to open it', () => {
     const element = document.createElement('kickside-first-run-resume')
     document.body.append(element)
     const navigations: unknown[] = []
+    element.setAttribute('splash-id', 'first_run_setup')
+    const dones: unknown[] = []
+    element.addEventListener('done', event => dones.push((event as CustomEvent).detail))
     element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
     const root = element.shadowRoot!
-    expect(root.querySelector('h2')!.textContent).toBe('Finish setting up your workspace')
-    const button = root.querySelector('button')!
-    expect(button.textContent).toBe('Continue setup')
+    expect(root.querySelector('h2')!.textContent).toBe('Your workspace is ready')
+    expect(root.querySelector('p')!.textContent).toContain('Every item is optional')
+    expect(root.querySelector('p')!.textContent).toContain('offered at each sign-in until you finish or skip it')
+    const note = root.querySelector('.note')!.textContent!
+    expect(note).toContain('Ctrl+C')
+    expect(note).toContain('wippy run kickside/kickside -c --profile quickstart')
+    const button = root.querySelector<HTMLButtonElement>('[data-action="open"]')!
+    expect(button.textContent).toBe('Open the checklist')
     button.click()
     expect(navigations).toEqual([{ path: '/setup/continue' }])
+    const later = root.querySelector<HTMLButtonElement>('[data-action="later"]')!
+    expect(later.textContent).toBe('Later')
+    later.click()
+    expect(dones).toEqual([{ status: 'skipped' }])
     element.remove()
   })
 })

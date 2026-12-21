@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.2.41](https://github.com/kicksideai/kickside/compare/workflows-v0.2.40...workflows-v0.2.41) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.2.40](https://github.com/kicksideai/kickside/compare/workflows-v0.2.39...workflows-v0.2.40) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+* **workflows:** name the run-view control for what it does ([#1334](https://github.com/kicksideai/kickside/issues/1334)) ([a4c5b7c](https://github.com/kicksideai/kickside/commit/a4c5b7c329f130466d3c6ba93d63cc1853fdfa38))
+
+## [0.2.39](https://github.com/kicksideai/kickside/compare/workflows-v0.2.38...workflows-v0.2.39) (2026-12-19)
+
+
+### Bug Fixes
+
+* **workflows:** maintenance waits for its migrations before serving ([#1306](https://github.com/kicksideai/kickside/issues/1306)) ([af3dbad](https://github.com/kicksideai/kickside/commit/af3dbad34413fdc812af1ef23df52498922e7e3f))
+
+## [0.2.38](https://github.com/kicksideai/kickside/compare/workflows-v0.2.37...workflows-v0.2.38) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflows:** end a rejected approval as a completed run ([#1251](https://github.com/kicksideai/kickside/issues/1251)) ([7dd9411](https://github.com/kicksideai/kickside/commit/7dd94118d29d28da35279070cc57931288d44215))
+
 ## [0.2.37](https://github.com/kicksideai/kickside/compare/workflows-v0.2.36...workflows-v0.2.37) (2026-12-16)
 
 

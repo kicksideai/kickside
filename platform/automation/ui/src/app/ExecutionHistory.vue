@@ -14,7 +14,7 @@ interface WorkflowRun {
 }
 interface Delivery {
   drive_key: string; round_token: string; source_port: string; item_key: string; identity_key: string
-  state: string; round_at: string; evidence_status: 'recorded' | 'absent' | 'inferred' | 'unresolved'
+  state: string; awaiting_action?: boolean; round_at: string; evidence_status: 'recorded' | 'absent' | 'inferred' | 'unresolved'
   evidence?: { identity?: { principal: Subject; authorized_by?: Subject } }
   error?: unknown
   workflow_run?: WorkflowRun
@@ -50,12 +50,15 @@ function runAccount(row: Delivery) {
   if (row.evidence_status === 'unresolved') return 'Account unavailable'
   return historicalAccount(row, row.evidence?.identity?.principal)
 }
-function outcome(state: string) {
-  const labels: Record<string, string> = {
-    resolved: 'Delivered', waiting: 'Waiting to retry', uncertain: 'Needs attention',
-    failed: 'Failed', filtered: 'Skipped', superseded: 'Replaced',
-    succeeded: 'Accepted', pending: 'Updating…',
-  }
+// The delivery ledger's states and the command op's states, each in the reader's words.
+const deliveryOutcomes: Record<string, string> = {
+  resolved: 'Delivered', waiting: 'Waiting to retry', retrying: 'Retrying',
+  uncertain: 'Needs attention', parked: 'Access needed', dead: 'Failed',
+}
+const controlOutcomes: Record<string, string> = {
+  pending: 'Updating…', succeeded: 'Accepted', failed: 'Failed', superseded: 'Replaced',
+}
+function outcome(labels: Record<string, string>, state: string) {
   return labels[state] || 'Outcome unavailable'
 }
 const workflowOutcomes: Record<WorkflowRun['status'], string> = {
@@ -63,10 +66,10 @@ const workflowOutcomes: Record<WorkflowRun['status'], string> = {
   failed: 'Failed', cancelled: 'Cancelled', terminated: 'Terminated',
 }
 function deliveryResult(row: Delivery) {
-  return row.workflow_run ? workflowOutcomes[row.workflow_run.status] : outcome(row.state)
+  return row.workflow_run ? workflowOutcomes[row.workflow_run.status] : outcome(deliveryOutcomes, row.state)
 }
 function deliveryFailed(row: Delivery) {
-  return row.state === 'failed' || row.workflow_run?.status === 'failed'
+  return row.state === 'dead' || row.workflow_run?.status === 'failed'
 }
 function sourceLink(value?: string) {
   if (typeof value !== 'string') return
@@ -78,13 +81,13 @@ function sourceLink(value?: string) {
   }
 }
 const history = computed(() => [
-  ...deliveries.value.map(row => ({ key: deliveryKey(row), at: row.round_at, state: row.state,
+  ...deliveries.value.map(row => ({ key: deliveryKey(row), at: row.round_at, outcome: outcome(deliveryOutcomes, row.state),
     account: runAccount(row), role: 'Run by', authorizer: row.evidence?.identity?.authorized_by
       ? historicalAccount(row, row.evidence.identity.authorized_by) : undefined,
-    error: errorMessage(row.error), workflowRun: row.workflow_run, sourceLink: sourceLink(row.source_url) })),
-  ...controls.value.map(row => ({ key: `${row.generation}:${row.request_id}`, at: row.created_at, state: row.state,
+    error: errorMessage(row.error), recover: row.awaiting_action ? { drive: row.drive_key, item: row.item_key } : undefined, workflowRun: row.workflow_run, sourceLink: sourceLink(row.source_url) })),
+  ...controls.value.map(row => ({ key: `${row.generation}:${row.request_id}`, at: row.created_at, outcome: outcome(controlOutcomes, row.state),
     account: row.initiation ? subject({ kind: 'user', id: row.initiation.actor_id }) : 'Account not recorded',
-    role: 'Requested by', authorizer: undefined, error: '', workflowRun: undefined, sourceLink: undefined })),
+    role: 'Requested by', authorizer: undefined, error: '', recover: undefined, workflowRun: undefined, sourceLink: undefined })),
 ].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)))
 const summary = computed<ActivitySummary | null>(() => {
   if (error.value || (busy.value && !deliveries.value.length)) return null
@@ -139,6 +142,16 @@ async function read() {
   } catch (cause) { if (version === sequence) report(cause) }
   finally { if (version === sequence) busy.value = false }
 }
+async function recover(control: 'replay' | 'discard', target: { drive: string; item: string }) {
+  if (busy.value) return
+  busy.value = true; error.value = ''
+  try {
+    await api.post('/api/v1/automations/' + encodeURIComponent(props.root) + '/control',
+      { control, drive_key: target.drive, keys: [target.item], request_id: crypto.randomUUID() })
+  } catch (cause) { report(cause); return }
+  finally { busy.value = false }
+  await read()
+}
 async function more() {
   if (busy.value || (!deliveryCursor.value && !controlCursor.value)) return
   const version = sequence, root = props.root
@@ -171,7 +184,11 @@ onBeforeUnmount(() => { sequence += 1 })
       <article v-for="row in history" :key="row.key" class="kx-history-entry">
         <div class="kx-history-head">
           <time class="kx-history-meta" :datetime="row.at">{{ relativeTime(row.at, { future: true }) }}</time>
-          <span class="kx-history-state">{{ outcome(row.state) }}</span>
+          <span v-if="row.recover" class="kx-history-actions">
+            <Button type="button" label="Replay" size="small" text :disabled="busy" aria-label="Replay this run" @click="recover('replay', row.recover)" />
+            <Button type="button" label="Discard" size="small" text severity="secondary" :disabled="busy" aria-label="Discard this run" @click="recover('discard', row.recover)" />
+          </span>
+          <span class="kx-history-state">{{ row.outcome }}</span>
         </div>
         <dl class="kx-history-kv">
           <dt class="kx-dfact-k">{{ row.role }}</dt><dd class="kx-history-v" :aria-label="row.role">{{ row.account }}</dd>

@@ -5,10 +5,10 @@ import { on as Le, define as wt } from "@wippy-fe/proxy";
 import { s as Pe, a as Y } from "./artifactPresentation-Dh1vHZDS.js";
 import { s as St } from "./index-DiVT_d-J.js";
 import { s as Ct, a as kt } from "./index-CG8BrS0R.js";
-import { s as ze, a as Lt, l as zt, e as Tt, b as Ft, A as Vt } from "./hostRoute-zAgJIcxb.js";
-import { u as At } from "./useHostRoute-CdzDcqsP.js";
+import { s as ze, a as Lt, l as zt, e as Tt, b as Ft, A as Vt } from "./hostRoute-BJSD5zt1.js";
+import { u as At } from "./useHostRoute-L_GuhQLb.js";
 import { u as xt } from "./useSessionsApi-BIuCYu5K.js";
-import { s as Mt } from "./styles-B0IMq0S2.js";
+import { s as Mt } from "./styles-CwjBSd5I.js";
 var Ee = {
   name: "BlankIcon",
   extends: fe

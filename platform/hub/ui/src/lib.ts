@@ -66,6 +66,11 @@ export function isInstallableCatalogModule(m?: HubModuleListItem | null): boolea
   return true
 }
 
+// A library module is a building block other modules bring along; the manifest says so by its type.
+export function isLibraryModule(m?: HubModuleListItem | null): boolean {
+  return String(m?.type || '').toLowerCase() === 'library'
+}
+
 interface VisibilityCarrier {
   visibility?: unknown
   module_visibility?: unknown
@@ -251,6 +256,11 @@ export function dependencyUsedByLabel(dep: Partial<InstalledDependencyRow>): str
   if (count <= 0) return ''
   if (usedBy.length > 0) return `used by ${usedBy.join(', ')}`
   return `used by ${count} root${count === 1 ? '' : 's'}`
+}
+
+export function dependencyUsedByCountLabel(dep: Partial<InstalledDependencyRow>): string {
+  const count = dep.used_by_count ?? (dep.used_by || []).filter(Boolean).length
+  return count > 0 ? `Used by ${count} module${count === 1 ? '' : 's'}` : ''
 }
 
 // Resolved version: prefer the lock's resolved_modules entry, else strip a leading

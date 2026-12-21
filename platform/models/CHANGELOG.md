@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/models-v0.1.112...models-v0.1.113) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.1.112](https://github.com/kicksideai/kickside/compare/models-v0.1.111...models-v0.1.112) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+
+## [0.1.111](https://github.com/kicksideai/kickside/compare/models-v0.1.110...models-v0.1.111) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
+## [0.1.110](https://github.com/kicksideai/kickside/compare/models-v0.1.109...models-v0.1.110) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
+## [0.1.109](https://github.com/kicksideai/kickside/compare/models-v0.1.108...models-v0.1.109) (2026-12-19)
+
+
+### Bug Fixes
+
+* **models:** Test connection checks the form values, errors read in plain words, an empty model class names where to set one up ([#1277](https://github.com/kicksideai/kickside/issues/1277)) ([7606855](https://github.com/kicksideai/kickside/commit/7606855ed0e1519e9f0c6a0fa5ad7275d16d354f))
+* **platform:** oauth, models, hub and core retention wait for their migrations ([#1308](https://github.com/kicksideai/kickside/issues/1308)) ([6f10d84](https://github.com/kicksideai/kickside/commit/6f10d84d8f8b216b3a6896cf230c4f2ea3299033))
+
+## [0.1.108](https://github.com/kicksideai/kickside/compare/models-v0.1.107...models-v0.1.108) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
 ## [0.1.107](https://github.com/kicksideai/kickside/compare/models-v0.1.106...models-v0.1.107) (2026-12-17)
 
 

@@ -1,5 +1,7 @@
 local slots = require("engine_slot_repair")
 local support = require("engine_support")
+local canonical_json = require("canonical_json")
+local identity_ops = require("identity_ops")
 local errors = require("errors")
 
 local part = {}
@@ -10,6 +12,19 @@ local IDENTITY = "kickside.automation:identity_writer"
 local CONTRACT = "kickside.automation:prepared_installable"
 
 type Map = {[string]: any}
+
+local function matches_creation_identity(stored: any, captured: Map, component_id: string, identity_hash: any): boolean
+    if type(stored) ~= "table" or stored.credential_id ~= nil then return false end
+    local root = stored.component_id
+    if root ~= captured.component_id and root ~= component_id then return false end
+
+    local expected = support.copy_map(captured)
+    expected.component_id = root
+    local encoded = canonical_json.encode(expected)
+    if encoded == nil or encoded ~= canonical_json.encode(stored) then return false end
+    return identity_hash == identity_ops.canonical_identity(expected.principal, expected.authorized_by,
+        root, expected.captured_at, expected.link_id, expected.workload_scope)
+end
 
 function part.attach(M: any, dependencies: any, P: any): ()
     local function unavailable(message: string): error
@@ -54,14 +69,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local subject = input.subject_identity
         local keeps_creation_identity = captured.component_id ~= nil and captured.component_id ~= pending.automation_id
             and subject.principal.kind == captured.principal.kind and subject.principal.id == captured.principal.id
-        -- Creation already stores a rooted caller's own identity. Verify that
-        -- receipt below; SET_EXECUTION_IDENTITY would root it at the child.
+        -- A rooted caller selecting its own principal uses the identity from the creation receipt.
         local identity_generation = input.expected_identity_generation
         if not keeps_creation_identity then
             local selected, selection_err = executor:call(IDENTITY, {
                 component_id = pending.automation_id, operator_id = input.operator_id, principal = input.principal,
                 request_id = pending.request_id, expected_identity_generation = input.expected_identity_generation,
-                command_generation = pending.generation,
+                command_generation = pending.generation, grant_executor_access = true,
             })
             if selection_err or not selected then return defer(selection_err or unavailable("selected install identity returns no proof")) end
             identity_generation = selected.identity_generation
@@ -74,12 +88,18 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local target, target_err = (dependencies.component :: any).get_identity_receipt(pending.automation_id)
         if target_err or not target then return defer(target_err or unavailable("selected install target receipt is unavailable")) end
         local stored = target.execution_identity
-        if type(stored) ~= "table" or type(stored.authorized_by) ~= "table"
-            or stored.authorized_by.kind ~= captured.authorized_by.kind or stored.authorized_by.id ~= captured.authorized_by.id
-            or stored.component_id ~= subject.component_id or type(stored.principal) ~= "table"
-            or stored.principal.kind ~= input.principal.kind or stored.principal.id ~= input.principal.id
-            or not support.same_workload_scope(stored.workload_scope, captured.workload_scope)
-            or stored.link_id ~= captured.link_id
+        local matches_identity
+        if keeps_creation_identity then
+            matches_identity = matches_creation_identity(stored, captured, pending.automation_id, target.identity_hash)
+        else
+            matches_identity = type(stored) == "table" and type(stored.authorized_by) == "table"
+                and stored.authorized_by.kind == captured.authorized_by.kind and stored.authorized_by.id == captured.authorized_by.id
+                and stored.component_id == subject.component_id and type(stored.principal) == "table"
+                and stored.principal.kind == input.principal.kind and stored.principal.id == input.principal.id
+                and support.same_workload_scope(stored.workload_scope, captured.workload_scope)
+                and stored.link_id == captured.link_id
+        end
+        if not matches_identity
             or target.component_id ~= pending.automation_id or target.identity_generation ~= identity_generation
             or type(target.identity_hash) ~= "string" or target.identity_hash == ""
             or target.declaration_hash ~= pending.digest or target.declaration_command_id ~= pending.request_id
@@ -116,6 +136,21 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if a.parent_id ~= nil and (type(a.parent_id) ~= "string" or a.parent_id == "") then
             return nil, errors.new({kind = errors.INVALID, retryable = false, message = "parent_id must be a nonempty string"})
         end
+        if a.owned ~= nil and (a.owned ~= true or a.parent_id == nil) then
+            return nil, errors.new({kind = errors.INVALID, retryable = false,
+                message = "owned is true and names the parent that owns the automation"})
+        end
+        -- The library runs in its caller: the producer is the calling function itself.
+        local producer: string? = nil
+        if a.owned then
+            local caller, caller_err = (dependencies.process :: any).id()
+            if caller_err then return nil, caller_err end
+            if type(caller) ~= "string" or caller == "" then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
+                    message = "an owned installation requires a calling function"})
+            end
+            producer = caller
+        end
         local entry, entry_err = P.install_binding(type_id, input)
         if entry_err or not entry then return nil, entry_err end
         local identity, capture_err = (dependencies.execution_identity :: any).capture_workload()
@@ -141,7 +176,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if subject_err or not subject then return nil, subject_err end
         local fingerprint, fingerprint_err = (dependencies.canonical_json :: any).hash({type = type_id, input = input,
             parent_id = a.parent_id, operator_id = operator_id, principal = principal,
-            workload_scope = identity.workload_scope, link_id = identity.link_id})
+            workload_scope = identity.workload_scope, link_id = identity.link_id, owned = a.owned, producer = producer})
         if fingerprint_err or not fingerprint then return nil, fingerprint_err end
         local op, op_err = (dependencies.automation_db :: any).with_db(function(db: any): (any?, any)
             return (dependencies.command :: any).read_op(db, a.component_id, a.request_id)
@@ -187,6 +222,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local spec, spec_err = P.install_spec(entry, result, input, a.parent_id, a.component_id, operator_id, identity)
         if spec_err or not spec then return nil, spec_err end
         spec.kind = KIND
+        if producer then
+            spec.writer_args.owned = true
+            spec.writer_args.producer = producer
+        end
         spec.request_id = a.request_id
         spec.request_fingerprint = fingerprint
         spec.principal = principal

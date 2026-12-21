@@ -15,6 +15,7 @@ defineProps<{
   notice: { tone: 'success' | 'info' | 'warning'; message: string } | null
   disabled: boolean
   isPicked: (module: HubModuleListItem) => boolean
+  pickedElsewhere: (module: HubModuleListItem) => boolean
 }>()
 const prompt = defineModel<string>('prompt', { required: true })
 const query = defineModel<string>('query', { required: true })
@@ -83,11 +84,12 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
               :class="isPicked(module) ? 'kx-btn-soft' : 'kx-btn-ghost'"
               :aria-pressed="isPicked(module)"
               :aria-label="`${isPicked(module) ? 'Remove' : 'Add'} ${moduleLabel(module)}`"
-              :disabled="disabled"
+              :disabled="disabled || pickedElsewhere(module)"
+              :title="pickedElsewhere(module) ? 'Chosen on another tab. Change it there.' : undefined"
               @click="emit('toggle', module)"
             >
               <Icon :icon="isPicked(module) ? 'tabler:check' : 'tabler:plus'" aria-hidden="true" />
-              {{ isPicked(module) ? 'Added' : 'Add' }}
+              {{ pickedElsewhere(module) ? 'Selected' : isPicked(module) ? 'Added' : 'Add' }}
             </button>
           </li>
         </ul>

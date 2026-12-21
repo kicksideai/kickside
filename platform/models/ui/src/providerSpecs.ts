@@ -24,7 +24,7 @@ export const PROVIDER_SPECS: Record<string, ProviderEditorSpec> = {
     defaultProviderId: 'wippy.llm.openai:provider',
     icon: 'tabler:brand-openai',
     fields: [
-      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true },
+      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true, help: 'Required unless the server reads it from the environment variable named under Advanced settings.' },
       { key: 'base_url', label: 'Base URL', placeholder: 'https://api.openai.com/v1', section: 'advanced' },
       { key: 'test_model', label: 'Test model', placeholder: 'gpt-4o-mini', section: 'advanced', help: 'Probe model for Test connection; auto-picked when blank.' },
       { key: 'api_key_env', label: 'API key env', placeholder: 'OPENAI_API_KEY', section: 'advanced' },
@@ -39,7 +39,7 @@ export const PROVIDER_SPECS: Record<string, ProviderEditorSpec> = {
     defaultProviderId: 'wippy.llm.claude:provider',
     icon: 'tabler:hexagon-letter-c',
     fields: [
-      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true },
+      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true, help: 'Required unless the server reads it from the environment variable named under Advanced settings.' },
       { key: 'base_url', label: 'Base URL', placeholder: 'https://api.anthropic.com', section: 'advanced' },
       { key: 'api_key_env', label: 'API key env', placeholder: 'ANTHROPIC_API_KEY', section: 'advanced' },
       { key: 'api_version', label: 'API version', placeholder: '2023-06-01', section: 'advanced' },
@@ -53,7 +53,7 @@ export const PROVIDER_SPECS: Record<string, ProviderEditorSpec> = {
     defaultProviderId: 'wippy.llm.google.generative_ai:provider',
     icon: 'tabler:brand-google',
     fields: [
-      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true },
+      { key: 'api_key', label: 'API key', type: 'password', section: 'auth', secret: true, help: 'Required unless the server reads it from the environment variable named under Advanced settings.' },
       { key: 'base_url', label: 'Base URL', placeholder: 'https://generativelanguage.googleapis.com/v1beta/models', section: 'advanced' },
       { key: 'api_key_env', label: 'API key env', placeholder: 'GEMINI_API_KEY', section: 'advanced' },
       { key: 'timeout', label: 'Timeout', type: 'number', section: 'advanced' },

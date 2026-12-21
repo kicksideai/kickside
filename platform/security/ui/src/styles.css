@@ -685,8 +685,8 @@ wippy-loading, wippy-error { height: 100%; }
 .ks-grant-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ks-grant-label { line-height: 1.4; }
 .ks-grant-path { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--p-text-muted-color); overflow-wrap: anywhere; }
-.ks-grant-param { color: var(--kx-text-fainter); }
-.ks-grant-id { display: block; font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--kx-text-faint); overflow-wrap: anywhere; }
+.ks-grant-param { color: var(--p-text-muted-color); }
+.ks-grant-id { display: block; font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--p-text-muted-color); overflow-wrap: anywhere; }
 .ks-grant-cond { flex: none; font-size: 10.5px; color: var(--p-text-muted-color); border: 1px dashed var(--p-content-border-color); border-radius: var(--kx-radius-tag, 6px); padding: 0 5px; }
 
 .ks-grants-services .ks-grants-head { color: var(--p-text-muted-color); }

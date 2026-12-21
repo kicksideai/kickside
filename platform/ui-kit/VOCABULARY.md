@@ -45,6 +45,12 @@ motion and respects reduced motion.
 
 Import `kx-settings-rail.css` and `kx-disclosure.css` where the controls render.
 
+**IconField** is the `v-model` wrapper around the `<wc-icon-picker>` widget; it
+mounts the element by tag through `@wippy-fe/proxy`, takes `modelValue` and an
+optional `fallback` glyph, and emits `update:modelValue`. Import
+`kx-icon-field.css` for its `.wc-iconfield` box and for `.kx-name-row` (flex row)
+with `.kx-name-icon`, which place the picker left of a `.kx-input` name field.
+
 ---
 
 ## The one rule that catches everyone

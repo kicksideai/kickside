@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.automation
+entries:
+- name: round_access_probe_native_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: automation_round_access_probe_native
+  source: file://round_access_probe_native_test.lua
+  method: run
+  modules:
+  - funcs
+  - security
+  - uuid
+  - contract
+  imports:
+    test: wippy.test:test
+    component: kickside.component:component
+    deletion_worker: app:deletion_test_worker
+- name: round_access_probe_native_register
+  kind: function.lua
+  meta:
+    type: test_helper
+  source: file://round_access_probe_native_test.lua
+  method: register
+  modules:
+  - funcs
+  - security
+  - uuid
+  - contract
+  imports:
+    test: wippy.test:test
+    component: kickside.component:component
+    deletion_worker: app:deletion_test_worker
+- name: round_access_probe_native_remove
+  kind: function.lua
+  meta:
+    type: test_helper
+  source: file://round_access_probe_native_test.lua
+  method: remove
+  modules:
+  - funcs
+  - security
+  - uuid
+  - contract
+  imports:
+    test: wippy.test:test
+    component: kickside.component:component
+    deletion_worker: app:deletion_test_worker
+- name: probe_config_blind_open
+  kind: security.policy
+  policy:
+    resources: '*'
+    actions: '*'
+    effect: allow
+    conditions:
+      - field: resource
+        operator: nin
+        value:
+          - kickside.automation:db_config

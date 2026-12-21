@@ -153,38 +153,45 @@ local function define_tests()
             test.is_true(owner_access_count(id) > 0)
         end)
 
-        test.it("preserves authenticated identity restrictions and provenance at registration", function()
-            local admitted = { version = 2, principal = {kind = "user", id = owner},
-                authorized_by = {kind = "user", id = "original-authorizer"},
-                component_id = uuid.v7(), credential_id = uuid.v7(), link_id = uuid.v7(),
-                captured_at = "2026-01-01T00:00:00Z" }
-            local inst = open_as_owner({principal = admitted.principal, execution_identity = admitted,
-                credential_id = admitted.credential_id, admitted_workload_scope = {kind = "mcp", prefixes = {"approved"}}})
-            local reg, err = inst:register({impl_id = impl, captured_identity = {version = 1}})
-            test.is_nil(err)
-            test.is_true(reg.success)
-            local stored = private_context(reg.component_id)._execution_identity
-            test.eq(stored.principal.id, owner)
-            test.eq(stored.authorized_by.id, admitted.authorized_by.id)
-            test.eq(stored.component_id, admitted.component_id)
-            test.eq(stored.version, 3)
-            test.is_nil(stored.credential_id)
-            test.eq(stored.workload_scope.prefixes[1], "approved")
-            test.eq(stored.link_id, admitted.link_id)
-            local d = assert(sql.get(DB))
-            local rows, query_err = d:query("SELECT identity_hash FROM kickside_components WHERE component_id = $1", {reg.component_id})
-            local audits, audit_err = d:query("SELECT record_json FROM kickside_execution_identity_audit WHERE component_id = $1", {reg.component_id})
-            d:release()
-            test.is_nil(query_err); test.is_nil(audit_err)
-            local canonical = json.decode(rows[1].identity_hash)
-            test.eq(canonical.version, 3)
-            test.is_nil(canonical.credential_id)
-            test.eq(canonical.workload_scope.prefixes[1], "approved")
-            test.eq(canonical.link_id, admitted.link_id)
-            local audit = json.decode(audits[1].record_json)
-            test.eq(audit.authorizer, "user:" .. admitted.authorized_by.id)
-            test.eq(audit.identity_hash, rows[1].identity_hash)
-        end)
+        for _, mode in ipairs({"self-authorization", "delegation"}) do
+            test.it("preserves authenticated restrictions at registration with " .. mode, function()
+                local authorizer = mode == "self-authorization" and owner or "delegating-user"
+                local admitted = { version = 2, principal = {kind = "user", id = owner},
+                    authorized_by = {kind = "user", id = authorizer},
+                    component_id = uuid.v7(), credential_id = uuid.v7(), link_id = uuid.v7(),
+                    captured_at = "2026-01-01T00:00:00Z" }
+                local inst = open_as_owner({principal = admitted.principal, execution_identity = admitted,
+                    credential_id = admitted.credential_id, admitted_workload_scope = {kind = "mcp", prefixes = {"approved"}}})
+                local reg, err = inst:register({impl_id = impl, captured_identity = {version = 1}})
+                test.is_nil(err)
+                test.is_true(reg.success)
+                local stored = private_context(reg.component_id)._execution_identity
+                test.eq(stored.principal.id, owner)
+                test.eq(stored.authorized_by.id, admitted.authorized_by.id)
+                local expected_root = authorizer == owner and reg.component_id or admitted.component_id
+                test.eq(stored.component_id, expected_root)
+                test.eq(stored.authorized_by.kind, admitted.authorized_by.kind)
+                test.eq(stored.principal.kind, admitted.principal.kind)
+                test.eq(stored.version, 3)
+                test.is_nil(stored.credential_id)
+                test.eq(stored.workload_scope.prefixes[1], "approved")
+                test.eq(stored.link_id, admitted.link_id)
+                local d = assert(sql.get(DB))
+                local rows, query_err = d:query("SELECT identity_hash FROM kickside_components WHERE component_id = $1", {reg.component_id})
+                local audits, audit_err = d:query("SELECT record_json FROM kickside_execution_identity_audit WHERE component_id = $1", {reg.component_id})
+                d:release()
+                test.is_nil(query_err); test.is_nil(audit_err)
+                local canonical = json.decode(rows[1].identity_hash)
+                test.eq(canonical.version, 3)
+                test.eq(canonical.component_id, expected_root)
+                test.is_nil(canonical.credential_id)
+                test.eq(canonical.workload_scope.prefixes[1], "approved")
+                test.eq(canonical.link_id, admitted.link_id)
+                local audit = json.decode(audits[1].record_json)
+                test.eq(audit.authorizer, "user:" .. admitted.authorized_by.id)
+                test.eq(audit.identity_hash, rows[1].identity_hash)
+            end)
+        end
 
         test.it("refuses malformed authenticated identity before registration writes", function()
             local id = uuid.v7()

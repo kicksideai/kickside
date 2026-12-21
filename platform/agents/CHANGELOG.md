@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.2.37](https://github.com/kicksideai/kickside/compare/agents-v0.2.36...agents-v0.2.37) (2026-12-21)
+
+
+### Bug Fixes
+
+* **agents:** agents created with other capabilities keep the default ones ([#1379](https://github.com/kicksideai/kickside/issues/1379)) ([f310d60](https://github.com/kicksideai/kickside/commit/f310d600f1da4abed949b599d5929b93e0017d72))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
+## [0.2.36](https://github.com/kicksideai/kickside/compare/agents-v0.2.35...agents-v0.2.36) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
+## [0.2.35](https://github.com/kicksideai/kickside/compare/agents-v0.2.34...agents-v0.2.35) (2026-12-19)
+
+
+### Bug Fixes
+
+* **agents:** a link to an agent opens that agent, or says it cannot be opened ([#1280](https://github.com/kicksideai/kickside/issues/1280)) ([eb460b1](https://github.com/kicksideai/kickside/commit/eb460b18c6c000933f47284680af16aec0374f22))
+* **agents:** the agent resolver derives limits from the model the caller will run ([#1299](https://github.com/kicksideai/kickside/issues/1299)) ([914e244](https://github.com/kicksideai/kickside/commit/914e24469d21579e8aa953c98dd16093e0cb6cc9))
+
+## [0.2.34](https://github.com/kicksideai/kickside/compare/agents-v0.2.33...agents-v0.2.34) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
+
+### Bug Fixes
+
+* **agents:** offer a delegate named by its canonical user_agent reference ([#1252](https://github.com/kicksideai/kickside/issues/1252)) ([58d2720](https://github.com/kicksideai/kickside/commit/58d2720f9fc8f5aed9fe21fb17ece6be85e0197a))
+* **connection:** count only an explicit pass and report failed cleanup ([#1249](https://github.com/kicksideai/kickside/issues/1249)) ([f6811b2](https://github.com/kicksideai/kickside/commit/f6811b292ea0452d13a7c1c2bd048e81e733b3a0))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/agents-v0.2.32...agents-v0.2.33) (2026-12-17)
 
 

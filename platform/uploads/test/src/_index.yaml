@@ -34,6 +34,24 @@ entries:
       token_flow: kickside.uploads:uploads_tokens
       upload_tokens: kickside.uploads.persist:upload_tokens
 
+  - name: duplicate_place_probe
+    kind: function.lua
+    meta:
+      comment: Test stage recording the requests that resolve to an existing upload.
+    source: file://duplicate_place_probe.lua
+    method: place
+    modules: [sql]
+
+  - name: duplicate_place_probe.stage
+    kind: registry.entry
+    meta:
+      type: upload.stage
+      comment: Test-only universal stage placing duplicate upload requests.
+    scope: universal
+    priority: -100
+    title: Duplicate placement probe
+    place_duplicate: app:duplicate_place_probe
+
   - name: upload_app_policy_test
     kind: function.lua
     meta: { type: test, suite: uploads }

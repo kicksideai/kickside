@@ -77,7 +77,9 @@ local function run_deadline_case(kind: string, reclaim_failure: boolean?): (inte
             return {}, nil
         end,
     }
+    local gate = job_fixture.schema_gate()
     local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
         retention_schedule = job_fixture.no_retention_schedule,
         sql_get = function() return db, nil end,
         policy = function() return job_fixture.pool_policy({ worker_count_sqlite = 1,
@@ -143,6 +145,7 @@ local function run_deadline_case(kind: string, reclaim_failure: boolean?): (inte
             end,
         },
         channel = { select = function(cases: any)
+            local gated = gate.deliver(cases); if gated then return gated end
             if cases.default == true then return { default = true } end
             if #cases == 3 then
                 return { channel = event_ch, value = { kind = process.event.EXIT, from = "deadline-worker" } }
@@ -183,7 +186,9 @@ local function define_tests()
             local registrations, monitors, selections, closed = 0, 0, 0, 0
             local snapshot_failure = errors.new({kind = errors.UNAVAILABLE, retryable = true,
                 message = "snapshot failure after takeover", details = {code = "pool_takeover_snapshot"}})
+            local gate = job_fixture.schema_gate()
             local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 process = {
                     event = process.event,
                     pid = function() return "standby-pool" end,
@@ -224,6 +229,7 @@ local function define_tests()
                         close = function() closed = closed + 1 end }, nil
                 end },
                 channel = { select = function(cases: any)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     test.eq(#cases, 1)
                     test.eq(cases[1], event_ch)
@@ -269,7 +275,9 @@ local function define_tests()
             local timer_ch = { case_receive = function(self) return self end }
             local clock_base = time.now()
             local now_ns, selections, sends = 0, 0, 0
+            local gate = job_fixture.schema_gate()
             local root = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return {
                     type = function() return db:type() end,
@@ -299,6 +307,7 @@ local function define_tests()
                     after = function() return timer_ch end,
                 },
                 channel = { select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         return { channel = event_ch, value = { kind = process.event.EXIT, from = worker_id } }
@@ -343,7 +352,9 @@ local function define_tests()
             local now_ns, selections, sends, timer_count = 0, 0, 0, 0
             local job_id: string? = nil
             local enqueue_err: error? = nil
+            local gate = job_fixture.schema_gate()
             local root = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return {
                     type = function() return db:type() end,
@@ -381,6 +392,7 @@ local function define_tests()
                     end,
                 },
                 channel = { select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         return { channel = event_ch, value = { kind = process.event.EXIT, from = worker_id } }
@@ -465,7 +477,9 @@ local function define_tests()
                     value = {kind = "idle", worker_id = worker_id, version = "v1", epoch = 0}}
                 local elapsed, selections, reclaim_calls = 0, 0, 0
                 local recovered: table? = nil
+                local gate = job_fixture.schema_gate()
                 local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                     retention_schedule = job_fixture.no_retention_schedule,
                     sql_get = function() return sql.get(queue_id) end,
                     policy = function() return job_fixture.pool_policy({worker_count_sqlite = 1,
@@ -499,6 +513,7 @@ local function define_tests()
                         after = function() return timer_ch end,
                     },
                     channel = {select = function(cases)
+                        local gated = gate.deliver(cases); if gated then return gated end
                         if cases.default then return {default = true} end
                         if #cases == 3 then
                             return {channel = event_ch, value = {kind = process.event.EXIT, from = worker_id}}
@@ -550,7 +565,9 @@ local function define_tests()
             local wake_ch = { case_receive = function(self) return self end }
             local timer_ch = { case_receive = function(self) return self end }
             local selections, timer_count, drain_timers = 0, 0, 0
+            local gate = job_fixture.schema_gate()
             local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return {
                     type = function() return sql.type.SQLITE end,
@@ -593,6 +610,7 @@ local function define_tests()
                     end,
                 },
                 channel = { select = function(cases: any)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         return { channel = event_ch, value = { kind = process.event.EXIT, from = "idle-worker" } }
@@ -623,7 +641,9 @@ local function define_tests()
             local registry_ch = { case_receive = function(self) return self end }
             local idle_ch = { case_receive = function(self) return self end }
             local timer_ch = { case_receive = function(self) return self end }
+            local gate = job_fixture.schema_gate()
             local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                 retention_schedule = job_fixture.no_retention_schedule,
                 sql_get = function() return empty_pool_db(sql.type.POSTGRES) end,
                 claim = empty_claim(),
@@ -651,6 +671,7 @@ local function define_tests()
                     after = function() return timer_ch end,
                 },
                 channel = { select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
                     if cases.default == true then return { default = true } end
                     if #cases == 3 then
                         drained = drained + 1
@@ -680,7 +701,9 @@ local function define_tests()
         test.it("returns typed UNAVAILABLE for an error or missing subscription before reading policy", function()
             for _, mode in ipairs({ "error", "missing" }) do
                 local reads = 0
+                local gate = job_fixture.schema_gate()
                 local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
                     retention_schedule = job_fixture.no_retention_schedule,
                     sql_get = function() reads = reads + 1; return nil end,
                     policy = function() reads = reads + 1; return nil end,

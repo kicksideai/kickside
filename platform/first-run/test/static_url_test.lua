@@ -5,13 +5,12 @@ local test = require("test")
 local funcs = require("funcs")
 local http_client = require("http_client")
 local json = require("json")
-local system = require("system")
+local http_address = require("http_address")
 
 local STATIC_URL = "http://localhost:8085"
 
 local function base()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
+    return assert(http_address.url("app:gateway"))
 end
 
 return {run = test.run_cases(function()
@@ -19,9 +18,8 @@ return {run = test.run_cases(function()
         test.it("is read by first-run and by the application alike", function()
             test.eq(assert(funcs.call("app:app_public_url")), STATIC_URL)
             -- The harness already declares a loopback setup listener.
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            local result = assert(funcs.call("kickside.users:startup_banner"))
+            test.not_nil((result.text:find(STATIC_URL, 1, true)))
             -- Setup continues at the configured origin, where the session lives.
             local response = assert(http_client.get(base() .. "/api/public/user/bootstrap", {timeout = "10s"}))
             test.eq(response.status_code, 200, response.body)

@@ -45,7 +45,7 @@ describe('Modules initial loading', () => {
     fixture.fetchAllByKeyword.mockResolvedValue([])
   })
 
-  it('keeps a loader through account, Hub and inventory requests', async () => {
+  it('lists the installed modules at once and keeps a loader for the catalog until the Hub answers', async () => {
     const account = deferred<unknown>()
     const auth = deferred<unknown>()
     const dependencies = deferred<unknown>()
@@ -55,8 +55,8 @@ describe('Modules initial loading', () => {
     fixture.listDependencies.mockReturnValue(dependencies.promise)
     fixture.fetchAllByKeyword.mockReturnValue(catalog.promise)
     const wrapper = render()
-    const expectLoading = () => {
-      expect(wrapper.get('[role="status"]').text()).toBe('Loading modules…')
+    const expectLoading = (text = 'Loading modules…') => {
+      expect(wrapper.get('[role="status"]').text()).toBe(text)
       expect(wrapper.text()).not.toContain('No modules tagged')
     }
 
@@ -64,17 +64,18 @@ describe('Modules initial loading', () => {
     account.resolve({ data: { success: true, security: { is_admin: true } } })
     await flushPromises()
     expectLoading()
-    auth.resolve({ authenticated: false })
-    await flushPromises()
-    expectLoading()
     dependencies.resolve({ dependencies: [{ id: 'app:files', component: 'kickside/uploads',
       version: '1.0.0', installed: true }], modules: [] })
     await flushPromises()
-    expectLoading()
-    catalog.resolve([])
+    expect(wrapper.findAll('.inst-row').map(row => row.get('.inst-name').text())).toEqual(['kickside/uploads'])
+    expectLoading('Loading the catalog…')
+    auth.resolve({ authenticated: false })
+    await flushPromises()
+    expectLoading('Loading the catalog…')
+    catalog.resolve([{ full_name: 'kickside/uploads', type: 'plugin', description: 'Upload files.' }])
     await flushPromises()
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('kickside/uploads')
+    expect(wrapper.get('.inst-text').text()).toBe('Upload files.')
     wrapper.unmount()
   })
 
@@ -106,6 +107,23 @@ describe('Modules initial loading', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Catalog unavailable')
     expect(wrapper.text()).not.toContain('No modules tagged')
+    wrapper.unmount()
+  })
+
+  it('names an unreachable Hub as an unavailable catalog without logging an error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',
+      component: 'kickside/uploads', version: '1.0.0', installed: true }], modules: [] })
+    fixture.fetchAllByKeyword.mockRejectedValue(new KeeperHubError('unavailable',
+      'hub request failed: unavailable: dial tcp 127.0.0.1:1: connect: connection refused', 503))
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('.km-msg-err').text()).toContain('Wippy Hub cannot be reached')
+    expect(wrapper.text()).not.toContain('dial tcp')
+    expect(wrapper.findAll('.inst-row').length).toBe(1)
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
     wrapper.unmount()
   })
 

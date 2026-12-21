@@ -1,4 +1,4 @@
-import { ref, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { keeperHub, type HubModuleListItem } from '../keeper-hub.ts'
 import type { Events } from '../constants.ts'
 import { boundedAssistCandidates, deterministicRecommendationIds, intersectRecommendedIds } from '../recommendations.ts'
@@ -14,13 +14,37 @@ interface RecommendationEngineOptions {
   workspaceComponents: ComputedRef<Events['instrumentRecommendations']['workspace_context']['configured_components']>
   mergeCandidates: (rows: HubModuleListItem[]) => void
   addQueued: (ids: string[]) => void
+  isSelected: (id: string) => boolean
   apiMessage: (cause: unknown, fallback: string) => string
   error: Ref<string>
 }
 
-export function useOnboardingRecommendationEngine({ hub, emit, prompt, tokens, catalogGroups, matchingGroups, workspaceComponents, mergeCandidates, addQueued, apiMessage, error }: RecommendationEngineOptions) {
+type RecommendationNotice = { tone: 'success' | 'info' | 'warning'; message: string }
+
+// The outcome of the last request: a notice about the request itself, or the
+// packages it added, whose notice describes the ones still in the selection.
+type RecommendationOutcome =
+  | { kind: 'notice'; notice: RecommendationNotice }
+  | { kind: 'added'; source: 'assistant' | 'catalog'; ids: string[] }
+
+function packages(count: number): string {
+  return `${count} package${count === 1 ? '' : 's'}`
+}
+
+export function useOnboardingRecommendationEngine({ hub, emit, prompt, tokens, catalogGroups, matchingGroups, workspaceComponents, mergeCandidates, addQueued, isSelected, apiMessage, error }: RecommendationEngineOptions) {
   const searching = ref(false)
-  const recommendationNotice = ref<{ tone: 'success' | 'info' | 'warning'; message: string } | null>(null)
+  const outcome = ref<RecommendationOutcome | null>(null)
+  const recommendationNotice = computed<RecommendationNotice | null>(() => {
+    const last = outcome.value
+    if (!last) return null
+    if (last.kind === 'notice') return last.notice
+    const selected = last.ids.filter(isSelected).length
+    if (!selected) return null
+    return last.source === 'assistant'
+      ? { tone: 'success', message: `${packages(selected)} added to your selection. Review the list, then install when ready.` }
+      : { tone: 'info', message: `${packages(selected)} matched from catalog metadata and added to your selection.` }
+  })
+  const notify = (notice: RecommendationNotice) => { outcome.value = { kind: 'notice', notice } }
   let assistController: AbortController | null = null
 
 async function recommend() {
@@ -36,23 +60,20 @@ async function recommend() {
     const groundedModules = catalogGroups.value.flatMap(group => group.modules)
     const assisted = await requestAssistedRanking(groundedModules)
     if (assisted.status !== 'success') {
-      recommendationNotice.value = {
+      notify({
         tone: 'warning',
         message: assisted.message || 'AI recommendations are unavailable. You can match the live catalog or browse packages.',
-      }
+      })
       return
     }
     if (!assisted.ids.length) {
-      recommendationNotice.value = { tone: 'info', message: 'AI did not find a suitable package in the live catalog.' }
+      notify({ tone: 'info', message: 'AI did not find a suitable package in the live catalog.' })
       return
     }
     addQueued(assisted.ids)
-    recommendationNotice.value = {
-      tone: 'success',
-      message: `${assisted.ids.length} package${assisted.ids.length === 1 ? '' : 's'} added to your selection. Review the list, then install when ready.`,
-    }
+    outcome.value = { kind: 'added', source: 'assistant', ids: assisted.ids }
   } catch (cause) {
-    recommendationNotice.value = { tone: 'warning', message: apiMessage(cause, 'AI recommendations are unavailable.') }
+    notify({ tone: 'warning', message: apiMessage(cause, 'AI recommendations are unavailable.') })
   } finally {
     searching.value = false
   }
@@ -114,16 +135,13 @@ async function requestAssistedRanking(modules: HubModuleListItem[]): Promise<Ass
 }
 
 function matchCatalog() {
-  const ids = deterministicRecommendationIds(matchingGroups.value)
+  const ids = deterministicRecommendationIds(matchingGroups.value, tokens.value)
   if (!ids.length) {
-    recommendationNotice.value = { tone: 'info', message: 'No catalog packages matched. Try another description or browse packages.' }
+    notify({ tone: 'info', message: 'No catalog packages matched. Try another description or browse packages.' })
     return
   }
   addQueued(ids)
-  recommendationNotice.value = {
-    tone: 'info',
-    message: `${ids.length} package${ids.length === 1 ? '' : 's'} matched from catalog metadata and added to your selection.`,
-  }
+  outcome.value = { kind: 'added', source: 'catalog', ids }
 }
 
   function abort() {

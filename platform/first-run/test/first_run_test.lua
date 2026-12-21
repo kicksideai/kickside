@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local funcs = require("funcs")
 local http_client = require("http_client")
 local registry = require("registry")
 local sql = require("sql")
-local system = require("system")
+local http_address = require("http_address")
 
 local LISTENER = "app:setup_listener"
 local ADMIN_MIGRATION = "kickside.users.migrations:02_init_admin_user"
@@ -36,6 +37,11 @@ local function execute(statement, params)
     if err then error(tostring(err)) end
 end
 
+-- banner reads the startup banner Users prints once per start.
+local function banner()
+    return assert(funcs.call("kickside.users:startup_banner"))
+end
+
 local function row()
     return query("SELECT * FROM app_bootstrap WHERE id = 1")[1]
 end
@@ -49,16 +55,17 @@ local function claim(how)
     execute("UPDATE app_bootstrap SET claim = $1 WHERE id = 1", {how})
 end
 
-local function port()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return assert(tostring(gateway.details):match(":(%d+)$"))
-end
-
 local function base()
-    return "http://127.0.0.1:" .. port()
+    return assert(http_address.url("app:gateway"))
 end
 
+local function port()
+    return assert(base():match(":(%d+)$"))
+end
+
+-- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
 local function bind(addr)
+    test.not_nil((trigger_reconcile.trigger()))
     local entry = assert(registry.get(LISTENER))
     local changes = assert(registry.snapshot()):changes()
     entry.data.addr = addr
@@ -130,7 +137,7 @@ return {run = test.run_cases(function()
                 test.is_true(setup_open(), label)
                 local response = page()
                 test.eq(response.status_code, 200, label .. " " .. response.body)
-                test.is_true(response.body:find('<div id="setup-app" data-wizard="/setup/continue"></div>', 1, true) ~= nil, label)
+                test.is_true(response.body:find('<div id="setup-app"></div>', 1, true) ~= nil, label)
                 test.is_true(response.body:find('src="/kickside-first-run/setup.js"', 1, true) ~= nil, label)
                 test.is_nil(response.body:find("data-mode", 1, true), label)
                 test.eq(header(response, "Cache-Control"), "no-store")
@@ -196,7 +203,6 @@ return {run = test.run_cases(function()
             changes:delete("app:dep.kickside.first-run")
             -- Detach harness consumers so the registry can remove their First Run imports.
             changes:delete("app:recommendations_test")
-            changes:delete("app:console_test")
             local removed = 0
             for _, namespace in ipairs(FIRST_RUN_NAMESPACES) do
                 for _, entry in ipairs(assert(registry.find({[".ns"] = namespace}))) do
@@ -235,7 +241,7 @@ return {run = test.run_cases(function()
             assert(registry.apply_version(installed))
             test.not_nil((registry.get("kickside.first-run.api:page.endpoint")))
             local splash = assert(registry.get("kickside.first-run:splash.setup"))
-            test.eq(assert(funcs.call("kickside.first-run:ready_line")).message, "first administrator exists")
+            test.not_nil((banner().text:find("next: sign in", 1, true)))
             local eligible, err = funcs.call(splash.meta.eligibility)
             test.is_nil(err)
             test.is_false(eligible)
@@ -244,22 +250,20 @@ return {run = test.run_cases(function()
             check_redirects_home()
         end)
 
-        test.it("runs the boot step for every state without changing the bootstrap row", function()
+        test.it("writes the startup banner for every state without changing the bootstrap row", function()
             bind("127.0.0.1:19131")
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            local result = banner()
+            test.not_nil((result.text:find("^KickSide is ")))
             test.eq(row().state, "pending")
 
             bind("0.0.0.0:19131")
-            result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
-            test.eq(result.message, "first administrator setup is open")
+            result = banner()
+            test.not_nil((result.text:find("Browser setup requires a direct connection", 1, true)))
             test.eq(row().state, "pending")
 
             set_state("sealed")
-            result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.message, "first administrator exists")
+            result = banner()
+            test.not_nil((result.text:find("next: sign in", 1, true)))
             test.eq(row().state, "sealed")
         end)
 
@@ -270,17 +274,16 @@ return {run = test.run_cases(function()
             changes:update({id = entry.id, kind = entry.kind, meta = entry.meta})
             assert(changes:apply())
 
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "error")
+            local result, err = funcs.call("kickside.users:startup_banner")
+            test.is_nil(result)
+            test.not_nil(err)
         end)
 
         test.it("boots and serves setup without PUBLIC_API_URL", function()
             assert(env.set(PUBLIC_API_URL, ""))
             for _, addr in ipairs({"127.0.0.1:19131", "0.0.0.0:19131"}) do
                 bind(addr)
-                local result = assert(funcs.call("kickside.first-run:ready_line"))
-                test.eq(result.status, "success")
-                test.eq(result.message, "first administrator setup is open")
+                test.not_nil(banner().text)
                 test.eq(page().status_code, 200)
             end
             test.eq(row().state, "pending")
@@ -289,12 +292,25 @@ return {run = test.run_cases(function()
         test.it("leaves the application PUBLIC_API_URL lookup intact", function()
             assert(env.set(PUBLIC_API_URL, "http://localhost:18080"))
             test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
-            local result = assert(funcs.call("kickside.first-run:ready_line"))
-            test.eq(result.status, "success")
+            test.not_nil((banner().text:find("http://localhost:18080", 1, true)))
             test.eq(assert(funcs.call("app:app_public_url")), "http://localhost:18080")
         end)
 
-        test.it("serves the wizard as a workspace page that the Finish setup splash opens", function()
+        test.it("contributes nothing to the navigation and stores the setup progress in the workspace", function()
+            for _, entry in ipairs(assert(registry.find({[".ns"] = "kickside.first-run"}))) do
+                test.neq(entry.kind, "contract.binding", entry.id)
+                test.is_nil(tostring(entry.meta and entry.meta.type):find("ui.nav", 1, true), entry.id)
+            end
+            test.is_nil((registry.get("kickside.first-run:splash.running")))
+            local setting = assert(registry.get("kickside.first-run:setting.modules_reviewed"))
+            test.eq(setting.meta.type, "kickside.settings:definition")
+            test.eq(setting.data.namespace, "kickside.first-run")
+            test.eq(setting.data.key, "modules_reviewed")
+            test.eq(setting.data.value_type, "bool")
+            test.eq(setting.data.read_access, "admin")
+        end)
+
+        test.it("serves the checklist as a workspace page that the Finish setup splash opens", function()
             local wizard = assert(registry.get("kickside.first-run:wizard_page"))
             test.eq(wizard.meta.type, "view.page")
             test.eq(wizard.meta.mountRoute, "/setup/:part(.*)*")
@@ -303,6 +319,8 @@ return {run = test.run_cases(function()
             test.eq(splash.meta.id, "first_run_setup")
             test.eq(splash.meta.presentation, "dialog")
             test.eq(splash.meta.priority, 100)
+            test.eq(splash.meta.audience, "admin")
+            test.eq(splash.meta.dismissal, "sign_in")
             test.eq(splash.meta.required_access[1], "kickside.first-run.api:recommendations.endpoint")
             test.eq(splash.meta.eligibility, "kickside.first-run:setup_open")
             local step = assert(registry.get("kickside.first-run:splash.setup.step.resume"))

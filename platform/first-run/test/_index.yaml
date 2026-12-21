@@ -165,7 +165,7 @@ entries:
       - {name: kickside.first-run:web_router, value: app:web}
       - {name: kickside.first-run:api_router, value: app:api.authenticated}
       - {name: kickside.first-run:ui_server, value: app:gateway}
-      - {name: kickside.ui:api_router, value: app:api}
+      - {name: kickside.ui:api_router, value: app:api.authenticated}
       - {name: kickside.ui:public_api_router, value: app:api.public}
       - {name: kickside.ui:ui_server, value: app:gateway}
       - {name: kickside.ui.security:admin_scope, value: app.security:admin}
@@ -192,7 +192,7 @@ entries:
       - {name: kickside.users:login_role_resource, value: 'app.security:*'}
       - {name: kickside.settings:process_host, value: app:processes}
       - {name: kickside.settings:target_db, value: app:db}
-      - {name: kickside.settings:api_router, value: app:api}
+      - {name: kickside.settings:api_router, value: app:api.authenticated}
       - {name: kickside.settings:ui_server, value: app:gateway}
       - {name: kickside.core:target_db, value: app:db}
       - {name: kickside.core.lifecycle:process_host, value: app:processes}
@@ -288,9 +288,10 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [funcs, http_client, json, system]
+    modules: [funcs, http_client, json]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
 
   - name: first_run_test
     kind: function.lua
@@ -300,9 +301,11 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, funcs, http_client, registry, sql, system]
+    modules: [env, funcs, http_client, registry, sql]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
+      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: setup_state_test
     kind: function.lua
@@ -312,9 +315,11 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, http_client, json, registry, sql, system]
+    modules: [env, http_client, json, registry, sql, time]
     imports:
       test: wippy.test:test
+      http_address: wippy.test:http_address
+      trigger_reconcile: kickside.security:trigger_reconcile
       admin_repo: kickside.users.persist:admin_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
 
@@ -328,12 +333,3 @@ entries:
       test: wippy.test:test
       agent_invoke: kickside.agents.invoke:agent_invoke_runtime
       recommendations: kickside.first-run.instruments:recommendations
-
-  - name: console_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_first_run}
-    source: file://console_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      console: kickside.first-run:console

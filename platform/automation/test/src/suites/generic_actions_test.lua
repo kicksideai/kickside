@@ -115,14 +115,21 @@ local function define_tests(): ()
                     validate_access = function(): (any, any) return nil, nil end,
                 },
                 drive = {
-                    PHASE = { PAUSED = "paused", BLOCKED_SOURCE_DELETED = "source_deleted" },
+                    PHASE = {
+                        ACTIVE = "active",
+                        PAUSED = "paused",
+                        BLOCKED_DECLARATION = "blocked_declaration",
+                        BLOCKED_ACCESS = "blocked_access",
+                        BLOCKED_IDENTITY = "blocked_identity",
+                        BLOCKED_SOURCE_DELETED = "blocked_source_deleted",
+                    },
                     keys = function(): ({ string }, any) return { "main", "timer" }, nil end,
                     update_cas_tx = function(_tx: any, _id: string, key: string, _fence: any, _fields: Map): (boolean, any)
                         updates[#updates + 1] = key
                         return true, nil
                     end,
                 },
-                command = { record_receipt_tx = function(_tx: any, id: string, request_id: string,
+                command = { INITIATION_RECEIPT = "initiation", record_receipt_tx = function(_tx: any, id: string, request_id: string,
                     generation: integer, digest: string, step: string, receipt: Map): any
                     receipts[#receipts + 1] = {id = id, request_id = request_id, generation = generation,
                         digest = digest, step = step, receipt = receipt}

@@ -107,6 +107,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         -- in c.meta (include = meta above) -- projecting it is pure, no extra query.
         local schema_cache: { [string]: any } = {}
         local out: {automation_types.InstalledAutomation} = {}
+        local entry_schemas: { [string]: any } = {}
         for _, c in ipairs(components) do
             local meta_t: Map = c.meta or {}
             local entry: automation_types.InstalledAutomation = {
@@ -149,6 +150,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     local projected, projection_err = project_public_state(cached.schema, meta_t)
                     if projection_err then return nil, projection_err end
                     if projected then entry.public_state = projected :: Map end
+                    entry_schemas[entry.id] = cached.schema
                 end
             end
             out[#out + 1] = entry
@@ -161,9 +163,33 @@ function part.attach(M: any, dependencies: any, P: any): ()
         for _, entry in ipairs(out) do ids[#ids + 1] = tostring(entry.id) end
         local statuses, status_err = P.drive_statuses(ids)
         if status_err or not statuses then return nil, status_err end
-        for _, entry in ipairs(out) do entry.drive_status = (statuses :: Map)[tostring(entry.id)] end
+        for _, entry in ipairs(out) do
+            entry.drive_status = (statuses :: Map)[tostring(entry.id)]
+            if entry.public_state ~= nil then
+                entry.public_state = P.with_enabled(entry_schemas[entry.id], entry.public_state, entry.drive_status)
+            end
+        end
         return out, nil
     end
+
+    -- with_enabled derives the public `enabled` field of a type that declares it
+    -- from its drives: on when every drive runs. The drives own the state; nothing
+    -- stores it.
+    local function with_enabled(type_schema: any, public_state: Map?, drive_status: Map?): Map?
+        local fields = schema.public_state_field_map(type_schema)
+        if not fields or fields.enabled == nil or not drive_status then return public_state end
+        local drives = (drive_status.drives or {}) :: { Map }
+        if #drives == 0 then return public_state end
+        local on = true
+        for _, d in ipairs(drives) do
+            if d.enabled ~= true then on = false end
+        end
+        local out: Map = {}
+        for k, v in pairs(public_state or {}) do out[k] = v end
+        out.enabled = on
+        return out
+    end
+    P.with_enabled = with_enabled
 
     -- M.list_runtime enumerates installed automations with their engine-owned
     -- execution identity, for event-driven runtimes (gateway hubs/workers) that must
@@ -292,13 +318,20 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if type(component_id) ~= "string" or component_id == "" then return nil, errors.new({ kind = errors.INVALID, message = "id is required" }) end
         local component = dependencies.component :: automation_types.ComponentModule
         local registry = dependencies.registry :: automation_types.RegistryModule
-        local schema, row, schema_err = P.public_state_component(component, registry, component_id, component.ACCESS.READ)
+        local type_schema, row, schema_err = P.public_state_component(component, registry, component_id, component.ACCESS.READ)
         if schema_err then return nil, schema_err end
-        local projected, project_err = project_public_state(schema, row and row.meta or {})
+        local projected, project_err = project_public_state(type_schema, row and row.meta or {})
         if project_err then return nil, project_err end
         local out: Map
         if projected then
-            out = (projected :: Map)
+            local declared = schema.public_state_field_map(type_schema)
+            if declared and declared.enabled ~= nil then
+                local statuses, status_err = P.drive_statuses({ component_id })
+                if status_err or not statuses then return nil, status_err end
+                out = P.with_enabled(type_schema, projected, (statuses :: Map)[component_id]) :: Map
+            else
+                out = (projected :: Map)
+            end
         else
             out = {}
         end

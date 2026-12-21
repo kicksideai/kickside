@@ -1,11 +1,13 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local http_client = require("http_client")
 local json = require("json")
+local time = require("time")
 local registry = require("registry")
 local sql = require("sql")
-local system = require("system")
+local http_address = require("http_address")
 local admin_repo = require("admin_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 
@@ -37,11 +39,12 @@ local function execute(statement, params)
 end
 
 local function base()
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    return "http://127.0.0.1:" .. assert(tostring(gateway.details):match(":(%d+)$"))
+    return assert(http_address.url("app:gateway"))
 end
 
+-- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
 local function bind(addr)
+    test.not_nil((trigger_reconcile.trigger()))
     local entry = assert(registry.get(LISTENER))
     local changes = assert(registry.snapshot()):changes()
     entry.data.addr = addr
@@ -80,6 +83,16 @@ local function create_member()
     return sign_in(MEMBER)
 end
 
+-- What the workspace shell gets: the splash offered to the caller, and whether
+-- any navigation item leads to setup.
+local function shell(token)
+    local status, body = request("GET", "/api/v1/nav/list", token)
+    test.eq(status, 200, json.encode(body))
+    local navigation = json.encode({items = body.items, categories = body.categories})
+    test.is_nil((navigation:find("setup", 1, true)))
+    return body.splash and body.splash.id or nil
+end
+
 local function denied(status)
     return status == 401 or status == 403
 end
@@ -109,6 +122,14 @@ return {run = test.run_cases(function()
             test.eq(status, 200, json.encode(body))
             test.is_true(body.success)
             test.is_true(body.open)
+            test.is_false(body.modules_reviewed)
+            local saved, saved_body = request("PUT", "/api/v1/settings", token,
+                {namespace = "kickside.first-run", key = "modules_reviewed", value = true})
+            test.eq(saved, 200, json.encode(saved_body))
+            status, body = request("GET", SETUP, token)
+            test.eq(status, 200, json.encode(body))
+            test.is_true(body.modules_reviewed)
+            test.eq(shell(token), "first_run_setup")
             -- An established instance: Users keeps no claim for its administrator.
             execute("UPDATE app_bootstrap SET claim = NULL WHERE id = 1")
             status, body = request("GET", SETUP, token)
@@ -137,6 +158,17 @@ return {run = test.run_cases(function()
             status, body = request("GET", SETUP, token)
             test.eq(status, 200, json.encode(body))
             test.is_false(body.open)
+            test.is_nil(shell(token))
+        end)
+
+        test.it("offers setup again at the next sign-in while it is open", function()
+            local token = create_admin()
+            test.eq(shell(token), "first_run_setup")
+            local status, body = request("POST", "/api/v1/ui/splash/first_run_setup/seen", token)
+            test.eq(status, 200, json.encode(body))
+            test.is_nil(shell(token))
+            time.sleep("1100ms")
+            test.eq(shell(sign_in(ADMIN)), "first_run_setup")
         end)
 
         test.it("refuses recommendations when setup is closed", function()

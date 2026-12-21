@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.74](https://github.com/kicksideai/kickside/compare/core-v0.3.73...core-v0.3.74) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.3.73](https://github.com/kicksideai/kickside/compare/core-v0.3.72...core-v0.3.73) (2026-12-21)
+
+
+### Bug Fixes
+
+* **core:** a delete of a deleted thread answers denied access every time ([#1372](https://github.com/kicksideai/kickside/issues/1372)) ([d7098f7](https://github.com/kicksideai/kickside/commit/d7098f755ef8f2d0fac57f64684c1bfcfd25fac8))
+
+## [0.3.72](https://github.com/kicksideai/kickside/compare/core-v0.3.71...core-v0.3.72) (2026-12-19)
+
+
+### Bug Fixes
+
+* **core:** jobs worker and lifecycle boot wait for migrations through wippy.migration:await ([#1314](https://github.com/kicksideai/kickside/issues/1314)) ([55acd11](https://github.com/kicksideai/kickside/commit/55acd11cf4808a22c8f8b5344685c75694e9447e))
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
+## [0.3.71](https://github.com/kicksideai/kickside/compare/core-v0.3.70...core-v0.3.71) (2026-12-19)
+
+
+### Bug Fixes
+
+* **component:** store the new execution root for self-authorized creation ([#1226](https://github.com/kicksideai/kickside/issues/1226)) ([20197a2](https://github.com/kicksideai/kickside/commit/20197a2af9437526364d528272686be1068c25f4))
+* honor stored execution roots during recovery ([#1227](https://github.com/kicksideai/kickside/issues/1227)) ([ebc73cb](https://github.com/kicksideai/kickside/commit/ebc73cb200396dc5e5794340fee47fb23bf1cc9b))
+* **platform:** oauth, models, hub and core retention wait for their migrations ([#1308](https://github.com/kicksideai/kickside/issues/1308)) ([6f10d84](https://github.com/kicksideai/kickside/commit/6f10d84d8f8b216b3a6896cf230c4f2ea3299033))
+
 ## [0.3.70](https://github.com/kicksideai/kickside/compare/core-v0.3.69...core-v0.3.70) (2026-12-13)
 
 

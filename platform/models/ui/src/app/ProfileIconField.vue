@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import IconField from '@widgets/app/IconField.vue'
+import IconField from '@kickside/ui-kit/IconField.vue'
 import { FormField } from './shared'
 
 const icon = defineModel<string>({ required: true })

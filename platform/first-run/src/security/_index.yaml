@@ -31,17 +31,6 @@ entries:
       resources: kickside.first-run:setup_open
       effect: allow
 
-  - name: public_url_read
-    kind: security.policy
-    meta:
-      private: true
-      service_only: true
-      comment: Reads the host PUBLIC_API_URL through the application environment, as the application does.
-    policy:
-      actions: env.get
-      resources: PUBLIC_API_URL
-      effect: allow
-
   - name: template_read
     kind: security.policy
     meta: {private: true, service_only: true}

@@ -1,4 +1,6 @@
 version: "1.0"
+registry:
+  dispatch_internal_kinds: [registry.entry, ns.requirement, ns.dependency, ns.definition, security.scope]
 override:
   "app:db:file": "${sqlite_path}"
   # The live HTTP endpoint uses the harness implementation of the Users binding.

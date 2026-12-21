@@ -279,17 +279,27 @@ entries:
   - name: boot_process
     kind: process.lua
     meta:
-      comment: Provisions the system lifecycle singleton and converges declared component state as system:lifecycle once the migrations owning the tables it reads are applied (on start or upgrade when current; otherwise on the migrations-applied message or the parked ledger retry), then stays resident and upgradable — on the OUTDATED code-change event it process.upgrade()s in place.
+      comment: Provisions the system lifecycle singleton and converges declared component state as system:lifecycle once the migrations owning the tables it reads are applied (it waits through the shared migration wait), then stays resident and upgradable — on the OUTDATED code-change event it process.upgrade()s in place.
     source: file://boot.lua
     method: main
-    modules: [security, logger, process, channel, time]
+    modules: [logger, process, channel, time]
+    imports:
+      lifecycle_consts: kickside.core.lifecycle:consts
+      lifecycle_converge: kickside.core.lifecycle:converge
+      proc_supervisor: kickside.core.jobs:proc_supervisor
+      migration_await: wippy.migration:await
+
+  - name: converge
+    kind: library.lua
+    meta:
+      comment: The one lifecycle convergence path shared by boot and the migrations_applied entry; passes are serialized under a registered name.
+    source: file://converge.lua
+    modules: [security, logger, process, time]
     imports:
       provision: kickside.core.threads:provision
       lifecycle_consts: kickside.core.lifecycle:consts
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor
-      migration_runner: wippy.migration:runner
-      core_db: kickside.core:db
 
   - name: resume_projection_transition
     kind: function.lua
@@ -301,16 +311,6 @@ entries:
     imports:
       provision: kickside.core.threads:provision
 
-  - name: migrations_applied_transport
-    kind: security.policy
-    meta:
-      private: true
-      comment: Lets the migrations-applied bootloader message the registered lifecycle boot process.
-    policy:
-      resources: '*'
-      actions: process.send
-      effect: allow
-
   - name: migrations_applied
     kind: function.lua
     meta:
@@ -318,21 +318,20 @@ entries:
       order: 40
       requires:
         - wippy.migration:migration_bootloader
-      comment: Completes system component provisioning and grants at startup, or wakes the resident converger after an install's migrations.
+      comment: Wakes the retention owner and runs the system lifecycle convergence at startup and after an install's migrations.
     source: file://migrations_applied.lua
     method: run
-    modules: [process, security]
+    modules: [logger, process]
     security:
       actor:
         id: kickside.core.lifecycle:migrations_applied
       policies:
-        - kickside.core.lifecycle:migrations_applied_transport
         - kickside.core.retention:notify_access
         - kickside.core.security:lifecycle_actor_delegation
     imports:
-      provision: kickside.core.threads:provision
-      retention_notifier: kickside.core.retention:notifier
       lifecycle_consts: kickside.core.lifecycle:consts
+      lifecycle_converge: kickside.core.lifecycle:converge
+      retention_notifier: kickside.core.retention:notifier
 
   - name: boot.service
     kind: process.service

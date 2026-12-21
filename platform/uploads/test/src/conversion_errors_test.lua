@@ -5,7 +5,7 @@ local uuid = require("uuid")
 local fs = require("fs")
 local funcs = require("funcs")
 
-local function convert(bytes: string): (any, any)
+local function convert(bytes: string, size: integer?): (any, any)
     local upload_id = "conversion-error-" .. uuid.v4()
     local path = upload_id .. ".pdf"
     local storage = assert(fs.get("app:uploads"))
@@ -17,7 +17,7 @@ local function convert(bytes: string): (any, any)
         storage_id = "app:uploads",
         storage_path = path,
         mime_type = "application/pdf",
-        size = #bytes,
+        size = size or #bytes,
         metadata = { filename = "scan.pdf" },
         options = { extract_images = true },
     })
@@ -42,12 +42,22 @@ local function define_tests()
             test.eq(err:kind(), errors.UNAVAILABLE)
         end)
 
-        test.it("keeps an undecodable document permanent", function()
+        test.it("names an undecodable document as unreadable, permanently", function()
             local result, err = convert("convert-invalid")
-            test.is_nil(result)
-            test.not_nil(err)
-            test.is_false(err:retryable())
-            test.eq(err:kind(), errors.INVALID)
+            test.is_nil(err)
+            test.is_false(result.success)
+            test.eq(result.retriable, false)
+            test.eq(result.failure.code, "document_unreadable")
+        end)
+
+        test.it("names a document over the size limit with its size and the limit, permanently", function()
+            local result, err = convert("converts", 1048577)
+            test.is_nil(err)
+            test.is_false(result.success)
+            test.eq(result.retriable, false)
+            test.eq(result.failure.code, "document_too_large")
+            test.eq(result.failure.size, 1048577)
+            test.eq(result.failure.limit, 1048576)
         end)
 
         test.it("converts a document whose converter succeeds", function()

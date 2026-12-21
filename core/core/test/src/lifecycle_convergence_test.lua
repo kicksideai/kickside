@@ -10,6 +10,7 @@ local channel = require("channel")
 local time = require("time")
 local events = require("events")
 local funcs = require("funcs")
+local registry = require("registry")
 local provision = require("provision")
 local lifecycle = require("lifecycle")
 local register = require("register")
@@ -204,7 +205,13 @@ return {run = test.run_cases(function()
 
             local subscription = assert(events.subscribe("logs", "logs.entry"))
             local logs = subscription:channel()
-            assert(funcs.call("kickside.core.lifecycle:migrations_applied"))
+            -- The resident boot converges declarations whenever its code starts.
+            local original = assert(registry.current_version())
+            local boot = assert(registry.get("kickside.core.lifecycle:boot_process"))
+            local changes = assert(registry.snapshot()):changes()
+            boot.meta.comment = tostring(boot.meta.comment or "") .. " refusal log upgrade " .. uuid.v4()
+            changes:update(boot)
+            test.is_nil(select(2, changes:apply()))
             local deadline = time.after("5s")
             local fields = {}
             while true do
@@ -218,6 +225,7 @@ return {run = test.run_cases(function()
                 end
             end
             assert(subscription:close())
+            test.is_nil(select(2, registry.apply_version(original)))
             test.eq(fields.component_id, id)
             test.eq(fields.code, "projection_declaration_requires_registration")
             test.eq(fields.thread_id, thread_id)

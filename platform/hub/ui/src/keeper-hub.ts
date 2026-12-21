@@ -105,7 +105,33 @@ export interface FirstBootInstallStatus {
   status?: 'pending' | 'running' | 'completed' | 'failed'
   message?: string
   updated_at?: string
-  modules: { component: string; status: FirstBootModuleStatus; message?: string }[]
+  modules: { component: string; status: FirstBootModuleStatus; code?: string; message?: string }[]
+}
+
+// The latest module install run an administrator started, from GET /hub/install-run. The server runs it;
+// `active` says whether its worker still runs, so a running run without one was interrupted.
+export interface InstallRunModule {
+  component: string
+  status: FirstBootModuleStatus
+  code?: string
+  detail?: string
+  missing?: string[]
+}
+
+export interface InstallRunStatus {
+  success: boolean
+  status: 'none' | 'running' | 'completed' | 'failed'
+  id?: string
+  active?: boolean
+  requested_by?: string
+  updated_at?: string
+  modules?: InstallRunModule[]
+}
+
+export interface InstallRunRequest {
+  component: string
+  version?: string
+  parameters?: HubParameter[]
 }
 
 export interface HubRequiredSetupStatus {
@@ -328,6 +354,15 @@ export interface HubPlanResponse {
   }
 }
 
+// A preview of a removal the uninstall would refuse: why, which policies proceed (applied
+// migrations) or which installed modules still need the module (a required root).
+export interface HubUninstallBlock {
+  code: 'MIGRATIONS_APPLIED' | 'DEPENDENCY_REQUIRED' | string
+  message: string
+  choices?: MigrationUninstallPolicy[]
+  required_by?: string[]
+}
+
 export interface HubMutationResponse {
   success: boolean
   dependency?: HubDependency
@@ -339,6 +374,8 @@ export interface HubMutationResponse {
   operation_id?: string
   baseline_version?: string | number
   dry_run?: boolean
+  applicable?: boolean
+  blocked?: HubUninstallBlock
   warning?: string
   migration_policy?: string
   preview?: HubUninstallPreview
@@ -494,6 +531,14 @@ export function keeperHub(api: Api) {
 
     firstBootStatus() {
       return unwrap<FirstBootInstallStatus>(api.get('/api/v1/hub/first-boot'))
+    },
+
+    startInstallRun(modules: InstallRunRequest[]) {
+      return unwrap<{ success: boolean; id: string }>(api.post('/api/v1/hub/install-run', { modules }))
+    },
+
+    installRunStatus() {
+      return unwrap<InstallRunStatus>(api.get('/api/v1/hub/install-run'))
     },
 
     applyRequiredSetup(descriptor: string) {

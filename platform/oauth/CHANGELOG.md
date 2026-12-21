@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.53](https://github.com/kicksideai/kickside/compare/oauth-v0.1.52...oauth-v0.1.53) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.1.52](https://github.com/kicksideai/kickside/compare/oauth-v0.1.51...oauth-v0.1.52) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** oauth, models, hub and core retention wait for their migrations ([#1308](https://github.com/kicksideai/kickside/issues/1308)) ([6f10d84](https://github.com/kicksideai/kickside/commit/6f10d84d8f8b216b3a6896cf230c4f2ea3299033))
+
 ## [0.1.51](https://github.com/kicksideai/kickside/compare/oauth-v0.1.50...oauth-v0.1.51) (2026-12-15)
 
 

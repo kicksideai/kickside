@@ -8,9 +8,15 @@ permissions: {}
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+
 jobs:
   release-please:
-    runs-on: ubuntu-24.04
+    runs-on: kickside-k3s-release
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 10
     outputs:
       app_created: ${{ steps.release.outputs['app--release_created'] }}
@@ -55,7 +61,9 @@ jobs:
   publish-modules:
     needs: release-please
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.released_paths != '' && needs.release-please.outputs.released_paths != '[]'
-    runs-on: ubuntu-24.04
+    runs-on: kickside-k3s-release
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -70,7 +78,7 @@ jobs:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
       with:
-        version: 0.3.66a
+        version: 0.3.77a
         hub-url: https://hub.wippy.ai
     - name: Publish companion artifacts from their release tags
       env:
@@ -84,7 +92,9 @@ jobs:
   publish-app:
     needs: [release-please, publish-modules]
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.app_created == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: kickside-k3s-release
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -99,7 +109,7 @@ jobs:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
       with:
-        version: 0.3.66a
+        version: 0.3.77a
         hub-url: https://hub.wippy.ai
     - name: Verify companion module artifacts
       env:

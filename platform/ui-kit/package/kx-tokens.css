@@ -55,9 +55,11 @@
   --kx-border-strong: color-mix(in srgb, var(--p-content-border-color) 60%, var(--p-text-color) 40%);
   --kx-border-stronger: color-mix(in srgb, var(--p-content-border-color) 30%, var(--p-text-color) 70%);
 
-  /* ── Text ──────────────────────────────────────────────────────────────
-     Two steps quieter than `--p-text-muted-color`, for timestamps and counts
-     that should not compete with the thing they annotate. */
+  /* ── Faint marks ───────────────────────────────────────────────────────
+     Two steps quieter than `--p-text-muted-color`, for marks that are not
+     read: status dots, rules, placeholder glyphs. Neither reaches the 4.5:1
+     text contrast (nor 3:1 for a control's icon), so text, placeholders and
+     buttons take `--p-text-muted-color`, the quietest text colour. */
   --kx-text-faint: color-mix(in srgb, var(--p-text-muted-color) 70%, var(--p-content-background) 30%);
   --kx-text-fainter: color-mix(in srgb, var(--p-text-muted-color) 45%, var(--p-content-background) 55%);
 

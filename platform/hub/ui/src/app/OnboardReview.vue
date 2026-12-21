@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import type { QueueLedgerItem } from './useOnboardingInstallQueue.ts'
+import InstallFailure from './InstallFailure.vue'
+import type { InstallRunRow } from './useInstallRun.ts'
 import type { ComponentAvailability } from './useOnboardingCatalog.ts'
 import type { HubInstalledRequiredSetup } from '../keeper-hub.ts'
 
@@ -10,6 +11,10 @@ export interface ReviewRow {
   component: string
   label: string
   availability: ComponentAvailability
+}
+
+export interface LedgerRow extends InstallRunRow {
+  label: string
 }
 
 export interface ReviewAction {
@@ -24,7 +29,8 @@ const props = defineProps<{
   checking: boolean
   notice: string
   running: boolean
-  ledger: QueueLedgerItem[]
+  interrupted: boolean
+  ledger: LedgerRow[]
   completed: number
   total: number
   action: ReviewAction
@@ -33,7 +39,7 @@ const props = defineProps<{
   finishingSetups: boolean
   canFinishSetups: boolean
 }>()
-const emit = defineEmits<{ action: []; finishSetups: [] }>()
+const emit = defineEmits<{ action: []; finishSetups: []; openModules: [] }>()
 
 const expanded = ref(false)
 const installable = computed(() => props.rows.filter(row => row.availability !== 'unavailable'))
@@ -44,13 +50,13 @@ const summary = computed(() => {
   if (!installable.value.length) return 'Nothing new to install'
   return `${installable.value.length} package${installable.value.length === 1 ? '' : 's'} will install`
 })
-const statusIcon: Record<QueueLedgerItem['status'], string> = {
+const statusIcon: Record<LedgerRow['status'], string> = {
   pending: 'tabler:clock',
   installing: 'tabler:loader-2',
   installed: 'tabler:circle-check-filled',
   failed: 'tabler:alert-circle',
 }
-const statusLabel: Record<QueueLedgerItem['status'], string> = {
+const statusLabel: Record<LedgerRow['status'], string> = {
   pending: 'Waiting',
   installing: 'Installing',
   installed: 'Installed',
@@ -94,15 +100,19 @@ const statusLabel: Record<QueueLedgerItem['status'], string> = {
       </section>
 
       <section v-if="ledger.length" class="obm-review-block" aria-label="Install progress">
-        <h3>{{ running ? 'Installing' : 'Install results' }}</h3>
+        <h3>{{ running ? 'Installing' : interrupted ? 'Install stopped' : 'Install results' }}</h3>
+        <p v-if="interrupted" class="obm-review-note is-warn" role="status">The install stopped before it finished. Resume it to install the rest.</p>
         <ul class="obm-review-list">
           <li v-for="item in ledger" :key="item.component" :class="`is-${item.status}`">
-            <Icon :icon="statusIcon[item.status]" :class="{ spin: item.status === 'installing' }" aria-hidden="true" />
-            <span class="obm-review-name">
-              {{ item.label }}
-              <small v-if="item.message" class="obm-review-error">{{ item.message }}</small>
+            <Icon :icon="statusIcon[item.status]" :class="{ spin: item.status === 'installing' && !interrupted }" aria-hidden="true" />
+            <span class="obm-review-name" :title="item.label">
+              <span class="obm-review-label">{{ item.label }}</span>
             </span>
-            <em>{{ statusLabel[item.status] }}</em>
+            <button v-if="item.needsSettings" type="button" class="kx-btn kx-btn-secondary sm obm-review-settings" @click="emit('openModules')">
+              Open Modules
+            </button>
+            <em v-else>{{ statusLabel[item.status] }}</em>
+            <InstallFailure v-if="item.status === 'failed'" :code="item.code" :detail="item.detail" :missing="item.missing" />
           </li>
         </ul>
       </section>

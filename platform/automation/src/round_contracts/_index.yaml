@@ -63,6 +63,17 @@ entries:
       runtime_policy: kickside.automation:runtime_policy
       canonical_json: kickside.contract:canonical_json
 
+  - name: round_abandon
+    kind: library.lua
+    meta:
+      comment: Records the deliveries a round reserved when it loses the ability to commit; every place that discards a round token without a commit runs it.
+    source: file://../round/abandon.lua
+    modules: [json]
+    imports:
+      drive: kickside.automation:drive
+      round_ledger: kickside.automation:round_ledger
+      round_history: kickside.automation:round_history
+
   - name: round_prepared
     kind: library.lua
     meta:
@@ -88,6 +99,7 @@ entries:
       cadence: kickside.automation:cadence
       failure_classification: kickside.automation:failure_classification
       round_ledger: kickside.automation:round_ledger
+      round_abandon: kickside.automation:round_abandon
 
   - name: round_ledger
     kind: library.lua
@@ -150,6 +162,7 @@ entries:
       row_limit: kickside.automation:row_limit
       drive: kickside.automation:drive
       round_ledger: kickside.automation:round_ledger
+      round_abandon: kickside.automation:round_abandon
       round_reconcile: kickside.automation:round_reconcile
 
   - name: round_history
@@ -183,10 +196,26 @@ entries:
       private: true
     source: file://../round/deliver.lua
     method: deliver
+    modules: [registry, contract]
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component
       failure_classification: kickside.automation:failure_classification
+      types: kickside.automation:types
+
+  - name: round_access_probe
+    kind: function.lua
+    meta:
+      comment: Whether the automation can be run under a candidate executor's identity (WRITE on its root and, for a kind driven by rounds, the round's own open); the identity writer refuses a selection that fails it.
+      private: true
+    source: file://../round/deliver.lua
+    method: probe
+    modules: [registry, contract]
+    imports:
+      drive: kickside.automation:drive
+      component: kickside.component:component
+      failure_classification: kickside.automation:failure_classification
+      types: kickside.automation:types
 
   - name: delivery_identity
     kind: library.lua

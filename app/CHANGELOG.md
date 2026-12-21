@@ -1,5 +1,81 @@
 # Changelog
 
+## [0.2.108](https://github.com/kicksideai/kickside/compare/kickside-v0.2.107...kickside-v0.2.108) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.2.107](https://github.com/kicksideai/kickside/compare/kickside-v0.2.106...kickside-v0.2.107) (2026-12-21)
+
+
+### Bug Fixes
+
+* **agents:** agents created with other capabilities keep the default ones ([#1379](https://github.com/kicksideai/kickside/issues/1379)) ([f310d60](https://github.com/kicksideai/kickside/commit/f310d600f1da4abed949b599d5929b93e0017d72))
+* **app:** lock the modules released since 0.2.105 and ui-kit 1.8.1 ([#1392](https://github.com/kicksideai/kickside/issues/1392)) ([56a0330](https://github.com/kicksideai/kickside/commit/56a0330bed3995b2f21c7c4b06292044f3be41f9))
+* **app:** the application frontend locks ui-kit 1.8.1 like its build input ([#1401](https://github.com/kicksideai/kickside/issues/1401)) ([0901c6d](https://github.com/kicksideai/kickside/commit/0901c6d9d6948f1e1d81c4500ec90831558876ba))
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
+## [0.2.106](https://github.com/kicksideai/kickside/compare/kickside-v0.2.105...kickside-v0.2.106) (2026-12-21)
+
+
+### Bug Fixes
+
+* **app:** keep viewBox on SVG charts in the chat ([#1362](https://github.com/kicksideai/kickside/issues/1362)) ([3f15856](https://github.com/kicksideai/kickside/commit/3f15856cc9c4ddfdaf03959bf884989e1cfe113a))
+* **app:** lock Keeper 0.5.132 ([#1351](https://github.com/kicksideai/kickside/issues/1351)) ([6285f76](https://github.com/kicksideai/kickside/commit/6285f766abc4c63cc89af3de031e586bf4a43185))
+* **app:** lock Keeper 0.5.133 ([#1356](https://github.com/kicksideai/kickside/issues/1356)) ([3de8789](https://github.com/kicksideai/kickside/commit/3de8789201547dfb39da1a2fbd69bdb234f31db7))
+* **app:** refresh the lock to the modules released since 0.2.104 ([#1347](https://github.com/kicksideai/kickside/issues/1347)) ([dc7f1d6](https://github.com/kicksideai/kickside/commit/dc7f1d687d5433dd58d3ab24fe6e3bcfa8e7cff9))
+* **app:** secondary text buttons take the muted text colour ([#1371](https://github.com/kicksideai/kickside/issues/1371)) ([4844046](https://github.com/kicksideai/kickside/commit/4844046191b28489e312b0a485a258f1fb4c3855))
+* **app:** Sign out revokes the session on the server ([#1335](https://github.com/kicksideai/kickside/issues/1335)) ([c1e5d12](https://github.com/kicksideai/kickside/commit/c1e5d127c98a6079f67290e89bb0de81cd766ef7))
+* **app:** the light danger colour carries white text at 4.5:1 ([#1324](https://github.com/kicksideai/kickside/issues/1324)) ([c8dc17c](https://github.com/kicksideai/kickside/commit/c8dc17c3363216c406ae55a39a1f02b3475c00f6))
+* **app:** the light warn Tag reads at 4.5:1 ([#1349](https://github.com/kicksideai/kickside/issues/1349)) ([a713341](https://github.com/kicksideai/kickside/commit/a7133411fc9f39354952e6547cc4ed7c1f382c3b))
+* **component:** a component's delete takes the children it owns ([#1341](https://github.com/kicksideai/kickside/issues/1341)) ([87aab8b](https://github.com/kicksideai/kickside/commit/87aab8b74b4d45563b2adac62992d66c28a84175))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+* **ui:** sm shell layout for phones ([#1320](https://github.com/kicksideai/kickside/issues/1320)) ([cbfda29](https://github.com/kicksideai/kickside/commit/cbfda29c8f1a1b25c2a2dd0a33fa57bc7cea1edf))
+
+## [0.2.105](https://github.com/kicksideai/kickside/compare/kickside-v0.2.104...kickside-v0.2.105) (2026-12-20)
+
+
+### Bug Fixes
+
+* **app:** lock Keeper 0.5.131 ([#1321](https://github.com/kicksideai/kickside/issues/1321)) ([a814901](https://github.com/kicksideai/kickside/commit/a814901687d46732a5b3b021b34757c440513ee7))
+
+## [0.2.104](https://github.com/kicksideai/kickside/compare/kickside-v0.2.103...kickside-v0.2.104) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+* **ui:** success ink on a success tint reaches 4.5:1 ([#1316](https://github.com/kicksideai/kickside/issues/1316)) ([47c9aac](https://github.com/kicksideai/kickside/commit/47c9aac511a094939c4b346dc6a0b8ff0b5820b5))
+
+## [0.2.103](https://github.com/kicksideai/kickside/compare/kickside-v0.2.102...kickside-v0.2.103) (2026-12-19)
+
+
+### Features
+
+* **app:** add silent start profile that stops log streaming to the event bus ([#1294](https://github.com/kicksideai/kickside/issues/1294)) ([d5f2d69](https://github.com/kicksideai/kickside/commit/d5f2d69f26066c92f4aaf20d11cef03616a8cec4))
+
+
+### Bug Fixes
+
+* **app:** declare the sm shell layout so narrow widths use it instead of a derived one ([#1269](https://github.com/kicksideai/kickside/issues/1269)) ([9c35555](https://github.com/kicksideai/kickside/commit/9c35555b432e2c0b5ea371a5b0813399bafda0f5))
+* **app:** hold a new chat until its configured start screen attaches ([#1254](https://github.com/kicksideai/kickside/issues/1254)) ([345159a](https://github.com/kicksideai/kickside/commit/345159a706c38587f422e4eb786c033e4509dcd6))
+* **app:** refresh the lock to migration 0.3.28 ([#1313](https://github.com/kicksideai/kickside/issues/1313)) ([55a0e8b](https://github.com/kicksideai/kickside/commit/55a0e8ba4a1fd9ab09693557587adad2b622fdb2))
+* **app:** refresh the lock to session 0.9.4 ([#1312](https://github.com/kicksideai/kickside/issues/1312)) ([2445405](https://github.com/kicksideai/kickside/commit/2445405f715d15ca60f16f1b2616b4ca4f45585a))
+* **app:** refresh the lock to the released framework modules ([#1309](https://github.com/kicksideai/kickside/issues/1309)) ([840d2fa](https://github.com/kicksideai/kickside/commit/840d2fa62df399b1c06b4954ab104e99d9c0bd0e))
+* **users:** one startup banner that waits for the web server ([#1276](https://github.com/kicksideai/kickside/issues/1276)) ([65f4912](https://github.com/kicksideai/kickside/commit/65f4912e1ce426e3d0d127df54de0fa9188c5238))
+
+## [0.2.102](https://github.com/kicksideai/kickside/compare/kickside-v0.2.101...kickside-v0.2.102) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** lock the released Agents, Automation, Connection, Inbox, Knowledge, Models, Security, Sessions, UI and Widgets versions ([#1257](https://github.com/kicksideai/kickside/issues/1257)) ([b77dcc3](https://github.com/kicksideai/kickside/commit/b77dcc3454ba5428d91640ae3e716ee15d44b92d))
+
 ## [0.2.101](https://github.com/kicksideai/kickside/compare/kickside-v0.2.100...kickside-v0.2.101) (2026-12-17)
 
 

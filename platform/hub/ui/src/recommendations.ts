@@ -156,6 +156,14 @@ export function moduleOrganization(module: HubModuleListItem): string {
   return component.includes('/') ? component.split('/')[0] : ''
 }
 
+// Setup offers the modules KickSide publishes and the organization's own
+// private ones. A community module declares dependencies and required settings
+// of its own that setup neither resolves nor collects, so it installs from
+// System > Modules, where the install dialog plans it and asks for its settings.
+export function isSetupOfferedModule(module: HubModuleListItem): boolean {
+  return moduleIsPrivate(module) || moduleOrganization(module).toLowerCase() === OFFICIAL_ORG
+}
+
 export function searchTokens(prompt: string, intentIds: Iterable<string>): string[] {
   const tokens = new Set<string>()
   // User terms are the most specific catalog searches, so keep them ahead of
@@ -294,11 +302,23 @@ export function intersectRecommendedIds(
   return out
 }
 
-export function deterministicRecommendationIds(groups: RecommendationGroup[], limit = 3): string[] {
+// A match in the component, title or keywords names what the module is; a match
+// only in its description is incidental ("read" in a CRUD/read API note). The
+// catalog match offers the identity matches and falls back to description
+// matches only when none exist.
+function matchesIdentity(module: HubModuleListItem, tokens: string[]): boolean {
+  const text = moduleText(module)
+  return tokens.some(token => text.keywords.has(token) || text.component.includes(token) || text.title.includes(token))
+}
+
+export function deterministicRecommendationIds(groups: RecommendationGroup[], tokens: string[], limit = 3): string[] {
   const out: string[] = []
   const seen = new Set<string>()
+  const all = groups.flatMap(group => group.modules)
+  const named = all.some(module => matchesIdentity(module, tokens))
   for (const group of groups) {
     for (const module of group.modules) {
+      if (named && !matchesIdentity(module, tokens)) continue
       const id = moduleComponent(module).trim()
       const key = id.toLowerCase()
       if (!id || seen.has(key)) continue

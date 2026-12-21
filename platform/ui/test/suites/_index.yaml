@@ -72,6 +72,7 @@ entries:
       path: /ui-test-surface
       route_name: ui-test-surface
       title: UI Test Surface
+      comment: Harness surface the seam suite reads.
       icon: tabler:flask
       category: ui_test
       order: 900
@@ -179,6 +180,29 @@ entries:
       icon: tabler:flask
       priority: 10
       audience: all
+
+  # Harness-only splash whose dismissal lasts for one sign-in, offered to the
+  # reminder actors alone.
+  - name: splash.ui_test_reminder
+    kind: registry.entry
+    meta:
+      type: ui.splash
+      id: ui_test_reminder
+      presentation: dialog
+      title: UI Test Reminder
+      icon: tabler:flask
+      priority: 150
+      audience: all
+      dismissal: sign_in
+      eligibility: kickside.ui:eligibility_reminder
+
+  - name: eligibility_reminder
+    kind: function.lua
+    source: |
+      local security = require("security")
+      return {check = function() return security.actor():id():find("^app:ui_test_reminder") ~= nil end}
+    method: check
+    modules: [security]
 
   # Harness-only instance splash: completed once for every administrator.
   - name: splash.ui_test_setup

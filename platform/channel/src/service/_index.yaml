@@ -182,6 +182,7 @@ entries:
       channel_persist: kickside.channel.persist:repo
       channel_turn_supervisor: kickside.channel.service:turn_supervisor
       channel_publication: kickside.channel.service:publication
+      await: wippy.migration:await
 
   - name: hub.service
     kind: process.service

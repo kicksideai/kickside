@@ -23,11 +23,10 @@ KickSide is ready: open http://localhost:8085/setup to create the administrator 
 ```
 
 Open <http://localhost:8085> on the same machine and create the administrator
-account. Setup then continues on the same page: name the workspace, add a logo,
-connect an AI model, install modules and connect an external agent. Any step
-can wait: Finish later opens the workspace, which offers Finish setup
-until you return. Enter workspace removes the setup page; later visits show the
-normal sign-in page.
+account. The workspace opens and offers a checklist: name the workspace, add a
+logo, connect an AI model, install modules and connect an external agent. Every
+item is optional. The checklist is offered at each sign-in until you finish or
+skip it, which removes setup from the workspace.
 
 `quickstart` is an explicit local-evaluation profile, not the default profile.
 It serves only on `127.0.0.1`, so only a browser on this machine can reach the
@@ -157,13 +156,36 @@ For larger installs, apply `--profile postgres --profile postgres_large`
 (bigger pool and lease limits) or `--profile postgres --profile postgres_enterprise`
 (highest limits). These tuning profiles retain the PostgreSQL history DSN and schema settings.
 
-## Capability Bundles
+## Start without the setup
 
-During setup (or later from System → Modules) an administrator picks
-starter bundles: **Knowledge base**, **Workspace & Graphs**, **Automations**,
-**Visual Workflows**, **Web Research**, or hand-picked modules via **Choose
-your own**. Bundles are optional package roots resolved against the live Hub
-catalog at install time; the app stays lean until you install one.
+`--profile bootstrap_admin` with `vars.bootstrap_admin_email` and
+`vars.bootstrap_admin_password` starts the workspace with its administrator
+already created. Setup (the account and workspace screens and the Finish setup
+checklist) is skipped: the setup module is installed only while the workspace
+waits for its first administrator, so it is absent and `/setup` goes to the
+sign-in page. A person still sees the "Your first agent" dialog on their first
+visit while they own no agent; that is first-visit onboarding for every user,
+not part of setup.
+
+## Silent logging
+
+By default the application log is published to the event bus so agents can read
+it through Keeper's log tools. Add `--profile silent` to a start that does not
+need that, such as a test run. The log is then not published, so agents cannot
+read it through Keeper's log tools in that start; console logging is unchanged.
+
+## Modules in setup
+
+The **Modules** item of the Finish setup checklist (also System -> Modules
+later) offers cards that install packages resolved against the live Hub catalog
+at install time. **Connect your AI tool** (the MCP server) is preselected. The
+other cards are **Read and search documents**, **Track team work**, **Automate
+repeat work**, **Investigate with sources**, **Manage customers and prospects**,
+**Send email from workflows**, **Organize and plan a workspace**, **Visual
+Workflows** and **Web search providers**. Knowledge, Memory, Agents, inbox and
+automations, and Sign in with Google ship with the base install and are listed
+as already included. The cards are declared in
+`src/app/composition/_index.yaml`.
 
 ## Development
 

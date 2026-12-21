@@ -80,7 +80,7 @@ local function run_pool(observer: string, topic: string, blocked_step: string): 
     return worker_pool.new({
         events = pool_events,
         policy = function() return policy, nil end,
-        schema_ready = function() return true, nil end,
+        migrations_ready = function() return true, nil end,
         sql_get = function()
             return {
                 type = function() return dialect end,

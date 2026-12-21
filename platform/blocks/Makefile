@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: publish lint test native-wait-restart-proof
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns 'kickside.blocks' --ns 'kickside.blocks.*'
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
 test:
 	cd test && mkdir -p .proof
 	@output="$$( cd test && wippy test $(WIPPY_TEST_ARGS) 2>&1 )"; status=$$?; \

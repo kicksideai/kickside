@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   tabs: [
     { key: 'work', label: 'Work', render: 'component', component_tag: 'test-work-admin' },
     { key: 'pim', label: 'Catalogs', render: 'component', component_tag: 'test-pim-admin' },
+    { key: 'keeper', label: 'Keeper', render: 'link', url: '/keeper', icon: 'tabler:server' },
   ],
 }))
 
@@ -92,6 +93,14 @@ it('opens the requested System tab even when it is not the first tab', async () 
   expect(view.get('[aria-selected=true]').text()).toBe('Catalogs')
   expect(view.get('test-pim-admin').attributes('route')).toBe('')
   expect(view.find('test-work-admin').exists()).toBe(false)
+})
+
+it('names a header link for a phone, where it shows as an icon', async () => {
+  const { view } = await render('/system/work')
+  const link = view.get('.system-head-link')
+  expect(link.attributes('aria-label')).toBe('Keeper')
+  expect(link.attributes('title')).toBe('Keeper')
+  expect(view.findAll('[role=tab]')).toHaveLength(2)
 })
 
 it('shows an unavailable System tab and keeps the requested URL', async () => {

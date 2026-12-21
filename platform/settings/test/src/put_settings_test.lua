@@ -3,9 +3,9 @@
 local test = require("test")
 local http_client = require("http_client")
 local json = require("json")
-local system = require("system")
 local contract = require("contract")
 local security = require("security")
+local http_address = require("http_address")
 
 local NS = "kickside.settings.test"
 
@@ -18,9 +18,7 @@ local function admin_token(): string
 end
 
 local function put(body: any): (number, any)
-    local gateway = assert(system.supervisor.state("app:gateway"))
-    local port = assert(tostring(gateway.details):match(":(%d+)$"))
-    local response = assert(http_client.put("http://127.0.0.1:" .. port .. "/api/settings", {
+    local response = assert(http_client.put(assert(http_address.url("app:gateway")) .. "/api/settings", {
         body = assert(json.encode(body)),
         headers = { ["Content-Type"] = "application/json", Authorization = "Bearer " .. admin_token() },
     }))

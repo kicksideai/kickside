@@ -54,9 +54,14 @@
    hosts, which receive the same forced class before entering their own shadow.
    The theme sheet continues to own every palette and role formula, so a configured
    or live-previewed --p-primary recalculates the complete light/dark palette
-   without duplicating generators. */
+   without duplicating generators.
+
+   The muted text colour is inherited the same way: the theme sheet's own value
+   (surface 500 in light) falls under 4.5:1 on hovered rows and tinted pills, the
+   facade's reads at 4.5:1 on every surface the product draws quiet text on. */
 :host :is(.w-theme-light, .w-theme-dark) {
   --p-primary: inherit;
+  --p-text-muted-color: inherit;
 }
 
 /* --- children/20-focus-ring.css --- */

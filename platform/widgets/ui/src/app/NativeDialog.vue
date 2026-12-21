@@ -29,7 +29,7 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close() })
 </script>
 
 <template>
-  <dialog ref="dialog" class="kx-native-dialog" :aria-label="label" aria-modal="true" :aria-busy="busy || undefined"
+  <dialog ref="dialog" autofocus tabindex="-1" class="kx-native-dialog" :aria-label="label" aria-modal="true" :aria-busy="busy || undefined"
     @cancel="cancel" @close="() => { if (visible && !busy) emit('close') }">
     <header :class="headerClass">
       <slot name="header" />

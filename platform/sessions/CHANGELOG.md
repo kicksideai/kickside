@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.54](https://github.com/kicksideai/kickside/compare/sessions-v0.1.53...sessions-v0.1.54) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+* **sessions, hub:** chat note links look like links, the match notice follows the selection, the chat tab waits for an agent ([#1350](https://github.com/kicksideai/kickside/issues/1350)) ([df9d22a](https://github.com/kicksideai/kickside/commit/df9d22af58548f52284f47e1bb1f55ce5a28ba9b))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
+## [0.1.53](https://github.com/kicksideai/kickside/compare/sessions-v0.1.52...sessions-v0.1.53) (2026-12-19)
+
+
+### Bug Fixes
+
+* **sessions:** an empty new chat tells an administrator to set up a model and create an agent, with links ([#1278](https://github.com/kicksideai/kickside/issues/1278)) ([023c716](https://github.com/kicksideai/kickside/commit/023c716f7ce208e612cb43dd87a5c4f7aa411f26))
+* **sessions:** Start chat waits until the chat coordinator is ready ([#1267](https://github.com/kicksideai/kickside/issues/1267)) ([3e4aa45](https://github.com/kicksideai/kickside/commit/3e4aa456aa63efcada60883dcaac381df0b9991a))
+
+## [0.1.52](https://github.com/kicksideai/kickside/compare/sessions-v0.1.51...sessions-v0.1.52) (2026-12-17)
+
+
+### Bug Fixes
+
+* **sessions:** bound the wait for the Host socket when a chat starts ([#1253](https://github.com/kicksideai/kickside/issues/1253)) ([255625f](https://github.com/kicksideai/kickside/commit/255625f18d658ca135e9cd52847f2fe395328bf8))
+
 ## [0.1.51](https://github.com/kicksideai/kickside/compare/sessions-v0.1.50...sessions-v0.1.51) (2026-12-17)
 
 

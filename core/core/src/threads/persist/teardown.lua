@@ -91,7 +91,8 @@ function M.purge_thread(db: DB, component_id: string, actor_id: string?): ({ pur
         discarded = (summary :: any).discarded }, nil
 end
 
--- delete removes a thread after a DELETE access check, then removes its
+-- delete removes a thread after a DELETE access check (an absent thread is
+-- refused as denied access), then removes its
 -- component through the contract, which tears down the component's access and
 -- meta. A failed component removal after the thread is gone is returned so the
 -- caller retries the component teardown. Returns { deleted, thread_id,
@@ -105,6 +106,12 @@ function M.delete(db: DB, thread_id: string, actor_id: string?): (table?, error?
     end
 
     local thread, gate_err = writer.gate_write(db, id, (masks.ACCESS.DELETE :: integer))
+    -- The public delete conceals absence as denied access, as the component
+    -- delete does: a deleted thread answers the same as one the actor may not delete.
+    if errors.is(gate_err, errors.NOT_FOUND) then
+        return nil, errors.new({ message = "access denied", kind = errors.PERMISSION_DENIED, retryable = false,
+            details = { code = "thread_writer_access_denied" } })
+    end
     if gate_err then return nil, gate_err end
     if type(thread) ~= "table" or type(thread.component_id) ~= "string" or trim(thread.component_id) == "" then
         return nil, response_error("thread.component_id")

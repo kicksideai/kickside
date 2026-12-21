@@ -54,6 +54,7 @@ entries:
       events: app:retention_process_native_events_adapter
       proc_supervisor: app:retention_process_native_supervisor_adapter
       runner: app:retention_service_traversal_runner
+      migrations: app:retention_migrations_ready
       core_db: kickside.core:db
       notifier: kickside.core.retention:notifier
       lease_release: kickside.core.jobs:lease_release

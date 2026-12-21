@@ -10,6 +10,8 @@ export const NAV_RAIL_WIDTH = '64px'
 export const NAV_WIDTH = '224px'
 export const NAV_MIN_WIDTH = '192px'
 export const NAV_MAX_WIDTH = '320px'
+/** Height of the narrow-screen top bar that holds the menu button. */
+export const NARROW_BAR_HEIGHT = '48px'
 
 export interface ShellLayoutOptions {
   sessionsRoute: boolean
@@ -21,6 +23,7 @@ export interface ShellLayoutOptions {
 }
 
 export interface ShellPanelComponents {
+  bar: Component
   nav: Component
   surface: Component
   sessions: Component
@@ -69,10 +72,12 @@ function withNavigation(opts: ShellLayoutOptions, content: PanelTree, narrow: bo
   if (opts.horizontalNav)
     return column([inline('nav', '56px', { fixed: true }), content])
 
+  // On a narrow screen the navigation is a drawer; the bar above the content
+  // holds the button that opens it, so the button takes a row of its own.
   if (narrow) {
     return row([
       inline('nav', '320px', { display: 'drawer-left', drawerSize: { width: '320px' } }),
-      content,
+      column([inline('bar', NARROW_BAR_HEIGHT, { fixed: true }), content]),
     ])
   }
 
@@ -93,6 +98,7 @@ export function buildShellLayout(
     return withNavigation(opts, content, narrow)
   }
   const panels: Record<string, PanelDef> = {
+    bar: { component: components.bar, title: 'Menu' },
     nav: {
       component: components.nav,
       props: { targetId: NAV_TARGET },
@@ -110,9 +116,10 @@ export function buildShellLayout(
   }
 
   return {
-    breakpoints: { md: 768, lg: 1024 },
+    breakpoints: { sm: 640, md: 768, lg: 1024 },
     layouts: {
       default: pageTree(true),
+      sm: pageTree(true),
       md: pageTree(false),
       lg: pageTree(false),
     },

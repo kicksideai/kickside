@@ -175,6 +175,7 @@ entries:
     jobs_claim: kickside.core.jobs.persist:claim
     jobs_retention: kickside.core.jobs.persist:retention
     worker_dispatch: kickside.core.jobs.service:worker_dispatch
+    worker_completion: kickside.core.jobs.service:worker_completion
     jobs_lifecycle: kickside.core.jobs.persist:lifecycle
     test: wippy.test:test
     artifact_content_repo: kickside.uploads.persist:artifact_content_repo

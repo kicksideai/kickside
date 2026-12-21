@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.2.62](https://github.com/kicksideai/kickside/compare/automation-v0.2.61...automation-v0.2.62) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation:** a delivery is uncertain for people and counters when its round loses the ability to commit ([#1387](https://github.com/kicksideai/kickside/issues/1387)) ([3bea5ea](https://github.com/kicksideai/kickside/commit/3bea5eacc3ccc8c9f88241c636f10dcdd9316127))
+
+## [0.2.61](https://github.com/kicksideai/kickside/compare/automation-v0.2.60...automation-v0.2.61) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation,mcp,skills,webhooks:** lists and card grids use the full page width ([#1326](https://github.com/kicksideai/kickside/issues/1326)) ([bc7dbfe](https://github.com/kicksideai/kickside/commit/bc7dbfebb70c31910250bc6902fef21b889064ee))
+* **automation:** a delivery left uncertain by a fenced round is counted, recorded in the history and offered Replay and Discard ([#1370](https://github.com/kicksideai/kickside/issues/1370)) ([027b036](https://github.com/kicksideai/kickside/commit/027b0363a3b8c34815a5f502f998dabca38fd256))
+* **automation:** Activity names who requested each command and a dead delivery as Failed ([#1355](https://github.com/kicksideai/kickside/issues/1355)) ([9b4fa7b](https://github.com/kicksideai/kickside/commit/9b4fa7b0dfb97ee13e3563dece7eab6dcb4d866a))
+* **component:** a component's delete takes the children it owns ([#1341](https://github.com/kicksideai/kickside/issues/1341)) ([87aab8b](https://github.com/kicksideai/kickside/commit/87aab8b74b4d45563b2adac62992d66c28a84175))
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
+
+### Reverts
+
+* "fix(automation): a delivery left uncertain by a fenced round is counted, recorded in the history and offered Replay and Discard" ([#1370](https://github.com/kicksideai/kickside/issues/1370)) ([#1383](https://github.com/kicksideai/kickside/issues/1383)) ([d163832](https://github.com/kicksideai/kickside/commit/d16383221d054263713fcba6ce9da345d9c5ed74))
+
+## [0.2.60](https://github.com/kicksideai/kickside/compare/automation-v0.2.59...automation-v0.2.60) (2026-12-19)
+
+
+### Bug Fixes
+
+* **automation:** a selected install gives its executor write access to the new automation ([#1281](https://github.com/kicksideai/kickside/issues/1281)) ([5f37de8](https://github.com/kicksideai/kickside/commit/5f37de89bee87fc424d2be5120361ec4fcb5f637))
+* **automation:** derive the public enabled field from the drives ([#1274](https://github.com/kicksideai/kickside/issues/1274)) ([e14448c](https://github.com/kicksideai/kickside/commit/e14448cfab4df59d7f6890eff2b85b96cb893a27))
+* **automation:** selecting a run-as account requires its write access to the automation ([#1266](https://github.com/kicksideai/kickside/issues/1266)) ([013bc07](https://github.com/kicksideai/kickside/commit/013bc07d7efae1de165d179ac17c52d12cf07aac))
+* **automation:** selecting an executor gives it write access to the automation ([#1288](https://github.com/kicksideai/kickside/issues/1288)) ([1702732](https://github.com/kicksideai/kickside/commit/1702732b8fb94a2570239143ad541836a2f3386d))
+* **automation:** selecting an executor that cannot open the automation like a round is refused ([#1272](https://github.com/kicksideai/kickside/issues/1272)) ([e649567](https://github.com/kicksideai/kickside/commit/e649567b62456de2b4bf8af67d57eed479cdbc41))
+* **automation:** the executor access probe checks the access every run starts from ([#1287](https://github.com/kicksideai/kickside/issues/1287)) ([a135cfc](https://github.com/kicksideai/kickside/commit/a135cfcb88c2ef55ee1160f3bcb0d51764ccd0d9))
+* **automation:** the executor probe asks for the round's configuration read only on kinds driven by rounds ([#1296](https://github.com/kicksideai/kickside/issues/1296)) ([f34fa00](https://github.com/kicksideai/kickside/commit/f34fa0047ab9b54a5e453b770779c09953b2d7f6))
+* honor stored execution roots during recovery ([#1227](https://github.com/kicksideai/kickside/issues/1227)) ([ebc73cb](https://github.com/kicksideai/kickside/commit/ebc73cb200396dc5e5794340fee47fb23bf1cc9b))
+
+## [0.2.59](https://github.com/kicksideai/kickside/compare/automation-v0.2.58...automation-v0.2.59) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflows:** end a rejected approval as a completed run ([#1251](https://github.com/kicksideai/kickside/issues/1251)) ([7dd9411](https://github.com/kicksideai/kickside/commit/7dd94118d29d28da35279070cc57931288d44215))
+
 ## [0.2.58](https://github.com/kicksideai/kickside/compare/automation-v0.2.57...automation-v0.2.58) (2026-12-13)
 
 

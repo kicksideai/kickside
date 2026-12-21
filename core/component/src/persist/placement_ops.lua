@@ -62,7 +62,11 @@ end
 -- CREATE_COMPONENT payload: { component_id?, impl_id, private_context?,
 -- initial_meta?, actor_id, parent_id?, position? }. parent_id omitted =>
 -- root; position omitted => append after last sibling.
-local function create_component(tx: Executor, db: Executor, command: component_types.Command, captured_identity: any?): (component_types.CommandResult?, error?)
+-- declared_custody = { producer } comes only from a verified declared create
+-- (declared_create.create_tx): the declaration writer checked the operator's
+-- WRITE on the parent; the parent kind must admit the child kind for that producer.
+local function create_component(tx: Executor, db: Executor, command: component_types.Command, captured_identity: any?,
+        declared_custody: { producer: string }?): (component_types.CommandResult?, error?)
     local payload = command.payload or {}
 
     if not payload.impl_id or payload.impl_id == "" then
@@ -130,7 +134,13 @@ local function create_component(tx: Executor, db: Executor, command: component_t
                 captured_at = now_ts,
             }
         end
-        if initial_identity.component_id == nil then initial_identity.component_id = component_id end
+        if initial_identity.component_id == nil
+            or execution_identity.same_principal(initial_identity.principal, initial_identity.authorized_by) then
+            local rooted = {}
+            for key, value in pairs(initial_identity) do rooted[key] = value end
+            rooted.component_id = component_id
+            initial_identity = rooted
+        end
         initial_hash = identity.canonical_identity(initial_identity.principal, initial_identity.authorized_by,
             initial_identity.component_id, initial_identity.captured_at,
             initial_identity.link_id, initial_identity.workload_scope)
@@ -185,7 +195,18 @@ local function create_component(tx: Executor, db: Executor, command: component_t
     if placement_err then return nil, placement_err end
 
     local recorded_owner = payload.actor_id
-    if payload.parent_custody == true then
+    if declared_custody ~= nil then
+        if not parent_id then
+            return nil, errors.new({kind = errors.INVALID, message = "owned child registration requires a parent"})
+        end
+        local allowed, permission_err = placement_rules.admits_owned_child(parent_kind, payload.impl_id, declared_custody.producer, nil)
+        if permission_err then return nil, permission_err end
+        if allowed ~= true then
+            return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "owned child registration is not authorized",
+                details = {code = "component_owned_child_denied"}})
+        end
+        recorded_owner = parent_id
+    elseif payload.parent_custody == true then
         if not parent_id then
             return nil, errors.new({kind = errors.INVALID, message = "owned child registration requires a parent"})
         end
@@ -376,6 +397,17 @@ local function set_placement(tx: Executor, db: Executor, command: component_type
     if rule_err then return nil, rule_err end
     if rule and rule.fixed and new_parent_id ~= node.parent_id then
         return nil, placement_rules.check(rule, node.impl_id, "root", true)
+    end
+    -- A placed custody child stays under its custodian: its delete goes with it.
+    if node.parent_id ~= nil and new_parent_id ~= node.parent_id then
+        local owner, owner_err = tx:query("SELECT value FROM " .. component_types.TABLES.META
+            .. " WHERE component_id=$1 AND key=$2", { component_id, component_types.OWNER_META_KEY })
+        if owner_err then return nil, errors.wrap(owner_err, "failed to read component owner") end
+        if type(owner) == "table" and owner[1] and owner[1].value == node.parent_id then
+            return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                message = "component " .. component_id .. " belongs to its parent " .. tostring(node.parent_id) .. " and stays under it",
+                details = { reason = "placement_custody", component_id = component_id, parent_id = node.parent_id } })
+        end
     end
 
     local new_parent_path = nil

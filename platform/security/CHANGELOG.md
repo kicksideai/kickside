@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.43](https://github.com/kicksideai/kickside/compare/security-v0.2.42...security-v0.2.43) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.2.42](https://github.com/kicksideai/kickside/compare/security-v0.2.41...security-v0.2.42) (2026-12-21)
+
+
+### Bug Fixes
+
+* **security:** name an unavailable permission by its id ([#1343](https://github.com/kicksideai/kickside/issues/1343)) ([b79e012](https://github.com/kicksideai/kickside/commit/b79e012813f8101bc4d8db03dcfdede781f88025))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+
+## [0.2.41](https://github.com/kicksideai/kickside/compare/security-v0.2.40...security-v0.2.41) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** settings, users, security and channel services wait for their migrations ([#1307](https://github.com/kicksideai/kickside/issues/1307)) ([1dfbaa0](https://github.com/kicksideai/kickside/commit/1dfbaa0f9397d696a40861ad7e34863ddf4aed9a))
+* **security:** mark a group set current only after its caller fence completes ([#1304](https://github.com/kicksideai/kickside/issues/1304)) ([a757bba](https://github.com/kicksideai/kickside/commit/a757bba5c9c0cd97c61d686fcda4764d7bf89fe4))
+
+## [0.2.40](https://github.com/kicksideai/kickside/compare/security-v0.2.39...security-v0.2.40) (2026-12-17)
+
+
+### Bug Fixes
+
+* **security:** keep queued scope requests across a hot update ([#1247](https://github.com/kicksideai/kickside/issues/1247)) ([6403e85](https://github.com/kicksideai/kickside/commit/6403e85f7d210ff6047d23b68a2f378e1a9c2a34))
+
 ## [0.2.39](https://github.com/kicksideai/kickside/compare/security-v0.2.38...security-v0.2.39) (2026-12-13)
 
 

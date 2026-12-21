@@ -10,7 +10,7 @@ import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import type { Skill, SkillFile, SkillVersion } from '../types.ts'
 import { fetchSkills, fetchSkill, fetchVersions, fetchSkillFile, errMsg } from '../api.ts'
 import { skillStatusLabel, fileKindLabel } from './labels.ts'
-import IconField from '@widgets/app/IconField.vue'
+import IconField from '@kickside/ui-kit/IconField.vue'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import SelectField from './SelectField.vue'
 

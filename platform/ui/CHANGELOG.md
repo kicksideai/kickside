@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.2.29](https://github.com/kicksideai/kickside/compare/ui-v0.2.28...ui-v0.2.29) (2026-12-21)
+
+
+### Bug Fixes
+
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+
+## [0.2.28](https://github.com/kicksideai/kickside/compare/ui-v0.2.27...ui-v0.2.28) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** a failing or late nav provider loses only its own entries ([#1352](https://github.com/kicksideai/kickside/issues/1352)) ([ac39606](https://github.com/kicksideai/kickside/commit/ac39606cb83484f2e0ce40d8aff1ad859433ac44))
+* **ui:** quiet text reads at 4.5:1 on every surface ([#1359](https://github.com/kicksideai/kickside/issues/1359)) ([6af1840](https://github.com/kicksideai/kickside/commit/6af1840c8f7732b218aa3caeff7b3468fb4b4bb3))
+
+## [0.2.27](https://github.com/kicksideai/kickside/compare/ui-v0.2.26...ui-v0.2.27) (2026-12-19)
+
+
+### Features
+
+* **first-run:** setup is two screens, the rest is the Finish setup checklist ([#1282](https://github.com/kicksideai/kickside/issues/1282)) ([7f2aadb](https://github.com/kicksideai/kickside/commit/7f2aadb15c6e02580dc4952dcde427039e858cea))
+
+## [0.2.26](https://github.com/kicksideai/kickside/compare/ui-v0.2.25...ui-v0.2.26) (2026-12-17)
+
+
+### Features
+
+* **ui-kit:** ship IconField and the name row layout ([#1255](https://github.com/kicksideai/kickside/issues/1255)) ([7e3d08b](https://github.com/kicksideai/kickside/commit/7e3d08bd839f8150d906bad50e54f8ee98a46cfc))
+
 ## [0.2.25](https://github.com/kicksideai/kickside/compare/ui-v0.2.24...ui-v0.2.25) (2026-12-17)
 
 

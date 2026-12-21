@@ -183,7 +183,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     } as Record<string, SectionTone>)[scan.value.status] || 'none'
     return {
       overview: { tone: 'none' },
-      modules: planLoading.value ? { tone: 'loading' } : plan.value ? { tone: 'none', badge: String(moduleCount.value) } : { tone: 'none' },
+      modules: planLoading.value ? { tone: 'loading' } : planError.value ? { tone: 'danger' } : plan.value ? { tone: 'none', badge: String(moduleCount.value) } : { tone: 'none' },
       requirements: req,
       scan: { tone: scanTone, badge: scanIssueCount.value ? String(scanIssueCount.value) : undefined },
       review: migrations.value.length ? { tone: 'none', badge: String(migrations.value.length) } : { tone: 'none' },

@@ -26,6 +26,7 @@
 local sql = require("sql")
 local json = require("json")
 local drive = require("drive")
+local round_abandon = require("round_abandon")
 local row_limit = require("row_limit")
 
 local command = {}
@@ -43,6 +44,17 @@ end
 
 command.OP_STATE = { PENDING = "pending", SUCCEEDED = "succeeded", FAILED = "failed", SUPERSEDED = "superseded" }
 command.OWNER_DELETE_KIND = "owner_delete"
+-- The op's receipt that names the account which requested the command; every
+-- other receipt records a target the command wrote.
+command.INITIATION_RECEIPT = "initiation"
+
+-- holds_target_receipts(op) -> whether the op records a target the command wrote.
+function command.holds_target_receipts(op: Map): boolean
+    for step in pairs(op.target_receipts or {}) do
+        if step ~= command.INITIATION_RECEIPT then return true end
+    end
+    return false
+end
 
 command.REASON = {
     PENDING = "command_pending",
@@ -238,7 +250,7 @@ function command.install_pending_tx(tx: sql.Transaction, req: Reservation, row: 
         { generation, req.request_id, req.digest, req.kind, input_json, drives_json, req.step or "apply",
             req.next_attempt_at or now, req.automation_id })
     if update_err then return nil, internal("failed to reserve command", update_err) end
-    local fence_err = drive.fence_for_command_tx(tx, req.automation_id, keys, req.request_id, generation)
+    local fence_err = round_abandon.fence_for_command_tx(tx, req.automation_id, keys, req.request_id, generation)
     if fence_err then return nil, fence_err end
     if superseded_request_id then
         local original, original_err = decode(row.pending_input_json, "pending_input_json")

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// The splash step that brings an administrator back to unfinished setup. The
-// splash host mounts it by tag and opens the path its navigate event names.
+// The welcome element that offers the checklist of unfinished setup items, as a
+// splash step. The splash host mounts it by tag and opens the path its navigate
+// event names.
 import { define } from '@wippy-fe/proxy'
 import tokens from '@kickside/ui-kit/kx-tokens.css?inline'
 import controls from '@kickside/ui-kit/kx-controls.css?inline'
@@ -13,7 +14,9 @@ const STYLE = `
 section { display: grid; gap: 12px; justify-items: start; font-family: var(--kx-font-body); color: var(--p-text-color); }
 h2 { margin: 0; font-family: var(--kx-font-heading); font-size: 20px; line-height: 1.3; }
 p { margin: 0; color: var(--p-text-muted-color); line-height: 1.55; }
-.kx-btn { margin-top: 4px; }
+.note { font-size: 13px; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 `
 
 export class FirstRunResumeElement extends HTMLElement {
@@ -22,12 +25,22 @@ export class FirstRunResumeElement extends HTMLElement {
     const root = this.attachShadow({ mode: 'open' })
     root.innerHTML = `<style>${tokens}${controls}${focus}${STYLE}</style>
 <section>
-  <h2>Finish setting up your workspace</h2>
-  <p>A few setup steps are still open. Pick up where you left off.</p>
-  <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline">Continue setup</button>
+  <h2>Your workspace is ready</h2>
+  <p>Name it, add a logo, connect an AI model, review the modules or connect an external agent. Every item is optional. This is offered at each sign-in until you finish or skip it.</p>
+  <p class="note">Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it. To start it again, run <code>wippy run kickside/kickside -c --profile quickstart</code> in the same folder.</p>
+  <div class="actions">
+    <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline" data-action="open">Open the checklist</button>
+    <button type="button" class="kx-btn kx-btn-ghost lg kx-focus-outline" data-action="later">Later</button>
+  </div>
 </section>`
-    root.querySelector('button')!.addEventListener('click', () => {
+    // The splash host dismisses the dialog and opens the path.
+    root.querySelector('[data-action="open"]')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('navigate', { detail: { path: RESUME_PATH } }))
+    })
+    // Later closes the dialog; the workspace offers it again at the next sign-in
+    // until the administrator finishes or skips setup.
+    root.querySelector('[data-action="later"]')!.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('done', { detail: { status: 'skipped' } }))
     })
   }
 }

@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.57](https://github.com/kicksideai/kickside/compare/uploads-v0.3.56...uploads-v0.3.57) (2026-12-21)
+
+
+### Bug Fixes
+
+* **uploads:** stage failures name a code and its data, and the Uploads screen says it ([#1376](https://github.com/kicksideai/kickside/issues/1376)) ([9290661](https://github.com/kicksideai/kickside/commit/9290661ee97c71748dc50c88ad601872e64ad79c))
+
+## [0.3.56](https://github.com/kicksideai/kickside/compare/uploads-v0.3.55...uploads-v0.3.56) (2026-12-21)
+
+
+### Bug Fixes
+
+* **uploads:** a failed upload states the reason recognition gave for its page ([#1353](https://github.com/kicksideai/kickside/issues/1353)) ([47a0b89](https://github.com/kicksideai/kickside/commit/47a0b89b39990c37cd05d1ff0462b65a88957bd0))
+* **uploads:** the OCR image budget is checked before the format ([#1344](https://github.com/kicksideai/kickside/issues/1344)) ([e870989](https://github.com/kicksideai/kickside/commit/e870989ae2a5185cf8fc7228a095de7748ecefe3))
+* **uploads:** the preview's failure banner keeps its icon, sentence and Retry on one centre line ([#1364](https://github.com/kicksideai/kickside/issues/1364)) ([7d3aa87](https://github.com/kicksideai/kickside/commit/7d3aa87237f3b499fc3052d753f141368a21b749))
+
+## [0.3.55](https://github.com/kicksideai/kickside/compare/uploads-v0.3.54...uploads-v0.3.55) (2026-12-20)
+
+
+### Bug Fixes
+
+* **uploads:** an upload interrupted by a shutdown resumes after the restart ([#1337](https://github.com/kicksideai/kickside/issues/1337)) ([f2c90bf](https://github.com/kicksideai/kickside/commit/f2c90bf8f152bdd23557c9dce6f2ce55e9df09d5))
+* **uploads:** place a re-uploaded duplicate under the folder its request names ([#1332](https://github.com/kicksideai/kickside/issues/1332)) ([fa72adf](https://github.com/kicksideai/kickside/commit/fa72adfeb1ce407097986f389c6c92ea4766613f))
+
 ## [0.3.54](https://github.com/kicksideai/kickside/compare/uploads-v0.3.53...uploads-v0.3.54) (2026-12-13)
 
 

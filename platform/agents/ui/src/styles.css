@@ -1,10 +1,12 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@widgets/picker-base.css";
+@import "@kickside/ui-kit/kx-cut.css";
 /* Shared FE vocabulary from the kickside/ui-kit module, materialized by
    `make ui-kit MOD=agents` into .wippy/npm and resolved through node_modules -
    not a path alias, so this resolves the same way from any repository. */
 @import "@kickside/ui-kit/focus.css";
+@import "@kickside/ui-kit/kx-icon-field.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-card.css";
 @import "@kickside/ui-kit/kx-head.css";
@@ -86,12 +88,12 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-name-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-model {
-  font-size: 10.5px; font-weight: 700; color: var(--p-text-muted-color); flex: none;
+  font-size: 10.5px; font-weight: 700; color: var(--p-text-muted-color); min-width: 0;
   background: color-mix(in srgb, var(--p-text-color) 8%, transparent); border-radius: 6px; padding: 2px 7px;
   white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
 }
-.kx-model svg { width: 12px; height: 12px; opacity: .8; }
-.kx-model-missing { color: var(--p-danger-600, var(--p-danger-500)); background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); }
+.kx-model svg { flex: none; width: 12px; height: 12px; opacity: .8; }
+.kx-model-missing { color: var(--p-danger-hover-color); background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); }
 .kx-sub { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .kx-actions { display: flex; gap: 6px; }
@@ -241,7 +243,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   border-color: color-mix(in srgb, var(--p-primary-color) 30%, transparent);
   color: var(--p-primary-color);
 }
-.kx-nav-item-on .kx-nav-meta { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
+.kx-nav-item-on .kx-nav-meta { color: var(--p-primary-hover-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
 
 /* Right-pane form: the prompt section grows to fill the scroll body. */
 .kx-form-grow { flex: 1; min-height: 0; }
@@ -265,8 +267,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 }
 /* Layout wrapper the shared MultiSelectField emits around <wc-multiselect>. */
 .kx-msfield { display: block; width: 100%; min-height: 38px; }
-/* Icon-picker wrapper the shared IconField emits around <wc-icon-picker>. */
-.wc-iconfield { display: inline-block; min-height: 32px; min-width: 44px; vertical-align: top; }
 
 /* Reusable search box (mirrors the KB dialog catalog search). */
 .kx-cat-search {
@@ -469,7 +469,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 .kx-mini-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-mini-btn svg { width: 14px; height: 14px; }
 .kx-mini-btn-on { color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent); }
-.kx-mini-btn-danger:hover { color: var(--p-danger-600, var(--p-danger-500)); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
+.kx-mini-btn-danger:hover { color: var(--p-danger-hover-color); border-color: color-mix(in srgb, var(--p-danger-500) 35%, transparent); }
 
 /* Segmented toggle (Routing: delegates / redirects). */
 .kx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
@@ -499,9 +499,9 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-2p-l .kx-textarea-sm { min-height: 52px; }
   /* Sections wrap onto a second line rather than scrolling out of view. */
   .kx-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; max-width: 100%; }
-  .kx-nav-item { flex: 0 0 auto; width: auto; gap: 6px; padding: 7px 9px; }
-  .kx-nav-ico { width: 18px; height: 18px; }
-  .kx-nav-ico svg { width: 16px; height: 16px; }
+  .kx-nav-item { flex: 1 0 auto; width: auto; justify-content: center; gap: 6px; padding: 7px 4px; }
+  .kx-nav-lbl { flex: none; }
+  .kx-nav-ico { display: none; }
   .kx-2p-r-head { padding: 12px 16px 4px; }
   .kx-2p-r-body { padding: 10px 16px 16px; }
 }
@@ -522,7 +522,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 /* Range, validation, toggle */
 .kx-range { width: 100%; accent-color: var(--p-primary-color); cursor: pointer; }
 .kx-input-err { border-color: var(--p-danger-500); }
-.kx-field-err { font-size: 11.5px; color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-field-err { font-size: 11.5px; color: var(--p-danger-hover-color); }
 .kx-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .kx-toggle-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .kx-toggle-desc { font-size: 11.5px; line-height: 1.35; color: var(--p-text-muted-color); }
@@ -545,10 +545,6 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
 }
 .kx-pick-empty-ico { width: 34px; height: 34px; color: var(--p-text-muted-color); opacity: .5; }
 
-/* Icon picker inline with the Name input (single row), mirroring the KB dialog. */
-.kx-name-row { display: flex; align-items: center; gap: 8px; }
-.kx-name-row .kx-input { flex: 1; min-width: 0; }
-.kx-name-icon { flex: none; display: block; }
 
 /* Phone: stack paired form fields, drop the head into its own row so the search
    and actions get full width, and tighten list rows to stop horizontal overflow. */
@@ -556,7 +552,8 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-field-row { flex-direction: column; gap: 14px; }
   .kx-head-actions { margin-left: 0; width: 100%; }
   .kx-row { gap: 10px; padding: 11px 12px; }
-  .kx-card-actions { opacity: 1; }
+  /* Always shown on a phone, so they take their own place beside the name. */
+  .kx-card-actions { position: static; flex: none; opacity: 1; }
 }
 
 @media (max-width: 560px) {

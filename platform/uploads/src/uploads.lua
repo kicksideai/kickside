@@ -254,6 +254,48 @@ local function stored_sha256(storage: any, storage_path: string): string?
     return type(digest) == "string" and digest or nil
 end
 
+-- A request that resolves to bytes the account already holds keeps its own placement:
+-- every universal stage declaring place_duplicate runs as the requester with the request's
+-- metadata against the existing upload. No second blob is stored and nothing is reprocessed.
+local function place_duplicate(existing: any, actor_id: string, metadata: any): error?
+    local placers, placers_err = upload_type.get_duplicate_placers()
+    if placers_err then
+        return typed(placers_err, errors.UNAVAILABLE, "infrastructure", "duplicate upload stages unavailable: ")
+    end
+    if #placers == 0 then return nil end
+    local executor, recon_err = pipeline_lib.upload_stage_executor(
+        { actor_id = actor_id, metadata = metadata }, "duplicate:" .. tostring(existing.uuid), {
+            upload_id = existing.uuid,
+            actor_id = actor_id,
+            mime_type = existing.mime_type,
+            type_id = existing.type_id,
+        })
+    if recon_err or not executor then
+        return typed(recon_err or "no executor", errors.UNAVAILABLE, "infrastructure",
+            "duplicate upload execution identity unavailable: ")
+    end
+    for _, stage in ipairs(placers) do
+        local result, call_err = executor:call(tostring(stage.func), {
+            upload_id = existing.uuid,
+            mime_type = existing.mime_type,
+            storage_id = existing.storage_id,
+            storage_path = existing.storage_path,
+            size = existing.size,
+            metadata = metadata,
+            processor_id = stage.func,
+        })
+        if call_err then
+            return typed(call_err, errors.UNAVAILABLE, "infrastructure", "duplicate upload stage failed: ")
+        end
+        if type(result) ~= "table" or result.success ~= true then
+            local reported = type(result) == "table" and result.error or nil
+            return failure("duplicate upload stage reported no success" .. (reported and (": " .. tostring(reported)) or ""),
+                errors.UNAVAILABLE, "infrastructure", true)
+        end
+    end
+    return nil
+end
+
 local function persist_file(actor_id: string, file_data: string | stream.Stream, filename: string, size: number, mime_type: string?, storage_id: string?, metadata: any, parent_upload_id: string?, processing: boolean, multipart_token: string?, admission_id: string?)
     metadata = type(metadata) == "table" and metadata or {}
     local bound_id, multipart_payload
@@ -384,6 +426,8 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
         if existing then
             local remove_err = remove_storage_path(storage, storage_path, existing.uuid)
             if remove_err then return nil, remove_err end
+            local place_err = place_duplicate(existing, actor_id, metadata)
+            if place_err then return nil, place_err end
             token_flow.fill_missing_trace_context(existing, trace_context)
             existing.deduped = true
             return existing
@@ -435,6 +479,8 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     if upload.deduped and upload.uuid ~= upload_uuid then
         local remove_err = remove_storage_path(storage, storage_path, upload.uuid)
         if remove_err then return nil, remove_err end
+        local place_err = place_duplicate(upload, actor_id, metadata)
+        if place_err then return nil, place_err end
         token_flow.fill_missing_trace_context(upload, trace_context)
         return upload
     end

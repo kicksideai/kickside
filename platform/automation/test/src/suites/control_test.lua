@@ -170,6 +170,27 @@ local function define_tests()
             test.eq(#spy.sets, 1)
         end)
 
+        test.it("asks the identity writer to give the selected executor access to the automation", function()
+            local id = uuid.v7()
+            seed_drive(id, "main")
+            local spy: ComponentSpy = { sets = {}, access = {} }
+            local component = component_stub(spy, { [id] = 15 })
+            local calls = cf.funcs_stub(component)
+            local written: { Map } = {}
+            local engine = engine_with("owner-1", component, { funcs = { new = function()
+                local builder = calls.new()
+                return { call = function(_, target, args)
+                    written[#written + 1] = args
+                    return builder:call(target, args)
+                end }, nil
+            end } })
+            local _, err = engine.set_execution_identity(id, { principal = GROUP,
+                request_id = "set-identity-access", expected_identity_generation = 0 })
+            test.is_nil(err, tostring(err))
+            test.eq(#written, 1)
+            test.eq(written[1].grant_executor_access, true)
+        end)
+
         test.it("has no persisted dependency wake field", function()
             local db = open_db()
             local dialect = db:type()
@@ -595,6 +616,37 @@ local function define_tests()
             local omitted, omitted_err = engine.get_runtime({ id = id })
             test.is_nil(omitted_err)
             test.is_nil(omitted.drive_status)
+        end)
+
+        test.it("derives the public enabled field from the drives, whichever control changed them", function()
+            local id = uuid.v7()
+            seed_drive(id, "main")
+            local spy: ComponentSpy = { sets = {}, access = {} }
+            local component = component_stub(spy, { [id] = 15 }, { query = function(): (any, any)
+                return { { component_id = id, impl_id = "test:timer", meta = { when = "hourly", enabled = true } } }, nil
+            end })
+            local engine = engine_with("owner-1", component, {
+                registry = { get = function(): (any, any)
+                    return { id = "test:timer", kind = "contract.binding", meta = { type = "kickside.automation",
+                        public_state_schema = { fields = { { key = "when", type = "text" },
+                            { key = "enabled", type = "boolean" } } } } }, nil
+                end },
+            })
+            local function enabled(): any
+                local state, err = engine.read_public_state(id)
+                test.is_nil(err, tostring(err))
+                test.eq(state.when, "hourly")
+                return state.enabled
+            end
+            test.is_true(enabled())
+            local _, pause_err = engine.control(id, { control = "pause", drive_key = "main" })
+            test.is_nil(pause_err, tostring(pause_err))
+            test.is_false(enabled())
+            local _, resume_err = engine.control(id, { control = "resume", drive_key = "main" })
+            test.is_nil(resume_err, tostring(resume_err))
+            test.is_true(enabled())
+            set_drive(id, "main", { enabled = false, phase = "paused" })
+            test.is_false(enabled())
         end)
 
         test.it("lists each automation with the drive status its status action reads", function()

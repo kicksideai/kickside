@@ -6,6 +6,7 @@ local test = require("test")
 local registry = require("registry")
 local store = require("scope_store")
 local projection = require("scope_projection")
+local group_sets = require("group_sets")
 local consts = require("security_consts")
 local time = require("time")
 local storage = require("store")
@@ -590,6 +591,44 @@ local function define_tests()
             changes = assert(registry.snapshot()):changes()
             changes:delete("app:unconfigured_fencer_deny")
             test.is_nil(select(2, changes:apply()))
+            if not ok then error(failure) end
+        end)
+        test.it("keeps a group set not current after its caller fence fails and completes it on the next pass", function()
+            local records = assert(storage.get("app:invalidation_records"))
+            local group = "app:fence_mark_group"
+            local policy_id = "app:fence_mark_policy"
+            local composition_id = "app:fence_mark_composition"
+            local groups = {group}
+            local ok, failure = pcall(function()
+                local changes = assert(registry.snapshot()):changes()
+                changes:create({id = composition_id, kind = "registry.entry", meta = {
+                    type = "kickside.security.group_composition"}, data = {group_id = group, policies = {policy_id}}})
+                changes:create({id = policy_id, kind = "security.policy", data = {groups = {group},
+                    policy = {actions = "access", resources = "app:fence.mark.resource", effect = "allow"}}})
+                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, trigger_reconcile.trigger()))
+                test.not_nil((group_sets.save(groups)))
+
+                records:set("calls", {})
+                records:set("fail_at", 1)
+                local _, failed_err = projection.reconcile({group})
+                records:set("fail_at", nil)
+                test.not_nil(failed_err, "the pass reports the failed caller fence")
+                test.is_false(assert(projection.group_set(groups)).current,
+                    "a set whose caller fence failed is not current")
+
+                local _, retry_err = projection.reconcile({group})
+                test.is_nil(retry_err)
+                test.is_true(assert(projection.group_set(groups)).current,
+                    "the next pass completes the fence and marks the set current")
+            end)
+            records:set("fail_at", nil)
+            local changes = assert(registry.snapshot()):changes()
+            for _, id in ipairs({composition_id, policy_id}) do
+                if registry.get(id) then changes:delete(id) end
+            end
+            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
         test.it("composes an application-declared group from selectable module policies", function()

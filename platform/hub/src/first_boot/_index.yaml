@@ -2,8 +2,9 @@
 version: "1.0"
 namespace: kickside.hub.first_boot
 
-# Installs workspace setup when needed and the modules named by KICKSIDE_INSTALL_MODULES once, through the
-# same Keeper plan + install path as the onboarding queue. The run state lives
+# Installs workspace setup when needed, removes it once setup has ended, and installs the modules named by
+# KICKSIDE_INSTALL_MODULES once, through the same per-module steps as requested install runs
+# (kickside.hub.install_run). The run state lives
 # in the kickside.hub/first_boot_install setting, so a restart does not repeat a
 # finished run. Administrators read per-module state from GET /hub/first-boot.
 
@@ -51,6 +52,17 @@ entries:
     kind: library.lua
     source: file://failure.lua
 
+  - name: steps
+    kind: library.lua
+    meta:
+      comment: Keeper calls behind the installer's per-module steps.
+    source: file://steps.lua
+    imports:
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      installer: kickside.hub.first_boot:installer
+
   - name: state
     kind: library.lua
     source: file://state.lua
@@ -66,10 +78,11 @@ entries:
     default: kickside.hub.first_boot:setup_disabled
     meta:
       value_kind: function.lua
-      description: Users bootstrap status function for installing workspace setup on first boot.
+      description: Users bootstrap status function that decides whether workspace setup is installed or removed at a start.
     targets:
       - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.status}
       - {entry: kickside.hub.first_boot:workspace_setup_read, path: ".policy.resources +="}
+      - {entry: kickside.hub.install_run:run_reads, path: ".policy.resources +="}
 
   - name: workspace_setup_config
     kind: registry.entry
@@ -78,7 +91,7 @@ entries:
   - name: setup_disabled
     kind: function.lua
     source: |
-      return { status = function() return {state = "sealed"} end }
+      return { status = function() return {state = "disabled"} end }
     method: status
 
   - name: workspace_setup_read
@@ -89,6 +102,14 @@ entries:
       actions: [funcs.call, registry.get]
       effect: allow
 
+  - name: migrations
+    kind: library.lua
+    meta:
+      comment: Waits for the Settings and Users migrations the first-boot path reads.
+    source: file://migrations.lua
+    imports:
+      await: wippy.migration:await
+
   - name: process
     kind: process.lua
     meta:
@@ -97,11 +118,11 @@ entries:
     method: main
     modules: [env, time, logger, contract, channel, process]
     imports:
+      migrations: kickside.hub.first_boot:migrations
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: kickside.hub.first_boot:workspace_setup
 
@@ -124,6 +145,7 @@ entries:
         groups: []
         policies:
           - kickside.hub.first_boot:workspace_setup_read
+          - wippy.migration:await_caller
 
   - name: status
     kind: function.lua
@@ -163,7 +185,7 @@ entries:
       comment: First-boot install readiness for the public readiness probe.
     source: file://readiness.lua
     method: readiness
-    modules: [env, contract]
+    modules: [env, contract, system]
     imports:
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
@@ -174,6 +196,7 @@ entries:
       policies:
         - kickside.hub.first_boot:readiness_read
         - kickside.hub.first_boot:workspace_setup_read
+        - kickside.hub.first_boot:readiness_supervisor
 
   - name: readiness_read
     kind: security.policy
@@ -192,4 +215,15 @@ entries:
         - contract.open
         - contract.call
         - access
+      effect: allow
+
+  - name: readiness_supervisor
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: The readiness check reads the state of the first-boot service from the supervisor.
+    policy:
+      resources: supervisor
+      actions: system.read
       effect: allow

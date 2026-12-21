@@ -68,8 +68,14 @@ end
 -- A permanent, input-shaped failure: retrying the identical bytes never succeeds, so
 -- it must not loop through the job's retry budget. The pipeline reads retriable=false
 -- and finalizes the upload terminally on the first attempt.
-local function permanent_failure(message: string): any
-    return { success = false, retriable = false, error = message }
+local function permanent_failure(message: string, failure: any?): any
+    return { success = false, retriable = false, error = message, failure = failure }
+end
+
+local function too_large(size: number): any
+    return permanent_failure("File too large for text extraction (" .. human_mb(size)
+        .. " > " .. human_mb(MAX_FILE_SIZE) .. " limit); no preview stored.",
+        { code = "document_too_large", size = math.floor(size), limit = MAX_FILE_SIZE })
 end
 
 local function describe_input(mime_type: any, filename: any, storage_path: any): any
@@ -274,8 +280,7 @@ end
 -- non-retriable failure with a truthful reason rather than a looping error.
 local function process_text(params: any, storage: any, kind: string): any
     if params.size and tonumber(params.size) and (tonumber(params.size) :: number) > MAX_FILE_SIZE then
-        return permanent_failure("File too large for text extraction (" .. human_mb(tonumber(params.size) :: number)
-            .. " > " .. human_mb(MAX_FILE_SIZE) .. " limit); no preview stored.")
+        return too_large(tonumber(params.size) :: number)
     end
 
     local content = storage:readfile(params.storage_path :: string) :: string
@@ -283,8 +288,7 @@ local function process_text(params: any, storage: any, kind: string): any
         error("Failed to read file")
     end
     if #content > MAX_FILE_SIZE then
-        return permanent_failure("File too large for text extraction (" .. human_mb(#content)
-            .. " > " .. human_mb(MAX_FILE_SIZE) .. " limit); no preview stored.")
+        return too_large(#content)
     end
 
     local metadata = content_metadata(params)
@@ -329,7 +333,8 @@ end
 --   - size: The file size in bytes
 --   - metadata: Upload metadata
 -- @return Table with processing result ({ success = true, metadata } on success;
---   { success = false, retriable = false, error } for a permanent input failure).
+--   { success = false, retriable = false, error, failure } for a permanent input failure;
+--   failure is { code, ... } for the Uploads screen).
 local function process(params)
     if not params.upload_id or not params.storage_id or not params.storage_path then
         error("Missing required parameters")

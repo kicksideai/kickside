@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.51](https://github.com/kicksideai/kickside/compare/users-v0.2.50...users-v0.2.51) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
+## [0.2.50](https://github.com/kicksideai/kickside/compare/users-v0.2.49...users-v0.2.50) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+* **users:** show the server's reason when saving an account is refused ([#1333](https://github.com/kicksideai/kickside/issues/1333)) ([6407d1e](https://github.com/kicksideai/kickside/commit/6407d1eae0eba2281f7ea7e4f324d3243ef4c3a2))
+
+## [0.2.49](https://github.com/kicksideai/kickside/compare/users-v0.2.48...users-v0.2.49) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** services attach the migration caller policy and wait for slow migrations ([#1319](https://github.com/kicksideai/kickside/issues/1319)) ([ebd49ae](https://github.com/kicksideai/kickside/commit/ebd49ae225d4879d4b8dd248ac615d0d406c3edd))
+
+## [0.2.48](https://github.com/kicksideai/kickside/compare/users-v0.2.47...users-v0.2.48) (2026-12-19)
+
+
+### Bug Fixes
+
+* **platform:** settings, users, security and channel services wait for their migrations ([#1307](https://github.com/kicksideai/kickside/issues/1307)) ([1dfbaa0](https://github.com/kicksideai/kickside/commit/1dfbaa0f9397d696a40861ad7e34863ddf4aed9a))
+* **users:** one startup banner that waits for the web server ([#1276](https://github.com/kicksideai/kickside/issues/1276)) ([65f4912](https://github.com/kicksideai/kickside/commit/65f4912e1ce426e3d0d127df54de0fa9188c5238))
+* **users:** own password change warns before it signs the person out, from both entry points ([#1273](https://github.com/kicksideai/kickside/issues/1273)) ([8934c41](https://github.com/kicksideai/kickside/commit/8934c41295a47d937f57516ff348b2ffb367a615))
+
 ## [0.2.47](https://github.com/kicksideai/kickside/compare/users-v0.2.46...users-v0.2.47) (2026-12-17)
 
 

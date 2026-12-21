@@ -2,7 +2,7 @@
 // The facts setup progress derives from, each read from the HTTP API of the
 // module that owns it. A read that fails rejects: an unreadable fact is never
 // an empty or completed one.
-import type { PendingSetup } from './steps.ts'
+import type { InstallRunFact, PendingSetup } from './items.ts'
 
 export interface FactApi {
   get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: T }>
@@ -95,6 +95,25 @@ export async function readPendingSetups(api: FactApi): Promise<PendingSetup[]> {
   return answer.setups
     .filter(setup => setup.ready !== true)
     .map(setup => ({ requirement: String(setup.requirement), title: String(setup.title || setup.requirement) }))
+}
+
+interface InstallRunAnswer extends Refusal {
+  id?: string
+  status?: string
+  active?: boolean
+  modules?: { component?: unknown; status?: unknown }[]
+}
+
+// readInstallRun reads the latest module install run the Hub executes: it keeps going after setup is left,
+// so the Modules item shows it again on return.
+export async function readInstallRun(api: FactApi): Promise<InstallRunFact> {
+  const { data } = await api.get<InstallRunAnswer>('/api/v1/hub/install-run')
+  const answer = answered(data, 'The module install status')
+  const modules = (Array.isArray(answer.modules) ? answer.modules : [])
+    .map(module => ({ component: String(module.component).toLowerCase(), status: String(module.status) }))
+  const state = answer.status === 'running' ? (answer.active === true ? 'running' : 'interrupted')
+    : answer.status === 'completed' || answer.status === 'failed' ? answer.status : 'none'
+  return { ...(typeof answer.id === 'string' ? { id: answer.id } : {}), state, modules }
 }
 
 // readAgentTokens reads how many MCP tokens Keeper has issued. Keeper's
