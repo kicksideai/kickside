@@ -438,7 +438,9 @@ onUnmounted(() => {
     height: 20px;
   }
   .system-tabs :deep(.p-tab) {
+    min-width: 40px;
     min-height: 44px;
+    justify-content: center;
     padding-inline: 8px;
   }
   .system-tabs :deep(.p-tab svg) { display: none; }
