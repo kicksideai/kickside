@@ -1386,6 +1386,20 @@ local function define_tests()
 			end
 		end)
 
+		test.it("completes an upload when no transcriber is installed and keeps that code public", function()
+			local upload = create_transcription_upload("transcription-missing", {
+				transcription_error_test = "asr_error",
+				transcription_error_code = "transcriber_missing",
+			})
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row, row_err = upload_query_repo.get(upload.uuid)
+			test.is_nil(row_err)
+			test.eq("transcriber_missing", row.metadata.asr_error)
+			test.eq("transcriber_missing", metadata_sanitizer.public(row.metadata).asr_error)
+		end)
+
 		test.it("classifies transient and permanent transcription codes", function()
 			for _, case in ipairs({
 				{ code = "transcription_failed", retriable = true },
