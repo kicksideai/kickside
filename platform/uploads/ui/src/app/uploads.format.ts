@@ -102,8 +102,9 @@ const TRANSCRIPTION_MESSAGES: Record<string, string> = {
   no_text_detected: 'No text was found in this file.',
   too_large: 'The file is too large for transcription.',
   transcript_too_large: 'The transcript is too large to keep.',
+  transcriber_missing: 'Speech cannot be turned into text because no transcriber is installed. An administrator installs a transcriber module in System > Modules.',
 }
-const TRANSCRIPTION_OUTCOMES = new Set(['no_text_detected', 'too_large', 'transcript_too_large'])
+const TRANSCRIPTION_OUTCOMES = new Set(['no_text_detected', 'too_large', 'transcript_too_large', 'transcriber_missing'])
 
 export interface UploadNotice {
   tone: 'error' | 'info'

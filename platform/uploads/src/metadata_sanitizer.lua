@@ -44,6 +44,7 @@ metadata_sanitizer.TRANSCRIPTION_ERROR_KEYS = { "ocr_error", "asr_error", "conve
 local TRANSCRIPTION_KEY_SET = { ocr_error = true, asr_error = true, conversion_error = true }
 local TRANSCRIPTION_CODES = {
     no_text_detected = true,
+    transcriber_missing = true,
     too_large = true,
     transcript_too_large = true,
     transcription_failed = true,

@@ -268,9 +268,11 @@ end
 
 -- Transcription stages report a soft failure as success = true plus a code under
 -- <kind>_error, so the upload must read that code or it settles as completed with
--- no text. Content outcomes describe the file, not a failure; permanent codes fail
+-- no text. Content outcomes leave the file as it is and are no failure; permanent codes fail
 -- at once; any other code retries. Provider text is stored as transcription_failed.
-local TRANSCRIPTION_CONTENT_OUTCOMES = { no_text_detected = true, too_large = true, transcript_too_large = true }
+local TRANSCRIPTION_CONTENT_OUTCOMES = {
+    no_text_detected = true, too_large = true, transcript_too_large = true, transcriber_missing = true,
+}
 local TRANSCRIPTION_PERMANENT_ERRORS = { storage_pointer_missing = true }
 
 local TRANSCRIPTION_KEYS = { ocr_error = true, asr_error = true, conversion_error = true }
