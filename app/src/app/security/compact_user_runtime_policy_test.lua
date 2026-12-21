@@ -52,6 +52,17 @@ return {run = test.run_cases(function()
             test.eq(scope:evaluate(actor, "funcs.call", "kickside.models.persist:load_profile"), "undefined")
         end)
 
+        test.it("denies default members direct calls and contracts on Models persistence libraries", function()
+            local actor = assert(security.new_actor("models-matrix-member", {}))
+            local scope = assert(execution.scope_from_groups({"kickside.security.groups:members"}))
+            for _, resource in ipairs({"kickside.models.persist:repo", "kickside.models.persist:models_secrets"}) do
+                for _, action in ipairs({"funcs.call", "funcs.security", "contract.get", "contract.open",
+                    "contract.implementations", "contract.security"}) do
+                    test.eq(scope:evaluate(actor, action, resource), "undefined", action .. " " .. resource)
+                end
+            end
+        end)
+
         test.it("does not grant members creation of system actors", function()
             local actor = assert(security.new_actor("actor-creation-member", {}))
             for _, group in ipairs({"app.security:user", "app.security:members", "kickside.security.groups:members"}) do
