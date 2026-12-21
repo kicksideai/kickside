@@ -31,3 +31,16 @@ it('the light warn Tag ink reads at 4.5:1 on its wash', () => {
   const wash = mix(token('500'), [255, 255, 255], 0.18)
   expect(contrast(ink, wash)).toBeGreaterThanOrEqual(4.5)
 })
+
+// The theme paints a plain Tag in dark with primary 300 on a 15% primary wash. The dark primary ramp is
+// mirrored, so 300 is its dark end; the ink is 700, the light end.
+it('the dark plain Tag ink reads at 4.5:1 on its wash, in the system and the forced dark theme', () => {
+  const plain = '.p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast)'
+  for (const scope of [':root:not(.w-theme-light)', ':host(:not(.w-theme-light))', ':root.w-theme-dark', ':host(.w-theme-dark)']) expect(tagCss).toContain(`${scope} ${plain}`)
+  const inks = [...tagCss.matchAll(/\.p-tag-contrast\)\s*\{\s*color:\s*var\((--p-primary-\d+)\)/g)].map(match => match[1])
+  expect(inks).toEqual(['--p-primary-700', '--p-primary-700'])
+  const dark = (facade as unknown as Record<string, Record<string, string>>)['@dark']
+  const primary = hex(dark['--p-primary'])
+  const share = Number(/^color-mix\(in srgb, var\(--p-primary\) (\d+)%, white\)$/.exec(dark['--p-primary-700'])![1]) / 100
+  expect(contrast(mix(primary, [255, 255, 255], share), mix(primary, hex(dark['--p-content-background']), 0.15))).toBeGreaterThanOrEqual(4.5)
+})
