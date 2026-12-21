@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.59](https://github.com/kicksideai/kickside/compare/skills-v0.1.58...skills-v0.1.59) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.1.58](https://github.com/kicksideai/kickside/compare/skills-v0.1.57...skills-v0.1.58) (2026-12-21)
 
 

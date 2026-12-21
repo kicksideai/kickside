@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.52](https://github.com/kicksideai/kickside/compare/users-v0.2.51...users-v0.2.52) (2026-12-21)
+
+
+### Bug Fixes
+
+* **users, security, models, ui-kit:** cut text carries its full text; a model's chips stay on one line ([#1403](https://github.com/kicksideai/kickside/issues/1403)) ([b308acc](https://github.com/kicksideai/kickside/commit/b308accfe9f0ccc7b9ff2f44bbdaa3ab5fe05e41))
+* **users,automation:** show the selected run-as account and dim disabled buttons ([#1419](https://github.com/kicksideai/kickside/issues/1419)) ([a19c033](https://github.com/kicksideai/kickside/commit/a19c033e3ca87e525f3d98a8c0f665eba80d5c1f))
+
 ## [0.2.51](https://github.com/kicksideai/kickside/compare/users-v0.2.50...users-v0.2.51) (2026-12-21)
 
 

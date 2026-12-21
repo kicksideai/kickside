@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.63](https://github.com/kicksideai/kickside/compare/automation-v0.2.62...automation-v0.2.63) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+* **users,automation:** show the selected run-as account and dim disabled buttons ([#1419](https://github.com/kicksideai/kickside/issues/1419)) ([a19c033](https://github.com/kicksideai/kickside/commit/a19c033e3ca87e525f3d98a8c0f665eba80d5c1f))
+
 ## [0.2.62](https://github.com/kicksideai/kickside/compare/automation-v0.2.61...automation-v0.2.62) (2026-12-21)
 
 

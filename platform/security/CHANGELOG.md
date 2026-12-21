@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.44](https://github.com/kicksideai/kickside/compare/security-v0.2.43...security-v0.2.44) (2026-12-21)
+
+
+### Bug Fixes
+
+* **users, security, models, ui-kit:** cut text carries its full text; a model's chips stay on one line ([#1403](https://github.com/kicksideai/kickside/issues/1403)) ([b308acc](https://github.com/kicksideai/kickside/commit/b308accfe9f0ccc7b9ff2f44bbdaa3ab5fe05e41))
+
 ## [0.2.43](https://github.com/kicksideai/kickside/compare/security-v0.2.42...security-v0.2.43) (2026-12-21)
 
 
