@@ -4,6 +4,7 @@
 @import "@kickside/ui-kit/kx-modal-head.css";
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-shell.css";
+@import "@kickside/ui-kit/kx-cut.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -76,8 +77,8 @@ wippy-loading, wippy-error { height: 100%; }
   font-weight: 700; font-size: 13px;
 }
 .ku-id { flex: 1 1 auto; min-width: 0; }
-.ku-name { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ku-email { font-size: 12px; line-height: 16px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ku-name { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--p-text-color); }
+.ku-email { font-size: 12px; line-height: 16px; color: var(--p-text-muted-color); }
 .ku-account .ku-badge { flex: none; }
 /* Status and Roles share this wrapper, so their chips sit on one line and one height. */
 .ku-meta { display: flex; align-items: center; flex-wrap: nowrap; gap: 5px; height: var(--ku-control-height); }
