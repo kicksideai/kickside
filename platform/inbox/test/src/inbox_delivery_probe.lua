@@ -2,8 +2,19 @@ local events = require("inbox_events")
 local resolve = require("inbox_resolve")
 
 local function run(input: any): any
+    if input.operation == "create" then
+        local id, create_err = events.create({
+            id = input.id,
+            item_type = input.item_type,
+            title = input.title,
+            content = input.content,
+            metadata = input.metadata,
+        })
+        if create_err then return nil, create_err end
+        return { id = id }, nil
+    end
     if input.operation == "resolve" then
-        return resolve.apply(input.id, "dismiss", {})
+        return resolve.apply(input.id, input.action or "dismiss", input.form or {})
     end
     local id, create_err = events.create({ id = input.id, item_type = "notice", title = "Early deletion",
         content = "Durable body", idempotency_key = input.id .. ":create" })

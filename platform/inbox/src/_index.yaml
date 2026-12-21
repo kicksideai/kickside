@@ -184,7 +184,7 @@ entries:
     kind: library.lua
     meta: { comment: "Validates and applies a declared action synchronously, then appends the terminal resolution event after the idempotent callback succeeds." }
     source: file://resolve.lua
-    modules: [funcs, security]
+    modules: [funcs, security, logger, time]
     imports:
       object_fields: kickside.inbox.persist:object_fields
       inbox_types: kickside.inbox:inbox_types
