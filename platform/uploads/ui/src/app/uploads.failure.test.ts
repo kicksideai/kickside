@@ -3,7 +3,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Uploads from './uploads.vue'
-import { failureReason } from './uploads.format'
+import { failureReason, uploadNotice } from './uploads.format'
 import type { Upload } from './uploads.types'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -108,6 +108,16 @@ describe('the reason a failed upload gives', () => {
     },
   ])('names $kind', ({ upload, reason }) => {
     expect(failureReason(upload)).toBe(reason)
+  })
+})
+
+describe('audio with no transcriber installed', () => {
+  it('says what is missing and who installs it', () => {
+    const upload = failed({ status: 'completed', error: undefined, mime_type: 'audio/wav', filename: 'call.wav', meta: { asr_error: 'transcriber_missing' } })
+    expect(uploadNotice(upload)).toEqual({
+      tone: 'info',
+      text: 'Speech cannot be turned into text because no transcriber is installed. An administrator installs a transcriber module in System > Modules.',
+    })
   })
 })
 
