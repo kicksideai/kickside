@@ -89,6 +89,17 @@ entries:
     method: linear
     modules: [ctx]
 
+  - name: engine_slow_linear
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only step that takes two seconds.
+    source: file://../../suites/slow_step.lua
+    method: run
+    modules: [time]
+
   - name: engine_run_context
     kind: function.lua
     meta:

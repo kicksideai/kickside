@@ -222,6 +222,11 @@ entries:
         presentation: { category: Testing, blurb: A public Block the agent catalog may offer. }
         execution: { kind: function, function_id: app:engine_linear }
 
+  - name: block.engine_slow_linear
+    kind: registry.entry
+    meta: *test_block_meta
+    data: { block: { api_version: kickside.block/v1, input: *object_schema, config: *object_schema, output: *object_schema, ports: *result_port, execution: { kind: function, function_id: app:engine_slow_linear } } }
+
   - name: block.engine_lane_guard
     kind: registry.entry
     meta: *test_block_meta
