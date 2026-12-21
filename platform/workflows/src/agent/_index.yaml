@@ -27,7 +27,8 @@ entries:
     meta:
       type: tool
       title: Run Workflow
-      private: true
+      description: Run a published workflow with the given input.
+      icon: tabler:player-play
       input_schema:
         type: object
         additionalProperties: false
@@ -52,7 +53,7 @@ entries:
         description: The Flow's Finish output; a run waiting for a person returns { status = waiting, run_id }; a run that ends failed returns { success = false, error, run_id }.
       llm_alias: RunFlow
       llm_description: Run an exact published Workflow selected from the current user's Workflow catalog.
-      comment: Hidden generic Workflow tool. Re-resolves actor-scoped access and Start schema before native Dataflow execution.
+      comment: Generic Workflow tool omitted from discovery by absent meta.public. Re-resolves actor-scoped access and Start schema before native Dataflow execution.
     source: file://agent_tool.lua
     method: flow_run_handler
     modules: [ctx]

@@ -172,6 +172,13 @@ resource access determine which tools are available.
 | [`WorkflowsRead`](src/agent/_index.yaml) | `limit`, `offset` |
 | [`WorkflowsManage`](src/agent/_index.yaml) | See the operation schema |
 
+`RunFlow` (`kickside.workflows.agent:flow_run_tool`) omits `meta.public` to stay
+out of tool discovery while leaving `meta.private` unset, so tool approval asks
+under `require = "all"` and runs without prompting when unmarked under
+`require = "marked"`. Its chat row displays its title (`Run Workflow`),
+description, and arguments. Calling it without a valid, authorized published
+`flow_ref` fails actor-scoped catalog and Start-schema validation before execution.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration
