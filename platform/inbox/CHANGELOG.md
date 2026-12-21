@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.90](https://github.com/kicksideai/kickside/compare/inbox-v0.1.89...inbox-v0.1.90) (2026-12-21)
+
+
+### Features
+
+* **inbox:** an item that ends elsewhere stays open and says how; producers close items with a note; defaults for router, server and process host ([#1397](https://github.com/kicksideai/kickside/issues/1397)) ([f20c8fc](https://github.com/kicksideai/kickside/commit/f20c8fc6dc23218f15c556765c0b4d15fbc1530b))
+* **workflows:** a wait says whether a person ends it, and where ([#1422](https://github.com/kicksideai/kickside/issues/1422)) ([bebeb55](https://github.com/kicksideai/kickside/commit/bebeb55c0a731f362727cba8c512202523a47a71))
+
+
+### Bug Fixes
+
+* **inbox:** a decided item is gone from the pending list when the answer arrives ([#1400](https://github.com/kicksideai/kickside/issues/1400)) ([d2b3739](https://github.com/kicksideai/kickside/commit/d2b3739dbc93a59faf620ded615bf83ef5f4feb7))
+* **inbox:** cut titles and previews in the list carry their full text ([#1385](https://github.com/kicksideai/kickside/issues/1385)) ([de39c72](https://github.com/kicksideai/kickside/commit/de39c72730bdb7aacdd6e889cfafc6117d0ebe7a))
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+* **workflows:** report the true engine status from the Run Workflow tool ([#1417](https://github.com/kicksideai/kickside/issues/1417)) ([e6f31ca](https://github.com/kicksideai/kickside/commit/e6f31ca73657ffd2307521fe1c5fccf842495935))
+
 ## [0.1.89](https://github.com/kicksideai/kickside/compare/inbox-v0.1.88...inbox-v0.1.89) (2026-12-21)
 
 
