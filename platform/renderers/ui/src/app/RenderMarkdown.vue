@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, nextTick, watch, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, nextTick, watch, onBeforeUnmount, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
-import { api } from '@wippy-fe/proxy'
+import { api, on } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
 import { usePreview } from '../preview/usePreview'
 import { needsPaging } from '../preview/protocol'
 import TablePager from './TablePager.vue'
+import { diagramCss, diagramTheme, groundUnder, labelAuthorFills } from './diagramTheme'
 
 const props = useProps<{ source?: string; sourceUrl?: string }>()
 const preview = usePreview()
@@ -37,40 +38,52 @@ async function load() {
 }
 watch(() => [props.value?.source, props.value?.sourceUrl], load, { immediate: true })
 const html = computed(() => result.value?.kind === 'markdown' ? result.value.html : '')
+// The source of each diagram block; drawing replaces it in the block.
+const diagramSources = new WeakMap<HTMLElement, string>()
 async function drawDiagrams() {
   const generation = ++diagramGeneration
   await nextTick()
   if (generation !== diagramGeneration) return
   const blocks = [...(body.value?.querySelectorAll<HTMLElement>('.md-mermaid') ?? [])]
   for (const block of blocks) {
-    const source = block.textContent ?? ''
+    const source = diagramSources.get(block) ?? block.textContent ?? ''
+    diagramSources.set(block, source)
     try {
       const { default: mermaid } = await import('mermaid')
       if (generation !== diagramGeneration) return
       const theme = getComputedStyle(block)
-      const surface = theme.getPropertyValue('--p-content-background').trim()
-      const border = theme.getPropertyValue('--p-content-border-color').trim()
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base',
-        themeVariables: {
-          primaryColor: surface, secondaryColor: surface, tertiaryColor: surface,
-          primaryBorderColor: border, primaryTextColor: theme.color,
-          secondaryTextColor: theme.color, tertiaryTextColor: theme.color,
-          textColor: theme.color, lineColor: theme.color, fontFamily: theme.fontFamily, fontSize: theme.fontSize,
-        },
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', themeCSS: diagramCss(theme.color),
+        themeVariables: diagramTheme({
+          surface: groundUnder(block, theme.getPropertyValue('--p-content-background').trim()), ink: theme.color,
+          fontFamily: theme.fontFamily, fontSize: theme.fontSize,
+        }),
       })
       const { svg } = await mermaid.render(`md-mermaid-${crypto.randomUUID()}`, source)
       if (generation !== diagramGeneration) return
       block.innerHTML = svg
+      labelAuthorFills(block)
     } catch (cause: unknown) {
       if (generation !== diagramGeneration) return
       const note = document.createElement('div')
       note.className = 'md-mermaid-error'
       note.textContent = `Diagram could not render: ${cause instanceof Error ? cause.message : String(cause)}`
-      block.appendChild(note)
+      block.replaceChildren(source, note)
     }
   }
 }
 watch(html, drawDiagrams, { immediate: true })
+// Mermaid writes the colours of the moment into the drawing, so the diagrams are drawn again when the scheme changes:
+// the system's, or the theme mode chosen in the app.
+const systemScheme = window.matchMedia('(prefers-color-scheme: dark)')
+let stopThemeMode: (() => void) | undefined
+onMounted(() => {
+  systemScheme.addEventListener('change', drawDiagrams)
+  stopThemeMode = on('@theme', drawDiagrams)
+})
+onBeforeUnmount(() => {
+  systemScheme.removeEventListener('change', drawDiagrams)
+  stopThemeMode?.()
+})
 // Each table mounts into its own placeholder in the body, with a pager only when it
 // spans more than one page. Paging replaces that table alone; the body stays in place.
 const tableSlots = shallowRef<HTMLElement[]>([])
