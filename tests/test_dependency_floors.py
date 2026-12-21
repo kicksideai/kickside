@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-"""A module that uses an entry of another module declares at least the version that brought the entry.
+"""A module can be updated on every installation, whatever else is installed there.
 
 An installation keeps the version of a dependency it has until a declaration asks for more, so an update to a module
-with a missing floor is refused there.
+with a missing floor is refused there. A requirement whose default names an entry the installation lacks blocks the
+update the same way.
 """
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = [*ROOT.glob("core/*/src"), *ROOT.glob("platform/*/src")]
+APPLICATION = "kickside/kickside"
 
 # Entry of another repository's module: the module and the first version whose entry does what the callers rely on.
 FLOORS = {
@@ -49,6 +51,40 @@ class DependencyFloorTest(unittest.TestCase):
                 with self.subTest(module=str(source.parent.relative_to(ROOT)), component=component):
                     self.assertGreaterEqual(declared.get(component, (0, 0, 0)), version)
         self.assertGreater(used, 0)
+
+    def test_the_default_of_a_requirement_names_an_entry_the_module_or_the_application_brings(self):
+        owners, dependencies, defaults = {}, {}, []
+        for source in SOURCES:
+            manifest = yaml.safe_load((source.parent / "wippy.yaml").read_text())
+            module = manifest["organization"] + "/" + manifest["module"]
+            dependencies[module] = set()
+            for index in sorted(source.rglob("_index.yaml")):
+                document = yaml.safe_load(index.read_text()) or {}
+                for entry in document.get("entries") or []:
+                    owners[document["namespace"] + ":" + entry["name"]] = module
+                    if entry.get("kind") == "ns.dependency":
+                        dependencies[module].add(entry.get("component"))
+                    if entry.get("kind") == "ns.requirement" and (entry.get("meta") or {}).get("value_kind"):
+                        defaults.append((module, entry["name"], entry.get("default")))
+
+        dependencies[APPLICATION] = {entry.get("component") for entry in entries(ROOT / "app/src")
+                                     if entry.get("kind") == "ns.dependency"}
+
+        def brought(module):
+            known, waiting = set(), [module, APPLICATION]
+            while waiting:
+                current = waiting.pop()
+                if current not in known:
+                    known.add(current)
+                    waiting.extend(dependencies.get(current, ()))
+            return known
+
+        self.assertTrue(defaults)
+        for module, name, default in defaults:
+            owner = owners.get(str(default))
+            if owner:
+                with self.subTest(module=module, requirement=name, default=default):
+                    self.assertIn(owner, brought(module))
 
 
 if __name__ == "__main__":

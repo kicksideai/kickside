@@ -500,18 +500,6 @@ entries:
   # ─── Startup banner ──────────────────────────────────────────────────
   # One block per start: address, next step, data folder, stop and start again.
 
-  - name: setup_page
-    kind: ns.requirement
-    default: kickside.first-run.api:page.endpoint
-    meta:
-      value_kind: http.endpoint
-      description: Setup page endpoint; the banner names the setup address once it is registered.
-    targets:
-      - entry: kickside.users:banner_config
-        path: .meta.setup_page
-      - entry: kickside.users.security:banner_read
-        path: ".policy.resources +="
-
   - name: data_dir
     kind: ns.requirement
     default: app:data_dir
@@ -528,7 +516,8 @@ entries:
     kind: registry.entry
     meta:
       private: true
-      setup_page: ""
+      # The setup page is installed only while setup is open; the banner names the setup address while it is.
+      setup_page: kickside.first-run.api:page.endpoint
       data_dir: ""
 
   - name: banner
