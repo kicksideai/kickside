@@ -83,7 +83,7 @@ local function active_count(tx: any, trigger_id: string, limit: number): (number
     return #rows, nil
 end
 
-local function make_run(args: any, id: string, dataflow_id: string): (any?, any?)
+local function make_run(args: any, id: string, dataflow_id: string, check_at: string): (any?, any?)
     if type(args.execution_identity_json) ~= "string" or args.execution_identity_json == "" then
         return nil, errors.new({ kind = errors.INVALID,
             message = "workflow run execution identity is required" })
@@ -100,7 +100,7 @@ local function make_run(args: any, id: string, dataflow_id: string): (any?, any?
         started_at = timestamp, invocation_id = args.invocation_id,
         binding_id = args.automation_revision and (args.binding_id or args.trigger_id) or nil,
         binding_revision = args.automation_revision, admission_state = "unadmitted",
-        completion_check_at = timestamp, execution_identity_json = args.execution_identity_json,
+        completion_check_at = check_at, execution_identity_json = args.execution_identity_json,
         creation_payload_json = args.creation_payload_json }, nil
 end
 
@@ -133,8 +133,8 @@ local function insert_record(tx: any, record: any): (any?, any?)
     return { row = record, existing = false }, nil
 end
 
-local function insert_run(tx: any, args: any, id: string, dataflow_id: string, operation: string): (any?, any?)
-    local record, record_err = make_run(args, id, dataflow_id)
+local function insert_run(tx: any, args: any, id: string, dataflow_id: string, operation: string, check_at: string): (any?, any?)
+    local record, record_err = make_run(args, id, dataflow_id, check_at)
     if record_err or not record then return nil, record_err end
     local encoded, encode_err = json.encode(record)
     if encode_err or type(encoded) ~= "string" then
@@ -228,7 +228,8 @@ function M.reserve(args: any): (any?, any?)
             if count >= max_inflight then return { capacity = true }, nil end
         end
         local id, dataflow_id = args.run_id or uuid.v4(), args.dataflow_id or uuid.v4()
-        return insert_run(tx, args, id, dataflow_id, "run_admission")
+        local check_at = now(((runtime_policy :: any).admission_timeout_ms :: integer) / 1000)
+        return insert_run(tx, args, id, dataflow_id, "run_admission", check_at)
     end)
     if transaction_err or not result then return nil, transaction_err end
     local _, wake_err = wake_if_pending((result :: any).row)
@@ -245,7 +246,7 @@ end
 function M.merge(row: any, observation: any, token: string?): (any?, any?)
     local status = type(observation) == "table" and observation.status or nil
     local terminal = M.terminal_status(status)
-    if status ~= "running" and not terminal then return { admitted = false, pending = true }, nil end
+    if status ~= "running" and status ~= "waiting" and not terminal then return { admitted = false, pending = true }, nil end
     local next_check_at: string? = nil
     if not terminal and not token then
         local policy_err: any

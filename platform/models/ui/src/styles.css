@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-shell.css";
 @import "@kickside/ui-kit/kx-state.css";
@@ -158,7 +159,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-notice-text { flex: 1; min-width: 0; }
 .km-notice.is-info { color: var(--p-text-color); background: var(--kx-overlay-subtle); }
 .km-notice.is-danger {
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--kx-ink-danger);
   border-color: color-mix(in srgb, var(--p-danger-500) 32%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-danger-500) 9%, transparent);
 }
@@ -402,7 +403,7 @@ wippy-loading, wippy-error { height: 100%; }
      The actions column is fixed-width so rows with fewer actions never shift the
      other columns. */
   --km-cols: 32px minmax(0, 1.75fr) minmax(0, 1.3fr) 76px var(--km-acts-w);
-  --km-acts-w: 138px;
+  --km-acts-w: 146px;
 }
 
 .km-pool-head {
@@ -435,7 +436,8 @@ wippy-loading, wippy-error { height: 100%; }
 
 
 
-.km-pool-table { flex: 1; min-height: 0; overflow: auto; }
+/* The rows follow the width of the pool, which the navigation and the provider list share with it. */
+.km-pool-table { flex: 1; min-height: 0; overflow: auto; container: km-pool / inline-size; }
 
 .km-pool-more {
   display: flex;
@@ -507,21 +509,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mrow-prov { font-weight: 620; color: var(--p-text-color); }
 .km-mrow-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
-.km-mrow-tags {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 2px 0;
-}
-
-.km-tag-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.km-tag-classes .km-pill {
-  border: 1px solid color-mix(in srgb, var(--p-primary-color) 32%, transparent);
-  font-weight: 700;
-}
-.km-tag-caps .km-pill { font-weight: 600; }
+.km-mrow-tag { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-color); }
 
 .km-mrow-limits { display: flex; flex-direction: column; gap: 2px; justify-self: end; text-align: right; }
 .km-mrow-limits span { color: var(--p-text-muted-color); font-size: 11px; }
@@ -785,8 +773,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-test-result svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .km-test-result span { min-width: 0; overflow-wrap: anywhere; }
 .km-test-result.testing { color: var(--p-text-muted-color); background: var(--kx-overlay-subtle); }
-.km-test-result.ok { color: var(--p-success-600, var(--p-success-500)); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
-.km-test-result.fail { color: var(--p-danger-600, var(--p-danger-500)); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
+.km-test-result.ok { color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
+.km-test-result.fail { color: var(--kx-ink-danger); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
 
 /* ── Model probe result ────────────────────────────────────────────────── */
 .km-probe {
@@ -944,7 +932,7 @@ wippy-loading, wippy-error { height: 100%; }
   .km-pool-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (max-width: 860px) {
+@container km-pool (max-width: 760px) {
   .km-pool-cols { display: none; }
   .km-mrow { grid-template-columns: 34px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
   .km-mrow .km-avatar { grid-column: 1; grid-row: 1; }
@@ -977,10 +965,12 @@ wippy-loading, wippy-error { height: 100%; }
   }
   .km-mrow-limit-chips b { color: var(--p-text-color); font-weight: 700; }
   /* Keep classes/caps visible on the row, wrapped under the name. */
-  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .km-mrow-tags .km-tag-group { flex-wrap: wrap; }
+  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; }
   .km-mrow-probe { grid-column: 1 / -1; padding-left: 10px; }
   .km-mrow-probe-head .p-button { margin-left: 0; }
+}
+
+@media (max-width: 860px) {
   .km-form-grid, .km-form-grid.four { grid-template-columns: 1fr; }
 }
 
@@ -1005,7 +995,7 @@ wippy-loading, wippy-error { height: 100%; }
   border: 1px solid color-mix(in srgb, var(--p-warn-500) 30%, transparent);
   border-radius: var(--kx-radius-8);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
-  color: var(--p-warn-700);
+  color: var(--kx-ink-warn);
   font-size: 12px;
   line-height: 1.45;
   margin-bottom: 20px;
@@ -1030,7 +1020,7 @@ wippy-loading, wippy-error { height: 100%; }
   display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: var(--kx-radius-8); font-size: 12.5px;
 }
-.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
+.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
 .ob-result svg { width: 16px; height: 16px; flex: none; }
 .ob-billing-link { margin-left: auto; font-weight: 600; color: inherit; text-decoration: underline; white-space: nowrap; }
 

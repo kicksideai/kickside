@@ -18,6 +18,12 @@ function writer.create(params: any): (any, any?)
     return data, nil
 end
 
+-- The current actor's own Inbox component, the source of aggregate items a
+-- producer delivers to that person's Inbox. nil without an actor.
+function writer.own_component_id(): string?
+    return events().current_component_id()
+end
+
 function writer.delete(id: string, idempotency_key: string?): (any, any?)
     local ok, err = events().delete(id, idempotency_key)
     if not ok then return nil, err end

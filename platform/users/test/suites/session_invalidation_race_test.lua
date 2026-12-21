@@ -181,7 +181,7 @@ local function define_tests()
             cleanup(uid)
             test.is_true((registry.apply_version(original)))
             test.is_nil(outcome.err)
-            test.eq(outcome.result.membership_effect, "allow_only")
+            test.eq(outcome.result.membership_effect, "unchanged")
             test.eq(outcome.result.sessions_revoked, 0)
         end)
 

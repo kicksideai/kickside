@@ -1,7 +1,7 @@
 organization: kickside
 module: core
 type: library
-description: KickSide engine root — threads, events, projections, retention, lifecycle reaping, thread notifications, proc supervision
+description: "Stores conversations and events, and runs the work behind them."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

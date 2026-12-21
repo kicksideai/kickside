@@ -41,6 +41,15 @@ describe('Inbox files', () => {
     expect(view.text()).toContain('report.pdf')
     expect(view.find('[data-testid="inbox-file-locked"]').exists()).toBe(true)
   })
+  it('gives a cut file name its full text as a tooltip', async () => {
+    // happy-dom lays nothing out: every element reports more text than it has room for.
+    const widths = [vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400), vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)]
+    try {
+      const view = mountItem(item as Item)
+      await flushPromises()
+      expect(view.get('.kx-file-name').attributes('title')).toBe('report.pdf')
+    } finally { for (const width of widths) width.mockRestore() }
+  })
   it('keeps the item readable when metadata fails and retries only its files', async () => {
     api.get.mockRejectedValueOnce(new Error('Storage unavailable'))
     const view = mountItem({...item, files: undefined, file_count: 2})

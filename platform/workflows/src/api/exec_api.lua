@@ -42,6 +42,7 @@ local ERROR_STATUS: { [string]: number } = {
     await_ambiguous = http.STATUS.CONFLICT,
     compile_failed = 422,
     publish_refused = 422,
+    block_declaration_invalid = 422,
 }
 
 local function ctx(): (any?, any?, string?)

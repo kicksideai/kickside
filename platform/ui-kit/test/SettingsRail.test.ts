@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { afterEach, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import SettingsRail from '../package/SettingsRail.vue'
 
 let view: VueWrapper
@@ -63,3 +66,38 @@ it('keeps the directory heading and actions outside the scrolling section naviga
   expect(navigation.attributes('aria-label')).toBe('Settings sections')
   expect(navigation.get('[aria-current="true"]').text()).toBe('Images')
 })
+
+// On a phone the rail is rows of entries, a group heading above its own: an entry as wide as the rail
+// takes a line of its own and pushes the open page out of the rail's height.
+it('lays the entries of a group side by side on phones, under the group heading', () => {
+  const css = readFileSync(resolve(__dirname, '../package/kx-settings-rail.css'), 'utf8')
+  const start = css.indexOf('@media (max-width: 640px)')
+  const phone = css.slice(start, css.indexOf('\n}\n', start))
+  expect(phone).toMatch(/\.kx-settings-rail-item\s*{[^}]*width:\s*auto/)
+  expect(phone).toMatch(/\.kx-settings-rail-group\s*{[^}]*flex-basis:\s*100%/)
+})
+
+it('names its entries in text alone on phones, tall enough for a finger', () => {
+  const css = readFileSync(resolve(__dirname, '../package/kx-settings-rail.css'), 'utf8')
+  const start = css.indexOf('@media (max-width: 640px)')
+  const phone = css.slice(start, css.indexOf('\n}\n', start))
+  expect(phone).toMatch(/\.kx-settings-rail-icon\s*{[^}]*display:\s*none/)
+  expect(phone).toMatch(/\.kx-settings-rail-item\s*{[^}]*min-height:\s*40px/)
+})
+
+it('brings the open entry into view when it opens and when it changes', async () => {
+  const shown: string[] = []
+  const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) { shown.push(this.textContent!.trim()) })
+  try {
+    const rail = mount(SettingsRail, { props: { label: 'Catalog', value: 'layout', groups: [{ heading: 'Products', items: [{ value: 'fields', label: 'Fields' }, { value: 'layout', label: 'Form layout' }] }] } })
+    await nextTick()
+    expect(shown).toEqual(['Form layout'])
+    await rail.setProps({ value: 'fields' })
+    expect(shown).toEqual(['Form layout', 'Fields'])
+    // The same entries in a new array leave the rail where the person scrolled it.
+    await rail.setProps({ groups: [{ heading: 'Products', items: [{ value: 'fields', label: 'Fields' }, { value: 'layout', label: 'Form layout' }] }] })
+    expect(shown).toEqual(['Form layout', 'Fields'])
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' })
+  } finally { scroll.mockRestore() }
+})
+

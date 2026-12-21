@@ -261,6 +261,36 @@ local function define_tests()
             test.eq(out.body.counts.resolved_count, 1)
         end)
 
+        test.it("a source resolution merges its closing note into the item's metadata", function()
+            local created = fold({}, { ev(EV.CREATED, {
+                id = "agg", title = "Approve: Send mail", created_at = 100, aggregate_key = "approval-1", source_id = "inbox-1",
+                metadata = { tool = "Send mail", fields = { { label = "Asked by", value = "Billing" } } },
+            }, { id = "genesis" }) }, 1)
+            local out = fold(created.body, { ev("kickside.inbox.events:item.version", {
+                id = "agg", aggregate_key = "approval-1", source_id = "inbox-1",
+                status = inbox_types.STATUS.RESOLVED, resolved_at = 200, metadata = { outcome = { state = "expired" } },
+            }, { id = "close" }) }, 2)
+            local item = out.body.items.agg
+            test.eq(item.status, inbox_types.STATUS.RESOLVED)
+            test.eq(item.resolved_at, 200)
+            test.eq(item.metadata.outcome.state, "expired")
+            test.eq(item.metadata.tool, "Send mail")
+            test.eq(item.metadata.fields[1].value, "Billing")
+            test.eq(json.decode(item.metadata_json).outcome.state, "expired")
+        end)
+
+        test.it("a source resolution without a note keeps the item's metadata", function()
+            local created = fold({}, { ev(EV.CREATED, {
+                id = "agg", title = "Review", created_at = 100, aggregate_key = "k", source_id = "s",
+                metadata = { count = 3 },
+            }, { id = "genesis" }) }, 1)
+            local out = fold(created.body, { ev("kickside.inbox.events:item.version", {
+                id = "agg", aggregate_key = "k", source_id = "s", status = inbox_types.STATUS.RESOLVED, resolved_at = 200,
+            }, { id = "close" }) }, 2)
+            test.eq(out.body.items.agg.metadata.count, 3)
+            test.is_nil(out.body.items.agg.metadata.outcome)
+        end)
+
         test.it("a later version does not restore a deleted item", function()
             local created = fold({}, { ev(EV.CREATED, { id = "removed", content = "Original" }) }, 1)
             local removed = fold(created.body, { ev(EV.DELETED, { id = "removed" }) }, 2)

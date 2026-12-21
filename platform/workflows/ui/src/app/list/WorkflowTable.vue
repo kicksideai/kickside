@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -236,7 +237,7 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
           <span class="wf-row-text">
             <ComponentDeletion :state="item.row" @retry="onAskDelete(item.row)" />
             <span class="wf-row-name">
-              <strong>{{ item.row.title }}</strong>
+              <strong v-cut-title>{{ item.row.title }}</strong>
             </span>
             <span v-if="item.row.subline" class="wf-row-sub">{{ item.row.subline }}</span>
           </span>
