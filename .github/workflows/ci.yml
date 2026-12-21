@@ -74,7 +74,7 @@ jobs:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
     - name: Check text colours
-      uses: kicksideai/.github/actions/text-inks@908541fc08ef48796d5140a56bd617b295702138
+      uses: kicksideai/.github/actions/text-inks@2c3ada011f3a508aa8a15ca88b1d06c58a2d1347
       with:
         sources: |
           :(glob)platform/*/ui/src/**

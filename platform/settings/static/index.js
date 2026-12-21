@@ -1,5 +1,5 @@
 import { W as o, l as s } from "./wc-runtime-4lROyJyk.js";
-import { s as i } from "./styles-u3GEf7wt.js";
+import { s as i } from "./styles-TOcP-yQc.js";
 import { define as n } from "@wippy-fe/proxy";
 const p = { props: { type: "object", properties: { route: { type: "string", default: "", description: "Deep-link to a settings block by key. Unset selects the first block." } } } }, r = {
   wippy: p
