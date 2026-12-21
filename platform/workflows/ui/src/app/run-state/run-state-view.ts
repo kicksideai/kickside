@@ -199,12 +199,21 @@ export function childLabel(step: Pick<RunStep, 'kind' | 'steps'>): string {
   return step.steps.length ? countLabel(step.steps, step.kind, false) : ''
 }
 
+// The run's time for the footer. A live run whose current step started within a second of the
+// run shows one clock, the step's.
+export function footerTime(state: Pick<RunState, 'steps' | 'status' | 'duration_ms' | 'started_at'>, now: number): string {
+  const started = Date.parse(state.started_at ?? '')
+  const oneClock = isLive(state) && !isSingle(state)
+    && currentSteps(state).some((step) => Math.abs(Date.parse(step.started_at ?? '') - started) < 1000)
+  return oneClock ? '' : runTime(state, now)
+}
+
 // The line the listed steps fold into: "3 steps, 4.2 s", and how far a run is that has not
 // finished: "2 of 4 steps done, 12 s". A finished run counts the steps it went through.
 export function stepsLabel(state: Pick<RunState, 'steps' | 'status' | 'duration_ms' | 'started_at'>, now: number): string {
   const single = isSingle(state)
   const count = countLabel(listedSteps(state), single ? state.steps[0].kind : '', !single && runTone(state) === 'completed')
-  const time = runTime(state, now)
+  const time = footerTime(state, now)
   return time ? `${count}, ${time}` : count
 }
 

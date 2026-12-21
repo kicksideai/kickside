@@ -60,6 +60,14 @@ describe('run state view', () => {
     expect(stepsLabel({ ...finished, duration_ms: 300 }, now)).toBe('3 steps')
   })
 
+  it('shows one clock while the current step has run as long as the run', () => {
+    const at = (started_at: string) => ({ ...run, steps: [collect, { ...summarize, started_at }, send] })
+    expect(stepsLabel(at('2026-12-20T10:00:00.140Z'), now)).toBe('1 of 3 steps done')
+    expect(stepsLabel(at('2026-12-20T10:00:02Z'), now)).toBe('1 of 3 steps done, 5 s')
+    const waiting = { ...run, status: 'waiting', steps: [collect, { ...summarize, status: 'waiting', started_at: '2026-12-20T10:00:00.140Z' }] }
+    expect(stepsLabel(waiting, now)).toBe('1 of 2 steps done')
+  })
+
   it('names what the run is at: the running steps, the wait, or the step it ended on', () => {
     expect(currentSteps(run).map((s) => s.id)).toEqual(['b'])
     expect(currentSteps({ status: 'waiting', steps: [collect, { ...send, status: 'waiting' }] }).map((s) => s.id)).toEqual(['c'])
