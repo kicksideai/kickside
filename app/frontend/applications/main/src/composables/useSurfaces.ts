@@ -336,6 +336,14 @@ export function useSurfaces() {
     }
   }
 
+  // Close the current splash for this visit and leave it unseen: the server offers
+  // it again once the person can use it.
+  function withdrawSplash(): void {
+    splashRevision++
+    splash.value = null
+    splashError.value = ''
+  }
+
   async function advanceSplash(): Promise<void> {
     const current = splash.value
     await dismissSplash()
@@ -386,6 +394,7 @@ export function useSurfaces() {
     loadNav,
     reloadNav,
     dismissSplash,
+    withdrawSplash,
     advanceSplash,
   }
 }
