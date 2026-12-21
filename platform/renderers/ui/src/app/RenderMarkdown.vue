@@ -6,7 +6,7 @@ import { useProps } from '@wippy-fe/webcomponent-vue'
 import { usePreview } from '../preview/usePreview'
 import { needsPaging } from '../preview/protocol'
 import TablePager from './TablePager.vue'
-import { diagramCss, diagramTheme, labelAuthorFills } from './diagramTheme'
+import { diagramCss, diagramTheme, groundUnder, labelAuthorFills } from './diagramTheme'
 
 const props = useProps<{ source?: string; sourceUrl?: string }>()
 const preview = usePreview()
@@ -54,7 +54,7 @@ async function drawDiagrams() {
       const theme = getComputedStyle(block)
       mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', themeCSS: diagramCss(theme.color),
         themeVariables: diagramTheme({
-          surface: theme.getPropertyValue('--p-content-background').trim(), ink: theme.color,
+          surface: groundUnder(block, theme.getPropertyValue('--p-content-background').trim()), ink: theme.color,
           fontFamily: theme.fontFamily, fontSize: theme.fontSize,
         }),
       })

@@ -11,10 +11,39 @@ export const SLICES = ['#2f7fe0', '#e0661f', '#079e80', '#c2850a', '#d6548d', '#
 const ON_SLICE = '#000000'
 const [ACTIVE, , , , , , , CRITICAL] = SLICES
 
+/** The channels and the opacity of a colour as a browser computes it; null for a notation that is not read here. */
+function layer(color: string): { rgb: Rgb; alpha: number } | null {
+  const solid = channels(color)
+  if (solid) return { rgb: solid, alpha: 1 }
+  const [name, ...numbers] = color.trim().split(/[\s(),/]+/).filter(Boolean)
+  const srgb = name === 'color' && numbers[0] === 'srgb'
+  if (!srgb && name !== 'rgba') return null
+  const [r, g, b, alpha = 1] = (srgb ? numbers.slice(1) : numbers).map(Number)
+  if ([r, g, b, alpha].some(Number.isNaN)) return null
+  return { rgb: srgb ? [r * 255, g * 255, b * 255] : [r, g, b], alpha }
+}
+
+/** The colour painted under an element: the nearest solid background, through the shadow roots around it, with every
+ *  see-through layer over it; `page` where nothing solid is painted. */
+export function groundUnder(element: Element, page: string): string {
+  const over: { rgb: Rgb; alpha: number }[] = []
+  let ground = channels(page)
+  for (let at: Element | null = element; at; at = at.parentElement ?? (at.getRootNode() as ShadowRoot).host ?? null) {
+    const painted = layer(getComputedStyle(at).backgroundColor)
+    if (!painted || painted.alpha === 0) continue
+    if (painted.alpha === 1) { ground = painted.rgb; break }
+    over.unshift(painted)
+  }
+  if (!ground) return page
+  return hex(over.reduce((under, { rgb, alpha }) => rgb.map((channel, at) => channel * alpha + under[at] * (1 - alpha)) as Rgb, ground))
+}
+
+const hex = (color: Rgb) => `#${color.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+
 /** The channels of an opaque hex or rgb() colour; null for anything else. */
 function channels(color: string): Rgb | null {
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim())?.[1]
-  if (hex) return [0, 1, 2].map(at => Number.parseInt(hex.length === 3 ? hex[at].repeat(2) : hex.slice(at * 2, at * 2 + 2), 16)) as Rgb
+  const short = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim())?.[1]
+  if (short) return [0, 1, 2].map(at => Number.parseInt(short.length === 3 ? short[at].repeat(2) : short.slice(at * 2, at * 2 + 2), 16)) as Rgb
   const rgb = /^rgb\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*\)$/i.exec(color.trim())
   return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null
 }
@@ -35,7 +64,7 @@ export function contrast(a: string, b: string): number {
 function mix(front: string, back: string, share: number): string {
   const [a, b] = [channels(front), channels(back)]
   if (!a || !b) return back
-  return `#${a.map((channel, at) => Math.round(channel * share + b[at] * (1 - share)).toString(16).padStart(2, '0')).join('')}`
+  return hex(a.map((channel, at) => channel * share + b[at] * (1 - share)) as Rgb)
 }
 
 const numbered = (name: string, count: number, color: (at: number) => string) =>
@@ -46,7 +75,9 @@ export interface DiagramPage { surface: string; ink: string; fontFamily: string;
 export function diagramTheme({ surface, ink, fontFamily, fontSize }: DiagramPage): Record<string, unknown> {
   const raised = mix(ink, surface, 0.08)
   const quiet = mix(ink, surface, 0.6)
-  const slice = (at: number) => SLICES[at % SLICES.length]
+  // On a tinted ground a colour of the palette can fall under 3:1; it moves towards the text colour until it stands out.
+  const palette = SLICES.map(color => [0, 0.1, 0.2, 0.3].map(share => mix(ink, color, share)).find(shade => contrast(shade, surface) >= 3) ?? color)
+  const slice = (at: number) => palette[at % palette.length]
   // Mermaid names twelve sections and takes the label colour of the last one for the lines of a timeline, so that one is
   // drawn in the page's own colours.
   const section = (at: number) => at < 11 ? slice(at) : raised
@@ -79,7 +110,7 @@ export function diagramTheme({ surface, ink, fontFamily, fontSize }: DiagramPage
       backgroundColor: surface, titleColor: ink, dataLabelColor: ON_SLICE, legendTextColor: ink,
       xAxisTitleColor: ink, xAxisLabelColor: ink, xAxisTickColor: ink, xAxisLineColor: ink,
       yAxisTitleColor: ink, yAxisLabelColor: ink, yAxisTickColor: ink, yAxisLineColor: ink,
-      plotColorPalette: SLICES.join(','),
+      plotColorPalette: palette.join(','),
     },
     radar: { axisColor: ink, axisStrokeWidth: 2, axisLabelFontSize: 12, curveOpacity: 0.5, curveStrokeWidth: 2, graticuleColor: quiet, graticuleStrokeWidth: 1, graticuleOpacity: 0.15, legendBoxSize: 12, legendFontSize: 12 },
     packet: { startByteColor: ink, endByteColor: ink, labelColor: ink, titleColor: ink, blockStrokeColor: quiet, blockFillColor: raised },

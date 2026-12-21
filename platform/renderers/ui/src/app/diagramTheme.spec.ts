@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
-import { contrast, diagramTheme, labelAuthorFills, SLICES } from './diagramTheme'
+import { contrast, diagramTheme, groundUnder, labelAuthorFills, SLICES } from './diagramTheme'
 
 type Theme = Record<string, string> & { xyChart: Record<string, string> }
-const SCHEMES = [['light', '#ffffff', 'rgb(64, 64, 64)'], ['dark', '#0c0e12', 'rgb(201, 209, 217)']] as const
+// The page in both schemes, and the ground the Web Host puts under a component in a chat.
+const SCHEMES = [
+  ['light', '#ffffff', 'rgb(64, 64, 64)'], ['dark', '#0c0e12', 'rgb(201, 209, 217)'],
+  ['a light chat answer', '#fbf7ff', 'rgb(64, 64, 64)'], ['a dark chat answer', '#211631', 'rgb(201, 209, 217)'],
+] as const
 
 // The colours Mermaid ends up with: the ones named here and the ones its base theme derives from them.
 function derived(surface: string, ink: string): Theme {
@@ -78,5 +82,33 @@ describe('a fill the author sets', () => {
   it('reads a subgraph the same way', () => {
     const style = label('<svg><g class="cluster"><rect style="fill:#ffe08a !important"></rect><g class="cluster-label"><g><text style=""><tspan>Depot</tspan></text></g></g></g></svg>')
     expect(style.getPropertyValue('fill')).toBe('#000000')
+  })
+})
+
+describe('the ground a diagram stands on', () => {
+  afterEach(() => { document.body.replaceChildren() })
+  const stand = (outer: string, inner = '') => {
+    const card = document.createElement('div')
+    card.setAttribute('style', outer)
+    const host = document.createElement('div')
+    const block = document.createElement('div')
+    block.setAttribute('style', inner)
+    host.attachShadow({ mode: 'open' }).append(block)
+    card.append(host)
+    document.body.append(card)
+    return block
+  }
+
+  it('is the nearest solid one, also outside the component', () => {
+    expect(groundUnder(stand('background-color: rgb(33, 22, 49)'), '#0c0e12')).toBe('#211631')
+    expect(groundUnder(stand('background-color: rgb(33, 22, 49)', 'background-color: #ffffff'), '#0c0e12')).toBe('#ffffff')
+  })
+
+  it('counts a see-through layer over it', () => {
+    expect(groundUnder(stand('background-color: rgb(0, 0, 0)', 'background-color: rgba(255, 255, 255, 0.2)'), '#0c0e12')).toBe('#333333')
+  })
+
+  it('is the page colour where nothing is painted', () => {
+    expect(groundUnder(stand(''), '#0c0e12')).toBe('#0c0e12')
   })
 })
