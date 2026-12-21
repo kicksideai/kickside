@@ -197,44 +197,183 @@ local function define_tests()
 
         test.it("host administrators share the system singleton with independent READ and ADMIN grants", function()
             local thread_id = lifecycle_thread_id()
-            local admin = as_owner("lifecycle-admin-" .. suffix, { "app:admin" })
-            local reader_id, recipient_id = "lifecycle-reader-" .. suffix, "lifecycle-recipient-" .. suffix
-            local subject = { subject_id = reader_id, subject_type = "user" }
-            local granted, grant_err = admin:grant_subtree({ root_component_id = thread_id,
-                subject = subject, access_mask = 1 })
-            test.is_nil(grant_err, tostring(grant_err))
-            test.is_true(granted.success, granted.error)
-            local reader = as_owner(reader_id)
-            local readable, read_err = reader:get({ component_id = thread_id })
-            test.is_nil(read_err, tostring(read_err))
-            test.is_true(readable.success, readable.error)
-            local denied, denied_err = reader:grant_subtree({ root_component_id = thread_id,
-                subject = { subject_id = recipient_id, subject_type = "user" }, access_mask = 1 })
-            test.is_nil(denied_err, tostring(denied_err))
-            test.is_false(denied.success)
-            test.eq(denied.kind, errors.PERMISSION_DENIED)
-            local delegated, delegate_err = admin:grant_subtree({ root_component_id = thread_id,
-                subject = subject, access_mask = 9 })
-            test.is_nil(delegate_err, tostring(delegate_err))
-            test.is_true(delegated.success, delegated.error)
-            local reshared, reshare_err = reader:grant_subtree({ root_component_id = thread_id,
-                subject = { subject_id = recipient_id, subject_type = "user" }, access_mask = 1 })
-            test.is_nil(reshare_err, tostring(reshare_err))
-            test.is_true(reshared.success, reshared.error)
-            local recipient, recipient_err = as_owner(recipient_id):get({ component_id = thread_id })
-            test.is_nil(recipient_err, tostring(recipient_err))
-            test.is_true(recipient.success, recipient.error)
-            local no_delete, delete_err = reader:delete({ component_id = thread_id })
-            test.is_nil(delete_err, tostring(delete_err))
-            test.is_false(no_delete.success)
-            test.eq(no_delete.kind, errors.PERMISSION_DENIED)
-            local revoked, revoke_err = admin:revoke_subtree({ root_component_id = thread_id, subject = subject })
-            test.is_nil(revoke_err, tostring(revoke_err))
-            test.is_true(revoked.success, revoked.error)
-            local hidden, hidden_err = reader:get({ component_id = thread_id })
-            test.is_nil(hidden_err, tostring(hidden_err))
-            test.is_false(hidden.success)
-            test.is_true(hidden.kind == errors.PERMISSION_DENIED or hidden.kind == errors.NOT_FOUND)
+            local db = assert(sql.get("app:db"))
+            local singleton_rows, singleton_err = db:query(
+                "SELECT component_id, parent_id FROM kickside_components WHERE impl_id='kickside.core.lifecycle:system_lifecycle'")
+            db:release()
+            test.is_nil(singleton_err, tostring(singleton_err))
+            test.not_nil(singleton_rows)
+            test.eq(#singleton_rows, 1)
+            test.eq(singleton_rows[1].component_id, thread_id)
+            test.is_nil(singleton_rows[1].parent_id)
+
+            local function event_count(): integer
+                local handle = assert(sql.get("app:db"))
+                local rows, qerr = handle:query("SELECT COUNT(*) AS n FROM kickside_event WHERE thread_id=$1", { thread_id })
+                handle:release()
+                test.is_nil(qerr, tostring(qerr))
+                return tonumber(rows[1].n) :: integer
+            end
+
+            local function assert_hidden_thread(subject_id: string, groups: { string }?)
+                local caller = threads_as(subject_id, groups)
+                local found, find_err = caller:find({ thread_id = thread_id })
+                test.is_nil(find_err, tostring(find_err))
+                test.is_nil(found)
+                local events, events_err = caller:list_events({ thread_id = thread_id })
+                test.is_nil(events)
+                test.is_true(errors.is(events_err, errors.PERMISSION_DENIED)
+                    or errors.is(events_err, errors.NOT_FOUND), tostring(events_err))
+            end
+
+            local function assert_forgery_denied(subject_id: string, groups: { string }?)
+                local before = event_count()
+                local appended, append_err = threads_as(subject_id, groups):append_event({
+                    thread_id = thread_id,
+                    event = { type = lifecycle_consts.EVENT.PRINCIPAL_DELETED, role = "user",
+                        body = { subject_id = "forged-" .. suffix } },
+                })
+                test.is_nil(appended)
+                test.is_true(errors.is(append_err, errors.PERMISSION_DENIED), tostring(append_err))
+                test.eq(event_count(), before)
+            end
+
+            local function assert_reads_events(subject_id: string, groups: { string }?)
+                local caller = threads_as(subject_id, groups)
+                local found, find_err = caller:find({ thread_id = thread_id })
+                test.is_nil(find_err, tostring(find_err))
+                test.not_nil(found)
+                test.eq(found.id, thread_id)
+                local page, page_err = caller:list_events({ thread_id = thread_id })
+                test.is_nil(page_err, tostring(page_err))
+                test.not_nil(page)
+                test.eq(type(page.events), "table")
+            end
+
+            local admin_id = "lifecycle-admin-" .. suffix
+            local member_id = "lifecycle-member-" .. suffix
+            local reader_id = "lifecycle-reader-" .. suffix
+            local writer_id = "lifecycle-writer-" .. suffix
+            local recipient_id = "lifecycle-recipient-" .. suffix
+            local admin = as_owner(admin_id, { "app:admin" })
+            local admin_threads = threads_as(admin_id, { "app:admin" })
+            local original_thread, orig_err = admin_threads:find({ thread_id = thread_id })
+            test.is_nil(orig_err, tostring(orig_err))
+            test.not_nil(original_thread)
+            local original_attrs = original_thread.attrs or {}
+
+            -- Default WRITE-only app:user grant denies reading.
+            assert_hidden_thread(member_id, { "app:user" })
+
+            local ok, body_err = pcall(function()
+                -- Host admin (READ|WRITE|ADMIN = 11) updates attrs, cannot forge events, cannot delete.
+                local marker = "lifecycle-title-" .. suffix
+                local updated, update_err = admin_threads:update({ thread_id = thread_id, attrs = { title = marker } })
+                test.is_nil(update_err, tostring(update_err))
+                test.not_nil(updated)
+                local reloaded, reload_err = admin_threads:find({ thread_id = thread_id })
+                test.is_nil(reload_err, tostring(reload_err))
+                test.eq(reloaded.attrs.title, marker)
+                assert_forgery_denied(admin_id, { "app:admin" })
+                local before_delete = event_count()
+                local no_admin_delete, admin_del_err = admin:delete({ component_id = thread_id })
+                test.is_nil(admin_del_err, tostring(admin_del_err))
+                test.is_false(no_admin_delete.success)
+                test.eq(no_admin_delete.kind, errors.PERMISSION_DENIED)
+                local after_delete, after_err = admin_threads:find({ thread_id = thread_id })
+                test.is_nil(after_err, tostring(after_err))
+                test.eq(after_delete.attrs.title, marker)
+                test.eq(event_count(), before_delete)
+
+                -- READ (1) and WRITE (3) direct grants allow read + events, deny reshare and forgery.
+                for _, entry in ipairs({ { id = reader_id, mask = 1 }, { id = writer_id, mask = 3 } }) do
+                    local subject = { subject_id = entry.id, subject_type = "user" }
+                    local granted, grant_err = admin:grant_subtree({ root_component_id = thread_id,
+                        subject = subject, access_mask = entry.mask })
+                    test.is_nil(grant_err, tostring(grant_err))
+                    test.is_true(granted.success, granted.error)
+                    assert_reads_events(entry.id)
+                    assert_forgery_denied(entry.id)
+                    local grantee = as_owner(entry.id)
+                    local readable, read_err = grantee:get({ component_id = thread_id })
+                    test.is_nil(read_err, tostring(read_err))
+                    test.is_true(readable.success, readable.error)
+                    local denied, denied_err = grantee:grant_subtree({ root_component_id = thread_id,
+                        subject = { subject_id = recipient_id, subject_type = "user" }, access_mask = 1 })
+                    test.is_nil(denied_err, tostring(denied_err))
+                    test.is_false(denied.success)
+                    test.eq(denied.kind, errors.PERMISSION_DENIED)
+                    local revoked, revoke_err = admin:revoke_subtree({ root_component_id = thread_id, subject = subject })
+                    test.is_nil(revoke_err, tostring(revoke_err))
+                    test.is_true(revoked.success, revoked.error)
+                    assert_hidden_thread(entry.id)
+                end
+
+                -- Group grant toggle on app:user exposes read + events and restores default hiding.
+                local grants, grants_err = component.list_grants_system(thread_id)
+                test.is_nil(grants_err, tostring(grants_err))
+                local original_mask: integer? = nil
+                for _, g in ipairs(grants or {}) do
+                    if g.subject_type == "group" and g.subject_id == "app:user" then
+                        original_mask = tonumber(g.access_mask) :: integer
+                    end
+                end
+                test.not_nil(original_mask)
+                local group_subject = { subject_id = "app:user", subject_type = "group" }
+                local expanded_mask = (original_mask :: integer) % 2 == 1 and (original_mask :: integer)
+                    or ((original_mask :: integer) + 1)
+                local group_ok, group_err = pcall(function()
+                    local expanded, expand_err = admin:grant_subtree({ root_component_id = thread_id,
+                        subject = group_subject, access_mask = expanded_mask })
+                    test.is_nil(expand_err, tostring(expand_err))
+                    test.is_true(expanded.success, expanded.error)
+                    assert_reads_events(member_id, { "app:user" })
+                end)
+                local restored, restore_err = admin:grant_subtree({ root_component_id = thread_id,
+                    subject = group_subject, access_mask = original_mask :: integer })
+                test.is_nil(restore_err, tostring(restore_err))
+                test.is_true(restored.success, restored.error)
+                if not group_ok then error(group_err) end
+                assert_hidden_thread(member_id, { "app:user" })
+
+                -- Delegated ADMIN (9) shares READ, revokes its recipient, and loses reshare after revoke.
+                local reader_subject = { subject_id = reader_id, subject_type = "user" }
+                local recipient_subject = { subject_id = recipient_id, subject_type = "user" }
+                local delegated, delegate_err = admin:grant_subtree({ root_component_id = thread_id,
+                    subject = reader_subject, access_mask = 9 })
+                test.is_nil(delegate_err, tostring(delegate_err))
+                test.is_true(delegated.success, delegated.error)
+                local reader = as_owner(reader_id)
+                local reshared, reshare_err = reader:grant_subtree({ root_component_id = thread_id,
+                    subject = recipient_subject, access_mask = 1 })
+                test.is_nil(reshare_err, tostring(reshare_err))
+                test.is_true(reshared.success, reshared.error)
+                assert_reads_events(recipient_id)
+                local no_delete, delete_err = reader:delete({ component_id = thread_id })
+                test.is_nil(delete_err, tostring(delete_err))
+                test.is_false(no_delete.success)
+                test.eq(no_delete.kind, errors.PERMISSION_DENIED)
+                local rec_revoked, rec_revoke_err = reader:revoke_subtree({ root_component_id = thread_id,
+                    subject = recipient_subject })
+                test.is_nil(rec_revoke_err, tostring(rec_revoke_err))
+                test.is_true(rec_revoked.success, rec_revoked.error)
+                assert_hidden_thread(recipient_id)
+                local revoked, revoke_err = admin:revoke_subtree({ root_component_id = thread_id,
+                    subject = reader_subject })
+                test.is_nil(revoke_err, tostring(revoke_err))
+                test.is_true(revoked.success, revoked.error)
+                local hidden, hidden_err = reader:get({ component_id = thread_id })
+                test.is_nil(hidden_err, tostring(hidden_err))
+                test.is_false(hidden.success)
+                test.is_true(hidden.kind == errors.PERMISSION_DENIED or hidden.kind == errors.NOT_FOUND)
+                local post_revoke, post_revoke_err = reader:grant_subtree({ root_component_id = thread_id,
+                    subject = recipient_subject, access_mask = 1 })
+                test.is_nil(post_revoke_err, tostring(post_revoke_err))
+                test.is_false(post_revoke.success)
+                test.eq(post_revoke.kind, errors.PERMISSION_DENIED)
+            end)
+            admin_threads:update({ thread_id = thread_id, attrs = original_attrs })
+            if not ok then error(body_err) end
         end)
 
         local function advance_lifecycle_cursor(cursor: table, seq: integer, generation: integer): any

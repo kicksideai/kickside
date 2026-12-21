@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.knowledge.api
+
+entries:
+  - name: embedding_models_http_test
+    kind: function.lua
+    meta: { type: test, suite: knowledge_embedding_models }
+    source: file://embedding_models_http_test.lua
+    method: run
+    security:
+      actor: { id: "system:knowledge-tests" }
+    modules: [sql, uuid, json, http_client]
+    imports:
+      test: wippy.test:test
+      http_address: wippy.test:http_address
+      session: kickside.users:session
+      groups: kickside.users.persist:user_groups_repo

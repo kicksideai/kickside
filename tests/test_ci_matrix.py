@@ -566,9 +566,17 @@ class WorkflowTests(unittest.TestCase):
                     for engine in ['sqlite', *spec['profiles']]}
         expected |= {(module, engine + '-load') for module, spec in catalog.items() if spec.get('load_tests')
                      for engine in ['sqlite', *spec['profiles']]}
+        # Scaffold templates run matrix verification without entering the published release catalog.
+        expected |= {('app/templates/plugin', 'sqlite'), ('app/templates/plugin', 'postgres')}
         self.assertEqual({(row['module'], row['engine']) for row in matrix}, expected)
         self.assertEqual(len(matrix), len(expected))
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
+
+    def test_nested_template_paths_match_their_own_matrix_owner(self):
+        from ci_matrix import owner
+        self.assertEqual(owner('app/templates/plugin/src/log.lua', ['app', 'app/templates/plugin']),
+                         'app/templates/plugin')
+        self.assertEqual(owner('app/src/app/_index.yaml', ['app', 'app/templates/plugin']), 'app')
 
     def test_the_release_publishes_each_module_with_the_type_of_its_manifest(self):
         for module, spec in json.loads((ROOT / '.github/modules.json').read_text())['modules'].items():

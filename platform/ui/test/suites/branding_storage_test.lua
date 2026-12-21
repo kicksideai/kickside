@@ -75,8 +75,26 @@ local function define_tests()
             test.not_nil(contract)
             test.eq(contract.max_bytes, 2 * 1024 * 1024)
             test.eq(#contract.formats, 4)
-            test.eq(contract.formats[1].mime, "image/png")
-            test.eq(contract.formats[2].extensions[2], "jpeg")
+            local expected = {
+                { label = "PNG", mime = "image/png", extensions = { "png" } },
+                { label = "JPG", mime = "image/jpeg", extensions = { "jpg", "jpeg" } },
+                { label = "WebP", mime = "image/webp", extensions = { "webp" } },
+                { label = "GIF", mime = "image/gif", extensions = { "gif" } },
+            }
+            for i, want in ipairs(expected) do
+                local got = contract.formats[i]
+                test.eq(got.label, want.label)
+                test.eq(got.mime, want.mime)
+                local got_ext, got_ext_err = json.encode(got.extensions)
+                test.is_nil(got_ext_err)
+                local want_ext, want_ext_err = json.encode(want.extensions)
+                test.is_nil(want_ext_err)
+                test.eq(got_ext, want_ext)
+                local label_svg = tostring(got.label):upper():find("SVG", 1, true)
+                test.is_nil(label_svg)
+                local mime_svg = tostring(got.mime):lower():find("svg", 1, true)
+                test.is_nil(mime_svg)
+            end
         end)
 
         test.it("reports which workspace settings an administrator has saved", function()

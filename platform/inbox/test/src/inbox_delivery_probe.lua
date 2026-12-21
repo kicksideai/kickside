@@ -13,14 +13,11 @@ local function run(input: any): any
         if create_err then return nil, create_err end
         return { id = id }, nil
     end
+    if input.operation == "delete" then
+        return events.delete(input.id, input.idempotency_key)
+    end
     if input.operation == "resolve" then
         return resolve.apply(input.id, input.action or "dismiss", input.form or {})
-    end
-    if input.operation == "close" then
-        local id, err = events.resolve_aggregate({ source_id = input.source_id, aggregate_key = input.aggregate_key,
-            idempotency_key = input.delivery, metadata = input.metadata })
-        if err then return nil, err end
-        return { id = id }
     end
     if input.operation == "close" then
         local id, err = events.resolve_aggregate({ source_id = input.source_id, aggregate_key = input.aggregate_key,
