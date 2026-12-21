@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.58](https://github.com/kicksideai/kickside/compare/skills-v0.1.57...skills-v0.1.58) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation,mcp,skills,webhooks:** lists and card grids use the full page width ([#1326](https://github.com/kicksideai/kickside/issues/1326)) ([bc7dbfe](https://github.com/kicksideai/kickside/commit/bc7dbfebb70c31910250bc6902fef21b889064ee))
+
 ## [0.1.57](https://github.com/kicksideai/kickside/compare/skills-v0.1.56...skills-v0.1.57) (2026-12-17)
 
 

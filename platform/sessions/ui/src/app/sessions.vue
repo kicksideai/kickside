@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
         <p class="kx-head-sub">Resume, restart, rename, and review your chats.</p>
       </div>
       <div class="kx-head-actions">
-        <Button type="button" size="small" label="New chat" @click="onNewChat">
+        <Button type="button" label="New chat" @click="onNewChat">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
         </Button>
         <label class="kx-search">

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.112](https://github.com/kicksideai/kickside/compare/models-v0.1.111...models-v0.1.112) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+
+## [0.1.111](https://github.com/kicksideai/kickside/compare/models-v0.1.110...models-v0.1.111) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
 ## [0.1.110](https://github.com/kicksideai/kickside/compare/models-v0.1.109...models-v0.1.110) (2026-12-19)
 
 

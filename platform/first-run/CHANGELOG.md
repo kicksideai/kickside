@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.8](https://github.com/kicksideai/kickside/compare/first-run-v0.1.7...first-run-v0.1.8) (2026-12-21)
+
+
+### Features
+
+* **hub:** module installs run on the server and survive leaving setup ([#1346](https://github.com/kicksideai/kickside/issues/1346)) ([0ea00d0](https://github.com/kicksideai/kickside/commit/0ea00d0c5fe59c6776854325e362c0e614bc2c9c))
+
+
+### Bug Fixes
+
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+
+## [0.1.7](https://github.com/kicksideai/kickside/compare/first-run-v0.1.6...first-run-v0.1.7) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+
 ## [0.1.6](https://github.com/kicksideai/kickside/compare/first-run-v0.1.5...first-run-v0.1.6) (2026-12-19)
 
 

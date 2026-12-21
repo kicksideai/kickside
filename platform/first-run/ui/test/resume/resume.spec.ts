@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it, vi } from 'vitest'
 
-const proxy = vi.hoisted(() => ({ define: vi.fn(), host: { navigate: vi.fn() } }))
+const proxy = vi.hoisted(() => ({ define: vi.fn() }))
 vi.mock('@wippy-fe/proxy', () => proxy)
 
 const { FirstRunResumeElement, webComponent } = await import('../../src/resume/main.ts')
@@ -24,6 +24,7 @@ describe('setup resume splash step', () => {
     const root = element.shadowRoot!
     expect(root.querySelector('h2')!.textContent).toBe('Your workspace is ready')
     expect(root.querySelector('p')!.textContent).toContain('Every item is optional')
+    expect(root.querySelector('p')!.textContent).toContain('offered at each sign-in until you finish or skip it')
     const note = root.querySelector('.note')!.textContent!
     expect(note).toContain('Ctrl+C')
     expect(note).toContain('wippy run kickside/kickside -c --profile quickstart')
@@ -35,26 +36,6 @@ describe('setup resume splash step', () => {
     expect(later.textContent).toBe('Later')
     later.click()
     expect(dones).toEqual([{ status: 'skipped' }])
-    element.remove()
-  })
-
-  it('reports that it is ready when it connects, as the navigation surface host expects of an element', () => {
-    const element = document.createElement('kickside-first-run-resume')
-    const loads: Event[] = []
-    element.addEventListener('load', event => loads.push(event))
-    document.body.append(element)
-    expect(loads).toHaveLength(1)
-    element.remove()
-  })
-
-  it('asks the Web Host to open the checklist from the navigation surface, where there is no splash host', () => {
-    const element = document.createElement('kickside-first-run-resume')
-    document.body.append(element)
-    const navigations: unknown[] = []
-    element.addEventListener('navigate', event => navigations.push((event as CustomEvent).detail))
-    element.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="open"]')!.click()
-    expect(proxy.host.navigate).toHaveBeenCalledWith('/setup/continue')
-    expect(navigations).toEqual([])
     element.remove()
   })
 })

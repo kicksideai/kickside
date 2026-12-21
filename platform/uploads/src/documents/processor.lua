@@ -182,6 +182,17 @@ local function image_metadata(upload_id: string, index: number, image: any, sour
     return metadata
 end
 
+-- A failure retrying the same bytes never changes: the upload ends at once and
+-- names the code the Uploads screen turns into a sentence.
+local function permanent_failure(message: string, failure: any): any
+    return { success = false, retriable = false, error = message, failure = failure }
+end
+
+local function too_large(size: integer, limit: integer): any
+    return permanent_failure("file too large: " .. tostring(size) .. " bytes (max " .. tostring(limit) .. ")",
+        { code = "document_too_large", size = size, limit = limit })
+end
+
 local function process(params: any): any
     if not params.upload_id or not params.storage_id or not params.storage_path then
         error("missing required parameters")
@@ -192,8 +203,9 @@ local function process(params: any): any
     local storage_path = params.storage_path :: string
 
     local max_size = max_file_size()
-    if params.size and tonumber(params.size) and tonumber(params.size) > max_size then
-        error("file too large: " .. tostring(params.size) .. " bytes (max " .. tostring(max_size) .. ")")
+    local declared_size = tonumber(params.size)
+    if declared_size and declared_size > max_size then
+        return too_large(math.floor(declared_size) :: integer, max_size)
     end
 
     local storage = uploads_resources.get_storage(storage_id)
@@ -209,7 +221,7 @@ local function process(params: any): any
         error("failed to read file")
     end
     if #bytes > max_size then
-        error("file too large after read: " .. tostring(#bytes) .. " bytes")
+        return too_large(#bytes, max_size)
     end
 
     -- Convert options are the second argument. Page markers are hidden comments
@@ -219,6 +231,9 @@ local function process(params: any): any
         { extract_images = extract_images_enabled(params), page_markers = true }
     )
     if convert_err ~= nil then
+        if type(convert_err) == "userdata" and ((convert_err :: error):details() or {}).code == "decode_failed" then
+            return permanent_failure("document conversion failed: " .. tostring(convert_err), { code = "document_unreadable" })
+        end
         error(errors.wrap(convert_err, "document conversion failed"))
     end
     if type(document) ~= "table" or type(document.markdown) ~= "string" then

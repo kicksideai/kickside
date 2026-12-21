@@ -275,6 +275,10 @@ local TRANSCRIPTION_PERMANENT_ERRORS = { storage_pointer_missing = true }
 
 local TRANSCRIPTION_KEYS = { ocr_error = true, asr_error = true, conversion_error = true }
 
+-- Upload metadata key of the failure a stage names: { code, ... } from the stage
+-- result's failure field, read by the upload API as `failure`.
+local FAILURE_KEY = "processing_failure"
+
 -- Returns the failing key, its stable code and the reported text. A known
 -- transcription key is rewritten to its stable code before it is stored.
 local function transcription_error(metadata: any): (string?, string?, string?)
@@ -456,6 +460,15 @@ function pipeline_lib.process_upload(upload, opts)
         completed = tonumber(outcome.completed) or 0
     end
 
+    -- A failure recorded by an earlier attempt no longer describes this one.
+    if type(upload.metadata) == "table" and upload.metadata[FAILURE_KEY] ~= nil then
+        local cleared = pipeline_lib.merge_metadata(upload.metadata, {})
+        cleared[FAILURE_KEY] = nil
+        local _, clear_err = upload_record_repo.update_metadata(upload.uuid, cleared, cancel_ref)
+        if clear_err then return false, "failed to clear the previous failure: " .. tostring(clear_err) end
+        upload.metadata = cleared
+    end
+
     -- Execute each processor in sequence
     local trace_context = upload_trace_context(upload)
     for i, stage in ipairs(pipeline) do
@@ -563,6 +576,9 @@ function pipeline_lib.process_upload(upload, opts)
             end
 
             local merged_metadata = pipeline_lib.merge_metadata(upload.metadata or {}, result.metadata or {})
+            if result.success == false and type(result.failure) == "table" then
+                merged_metadata[FAILURE_KEY] = result.failure
+            end
             if not reported_error and stage_completed and i == completed + 1 then
                 completed = i
             end

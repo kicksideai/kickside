@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.62](https://github.com/kicksideai/kickside/compare/automation-v0.2.61...automation-v0.2.62) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation:** a delivery is uncertain for people and counters when its round loses the ability to commit ([#1387](https://github.com/kicksideai/kickside/issues/1387)) ([3bea5ea](https://github.com/kicksideai/kickside/commit/3bea5eacc3ccc8c9f88241c636f10dcdd9316127))
+
+## [0.2.61](https://github.com/kicksideai/kickside/compare/automation-v0.2.60...automation-v0.2.61) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation,mcp,skills,webhooks:** lists and card grids use the full page width ([#1326](https://github.com/kicksideai/kickside/issues/1326)) ([bc7dbfe](https://github.com/kicksideai/kickside/commit/bc7dbfebb70c31910250bc6902fef21b889064ee))
+* **automation:** a delivery left uncertain by a fenced round is counted, recorded in the history and offered Replay and Discard ([#1370](https://github.com/kicksideai/kickside/issues/1370)) ([027b036](https://github.com/kicksideai/kickside/commit/027b0363a3b8c34815a5f502f998dabca38fd256))
+* **automation:** Activity names who requested each command and a dead delivery as Failed ([#1355](https://github.com/kicksideai/kickside/issues/1355)) ([9b4fa7b](https://github.com/kicksideai/kickside/commit/9b4fa7b0dfb97ee13e3563dece7eab6dcb4d866a))
+* **component:** a component's delete takes the children it owns ([#1341](https://github.com/kicksideai/kickside/issues/1341)) ([87aab8b](https://github.com/kicksideai/kickside/commit/87aab8b74b4d45563b2adac62992d66c28a84175))
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
+
+### Reverts
+
+* "fix(automation): a delivery left uncertain by a fenced round is counted, recorded in the history and offered Replay and Discard" ([#1370](https://github.com/kicksideai/kickside/issues/1370)) ([#1383](https://github.com/kicksideai/kickside/issues/1383)) ([d163832](https://github.com/kicksideai/kickside/commit/d16383221d054263713fcba6ce9da345d9c5ed74))
+
 ## [0.2.60](https://github.com/kicksideai/kickside/compare/automation-v0.2.59...automation-v0.2.60) (2026-12-19)
 
 

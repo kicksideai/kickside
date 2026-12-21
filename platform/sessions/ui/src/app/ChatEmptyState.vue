@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import InputText from 'primevue/inputtext'
@@ -76,7 +77,8 @@ const visibleGroups = computed(() => {
 
 async function load() {
   const sequence = ++requestSequence
-  loading.value = true
+  // The host announces itself again after a module install; a list already on screen stays usable while it refreshes.
+  loading.value = !hasAgents.value
   error.value = ''
   try {
     const result = await api.chatAgents(surface.value)
@@ -223,7 +225,7 @@ onBeforeUnmount(() => {
               @click="toggleMenu"
             >
               <Icon :icon="selected?.icon || 'wippy:agent'" aria-hidden="true" />
-              <span>{{ selected ? selected.title : 'Select agent' }}</span>
+              <span v-cut-title class="kx-cut">{{ selected ? selected.title : 'Select agent' }}</span>
               <Icon icon="tabler:chevron-down" aria-hidden="true" />
             </button>
             <div v-if="open" id="chat-start-agents" class="kx-chat-start-menu">
@@ -251,9 +253,9 @@ onBeforeUnmount(() => {
                   >
                     <span class="kx-chat-start-item-title">
                       <Icon :icon="agent.icon || 'wippy:agent'" aria-hidden="true" />
-                      <span>{{ agent.title || agent.name }}</span>
+                      <span v-cut-title class="kx-cut">{{ agent.title || agent.name }}</span>
                     </span>
-                    <span v-if="agent.comment" class="kx-chat-start-item-comment">{{ agent.comment }}</span>
+                    <span v-if="agent.comment" v-cut-title class="kx-chat-start-item-comment kx-cut">{{ agent.comment }}</span>
                   </button>
                 </template>
                 <p v-if="visibleGroups.length === 0" class="kx-chat-start-empty">No agents match.</p>
@@ -262,7 +264,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-else-if="selected" class="kx-chat-start-default">
             <Icon :icon="selected.icon || 'wippy:agent'" aria-hidden="true" />
-            <span>{{ selected.title || selected.name }}</span>
+            <span v-cut-title class="kx-cut">{{ selected.title || selected.name }}</span>
           </div>
           <button type="button" class="kx-btn kx-btn-primary kx-chat-start-submit" :disabled="!canStart" @click="startChat">
             <Icon v-if="starting" icon="tabler:loader-2" class="spin" aria-hidden="true" />

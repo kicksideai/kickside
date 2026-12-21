@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.53](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.52...webhooks-v0.1.53) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation,mcp,skills,webhooks:** lists and card grids use the full page width ([#1326](https://github.com/kicksideai/kickside/issues/1326)) ([bc7dbfe](https://github.com/kicksideai/kickside/commit/bc7dbfebb70c31910250bc6902fef21b889064ee))
+
 ## [0.1.52](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.51...webhooks-v0.1.52) (2026-12-13)
 
 
