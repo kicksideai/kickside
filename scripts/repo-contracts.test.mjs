@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const SKIP_DIRS = new Set(['.git', '.wippy', 'node_modules'])
+
+function read(rel) {
+  return readFileSync(join(ROOT, rel), 'utf8')
+}
+
+function walk(relDir, predicate, { skipTests = false } = {}) {
+  const start = join(ROOT, relDir)
+  if (!existsSync(start)) return []
+  const out = []
+  function visit(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (SKIP_DIRS.has(entry.name)) continue
+      if (skipTests && (entry.name === 'test' || entry.name === 'tests')) continue
+      const full = join(dir, entry.name)
+      const rel = full.slice(ROOT.length + 1)
+      if (entry.isDirectory()) visit(full)
+      else if (!predicate || predicate(rel)) out.push(rel)
+    }
+  }
+  visit(start)
+  return out.sort()
+}
+
+function parseSemverFloor(raw) {
+  const match = String(raw ?? '').trim().match(/^>=\s*v?(\d+)\.(\d+)\.(\d+)$/)
+  assert.ok(match, `expected >=X.Y.Z floor, got ${raw}`)
+  return match.slice(1).map(Number)
+}
+
+function atLeast(actual, min) {
+  for (let i = 0; i < 3; i++) {
+    if (actual[i] !== min[i]) return actual[i] > min[i]
+  }
+  return true
+}
+
+test('security module declares required dependency version floors', () => {
+  const text = read('platform/security/src/_index.yaml')
+  const required = [
+    ['dep.kickside.contract', 'kickside/contract', [0, 3, 10]],
+    ['dep.kickside.execution', 'kickside/execution', [0, 2, 9]],
+  ]
+  for (const [name, component, min] of required) {
+    const escaped = name.replace(/\./g, '\\.')
+    const block = text.match(new RegExp(`- name:\\s*${escaped}\\n([\\s\\S]*?)(?=\\n  - name:|\\n#|$)`))
+    assert.ok(block, `missing ${name} in platform/security/src/_index.yaml`)
+    assert.match(block[1], new RegExp(`component:\\s*${component.replace('/', '\\/')}`))
+    const versionMatch = block[1].match(/version:\s*['"]?([^'"\n]+)['"]?/)
+    assert.ok(versionMatch, `missing version on ${name}`)
+    assert.ok(atLeast(parseSemverFloor(versionMatch[1]), min), `${name} floor ${versionMatch[1]} is below ${min.join('.')}`)
+  }
+})
+
+test('allow policies avoid uncataloged pattern-matching conditions', () => {
+  const allowlisted = new Set([
+    'app/src/app/security/registry/user_runtime_policies/_index.yaml:141',
+  ])
+  const unexpected = []
+  for (const root of ['core', 'platform', 'app/src']) {
+    for (const file of walk(root, p => p.endsWith('.yaml'), { skipTests: true })) {
+      const text = read(file)
+      if (!text.includes('security.policy')) continue
+      const lines = text.split('\n')
+      let effect = null
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]
+        if (/^\s*-\s*name:/.test(line)) effect = null
+        const eff = line.match(/^\s*effect:\s*['"]?(allow|deny)['"]?\s*$/)
+        if (eff) effect = eff[1]
+        if (/^\s*operator:\s*['"]?(matches|starts_with|ends_with|contains)['"]?\s*$/.test(line) && effect === 'allow') {
+          const ref = `${file}:${i + 1}`
+          if (!allowlisted.has(ref)) unexpected.push(`${ref}: ${line.trim()}`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(unexpected, [])
+})
+
+test('encryption key reads stay inside owning module files', () => {
+  const directKeyReaders = []
+  const loadKeyCallers = []
+  for (const root of ['core', 'platform', 'app/src']) {
+    for (const file of walk(root, p => p.endsWith('.lua') && !p.endsWith('_test.lua'), { skipTests: true })) {
+      const text = read(file)
+      if (/env\.get\(\s*['"]ENCRYPTION_KEY['"]\s*\)/.test(text)) directKeyReaders.push(file)
+      if (/\.load_key\(/.test(text) && !text.includes('function M.load_key(')) loadKeyCallers.push(file)
+    }
+  }
+  assert.deepEqual(directKeyReaders, ['app/src/app/security/validate_encryption_key.lua'])
+  assert.deepEqual(loadKeyCallers, [
+    'core/component/src/secrets_cipher.lua',
+    'platform/models/src/persist/secrets.lua',
+    'platform/oauth/src/persist/oauth_repo_support.lua',
+    'platform/settings/src/secrets.lua',
+    'platform/uploads/src/migrations/10_callback_workload_identity.lua',
+    'platform/uploads/src/persist/upload_tokens.lua',
+  ])
+  const client = read('platform/uploads/src/persist/upload_tokens_client.lua')
+  assert.doesNotMatch(client, /\benv\.get\b|\bcrypto\./)
+  for (const [method, target] of [
+    ['pack', 'kickside.uploads.persist:token_pack'],
+    ['unpack', 'kickside.uploads.persist:token_unpack'],
+    ['pack_read', 'kickside.uploads.tokens:pack_read'],
+    ['unpack_read', 'kickside.uploads.persist:token_unpack_read'],
+  ]) {
+    assert.ok(client.includes(`function M.${method}(`), `missing upload_tokens_client.${method}`)
+    assert.ok(client.includes(`funcs.call("${target}"`), `missing delegation to ${target}`)
+  }
+})
+
+test('modules.json declares every sqlite and postgres harness profile', () => {
+  const plan = JSON.parse(read('.github/modules.json'))
+  const missing = []
+  for (const mod of Object.values(plan.modules)) {
+    if (!mod.targets?.includes('test') || !mod.harness) continue
+    const cfg = join(mod.path, mod.harness, '.wippy.yaml')
+    if (!existsSync(join(ROOT, cfg))) continue
+    const text = read(cfg)
+    const declared = new Set(mod.profiles ?? [])
+    for (const profile of ['sqlite', 'postgres']) {
+      if (new RegExp(`^  ${profile}:`, 'm').test(text) && !declared.has(profile)) {
+        missing.push(`${mod.organization}/${mod.module}: ${profile}`)
+      }
+    }
+  }
+  assert.deepEqual(missing, [])
+})
+
+test('release workflow pins external actions and matches app manifest version', () => {
+  const release = read('.github/workflows/release.yml')
+  const uses = [...release.matchAll(/uses:\s*([^\s]+)/g)].map(m => m[1])
+  assert.ok(uses.length > 0)
+  for (const ref of uses) {
+    if (ref.startsWith('./')) continue
+    assert.match(ref, /@[0-9a-f]{40}$/, `unpinned action in release.yml: ${ref}`)
+  }
+  assert.match(release, /persist-credentials:\s*false/)
+  const manifest = JSON.parse(read('.release-please-manifest.json'))
+  assert.equal(read('app/version.txt').trim(), manifest.app)
+})
+
+test('application does not replace wippy/facade locally', () => {
+  assert.doesNotMatch(read('app/.wippy.yaml'), /wippy\/facade/)
+  const replacements = join(ROOT, 'app/replacements')
+  const facadeDirs = existsSync(replacements)
+    ? readdirSync(replacements).filter(name => name.includes('facade'))
+    : []
+  assert.deepEqual(facadeDirs, [])
+})
+
+test('wire-ui-kit leaves an invalid package.json unchanged and make.ps1 matches Makefile', (t) => {
+  const dir = mkdtempSync(join(ROOT, '.ui-kit-manifest-check-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const pkgPath = join(dir, 'package.json')
+  const invalid = JSON.stringify({ name: 'fixture', dependencies: {} }, null, 2)
+  writeFileSync(pkgPath, invalid)
+  assert.throws(() => {
+    execFileSync(process.execPath, [join(ROOT, 'scripts/wire-ui-kit.mjs')], { cwd: dir, stdio: 'pipe' })
+  })
+  assert.equal(readFileSync(pkgPath, 'utf8'), invalid)
+
+  const makefile = read('Makefile')
+  const ps1 = read('make.ps1')
+  assert.match(makefile, /^FE_MODULES\s*:=\s*app-main plugin-template \$\(patsubst platform\/%\/ui\/package\.json,%,\$\(wildcard platform\/\*\/ui\/package\.json\)\)/m)
+  assert.match(ps1, /\$mods\s*=\s*@\('app-main',\s*'plugin-template'\)/)
+  assert.match(ps1, /ui\/package\.json/)
+})
+
+test('fault-injection harness fixtures remain symlinks to src and stay registered', () => {
+  const sources = {
+    'core/component': {
+      'access_subject_native_source.lua': 'persist/access_subjects.lua',
+      'context_storage_native_source.lua': 'persist/context_ops.lua',
+      'declaration_serial_native_source.lua': 'persist/declaration_ops.lua',
+      'identity_prepare_native_source.lua': 'persist/context_ops.lua',
+      'identity_read_cleanup_source.lua': 'identity_access.lua',
+      'identity_replay_native_source.lua': 'persist/context_ops.lua',
+      'metadata_retry_source.lua': 'meta_service.lua',
+      'metadata_tx_command.lua': 'command.lua',
+      'metadata_tx_source.lua': 'meta_service.lua',
+      'notification_access_source.lua': 'meta_service.lua',
+      'placement_retry_source.lua': 'binding/set_placement_func.lua',
+      'placement_tx_source.lua': 'binding/set_placement_func.lua',
+      'reader_native_source.lua': 'persist/component_reader.lua',
+      'update_retry_source.lua': 'binding/update_component_func.lua',
+      'update_tx_source.lua': 'binding/update_component_func.lua',
+    },
+    'core/jobs': {
+      'cancellation_native_source.lua': 'persist/lifecycle_cancel.lua',
+      'enqueue_native_source.lua': 'persist/lifecycle_enqueue.lua',
+      'lease_status_native_source.lua': 'persist/lease_status.lua',
+      'retention_native_source.lua': 'persist/retention.lua',
+      'row_bytes_native_source.lua': 'persist/row_bytes.lua',
+      'row_mutations_native_source.lua': 'persist/row_mutations.lua',
+      'slot_purge_native_source.lua': 'persist/slot_purge.lua',
+      'thread_cleanup_native_source.lua': 'persist/thread_teardown.lua',
+    },
+  }
+  for (const [mod, map] of Object.entries(sources)) {
+    const registered = new Set()
+    for (const index of walk(`${mod}/test/src`, p => p.endsWith('_index.yaml'))) {
+      for (const m of read(index).matchAll(/source:\s*file:\/\/([^\s'"#]+)/g)) {
+        registered.add(resolve(ROOT, dirname(index), m[1]))
+      }
+    }
+    for (const [fixture, canonical] of Object.entries(map)) {
+      const fixturePath = join(ROOT, mod, 'test/src', fixture)
+      const canonicalPath = join(ROOT, mod, 'src', canonical)
+      assert.ok(lstatSync(fixturePath).isSymbolicLink(), `${mod}/test/src/${fixture} must be a symlink`)
+      assert.equal(realpathSync(fixturePath), realpathSync(canonicalPath), `${mod}/test/src/${fixture} target mismatch`)
+      assert.ok(registered.has(fixturePath), `${mod}/test/src/${fixture} must be registered in test/src/**/_index.yaml`)
+    }
+  }
+})
+
+test('core modules declare no dependencies on platform modules', () => {
+  const violations = []
+  for (const file of walk('core', p => p.endsWith('.yaml'), { skipTests: true })) {
+    const text = read(file)
+    if (!text.includes('kind: ns.dependency')) continue
+    for (const m of text.matchAll(/component:\s*['"]?(kickside\/[a-z0-9-]+)['"]?/g)) {
+      const mod = m[1].split('/')[1]
+      if (existsSync(join(ROOT, 'platform', mod))) violations.push(`${file} -> ${m[1]}`)
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('login template and facade CSS reference no external origins', () => {
+  for (const file of ['app/src/app/login/login.jet', 'app/static/custom-css.facade.generated.css']) {
+    const urls = read(file).match(/https?:\/\/[^\s"'`)>]+/g) ?? []
+    assert.deepEqual(urls, [], `unexpected remote URLs in ${file}: ${urls.join(', ')}`)
+  }
+})
+
+test('product sources contain no local workstation or scratchpad paths', () => {
+  const hits = []
+  for (const root of ['core', 'platform', 'app/src']) {
+    for (const file of walk(root, p => /\.(lua|yaml|yml|ts|js|mjs|vue|css|jet)$/.test(p) && !p.includes('/static/'), { skipTests: true })) {
+      const text = read(file)
+      if (/\/home\/[a-z0-9._-]+\//i.test(text) || text.includes('scratchpad/')) hits.push(file)
+    }
+    for (const file of walk(root, p => /\.(lua|yaml|yml|ts|js|mjs|vue|css|jet)$/.test(p) && !p.includes('/static/'))) {
+      if (read(file).includes('scratchpad/')) hits.push(file)
+    }
+  }
+  assert.deepEqual([...new Set(hits)], [])
+})
