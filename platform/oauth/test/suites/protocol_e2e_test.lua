@@ -63,6 +63,62 @@ local function cases()
             test.is_true(refreshed.requires_reauth)
         end)
 
+        test.it("asks for reconnection when the person must act and keeps the grant when the application is refused", function()
+            local probe = registry.get("app:protocol_e2e_test")
+            local exec = funcs.new():with_context({oauth_token_endpoint = probe.meta.token_endpoint})
+            local person, person_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-interaction"})
+            test.is_nil(person_err); test.is_false(person.success); test.is_true(person.requires_reauth)
+            local application, application_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-client"})
+            test.is_nil(application_err); test.is_false(application.success); test.is_false(application.requires_reauth)
+            test.contains(application.error, "HTTP 401 (invalid_client): FIXTURE7000222: The secret has expired.")
+        end)
+
+        test.it("answers with the text the provider declares for a code and keeps every other answer", function()
+            local probe = registry.get("app:protocol_e2e_test")
+            local texts = {FIXTURE7000222 = "The app's secret has expired. An administrator must enter a new one.",
+                FIXTURE5007 = "A shorter code that is part of another one."}
+            local exec = funcs.new():with_context({oauth_token_endpoint = probe.meta.token_endpoint, oauth_error_texts = texts})
+            local declared, declared_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-client"})
+            test.is_nil(declared_err)
+            test.eq(declared.error, "The app's secret has expired. An administrator must enter a new one. (FIXTURE7000222)")
+            local other, other_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-interaction"})
+            test.is_nil(other_err)
+            test.eq(other.error, "Failed to refresh access token: HTTP 400 (interaction_required): FIXTURE50076: Sign in again.")
+            local refused, refused_err = exec:call("app:protocol_callback", {state = "callback-state-fixture",
+                error = "invalid_client", error_description = "FIXTURE7000222: refused"})
+            test.is_nil(refused_err)
+            test.eq(refused.error, "The app's secret has expired. An administrator must enter a new one. (FIXTURE7000222)")
+        end)
+
+        test.it("fills the tenant into every endpoint of the flow", function()
+            local probe = registry.get("app:protocol_e2e_test")
+            local template = probe.meta.token_endpoint:gsub("/public/", "/{tenant}/")
+            local exec = funcs.new():with_context({oauth_token_endpoint = template,
+                oauth_userinfo_endpoint = template:gsub("protocol%-token$", "protocol-userinfo"),
+                oauth_client_id_env = "app:refresh_test_client", oauth_tenant_env = "app:protocol_tenant",
+                oauth_use_pkce = true, oauth_authorization_endpoint = "https://login.example/{tenant}/authorize"})
+            local started, start_err = exec:call("kickside.oauth.binding:init_oauth_func", {redirect_uri = "https://app.example/callback"})
+            test.is_nil(start_err); test.eq(started.success, true)
+            test.eq(started.authorization_url:sub(1, 39), "https://login.example/public/authorize?")
+            local connected, connect_err = exec:call("app:protocol_callback", {state = "demo-state", code = "demo-code",
+                stored_data = {redirect_uri = "https://app.example/callback"}})
+            test.is_nil(connect_err); test.eq(connected.success, true)
+            test.contains(connected.oauth_connection.userinfo_error, "HTTP 401")
+            local refreshed, refresh_err = exec:call("app:protocol_refresh", {refresh_token = "protocol-refresh"})
+            test.is_nil(refresh_err); test.eq(refreshed.success, true)
+        end)
+
+        test.it("refuses to start without a usable tenant", function()
+            for _, case in ipairs({{nil, "The tenant of this provider is not set"},
+                {"app:protocol_bad_tenant", "The tenant of this provider is not a directory id or domain"}}) do
+                local result, err = funcs.new():with_context({oauth_client_id_env = "app:refresh_test_client",
+                    oauth_tenant_env = case[1], oauth_authorization_endpoint = "https://login.example/{tenant}/authorize"})
+                    :call("kickside.oauth.binding:init_oauth_func", {redirect_uri = "https://app.example/callback"})
+                test.is_nil(err); test.is_false(result.success)
+                test.eq(result.error, case[2])
+            end
+        end)
+
         test.it("keeps callback rejection detail without exposing state", function()
             local result, err = funcs.call("app:protocol_callback", {state = "callback-state-fixture",
                 error = "access_denied", error_description = "Consent was declined for callback-state-fixture"})

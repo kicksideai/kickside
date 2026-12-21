@@ -706,6 +706,18 @@ entries:
       test: wippy.test:test
       request: kickside.oauth.client:token_request
 
+  - name: protocol_tenant
+    kind: env.variable
+    variable: KICKSIDE_OAUTH_PROTOCOL_TENANT
+    storage: app:env_storage
+    default: public
+
+  - name: protocol_bad_tenant
+    kind: env.variable
+    variable: KICKSIDE_OAUTH_PROTOCOL_BAD_TENANT
+    storage: app:env_storage
+    default: ../other
+
   - name: protocol_creds
     kind: library.lua
     source: file://protocol_fixture.lua
