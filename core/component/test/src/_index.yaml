@@ -120,7 +120,7 @@ entries:
     meta: {type: test, suite: component_secret_envelopes}
     source: file://secret_cipher_errors_test.lua
     method: run
-    modules: [funcs, uuid, sql]
+    modules: [funcs, uuid, sql, security]
     imports:
       context_ops: kickside.component.persist:context_ops
       test: wippy.test:test
