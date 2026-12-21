@@ -162,6 +162,45 @@ entries:
           kind: wait
           arm_id: app:engine_await_arm
 
+  - name: block.test_silent_wait
+    kind: registry.entry
+    meta:
+      type: kickside.block
+      title: Wait nobody answers, test fixture
+      private: true
+      environment: test
+      test_only: true
+    data:
+      block:
+        api_version: kickside.block/v1
+        input: { type: object, additionalProperties: true }
+        config:
+          type: object
+          additionalProperties: false
+          properties:
+            signal_id: { type: string }
+        output:
+          type: object
+          additionalProperties: true
+          properties:
+            outcome: { type: string, enum: [continue, stop] }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+          additionalProperties: false
+        ports:
+          - { id: then, label: Continue, direction: out, condition: "output.outcome == 'continue'" }
+          - { id: else, label: Stop, direction: out, condition: "output.outcome == 'stop'" }
+          - { id: failed, label: Failed, direction: out }
+        presentation:
+          category: Tests
+        execution:
+          kind: wait
+          arm_id: app:silent_arm
+
   - name: block.engine_linear
     kind: registry.entry
     meta: &test_block_meta { type: kickside.block, private: true, environment: test, test_only: true }
