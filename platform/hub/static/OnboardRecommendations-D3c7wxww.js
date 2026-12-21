@@ -1,8 +1,8 @@
-import { mergeProps as F, resolveDirective as kt, withDirectives as oe, openBlock as d, createBlock as ce, resolveDynamicComponent as Ze, withCtx as Pe, renderSlot as Ae, normalizeClass as G, createElementBlock as b, createElementVNode as c, createCommentVNode as A, defineComponent as ye, unref as f, createVNode as x, Fragment as K, renderList as j, createTextVNode as H, toDisplayString as $, ref as O, computed as C, useModel as dt, withKeys as Jt, withModifiers as en, vModelText as ut, normalizeStyle as $t, mergeModels as bt, watch as pt, onMounted as tn, onBeforeUnmount as nn, vShow as Ge } from "vue";
+import { mergeProps as K, resolveDirective as kt, withDirectives as oe, openBlock as d, createBlock as ce, resolveDynamicComponent as Ze, withCtx as Pe, renderSlot as Ae, normalizeClass as G, createElementBlock as b, createElementVNode as c, createCommentVNode as A, defineComponent as ye, unref as f, createVNode as x, Fragment as F, renderList as j, createTextVNode as H, toDisplayString as $, ref as O, computed as C, useModel as dt, withKeys as Jt, withModifiers as en, vModelText as ut, normalizeStyle as $t, mergeModels as bt, watch as pt, onMounted as tn, onBeforeUnmount as nn, vShow as Ge } from "vue";
 import { Icon as L } from "@iconify/vue";
 import { api as Je } from "@wippy-fe/proxy";
 import { B as _e, R as Ct, c as st, f as it, p as on, d as an, Q as Oe, z as Ne, s as St, o as Ye, T as sn, C as rn, K as Me, j as ln, V as ft, A as cn } from "./wc-runtime-D9o8nEJ7.js";
-import { g as ae, m as de, b as Z, w as At, G as dn, a as Y, F as un, s as bn, y as pn, x as fn, _ as hn, u as gn, v as mn } from "./InstallFailure.vue_vue_type_script_setup_true_lang-B3DAfR4Z.js";
+import { g as ae, m as de, b as Z, w as At, H as dn, a as Y, G as un, s as bn, z as pn, y as fn, _ as hn, u as gn, v as mn } from "./InstallFailure.vue_vue_type_script_setup_true_lang-Cmzt2KIl.js";
 var vn = {
   root: function(t) {
     var n = t.instance, o = t.props;
@@ -147,7 +147,7 @@ var vn = {
       return "".concat((t = this.$pcTabs) === null || t === void 0 ? void 0 : t.$id, "_tabpanel_").concat(this.value);
     },
     attrs: function() {
-      return F(this.asAttrs, this.a11yAttrs, this.ptmi("root", this.ptParams));
+      return K(this.asAttrs, this.a11yAttrs, this.ptmi("root", this.ptParams));
     },
     asAttrs: function() {
       return this.as === "BUTTON" ? {
@@ -195,7 +195,7 @@ function kn(e, t, n, o, a, s) {
     active: s.active,
     a11yAttrs: s.a11yAttrs,
     onClick: s.onClick
-  }) : oe((d(), ce(Ze(e.as), F({
+  }) : oe((d(), ce(Ze(e.as), K({
     key: 0,
     class: e.cx("root"),
     "data-p": s.dataP,
@@ -238,7 +238,7 @@ function et(e, t) {
   return o;
 }
 function xn(e, t, n, o, a, s) {
-  return d(), b("svg", F({
+  return d(), b("svg", K({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -280,7 +280,7 @@ function tt(e, t) {
   return o;
 }
 function Pn(e, t, n, o, a, s) {
-  return d(), b("svg", F({
+  return d(), b("svg", K({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -428,14 +428,14 @@ var Nn = {
   directives: {
     ripple: Ct
   }
-}, Rn = ["data-p"], zn = ["aria-label", "tabindex"], Fn = ["data-p"], Kn = ["aria-orientation"], Vn = ["aria-label", "tabindex"];
+}, Rn = ["data-p"], zn = ["aria-label", "tabindex"], Kn = ["data-p"], Fn = ["aria-orientation"], Vn = ["aria-label", "tabindex"];
 function Dn(e, t, n, o, a, s) {
   var r = kt("ripple");
-  return d(), b("div", F({
+  return d(), b("div", K({
     ref: "list",
     class: e.cx("root"),
     "data-p": s.dataP
-  }, e.ptmi("root")), [s.showNavigators && a.isPrevButtonEnabled ? oe((d(), b("button", F({
+  }, e.ptmi("root")), [s.showNavigators && a.isPrevButtonEnabled ? oe((d(), b("button", K({
     key: 0,
     ref: "prevButton",
     type: "button",
@@ -447,26 +447,26 @@ function Dn(e, t, n, o, a, s) {
     })
   }, e.ptm("prevButton"), {
     "data-pc-group-section": "navigator"
-  }), [(d(), ce(Ze(s.templates.previcon || "ChevronLeftIcon"), F({
+  }), [(d(), ce(Ze(s.templates.previcon || "ChevronLeftIcon"), K({
     "aria-hidden": "true"
-  }, e.ptm("prevIcon")), null, 16))], 16, zn)), [[r]]) : A("", !0), c("div", F({
+  }, e.ptm("prevIcon")), null, 16))], 16, zn)), [[r]]) : A("", !0), c("div", K({
     ref: "content",
     class: e.cx("content"),
     onScroll: t[1] || (t[1] = function() {
       return s.onScroll && s.onScroll.apply(s, arguments);
     }),
     "data-p": s.dataP
-  }, e.ptm("content")), [c("div", F({
+  }, e.ptm("content")), [c("div", K({
     ref: "tabs",
     class: e.cx("tabList"),
     role: "tablist",
     "aria-orientation": s.$pcTabs.orientation || "horizontal"
-  }, e.ptm("tabList")), [Ae(e.$slots, "default"), c("span", F({
+  }, e.ptm("tabList")), [Ae(e.$slots, "default"), c("span", K({
     ref: "inkbar",
     class: e.cx("activeBar"),
     role: "presentation",
     "aria-hidden": "true"
-  }, e.ptm("activeBar")), null, 16)], 16, Kn)], 16, Fn), s.showNavigators && a.isNextButtonEnabled ? oe((d(), b("button", F({
+  }, e.ptm("activeBar")), null, 16)], 16, Fn)], 16, Kn), s.showNavigators && a.isNextButtonEnabled ? oe((d(), b("button", K({
     key: 1,
     ref: "nextButton",
     type: "button",
@@ -478,7 +478,7 @@ function Dn(e, t, n, o, a, s) {
     })
   }, e.ptm("nextButton"), {
     "data-pc-group-section": "navigator"
-  }), [(d(), ce(Ze(s.templates.nexticon || "ChevronRightIcon"), F({
+  }), [(d(), ce(Ze(s.templates.nexticon || "ChevronRightIcon"), K({
     "aria-hidden": "true"
   }, e.ptm("nextIcon")), null, 16))], 16, Vn)), [[r]]) : A("", !0)], 16, Rn);
 }
@@ -703,7 +703,7 @@ var qn = `
   }
 };
 function Hn(e, t, n, o, a, s) {
-  return d(), b("div", F({
+  return d(), b("div", K({
     class: e.cx("root")
   }, e.ptmi("root")), [Ae(e.$slots, "default")], 16);
 }
@@ -731,7 +731,7 @@ const Gn = {
           pt: { tabList: { "aria-label": e.label } }
         }, {
           default: Pe(() => [
-            (d(!0), b(K, null, j(e.items, (o) => (d(), ce(f(Tt), F({
+            (d(!0), b(F, null, j(e.items, (o) => (d(), ce(f(Tt), K({
               key: o.value,
               value: o.value
             }, { ref_for: !0 }, o.controls ? { "aria-controls": o.controls } : {}), {
@@ -1214,13 +1214,13 @@ function Mo({ hub: e, prompt: t, browseQuery: n }) {
     }
     return "";
   }
-  function Fe(g) {
+  function Ke(g) {
     const k = Te(g);
     if (k) return k;
     const S = he(g);
     return S ? Z(S) : g.split("/").pop() || g;
   }
-  function Ke(g) {
+  function Fe(g) {
     const k = g.toLowerCase();
     return i.value && w.value.has(k) ? "available" : r.value ? W.value.has(k) ? "available" : "unavailable" : "checking";
   }
@@ -1327,8 +1327,8 @@ function Mo({ hub: e, prompt: t, browseQuery: n }) {
     apiMessage: te,
     candidateKey: q,
     candidateById: he,
-    queuedLabel: Fe,
-    availability: Ke,
+    queuedLabel: Ke,
+    availability: Fe,
     mergeCandidates: ne,
     loadInstalled: $e,
     load: Ce,
@@ -1598,7 +1598,7 @@ var Ro = `
   root: {
     position: "relative"
   }
-}, Fo = {
+}, Ko = {
   root: function(t) {
     var n = t.instance, o = t.props;
     return ["p-toggleswitch p-component", {
@@ -1610,10 +1610,10 @@ var Ro = `
   input: "p-toggleswitch-input",
   slider: "p-toggleswitch-slider",
   handle: "p-toggleswitch-handle"
-}, Ko = _e.extend({
+}, Fo = _e.extend({
   name: "toggleswitch",
   style: Ro,
-  classes: Fo,
+  classes: Ko,
   inlineStyles: zo
 }), Vo = {
   name: "BaseToggleSwitch",
@@ -1656,14 +1656,14 @@ var Ro = `
       default: null
     }
   },
-  style: Ko,
+  style: Fo,
   provide: function() {
     return {
       $pcToggleSwitch: this,
       $parentInstance: this
     };
   }
-}, Ft = {
+}, Kt = {
   name: "ToggleSwitch",
   extends: Vo,
   inheritAttrs: !1,
@@ -1706,14 +1706,14 @@ var Ro = `
   }
 }, Do = ["data-p-checked", "data-p-disabled", "data-p"], qo = ["id", "checked", "tabindex", "disabled", "readonly", "aria-checked", "aria-labelledby", "aria-label", "aria-invalid"], jo = ["data-p"], Uo = ["data-p"];
 function Wo(e, t, n, o, a, s) {
-  return d(), b("div", F({
+  return d(), b("div", K({
     class: e.cx("root"),
     style: e.sx("root")
   }, s.getPTOptions("root"), {
     "data-p-checked": s.checked,
     "data-p-disabled": e.disabled,
     "data-p": s.dataP
-  }), [c("input", F({
+  }), [c("input", K({
     id: e.inputId,
     type: "checkbox",
     role: "switch",
@@ -1736,11 +1736,11 @@ function Wo(e, t, n, o, a, s) {
     onChange: t[2] || (t[2] = function() {
       return s.onChange && s.onChange.apply(s, arguments);
     })
-  }, s.getPTOptions("input")), null, 16, qo), c("div", F({
+  }, s.getPTOptions("input")), null, 16, qo), c("div", K({
     class: e.cx("slider")
   }, s.getPTOptions("slider"), {
     "data-p": s.dataP
-  }), [c("div", F({
+  }), [c("div", K({
     class: e.cx("handle")
   }, s.getPTOptions("handle"), {
     "data-p": s.dataP
@@ -1748,7 +1748,7 @@ function Wo(e, t, n, o, a, s) {
     checked: s.checked
   })], 16, Uo)], 16, jo)], 16, Do);
 }
-Ft.render = Wo;
+Kt.render = Wo;
 const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-offer-icon" }, Yo = { class: "obm-offer-copy" }, Xo = { class: "obm-offer-title" }, Qo = { class: "obm-offer-promise" }, Zo = {
   key: 0,
   class: "obm-offer-hint"
@@ -1824,17 +1824,17 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
           class: "obm-addons",
           "aria-label": `${e.profile.title} add-ons`
         }, [
-          (d(!0), b(K, null, j(e.profile.addons, (v) => (d(), b("li", {
+          (d(!0), b(F, null, j(e.profile.addons, (v) => (d(), b("li", {
             key: v.component,
             class: "obm-addon"
           }, [
-            f(Re)(e.installed, v.component) ? (d(), b(K, { key: 0 }, [
+            f(Re)(e.installed, v.component) ? (d(), b(F, { key: 0 }, [
               c("span", na, [
                 c("span", oa, $(v.title || v.component), 1),
                 v.description ? (d(), b("span", aa, $(v.description), 1)) : A("", !0)
               ]),
               h[1] || (h[1] = c("span", { class: "obm-tag is-installed kx-tag-sm" }, "Installed", -1))
-            ], 64)) : (d(), b(K, { key: 1 }, [
+            ], 64)) : (d(), b(F, { key: 1 }, [
               c("label", {
                 class: "obm-addon-copy",
                 for: `${p.value}-${v.component}`
@@ -1853,7 +1853,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
                   H(" " + $(w(v)), 1)
                 ], 8, la)) : A("", !0)
               ], 8, sa),
-              x(f(Ft), {
+              x(f(Kt), {
                 "input-id": `${p.value}-${v.component}`,
                 "model-value": f(Pt)(e.selection, e.profile.id, v.component) && !w(v),
                 disabled: e.disabled || !!w(v),
@@ -1863,7 +1863,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
             ], 64))
           ]))), 128))
         ], 8, ta)) : A("", !0),
-        (d(!0), b(K, null, j(e.profile.chooseOne, (v) => (d(), b("fieldset", {
+        (d(!0), b(F, null, j(e.profile.chooseOne, (v) => (d(), b("fieldset", {
           key: v.id,
           class: "obm-choice"
         }, [
@@ -1872,7 +1872,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
             v.description ? (d(), b("span", da, $(v.description), 1)) : A("", !0)
           ]),
           c("div", ua, [
-            (d(!0), b(K, null, j(v.options, (N) => (d(), b("label", {
+            (d(!0), b(F, null, j(v.options, (N) => (d(), b("label", {
               key: N.component,
               class: "obm-choice-option"
             }, [
@@ -1943,7 +1943,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
         }),
         l[0] || (l[0] = c("span", null, "Each app needs its own account. You connect it after you are in, from System → Modules. Pick any you want installed now.", -1))
       ]),
-      (d(!0), b(K, null, j(a.value, (i, u) => (d(), b("section", {
+      (d(!0), b(F, null, j(a.value, (i, u) => (d(), b("section", {
         key: i.title,
         class: "obm-connection-group",
         "aria-labelledby": `obm-group-${u}`
@@ -1958,7 +1958,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
           H(" " + $(i.title), 1)
         ], 8, wa),
         c("ul", ka, [
-          (d(!0), b(K, null, j(i.apps, (p) => (d(), b("li", {
+          (d(!0), b(F, null, j(i.apps, (p) => (d(), b("li", {
             key: p.component,
             class: "obm-app"
           }, [
@@ -1966,7 +1966,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
               c("span", Ca, $(p.title || p.component), 1),
               p.description ? (d(), b("span", Sa, $(p.description), 1)) : A("", !0)
             ]),
-            f(Re)(e.installed, p.component) ? (d(), b("span", Aa, "Installed")) : (d(), b(K, { key: 1 }, [
+            f(Re)(e.installed, p.component) ? (d(), b("span", Aa, "Installed")) : (d(), b(F, { key: 1 }, [
               i.needsAccount ? (d(), b("span", Ta, "Needs an account")) : A("", !0),
               c("button", {
                 type: "button",
@@ -1994,7 +1994,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
 }, Ra = {
   key: 1,
   class: "obm-groups"
-}, za = { class: "obm-group-head" }, Fa = { class: "obm-package-list" }, Ka = { class: "obm-package-icon" }, Va = { class: "obm-package-body" }, Da = { class: "obm-package-title" }, qa = {
+}, za = { class: "obm-group-head" }, Ka = { class: "obm-package-list" }, Fa = { class: "obm-package-icon" }, Va = { class: "obm-package-body" }, Da = { class: "obm-package-title" }, qa = {
   key: 0,
   class: "obm-private"
 }, ja = ["aria-pressed", "aria-label", "disabled", "title", "onClick"], Ua = {
@@ -2096,7 +2096,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
         ])) : A("", !0)
       ]),
       e.ready ? e.groups.length ? (d(), b("div", Ra, [
-        (d(!0), b(K, null, j(e.groups, (l) => (d(), b("section", {
+        (d(!0), b(F, null, j(e.groups, (l) => (d(), b("section", {
           key: l.id,
           class: "obm-group"
         }, [
@@ -2108,13 +2108,13 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
             c("h3", null, $(l.title), 1),
             c("span", null, $(l.modules.length), 1)
           ]),
-          c("ul", Fa, [
-            (d(!0), b(K, null, j(l.modules, (i) => (d(), b("li", {
+          c("ul", Ka, [
+            (d(!0), b(F, null, j(l.modules, (i) => (d(), b("li", {
               key: f(Y)(i),
               class: "obm-package-row",
               style: $t({ "--module-accent": f(pn)(i) })
             }, [
-              c("div", Ka, [
+              c("div", Fa, [
                 x(f(L), {
                   icon: f(fn)(i),
                   "aria-hidden": "true"
@@ -2290,7 +2290,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
           c("h3", null, $(e.running ? "Installing" : e.interrupted ? "Install stopped" : "Install results"), 1),
           e.interrupted ? (d(), b("p", ns, "The install stopped before it finished. Resume it to install the rest.")) : A("", !0),
           c("ul", os, [
-            (d(!0), b(K, null, j(e.ledger, (h) => (d(), b("li", {
+            (d(!0), b(F, null, j(e.ledger, (h) => (d(), b("li", {
               key: h.component,
               class: G(`is-${h.status}`)
             }, [
@@ -2322,7 +2322,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
         ])) : (d(), b("section", rs, [
           m[6] || (m[6] = c("h3", null, "Will install", -1)),
           s.value.length ? (d(), b("ul", ls, [
-            (d(!0), b(K, null, j(s.value, (h) => (d(), b("li", {
+            (d(!0), b(F, null, j(s.value, (h) => (d(), b("li", {
               key: h.component
             }, [
               x(f(L), {
@@ -2336,7 +2336,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
         r.value.length ? (d(), b("section", us, [
           m[7] || (m[7] = c("h3", null, "Not found in the Hub catalog", -1)),
           c("ul", bs, [
-            (d(!0), b(K, null, j(r.value, (h) => (d(), b("li", {
+            (d(!0), b(F, null, j(r.value, (h) => (d(), b("li", {
               key: h.component
             }, [
               x(f(L), {
@@ -2354,7 +2354,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
           m[8] || (m[8] = c("h3", null, "Required setup", -1)),
           e.setupError ? (d(), b("p", hs, $(e.setupError), 1)) : A("", !0),
           e.setups.length ? (d(), b("ul", gs, [
-            (d(!0), b(K, null, j(e.setups, (h) => (d(), b("li", {
+            (d(!0), b(F, null, j(e.setups, (h) => (d(), b("li", {
               key: h.requirement
             }, [
               x(f(L), {
@@ -2439,7 +2439,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
   role: "tabpanel",
   "aria-label": "Browse everything",
   class: "obm-panel"
-}, Ns = { class: "obm-foot" }, Ks = /* @__PURE__ */ ye({
+}, Ns = { class: "obm-foot" }, Fs = /* @__PURE__ */ ye({
   __name: "OnboardRecommendations",
   setup(e) {
     const t = Xn(), n = mn(Je), o = O(""), a = O(""), s = O("offers"), r = O(Ot()), l = Mo({ hub: n, prompt: o, browseQuery: a }), {
@@ -2466,7 +2466,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
       loadInstalled: we,
       load: ke,
       whenCatalogReady: ze
-    } = l, te = Eo(t), q = te.capabilities, he = C(() => h.value.filter((y) => y.placement === "offer")), Te = C(() => h.value.filter((y) => y.placement === "connection")), Fe = C(() => h.value.filter((y) => y.placement === "included")), Ke = C(() => Te.value.reduce((y, B) => y + B.packages.length, 0)), ne = C(() => so(h.value, r.value, N.value, q.value)), $e = C(() => ne.value.map((y) => ({
+    } = l, te = Eo(t), q = te.capabilities, he = C(() => h.value.filter((y) => y.placement === "offer")), Te = C(() => h.value.filter((y) => y.placement === "connection")), Ke = C(() => h.value.filter((y) => y.placement === "included")), Fe = C(() => Te.value.reduce((y, B) => y + B.packages.length, 0)), ne = C(() => so(h.value, r.value, N.value, q.value)), $e = C(() => ne.value.map((y) => ({
       component: y.component,
       label: y.title || X(y.component),
       availability: fe(y.component)
@@ -2482,7 +2482,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
       addQueued: (y) => me(oo(r.value, y.map(Ut))),
       apiMessage: E,
       error: p
-    }), { searching: Kt, recommendationNotice: Vt, recommend: Dt, matchCatalog: qt } = lt, re = C(() => Be.value || k.value), We = O(null), ge = C(() => !!ie.value?.id && (ie.value.status === "running" || We.value !== ie.value.id)), He = C(() => ge.value ? De.value.map((y) => ({ ...y, label: X(y.component) })) : []), Le = C(() => $e.value.filter((y) => y.availability !== "unavailable")), jt = C(() => {
+    }), { searching: Ft, recommendationNotice: Vt, recommend: Dt, matchCatalog: qt } = lt, re = C(() => Be.value || k.value), We = O(null), ge = C(() => !!ie.value?.id && (ie.value.status === "running" || We.value !== ie.value.id)), He = C(() => ge.value ? De.value.map((y) => ({ ...y, label: X(y.component) })) : []), Le = C(() => $e.value.filter((y) => y.availability !== "unavailable")), jt = C(() => {
       if (re.value) return { label: "Installing…", icon: "tabler:loader-2", disabled: !0 };
       if (ge.value && g.value) return { label: "Resume install", icon: "tabler:player-play", disabled: !1 };
       if (ge.value && xe.value.length) return { label: "Retry failed", icon: "tabler:refresh", disabled: !1 };
@@ -2562,19 +2562,19 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
             label: "Ways to choose modules",
             items: [
               { value: "offers", label: "What you want to do", count: he.value.length, controls: "obm-panel-offers" },
-              { value: "connections", label: "Connect apps", count: Ke.value, controls: "obm-panel-connections" },
+              { value: "connections", label: "Connect apps", count: Fe.value, controls: "obm-panel-connections" },
               { value: "browse", label: "Browse everything", controls: "obm-panel-browse" }
             ],
             "onUpdate:value": B[0] || (B[0] = (I) => s.value = I)
           }, null, 8, ["value", "items"]),
           oe(c("div", Ls, [
             f(i) ? (d(), b("ul", Is, [
-              (d(), b(K, null, j(4, (I) => c("li", {
+              (d(), b(F, null, j(4, (I) => c("li", {
                 key: I,
                 class: "obm-offer is-skeleton km-skel"
               })), 64))
             ])) : (d(), b("ul", Os, [
-              (d(!0), b(K, null, j(he.value, (I) => (d(), ce(ga, {
+              (d(!0), b(F, null, j(he.value, (I) => (d(), ce(ga, {
                 key: I.id,
                 profile: I,
                 selection: r.value,
@@ -2609,7 +2609,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
               groups: f(se),
               "result-count": f(M),
               ready: f(w),
-              searching: f(Kt),
+              searching: f(Ft),
               "can-recommend": f(J).length > 0,
               notice: f(Vt),
               disabled: re.value,
@@ -2631,7 +2631,7 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
           ])
         ]),
         x(Cs, {
-          included: Fe.value.map((I) => I.title),
+          included: Ke.value.map((I) => I.title),
           rows: $e.value,
           checking: !f(w),
           notice: f(m),
@@ -2654,6 +2654,6 @@ const Ho = ["aria-pressed", "aria-controls", "disabled"], Go = { class: "obm-off
   }
 });
 export {
-  Ks as default
+  Fs as default
 };
-//# sourceMappingURL=OnboardRecommendations-J6oc_i38.js.map
+//# sourceMappingURL=OnboardRecommendations-D3c7wxww.js.map

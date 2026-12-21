@@ -9,6 +9,7 @@ import {
 } from '../keeper-hub.ts'
 import {
   dependencyRoleLabel,
+  dependencyUsedByCountLabel,
   dependencyUsedByLabel,
   errorMessage,
   executionStepLabel,
@@ -155,10 +156,6 @@ export function useModulesPage() {
     })
     return sortInstalled(rows, catalogItemFor) as InstalledRow[]
   })
-  const catalogInstalledTotal = computed(() =>
-    installed.value.filter(dep => dep.installed !== false && Boolean(catalogItemFor(dep.component))).length)
-  const visibleCatalogInstalled = computed(() =>
-    visibleInstalled.value.filter(dep => Boolean(catalogItemFor(dep.component))).length)
   const accessDenied = computed(() => authLoaded.value && !isAdmin.value)
 
   // Trigger state only — the two-pane InstallDialog owns plan/requirements/scan.
@@ -192,6 +189,11 @@ export function useModulesPage() {
 
   function installedUsedBy(dep: InstalledRow): string {
     return dependencyUsedByLabel(dep)
+  }
+
+  // What the module is for; without a catalog entry, how many modules need it.
+  function installedSummary(dep: InstalledRow): string {
+    return catalogItemFor(dep.component)?.description || dependencyUsedByCountLabel(dep)
   }
 
   function installedUninstallDisabledReason(dep: InstalledRow): string {
@@ -373,6 +375,7 @@ export function useModulesPage() {
     requirements,
     detailGroups,
     versionMeta,
+    selectedInstalledDep,
     selectedCanUpdate,
     selectedUpdateDisabledReason,
     selectedCanUninstall,
@@ -395,8 +398,6 @@ export function useModulesPage() {
     catalog,
     catalogLoading,
     catalogError,
-    catalogInstalledTotal,
-    visibleCatalogInstalled,
     browseFilter,
     sortBy,
     availableItems,
@@ -411,6 +412,7 @@ export function useModulesPage() {
     installedIsPrivate,
     installedIsRoot,
     installedRole,
+    installedSummary,
     installedUsedBy,
     installedCanUpdate,
     installedUpdateDisabledReason,

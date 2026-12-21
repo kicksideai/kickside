@@ -1,5 +1,5 @@
 import { c as K, b as P } from "./wc-runtime-D9o8nEJ7.js";
-import { ref as R, computed as E, onBeforeUnmount as x, defineComponent as j, openBlock as D, createElementBlock as V, Fragment as z, createElementVNode as H, toDisplayString as U, unref as W, createCommentVNode as G } from "vue";
+import { ref as R, computed as E, onBeforeUnmount as x, defineComponent as j, openBlock as D, createElementBlock as U, Fragment as z, createElementVNode as H, toDisplayString as V, unref as W, createCommentVNode as G } from "vue";
 import { host as Y } from "@wippy-fe/proxy";
 var ce = {
   name: "BaseEditableHolder",
@@ -191,10 +191,10 @@ function Q(e) {
   const t = String(e?.type || "").toLowerCase();
   return t === "app" || t === "application";
 }
-function _e(e) {
+function ye(e) {
   return !(!e || e.deprecated === !0);
 }
-function ye(e) {
+function _e(e) {
   return String(e?.type || "").toLowerCase() === "library";
 }
 function v(e) {
@@ -229,12 +229,12 @@ function we(e, t) {
   const n = [...e];
   return t === "name" ? n.sort((r, i) => String(r.display_name || r.name).localeCompare(String(i.display_name || i.name))) : t === "recent" ? n.sort((r, i) => String(i.update_time || "").localeCompare(String(r.update_time || ""))) : n.sort((r, i) => (i.total_downloads || 0) - (r.total_downloads || 0));
 }
-function k(e, t) {
+function B(e, t) {
   return Q(t(e.component)) ? 0 : String(e.component || "").startsWith("kickside/") ? 1 : 2;
 }
 function Ie(e, t) {
   return e.slice().sort((n, r) => {
-    const i = k(n, t) - k(r, t);
+    const i = B(n, t) - B(r, t);
     return i !== 0 ? i : String(n.component || "").localeCompare(String(r.component || ""));
   });
 }
@@ -249,6 +249,10 @@ function Le(e) {
   return n <= 0 ? "" : t.length > 0 ? `used by ${t.join(", ")}` : `used by ${n} root${n === 1 ? "" : "s"}`;
 }
 function Te(e) {
+  const t = e.used_by_count ?? (e.used_by || []).filter(Boolean).length;
+  return t > 0 ? `Used by ${t} module${t === 1 ? "" : "s"}` : "";
+}
+function Ae(e) {
   const t = e.meta?.hub?.resolved_modules?.find((i) => i.name === e.component)?.version;
   if (t) return String(t);
   const n = (e.entries || []).find((i) => i.module === e.component && i.module_version)?.module_version;
@@ -256,13 +260,13 @@ function Te(e) {
   const r = String(e.version || "").trim();
   return r === "*" || r === ">=v0.0.0" || r === ">=0.0.0" ? "" : r.replace(/^[>=<~^]+v?/, "");
 }
-function Ae(e) {
+function Ce(e) {
   return (e.parameter_name || e.full_id || e.id || e.name || "").trim();
 }
 function J(e) {
   return String(e.path || e.module || "").trim();
 }
-function Ce(e) {
+function Fe(e) {
   const t = e.map((o) => ({ ...o, children: [] })), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map();
   for (const o of t) {
     const s = J(o);
@@ -282,17 +286,17 @@ function Ce(e) {
   }
   return i;
 }
-function Fe(e, t) {
+function Re(e, t) {
   const n = [], r = String(t?.currentVersion || "");
   return r && e.version && (!t?.targetModule || e.module === t.targetModule || e.direct) && r !== String(e.version) && n.push({ label: `upgrade from ${r}`, tone: "upgrade" }), e.installed ? n.push({ label: "installed", tone: "installed" }) : e.shared ? n.push({ label: "shared", tone: "shared" }) : n.push({ label: "new", tone: "new" }), n;
 }
-function Re(e, t) {
+function Pe(e, t) {
   return e.transitive === !0 || (e.depth || 0) > 0 ? !0 : !!(t && e.module && e.module !== t);
 }
-function Pe(e) {
+function De(e) {
   return String(e.module || e.namespace || "a dependency");
 }
-function De(e) {
+function Ue(e) {
   if (!e || typeof e != "object") return [];
   const t = e;
   return Array.isArray(t.required_by) ? t.required_by.map(String).filter(Boolean) : t.required_by && typeof t.required_by == "object" ? Object.values(t.required_by).map(String).filter(Boolean) : typeof t.required_by_text == "string" ? t.required_by_text.split(",").map((n) => n.trim()).filter(Boolean) : [];
@@ -302,10 +306,10 @@ function Ve(e) {
   const t = e;
   return t.payload?.execution || t.execution || [];
 }
-function Ue(e) {
+function Oe(e) {
   return String(e.step || "").replace(/[._-]+/g, " ").trim() || "step";
 }
-function Oe(e) {
+function Be(e) {
   return !!(e?.authenticated && e.expired !== !0);
 }
 function ke(e, t = "Something went wrong") {
@@ -343,7 +347,7 @@ function u(e) {
     throw new h(i === 401 ? "UNAUTHORIZED" : i === 403 ? "FORBIDDEN" : "NETWORK", o, i);
   });
 }
-function Be(e) {
+function qe(e) {
   return {
     securityProjectionStatus() {
       return u(e.get("/api/v1/security/projection"));
@@ -427,15 +431,15 @@ function Be(e) {
         for (let f = 1; f <= m; f++) {
           const d = await u(e.get("/api/v1/keeper/hub/browse", {
             params: { ...c, page: f, page_size: n }
-          })), _ = d.items || [];
-          if (yield _, typeof d.total == "number" && f * n >= d.total || _.length < n) return;
+          })), y = d.items || [];
+          if (yield y, typeof d.total == "number" && f * n >= d.total || y.length < n) return;
         }
       }
       for (const c of i)
         for await (const f of p({ q: c }))
           for (const d of f) {
-            const _ = (d.keywords || []).map((I) => String(I).trim().toLowerCase()), C = typeof d.org == "string" ? d.org : typeof d.organization == "string" ? d.organization : d.organization?.slug || d.organization?.name || String(d.full_name || "").split("/")[0], F = String(C || "").trim().toLowerCase();
-            !_.some((I) => o.has(I)) && !o.has(F) || b(d);
+            const y = (d.keywords || []).map((I) => String(I).trim().toLowerCase()), C = typeof d.org == "string" ? d.org : typeof d.organization == "string" ? d.organization : d.organization?.slug || d.organization?.name || String(d.full_name || "").split("/")[0], F = String(C || "").trim().toLowerCase();
+            !y.some((I) => o.has(I)) && !o.has(F) || b(d);
           }
       const w = /* @__PURE__ */ new Set();
       for await (const c of p({ visibility: "private" }))
@@ -449,18 +453,18 @@ function Be(e) {
     }
   };
 }
-const B = "kickside:install-run-changed", ee = 2e3;
+const k = "kickside:install-run-changed", ee = 2e3;
 function L(e) {
   window.dispatchEvent(new CustomEvent(e));
 }
-function qe(e, t, n) {
+function Me(e, t, n) {
   const r = R(null), i = R(!1), o = R("");
   let s, l = !1;
   const m = E(() => r.value?.status === "running" && r.value.active === !0), b = E(() => r.value?.status === "running" && r.value.active === !1), p = E(() => (r.value?.modules || []).map((a) => a.status === "failed" && t.value.has(a.component.toLowerCase()) ? { component: a.component, status: "installed", needsSettings: !1 } : { ...a, needsSettings: a.status === "failed" && a.code === "REQUIREMENTS_MISSING" })), w = E(() => p.value.filter((a) => a.status === "failed")), c = E(() => p.value.filter((a) => a.status === "installed").length);
   function f(a, g) {
     if (a === null) return;
-    const N = a.id === g.id, $ = new Map((N ? a.modules || [] : []).map((y) => [y.component, y.status]));
-    (!N || a.status !== g.status || a.active !== g.active || (g.modules || []).some((y) => $.get(y.component) !== y.status)) && ((g.modules || []).some((y) => y.status === "installed" && $.get(y.component) !== "installed") && (L("kickside:modules-changed"), L("kickside:nav-changed")), L(B));
+    const N = a.id === g.id, $ = new Map((N ? a.modules || [] : []).map((_) => [_.component, _.status]));
+    (!N || a.status !== g.status || a.active !== g.active || (g.modules || []).some((_) => $.get(_.component) !== _.status)) && ((g.modules || []).some((_) => _.status === "installed" && $.get(_.component) !== "installed") && (L("kickside:modules-changed"), L("kickside:nav-changed")), L(k));
   }
   async function d() {
     s && clearTimeout(s), s = void 0;
@@ -475,7 +479,7 @@ function qe(e, t, n) {
     }
     !l && r.value?.status === "running" && r.value.active === !0 && (s = setTimeout(d, ee));
   }
-  async function _(a) {
+  async function y(a) {
     if (i.value || m.value || !a.length) return;
     i.value = !0, o.value = "";
     let g = "", N = !1;
@@ -486,23 +490,23 @@ function qe(e, t, n) {
     } finally {
       i.value = !1;
     }
-    await d(), L(B), g && !(N && r.value?.status === "running") && (o.value = g);
+    await d(), L(k), g && !(N && r.value?.status === "running") && (o.value = g);
   }
   function C() {
-    return _(w.value.map((a) => ({ component: a.component })));
+    return y(w.value.map((a) => ({ component: a.component })));
   }
   function F() {
-    return _(p.value.filter((a) => a.status === "pending" || a.status === "installing").map((a) => ({ component: a.component })));
+    return y(p.value.filter((a) => a.status === "pending" || a.status === "installing").map((a) => ({ component: a.component })));
   }
   function I() {
     Y.navigate("/system/modules");
   }
   return x(() => {
     l = !0, s && clearTimeout(s);
-  }), { run: r, rows: p, failed: w, completed: c, running: m, interrupted: b, starting: i, error: o, refresh: d, start: _, retry: C, resume: F, openModules: I };
+  }), { run: r, rows: p, failed: w, completed: c, running: m, interrupted: b, starting: i, error: o, refresh: d, start: y, retry: C, resume: F, openModules: I };
 }
 const q = "registry:v1:", te = 3e4, ne = 250;
-function Me(e) {
+function Ke(e) {
   const t = /* @__PURE__ */ new Set();
   for (const n of e) {
     if (n.name !== "required_setup" && n.short_name !== "required_setup") continue;
@@ -513,7 +517,7 @@ function Me(e) {
   }
   return [...t];
 }
-async function Ke(e, t, n = {}) {
+async function xe(e, t, n = {}) {
   const r = () => {
     if (n.isCurrent && !n.isCurrent())
       throw new h("INSTALL_SUPERSEDED", "Installation is closed or superseded.");
@@ -576,7 +580,7 @@ const S = "Installed, but its setup did not finish.", re = {
 function ie(e) {
   return e && re[e] || "Installation failed.";
 }
-const oe = { class: "km-first-boot-reason" }, se = ["title"], xe = /* @__PURE__ */ j({
+const oe = { class: "km-first-boot-reason" }, se = ["title"], je = /* @__PURE__ */ j({
   __name: "InstallFailure",
   props: {
     code: {},
@@ -585,39 +589,40 @@ const oe = { class: "km-first-boot-reason" }, se = ["title"], xe = /* @__PURE__ 
   },
   setup(e) {
     const t = e, n = E(() => t.missing?.length ? t.missing.join(", ") : t.detail || "");
-    return (r, i) => (D(), V(z, null, [
-      H("span", oe, U(W(ie)(e.code)), 1),
-      n.value ? (D(), V("span", {
+    return (r, i) => (D(), U(z, null, [
+      H("span", oe, V(W(ie)(e.code)), 1),
+      n.value ? (D(), U("span", {
         key: 0,
         class: "km-first-boot-detail kx-cut",
         title: n.value
-      }, U(n.value), 9, se)) : G("", !0)
+      }, V(n.value), 9, se)) : G("", !0)
     ], 64));
   }
 });
 export {
-  Ae as A,
+  Pe as A,
   Ce as B,
-  Pe as C,
-  Me as D,
-  Fe as E,
-  Ke as F,
-  Q as G,
-  pe as H,
-  he as I,
-  me as J,
+  Fe as C,
+  De as D,
+  Ke as E,
+  Re as F,
+  xe as G,
+  Q as H,
+  pe as I,
+  he as J,
   h as K,
-  xe as _,
+  me as L,
+  je as _,
   M as a,
   Se as b,
   fe as c,
   Ve as d,
   ke as e,
-  De as f,
+  Ue as f,
   A as g,
   Ee as h,
-  Oe as i,
-  ye as j,
+  Be as i,
+  _e as j,
   we as k,
   $e as l,
   be as m,
@@ -625,14 +630,14 @@ export {
   X as o,
   Ne as p,
   Le as q,
-  Te as r,
+  Ae as r,
   ce as s,
-  Ue as t,
-  qe as u,
-  Be as v,
-  _e as w,
-  ve as x,
-  ge as y,
-  Re as z
+  Oe as t,
+  Me as u,
+  qe as v,
+  ye as w,
+  Te as x,
+  ve as y,
+  ge as z
 };
-//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-B3DAfR4Z.js.map
+//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-Cmzt2KIl.js.map

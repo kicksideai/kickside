@@ -258,6 +258,11 @@ export function dependencyUsedByLabel(dep: Partial<InstalledDependencyRow>): str
   return `used by ${count} root${count === 1 ? '' : 's'}`
 }
 
+export function dependencyUsedByCountLabel(dep: Partial<InstalledDependencyRow>): string {
+  const count = dep.used_by_count ?? (dep.used_by || []).filter(Boolean).length
+  return count > 0 ? `Used by ${count} module${count === 1 ? '' : 's'}` : ''
+}
+
 // Resolved version: prefer the lock's resolved_modules entry, else strip a leading
 // range operator (>=, ^, ~, =, v) from the declared constraint.
 export function resolvedDependencyVersion(dep: HubDependency): string {

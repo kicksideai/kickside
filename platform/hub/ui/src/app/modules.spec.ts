@@ -329,6 +329,26 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('says what an installed module is for, and keeps its id and users for the module page', async () => {
+    installHost(makeApi({ '/api/v1/keeper/hub/dependencies': {
+      success: true,
+      dependencies: [{ id: 'app.deps:core', component: 'kickside/core', version: '0.1.4', is_root: true, source: 'hub', used_by: ['acme/one', 'acme/two'], used_by_count: 2 }],
+      modules: [
+        { name: 'kickside/core', version: '0.1.4', is_root: true, source: 'hub' },
+        { name: 'wippy/terminal', version: '0.1.0', transitive: true, is_root: false, source: 'hub', used_by: ['kickside/core'], used_by_count: 1 },
+      ],
+    } }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    const texts = Object.fromEntries(w.findAll('.inst-row').map(row => [row.get('.inst-name').text(), row.get('.inst-text').text()]))
+    expect(texts).toEqual({ 'kickside/core': 'engine', 'wippy/terminal': 'Used by 1 module' })
+    expect(w.get('.km-collapse-head').text()).toBe('Installed2 modules')
+    await w.findAll('.inst-row').find(row => row.text().includes('kickside/core'))!.trigger('click')
+    await flushPromises()
+    expect(w.get('.d-side').text()).toContain('app.deps:core')
+    expect(w.get('.d-used-by').text()).toBe('Used by acme/one, acme/two')
+  })
+
   it('searches and filters the installed list independently', async () => {
     const w = mount(Modules, { global: { stubs } })
     await flushPromises()

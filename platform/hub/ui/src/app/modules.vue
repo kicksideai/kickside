@@ -27,10 +27,9 @@ const {
   installed, installedFilter, installedKindFilter, installedTotal,
   updateScanLoading, updateAllRunning, updateAllError, availableUpdates,
   installedLoading, installedError, installedOpen, catalog, catalogLoading, catalogError,
-  catalogInstalledTotal, visibleCatalogInstalled,
   browseFilter, sortBy, availableItems, libraryItems, librariesOpen, featured, sortedItems, visibleInstalled,
   catalogItemFor, installedAccent, installedIcon, installedIsRoot, installedIsPrivate, installedRole,
-  installedUsedBy, installedCanUpdate, installedUpdateDisabledReason,
+  installedSummary, installedCanUpdate, installedUpdateDisabledReason,
   installedCanUninstall, installedUninstallDisabledReason, installedMigrationSummary,
   updateInfoForDep, updateStatusLabel, updateStatusIcon, updateStatusBusy,
   scanInstalledUpdates, updateInstalledDependency, updateAllAvailable, refreshAll,
@@ -208,7 +207,7 @@ function openTokenPanel() {
             <span class="km-h2">Installed</span>
             <span v-cut-title class="km-sub kx-cut">
               {{ visibleInstalled.length }}<template v-if="visibleInstalled.length !== installedTotal"> of {{ installedTotal }}</template>
-              module{{ visibleInstalled.length === 1 ? '' : 's' }}<template v-if="catalogInstalledTotal > 0 && catalogInstalledTotal !== installedTotal">, {{ visibleCatalogInstalled }} of {{ catalogInstalledTotal }} from the Hub catalog</template>
+              module{{ visibleInstalled.length === 1 ? '' : 's' }}
             </span>
             <span v-if="availableUpdates.length" class="hub-tag kx-tag-sm badge-warn">{{ availableUpdates.length }} update{{ availableUpdates.length === 1 ? '' : 's' }}</span>
           </button>
@@ -260,7 +259,7 @@ function openTokenPanel() {
                         <Icon :icon="updateStatusIcon(dep)" :class="updateStatusBusy(dep) && 'spin'" aria-hidden="true" />{{ updateStatusLabel(dep) }}
                       </span>
                     </span>
-                    <span v-cut-title class="inst-id kx-cut">{{ dep.id }}<template v-if="installedUsedBy(dep)"> · {{ installedUsedBy(dep) }}</template></span>
+                    <span v-cut-title class="inst-text kx-cut">{{ installedSummary(dep) }}</span>
                     <span v-if="updateInfoForDep(dep)?.message" v-cut-title class="inst-update-msg kx-clamp-2">{{ updateInfoForDep(dep)?.message }}</span>
                   </span>
                   <span class="hub-tag kx-tag-sm inst-ver">{{ resolvedDependencyVersion(dep) }}</span>

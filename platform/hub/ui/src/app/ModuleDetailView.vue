@@ -13,7 +13,7 @@ const {
   selectedModule, selectedIsPrivate, selectedCanUpdate, selectedUpdateDisabledReason,
   selectedCanUninstall, selectedUninstallBlockedReason, detailUpdate, detailUninstall, detailInstall,
   closeDetail, versionMeta, detailTab, detailReadme, detailLoading, detailVersions, envVars,
-  requirements, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
+  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
 } = props.page
 const selected = computed(() => props.page.selected.value!)
 </script>
@@ -76,6 +76,12 @@ const selected = computed(() => props.page.selected.value!)
               <div v-if="selectedModule?.update_time" class="d-row"><Icon icon="tabler:clock" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Updated</span><span v-cut-title class="d-row-v kx-cut">{{ relativeTime(selectedModule.update_time, { maxUnit: 'year' }) }}</span></div>
               <div v-if="versionMeta?.entry_count" class="d-row"><Icon icon="tabler:list-numbers" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Entries</span><span v-cut-title class="d-row-v kx-cut">{{ versionMeta.entry_count }}</span></div>
               <div v-if="versionMeta?.size_bytes" class="d-row"><Icon icon="tabler:weight" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Size</span><span v-cut-title class="d-row-v kx-cut">{{ fmtBytes(versionMeta.size_bytes) }}</span></div>
+            </section>
+
+            <section v-if="selectedInstalledDep" class="d-block">
+              <div class="d-block-title">In this workspace</div>
+              <div class="d-row"><Icon icon="tabler:id" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Id</span><span v-cut-title class="d-row-v kx-cut">{{ selectedInstalledDep.id }}</span></div>
+              <p v-if="installedUsedBy(selectedInstalledDep)" class="d-words d-used-by">{{ installedUsedBy(selectedInstalledDep).replace(/^used/, 'Used') }}</p>
             </section>
 
             <section v-if="(selectedModule?.keywords || []).length" class="d-block">
