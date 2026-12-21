@@ -41,7 +41,7 @@ async function enter() {
       <div class="fr-actions-end">
         <button type="button" class="kx-btn kx-btn-ghost lg" :disabled="busy || installing" @click="enter">Skip setup</button>
         <button type="button" class="kx-btn kx-btn-primary lg" :disabled="busy || installing" :aria-busy="busy || undefined" @click="enter">
-          <span v-if="busy" class="kx-spin" aria-hidden="true" />
+          <span v-if="busy" class="fr-spin" aria-hidden="true" />
           Finish setup
         </button>
       </div>

@@ -371,5 +371,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
 
 
+class BuildInputLockTest(unittest.TestCase):
+    def test_the_application_frontend_locks_the_ui_kit_its_release_build_installs(self):
+        modules = yaml.safe_load((ROOT / 'build-inputs/wippy.lock').read_text())['modules']
+        installed = {module['name']: module['version'] for module in modules}['kickside/ui-kit']
+        packages = json.loads((ROOT / 'app/frontend/applications/main/package-lock.json').read_text())['packages']
+        self.assertEqual(packages['.wippy/npm/@kickside/ui-kit']['version'], installed)
+
+
 if __name__ == '__main__':
     unittest.main()

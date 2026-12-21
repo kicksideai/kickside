@@ -21,6 +21,14 @@ export interface Upload {
   updated_at?: number | string
   meta?: Record<string, unknown>
   page_failure?: PageFailure
+  failure?: UploadFailure
+}
+
+// The failure a processing stage named for the whole upload, as the server recorded it.
+export interface UploadFailure {
+  code: string
+  size?: number
+  limit?: number
 }
 
 // The first page text recognition could not read, as the server recorded it.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.107](https://github.com/kicksideai/kickside/compare/kickside-v0.2.106...kickside-v0.2.107) (2026-12-21)
+
+
+### Bug Fixes
+
+* **agents:** agents created with other capabilities keep the default ones ([#1379](https://github.com/kicksideai/kickside/issues/1379)) ([f310d60](https://github.com/kicksideai/kickside/commit/f310d600f1da4abed949b599d5929b93e0017d72))
+* **app:** lock the modules released since 0.2.105 and ui-kit 1.8.1 ([#1392](https://github.com/kicksideai/kickside/issues/1392)) ([56a0330](https://github.com/kicksideai/kickside/commit/56a0330bed3995b2f21c7c4b06292044f3be41f9))
+* **app:** the application frontend locks ui-kit 1.8.1 like its build input ([#1401](https://github.com/kicksideai/kickside/issues/1401)) ([0901c6d](https://github.com/kicksideai/kickside/commit/0901c6d9d6948f1e1d81c4500ec90831558876ba))
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
 ## [0.2.106](https://github.com/kicksideai/kickside/compare/kickside-v0.2.105...kickside-v0.2.106) (2026-12-21)
 
 

@@ -35,7 +35,7 @@ async function start() {
   if (setup.view.value === 'closed') return openWorkspace()
   if (setup.view.value !== 'checklist') return
   // A module install that is going, stopped or left failures opens the Modules item, where it shows.
-  if (installRunNeedsAttention(setup.facts)) openItem.value = 'instruments'
+  if (setup.facts.installRun.state === 'running' || installRunNeedsAttention(setup.facts)) openItem.value = 'instruments'
   try {
     await loadIdentity()
   } catch (cause) {
@@ -146,11 +146,11 @@ onMounted(start)
 
 <template>
   <div v-if="setup.view.value === 'loading'" class="fr-solo-main fr-fill">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading setup</div>
+    <div class="fr-loading" role="status"><span class="fr-spin" aria-hidden="true" /> Loading setup</div>
   </div>
 
   <SoloView v-else-if="setup.view.value === 'password'" title="Set your password first">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Opening the password step</div>
+    <div class="fr-loading" role="status"><span class="fr-spin" aria-hidden="true" /> Opening the password step</div>
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'error'" title="Setup could not load" :lead="setup.loadError.value">
@@ -158,7 +158,7 @@ onMounted(start)
   </SoloView>
 
   <SoloView v-else-if="setup.view.value === 'finished'" title="Opening your workspace">
-    <div class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading the workspace</div>
+    <div class="fr-loading" role="status"><span class="fr-spin" aria-hidden="true" /> Loading the workspace</div>
   </SoloView>
 
   <div v-else-if="setup.view.value === 'checklist'" class="fr-check-page">
@@ -177,8 +177,8 @@ onMounted(start)
       <div class="fr-check-body">
         <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
         <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
-        <div v-if="checking" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Checking your progress</div>
-        <div v-if="!identityRead" class="fr-loading" role="status"><span class="kx-spin" aria-hidden="true" /> Loading your workspace</div>
+        <div v-if="checking" class="fr-loading" role="status"><span class="fr-spin" aria-hidden="true" /> Checking your progress</div>
+        <div v-if="!identityRead" class="fr-loading" role="status"><span class="fr-spin" aria-hidden="true" /> Loading your workspace</div>
         <ul v-else class="fr-items" aria-label="Setup items">
           <ChecklistItem
             v-for="item in ITEMS"
