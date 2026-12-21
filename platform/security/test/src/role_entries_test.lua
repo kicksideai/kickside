@@ -71,11 +71,12 @@ local function run()
                     meta = {type = "kickside.security.group_composition"},
                     data = {group_id = "app:re_consumer", policies = {"app:re_c"}}})
             end)
-            service = writer.start_projector()
+            assert(trigger_reconcile.trigger())
         end)
         test.after_each(function()
             for _, slug in ipairs({"re_custom", "re_empty", "re_added"}) do store.delete(slug) end
-            writer.stop_projector(service)
+            if service then writer.stop_projector(service) end
+            service = nil
             assert(registry.apply_version(original))
         end)
 
@@ -122,6 +123,7 @@ local function run()
         end)
 
         test.it("follows a registry change without a request", function()
+            service = writer.start_projector()
             apply(function(changes)
                 changes:create({id = "app:re_late", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
                     data = {group_id = "app:re_late_group", policies = {"app:re_d"}}})
@@ -141,7 +143,6 @@ local function run()
                 actions = "read", resources = "app:re_item_d", effect = "allow"}}}
             local result = assert(funcs.call("kickside.security.binding:registry_before_apply", {phase = "before_apply",
                 planned = {{op = "create", entry = planned}, {op = "create", entry = shipped}}}))
-            writer.stop_projector(service)
             local version = assert(registry.current_version()):id()
             apply(function(changes)
                 changes:create(planned)
@@ -154,7 +155,7 @@ local function run()
             end)
             test.eq((named("app:re_module_group")), "b,d")
             test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1)
-            service = writer.start_projector()
+            assert(trigger_reconcile.trigger())
             test.eq(tonumber(assert(registry.current_version()):id()), (tonumber(version) or 0) + 1, "nothing is left to write")
         end)
 
@@ -179,7 +180,6 @@ local function run()
         end)
 
         test.it("replaces the entries of an older version by the same ids and drops only what has no reader", function()
-            writer.stop_projector(service)
             local kept = binding("app:re_c")
             local routes = {"kickside.security.projection:scope_re", NS .. ":re_descriptor"}
             apply(function(changes, snapshot)
@@ -229,6 +229,23 @@ local function run()
             apply(function(changes) changes:delete("app:re_cycle") end)
             assert(trigger_reconcile.trigger())
             test.eq((named(NS .. ":re_custom")), "d")
+        end)
+
+        test.it("serves a caller whose own scope refuses registry writes", function()
+            assert(store.upsert({slug = "re_custom", policies = {"app:re_b"}}))
+            local refusing = assert(security.new_scope({assert(security.policy("app:re_caller")),
+                assert(security.policy("app:re_no_registry_write"))}))
+            local ready, err = funcs.new():with_actor(assert(security.new_actor("restricted-administrator")))
+                :with_scope(refusing):call("kickside.security.service:reconcile_request")
+            test.is_nil(err, tostring(err))
+            test.eq(ready, true)
+            test.eq((named(NS .. ":re_custom")), "b")
+        end)
+
+        test.it("answers done for a stored change when another registry commit comes first", function()
+            local ready, err = funcs.call("app:re_conflict_probe")
+            test.is_nil(err, tostring(err))
+            test.eq(ready, true)
         end)
 
         test.it("changes nothing when the entries already match", function()

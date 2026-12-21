@@ -24,8 +24,8 @@ never the reverse:
   resolver (`db_config`), and the UI mount.
 - `kickside.security.persist` — `scope_store`: DB CRUD for custom scopes
   (`kickside_security_scopes`). The only layer that touches SQL.
-- `kickside.security.service` — `scope_projection.service`: the supervised process and
-  only writer of the generated role entries (see "Entries for published
+- `kickside.security.service` — `scope_projection.service`: the supervised process that
+  keeps the generated role entries up to date (see "Entries for published
   modules"). It runs under a dedicated trust group because `wippy.security:process`
   denies registry writes. `clear_deleted_scope` removes a deleted custom role's
   assignments.
@@ -84,10 +84,12 @@ Work up to 0.1.73 (`security.named_scope`), Users 0.2.8 (`materialize_group_set`
 saved dataflow runs (binding ids) and Keeper's role picker. For them the service
 writes one `kickside.security.scopes.bindings:<hex policy id>` per granted policy
 and one `kickside.security.scopes.metadata:<hex group id>` per role, from the same
-declarations and rows the resolver reads. It runs a pass at boot, after registry
-commits and for each role or delegation write, which answers after its pass; a
-Keeper install carries the entries in its own registry version. A failed pass is
-logged and returned, and the next change repeats it. No current module decides
+declarations and rows the resolver reads. It runs a pass at boot and after registry
+commits. A role or delegation write runs its own pass and then answers; it needs
+no running service. When another registry commit comes first, the write still
+answers and the pass after that commit includes it. A Keeper install carries the
+entries in its own registry version. A failed pass is logged, and the next change
+repeats it. No current module decides
 access from these entries. They go when no published version reads them.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned

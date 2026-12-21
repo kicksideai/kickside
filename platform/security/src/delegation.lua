@@ -115,8 +115,7 @@ local function mutate(args, operation)
         return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "delegation registry commit has no committed version"}) :: error)
     end
-    local _, entries_err = reconcile.trigger()
-    if entries_err then return nil, entries_err end
+    reconcile.after_write()
     return {success = true, policy_id = policy_id, resource = resource}, nil
 end
 

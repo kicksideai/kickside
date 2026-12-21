@@ -347,6 +347,8 @@ entries:
     kind: library.lua
     source: file://registry_fixture.lua
     modules: [registry, time, channel]
+    imports:
+      role_entries: kickside.security.service:role_entries
 
   - name: registry_fixture_test
     kind: function.lua
@@ -626,7 +628,6 @@ entries:
     modules: [funcs, uuid, sql, registry]
     imports:
       test: wippy.test:test
-      registry_fixture: app:registry_fixture
       probe: app:http_output_native_fixture
       scopes: kickside.security.persist:scope_store
 
@@ -842,6 +843,22 @@ entries:
       scope_store: kickside.security.persist:scope_store
       trigger_reconcile: kickside.security:trigger_reconcile
       execution_identity: kickside.execution:execution_identity
+
+  - name: re_conflict_source
+    kind: library.lua
+    source: file://re_conflict_source.lua
+  - name: re_conflict_probe
+    kind: function.lua
+    source: file://../../src/service/reconcile_request.lua
+    method: run
+    imports:
+      role_entries: app:re_conflict_source
+  - name: re_caller
+    kind: security.policy
+    policy: {actions: funcs.call, resources: "kickside.security.service:reconcile_request", effect: allow}
+  - name: re_no_registry_write
+    kind: security.policy
+    policy: {actions: [registry.apply, registry.apply_version], resources: "*", effect: deny}
 
   # Declares only a composed group, the way Mail up to 0.1.9 does.
   - name: re_consumer_probe

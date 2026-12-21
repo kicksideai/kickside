@@ -1,7 +1,7 @@
 -- POST /security/scopes — create or update a DB-backed custom scope. Body:
 -- { slug, label?, description?, policies: [policy_id...], internal?, enabled? }.
 -- Writes the DB row; the next request resolves the role from it. It answers after
--- the registry entries published modules read reflect the row. Admin-only via
+-- a pass over the registry entries published modules read. Admin-only via
 -- firewall and an explicit endpoint access check.
 
 local http = require("http")
@@ -72,13 +72,7 @@ local function handler()
         return api_errors.write(res, http.STATUS.BAD_REQUEST, err, nil, committed)
     end
 
-    local _, entries_err = trigger_reconcile.trigger()
-    if entries_err then
-        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(entries_err, "role saved, but modules that read its registry entries do not see the change yet") :: error),
-            {scope = row}, true)
-    end
-
+    trigger_reconcile.after_write()
     return api_errors.respond(res, http.STATUS.OK, { success = true, scope = row }, true)
 end
 

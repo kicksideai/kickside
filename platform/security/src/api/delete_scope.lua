@@ -37,13 +37,7 @@ local function handler()
             (errors.wrap(clear_err, "scope deleted but its assignments remain") :: error), {slug = slug}, true)
     end
 
-    local _, entries_err = trigger_reconcile.trigger()
-    if entries_err then
-        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(entries_err, "role deleted, but modules that read its registry entries do not see the change yet") :: error),
-            {slug = slug}, true)
-    end
-
+    trigger_reconcile.after_write()
     return api_errors.respond(res, http.STATUS.OK, { success = true, slug = slug }, true)
 end
 

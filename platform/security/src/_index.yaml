@@ -195,9 +195,7 @@ entries:
   - name: trigger_reconcile
     kind: library.lua
     source: file://trigger_reconcile.lua
-    modules: [channel, time, funcs]
-    imports:
-      security_consts: kickside.security:security_consts
+    modules: [funcs, logger]
 
   - name: security_types
     kind: library.lua

@@ -1,8 +1,8 @@
 version: "1.0"
 namespace: kickside.security.service
 
-# Service layer: the supervised process that writes the registry entries
-# published modules read roles from, and the custom role delete cleanup. The
+# Service layer: the registry entries published modules read roles from, the
+# supervised process that keeps them up to date, and the custom role delete cleanup. The
 # process runs under a dedicated trust group (not wippy.security:process,
 # which denies registry writes) so it may registry.apply.
 
@@ -20,17 +20,16 @@ entries:
     kind: function.lua
     meta:
       private: true
-      comment: Hands one request to the registered role entries service.
-    source: file://../trigger_reconcile.lua
-    method: deliver
-    modules: [channel, time, funcs]
+      comment: Runs one pass over the generated role entries for a role or delegation write and for Keeper.
+    source: file://reconcile_request.lua
+    method: run
     imports:
-      security_consts: kickside.security:security_consts
+      role_entries: kickside.security.service:role_entries
     security:
       actor:
         id: kickside.security.service:reconcile_request
-      policies:
-        - kickside.security.service:projection_transport
+      groups:
+        - kickside.security.service:scope_projection_writer
 
   - name: role_entries
     kind: library.lua
@@ -48,12 +47,12 @@ entries:
     meta: { comment: Registry snapshot view with a planned changeset applied. }
     source: file://changeset_view.lua
 
-  # Role administration reaches the delete cleanup and the entries service
+  # Role administration reaches the delete cleanup and the entries pass
   # through Security's own identity.
   - name: reconcile_request_access
     kind: security.policy
     meta:
-      comment: Lets role administration run the custom role delete cleanup and reach the role entries service through Security's own identity.
+      comment: Lets role administration run the custom role delete cleanup and the role entries pass through Security's own identity.
     policy:
       resources: [kickside.security.service:reconcile_request, kickside.security.service:clear_deleted_scope]
       actions: funcs.call
@@ -89,14 +88,13 @@ entries:
 
   - name: scope_loop
     kind: library.lua
-    meta: { comment: Runs the role entries passes at boot, after registry commits and on request. }
+    meta: { comment: Runs the role entries passes at boot and after registry commits. }
     source: file://scope_loop.lua
     modules: [logger, channel, events, registry, process]
     imports:
       await: wippy.migration:await
       role_entries: kickside.security.service:role_entries
       error_envelope: kickside.contract:error_envelope
-      security_consts: kickside.security:security_consts
 
   - name: scope_projection_proc
     kind: process.lua
@@ -124,7 +122,7 @@ entries:
   - name: scope_projection.service
     kind: process.service
     meta:
-      comment: Supervised single writer of the generated role entries. host is injected by the process_host requirement.
+      comment: Supervised service that keeps the generated role entries up to date. host is injected by the process_host requirement.
     process: kickside.security.service:scope_projection_proc
     lifecycle:
       depends_on: [wippy.bootloader:bootloader.service]

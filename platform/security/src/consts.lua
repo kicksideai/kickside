@@ -23,10 +23,6 @@ M.SOURCE = {
     CUSTOM = "custom",       -- a DB-backed custom scope
 }
 
--- Process name the role entries service registers and the topic its requests use.
-M.SCOPE_PROJECTION_TOPIC = "kickside.security.service:scope_projection.service"
-M.RECONCILE_TOPIC = "reconcile"
-
 -- Group id namespace of custom roles: kickside.security.scopes:<slug>.
 M.CUSTOM_SCOPE_NS = "kickside.security.scopes"
 

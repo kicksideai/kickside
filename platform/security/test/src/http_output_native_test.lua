@@ -5,13 +5,9 @@ local scopes = require("scopes")
 local probe = require("probe")
 local sql = require("sql")
 local registry = require("registry")
-local registry_fixture = require("registry_fixture")
 
 local function define_tests()
     test.describe("native Security HTTP output errors", function()
-        local service
-        test.before_all(function() service = registry_fixture.start_projector() end)
-        test.after_all(function() registry_fixture.stop_projector(service) end)
         test.it("does not replay committed scope writes after a retryable output failure", function()
             local suffix = uuid.v7():gsub("-", "")
             local slug = "native_output_" .. suffix

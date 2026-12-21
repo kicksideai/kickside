@@ -10,12 +10,9 @@ local function fake(...)
     local queue = channel.new(4)
     for _, kind in ipairs({...}) do queue:send({kind = kind}) end
     local calls = {passes = 0, upgraded = 0}
-    local fake_process = {event = {CANCEL = "cancel", OUTDATED = "outdated"},
-        registry = {LOCAL = "local", register = function() return true, nil end}}
+    local fake_process = {event = {CANCEL = "cancel", OUTDATED = "outdated"}}
     function fake_process.set_options(options) calls.options = options; return true, nil end
     function fake_process.events() return queue end
-    function fake_process.listen() return channel.new(1) end
-    function fake_process.unlisten() end
     function fake_process.upgrade() calls.upgraded = calls.upgraded + 1; return "upgraded" end
     return {process = fake_process, migrations_ready = function() return true, nil end, project = function()
         calls.passes = calls.passes + 1
