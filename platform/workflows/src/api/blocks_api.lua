@@ -70,7 +70,7 @@ local function new(dependencies: any): any
                     error = tostring(record.message),
                     details = {
                         block_id = record.id,
-                        module = record.module,
+                        namespace = record.namespace,
                         reason = record.reason,
                     },
                 })

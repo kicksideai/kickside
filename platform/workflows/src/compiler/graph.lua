@@ -21,7 +21,7 @@ local workflow_state = require("workflow_state")
 local M = {}
 
 type Map = { [string]: any }
-type Err = { code: string, message: string, node_id: string?, edge_id: string?, block_id: string?, module: string?, reason: string? }
+type Err = { code: string, message: string, node_id: string?, edge_id: string?, block_id: string?, namespace: string?, reason: string? }
 
 -- Node kinds that carry an executable ref that freezes into the allowlist.
 -- Kinds whose multi-input convergence is a parallel fan-in (every branch runs, the
@@ -148,7 +148,7 @@ function M.validate_config_requirements(document: any, blocks: any, invalid_bloc
                 message = str(record.message),
                 node_id = id ~= "" and id or nil,
                 block_id = str(record.id) ~= "" and str(record.id) or ref,
-                module = str(record.module),
+                namespace = str(record.namespace),
                 reason = str(record.reason),
             }
         else

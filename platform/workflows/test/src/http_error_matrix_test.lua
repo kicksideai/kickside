@@ -154,10 +154,10 @@ return test.run_cases(function()
                     }, nil, {
                         ["acme.bad:step"] = {
                             id = "acme.bad:step",
-                            module = "acme.bad",
+                            namespace = "acme.bad",
                             reason = "acme.bad:step.data.block contains unsupported field stray",
                             code = "block_declaration_invalid",
-                            message = "Block acme.bad:step from module acme.bad is invalid: acme.bad:step.data.block contains unsupported field stray",
+                            message = "Block acme.bad:step of acme.bad is invalid: acme.bad:step.data.block contains unsupported field stray",
                         },
                     }
                 end,
@@ -173,8 +173,9 @@ return test.run_cases(function()
             mixed_api.handler()
             test.eq(captured.status, 422)
             test.eq(captured.body.code, "block_declaration_invalid")
+            test.eq(captured.body.error, "Block acme.bad:step of acme.bad is invalid: acme.bad:step.data.block contains unsupported field stray")
             test.eq(captured.body.details.block_id, "acme.bad:step")
-            test.eq(captured.body.details.module, "acme.bad")
+            test.eq(captured.body.details.namespace, "acme.bad")
             test.contains(captured.body.details.reason, "stray")
         end)
     end)

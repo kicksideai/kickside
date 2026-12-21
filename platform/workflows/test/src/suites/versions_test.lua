@@ -428,11 +428,11 @@ local function define_tests()
             local invalid_id = "acme.broken:bad_step"
             local invalid_entry: Map = {
                 id = invalid_id,
-                module = "acme.broken",
+                namespace = "acme.broken",
                 reason = invalid_id .. ".data.block contains unsupported field stray",
                 source_kind = "block",
                 code = "block_declaration_invalid",
-                message = "Block " .. invalid_id .. " from module acme.broken is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
+                message = "Block " .. invalid_id .. " of acme.broken is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
             }
             local versions = version_publish.new({ block_catalog = function()
                 local catalog, catalog_err = blocks.catalog()
@@ -460,10 +460,9 @@ local function define_tests()
             local first = ((bad_result :: Map).errors :: { Map })[1]
             test.eq(first.code, "block_declaration_invalid")
             test.eq(first.block_id, invalid_id)
-            test.eq(first.module, "acme.broken")
+            test.eq(first.namespace, "acme.broken")
             test.contains(tostring(first.reason), "stray")
-            test.contains(tostring(first.message), invalid_id)
-            test.contains(tostring(first.message), "acme.broken")
+            test.eq(tostring(first.message), invalid_entry.message)
             test.eq(select(1, version_read.head(bad_id)), 0)
 
             local bad_doc = { nodes = { { id = "bad_node", kind = "block", ref = invalid_id } }, edges = {} }
@@ -472,7 +471,7 @@ local function define_tests()
             test.eq(#(bad_req_errors :: { Map }), 1)
             test.eq((bad_req_errors :: { Map })[1].code, "block_declaration_invalid")
             test.eq((bad_req_errors :: { Map })[1].block_id, invalid_id)
-            test.eq((bad_req_errors :: { Map })[1].module, "acme.broken")
+            test.eq((bad_req_errors :: { Map })[1].namespace, "acme.broken")
         end)
     end)
 

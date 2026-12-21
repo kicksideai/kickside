@@ -156,11 +156,11 @@ local function run()
             local upstream_invalid: Map = {
                 ["acme.other:broken"] = {
                     id = "acme.other:broken",
-                    module = "acme.other",
+                    namespace = "acme.other",
                     reason = "acme.other:broken.data.block contains unsupported field extra",
                     source_kind = "block",
                     code = "block_declaration_invalid",
-                    message = "Block acme.other:broken from module acme.other is invalid: acme.other:broken.data.block contains unsupported field extra",
+                    message = "Block acme.other:broken of acme.other is invalid: acme.other:broken.data.block contains unsupported field extra",
                 },
             }
             local old = block_catalog._blocks
@@ -171,6 +171,7 @@ local function run()
                         ["acme.bad:step"] = malformed,
                     }, nil, upstream_invalid
                 end,
+                invalid_record = old.invalid_record,
                 invalid_error = old.invalid_error,
             }
             local catalog, err, invalid = block_catalog.catalog()
@@ -184,16 +185,16 @@ local function run()
             test.is_nil((catalog :: Map)["acme.other:broken"])
             test.not_nil((invalid :: Map)["acme.other:broken"])
             test.not_nil((invalid :: Map)["acme.bad:step"])
-            test.eq((invalid :: Map)["acme.bad:step"].module, "acme.bad")
+            test.eq((invalid :: Map)["acme.bad:step"].namespace, "acme.bad")
             test.eq((invalid :: Map)["acme.bad:step"].code, "block_declaration_invalid")
+            test.eq((invalid :: Map)["acme.bad:step"].message, "Block acme.bad:step of acme.bad is invalid: " .. tostring((invalid :: Map)["acme.bad:step"].reason))
 
             test.is_nil(resolved_bad)
             test.is_true(errors.is(resolve_bad_err, errors.INVALID))
             test.eq((resolve_bad_err :: any):details().code, "block_declaration_invalid")
             test.eq((resolve_bad_err :: any):details().block_id, "acme.other:broken")
-            test.eq((resolve_bad_err :: any):details().module, "acme.other")
-            test.contains((resolve_bad_err :: any):message(), "acme.other:broken")
-            test.contains((resolve_bad_err :: any):message(), "acme.other")
+            test.eq((resolve_bad_err :: any):details().namespace, "acme.other")
+            test.eq((resolve_bad_err :: any):message(), "Block acme.other:broken of acme.other is invalid: acme.other:broken.data.block contains unsupported field extra")
 
             test.is_nil(resolved_missing)
             test.is_true(errors.is(resolve_missing_err, errors.NOT_FOUND))

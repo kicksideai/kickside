@@ -21,20 +21,20 @@ local function text(value: any): string
     return type(value) == "string" and value or ""
 end
 
-local function module_of_id(id: string): string
+local function namespace_of_id(id: string): string
     return id:match("^([^:]+):") or "unknown"
 end
 
-local function invalid_record(id: string, reason: any, source_kind: string): Map
-    local module_name = module_of_id(id)
+function M.invalid_record(id: string, reason: any, source_kind: string): Map
+    local namespace = namespace_of_id(id)
     local reason_text = tostring(reason)
     return {
         id = id,
-        module = module_name,
+        namespace = namespace,
         reason = reason_text,
         source_kind = source_kind,
         code = M.INVALID_BLOCK_CODE,
-        message = "Block " .. id .. " from module " .. module_name .. " is invalid: " .. reason_text,
+        message = "Block " .. id .. " of " .. namespace .. " is invalid: " .. reason_text,
     }
 end
 
@@ -45,7 +45,7 @@ function M.invalid_error(record: Map): error
         details = {
             code = M.INVALID_BLOCK_CODE,
             block_id = record.id,
-            module = record.module,
+            namespace = record.namespace,
             reason = record.reason,
             source_kind = record.source_kind,
         },
@@ -83,7 +83,7 @@ local function resolve_entry(block_id: any): (Map?, Map?, any)
     local normalized, normalize_err = descriptor(entry :: Map)
     if not normalized then
         local source_kind = tool_adapter.visible(entry) and "tool" or "block"
-        return nil, nil, M.invalid_error(invalid_record(id, normalize_err, source_kind))
+        return nil, nil, M.invalid_error(M.invalid_record(id, normalize_err, source_kind))
     end
     return normalized, entry :: Map, nil
 end
@@ -164,7 +164,7 @@ function M.catalog(): (Map?, error?, Map?)
             out[text(normalized.id)] = normalized
         else
             local key = id ~= "" and id or "<missing-id>"
-            invalid[key] = invalid_record(key, err, "block")
+            invalid[key] = M.invalid_record(key, err, "block")
             has_invalid = true
         end
     end
@@ -177,7 +177,7 @@ function M.catalog(): (Map?, error?, Map?)
                 out[text(normalized.id)] = normalized
             else
                 local key = id ~= "" and id or "<missing-id>"
-                invalid[key] = invalid_record(key, err, "tool")
+                invalid[key] = M.invalid_record(key, err, "tool")
                 has_invalid = true
             end
         end

@@ -36,7 +36,7 @@ local invalid_map: Map = type(invalid_blocks) == "table" and (invalid_blocks :: 
             end
             local bad = kind == "block" and invalid_map[str(n.ref)] or nil
             if kind == "block" and type(bad) == "table" then
-                -- Invalid declarations are emitted by validate_config_requirements with identity, module, and reason.
+                -- Invalid declarations are emitted by validate_config_requirements with identity, namespace, and reason.
             elseif kind == "block" and type(declared) ~= "table" then
                 err(errors, "block_unknown", "unknown Block reference: " .. tostring(n.ref), id)
             elseif not ALL_KINDS[kind] then

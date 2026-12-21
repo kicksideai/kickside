@@ -2,23 +2,15 @@
 -- registry functions or own executable declarations: kickside.blocks supplies the
 -- unified explicit + virtual-tool descriptors used by both the compiler and editor.
 local blocks = require("blocks")
-local logger = require("logger")
 
 local M = {}
 
 type Map = { [string]: any }
 
 M._blocks = blocks
-M._log = logger:named("workflows.block_catalog")
-
-local last_warned_signature: string? = nil
 
 local function str(value: any): string
     return type(value) == "string" and value or ""
-end
-
-local function module_of_id(id: string): string
-    return id:match("^([^:]+):") or "unknown"
 end
 
 local function map(value: any): Map
@@ -91,8 +83,6 @@ function M.catalog(): (Map?, error?, Map?)
         invalid[id] = record
         has_invalid = true
     end
-    local local_records: { Map } = {}
-    local local_signatures: { string } = {}
     for key, raw in pairs(type(entries) == "table" and entries or {}) do
         local source = map(raw)
         local descriptor, descriptor_err = normalize(source)
@@ -100,34 +90,10 @@ function M.catalog(): (Map?, error?, Map?)
             out[str((descriptor :: Map).id)] = descriptor
         elseif descriptor_err then
             local id = str(source.id) ~= "" and str(source.id) or tostring(key)
-            local mod = module_of_id(id)
-            local reason = tostring(descriptor_err)
-            local record: Map = {
-                id = id,
-                module = mod,
-                reason = reason,
-                source_kind = str(source.source_kind) ~= "" and str(source.source_kind) or "block",
-                code = blocks.INVALID_BLOCK_CODE,
-                message = "Block " .. id .. " from module " .. mod .. " is invalid: " .. reason,
-            }
-            invalid[id] = record
-            local_records[#local_records + 1] = record
-            local_signatures[#local_signatures + 1] = id .. ":" .. reason
+            local source_kind = str(source.source_kind) ~= "" and str(source.source_kind) or "block"
+            invalid[id] = M._blocks.invalid_record(id, descriptor_err, source_kind)
             has_invalid = true
         end
-    end
-    if #local_records > 0 then
-        table.sort(local_signatures)
-        local signature = table.concat(local_signatures, "\n")
-        if signature ~= last_warned_signature then
-            last_warned_signature = signature
-            M._log:warn("invalid Block descriptors skipped", {
-                count = #local_records,
-                invalid_blocks = local_records,
-            })
-        end
-    else
-        last_warned_signature = nil
     end
     return out, nil, has_invalid and invalid or nil
 end

@@ -376,11 +376,11 @@ local function define_tests()
             local invalid_mode = false
             local invalid_entry: Map = {
                 id = invalid_id,
-                module = "test.blocks",
+                namespace = "test.blocks",
                 reason = invalid_id .. ".data.block contains unsupported field stray",
                 source_kind = "block",
                 code = "block_declaration_invalid",
-                message = "Block " .. invalid_id .. " from module test.blocks is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
+                message = "Block " .. invalid_id .. " of test.blocks is invalid: " .. invalid_id .. ".data.block contains unsupported field stray",
             }
             local sink_versions = version_publish.new({ block_catalog = function()
                 local catalog, catalog_err = blocks.catalog()
@@ -405,11 +405,9 @@ local function define_tests()
 
             test.is_nil(launched)
             test.eq((launch_err :: Map).code, "block_declaration_invalid")
-            test.contains(tostring((launch_err :: Map).message), invalid_id)
-            test.contains(tostring((launch_err :: Map).message), "test.blocks")
-            test.contains(tostring((launch_err :: Map).message), "stray")
+            test.eq(tostring((launch_err :: Map).message), invalid_entry.message)
             test.eq((((launch_err :: Map).details :: Map).errors :: { Map })[1].code, "block_declaration_invalid")
-            test.eq((((launch_err :: Map).details :: Map).errors :: { Map })[1].module, "test.blocks")
+            test.eq((((launch_err :: Map).details :: Map).errors :: { Map })[1].namespace, "test.blocks")
             test.eq(sink.created, 0)
         end)
     end)
