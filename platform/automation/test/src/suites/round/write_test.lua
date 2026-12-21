@@ -392,6 +392,8 @@ local function define_tests()
         local function reserved_send(): (Map, string, string)
             local held = stamped((uuid.v7()))
             local id = tostring(held.automation_id)
+            exec("UPDATE kickside_automation_drive SET source_kind='collection',action_json=$1 WHERE automation_id=$2 AND drive_key='main'",
+                { '{"source_ref":"fixture:records"}', id })
             local notify, sink_err = round_write.describe_sink(NOTIFY)
             test.is_nil(sink_err, tostring(sink_err))
             if not notify then error("notify sink is missing") end
