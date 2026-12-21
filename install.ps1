@@ -3,7 +3,7 @@
 # Installs and starts KickSide on Windows PowerShell 5.1 and later.
 #
 #   irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1 | iex
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1))) --set vars.local_port=9090
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kicksideai/kickside/main/install.ps1))) --set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090
 #
 # Arguments are passed to `wippy run`. WIPPY_INSTALL_URL selects the Wippy
 # installer script; WIPPY_HOME selects the Wippy install location.

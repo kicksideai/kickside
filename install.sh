@@ -4,7 +4,7 @@
 # Installs and starts KickSide on macOS and Linux.
 #
 #   curl -fsSL https://raw.githubusercontent.com/kicksideai/kickside/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/kicksideai/kickside/main/install.sh | bash -s -- --set vars.local_port=9090
+#   curl -fsSL https://raw.githubusercontent.com/kicksideai/kickside/main/install.sh | bash -s -- --set vars.local_port=9090 --set vars.local_public_api_url=http://localhost:9090
 #
 # Arguments are passed to `wippy run`. WIPPY_INSTALL_URL selects the Wippy
 # installer script; WIPPY_HOME selects the Wippy install location.
