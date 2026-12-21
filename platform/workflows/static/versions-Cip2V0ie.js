@@ -1,5 +1,5 @@
 import { api as h } from "@wippy-fe/proxy";
-import { g as f, a as s, t as w, p } from "./node-policy-DcdNhzA3.js";
+import { g as f, a as s, U as w, p } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BtmC7__n.js";
 async function b(o, e, n) {
   const r = await p(`/api/v1/workflows/${encodeURIComponent(o)}/assist/binding`, {
     source_context_schema: e,

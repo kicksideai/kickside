@@ -1,18 +1,17 @@
-import { defineComponent as O, ref as p, onUnmounted as R, computed as x, openBlock as c, createElementBlock as W, Fragment as j, createVNode as f, unref as r, createBlock as v, withCtx as i, createTextVNode as d, createCommentVNode as k, toDisplayString as U } from "vue";
+import { defineComponent as O, ref as v, onUnmounted as R, computed as x, openBlock as c, createElementBlock as W, Fragment as j, createVNode as f, unref as r, createBlock as p, withCtx as i, createTextVNode as d, createCommentVNode as k, toDisplayString as U } from "vue";
 import w from "primevue/button";
 import V from "primevue/dialog";
 import T from "primevue/message";
 import { on as A } from "@wippy-fe/proxy";
 import { u as D, a as I } from "./wc-runtime-BGqR6wyP.js";
-import { p as N } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-D8m5UovT.js";
-import { _ as J } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
-import { h as P } from "./node-policy-DcdNhzA3.js";
-import { g as z, b as F } from "./versions-B_uku80U.js";
-import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-CH6mWFbN.js";
-const se = /* @__PURE__ */ O({
+import { E as N, h as J } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BtmC7__n.js";
+import { _ as P } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
+import { g as z, b as F } from "./versions-Cip2V0ie.js";
+import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-Aoe7IXaJ.js";
+const re = /* @__PURE__ */ O({
   __name: "WorkflowPicker",
   setup(M) {
-    const n = D(), m = I(), s = p(!1), y = p(0), l = p("");
+    const n = D(), m = I(), s = v(!1), y = v(0), l = v("");
     let a = () => {
     };
     R(() => a());
@@ -35,7 +34,7 @@ const se = /* @__PURE__ */ O({
         }
         m("change", { [b.value]: t });
       } catch (e) {
-        l.value = P(e, "Could not select the published Workflow.");
+        l.value = J(e, "Could not select the published Workflow.");
       }
     }
     function E(t) {
@@ -50,7 +49,7 @@ const se = /* @__PURE__ */ O({
         selected: S.value,
         onSelect: $
       }, null, 8, ["selected"]),
-      r(n).sourceContext && r(n).returnRoute ? (c(), v(r(w), {
+      r(n).sourceContext && r(n).returnRoute ? (c(), p(r(w), {
         key: 0,
         type: "button",
         "data-test": "new-workflow",
@@ -63,7 +62,7 @@ const se = /* @__PURE__ */ O({
         ])]),
         _: 1
       })) : k("", !0),
-      l.value ? (c(), v(r(T), {
+      l.value ? (c(), p(r(T), {
         key: 1,
         severity: "error",
         closable: !1
@@ -102,7 +101,7 @@ const se = /* @__PURE__ */ O({
           })
         ]),
         default: i(() => [
-          s.value ? (c(), v(J, {
+          s.value ? (c(), p(P, {
             key: 0,
             tag: "kickside-workflow-setup",
             attrs: { "source-context": r(n).sourceContext, "submit-nonce": y.value || void 0 },
@@ -115,5 +114,5 @@ const se = /* @__PURE__ */ O({
   }
 });
 export {
-  se as default
+  re as default
 };
