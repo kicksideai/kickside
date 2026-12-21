@@ -297,7 +297,7 @@ onUnmounted(() => {
         </div>
       </div>
       <Tabs :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
-        <TabList aria-label="Inbox folders" :pt="{ tabList: { class: 'kx-tabs-list' } }">
+        <TabList :pt="{ tabList: { class: 'kx-tabs-list', 'aria-label': 'Inbox folders' } }">
           <Tab class="kx-tab" v-for="f in FILTERS" :key="f.key" :value="f.key" :data-testid="`inbox-tab-${f.key}`">
             <Icon :icon="f.icon" aria-hidden="true" />
             {{ f.label }}
