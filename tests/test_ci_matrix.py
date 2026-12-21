@@ -366,9 +366,46 @@ class WorkflowTests(unittest.TestCase):
         catalog = json.loads((ROOT / '.github/modules.json').read_text())['modules']
         expected = {(module, engine) for module, spec in catalog.items()
                     for engine in ['sqlite', *spec['profiles']]}
+        expected |= {(module, engine + '-load') for module, spec in catalog.items() if spec.get('load_tests')
+                     for engine in ['sqlite', *spec['profiles']]}
         self.assertEqual({(row['module'], row['engine']) for row in matrix}, expected)
         self.assertEqual(len(matrix), len(expected))
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
+
+
+class LoadRowTests(unittest.TestCase):
+    """A load test measures against fixed time limits, so it runs in a row of its own on a runner with the cores it needs."""
+    def setUp(self):
+        rows = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
+        self.rows = {(row['module'], row['engine']): row for row in rows}
+        catalog = json.loads((ROOT / '.github/modules.json').read_text())['modules']
+        self.load = {module: spec for module, spec in catalog.items() if spec.get('load_tests')}
+
+    def test_core_freshness_load_has_its_own_rows(self):
+        self.assertEqual(self.load['core/core']['load_tests'], ['event.read.test:freshness_load_test'])
+
+    def test_every_load_test_left_out_of_a_module_row_runs_in_the_load_row_of_that_engine(self):
+        left_out = '--set vars.load_suite_type=load'
+        for (module, engine), row in self.rows.items():
+            with self.subTest(module=module, engine=engine):
+                load_row = engine.endswith('-load')
+                self.assertEqual(left_out in row['commands'], module in self.load and not load_row)
+                self.assertEqual(row.get('runner'), 'large' if load_row else None)
+                if load_row:
+                    command = next(line for line in row['commands'].splitlines() if line.startswith('wippy test '))
+                    self.assertTrue(command.startswith('wippy test ' + ' '.join(self.load[module]['load_tests']) + ' '))
+                    self.assertIn('/No tests found/ { empty=1 }', row['commands'])
+
+    def test_a_plain_test_run_includes_the_load_tests(self):
+        for module, spec in self.load.items():
+            harness = yaml.safe_load((ROOT / module / spec['harness'] / '.wippy.yaml').read_text())
+            self.assertEqual(harness['vars']['load_suite_type'], 'test')
+            for name in spec['load_tests']:
+                self.assertEqual(harness['override'][name + ':meta.type'], '${load_suite_type}')
+
+    def test_the_workflow_gives_load_rows_the_large_runner(self):
+        runs_on = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['modules']['runs-on']
+        self.assertTrue(runs_on.startswith("${{ matrix.runner == 'large' && 'kickside-k3s-large' || "), runs_on)
 
 
 class BuildInputLockTest(unittest.TestCase):
