@@ -5,12 +5,14 @@ import { host, on } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { humanError } from '../api/http'
-import { getRunState, getRunStep, type RunState, type RunStep, type RunStepDetail } from '../api/run-state'
-import RunStepRow from './RunStepRow.vue'
+import { getRunState, getRunStep, type RunState, type RunStep } from '../api/run-state'
+import RunFailure from './RunFailure.vue'
 import RunGlyph from './RunGlyph.vue'
+import RunStepRow, { type StepEntry } from './RunStepRow.vue'
+import RunValue from './RunValue.vue'
 import {
-  isLive, openRunRoute, payloadPreview, progressLabel, readMemory, runReason, runTime, runTone, runWord,
-  segments, stepTone, writeMemory, type CardMemory,
+  activity, currentSteps, isLive, isSingle, listedSteps, openRunRoute, readMemory, readable, runFailure, runTime, runTone, runWord,
+  stepName, stepTime, stepTone, stepsLabel, writeMemory, type CardMemory,
 } from './run-state-view'
 
 // The Host passes the tag's attributes as camelCase props (dataflow-id -> dataflowId).
@@ -36,7 +38,7 @@ function storage(): Storage {
 const memory = reactive<CardMemory>(readMemory(storage(), dataflowId.value))
 watch(memory, (value) => writeMemory(storage(), dataflowId.value, value), { deep: true })
 
-const details = reactive<Record<string, { status: string; loading: boolean; error: string; detail: RunStepDetail | null }>>({})
+const details = reactive<Record<string, StepEntry>>({})
 
 const begin = latestRequest()
 let reading = false
@@ -96,16 +98,30 @@ watch(state, (next) => {
 })
 
 const title = computed(() => state.value?.title || fallbackTitle.value)
-const tone = computed(() => (state.value ? runTone(state.value) : 'pending'))
-const mark = computed(() => (state.value ? stepTone(state.value) : 'running'))
+const tone = computed(() => (state.value ? runTone(state.value) : 'running'))
 const word = computed(() => (state.value ? runWord(state.value) : ''))
 const live = computed(() => (state.value ? isLive(state.value) : true))
+const single = computed(() => (state.value ? isSingle(state.value) : false))
 const time = computed(() => (state.value ? runTime(state.value, now.value) : ''))
-const progress = computed(() => (state.value ? progressLabel(state.value) : ''))
-const rail = computed(() => (state.value ? segments(state.value) : []))
+const steps = computed(() => (state.value ? stepsLabel(state.value, now.value) : ''))
+const at = computed(() => (state.value ? currentSteps(state.value) : []))
+const failure = computed(() => (state.value ? runFailure(state.value) : null))
 const route = computed(() => (state.value ? openRunRoute(state.value) : ''))
-const reason = computed(() => (state.value ? runReason(state.value) : ''))
-const result = computed(() => (state.value && state.value.result !== undefined ? payloadPreview(state.value.result) : null))
+const hasResult = computed(() => tone.value === 'completed' && readable(state.value?.result).kind !== 'none')
+const listed = computed(() => (state.value ? listedSteps(state.value) : []))
+const foldable = computed(() => listed.value.length > 0)
+
+// A long result shows its first lines; the rest opens on demand.
+const resultBox = ref<HTMLElement | null>(null)
+const resultCut = ref(false)
+let watcher: ResizeObserver | null = null
+watch(resultBox, (box) => {
+  watcher?.disconnect()
+  watcher = null
+  if (!box) return
+  watcher = new ResizeObserver(() => { if (!memory.result) resultCut.value = box.scrollHeight > box.clientHeight + 1 })
+  watcher.observe(box)
+})
 
 let ticker: ReturnType<typeof setInterval> | null = null
 // A live run's time counts up each second; the clock stops when the run ends.
@@ -113,6 +129,10 @@ watch([live, state], ([isRunning, current]) => {
   if (isRunning && current && !ticker) ticker = setInterval(() => { now.value = Date.now() }, 1000)
   if (!isRunning && ticker) { clearInterval(ticker); ticker = null }
 }, { immediate: true })
+
+function nowLabel(step: RunStep): string {
+  return single.value ? activity(step) : stepName(step)
+}
 
 function openRun(): void {
   if (route.value) host.navigate(route.value)
@@ -128,63 +148,73 @@ onMounted(() => {
 onBeforeUnmount(() => {
   for (const stop of stops) stop()
   if (ticker) clearInterval(ticker)
+  watcher?.disconnect()
 })
 </script>
 
 <template>
   <section
     class="rs"
-    :class="[`rs--${tone}`, { 'rs--open': memory.open }]"
+    :class="[`rs--${tone}`, { 'rs--open': foldable && memory.open }]"
     :data-run-status="state?.status || 'loading'"
     :aria-label="`Run ${title}`"
+    :aria-busy="!state && !loadError"
   >
-    <button
-      type="button"
-      class="rs-head"
-      :aria-expanded="memory.open"
-      :aria-controls="bodyId"
-      @click="memory.open = !memory.open"
-    >
-      <RunGlyph class="rs-glyph" :tone="mark" />
-      <span class="rs-title" :title="title">{{ title }}</span>
-      <span v-if="word" class="rs-word" :title="reason || undefined">{{ word }}</span>
-      <span v-if="rail.length" class="rs-rail" aria-hidden="true">
-        <span v-for="(segment, index) in rail" :key="index" class="rs-seg" :class="`rs-seg--${segment}`" />
-      </span>
-      <span v-if="progress" class="rs-progress">{{ progress }}</span>
-      <span v-if="time" class="rs-time">{{ time }}</span>
-      <svg class="rs-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-    </button>
+    <header class="rs-head">
+      <h3 class="rs-title" :title="title">{{ title }}</h3>
+      <span v-if="word" class="rs-chip kx-tag-sm">{{ word }}</span>
+      <span v-if="time && !foldable" class="rs-time">{{ time }}</span>
+    </header>
 
-    <div :id="bodyId" class="rs-body" :inert="!memory.open">
-      <div class="rs-body-inner">
-        <p v-if="loadError" class="rs-error" role="alert">{{ loadError }}</p>
-        <p v-if="reason" class="rs-reason">{{ reason }}</p>
-        <ol v-if="state && state.steps.length" class="rs-steps">
+    <div v-if="loadError || state" class="rs-main">
+      <p v-if="loadError" class="rs-sentence" role="alert">{{ loadError }}</p>
+      <template v-if="failure">
+        <p v-if="failure.step && !single" class="rs-at" :title="failure.step">Failed at <b>{{ failure.step }}</b></p>
+        <RunFailure :sentence="failure.sentence" :detail="failure.detail" />
+      </template>
+      <template v-else-if="hasResult">
+        <div ref="resultBox" class="rs-result" :class="{ 'rs-result--all': memory.result, 'rs-result--cut': resultCut && !memory.result }">
+          <RunValue :value="state?.result" />
+        </div>
+        <button v-if="resultCut || memory.result" type="button" class="rs-inline" :aria-expanded="memory.result" @click="memory.result = !memory.result">{{ memory.result ? 'Show less' : 'Show all' }}</button>
+      </template>
+      <p v-else-if="tone === 'completed'" class="rs-quiet">The run returned nothing.</p>
+      <p v-else-if="tone === 'stopped' && at.length && !single" class="rs-at" :title="stepName(at[0])">{{ word }} at <b>{{ stepName(at[0]) }}</b></p>
+      <ul v-else-if="live && at.length && !(memory.open && !single)" class="rs-now">
+        <li v-for="step in at.slice(0, 3)" :key="step.id" class="rs-now-row">
+          <RunGlyph :tone="stepTone(step)" />
+          <span class="rs-name" :title="nowLabel(step)">{{ nowLabel(step) }}</span>
+          <span v-if="!single" class="rs-dur">{{ stepTime(step, now) }}</span>
+        </li>
+        <li v-if="at.length > 3" class="rs-quiet">and {{ at.length - 3 }} more</li>
+      </ul>
+      <p v-else-if="live && !at.length" class="rs-quiet">Starting</p>
+    </div>
+
+    <div v-if="foldable" :id="bodyId" class="rs-fold" :inert="!memory.open">
+      <div class="rs-fold-inner">
+        <ol class="rs-steps">
           <RunStepRow
-            v-for="step in state.steps"
+            v-for="step in listed"
             :key="step.id"
             :step="step"
             :now="now"
+            :run="tone"
+            :parent="single ? state!.steps[0].kind : ''"
             :opened="memory.steps"
             :details="details"
             @toggle="toggleStep"
           />
         </ol>
-        <p v-else-if="state" class="rs-empty">No steps have started yet.</p>
-        <div v-if="result || route" class="rs-foot">
-          <button
-            v-if="result"
-            type="button"
-            class="rs-link"
-            :aria-expanded="memory.result"
-            @click="memory.result = !memory.result"
-          >{{ memory.result ? 'Hide result' : 'Show result' }}</button>
-          <button v-if="route" type="button" class="rs-link" @click="openRun">Open run</button>
-        </div>
-        <pre v-if="result && memory.result" class="rs-payload">{{ result.text }}<template v-if="result.hiddenLines">
-… {{ result.hiddenLines }} more lines</template></pre>
       </div>
     </div>
+
+    <footer v-if="foldable || route" class="rs-foot">
+      <button v-if="foldable" type="button" class="rs-toggle" :aria-expanded="memory.open" :aria-controls="bodyId" @click="memory.open = !memory.open">
+        <svg class="rs-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+        <span>{{ steps }}</span>
+      </button>
+      <button v-if="route" type="button" class="rs-open kx-btn kx-btn-ghost sm" @click="openRun">Open run</button>
+    </footer>
   </section>
 </template>

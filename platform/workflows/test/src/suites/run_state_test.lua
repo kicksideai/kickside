@@ -93,11 +93,72 @@ local function define_tests()
             test.eq(state.title, "Research")
             test.eq(state.reason, "The site refused the request")
             test.eq(state.steps[1].reason, "The site refused the request")
+            test.eq(state.steps[1].code, "X")
+            test.eq(state.code, "X")
             test.eq(state.duration_ms, 9000)
             local text = run_state.text(state)
             test.contains(text, "Run \"Research\": failed in 9.0s, 0 of 1 steps done.")
             test.contains(text, "Failed because: The site refused the request")
             test.contains(text, "1. Fetch: failed in 4.0s - The site refused the request")
+        end)
+
+        test.it("times a step from its last input and starts no pending step", function()
+            local created = "2026-12-20T10:00:00Z"
+            local state = run_state.fold({
+                flow = { dataflow_id = "df-6", status = "running", created_at = created, metadata = {} },
+                nodes = {
+                    node("a", "completed", created, { updated_at = "2026-12-20T10:00:02Z", metadata = { title = "Collect", presentation = { order = 1 } } }),
+                    node("b", "running", created, { updated_at = "2026-12-20T10:00:03Z", metadata = { title = "Join", presentation = { order = 2 } } }),
+                    node("c", "pending", created, { metadata = { title = "Send", presentation = { order = 3 } } }),
+                },
+                inputs = {
+                    { node_id = "a", created_at = created },
+                    { node_id = "b", created_at = "2026-12-20T10:00:02Z" },
+                    { node_id = "b", created_at = "2026-12-20T10:00:03Z" },
+                },
+            })
+            test.eq(state.steps[1].duration_ms, 2000)
+            test.eq(state.steps[2].started_at, "2026-12-20T10:00:03Z")
+            test.is_nil(state.steps[2].duration_ms)
+            test.is_nil(state.steps[3].started_at)
+        end)
+
+        test.it("ends the step a cancelled run was at together with the run", function()
+            local created = "2026-12-20T10:00:00Z"
+            local state = run_state.fold({
+                flow = { dataflow_id = "df-7", status = "cancelled", created_at = created, updated_at = "2026-12-20T10:00:09Z", metadata = {} },
+                nodes = {
+                    node("a", "completed", created, { metadata = { title = "Collect", presentation = { order = 1 } } }),
+                    node("b", "running", created, { metadata = { title = "Write", presentation = { order = 2 } } }),
+                    node("c", "pending", created, { metadata = { title = "Send", presentation = { order = 3 } } }),
+                },
+                inputs = { { node_id = "b", created_at = "2026-12-20T10:00:05Z" } },
+            })
+            test.eq(state.steps[2].status, "cancelled")
+            test.eq(state.steps[2].duration_ms, 4000)
+            test.eq(state.steps[3].status, "pending")
+            test.eq(state.counts.running, 0)
+        end)
+
+        test.it("carries the code of what caused a failure, else the code of what failed", function()
+            local function failed(id: string, record: Map): Map
+                return node(id, "failed", "2026-12-20T10:00:01Z", { metadata = { title = id, error = record } })
+            end
+            local state = run_state.fold({
+                flow = { dataflow_id = "df-5", status = "failed", created_at = "2026-12-20T10:00:00Z", updated_at = "2026-12-20T10:00:09Z", metadata = {} },
+                run = { run_id = "run-5", status = "failed", error = "Node [n-1] failed: The agent is gone", flow_ref = { id = "wf-5", version = 1 } },
+                nodes = {
+                    failed("a", { code = "AGENT_LOAD_FAILED", message = "The agent is gone",
+                        cause = { kind = "NotFound", message = "The agent is gone", details = { code = "agent_not_found" } } }),
+                    failed("b", { code = "AGENT_LOAD_FAILED", message = "The provider is down", cause = { kind = "Unavailable" } }),
+                    failed("c", { message = "No code" }),
+                },
+            })
+            test.eq(state.steps[1].code, "agent_not_found")
+            test.eq(state.steps[2].code, "AGENT_LOAD_FAILED")
+            test.is_nil(state.steps[3].code)
+            test.eq(state.reason, "The agent is gone")
+            test.eq(state.code, "agent_not_found")
         end)
 
         test.it("names the run state component and the run it shows in the artifact content", function()

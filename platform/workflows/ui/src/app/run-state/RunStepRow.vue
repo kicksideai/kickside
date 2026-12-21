@@ -2,29 +2,35 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RunStep, RunStepDetail } from '../api/run-state'
+import { runStatusLabel } from '../runs/run-history'
+import RunFailure from './RunFailure.vue'
 import RunGlyph from './RunGlyph.vue'
-import { childLabel, payloadPreview, stepName, stepOpens, stepTime, stepTone, stepWord } from './run-state-view'
+import RunValue from './RunValue.vue'
+import { childLabel, failureSentence, readable, stepName, stepOpens, stepTime, stepTone, stepWord, type RunTone } from './run-state-view'
 
 defineOptions({ name: 'RunStepRow' })
+
+export interface StepEntry { status: string; loading: boolean; error: string; detail: RunStepDetail | null }
 
 const props = defineProps<{
   step: RunStep
   now: number
+  run: RunTone
+  parent: string
   opened: string[]
-  details: Record<string, { status: string; loading: boolean; error: string; detail: RunStepDetail | null }>
+  details: Record<string, StepEntry>
 }>()
 const emit = defineEmits<{ (e: 'toggle', step: RunStep): void }>()
 
 const tone = computed(() => stepTone(props.step))
-const name = computed(() => stepName(props.step))
+const name = computed(() => stepName(props.step, props.parent))
+const word = computed(() => stepWord(props.step, props.run))
+const time = computed(() => stepTime(props.step, props.now))
 const opens = computed(() => stepOpens(props.step))
 const open = computed(() => opens.value && props.opened.includes(props.step.id))
 const entry = computed(() => props.details[props.step.id])
-const output = computed(() => {
-  const detail = entry.value?.detail
-  return detail && detail.output !== undefined ? payloadPreview(detail.output) : null
-})
-const children = computed(() => childLabel(props.step))
+const output = computed(() => entry.value?.detail?.output)
+const empty = computed(() => tone.value === 'completed' && !props.step.steps.length && !!entry.value?.detail && readable(output.value).kind === 'none')
 </script>
 
 <template>
@@ -36,29 +42,34 @@ const children = computed(() => childLabel(props.step))
       :aria-expanded="opens ? open : undefined"
       @click="opens && emit('toggle', step)"
     >
-      <RunGlyph class="rs-node" :tone="tone" />
+      <RunGlyph :tone="tone" />
       <span class="rs-name" :title="name">{{ name }}</span>
-      <span v-if="children" class="rs-count">{{ children }}</span>
-      <span class="rs-status">{{ stepWord(step) }}</span>
-      <span class="rs-dur">{{ stepTime(step, now) }}</span>
+      <span v-if="!word" class="rs-sr">{{ runStatusLabel(step.status) }}</span>
+      <span class="rs-aside">
+        <span v-if="word" class="rs-word">{{ word }}</span>
+        <span v-if="step.steps.length" class="rs-dur">{{ childLabel(step) }}</span>
+        <span v-if="time" class="rs-dur">{{ time }}</span>
+      </span>
+      <svg v-if="opens" class="rs-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
     </component>
-    <p v-if="step.reason" class="rs-why">{{ step.reason }}</p>
     <div v-if="open" class="rs-detail">
-      <p v-if="entry?.error" class="rs-error" role="alert">{{ entry.error }}</p>
-      <pre v-if="output" class="rs-payload">{{ output.text }}<template v-if="output.hiddenLines">
-… {{ output.hiddenLines }} more lines</template></pre>
-      <p v-else-if="entry && !entry.loading && !entry.error && !step.steps.length && tone === 'completed'" class="rs-empty">This step returned nothing.</p>
+      <RunFailure v-if="tone === 'failed' && step.reason" :sentence="failureSentence(step.code)" :detail="step.reason" />
+      <p v-if="entry?.error" class="rs-sentence" role="alert">{{ entry.error }}</p>
       <ol v-if="step.steps.length" class="rs-steps">
         <RunStepRow
           v-for="child in step.steps"
           :key="child.id"
           :step="child"
           :now="now"
+          :run="run"
+          :parent="step.kind"
           :opened="opened"
           :details="details"
           @toggle="(s: RunStep) => emit('toggle', s)"
         />
       </ol>
+      <RunValue v-else-if="output !== undefined" class="rs-output" :value="output" />
+      <p v-if="empty" class="rs-quiet">This step returned nothing.</p>
     </div>
   </li>
 </template>

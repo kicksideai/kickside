@@ -1,235 +1,183 @@
+@import "@kickside/ui-kit/kx-tokens.css";
+@import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/spin.css";
+@import "../../../widgets/ui/src/chatIntro.css";
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
-@import './styles/tokens.css';
-@import './styles/reduced-motion.css';
 
-/* A run in the chat. It sits like the Host's own collapsible rows (tool calls, the
-   thinking box): no frame, a one-line header that opens in place, the Host's
-   --wippy-host-details-* tokens and --p-* colors. Below the header the steps hang
-   on one thread; the thread is the visual line of the run. Only a running step
-   moves. Sizes follow the card's own width (container queries), not the window. */
+/* A run in the chat: a quiet card with the run's name and status, what the run is about
+   now (the step it is at, why it failed, what it returned), and a footer that holds the
+   steps and the way to the run. The chat grows from its end, so the steps open above the
+   footer: the control a person clicks stays under the pointer. Sizes follow the card's
+   own width (container queries), not the window.
+
+   The Host clips an inline component to its own corner radius, so the card takes the
+   same radius and draws no shadow, and focus rings sit inside the edge. */
 
 :host {
   display: block;
-  /* The loaded height is reserved while the implementation loads: one header line. */
-  min-height: var(--wippy-host-thinking-header-height, 1.75rem);
+  /* One pixel of the design at the chat's 13px text. The app page has a 13px root, the Host's chat drawer a 16px
+     root and zooms, so sizes follow the root in both. */
+  --px: calc(var(--wippy-host-chat-font-size, 1rem) / 13);
+  /* Header and one line, reserved while the implementation loads. */
+  min-height: calc(76 * var(--px));
 }
 
 .rs {
   container-type: inline-size;
-  max-width: 46rem;
-  font-size: var(--wippy-host-thinking-font-size, .875rem);
-  line-height: var(--wippy-host-thinking-line-height, 1.25rem);
+  --rs-pad: calc(14 * var(--px));
+  --rs-mark: calc(16 * var(--px));
+  --rs-gap: calc(8 * var(--px));
+  --rs-quiet: var(--p-text-muted-color);
+  --rs-running: color-mix(in srgb, var(--p-info-500) 62%, var(--p-text-color));
+  --rs-waiting: color-mix(in srgb, var(--p-warn-500) 45%, var(--p-text-color));
+  --rs-completed: color-mix(in srgb, var(--p-success-500) 48%, var(--p-text-color));
+  --rs-failed: color-mix(in srgb, var(--p-danger-500) 72%, var(--p-text-color));
+  --rs-stopped: var(--p-text-muted-color);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: .375rem;
+  background: var(--p-content-background);
   color: var(--p-text-color);
-  --rs-muted: var(--wippy-host-details-muted-color, var(--wf-muted));
-  --rs-radius: var(--wippy-host-details-control-radius, .375rem);
-  --rs-ink-done: color-mix(in srgb, var(--p-text-color) 55%, transparent);
-  --rs-ink-run: var(--p-primary-color);
-  --rs-ink-fail: var(--wf-danger);
-  --rs-ink-wait: color-mix(in srgb, var(--p-orange-500, var(--p-primary-color)) 70%, var(--p-text-color));
-  --rs-ink-idle: color-mix(in srgb, var(--p-text-color) 28%, transparent);
-  --rs-thread: color-mix(in srgb, var(--p-text-color) 14%, transparent);
+  font-size: calc(13 * var(--px));
+  line-height: calc(20 * var(--px));
 }
-
 .rs, .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }
-
-.rs button {
-  font: inherit;
-  color: inherit;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
+:where(.rs) :where(p, h3, ul, ol, dl, dd, pre) { margin: 0; padding: 0; }
+:where(.rs-now, .rs-steps) { list-style: none; }
+:where(.rs) button:where(:not(.kx-btn)) { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .rs button:focus-visible {
-  outline: var(--wippy-host-details-focus-width, 2px) solid var(--wippy-host-details-focus-color, var(--p-primary-color));
-  outline-offset: var(--wippy-host-details-focus-offset, 2px);
-}
-@media (hover: hover) {
-  .rs-head:hover, button.rs-row:hover { background: var(--wippy-host-details-control-hover-bg, var(--p-content-hover-background)); }
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: -2px;
 }
 
-/* ── Header: mark, title, status word, progress rail, count, time, caret ── */
+.rs--running { --rs-ink: var(--rs-running); }
+.rs--waiting { --rs-ink: var(--rs-waiting); }
+.rs--completed { --rs-ink: var(--rs-completed); }
+.rs--failed { --rs-ink: var(--rs-failed); }
+.rs--stopped { --rs-ink: var(--rs-stopped); }
 
-.rs-head {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  width: 100%;
-  min-height: var(--wippy-host-thinking-header-height, 1.75rem);
-  padding: 0 .25rem;
-  border-radius: var(--wippy-host-details-toggle-radius, .375rem);
-  text-align: left;
-  color: var(--rs-muted);
-}
-/* Titles and step names stay on one line; the full text is their title attribute. */
-.rs-title, .rs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-title { flex: 1 1 auto; color: var(--p-text-color); font-weight: 500; }
-/* The run's status is a chip: its word on a wash of its own colour. */
-.rs-word {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 1.25rem;
-  padding: 0 .5rem;
-  border-radius: 999px;
-  font-size: .75rem;
-  line-height: 1;
-  font-weight: 500;
-  color: var(--rs-ink-chip);
-  background: color-mix(in srgb, var(--rs-ink-chip) 12%, transparent);
-}
-.rs { --rs-ink-chip: var(--rs-ink-run); }
-.rs--ok { --rs-ink-chip: color-mix(in srgb, var(--p-green-500, var(--p-primary-color)) 70%, var(--p-text-color)); }
-.rs--error { --rs-ink-chip: var(--rs-ink-fail); }
-.rs--waiting { --rs-ink-chip: var(--rs-ink-wait); }
-.rs-progress, .rs-time, .rs-dur, .rs-count { flex: none; font-variant-numeric: tabular-nums; }
-.rs-time { min-width: 2.75rem; text-align: right; }
+/* Names stay on one line; the full text is their title attribute. */
+.rs-title, .rs-name, .rs-at { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-time, .rs-dur, .rs-word, .rs-toggle { font-variant-numeric: tabular-nums; }
+.rs-quiet, .rs-time, .rs-dur, .rs-word { color: var(--rs-quiet); }
+.rs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.rs-rail {
-  flex: 0 1 6.5rem;
-  min-width: 2.5rem;
-  display: flex;
-  gap: 2px;
-  height: 4px;
-}
-.rs-seg { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--rs-ink-idle); opacity: .55; }
-.rs-seg--completed { background: var(--rs-ink-done); opacity: 1; }
-.rs-seg--failed { background: var(--rs-ink-fail); opacity: 1; }
-.rs-seg--awaiting { background: var(--rs-ink-wait); opacity: 1; }
-.rs-seg--running { background: var(--rs-ink-run); opacity: 1; animation: rs-breathe 1.6s ease-in-out infinite; }
+/* The kit sizes these two in px; here they follow the root like the rest. */
+.rs .rs-chip { padding: calc(1 * var(--px)) calc(7 * var(--px)); font-size: calc(11 * var(--px)); line-height: calc(16 * var(--px)); }
+.rs .rs-open { height: calc(30 * var(--px)); padding: 0 calc(12 * var(--px)); font-size: calc(12.5 * var(--px)); }
 
-.rs-caret {
-  flex: none;
-  width: var(--wippy-host-details-caret-size, 1rem);
-  height: var(--wippy-host-details-caret-size, 1rem);
-  transition: transform .18s ease;
-}
-.rs--open .rs-caret { transform: rotate(90deg); }
+/* ── Header: the name, then its status ── */
 
-/* ── Marks ── */
+.rs-head { display: flex; align-items: center; gap: var(--rs-gap); padding: calc(10 * var(--px)) var(--rs-pad) 0; }
+.rs-title { font-size: calc(14 * var(--px)); line-height: calc(22 * var(--px)); font-weight: 600; }
+.rs-chip { flex: none; color: var(--rs-ink); background: color-mix(in srgb, var(--rs-ink) 11%, transparent); }
+.rs-time { flex: none; margin-left: auto; }
 
-.rs-mark { display: inline-grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 50%; }
-.rs-mark svg { width: 1rem; height: 1rem; }
-.rs-mark--completed { color: var(--rs-ink-done); }
-.rs-mark--failed { color: var(--rs-ink-fail); }
-.rs-mark--running { color: var(--rs-ink-run); }
-.rs-mark--awaiting { color: var(--rs-ink-wait); }
-.rs-mark--pending, .rs-mark--idle { color: var(--rs-ink-idle); }
+/* ── What the run is about now ── */
 
-/* ── Body: opens in place; only its own height changes ── */
+.rs-main { padding: calc(4 * var(--px)) var(--rs-pad) calc(12 * var(--px)); }
+.rs-main > * + * { margin-top: calc(4 * var(--px)); }
+.rs-at b { font-weight: 600; }
+.rs-now { display: grid; gap: calc(4 * var(--px)); }
+.rs-now-row { display: grid; grid-template-columns: var(--rs-mark) minmax(0, 1fr) auto; align-items: center; column-gap: var(--rs-gap); min-height: calc(24 * var(--px)); }
+.rs-inline { color: var(--p-text-muted-color); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: .2em; }
+.rs-inline:hover { color: var(--p-text-color); text-decoration-color: currentColor; }
 
-.rs-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows .2s ease;
-}
-.rs--open .rs-body { grid-template-rows: 1fr; }
-.rs-body-inner { min-height: 0; overflow: hidden; }
+.rs-result { max-height: calc(180 * var(--px)); overflow: hidden; }
+.rs-result--all { max-height: none; }
+.rs-result--cut { mask-image: linear-gradient(#000 calc(100% - 40 * var(--px)), transparent); }
 
-.rs-steps {
-  position: relative;
-  list-style: none;
-  margin: 0;
-  padding: .125rem 0;
-}
-/* The thread runs through the centers of the step marks. */
-.rs-steps::before {
-  content: "";
-  position: absolute;
-  left: calc(.25rem + .5rem - .5px);
-  top: .875rem;
-  bottom: .875rem;
-  width: 1px;
-  background: var(--rs-thread);
-}
+.rs-facts { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: calc(2 * var(--px)) calc(16 * var(--px)); }
+.rs-facts dt { color: var(--rs-quiet); }
+.rs-facts dd { overflow-wrap: anywhere; }
+
+:is(.rs-json, .rs-raw) { border-radius: calc(4 * var(--px)); background: var(--kx-overlay-subtle); }
+:is(.rs-json, .rs-raw pre) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(12 * var(--px)); line-height: calc(18 * var(--px)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rs-json { max-height: calc(192 * var(--px)); overflow: auto; padding: calc(8 * var(--px)) calc(10 * var(--px)); }
+.rs-raw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(12 * var(--px)); align-items: start; margin-top: calc(6 * var(--px)); padding: calc(8 * var(--px)) calc(10 * var(--px)); }
+.rs-raw pre { max-height: calc(144 * var(--px)); overflow: auto; }
+
+/* ── Steps: open in place, above the footer ── */
+
+.rs-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease; }
+.rs--open .rs-fold { grid-template-rows: 1fr; }
+.rs-fold-inner { min-height: 0; overflow: hidden; }
+.rs-fold-inner > .rs-steps { padding: calc(6 * var(--px)) 0; border-top: 1px solid var(--p-content-border-color); }
 
 .rs-row {
   display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) auto auto 3.25rem;
+  grid-template-columns: var(--rs-mark) minmax(0, 1fr) auto calc(16 * var(--px));
   align-items: center;
-  column-gap: .5rem;
+  column-gap: var(--rs-gap);
   width: 100%;
-  min-height: 1.75rem;
-  /* The right padding is the header's caret and its gap, so step times line up under the run's time. */
-  padding: 0 1.75rem 0 .25rem;
-  border-radius: var(--rs-radius);
+  min-height: calc(30 * var(--px));
+  padding: 0 var(--rs-pad);
   text-align: left;
 }
 .rs-row > .rs-name { grid-column: 2; }
-.rs-count { grid-column: 3; color: var(--rs-muted); }
-.rs-status { grid-column: 4; color: var(--rs-muted); }
-.rs-dur { grid-column: 5; text-align: right; color: var(--rs-muted); }
-.rs-node { position: relative; background: var(--p-content-background); box-shadow: 0 0 0 2px var(--p-content-background); }
-.rs-step--failed .rs-status { color: var(--rs-ink-fail); }
-.rs-step--running .rs-name { font-weight: 500; }
-.rs-step--pending .rs-name, .rs-step--idle .rs-name { color: var(--rs-muted); }
+.rs-aside { display: flex; grid-column: 3; gap: calc(12 * var(--px)); white-space: nowrap; }
+.rs-row > .rs-caret { grid-column: 4; }
+.rs-step:is(.rs-step--pending, .rs-step--idle) .rs-name { color: var(--rs-quiet); }
+.rs-step--failed > .rs-row .rs-word { color: var(--rs-failed); }
 
-/* A failed step's reason, in the product's words, under its name. */
-.rs-why {
-  margin: 0 .25rem .25rem 1.75rem;
-  color: var(--rs-ink-fail);
-  overflow-wrap: anywhere;
-}
-
-.rs-detail { margin: 0 1.5rem 0 1.75rem; }
-.rs-detail > .rs-steps { margin-left: calc(-1.75rem); padding-left: 1rem; }
-.rs-detail > .rs-steps::before { left: calc(1rem + .25rem + .5rem - .5px); }
-
-.rs-reason { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-ink-fail); overflow-wrap: anywhere; }
-.rs-error { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-ink-fail); }
-.rs-empty { margin: .25rem .25rem .25rem 1.75rem; color: var(--rs-muted); }
-
-.rs-payload {
-  margin: .25rem .25rem .375rem 0;
-  max-height: 12rem;
-  overflow: auto;
-  padding: .5rem .625rem;
-  border-radius: var(--rs-radius);
-  background: var(--wf-surface);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .75rem;
-  line-height: 1.125rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.rs-foot + .rs-payload { margin-left: 1.75rem; }
-
-.rs-foot {
-  display: flex;
-  gap: .25rem;
-  padding: .125rem 0 .25rem 1.25rem;
-}
-.rs .rs-link {
-  min-height: var(--wippy-host-details-action-height, 1.75rem);
-  padding: 0 var(--wippy-host-details-action-padding, .5rem);
-  border-radius: var(--wippy-host-details-control-radius, .375rem);
-  color: var(--wf-accent-fg);
-  font-weight: 500;
-}
-
-.rs-step--running > .rs-row .rs-node::after {
+/* The line that joins the marks: it runs from the mark of a step to the next one. */
+.rs-step { position: relative; }
+.rs-step:not(:last-child)::before {
   content: "";
   position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 1px solid var(--rs-ink-run);
-  animation: rs-ring 1.6s ease-out infinite;
+  left: calc(var(--rs-pad) + var(--rs-mark) / 2 - .5px);
+  top: calc(24 * var(--px));
+  bottom: calc(-6 * var(--px));
+  width: 1px;
+  background: var(--p-content-border-color);
 }
 
-@keyframes rs-breathe { 50% { opacity: .45; } }
-@keyframes rs-ring { from { opacity: .6; transform: scale(.8); } to { opacity: 0; transform: scale(1.35); } }
+.rs-detail { padding: 0 calc(var(--rs-pad) + 24 * var(--px)) calc(8 * var(--px)) calc(var(--rs-pad) + var(--rs-mark) + var(--rs-gap)); }
+.rs-detail > ol.rs-steps { margin-right: calc(-1 * var(--rs-pad) - 24 * var(--px)); margin-left: calc(-1 * var(--rs-pad)); }
 
-/* Narrow cards (a phone, a side panel): the count and the item counts give way;
-   the status word and the time stay. */
+/* ── Marks ── */
+
+.rs-mark { display: grid; flex: none; width: var(--rs-mark); height: var(--rs-mark); }
+.rs-mark svg { width: 100%; height: 100%; }
+.rs-mark path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.rs-mark-disc { fill: color-mix(in srgb, currentColor 14%, var(--p-content-background)); }
+.rs-mark--failed .rs-mark-disc { fill: currentColor; }
+.rs-mark--failed path { stroke: var(--p-content-background); }
+.rs-mark--running { color: var(--rs-running); }
+.rs-mark--awaiting { color: var(--rs-waiting); }
+.rs-mark--completed { color: var(--rs-completed); }
+.rs-mark--failed { color: var(--rs-failed); }
+.rs-mark--stopped { color: var(--rs-stopped); }
+.rs-mark:is(.rs-mark--pending, .rs-mark--idle) { color: color-mix(in srgb, var(--p-text-color) 45%, var(--p-content-background)); }
+
+.rs-caret { width: calc(16 * var(--px)); height: calc(16 * var(--px)); flex: none; color: var(--rs-quiet); transition: transform .2s ease; }
+.rs-caret path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[aria-expanded="true"] > .rs-caret { transform: rotate(90deg); }
+/* The steps open above their control, and its caret points at them. */
+.rs-toggle[aria-expanded="true"] > .rs-caret { transform: rotate(-90deg); }
+
+/* ── Footer: the steps folded into one line, and the way to the run ── */
+
+.rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); min-height: calc(42 * var(--px)); border-top: 1px solid var(--p-content-border-color); }
+.rs-toggle { display: flex; align-items: center; align-self: stretch; gap: var(--rs-gap); min-width: 0; flex: 1 1 auto; padding: 0 var(--rs-pad); color: var(--rs-quiet); text-align: left; white-space: nowrap; }
+.rs .rs-open { flex: none; margin: calc(6 * var(--px)) calc(6 * var(--px)) calc(6 * var(--px)) auto; }
+
+@media (hover: hover) {
+  button.rs-row:hover { background: var(--kx-overlay-subtle); }
+  .rs-toggle:hover { color: var(--p-text-color); }
+}
+
+/* Narrow cards (a phone, a side panel) give the names the room. */
 @container (max-width: 420px) {
-  .rs-progress { display: none; }
-  .rs-rail { flex-basis: 3rem; }
-  .rs-count { display: none; }
-  .rs-row { grid-template-columns: 1rem minmax(0, 1fr) auto 2.75rem; }
-  .rs-status { grid-column: 3; }
-  .rs-dur { grid-column: 4; }
+  .rs-detail { padding-right: var(--rs-pad); }
+  .rs-detail > .rs-steps { margin-right: calc(-1 * var(--rs-pad)); }
 }
 
 @media (pointer: coarse) {
-  .rs-head, .rs-row, .rs-link { min-height: var(--wippy-host-details-touch-size, 2.75rem); }
+  .rs-row, .rs-toggle { min-height: var(--wippy-host-details-touch-size, calc(44 * var(--px))); }
+  .rs-step:not(:last-child)::before { top: calc(30 * var(--px)); bottom: calc(-14 * var(--px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-fold, .rs-caret { transition: none; }
 }

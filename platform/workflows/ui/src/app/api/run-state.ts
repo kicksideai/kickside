@@ -15,6 +15,7 @@ export interface RunStep {
   duration_ms?: number
   iteration?: number
   reason?: string
+  code?: string
   note?: string
   steps: RunStep[]
 }
@@ -36,6 +37,7 @@ export interface RunState {
   run_id?: string
   workflow_id?: string
   reason?: string
+  code?: string
   result?: unknown
   counts: RunStateCounts
   steps: RunStep[]
@@ -45,7 +47,6 @@ export interface RunStepDetail {
   id: string
   status: string
   output?: unknown
-  reason?: string
 }
 
 function text(value: unknown): string | undefined {
@@ -68,6 +69,7 @@ function asStep(raw: unknown): RunStep {
     duration_ms: num(r.duration_ms),
     iteration: num(r.iteration),
     reason: text(r.reason),
+    code: text(r.code),
     note: text(r.note),
     steps: Array.isArray(r.steps) ? r.steps.map(asStep) : [],
   }
@@ -86,6 +88,7 @@ export function asRunState(raw: unknown): RunState {
     run_id: text(r.run_id),
     workflow_id: text(r.workflow_id),
     reason: text(r.reason),
+    code: text(r.code),
     ...(r.result !== undefined ? { result: r.result } : {}),
     counts: { total: num(c.total) ?? 0, done: num(c.done) ?? 0, failed: num(c.failed) ?? 0, running: num(c.running) ?? 0 },
     steps: Array.isArray(r.steps) ? r.steps.map(asStep) : [],
@@ -104,6 +107,5 @@ export async function getRunStep(dataflowId: string, stepId: string): Promise<Ru
     id: String(r.id || stepId),
     status: String(r.status || ''),
     ...(r.output !== undefined ? { output: r.output } : {}),
-    reason: text(r.reason),
   }
 }

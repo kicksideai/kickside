@@ -74,20 +74,40 @@ local function reason_of(value: any): string?
     return text
 end
 
+-- The code of a failure record. The cause's own code names what went wrong; the record's
+-- names the operation it stopped.
+local function code_of(value: any): string?
+    local record = map(decode(value))
+    local cause = str(map(map(record.cause).details).code)
+    if cause ~= "" then return cause end
+    local code = str(record.code)
+    if code ~= "" then return code end
+    return nil
+end
+
 local function step_kind(node: Map): string
     return KIND_OF[str(node.type)] or "step"
 end
 
-local function step_of(node: Map): Map
+-- A step of the run. The engine creates the nodes of a run together at its start, so a step
+-- starts when its last input arrives (input_at); a node created by its parent while it runs
+-- has none recorded and starts when it is created. A step that a finished run left at work
+-- ended with the run.
+local function step_of(node: Map, input_at: string?, ended: Map?): Map
     local meta = map(decode(node.metadata))
     local status = str(node.status)
-    local started_at = str(node.created_at)
+    if status == "" then status = consts.STATUS.PENDING end
     local finished_at = TERMINAL[status] and str(node.updated_at) or ""
+    if ended and (status == "running" or status == "waiting") then
+        status = ended.status == "terminated" and "terminated" or "cancelled"
+        finished_at = str(ended.at)
+    end
+    local started_at = status ~= consts.STATUS.PENDING and (input_at or str(node.created_at)) or ""
     local step: Map = {
         id = str(node.node_id),
         title = str(meta.title) ~= "" and meta.title or step_kind(node),
         kind = step_kind(node),
-        status = status ~= "" and status or "pending",
+        status = status,
         started_at = started_at ~= "" and started_at or nil,
         finished_at = finished_at ~= "" and finished_at or nil,
         duration_ms = finished_at ~= "" and run_time.duration_ms(started_at, finished_at) or nil,
@@ -96,6 +116,7 @@ local function step_of(node: Map): Map
     }
     if status == "failed" then
         step.reason = reason_of(meta.error) or reason_of(meta.status_message)
+        step.code = code_of(meta.error)
     elseif str(meta.status_message) ~= "" then
         step.note = meta.status_message
     end
@@ -111,7 +132,8 @@ local function order_of(node: Map): number
     return tonumber(map(map(decode(node.metadata)).presentation).order) or 0
 end
 
--- fold(input) -> state. input = { flow, nodes, run?, title?, output? }. Pure.
+-- fold(input) -> state. input = { flow, nodes, inputs?, run?, title?, output? }; inputs are
+-- the nodes' input rows, oldest first. Pure.
 function M.fold(input: Map): Map
     local flow = map(input.flow)
     local run = input.run and map(input.run) or nil
@@ -126,8 +148,24 @@ function M.fold(input: Map): Map
         if str(a.created_at) ~= str(b.created_at) then return str(a.created_at) < str(b.created_at) end
         return str(a.node_id) < str(b.node_id)
     end)
+    local status = run and str(run.status) or str(flow.status)
+    if run and not types.RUN_TERMINAL[status] and str(flow.status) == "waiting" then status = "waiting" end
+    if status == "" then status = "pending" end
+    -- The engine's timestamps are the precise ones (run rows keep whole seconds); a run row
+    -- without its engine flow yet keeps its own.
+    local engine_started = str(flow.created_at)
+    local started_at = engine_started ~= "" and engine_started or (run and str(run.started_at) or "")
+    local finished_at = TERMINAL[str(flow.status)] and str(flow.updated_at)
+        or (run and types.RUN_TERMINAL[status] and str(run.finished_at) or "")
     local by_id: { [string]: Map } = {}
-    for _, node in ipairs(nodes) do by_id[str(node.node_id)] = step_of(node) end
+    local input_at: { [string]: string } = {}
+    for _, row in ipairs(type(input.inputs) == "table" and input.inputs or {}) do
+        input_at[str((row :: Map).node_id)] = str((row :: Map).created_at)
+    end
+    local ended: Map? = TERMINAL[status] and finished_at ~= "" and { status = status, at = finished_at } or nil
+    for _, node in ipairs(nodes) do
+        by_id[str(node.node_id)] = step_of(node, input_at[str(node.node_id)], ended)
+    end
     local steps: { Map } = {}
     local counts: Map = { total = 0, done = 0, failed = 0, running = 0 }
     for _, node in ipairs(nodes) do
@@ -145,15 +183,6 @@ function M.fold(input: Map): Map
         end
     end
 
-    local status = run and str(run.status) or str(flow.status)
-    if run and not types.RUN_TERMINAL[status] and str(flow.status) == "waiting" then status = "waiting" end
-    if status == "" then status = "pending" end
-    -- The engine's timestamps are the precise ones (run rows keep whole seconds); a run row
-    -- without its engine flow yet keeps its own.
-    local engine_started = str(flow.created_at)
-    local started_at = engine_started ~= "" and engine_started or (run and str(run.started_at) or "")
-    local finished_at = TERMINAL[str(flow.status)] and str(flow.updated_at)
-        or (run and types.RUN_TERMINAL[status] and str(run.finished_at) or "")
     local state: Map = {
         dataflow_id = str(flow.dataflow_id),
         title = str(input.title) ~= "" and input.title or (str(map(decode(flow.metadata)).title) ~= "" and map(decode(flow.metadata)).title or "Run"),
@@ -172,8 +201,12 @@ function M.fold(input: Map): Map
     end
     if status == "failed" or status == "cancelled" or status == "terminated" then
         state.reason = run and reason_of(run.error) or nil
-        if not state.reason then
-            for _, step in ipairs(steps) do if step.reason then state.reason = step.reason; break end end
+        state.code = run and code_of(run.error) or nil
+        for _, step in ipairs(steps) do
+            if step.reason then
+                state.reason, state.code = state.reason or step.reason, state.code or step.code
+                break
+            end
         end
     end
     if status == "completed" and input.output ~= nil then state.result = input.output end
@@ -228,6 +261,9 @@ function M.read(dataflow_id: any): (Map?, error?)
     local id = tostring(dataflow_id)
     local nodes, nodes_err = node_reader.with_dataflow(id):fetch_options({ config = false, metadata = true }):all()
     if nodes_err then return nil, engine_error(nodes_err) end
+    local inputs, inputs_err = data_reader.with_dataflow(id):with_data_types(consts.DATA_TYPE.NODE_INPUT)
+        :fetch_options({ content = false, metadata = false, resolve_references = false }):all()
+    if inputs_err then return nil, engine_error(inputs_err) end
     local status = loaded.run and str(loaded.run.status) or str(loaded.flow.status)
     local output: any = nil
     if status == "completed" then
@@ -237,10 +273,10 @@ function M.read(dataflow_id: any): (Map?, error?)
         if out_err then return nil, engine_error(out_err) end
         output = out
     end
-    return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, output = output }), nil
+    return M.fold({ flow = loaded.flow, run = loaded.run, title = loaded.title, nodes = nodes or {}, inputs = inputs, output = output }), nil
 end
 
--- step(dataflow_id, node_id) -> { output?, reason? } for one step, read on demand.
+-- step(dataflow_id, node_id) -> { output? } for one step, read on demand.
 function M.step(dataflow_id: any, node_id: any): (Map?, error?)
     local loaded, err = load(dataflow_id)
     if err or not loaded then return nil, err end
@@ -256,7 +292,6 @@ function M.step(dataflow_id: any, node_id: any): (Map?, error?)
     local hydrate_err = runs_completion.hydrate_step_outputs({ status = status, dataflow_id = id }, rows, data_reader)
     if hydrate_err then return nil, hydrate_err end
     local out: Map = { id = node_id, status = str((node :: Map).status) }
-    out.reason = step_of(node :: Map).reason
     for _, row in ipairs(rows or {}) do
         local content = (row :: Map).content
         if type(content) == "table" and content.output ~= nil then out.output = content.output end

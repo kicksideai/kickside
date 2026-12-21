@@ -26,6 +26,8 @@ vi.mock('@wippy-fe/proxy', () => ({
     return () => proxy.handlers.set(topic, (proxy.handlers.get(topic) ?? []).filter((h) => h !== handler))
   },
 }))
+// The Host provides the Markdown parser; here its output names the source it was given.
+vi.mock('@widgets/chatIntroMarkdown', () => ({ renderChatIntro: (source: string) => `<p>${source}</p>`, followChatIntroLink: vi.fn() }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({ useProps: () => proxy.props }))
 
 import RunState from './RunState.vue'
@@ -39,9 +41,17 @@ const RUNNING = {
   ],
 }
 const FAILED = {
-  ...RUNNING, status: 'failed', duration_ms: 4000, reason: 'The model refused the request',
+  ...RUNNING, status: 'failed', duration_ms: 4000, reason: 'Failed to load agent: user_agent:7f3a',
   counts: { total: 2, done: 1, failed: 1, running: 0 },
-  steps: [RUNNING.steps[0], { ...RUNNING.steps[1], status: 'failed', duration_ms: 2100, reason: 'The model refused the request' }],
+  steps: [RUNNING.steps[0], { ...RUNNING.steps[1], status: 'failed', duration_ms: 2100, code: 'agent_not_found', reason: 'Failed to load agent: user_agent:7f3a' }],
+}
+const FINISHED = {
+  ...RUNNING, status: 'completed', duration_ms: 4200, result: { note: 'Sales are **up**.' }, counts: { total: 2, done: 2, failed: 0, running: 0 },
+  steps: [RUNNING.steps[0], { ...RUNNING.steps[1], status: 'completed', duration_ms: 3000 }],
+}
+const HANDOFF = {
+  ...RUNNING, title: 'Contract reader', run_id: undefined, workflow_id: undefined, counts: { total: 1, done: 0, failed: 0, running: 1 },
+  steps: [{ id: 'reader', title: 'Contract reader', kind: 'agent', status: 'running', started_at: '2026-12-20T10:00:00Z', steps: [] }],
 }
 
 function serve(state: unknown) {
@@ -53,6 +63,12 @@ async function mountCard(props: Record<string, string> = { dataflowId: 'df-1', t
   const wrapper = mount(RunState, { attachTo: document.body })
   await flushPromises()
   return wrapper
+}
+
+async function announce(state: unknown) {
+  serve(state)
+  for (const handler of proxy.handlers.get('dataflow:df-1') ?? []) handler()
+  await flushPromises()
 }
 
 beforeEach(() => {
@@ -70,86 +86,100 @@ beforeEach(() => {
 })
 
 describe('kickside-run-state', () => {
-  it('shows the run on one header line, collapsed', async () => {
+  it('names the run, its status and the step it is at, with the steps folded', async () => {
     const wrapper = await mountCard()
-    const head = wrapper.get('.rs-head')
-    expect(head.attributes('aria-expanded')).toBe('false')
-    expect(head.get('.rs-title').text()).toBe('Weekly report')
-    expect(head.get('.rs-word').text()).toBe('Running')
-    expect(head.get('.rs-progress').text()).toBe('1 of 2 steps')
-    expect(head.findAll('.rs-seg').map((s) => s.classes().find((c) => c.startsWith('rs-seg--')))).toEqual(['rs-seg--completed', 'rs-seg--running'])
-    expect(wrapper.get('.rs-body').attributes('inert')).toBeDefined()
+    expect(wrapper.get('.rs-title').text()).toBe('Weekly report')
+    expect(wrapper.get('.rs-chip').text()).toBe('Running')
+    expect(wrapper.get('.rs-now').text()).toContain('Summarize')
+    expect(wrapper.get('.rs-toggle').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('.rs-toggle').text()).toContain('1 of 2 steps done')
+    expect(wrapper.get('.rs-fold').attributes('inert')).toBeDefined()
     expect(wrapper.get('.rs').attributes('data-run-status')).toBe('running')
   })
 
-  it('keeps an opened step open and read once across collapse and expand', async () => {
+  it('keeps an opened step open and read once across fold and unfold', async () => {
     const wrapper = await mountCard()
-    await wrapper.get('.rs-head').trigger('click')
-    const row = wrapper.get('[data-step-title="Collect the numbers"] .rs-row')
-    await row.trigger('click')
+    await wrapper.get('.rs-toggle').trigger('click')
+    await wrapper.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-payload').text()).toContain('"rows": 12')
-    await wrapper.get('.rs-head').trigger('click')
-    expect(wrapper.get('.rs-head').attributes('aria-expanded')).toBe('false')
-    await wrapper.get('.rs-head').trigger('click')
+    expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-output').text()).toBe('Rows12')
+    await wrapper.get('.rs-toggle').trigger('click')
+    expect(wrapper.get('.rs-toggle').attributes('aria-expanded')).toBe('false')
+    await wrapper.get('.rs-toggle').trigger('click')
     expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-row').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-payload').text()).toContain('"rows": 12')
     expect(proxy.get.mock.calls.filter(([url]) => String(url).endsWith('/steps/collect'))).toHaveLength(1)
   })
 
   it('shows what was open when the chat mounts the card again', async () => {
     const first = await mountCard()
-    await first.get('.rs-head').trigger('click')
+    await first.get('.rs-toggle').trigger('click')
     await first.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
     await flushPromises()
     first.unmount()
     const second = await mountCard()
-    expect(second.get('.rs-head').attributes('aria-expanded')).toBe('true')
-    expect(second.get('[data-step-title="Collect the numbers"] .rs-payload').text()).toContain('"rows": 12')
+    expect(second.get('.rs-toggle').attributes('aria-expanded')).toBe('true')
+    expect(second.get('[data-step-title="Collect the numbers"] .rs-output').text()).toBe('Rows12')
   })
 
   it('reads the run again when its dataflow announces a change, and only then', async () => {
     const wrapper = await mountCard()
     expect(proxy.get).toHaveBeenCalledTimes(1)
-    serve(FAILED)
-    for (const handler of proxy.handlers.get('dataflow:df-1') ?? []) handler()
-    await flushPromises()
+    await announce(FAILED)
     expect(proxy.get).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('.rs-word').text()).toBe('Failed')
+    expect(wrapper.get('.rs-chip').text()).toBe('Failed')
     await vi.advanceTimersByTimeAsync(60000)
     expect(proxy.get).toHaveBeenCalledTimes(2)
   })
 
-  it('states a failed step’s reason in plain words', async () => {
+  it('leads a finished run with its result', async () => {
+    serve(FINISHED)
+    const wrapper = await mountCard()
+    expect(wrapper.get('.rs-result .kx-chat-intro-markdown').html()).toContain('<p>Sales are **up**.</p>')
+    expect(wrapper.get('.rs-toggle').text()).toBe('2 steps, 4.2 s')
+    await wrapper.get('.rs-toggle').trigger('click')
+    expect(wrapper.find('.rs-result').exists()).toBe(true)
+  })
+
+  it('says where and why a run failed, with the server’s text and a copy of it behind Details', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     serve(FAILED)
     const wrapper = await mountCard()
-    await wrapper.get('.rs-head').trigger('click')
-    const failed = wrapper.get('[data-step-title="Summarize"]')
-    expect(failed.attributes('data-step-status')).toBe('failed')
-    expect(failed.get('.rs-status').text()).toBe('Failed')
-    expect(failed.get('.rs-why').text()).toBe('The model refused the request')
-  })
-
-  it('opens the run view for a workflow run and offers no link for a delegated run', async () => {
-    const wrapper = await mountCard()
-    await wrapper.get('.rs-head').trigger('click')
-    const open = wrapper.findAll('.rs-link').find((b) => b.text() === 'Open run')
-    await open!.trigger('click')
-    expect(proxy.navigate).toHaveBeenCalledWith('/workflows/wf-1/runs/run-1')
-    serve({ ...RUNNING, run_id: undefined, workflow_id: undefined, title: 'Researcher' })
-    for (const handler of proxy.handlers.get('dataflow:df-1') ?? []) handler()
+    expect(wrapper.get('.rs-at').text()).toBe('Failed at Summarize')
+    expect(wrapper.get('.rs-main').text()).toContain('The agent for this step no longer exists, or it is no longer shared with you.')
+    expect(wrapper.text()).not.toContain('user_agent:')
+    await wrapper.get('.rs-main .rs-inline').trigger('click')
+    expect(wrapper.get('.rs-raw pre').text()).toBe('Failed to load agent: user_agent:7f3a')
+    await wrapper.get('.rs-raw .rs-inline').trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('.rs-link').some((b) => b.text() === 'Open run')).toBe(false)
+    expect(writeText).toHaveBeenCalledWith('Failed to load agent: user_agent:7f3a')
+    expect(wrapper.get('.rs-raw .rs-inline').text()).toBe('Copied')
+    vi.unstubAllGlobals()
   })
 
-  it('cuts long step names on one line with the full name as the tooltip target', async () => {
+  it('opens the run view for a workflow run', async () => {
     const wrapper = await mountCard()
-    await wrapper.get('.rs-head').trigger('click')
-    for (const name of wrapper.findAll('.rs-name')) expect(name.attributes('title')).toBe(name.text())
+    await wrapper.get('.rs-open').trigger('click')
+    expect(proxy.navigate).toHaveBeenCalledWith('/workflows/wf-1/runs/run-1')
+  })
+
+  it('says once what a delegated run is, then what the agent does and what it answered', async () => {
+    serve(HANDOFF)
+    const wrapper = await mountCard({ dataflowId: 'df-1', title: 'Contract reader' })
+    expect(wrapper.text().split('Contract reader')).toHaveLength(2)
+    expect(wrapper.get('.rs-now').text()).toBe('Working on the answer')
+    expect(wrapper.find('.rs-foot').exists()).toBe(false)
+    await announce({ ...HANDOFF, status: 'completed', duration_ms: 5000, result: 'Three contracts renew.', steps: [{ ...HANDOFF.steps[0], status: 'completed' }] })
+    expect(wrapper.get('.rs-result').text()).toBe('Three contracts renew.')
+    expect(wrapper.get('.rs-time').text()).toBe('5.0 s')
+  })
+
+  it('keeps names on one line with the full name as the tooltip', async () => {
+    const wrapper = await mountCard()
+    await wrapper.get('.rs-toggle').trigger('click')
+    for (const name of wrapper.findAll('.rs-name, .rs-title')) expect(name.attributes('title')).toBe(name.text())
     const css = readFileSync(resolve('src/run-state.css'), 'utf8')
-    expect(css).toContain('@container (max-width: 420px)')
-    expect(css).toMatch(/\.rs-title, \.rs-name \{[^}]*text-overflow: ellipsis/)
-    expect(css).toMatch(/\.rs-row \{[^}]*grid-template-columns: 1rem minmax\(0, 1fr\)/)
+    expect(css).toMatch(/\.rs-title, \.rs-name, \.rs-at \{[^}]*text-overflow: ellipsis/)
     expect(css).not.toMatch(/prefers-color-scheme/)
   })
 
