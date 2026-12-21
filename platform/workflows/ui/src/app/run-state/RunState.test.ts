@@ -147,7 +147,7 @@ describe('kickside-run-state', () => {
     await wrapper.get('.rs-head').trigger('click')
     for (const name of wrapper.findAll('.rs-name')) expect(name.attributes('title')).toBe(name.text())
     const css = readFileSync(resolve('src/run-state.css'), 'utf8')
-    expect(css).toContain('@container (max-width: 26rem)')
+    expect(css).toContain('@container (max-width: 420px)')
     expect(css).toMatch(/\.rs-title, \.rs-name \{[^}]*text-overflow: ellipsis/)
     expect(css).toMatch(/\.rs-row \{[^}]*grid-template-columns: 1rem minmax\(0, 1fr\)/)
     expect(css).not.toMatch(/prefers-color-scheme/)

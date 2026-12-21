@@ -221,7 +221,7 @@
 
 /* Narrow cards (a phone, a side panel): the count and the item counts give way;
    the status word and the time stay. */
-@container (max-width: 26rem) {
+@container (max-width: 420px) {
   .rs-progress { display: none; }
   .rs-rail { flex-basis: 3rem; }
   .rs-count { display: none; }
