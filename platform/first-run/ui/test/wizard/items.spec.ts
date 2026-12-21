@@ -55,10 +55,10 @@ describe('checklist items', () => {
     expect(itemState('instruments', installed)).toBe('attention')
   })
 
-  it('asks for attention while modules install, after an install stopped, and while one failed', () => {
+  it('shows modules installing, and asks for attention after an install stopped and while one failed', () => {
     const reviewed = { included: [], modulesReviewed: true }
     const modules = [{ component: 'acme/one', status: 'installed' }, { component: 'acme/two', status: 'installing' }]
-    expect(itemState('instruments', facts({ ...reviewed, installRun: { state: 'running', modules } }))).toBe('attention')
+    expect(itemState('instruments', facts({ ...reviewed, installRun: { state: 'running', modules } }))).toBe('installing')
     expect(itemState('instruments', facts({ ...reviewed, installRun: { state: 'interrupted', modules } }))).toBe('attention')
     const failed = { state: 'failed' as const, modules: [modules[0], { component: 'acme/two', status: 'failed' }] }
     expect(itemState('instruments', facts({ ...reviewed, installRun: failed }))).toBe('attention')

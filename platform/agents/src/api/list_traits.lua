@@ -6,6 +6,7 @@ local query_params = require("query_params")
 local capability_context = require("capability_context")
 local list_tools = require("list_tools")
 local tool_visibility = require("tool_visibility")
+local agent_types = require("agent_types")
 
 local M = {}
 
@@ -65,6 +66,37 @@ local function trait_description(meta)
         if desc ~= "" then desc = desc .. " " .. schema_note else desc = schema_note end
     end
     return desc
+end
+
+local function is_default(id: string): boolean
+    for _, default_id in ipairs(agent_types.default_traits()) do
+        if default_id == id then return true end
+    end
+    return false
+end
+
+-- The catalog row of a trait. `default` marks the traits a new agent starts with.
+function M.describe(entry: any): (any, error?)
+    local entry_data = (type(entry.data) == "table" and entry.data) or {}
+    local trait = {
+        id = entry.id or "",
+        title = entry.meta.title or "",
+        description = trait_description(entry.meta),
+        default = is_default(entry.id or ""),
+        prompt = entry_data.prompt,
+        tags = entry.meta.tags or {},
+        tools = entry_data.tools or {},
+        affects = trait_affects(entry.meta, entry_data),
+        context_schema = entry.meta.context_schema,
+        context_requirements = capability_context.summary(entry.meta.context_schema),
+        icon = entry.meta.icon,
+        web_component = entry.meta.web_component,
+        provider = entry.meta.provider,
+    }
+    local details, details_err = M.declared_tools(trait.tools)
+    if details_err then return nil, details_err end
+    trait.tool_details = details
+    return trait, nil
 end
 
 local function handler()
@@ -148,33 +180,11 @@ local function handler()
             end
         end
 
-        local entry_data = (type(entry.data) == "table" and entry.data) or {}
-        local trait = {
-            id = id,
-            title = title,
-            description = description,
-            prompt = entry_data.prompt,
-            tags = entry.meta.tags or {},
-            tools = entry_data.tools or {},
-            affects = trait_affects(entry.meta, entry_data),
-            context_schema = entry.meta.context_schema,
-            context_requirements = capability_context.summary(entry.meta.context_schema),
-        }
-        local details, details_err = M.declared_tools(trait.tools)
-        if details_err then
+        local trait, trait_err = M.describe(entry)
+        if trait_err then
             res:set_status(http.STATUS.INTERNAL_ERROR)
-            res:write_json({ success = false, error = tostring(details_err) })
+            res:write_json({ success = false, error = tostring(trait_err) })
             return
-        end
-        trait.tool_details = details
-        if entry.meta.icon then
-            trait.icon = entry.meta.icon
-        end
-        if entry.meta.web_component then
-            trait.web_component = entry.meta.web_component
-        end
-        if entry.meta.provider then
-            trait.provider = entry.meta.provider
         end
         table.insert(traits, trait)
 

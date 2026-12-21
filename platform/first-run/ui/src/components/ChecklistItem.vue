@@ -16,14 +16,15 @@ const bodyId = useId()
 const opened = ref(props.open)
 watch(() => props.open, open => { if (open) opened.value = true })
 
-const CHIPS: Record<ItemState, string> = { done: 'Done', optional: 'Optional', attention: 'Needs setup' }
+const CHIPS: Record<ItemState, string> = { done: 'Done', optional: 'Optional', installing: 'Installing', attention: 'Needs setup' }
 </script>
 
 <template>
   <li class="fr-item" :class="[props.state, { open: props.open }]" :data-state="props.state">
     <button type="button" class="fr-item-head" :aria-expanded="props.open" :aria-controls="bodyId" @click="emit('toggle')">
       <span class="fr-item-marker" aria-hidden="true">
-        <Icon :icon="props.state === 'done' ? 'tabler:check' : props.state === 'attention' ? 'tabler:alert-triangle' : 'tabler:circle-dashed'" />
+        <span v-if="props.state === 'installing'" class="fr-spin" />
+        <Icon v-else :icon="props.state === 'done' ? 'tabler:check' : props.state === 'attention' ? 'tabler:alert-triangle' : 'tabler:circle-dashed'" />
       </span>
       <span class="fr-item-text">
         <span class="fr-item-label">{{ props.label }}</span>
