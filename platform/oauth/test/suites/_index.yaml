@@ -588,6 +588,7 @@ entries:
     modules: [json, logger]
     imports:
       credential_redaction: kickside.contract:credential_redaction
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
       ctx: app:refresh_context_fixture
       http_client: app:refresh_http_fixture
@@ -771,6 +772,7 @@ entries:
       logger: app:protocol_logger
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
 
   - name: protocol_refresh
@@ -783,6 +785,7 @@ entries:
       creds: app:protocol_creds
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
 
   - name: protocol_init

@@ -123,6 +123,8 @@ entries:
         path: .host
       - entry: kickside.oauth:process_config
         path: .meta.host_id
+      - entry: kickside.oauth.security:refresh_start
+        path: .policy.resources +=
 
   - name: process_config
     kind: registry.entry

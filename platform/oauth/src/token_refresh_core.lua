@@ -93,6 +93,12 @@ local function handle(request_dto)
     local generation = request_dto.refresh_generation
     if generation == nil then generation = connection_data.refresh_wake_generation end
 
+    -- Another caller has replaced the token this request is about.
+    local superseded = args.superseded_access_token
+    if superseded ~= nil and connection_data.tokens and connection_data.tokens.access_token ~= superseded then
+        return { success = true }
+    end
+
     -- Verify refresh token is available
     if not connection_data.tokens or not connection_data.tokens.refresh_token then
         logger:warn("No refresh token available for connection", {
@@ -273,6 +279,11 @@ local function handle(request_dto)
         new_expires_at = time.now():unix() + (refresh_result.expires_in :: number)
     end
 
+    local refresh_expires_at = nil
+    if type(refresh_result.refresh_expires_in) == "number" then
+        refresh_expires_at = time.now():unix() + (refresh_result.refresh_expires_in :: number)
+    end
+
     -- Prepare updated tokens
     local new_tokens = {
         access_token = refresh_result.access_token,
@@ -290,6 +301,9 @@ local function handle(request_dto)
         connection_name = connection_metadata.connection_name,
         tokens = new_tokens,
         expires_at = new_expires_at,
+        sent_refresh_token = connection_data.tokens.refresh_token,
+        refresh_expires_at = refresh_expires_at,
+        provider_specific = refresh_result.provider_specific,
         actor = actor,
         scope = scope,
         scopes_granted = refresh_result.scope or connection_metadata.scopes_granted or "",

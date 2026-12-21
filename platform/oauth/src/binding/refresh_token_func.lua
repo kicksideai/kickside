@@ -1,4 +1,5 @@
 local redaction = require("credential_redaction")
+local token_answer = require("token_answer")
 local token_request = require("token_request")
 local ctx = require("ctx")
 local http_client = require("http_client")
@@ -159,6 +160,12 @@ local function handle(request_dto)
         }
     end
 
+    local kept, kept_err = token_answer.kept(token_data, (ctx.get("oauth_token_fields")))
+    local idle_lifetime, idle_err = token_answer.idle_lifetime((ctx.get("oauth_idle_lifetime_seconds")))
+    if kept_err or idle_err then
+        logger:error("Provider token declaration is invalid", { error = kept_err or idle_err })
+    end
+
     logger:debug("Token refresh successful", {
         has_new_refresh_token = token_data.refresh_token ~= nil
     })
@@ -171,6 +178,8 @@ local function handle(request_dto)
         token_type = token_data.token_type or "Bearer",
         expires_in = token_data.expires_in,
         scope = token_data.scope,
+        provider_specific = kept,
+        refresh_expires_in = idle_lifetime,
         response_received = response_received
     }
 end

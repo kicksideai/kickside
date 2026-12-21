@@ -1,7 +1,7 @@
 local ctx = require("ctx")
 local time = require("time")
 local oauth_token_repo = require("oauth_token_repo")
-local token_refresh_core = require("token_refresh_core")
+local refresh_once = require("refresh_once")
 
 local function timestamp(value: any): number?
     if type(value) == "number" then return value end
@@ -49,11 +49,11 @@ local function handle(request_dto)
     local expired = is_expired(token_data, current_time)
     local rejected = type(request_dto) == "table" and request_dto.rejected_access_token
     if expired or (type(rejected) == "string" and rejected == token_data.access_token) then
-        local refresh_result = token_refresh_core.handle({
+        local refresh_result = refresh_once.refresh({
             schedule_id = "on-demand",
             args = {
                 component_id = component_id,
-                reason = expired and "get_access_token" or "api_401"
+                superseded_access_token = token_data.access_token
             }
         })
         if not refresh_result or refresh_result.success ~= true then

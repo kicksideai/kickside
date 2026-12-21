@@ -1,4 +1,5 @@
 local redaction = require("credential_redaction")
+local token_answer = require("token_answer")
 local token_request = require("token_request")
 local ctx = require("ctx")
 local http_client = require("http_client")
@@ -171,6 +172,11 @@ local function handle(request_dto)
         expires_at = os.time() + token_data.expires_in
     end
 
+    local kept, kept_err = token_answer.kept(token_data, (ctx.get("oauth_token_fields")))
+    if kept_err then return { success = false, error = kept_err } end
+    local idle_lifetime, idle_err = token_answer.idle_lifetime((ctx.get("oauth_idle_lifetime_seconds")))
+    if idle_err then return { success = false, error = idle_err } end
+
     -- Initialize comprehensive OAuth connection context (OAuth-specific data only)
     local oauth_connection = {
         -- Token information
@@ -180,6 +186,8 @@ local function handle(request_dto)
         expires_at = expires_at,
         scope = token_data.scope,
         refresh_token = token_data.refresh_token,
+        refresh_expires_at = token_data.refresh_token and idle_lifetime and os.time() + idle_lifetime or nil,
+        provider_specific = kept,
 
         -- Connection metadata
         scopes_granted = token_data.scope,

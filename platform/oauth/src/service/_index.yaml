@@ -91,19 +91,24 @@ entries:
   - name: token_refresh
     kind: process.lua
     meta:
-      comment: Token refresh for a connection
+      comment: The one token refresh of a connection; later requests wait for it
       tags:
         - oauth
         - token
         - refresh
         - execute
     source: file://token_refresh.lua
+    modules: [process]
     imports:
+      proc_supervisor: kickside.core.jobs:proc_supervisor
+      refresh_once: kickside.oauth:refresh_once
       token_refresh_core: kickside.oauth:token_refresh_core
     method: handle
     security:
       policies:
         - kickside.oauth:secret_key_access
+        - kickside.oauth.security:refresh_owner_name
+        - kickside.oauth.security:refresh_owner_monitor
 
   - name: refresh_bootstrap_loop
     kind: library.lua

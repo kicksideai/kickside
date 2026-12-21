@@ -250,6 +250,14 @@ entries:
                     "type": "string",
                     "description": "Granted OAuth scopes for new token"
                   },
+                  "provider_specific": {
+                    "type": "object",
+                    "description": "Provider options to store; they replace the stored ones of the same name"
+                  },
+                  "refresh_expires_in": {
+                    "type": "number",
+                    "description": "Seconds from now after which an unused refresh token ends; each refresh starts it again"
+                  },
                   "error": {
                     "type": "string",
                     "description": "Error message if refresh failed"
@@ -288,6 +296,12 @@ entries:
       - security
     imports:
       oauth_types: kickside.oauth:oauth_types
+
+  - name: token_answer
+    kind: library.lua
+    meta:
+      comment: Token answer fields and idle lifetime a provider declares.
+    source: file://../../token_answer.lua
 
   - name: provider_errors
     kind: library.lua
