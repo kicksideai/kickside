@@ -7,10 +7,14 @@
 #
 # Arguments are passed to `wippy run`. WIPPY_INSTALL_URL selects the Wippy
 # installer script; WIPPY_HOME selects the Wippy install location.
+# A folder that OneDrive, iCloud or Dropbox syncs is refused for a new installation.
 #Requires -Version 5.1
 param([Parameter(ValueFromRemainingArguments = $true)][string[]] $WippyArgs)
 
 $ErrorActionPreference = 'Stop'
+
+$download = 'irm https://github.com/kicksideai/kickside/raw/main/install.ps1'
+$command = if ($WippyArgs) { "& ([scriptblock]::Create(($download))) $WippyArgs" } else { "$download | iex" }
 
 function Stop-Install([string] $Message) {
     throw "kickside install: $Message"
@@ -56,6 +60,73 @@ function Test-Installation {
     $a = Get-PhysicalPath $local
     $b = Get-PhysicalPath $wippyHome
     return -not [string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)
+}
+
+# The folders that sync services manage: the ones registered with Windows, and OneDrive's own variables.
+function Get-SyncRoot {
+    foreach ($name in 'OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') {
+        $path = [Environment]::GetEnvironmentVariable($name)
+        if ($path) { [pscustomobject]@{ Service = 'OneDrive'; Path = $path } }
+    }
+    $manager = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager'
+    if (-not (Test-Path -Path $manager -ErrorAction SilentlyContinue)) { return }
+    foreach ($provider in Get-ChildItem -Path $manager -ErrorAction SilentlyContinue) {
+        $service = switch -Wildcard ($provider.PSChildName) {
+            'OneDrive*' { 'OneDrive' }
+            'iCloud*' { 'iCloud' }
+            'Dropbox*' { 'Dropbox' }
+            default { 'a cloud service' }
+        }
+        $roots = Get-Item -LiteralPath (Join-Path $provider.PSPath 'UserSyncRoots') -ErrorAction SilentlyContinue
+        if (-not $roots) { continue }
+        foreach ($name in $roots.GetValueNames()) {
+            [pscustomobject]@{ Service = $service; Path = [string] $roots.GetValue($name) }
+        }
+    }
+}
+
+# The service that syncs the folder, or nothing.
+function Get-SyncService([string] $Path) {
+    $sep = [IO.Path]::DirectorySeparatorChar
+    $inside = $Path.TrimEnd('\', '/') + $sep
+    foreach ($root in Get-SyncRoot) {
+        if (-not $root.Path) { continue }
+        $prefix = $root.Path.TrimEnd('\', '/') + $sep
+        if ($inside.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { return $root.Service }
+    }
+    for ($folder = $Path; $folder; $folder = [IO.Path]::GetDirectoryName($folder)) {
+        if ([IO.Directory]::Exists([IO.Path]::Combine($folder, '.dropbox.cache'))) { return 'Dropbox' }
+    }
+}
+
+function Show-Move([string] $Service, [string] $Installed) {
+    $target = Join-Path $env:USERPROFILE 'kickside'
+    for ($number = 2; Test-Path -LiteralPath $target; $number++) { $target = Join-Path $env:USERPROFILE "kickside-$number" }
+    $from, $to = foreach ($path in $Installed, $target) { "'" + $path.Replace("'", "''") + "'" }
+    Write-Host "This KickSide is in a folder synced by $Service, which can stop it from starting. Your data is still there."
+    Write-Host 'To move it, stop KickSide and run this line. It copies the folder; start KickSide from the copy from then on:'
+    Write-Host "  Copy-Item -Recurse -Force -ErrorAction Stop -LiteralPath $from -Destination $to; cd $to; $command"
+}
+
+# KickSide's databases do not work reliably in a folder that a sync service manages. A new installation
+# stops here; an existing one starts and is told how to move.
+function Test-Folder {
+    $here = (Get-Location).ProviderPath
+    $service = Get-SyncService $here
+    if (-not $service) { return }
+    $below = Join-Path $here 'kickside'
+    if (Test-Installation) {
+        $installed = $here
+    } elseif (Test-Path -LiteralPath (Join-Path $below '.wippy') -PathType Container) {
+        $installed = $below
+    } else {
+        Write-Host "This folder is synced by $service. KickSide's data cannot live there."
+        Write-Host 'Nothing was installed. Run this line now, and for every later start:'
+        Write-Host ('  cd $env:USERPROFILE; ' + $command)
+        Stop-Install 'nothing was installed.'
+    }
+    Show-Move $service $installed
+    return @{ Service = $service; Installed = $installed }
 }
 
 function Enter-Folder {
@@ -129,8 +200,11 @@ function Initialize-EncryptionKey {
     Write-Host "Created the encryption key in $file"
 }
 
+$synced = Test-Folder
 if (-not (Get-Command wippy -ErrorAction SilentlyContinue)) { Install-Wippy }
 Enter-Folder
 Initialize-EncryptionKey
 & wippy run kickside/kickside -c --profile quickstart @WippyArgs
-if ($LASTEXITCODE -ne 0) { Stop-Install "wippy exited with code $LASTEXITCODE." }
+$exitCode = $LASTEXITCODE
+if ($exitCode -ne 0 -and $synced) { Show-Move $synced.Service $synced.Installed }
+if ($exitCode -ne 0) { Stop-Install "wippy exited with code $exitCode." }

@@ -8,12 +8,14 @@
 #
 # Arguments are passed to `wippy run`. WIPPY_INSTALL_URL selects the Wippy
 # installer script; WIPPY_HOME selects the Wippy install location.
+# A folder that iCloud, OneDrive, Dropbox or Google Drive syncs is refused for a new installation.
 
 set -eu
 
 WIPPY_INSTALL_URL=${WIPPY_INSTALL_URL:-https://hub.wippy.ai/install.sh}
 APP=kickside/kickside
 FOLDER=kickside
+COMMAND='curl -fsSL https://github.com/kicksideai/kickside/raw/main/install.sh | bash'
 
 fail() {
   printf 'kickside install: %s\n' "$1" >&2
@@ -39,6 +41,74 @@ has_installation() {
   here=$(cd ./.wippy && pwd -P)
   there=$(cd "$home" && pwd -P)
   [ "$here" != "$there" ]
+}
+
+# Whether macOS says that iCloud Drive or another file provider controls the folder. It reads one
+# property of the folder; without an answer the folder counts as a normal one.
+mac_provider_controls() {
+  [ "$(osascript -l JavaScript -e 'function run(args) {
+    ObjC.import("Foundation")
+    const value = Ref()
+    $.NSURL.fileURLWithPath(args[0]).getResourceValueForKeyError(value, $.NSURLIsUbiquitousItemKey, null)
+    return Boolean(ObjC.unwrap(value[0]))
+  }' "$1" </dev/null 2>/dev/null)" = true ]
+}
+
+# Prints the service that syncs the folder, or nothing.
+synced_by() {
+  if [ "$(uname -s 2>/dev/null)" = Darwin ]; then
+    library=$(cd "$HOME" 2>/dev/null && pwd -P)/Library
+    case $1/ in
+      "$library/Mobile Documents/"*) echo iCloud; return ;;
+      "$library/CloudStorage/OneDrive"*) echo OneDrive; return ;;
+      "$library/CloudStorage/GoogleDrive"*) echo 'Google Drive'; return ;;
+      "$library/CloudStorage/Dropbox"*) echo Dropbox; return ;;
+      "$library/CloudStorage/"*) echo 'a cloud service'; return ;;
+    esac
+    if mac_provider_controls "$1"; then echo iCloud; return; fi
+  fi
+  folder=$1
+  while [ -n "$folder" ]; do
+    if [ -d "$folder/.dropbox.cache" ]; then echo Dropbox; return; fi
+    folder=${folder%/*}
+  done
+}
+
+quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+explain_move() {
+  target=$HOME/$FOLDER
+  number=2
+  while [ -e "$target" ]; do
+    target=$HOME/$FOLDER-$number
+    number=$((number + 1))
+  done
+  copy='cp -R'
+  [ "$(uname -s 2>/dev/null)" != Darwin ] || copy='cp -RX'
+  printf "This KickSide is in a folder synced by %s, which can stop it from starting. Your data is still there.\n" "$service"
+  printf 'To move it, stop KickSide and run this line. It copies the folder; start KickSide from the copy from then on:\n'
+  printf '  %s %s %s && cd %s && %s\n' "$copy" "$(quote "$installed")" "$(quote "$target")" "$(quote "$target")" "$COMMAND"
+}
+
+# KickSide's databases do not work reliably in a folder that a sync service manages. A new installation
+# stops here; an existing one starts and is told how to move.
+check_folder() {
+  here=$(pwd -P)
+  installed=
+  service=$(synced_by "$here")
+  [ -n "$service" ] || return 0
+  if has_installation; then
+    installed=$here
+  elif [ -d "$FOLDER/.wippy" ]; then
+    installed=$here/$FOLDER
+  else
+    printf "This folder is synced by %s. KickSide's data cannot live there.\n" "$service"
+    printf 'Nothing was installed. Run this line now, and for every later start:\n  cd ~ && %s\n' "$COMMAND"
+    exit 1
+  fi
+  explain_move
 }
 
 enter_folder() {
@@ -88,10 +158,13 @@ ensure_key() {
 }
 
 main() {
+  [ $# -eq 0 ] || COMMAND="$COMMAND -s -- $*"
+  check_folder
   command -v wippy >/dev/null 2>&1 || install_wippy
   enter_folder
   ensure_key
-  exec wippy run "$APP" -c --profile quickstart "$@"
+  [ -n "$installed" ] || exec wippy run "$APP" -c --profile quickstart "$@"
+  wippy run "$APP" -c --profile quickstart "$@" || { status=$?; explain_move >&2; exit "$status"; }
 }
 
 main "$@"
