@@ -745,10 +745,12 @@ function M.delete_fenced_upload_link(link_id: string): (any?, any?)
     -- the source CAS: the tombstone either wins first or follows that source.
     local appended, append_err = call_threads(exec, "append_event", args)
     if append_err then
-        -- Component lifecycle may have erased the target between the proof
-        -- lookup and this append. There is no publication left to retain.
-        if errors.is(append_err, errors.NOT_FOUND)
-            or tostring(append_err):find("thread not found", 1, true) then
+        -- A missing or fenced deleting thread has no live publication to retain;
+        -- teardown removes every row on the thread.
+        local details = type(append_err) == "userdata" and (append_err :: error):details() or nil
+        local deleting = errors.is(append_err, errors.CONFLICT)
+            and type(details) == "table" and details.reason == "thread_deleting"
+        if errors.is(append_err, errors.NOT_FOUND) or deleting then
             return {success = true, status = "target_gone"}, nil
         end
         return nil, append_err

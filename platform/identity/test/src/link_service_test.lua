@@ -106,6 +106,32 @@ local function define_tests()
             test.eq(link_service.resolve("discord", "ext-new"), "user-new")
         end)
 
+        test.it("completes a pre-update pending link code once and refuses reuse", function()
+            reset_db()
+            install_published_schema()
+            local db = sql.get(consts.db_id()) :: sql.DB
+            local _, seed_err = db:execute(
+                "INSERT INTO kickside_link_codes (code, user_id, agent_id, expires_at, used, created_at)"
+                    .. " VALUES ($1, $2, '', $3, 0, '2026-07-19T20:32:00Z')",
+                { "PENDCODE", "user-pending", math.floor(os.time()) + 300 })
+            db:release()
+            test.is_nil(seed_err)
+            upgrade_links()
+            local linked, link_err = link_service.verify_and_link("PENDCODE", "discord", "ext-pending", "Pending")
+            test.is_nil(link_err)
+            test.eq(linked, "user-pending")
+            test.eq(link_service.resolve("discord", "ext-pending"), "user-pending")
+            local db2 = sql.get(consts.db_id()) :: sql.DB
+            local rows, query_err = db2:query("SELECT used FROM kickside_link_codes WHERE code = $1", { "PENDCODE" })
+            db2:release()
+            test.is_nil(query_err)
+            test.eq(tonumber(rows[1].used), 1)
+            local reused, reuse_err = link_service.verify_and_link("PENDCODE", "discord", "ext-reused")
+            test.is_nil(reused)
+            test.not_nil(reuse_err)
+            test.is_nil(link_service.resolve("discord", "ext-reused"))
+        end)
+
         test.it("leaves a schema that already carries link ids unchanged", function()
             reset_db()
             local code = link_service.generate_code("user-current") :: string

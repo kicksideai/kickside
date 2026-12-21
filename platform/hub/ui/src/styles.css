@@ -198,7 +198,7 @@ wippy-loading, wippy-error { height: 100%; }
   padding: 10px 12px; border: 0; text-align: left; cursor: pointer; background: var(--p-content-background); transition: background-color .15s;
 }
 .hub-card:hover { background: color-mix(in srgb, var(--p-text-color) 4%, var(--p-content-background)); }
-.hub-card:focus-visible { outline-offset: -2px; }
+.hub-card:focus-visible { outline-offset: calc(-1 * var(--p-focus-ring-width)); }
 .mod-icon { grid-area: icon; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .mod-icon svg { width: 16px; height: 16px; }
 .mod-name { grid-area: name; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--p-text-color); }
@@ -222,7 +222,7 @@ wippy-loading, wippy-error { height: 100%; }
 .inst-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; background: var(--p-content-background); border: 0; cursor: pointer; transition: background-color .15s; }
 .inst-row + .inst-row { border-top: 1px solid var(--p-content-border-color); }
 .inst-row:hover { background: color-mix(in srgb, var(--p-text-color) 4%, var(--p-content-background)); }
-.inst-row:focus-visible { outline-offset: -2px; }
+.inst-row:focus-visible { outline-offset: calc(-1 * var(--p-focus-ring-width)); }
 .inst-icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .inst-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .inst-head { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; }

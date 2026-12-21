@@ -282,12 +282,13 @@ entries:
   security:
     actor: {id: app:test_runner}
     policies: [app:test_runtime]
-  modules: [sql, crypto, funcs, security, registry]
+  modules: [sql, crypto, funcs, security, registry, http_client, json]
   imports:
     test: wippy.test:test
     users: kickside.users.persist:user_repo
     groups: kickside.users.persist:user_groups_repo
     lifecycle: kickside.users.persist:user_lifecycle_repo
+    repo: kickside.mcp.persist:repo
 - name: allow_credentials
   kind: function.lua
   source: file://host_credential_fixtures.lua
@@ -296,6 +297,18 @@ entries:
   kind: function.lua
   source: file://host_credential_fixtures.lua
   method: invalid
+- name: guard_false_credentials
+  kind: function.lua
+  source: file://host_credential_fixtures.lua
+  method: refuse_false
+- name: guard_nil_credentials
+  kind: function.lua
+  source: file://host_credential_fixtures.lua
+  method: empty_nil
+- name: guard_table_credentials
+  kind: function.lua
+  source: file://host_credential_fixtures.lua
+  method: malformed_table
 - name: refuse_credentials
   kind: function.lua
   source: file://host_credential_fixtures.lua

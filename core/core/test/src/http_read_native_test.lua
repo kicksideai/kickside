@@ -71,6 +71,14 @@ return {run = test.run_cases(function()
                     test.not_nil(fixture.body.details and fixture.body.details.code)
                 end)
             end
+            if route.name == "list_jobs" or route.name == "list_job_runs" then
+                test.it(route.name .. "/forwards cursor", function()
+                    fixture.reset("with_cursor", nil); route.adapter.handler()
+                    test.eq(fixture.status, 200); test.eq(fixture.calls, 1)
+                    test.eq(fixture.args[1], route.name == "list_jobs" and "jobs" or "runs")
+                    test.eq(fixture.args[3], 100); test.eq(fixture.args[4], "v1:cursor")
+                end)
+            end
             if route.name ~= "get_thread" then
                 test.it(route.name .. "/invalid limit", function()
                     fixture.reset("invalid_limit", nil); route.adapter.handler()

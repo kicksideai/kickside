@@ -8,7 +8,12 @@ entries:
     suite: job_history_pagination
   source: file://job_history_pagination_test.lua
   method: run
-  modules: [uuid]
+  modules: [uuid, sql, security, contract, funcs, time]
   imports:
     test: wippy.test:test
     history: kickside.core.threads:job_history
+    jobs: kickside.core.jobs:jobs
+    lifecycle: kickside.core.jobs.persist:lifecycle
+    claim: kickside.core.jobs.persist:claim
+    clock: kickside.core.jobs:clock
+    teardown: kickside.core.threads.persist:teardown

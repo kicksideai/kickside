@@ -91,7 +91,9 @@ local function define_tests()
                 local listed = member_endpoints[id] == true
                 local router_data = {}
                 if product or listed then
-                    local router, router_err = registry.get(meta.router)
+                    -- a router without a namespace is one of the endpoint's own namespace
+                    local router_id = meta.router:find(":", 1, true) and meta.router or (id:match("^[^:]+:") .. meta.router)
+                    local router, router_err = registry.get(router_id)
                     test.is_nil(router_err, id)
                     test.not_nil(router, id)
                     router_data = router and (router.data or router) or {}
@@ -155,6 +157,36 @@ local function define_tests()
                 test.eq(decision("app.security:admin", "access", id), "allow", id)
                 test.eq(decision("app.security:stranger", "access", id), "undefined", id)
             end
+        end)
+        test.it("binds every product user_security_scope requirement to a non-empty members default", function()
+            local entries, err = registry.find({[".kind"] = "ns.requirement"})
+            test.is_nil(err)
+            local checked = 0
+            for _, entry in ipairs(entries or {}) do
+                local id = tostring(entry.id)
+                local product = id:match("^kickside%.") or id:match("^chestor%.") or id:match("^app%.")
+                if product and id:match(":user_security_scope$") then
+                    checked = checked + 1
+                    local data = entry.data or entry
+                    local meta = entry.meta or data.meta or {}
+                    test.eq(meta.value_kind, "security.scope", id)
+                    test.eq(data.default, "kickside.security.groups:members", id)
+                    local group_targets = 0
+                    for _, target in ipairs(data.targets or {}) do
+                        if tostring(target.path or ""):match("%.groups%s*%+=$") then
+                            group_targets = group_targets + 1
+                            local target_entry, target_err = registry.get(target.entry)
+                            test.is_nil(target_err, id .. " -> " .. tostring(target.entry))
+                            test.not_nil(target_entry, id .. " -> " .. tostring(target.entry))
+                            local groups = (target_entry.data or {}).groups
+                            test.is_true(type(groups) == "table" and #groups > 0,
+                                id .. " -> " .. tostring(target.entry) .. " has empty groups")
+                        end
+                    end
+                    test.is_true(group_targets > 0, id .. " declares no .groups += target")
+                end
+            end
+            test.is_true(checked > 0, "expected at least one product user_security_scope requirement")
         end)
     end)
 end
