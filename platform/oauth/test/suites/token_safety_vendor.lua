@@ -25,7 +25,7 @@ local function execute(statement: string, params: { any }): integer
     local result, err = db:execute(statement, params)
     db:release()
     if err then error(tostring(err)) end
-    return tonumber(result.rows_affected) or 0
+    return math.floor(tonumber(result.rows_affected) or 0)
 end
 
 local function answer(id: string, turn: integer, expires: boolean): any

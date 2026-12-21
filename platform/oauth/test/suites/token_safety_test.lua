@@ -121,7 +121,7 @@ local function define_tests()
         local function due_job(id: string): () -> any
             local job_id, arm_err = refresh_schedule.arm(id)
             test.is_nil(arm_err, tostring(arm_err))
-            local job = claim_slot(job_id)
+            local job = claim_slot(assert(job_id))
             return function()
                 local result, err = funcs.call("kickside.oauth:refresh_connection",
                     { job = job, payload = { component_id = id } })
