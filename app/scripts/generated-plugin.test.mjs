@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -153,7 +154,7 @@ test('renamed plugin template preserves host root lock and enforces /starter/sta
     '  - name: gateway',
     '    kind: http.service',
     `    addr: ${address}`,
-    '    lifecycle: { auto_start: true }',
+    '    lifecycle: { auto_start: true, depends_on: [wippy.bootloader:bootloader.service] }',
     '  - name: token_storage',
     '    kind: store.memory',
     '    lifecycle: { auto_start: true }',
@@ -161,7 +162,7 @@ test('renamed plugin template preserves host root lock and enforces /starter/sta
     '    kind: security.token_store',
     '    store: app:token_storage',
     '    default_expiration: 5m',
-    "    token_key: '0123456789abcdef0123456789abcdef'",
+    `    token_key: ${JSON.stringify(randomBytes(16).toString('hex'))}`,
     '    token_length: 32',
     '  - name: api',
     '    kind: http.router',
