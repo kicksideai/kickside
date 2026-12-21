@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.0...ui-kit-v1.8.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui-kit:** ellipsised and clamped text carries its full text as a tooltip ([#1345](https://github.com/kicksideai/kickside/issues/1345)) ([a149475](https://github.com/kicksideai/kickside/commit/a149475a1b5a91edf8bff416859a43cc9debe234))
+* **ui:** phone shell top bar, surface header phone layout, faint text contrast ([#1336](https://github.com/kicksideai/kickside/issues/1336)) ([894b05d](https://github.com/kicksideai/kickside/commit/894b05d1f0b018835d113a1ecf32c369de5e8a34))
+
 ## [1.8.0](https://github.com/kicksideai/kickside/compare/ui-kit-v1.7.12...ui-kit-v1.8.0) (2026-12-17)
 
 

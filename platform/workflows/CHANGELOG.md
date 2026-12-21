@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.40](https://github.com/kicksideai/kickside/compare/workflows-v0.2.39...workflows-v0.2.40) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+* **workflows:** name the run-view control for what it does ([#1334](https://github.com/kicksideai/kickside/issues/1334)) ([a4c5b7c](https://github.com/kicksideai/kickside/commit/a4c5b7c329f130466d3c6ba93d63cc1853fdfa38))
+
 ## [0.2.39](https://github.com/kicksideai/kickside/compare/workflows-v0.2.38...workflows-v0.2.39) (2026-12-19)
 
 
