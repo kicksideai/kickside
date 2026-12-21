@@ -348,13 +348,14 @@ class PrecheckTests(unittest.TestCase):
         return passed_rows({'check_runs': list(runs)}, HEAD, COMMITTED)
 
     def assert_nothing_passed(self, reason, *runs):
-        rows, message = self.passed(*runs)
+        rows, _, message = self.passed(*runs)
         self.assertEqual(rows, set())
         self.assertIn(reason, message)
 
     def test_success_of_our_app_names_the_rows_that_passed(self):
-        rows, message = self.passed(precheck())
+        rows, base, message = self.passed(precheck())
         self.assertEqual(rows, {('core/base', 'sqlite'), ('core/base', 'postgres')})
+        self.assertEqual(base, 'b' * 40)
         self.assertIn('2 rows', message)
 
     def test_missing_check_keeps_the_matrix(self):
@@ -384,7 +385,9 @@ class PrecheckTests(unittest.TestCase):
         self.assertEqual(len(self.passed(precheck(id=8), precheck(conclusion='failure'))[0]), 2)
 
     def test_success_without_readable_rows_keeps_the_matrix(self):
-        for text in (None, '', 'Passed', '{}', '[]', '{"rows": "core/base"}', '{"rows": [["core/base"]]}', '{"rows": [[1, 2]]}'):
+        rows = '"rows": [["core/base", "sqlite"]]'
+        for text in (None, '', 'Passed', '{}', '[]', '{"base": "b", "rows": "core/base"}', '{"base": "b", "rows": [["core/base"]]}',
+                     '{"base": "b", "rows": [[1, 2]]}', '{%s}' % rows, '{"base": null, %s}' % rows):
             with self.subTest(text=text):
                 self.assert_nothing_passed('rows', precheck(output={'text': text}))
 
@@ -397,16 +400,28 @@ class PrecheckTests(unittest.TestCase):
 
 class PrecheckCommandTests(RepositoryFixture):
     """The command asks the API and falls back to every selected row."""
-    def run_command(self, answer, event_name='pull_request', branch='feature', status=200, path='core/base/source.lua'):
+    def run_command(self, answer, event_name='pull_request', branch='feature', status=200, path='core/base/source.lua', main_changes=None):
+        """The outputs for a pull request that changes `path`, merged into a main that changed `main_changes` since the pre-check."""
+        main = self.git('rev-parse', '--abbrev-ref', 'HEAD')
         self.changes = getattr(self, 'changes', 0) + 1
+        self.base = self.git('rev-parse', 'HEAD')
+        self.checked = self.base
+        self.git('checkout', '-qb', f'feature-{self.changes}')
         self.write(path, f'-- {self.changes}')
         head = self.commit()
+        self.git('checkout', '-q', main)
+        for changed in main_changes or ():
+            self.write(changed, f'-- main {self.changes}')
+            self.base = self.commit()
+        self.git('merge', '-q', '--no-ff', '-m', 'merge', head)
         requests = []
+
+        self_test = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 requests.append(self.path)
-                body = answer(head) if callable(answer) else answer
+                body = answer(head, self_test.checked) if callable(answer) else answer
                 self.send_response(status)
                 self.end_headers()
                 self.wfile.write(body if isinstance(body, bytes) else json.dumps(body).encode())
@@ -434,10 +449,10 @@ class PrecheckCommandTests(RepositoryFixture):
         return rows, json.loads(values['modules']), result.stdout, requests
 
     @staticmethod
-    def passing(*modules):
-        return lambda head: {'check_runs': [precheck(
+    def passing(*modules, base=None):
+        return lambda head, checked: {'check_runs': [precheck(
             head_sha=head, completed_at='2999-01-01T00:00:00Z',
-            output={'text': json.dumps({'rows': [[module, engine] for module in modules for engine in ('sqlite', 'postgres')]})})]}
+            output={'text': json.dumps({'base': base or checked, 'rows': [[module, engine] for module in modules for engine in ('sqlite', 'postgres')]})})]}
 
     def test_prechecked_rows_leave_and_dependents_stay(self):
         rows, modules, log, requests = self.run_command(self.passing('core/base'))
@@ -450,6 +465,42 @@ class PrecheckCommandTests(RepositoryFixture):
         rows, modules, _, _ = self.run_command(self.passing(*self.paths[:3]))
         self.assertEqual(rows, [])
         self.assertEqual(modules, sorted(self.paths[:3]))
+
+    def modules_left(self, main_changes=(), base=None):
+        """Modules CI still runs for a change of core/base whose whole selection the pre-check passed on an earlier main."""
+        rows, _, log, _ = self.run_command(self.passing(*self.paths[:3], base=base), main_changes=main_changes)
+        return sorted({module for module, _ in rows}), log
+
+    def test_main_that_did_not_move_keeps_the_passed_rows(self):
+        self.assertEqual(self.modules_left()[0], [])
+
+    def test_main_that_changed_an_unrelated_module_keeps_the_passed_rows(self):
+        self.assertEqual(self.modules_left(['platform/other/source.lua'])[0], [])
+
+    def test_a_module_main_changed_since_runs_again(self):
+        modules, log = self.modules_left(['platform/leaf/source.lua'])
+        self.assertEqual(modules, ['platform/leaf'])
+        self.assertIn('main changed since the pre-check', log)
+
+    def test_modules_that_depend_on_what_main_changed_run_again(self):
+        self.assertEqual(self.modules_left(['platform/middle/source.lua'])[0], ['platform/leaf', 'platform/middle'])
+
+    def test_a_shared_path_main_changed_runs_every_row_again(self):
+        self.assertEqual(self.modules_left(['scripts/shared.py'])[0], sorted(self.paths[:3]))
+
+    def test_every_commit_main_gained_counts(self):
+        self.assertEqual(self.modules_left(['platform/leaf/source.lua', 'platform/other/source.lua'])[0], ['platform/leaf'])
+
+    def test_an_unknown_or_unrelated_base_runs_every_row_again(self):
+        self.git('checkout', '-q', '--orphan', 'elsewhere')
+        elsewhere = self.commit()
+        self.git('checkout', '-q', self.base)
+        self.git('checkout', '-qb', 'trunk')
+        for base in ('f' * 40, elsewhere, 'main', '--help'):
+            with self.subTest(base=base):
+                modules, log = self.modules_left(base=base)
+                self.assertEqual(modules, sorted(self.paths[:3]))
+                self.assertIn('every selected row runs', log)
 
     def test_unanswered_or_unreadable_api_keeps_the_matrix(self):
         for answer, status in (({'message': 'Server Error'}, 502), (b'<html>', 200), ({}, 200), ([], 200)):

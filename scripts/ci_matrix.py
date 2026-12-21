@@ -158,40 +158,65 @@ PRECHECK_APP = 6318073
 
 
 def passed_rows(answer, head, committed):
-    """(module, engine) of the rows the pre-check passed on this head, committed at that Unix time, and the reason in words."""
+    """(module, engine) of the rows the pre-check passed on this head, committed at that Unix time, the main commit it merged the head
+    into, and the result in words."""
     runs = [run for run in answer['check_runs']
             if run['name'] == PRECHECK and (run['app'] or {}).get('id') == PRECHECK_APP]
     if not runs:
-        return set(), f'no pre-check of app {PRECHECK_APP} on {head}'
+        return set(), None, f'no pre-check of app {PRECHECK_APP} on {head}'
     run = max(runs, key=lambda run: run['id'])
     if run['head_sha'] != head:
-        return set(), f'the pre-check is of another commit, {run["head_sha"]}'
+        return set(), None, f'the pre-check is of another commit, {run["head_sha"]}'
     if run['status'] != 'completed' or run['conclusion'] != 'success':
-        return set(), f'the pre-check is {run["conclusion"] or run["status"]}'
+        return set(), None, f'the pre-check is {run["conclusion"] or run["status"]}'
     completed = datetime.strptime(run['completed_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
     if completed.timestamp() < committed:
-        return set(), 'the pre-check is older than the head'
+        return set(), None, 'the pre-check is older than the head'
     try:
-        rows = {(module, engine) for module, engine in json.loads(run['output']['text'])['rows']}
+        text = json.loads(run['output']['text'])
+        base, rows = text['base'], {(module, engine) for module, engine in text['rows']}
     except (KeyError, TypeError, ValueError):
-        return set(), 'the pre-check does not name its rows'
-    if not all(isinstance(value, str) for row in rows for value in row):
-        return set(), 'the pre-check does not name its rows'
-    return rows, f'the pre-check passed {len(rows)} rows on {head}'
+        return set(), None, 'the pre-check does not name its base and rows'
+    if not all(isinstance(value, str) for value in (base, *(value for row in rows for value in row))):
+        return set(), None, 'the pre-check does not name its base and rows'
+    return rows, base, f'the pre-check passed {len(rows)} rows on {head} merged into {base}'
+
+
+def still_passed(repository, rows, base, head):
+    """The passed rows that main did not touch between the pre-check's base and the main commit this run merges the head into."""
+    parents = git_text(repository, 'rev-list', '--parents', '-n1', 'HEAD').split()[1:]
+    if len(parents) != 2 or parents[1] != head:
+        return set(), f'the checkout is not a merge of {head}'
+    if not re.fullmatch('[0-9a-f]{40}', base) or subprocess.run(
+            ['git', 'merge-base', '--is-ancestor', base, parents[0]], cwd=repository, stderr=subprocess.DEVNULL).returncode:
+        return set(), f'main at {parents[0]} does not contain the base of the pre-check, {base}'
+    # What main gained is selected as a pull request with these changes would be: its modules and their dependents.
+    changed = {(row['module'], row['engine']) for row in select_matrix(repository, 'pull_request', {'pull_request': {
+        'base': {'sha': base}, 'head': {'sha': parents[0], 'ref': 'main'}}})['include']}
+    again = rows & changed
+    return rows - again, f'{len(again)} of them run again, main changed since the pre-check' if again else 'main did not change them since'
+
+
+def git_text(repository, *arguments):
+    return subprocess.check_output(['git', *arguments], cwd=repository, text=True).strip()
 
 
 def precheck(repository, head):
-    """passed_rows as GitHub answers now. Without a usable answer nothing counts as passed."""
-    committed = int(subprocess.check_output(['git', 'show', '-s', '--format=%ct', head], cwd=repository, text=True))
+    """The rows that need no second run as GitHub answers now, and why. Without a usable answer nothing counts as passed."""
+    committed = int(git_text(repository, 'show', '-s', '--format=%ct', head))
     query = urllib.parse.urlencode({'check_name': PRECHECK, 'filter': 'latest', 'per_page': 100})
     try:
         request = urllib.request.Request(
             f'{os.environ["GITHUB_API_URL"]}/repos/{os.environ["GITHUB_REPOSITORY"]}/commits/{head}/check-runs?{query}',
             headers={'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN']})
         with urllib.request.urlopen(request, timeout=30) as response:
-            return passed_rows(json.load(response), head, committed)
+            rows, base, reason = passed_rows(json.load(response), head, committed)
     except (OSError, KeyError, TypeError, ValueError) as error:
         return set(), f'GitHub gave no usable answer about the pre-check ({error!r})'
+    if not rows:
+        return set(), reason
+    rows, since = still_passed(repository, rows, base, head)
+    return rows, f'{reason}; {since}'
 
 
 def remaining_rows(matrix, passed):
