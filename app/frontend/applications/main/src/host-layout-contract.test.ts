@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-// The host layout (EE2-2836). Kickside declares a `chat` panel in the Web
+// The host layout. Kickside declares a `chat` panel in the Web
 // Host's managed layout, rendered by the host's `@HOST/chat-wrapper` and driven
 // by Kickside's own chat coordinator, so chat works whatever page `main` shows.
 // This pins the declaration: the panel, its breakpoints, the edge tab and the

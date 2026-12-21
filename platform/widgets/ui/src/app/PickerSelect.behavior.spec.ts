@@ -19,7 +19,7 @@ async function open() {
 }
 
 describe('catalog picker', () => {
-  it('BOT-RUN-AS-CANDIDATES requests remote searches and pages without applying a second local filter', async () => {
+  it('requests remote searches and pages without applying a second local filter', async () => {
     const w = mount(PickerSelect, { props: { items, modelValue: 'a', remote: true, more: true },
       global: { plugins: [PrimeVue] }, attachTo: document.body })
     await w.get('[role="combobox"]').trigger('click')

@@ -13,7 +13,7 @@ function response(candidates = [bot], next_cursor?: string) {
 beforeEach(() => { mocks.get.mockReset(); mocks.get.mockResolvedValue(response()) })
 afterEach(() => { document.body.innerHTML = '' })
 
-describe('BOT-RUN-AS-CANDIDATES shared run-as picker', () => {
+describe('shared run-as picker', () => {
   it('keeps Select account as the default and emits one ordinary User principal only after a selection', async () => {
     const w = mount(RunAsPicker, { props: { componentId: 'root' }, attachTo: document.body })
     await flushPromises()

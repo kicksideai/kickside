@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 /**
- * The host-return relay (EE2-2836).
+ * The host-return relay.
  *
  * The Web Host retires the app page behind Keeper or Git and brings it back.
  * The page does not reload on that return (`refreshWhenVisible: false`). The
