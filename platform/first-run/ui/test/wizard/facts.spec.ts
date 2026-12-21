@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { readAgentTokens, readIncludedComponents, readInstallRun, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
+import { readAgentTokens, readInstallRun, readModelReady, readPendingSetups, readProfileComponents } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
   return { get: async <T>(url: string) => ({ status: 200, data: answers[url] as T }) }
@@ -41,15 +41,16 @@ describe('setup facts', () => {
     await expect(readPendingSetups(api(answers))).rejects.toThrow(message)
   })
 
-  it('lists the packages of the profiles placed as included in every workspace', async () => {
-    const included = await readIncludedComponents(profiles([
+  it('lists the packages every workspace includes and the ones the module picker offers', async () => {
+    const components = await readProfileComponents(profiles([
       { id: 'app:base', meta: { type: PROFILE }, placement: 'included', packages: [{ component: 'Acme/Knowledge' }, 'acme/memory'] },
-      { id: 'app:crm', meta: { type: PROFILE }, placement: 'offer', selected: true, packages: [{ component: 'acme/crm' }] },
+      { id: 'app:crm', meta: { type: PROFILE }, placement: 'offer', selected: true, packages: [{ component: 'acme/crm' }],
+        addons: [{ component: 'Acme/Search' }, { component: 'acme/memory' }], choose_one: [{ id: 'mail', options: [{ component: 'acme/ses' }] }] },
       { id: 'app:chat', meta: { type: PROFILE }, placement: 'connection', packages: [{ component: 'acme/slack' }] },
       { id: 'app:hidden', meta: { type: PROFILE, private: true }, placement: 'included', packages: [{ component: 'acme/secret' }] },
       { id: 'app:off', meta: { type: PROFILE }, placement: 'included', enabled: false, packages: [{ component: 'acme/off' }] },
     ]))
-    expect(included).toEqual(['acme/knowledge', 'acme/memory'])
+    expect(components).toEqual({ included: ['acme/knowledge', 'acme/memory'], offered: ['acme/crm', 'acme/search', 'acme/ses', 'acme/slack'] })
   })
 
   it("reads Models' fast-model readiness", async () => {
