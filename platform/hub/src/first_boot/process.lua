@@ -6,9 +6,8 @@ local time = require("time")
 local logger = require("logger")
 local installer = require("installer")
 local state = require("state")
-local hub_service = require("hub_service")
-local planner = require("planner")
-local required_setup = require("required_setup")
+local steps = require("steps")
+local launch = require("launch")
 local failure = require("failure")
 local workspace_setup = require("workspace_setup")
 local migrations = require("migrations")
@@ -48,14 +47,14 @@ local function main(): number
         end
     end
 
-    local actor = "kickside.hub.first_boot:installer"
+    local keeper = steps.keeper("kickside.hub.first_boot:installer")
     local deps: installer.Dependencies = {
         env_modules = function(): (unknown, unknown?)
             return env.get("kickside.hub.first_boot:install_modules")
         end,
         read_state = function(): (table?, unknown?)
             local value, read_err = retry(function()
-                local stored, err = state.read()
+                local stored, _, err = state.read()
                 local pending = failure.temporary(failure.inspect(err))
                 return stored, err, pending and "Reading first-boot state." or nil
             end)
@@ -64,36 +63,16 @@ local function main(): number
         write_state = function(value: installer.Run): (boolean, unknown?)
             value.updated_at = time.now():utc():format_rfc3339()
             local written, write_err = retry(function()
-                local ok, err = state.write(value :: table)
+                local ok, _, err = state.write(value :: table)
                 local pending = failure.temporary(failure.inspect(err))
                 return ok, err, pending and "Recording first-boot progress." or nil
             end)
             return written == true, write_err
         end,
-        installed = function(): ({ [string]: boolean }?, unknown?)
-            local inventory, list_err = hub_service.list_dependencies({ include_entries = false, include_migrations = false })
-            if not inventory then return nil, list_err end
-            local set: { [string]: boolean } = {}
-            for _, dependency in ipairs(inventory.dependencies or {}) do
-                if dependency.component then set[dependency.component] = true end
-            end
-            for _, module in ipairs(inventory.modules or {}) do
-                if module.name then set[module.name] = true end
-            end
-            return set
-        end,
-        plan = function(args: table): (installer.Plan?, unknown?)
-            local plan, err = planner.plan_install(args)
-            return plan :: installer.Plan?, err
-        end,
-        install = function(args: table): (installer.InstallResult?, unknown?)
-            local result, err = hub_service.install(args, { actor_id = actor })
-            return result :: installer.InstallResult?, err
-        end,
-        setup = function(descriptor: string, action: string): (installer.SetupResult?, unknown?, unknown?)
-            local result, err, cause = required_setup.invoke(descriptor, action)
-            return result :: installer.SetupResult?, err, cause
-        end,
+        installed = keeper.installed,
+        plan = keeper.plan,
+        install = keeper.install,
+        setup = keeper.setup,
         now = function(): number return time.now():unix() end,
         stopping = function() return stopping end,
     }
@@ -109,6 +88,32 @@ local function main(): number
     if setup_err then
         if failure.inspect(setup_err).kind == errors.CANCELED then return 0 end
         error(setup_err)
+    end
+    -- The chosen modules install whether or not the ended setup could be removed; a refused removal fails the service at its end.
+    local _, removal_err = retry(function()
+        local err = workspace_setup.remove(workspace_setup.ended, keeper.removable, keeper.uninstall)
+        local pending = failure.temporary(failure.inspect(err))
+        return err == nil, err, pending and "Removing workspace setup." or nil
+    end)
+    if removal_err then
+        local cause = failure.inspect(removal_err)
+        if cause.kind == errors.CANCELED then return 0 end
+        log:warn("workspace setup was not removed", { kind = cause.kind, code = cause.code })
+    end
+    -- A requested install run that a restart interrupted resumes before first boot's own modules and review.
+    local _, resume_err = retry(function()
+        local run, _, err = state.read(launch.KEY)
+        if not err and run and run.status == "running" then
+            local _, spawn_err = launch.spawn(run.id)
+            err = spawn_err
+        end
+        local pending = failure.temporary(failure.inspect(err))
+        return err == nil, err, pending and "Resuming requested module installs." or nil
+    end)
+    if resume_err then
+        local cause = failure.inspect(resume_err)
+        if cause.kind == errors.CANCELED then return 0 end
+        log:warn("requested module installs were not resumed", { kind = cause.kind, code = cause.code, message = cause.message })
     end
     local result, err = retry(function()
         local result, err = installer.run(deps)
@@ -129,6 +134,7 @@ local function main(): number
     elseif terminal and terminal.status ~= "none" then
         log:info("first boot module install finished", { status = terminal.status })
     end
+    if removal_err then error(removal_err) end
     return 0
 end
 

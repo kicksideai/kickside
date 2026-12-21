@@ -77,7 +77,8 @@ const visibleGroups = computed(() => {
 
 async function load() {
   const sequence = ++requestSequence
-  loading.value = true
+  // The host announces itself again after a module install; a list already on screen stays usable while it refreshes.
+  loading.value = !hasAgents.value
   error.value = ''
   try {
     const result = await api.chatAgents(surface.value)

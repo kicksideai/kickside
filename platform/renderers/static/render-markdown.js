@@ -1,177 +1,159 @@
-import { u as R, W as $ } from "./wc-runtime-soyJW63L.js";
-import { defineComponent as A, ref as M, onBeforeUnmount as B, watch as w, computed as F, onMounted as W, shallowRef as j, openBlock as i, createElementBlock as m, unref as r, createVNode as U, createElementVNode as g, createCommentVNode as h, toDisplayString as G, Fragment as H, renderList as K, createBlock as V, Teleport as J, nextTick as Q } from "vue";
-import { Icon as z } from "@iconify/vue";
-import { on as X, api as Y, define as Z } from "@wippy-fe/proxy";
-import { u as ee, n as te, _ as re } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
-import { s as oe } from "./styles-Cz-ifHZi.js";
-const ne = {
+import { u as q, W as D } from "./wc-runtime-soyJW63L.js";
+import { defineComponent as N, ref as x, onBeforeUnmount as R, watch as k, computed as F, shallowRef as $, openBlock as i, createElementBlock as d, unref as e, createVNode as T, createElementVNode as y, createCommentVNode as g, toDisplayString as A, Fragment as L, renderList as I, createBlock as S, Teleport as W, nextTick as j } from "vue";
+import { Icon as M } from "@iconify/vue";
+import { api as G, define as K } from "@wippy-fe/proxy";
+import { u as O, n as J, _ as Q } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
+import { s as X } from "./styles-HTuIrRec.js";
+const Y = {
   key: 0,
   class: "rv-state"
-}, ae = {
+}, Z = {
   key: 1,
   class: "rv-state err"
-}, se = ["aria-busy", "innerHTML"], le = ["innerHTML"], ie = /* @__PURE__ */ A({
+}, ee = ["aria-busy", "innerHTML"], te = ["innerHTML"], re = /* @__PURE__ */ N({
   __name: "RenderMarkdown",
-  setup(q) {
-    const p = R(), u = ee(), { result: s, loading: v, error: C } = u, f = M(!1);
-    let d = 0, c = 0;
-    const k = M(null);
-    B(() => {
-      d++, c++;
+  setup(U) {
+    const p = q(), u = O(), { result: o, loading: h, error: v } = u, f = x(!1);
+    let m = 0, c = 0;
+    const b = x(null);
+    R(() => {
+      m++, c++;
     });
-    async function D() {
-      const a = ++d;
+    async function V() {
+      const n = ++m;
       u.clear(), f.value = !1;
-      const o = p.value?.source;
-      if (typeof o == "string" && o.trim()) {
-        u.markdown(o);
+      const s = p.value?.source;
+      if (typeof s == "string" && s.trim()) {
+        u.markdown(s);
         return;
       }
-      const n = p.value?.sourceUrl;
-      if (n) {
+      const a = p.value?.sourceUrl;
+      if (a) {
         f.value = !0;
         try {
-          const { data: t } = await Y.get(n, { responseType: "text" });
-          if (a !== d) return;
+          const { data: t } = await G.get(a, { responseType: "text" });
+          if (n !== m) return;
           u.markdown(typeof t == "string" ? t : String(t ?? ""));
         } catch (t) {
-          if (a !== d) return;
-          C.value = t instanceof Error ? t.message : "Could not load content";
+          if (n !== m) return;
+          v.value = t instanceof Error ? t.message : "Could not load content";
         } finally {
-          a === d && (f.value = !1);
+          n === m && (f.value = !1);
         }
       }
     }
-    w(() => [p.value?.source, p.value?.sourceUrl], D, { immediate: !0 });
-    const _ = F(() => s.value?.kind === "markdown" ? s.value.html : ""), S = ["#2f7fe0", "#e0661f", "#079e80", "#c2850a", "#d6548d", "#2e9e3a", "#7e6ae6", "#e04c4d"], I = {
-      ...Object.fromEntries(Array.from({ length: 12 }, (a, o) => [`pie${o + 1}`, S[o % S.length]])),
-      pieOpacity: "1",
-      pieSectionTextColor: "#000000"
-    }, x = /* @__PURE__ */ new WeakMap();
-    async function y() {
-      const a = ++c;
-      if (await Q(), a !== c) return;
-      const o = [...k.value?.querySelectorAll(".md-mermaid") ?? []];
-      for (const n of o) {
-        const t = x.get(n) ?? n.textContent ?? "";
-        x.set(n, t);
+    k(() => [p.value?.source, p.value?.sourceUrl], V, { immediate: !0 });
+    const w = F(() => o.value?.kind === "markdown" ? o.value.html : "");
+    async function H() {
+      const n = ++c;
+      if (await j(), n !== c) return;
+      const s = [...b.value?.querySelectorAll(".md-mermaid") ?? []];
+      for (const a of s) {
+        const t = a.textContent ?? "";
         try {
-          const { default: l } = await import("./mermaid.core-DdcjU-G4.js").then((O) => O.cb);
-          if (a !== c) return;
-          const e = getComputedStyle(n), b = e.getPropertyValue("--p-content-background").trim();
+          const { default: l } = await import("./mermaid.core-DdcjU-G4.js").then((P) => P.cb);
+          if (n !== c) return;
+          const r = getComputedStyle(a), C = r.getPropertyValue("--p-content-background").trim(), z = r.getPropertyValue("--p-content-border-color").trim();
           l.initialize({
             startOnLoad: !1,
             securityLevel: "strict",
             htmlLabels: !1,
             theme: "base",
             themeVariables: {
-              primaryColor: b,
-              secondaryColor: b,
-              tertiaryColor: b,
-              primaryBorderColor: e.color,
-              secondaryBorderColor: e.color,
-              tertiaryBorderColor: e.color,
-              noteBorderColor: e.color,
-              primaryTextColor: e.color,
-              secondaryTextColor: e.color,
-              tertiaryTextColor: e.color,
-              textColor: e.color,
-              lineColor: e.color,
-              pieStrokeColor: e.color,
-              pieOuterStrokeColor: e.color,
-              fontFamily: e.fontFamily,
-              fontSize: e.fontSize,
-              ...I
+              primaryColor: C,
+              secondaryColor: C,
+              tertiaryColor: C,
+              primaryBorderColor: z,
+              primaryTextColor: r.color,
+              secondaryTextColor: r.color,
+              tertiaryTextColor: r.color,
+              textColor: r.color,
+              lineColor: r.color,
+              fontFamily: r.fontFamily,
+              fontSize: r.fontSize
             }
           });
-          const { svg: N } = await l.render(`md-mermaid-${crypto.randomUUID()}`, t);
-          if (a !== c) return;
-          n.innerHTML = N;
+          const { svg: B } = await l.render(`md-mermaid-${crypto.randomUUID()}`, t);
+          if (n !== c) return;
+          a.innerHTML = B;
         } catch (l) {
-          if (a !== c) return;
-          const e = document.createElement("div");
-          e.className = "md-mermaid-error", e.textContent = `Diagram could not render: ${l instanceof Error ? l.message : String(l)}`, n.replaceChildren(t, e);
+          if (n !== c) return;
+          const r = document.createElement("div");
+          r.className = "md-mermaid-error", r.textContent = `Diagram could not render: ${l instanceof Error ? l.message : String(l)}`, a.appendChild(r);
         }
       }
     }
-    w(_, y, { immediate: !0 });
-    const L = window.matchMedia("(prefers-color-scheme: dark)");
-    let T;
-    W(() => {
-      L.addEventListener("change", y), T = X("@theme", y);
-    }), B(() => {
-      L.removeEventListener("change", y), T?.();
-    });
-    const E = j([]);
-    return w(_, () => {
-      E.value = [...k.value?.querySelectorAll(".md-table") ?? []];
-    }, { flush: "post", immediate: !0 }), (a, o) => (i(), m("div", null, [
-      f.value || r(v) && !r(s) ? (i(), m("div", ne, [
-        U(r(z), {
+    k(w, H, { immediate: !0 });
+    const _ = $([]);
+    return k(w, () => {
+      _.value = [...b.value?.querySelectorAll(".md-table") ?? []];
+    }, { flush: "post", immediate: !0 }), (n, s) => (i(), d("div", null, [
+      f.value || e(h) && !e(o) ? (i(), d("div", Y, [
+        T(e(M), {
           icon: "tabler:loader-2",
           class: "spin",
           "aria-hidden": "true"
         }),
-        o[0] || (o[0] = g("span", null, "Loading…", -1))
-      ])) : h("", !0),
-      r(C) ? (i(), m("div", ae, [
-        U(r(z), {
+        s[0] || (s[0] = y("span", null, "Loading…", -1))
+      ])) : g("", !0),
+      e(v) ? (i(), d("div", Z, [
+        T(e(M), {
           icon: "tabler:alert-circle",
           "aria-hidden": "true"
         }),
-        g("span", null, G(r(C)), 1)
-      ])) : h("", !0),
-      r(s)?.kind === "markdown" ? (i(), m(H, { key: 2 }, [
-        g("div", {
+        y("span", null, A(e(v)), 1)
+      ])) : g("", !0),
+      e(o)?.kind === "markdown" ? (i(), d(L, { key: 2 }, [
+        y("div", {
           ref_key: "body",
-          ref: k,
+          ref: b,
           class: "md markdown-body",
-          "aria-busy": r(v),
-          innerHTML: r(s).html
-        }, null, 8, se),
-        (i(!0), m(H, null, K(E.value, (n, t) => (i(), V(J, {
+          "aria-busy": e(h),
+          innerHTML: e(o).html
+        }, null, 8, ee),
+        (i(!0), d(L, null, I(_.value, (a, t) => (i(), S(W, {
           key: t,
-          to: n
+          to: a
         }, [
-          r(te)(r(s).tables[t]) ? (i(), V(re, {
+          e(J)(e(o).tables[t]) ? (i(), S(Q, {
             key: 0,
-            size: r(s).tables[t],
-            page: r(s).pages[t],
-            busy: r(v),
-            onChange: (l) => r(u).page(t, l)
-          }, null, 8, ["size", "page", "busy", "onChange"])) : h("", !0),
-          g("div", {
+            size: e(o).tables[t],
+            page: e(o).pages[t],
+            busy: e(h),
+            onChange: (l) => e(u).page(t, l)
+          }, null, 8, ["size", "page", "busy", "onChange"])) : g("", !0),
+          y("div", {
             class: "md-table-page",
-            innerHTML: r(s).tableHtml[t]
-          }, null, 8, le)
+            innerHTML: e(o).tableHtml[t]
+          }, null, 8, te)
         ], 8, ["to"]))), 128))
-      ], 64)) : h("", !0)
+      ], 64)) : g("", !0)
     ]));
   }
-}), ce = {
+}), oe = {
   type: "object",
   properties: {
     source: { type: "string", default: "", description: "Markdown/plain text to render inline." },
     "source-url": { type: "string", default: "", description: "URL to fetch the source text from (auth via proxy) when source is empty." }
   }
 };
-class P extends $ {
+class E extends D {
   static get wippyConfig() {
     return {
-      propsSchema: ce,
+      propsSchema: oe,
       hostCssKeys: ["themeConfigUrl"],
-      inlineCss: oe
+      inlineCss: X
     };
   }
   static get vueConfig() {
-    return { rootComponent: ie };
+    return { rootComponent: re };
   }
 }
-async function ge() {
-  return P;
+async function ue() {
+  return E;
 }
-Z(import.meta.url, P);
+K(import.meta.url, E);
 export {
-  ge as webComponent
+  ue as webComponent
 };
 //# sourceMappingURL=render-markdown.js.map

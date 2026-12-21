@@ -9,7 +9,9 @@
 -- meta.scope decides who "once" means:
 --   user (default) -- seen once per user. The record lives in the caller's
 --     kickside.profile field kickside.ui:seen_splashes (a json list), so it
---     follows the user across devices and survives a browser wipe.
+--     follows the user across devices and survives a browser wipe. With
+--     meta.dismissal = sign_in the record is {id, login_time} and holds for that
+--     sign-in only, so the splash returns while its eligibility still admits it.
 --   instance -- completed once for the whole instance, for splashes whose
 --     steps configure the instance itself. The record lives in the admin-editable setting kickside.ui:completed_splashes,
 --     so once any targeted caller completes it, it resolves for nobody. Writing
@@ -75,12 +77,57 @@ local function string_list(value: any): { string }
     return out
 end
 
--- seen_list reads the caller's seen-splash ids; an unset/absent value is empty.
-local function seen_list(inst: any): { string }
-    if not inst then return {} end
+-- A dismissal record: the splash id, or the id with the sign-in it holds for.
+type SeenRecord = string | { id: string, login_time: string }
+
+-- seen_list reads the caller's dismissal records; an unset/absent value is empty.
+local function seen_list(inst: any): { SeenRecord }
+    local out: { SeenRecord } = {}
+    if not inst then return out end
     local r: any = inst:get({ namespace = ui_types.PROFILE_NS, key = ui_types.SEEN_SPLASHES_KEY })
-    if r and r.success then return string_list(r.value) end
-    return {}
+    if not (r and r.success) or type(r.value) ~= "table" then return out end
+    for _, v in ipairs(r.value :: { any }) do
+        if type(v) == "string" then
+            out[#out + 1] = v :: string
+        elseif type(v) == "table" and type(v.id) == "string" and type(v.login_time) == "string" then
+            out[#out + 1] = { id = v.id, login_time = v.login_time }
+        end
+    end
+    return out
+end
+
+-- The caller's sign-in time, which Users records in the session actor.
+local function sign_in_time(): string?
+    local actor = security.actor()
+    local meta: any = actor and actor:meta() or nil
+    local session: any = type(meta) == "table" and meta.session or nil
+    local login_time = type(session) == "table" and session.login_time or nil
+    return type(login_time) == "string" and login_time or nil
+end
+
+-- seen_record is what dismissing a splash records for the caller. An identity
+-- without a sign-in dismisses for good.
+local function seen_record(id: string, dismissal: string?): SeenRecord
+    local login_time = dismissal == ui_types.SPLASH_DISMISSAL.SIGN_IN and sign_in_time() or nil
+    if login_time then return { id = id, login_time = login_time } end
+    return id
+end
+
+local function record_id(record: SeenRecord): string
+    if type(record) == "table" then return record.id end
+    return record :: string
+end
+
+local function same_record(a: SeenRecord, b: SeenRecord): boolean
+    if type(a) == "table" and type(b) == "table" then return a.id == b.id and a.login_time == b.login_time end
+    return a == b
+end
+
+local function has_seen(list: { SeenRecord }, record: SeenRecord): boolean
+    for _, seen in ipairs(list) do
+        if same_record(seen, record) then return true end
+    end
+    return false
 end
 
 -- completed_list reads the instance-completed splash ids.
@@ -122,8 +169,10 @@ local function declared_splashes(): ({ DeclaredSplash }?, error?)
         local e = entry :: { id: string, meta: any }
         local meta = e.meta or {}
         local _, presentation_err = ui_types.splash_presentation(meta.presentation)
-        if presentation_err then
-            return nil, errors.new({ message = tostring(e.id) .. ": " .. presentation_err, kind = errors.INVALID })
+        local _, dismissal_err = ui_types.splash_dismissal(meta.dismissal)
+        local declared_err = presentation_err or dismissal_err
+        if declared_err then
+            return nil, errors.new({ message = tostring(e.id) .. ": " .. declared_err, kind = errors.INVALID })
         end
         local id = tostring(meta.id or e.id or "")
         if id ~= "" and not meta.private then out[#out + 1] = { id = id, meta = meta } end
@@ -189,10 +238,10 @@ function M.resolve(): (any, error?)
     if #(splashes :: { DeclaredSplash }) == 0 then return nil, nil end
 
     -- Dev override skips both seen filters so every splash resolves.
-    local seen: { [string]: boolean } = {}
+    local seen: { SeenRecord } = {}
     local completed: { [string]: boolean }? = {}
     if not always_show() then
-        seen = as_set(seen_list(open_profile()))
+        seen = seen_list(open_profile())
         if security.can("access", ADMIN_GATE) == true then
             local settings = open_settings()
             local list = settings and completed_list(settings) or nil
@@ -230,7 +279,7 @@ function M.resolve(): (any, error?)
             done = security.can("access", ADMIN_GATE) ~= true
                 or completed == nil or (completed :: { [string]: boolean })[s.id] == true
         else
-            done = scope == nil or seen[s.id] == true
+            done = scope == nil or has_seen(seen, seen_record(s.id, (ui_types.splash_dismissal(meta.dismissal))))
         end
         local is_eligible = false
         if not done and audience_ok(meta) then
@@ -256,17 +305,16 @@ function M.resolve(): (any, error?)
     return best, nil
 end
 
--- instance_splash returns the meta of a declared instance-scoped splash with this
--- id, (nil, nil) when the id is recorded per user, or an error for a declared
--- splash with an unrecognized scope.
-local function instance_splash(id: string): (any, string?)
+-- recorded_scope returns the scope a splash is recorded in and its meta: USER for
+-- an id no module declares, or an error for a declared splash with an
+-- unrecognized scope.
+local function recorded_scope(id: string): (string?, any, string?)
     local meta, declared_err = declared_splash(id)
-    if declared_err then return nil, tostring(declared_err) end
-    if not meta then return nil, nil end
+    if declared_err then return nil, nil, tostring(declared_err) end
+    if not meta then return ui_types.SPLASH_SCOPE.USER, {}, nil end
     local scope = splash_scope(meta)
-    if scope == nil then return nil, "splash scope is not recognized" end
-    if scope == ui_types.SPLASH_SCOPE.INSTANCE then return meta, nil end
-    return nil, nil
+    if scope == nil then return nil, nil, "splash scope is not recognized" end
+    return scope, meta, nil
 end
 
 -- mark_instance adds or removes id in the instance completion list. The caller
@@ -301,17 +349,21 @@ function M.mark_seen(id: any): (boolean, string?)
     if always_show() then return true end
     if not security.actor() then return false, "authenticated actor is required" end
 
-    local meta, serr = instance_splash(id)
+    local scope, meta, serr = recorded_scope(id)
     if serr then return false, serr end
-    if meta then return mark_instance(meta, id, true) end
+    if scope == ui_types.SPLASH_SCOPE.INSTANCE then return mark_instance(meta, id, true) end
 
     local inst = open_profile()
     if not inst then return false, "authenticated actor is required" end
-    local list = seen_list(inst)
-    for _, v in ipairs(list) do
-        if v == id then return true end
+    local current = seen_list(inst)
+    local record = seen_record(id, (ui_types.splash_dismissal(meta.dismissal)))
+    if has_seen(current, record) then return true end
+    -- One record per splash: a new dismissal replaces the earlier one.
+    local list: { SeenRecord } = {}
+    for _, v in ipairs(current) do
+        if record_id(v) ~= id then list[#list + 1] = v end
     end
-    list[#list + 1] = id :: string
+    list[#list + 1] = record
 
     local r: any = inst:set({ namespace = ui_types.PROFILE_NS, key = ui_types.SEEN_SPLASHES_KEY, value = list })
     if not (r and r.success) then
@@ -327,16 +379,16 @@ function M.mark_unseen(id: any): (boolean, string?)
     if type(id) ~= "string" or id == "" then return false, "splash id is required" end
     if not security.actor() then return false, "authenticated actor is required" end
 
-    local meta, serr = instance_splash(id)
+    local scope, meta, serr = recorded_scope(id)
     if serr then return false, serr end
-    if meta then return mark_instance(meta, id, false) end
+    if scope == ui_types.SPLASH_SCOPE.INSTANCE then return mark_instance(meta, id, false) end
 
     local inst = open_profile()
     if not inst then return false, "authenticated actor is required" end
-    local kept: { string } = {}
+    local kept: { SeenRecord } = {}
     local removed = false
     for _, v in ipairs(seen_list(inst)) do
-        if v == id then removed = true else kept[#kept + 1] = v end
+        if record_id(v) == id then removed = true else kept[#kept + 1] = v end
     end
     if not removed then return true end
 

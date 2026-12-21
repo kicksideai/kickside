@@ -155,6 +155,30 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
     return nil
 end
 
+-- uncertain_tx(tx, event) appends the uncertain event of a delivery whose round
+-- lost the ability to commit. The event names the abandoned round, so it is
+-- written once.
+function M.uncertain_tx(tx: any, event: Map): error?
+    local policy,policy_err=runtime_policy.policy()
+    if policy_err then return policy_err end
+    local failure,encode_err=json.encode({code="uncertain",
+        message="Run started; the result was not confirmed.",retriable=false,attempts=event.attempts})
+    if encode_err then return internal("delivery history error encoding fails",encode_err) end
+    local row: Map={automation_id=event.automation_id,drive_key=event.drive_key,round_token=event.round_token,
+        source_port=event.source_port,item_key=event.item_key,identity_key=event.identity_key,state="uncertain",
+        execution_identity_json=event.execution_identity_json,error_json=failure,
+        round_at=event.round_at,expires_at=drive.utc_after(policy.history_ms)}
+    local bound_err=check_row(row,tostring(event.automation_id))
+    if bound_err then return bound_err end
+    local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY
+        .. ",state,execution_identity_json,error_json,round_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"
+        .. " ON CONFLICT (" .. KEY .. ") DO NOTHING",
+        {row.automation_id,row.drive_key,row.round_token,row.source_port,row.item_key,row.identity_key,row.state,
+         row.execution_identity_json or sql.NULL,row.error_json,row.round_at,row.expires_at})
+    if write_err then return internal("delivery history uncertain event fails",write_err) end
+    return nil
+end
+
 local function decode_outcomes(rows: {Map}): ({Map}?,error?)
     local outcomes: {Map}={}
     for _,row in ipairs(rows :: {Map}) do

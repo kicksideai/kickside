@@ -348,7 +348,8 @@ M.COMPONENT_OWNER_META_KEY = "owner"
 -- A splash is a surface shown once. Modules declare a registry.entry
 -- with meta.type = SPLASH_TYPE and a meta.scope from SPLASH_SCOPE (default USER).
 -- A USER splash is seen once per user: the record lives in the profile field
--- SEEN_SPLASHES_KEY. An INSTANCE splash is completed once for the whole instance:
+-- SEEN_SPLASHES_KEY. A meta.dismissal of SIGN_IN limits that record to the
+-- caller's current sign-in. An INSTANCE splash is completed once for the whole instance:
 -- the record lives in the setting COMPLETED_SPLASHES_KEY under SETTINGS_NS. Both
 -- are server-side, never client storage.
 M.SPLASH_TYPE = "ui.splash"
@@ -363,6 +364,21 @@ function M.splash_presentation(value: any): (string?, string?)
         return value :: string, nil
     end
     return nil, "splash presentation must be fullscreen or dialog"
+end
+
+-- How long dismissing a USER splash lasts: for good (default), or until the
+-- caller signs in again.
+M.SPLASH_DISMISSAL = {
+    USER = "user",
+    SIGN_IN = "sign_in",
+}
+
+function M.splash_dismissal(value: any): (string?, string?)
+    if value == nil then return M.SPLASH_DISMISSAL.USER, nil end
+    if value == M.SPLASH_DISMISSAL.USER or value == M.SPLASH_DISMISSAL.SIGN_IN then
+        return value :: string, nil
+    end
+    return nil, "splash dismissal must be user or sign_in"
 end
 
 M.SPLASH_SCOPE = {

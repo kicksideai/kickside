@@ -64,6 +64,18 @@ local function page_failure(metadata: any): any?
     }
 end
 
+-- The failure a stage named for the whole upload: its code and the scalar data
+-- recorded with it (for example the size and the limit of a document too large).
+local function failure(metadata: any): any?
+    local recorded = type(metadata) == "table" and metadata.processing_failure or nil
+    if type(recorded) ~= "table" or type(recorded.code) ~= "string" then return nil end
+    local out = {}
+    for key, value in pairs(recorded) do
+        if type(key) == "string" and (type(value) == "string" or type(value) == "number") then out[key] = value end
+    end
+    return out
+end
+
 local function raw_path(upload_id: string, artifact_id: string?): string
     local path = "/api/v1/uploads/" .. upload_id
     if artifact_id then path = path .. "/artifacts/" .. artifact_id end
@@ -116,6 +128,7 @@ local function format_list_upload(upload: any, base: string?): any
         filename = metadata.filename,
         meta = transcription_meta(metadata),
         page_failure = page_failure(metadata),
+        failure = failure(metadata),
     }
 end
 
@@ -133,6 +146,7 @@ local function format_get_upload(upload: any, base: string?): any
         updated_at = format_date(upload.updated_at),
         meta = metadata,
         page_failure = page_failure(metadata),
+        failure = failure(metadata),
     }
 end
 

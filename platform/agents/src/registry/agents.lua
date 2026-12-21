@@ -100,19 +100,10 @@ end
 
 -- ─── contract methods ──────────────────────────────────────────────────
 
--- create: create an agent.
--- Input:  { name, prompt?, model?, tools?, traits?, delegates?, ... }
--- Output: { component_id, name, rollback }
-function M.create(args: any): (agent_types.CreateResult?, error?)
-    args = args or {}
+local function create_agent(args: any, traits: any): (agent_types.CreateResult?, error?)
     if not is_str(args.name) then return nil, fail(errors.INVALID, "name is required") end
     local budget, budget_err = agent_types.response_token_budget(args.max_tokens)
     if budget_err then return nil, budget_err end
-
-    -- New agents can create artifacts and read uploads by default. An explicit empty traits array
-    -- remains a supported opt-out, and update never backfills existing agents.
-    local traits = args.traits
-    if traits == nil then traits = agent_types.default_traits() end
 
     local trait_err = validate_capability_ids(traits, "trait")
     if trait_err then return nil, trait_err end
@@ -167,6 +158,18 @@ function M.create(args: any): (agent_types.CreateResult?, error?)
         name = args.name,
         rollback = { method = "delete", args = { component_id = component_id } },
     }) :: agent_types.CreateResult, nil
+end
+
+-- create: create an agent.
+-- Input:  { name, prompt?, model?, tools?, traits?, delegates?, ... }
+-- Output: { component_id, name, rollback }
+-- New agents can create artifacts and read uploads by default. An explicit empty traits array
+-- remains a supported opt-out, and update never backfills existing agents.
+function M.create(args: any): (agent_types.CreateResult?, error?)
+    args = args or {}
+    local traits = args.traits
+    if traits == nil then traits = agent_types.default_traits() end
+    return create_agent(args, traits)
 end
 
 -- find: lookup by component_id or name.
@@ -256,8 +259,11 @@ local function apply_update(args: any, upsert_target: agent_types.ComponentRow?)
         local existing, rerr, revision = read_private_context(component_id :: string)
         if rerr then return nil, rerr end
         expected_revision = revision
+        if upsert_target and args.traits ~= nil then
+            pc_patch.traits = agent_types.with_default_traits(args.traits, existing.traits or {})
+        end
         if validate_context then
-            local traits = args.traits ~= nil and args.traits or existing.traits or {}
+            local traits = pc_patch.traits ~= nil and pc_patch.traits or existing.traits or {}
             local trait_contexts = args.trait_contexts ~= nil and args.trait_contexts or existing.trait_contexts or {}
             local context_err = validate_trait_contexts(traits, trait_contexts)
             if context_err then return nil, context_err end
@@ -336,7 +342,9 @@ function M.upsert(args: any): (agent_types.UpsertResult?, error?)
             return { agent = existing, created = false, status = "unchanged" }, nil
         end
     else
-        local created, create_err = M.create(args)
+        local trait_err = validate_capability_ids(args.traits, "trait")
+        if trait_err then return nil, trait_err end
+        local created, create_err = create_agent(args, agent_types.with_default_traits(args.traits or {}))
         if create_err then return nil, create_err end
         if not created then return nil, fail(errors.INTERNAL, "agent creation returned no result") end
         component_id = created.component_id

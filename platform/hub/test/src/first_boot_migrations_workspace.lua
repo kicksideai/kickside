@@ -7,4 +7,6 @@ return {
         assert(process.send("app:first_boot_migrations_observer", "trace", "ensure"))
         return nil
     end,
+    ended = function(): (boolean, nil) return false, nil end,
+    remove = function(): nil return nil end,
 }

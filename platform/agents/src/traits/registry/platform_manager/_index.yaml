@@ -30,6 +30,10 @@ entries:
         `component_id` (or the nested `agent`, `connection` or
         `reply_provider` record's) for follow-up update/delete/attach/validate calls.
       - `upsert_agent` reports status `created`, `updated`, or `unchanged`.
+      - A new agent gets the default capabilities (Artifacts, which draws charts
+        and documents in the chat, and File Manager). `traits` of `upsert_agent`
+        names what the agent needs beyond them. To remove a default, pass the
+        exact list to `update_agent`.
       - Do not invent provider keys, component classes, or port names. Discover
         them from the registry-backed list actions first.
     tools:
@@ -132,7 +136,7 @@ entries:
             "public": { "type": "boolean", "description": "Show the agent in workflow and agent pickers. New agents default to private." },
             "model": { "type": "string" },
             "prompt": { "type": "string" },
-            "traits": { "type": "array", "items": { "type": "string" } },
+            "traits": { "type": "array", "items": { "type": "string" }, "description": "Trait ids from list_traits. upsert_agent: the traits beyond the defaults, which are always kept. update_agent: the exact list." },
             "trait_contexts": { "type": "object" },
             "trait_agent_options": { "type": "object" },
             "agent_options": { "type": "object" },
