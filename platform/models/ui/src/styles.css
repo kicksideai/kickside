@@ -402,7 +402,7 @@ wippy-loading, wippy-error { height: 100%; }
      The actions column is fixed-width so rows with fewer actions never shift the
      other columns. */
   --km-cols: 32px minmax(0, 1.75fr) minmax(0, 1.3fr) 76px var(--km-acts-w);
-  --km-acts-w: 138px;
+  --km-acts-w: 146px;
 }
 
 .km-pool-head {
