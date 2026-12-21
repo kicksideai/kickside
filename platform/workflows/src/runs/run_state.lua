@@ -148,8 +148,12 @@ function M.fold(input: Map): Map
     local status = run and str(run.status) or str(flow.status)
     if run and not types.RUN_TERMINAL[status] and str(flow.status) == "waiting" then status = "waiting" end
     if status == "" then status = "pending" end
-    local started_at = run and str(run.started_at) or str(flow.created_at)
-    local finished_at = run and str(run.finished_at) or (TERMINAL[str(flow.status)] and str(flow.updated_at) or "")
+    -- The engine's timestamps are the precise ones (run rows keep whole seconds); a run row
+    -- without its engine flow yet keeps its own.
+    local engine_started = str(flow.created_at)
+    local started_at = engine_started ~= "" and engine_started or (run and str(run.started_at) or "")
+    local finished_at = TERMINAL[str(flow.status)] and str(flow.updated_at)
+        or (run and types.RUN_TERMINAL[status] and str(run.finished_at) or "")
     local state: Map = {
         dataflow_id = str(flow.dataflow_id),
         title = str(input.title) ~= "" and input.title or (str(map(decode(flow.metadata)).title) ~= "" and map(decode(flow.metadata)).title or "Run"),
