@@ -330,12 +330,14 @@ identifier-only. Declared text is cut to one bounded line
 
 ### What renders where
 
-| Form | In the thread | In the side panel |
-|---|---|---|
-| Markdown (documents, tables, code) | rendered, sanitized | rendered |
-| Chart spec | SVG chart and data table, sanitized | same |
-| Component tag (diagrams and math through `wc-render-markdown`) | mounted | mounted |
-| HTML | sanitized: no script, no `style`, no classes beyond the allowlist | runs with its script |
+- Markdown (documents, tables, code): rendered and sanitized in the thread;
+  rendered in the side panel.
+- Chart spec: an SVG chart and its data table, the same in the thread and the
+  side panel.
+- Component tag (diagrams and math through `wc-render-markdown`): mounted in
+  both.
+- HTML: sanitized in the thread (no script, no `style`, no classes beyond the
+  allowlist); runs with its script in the side panel.
 
 - HTML that carries `<script>` is placed in the side panel (`render`
   `standalone`) unless the author asks for a frame (`inline-interactive`):
