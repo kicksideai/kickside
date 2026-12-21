@@ -141,7 +141,7 @@ function M.retry_failed_source(kb_id: string, node_id: string, failed_event_id: 
     if proof_err then return nil, proof_err end
     if type(proof) ~= "table" or proof.failed_event_id ~= failed_event_id
         or type(proof.external_id) ~= "string" or proof.external_id == ""
-        or type(proof.external_version) ~= "string" or proof.external_version:sub(1, 9) ~= "delivery:"
+        or not base.is_delivery_version(proof.external_version)
         or type(proof.publication_id) ~= "string" or not uuid.validate(proof.publication_id) then
         return nil, conflict("The failed document has changed")
     end

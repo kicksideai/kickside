@@ -6,6 +6,7 @@ local ingest_upload = require("ingest_upload")
 local uploads = require("upload_read_model")
 local attachments = require("attachment_ingest")
 local writable = require("writable_sink")
+local source_delete = require("source_delete")
 local component = require("component")
 local funcs = require("funcs")
 local registry = require("registry")
@@ -14,6 +15,8 @@ local uuid = require("uuid")
 
 local M = {}
 local trim, fail = writable.trim, writable.fail
+local DECISION = source_delete.DECISION
+local ENGINE_UPGRADE = "Upgrade the destination Knowledge engine to support versioned upload removal."
 
 local function refuse(err: any): any
     if errors.is(err, errors.CONFLICT) then
@@ -61,8 +64,7 @@ local function publication_matcher(kb_id: string): (string?, any?)
     local meta = binding and binding.meta
     local target = type(meta) == "table" and trim(meta.upload_publication_match) or ""
     if target == "" then
-        return nil, fail("Upgrade the destination Knowledge engine to support versioned upload removal.",
-            "invalid_config", false, "flow")
+        return nil, fail(ENGINE_UPGRADE, "invalid_config", false, "flow")
     end
     return target, nil
 end
@@ -111,7 +113,7 @@ local function publication(exec: any, kb_id: string, delivery: any, upload_id: s
     end
     -- Prefix pruning does not move the head. A retained original claim after
     -- the reads above proves that pruning could not have hidden a later delete.
-    local claim, claim_err = find(exec, kb_id, base.EVENT_DELIVERY_CLAIMED, "delivery:" .. delivery.key, "1")
+    local claim, claim_err = find(exec, kb_id, base.EVENT_DELIVERY_CLAIMED, base.delivery_version(delivery.key), "1")
     if claim_err then return nil, claim_err end
     if not claim or tonumber(claim.seq) ~= claim_seq then
         return nil, retired("Upload delivery claim is no longer retained")
@@ -142,28 +144,25 @@ local function delete_document(req: any, kb_id: string, external_id: string, key
     if claim_err then return refuse(claim_err) end
     local exec, exec_err = base.current_executor()
     if not exec then return refuse(exec_err) end
-    local thread, thread_err = status.find_primary_thread(exec, kb_id)
-    if thread_err then return refuse(thread_err) end
-    local head = thread and math.tointeger(thread.event_count) or nil
-    if not head then return refuse(retired("Upload deletion has no retained Knowledge thread")) end
     local version = "delete:" .. key
     local deleted, delete_err = find(exec, kb_id, base.EVENT_CONTENT_DELETED, external_id, version, base.UPLOAD_DELETE_SOURCE)
     if delete_err then return refuse(delete_err) end
     if deleted then return receipt(req, kb_id, external_id, version, "deleted") end
-    local latest, latest_err = find(exec, kb_id, base.EVENT_CONTENT_UPSERTED, external_id, nil)
-    if latest_err then return refuse(latest_err) end
-    local current = latest and latest.external_version == previous and latest.id == expected
-    if not latest then
+    local decision, decide_err, head = source_delete.decide(exec, kb_id, external_id, previous)
+    if decide_err or not decision then return refuse(decide_err) end
+    if decision == DECISION.CHANGED then return source_delete.kept() end
+    if decision == DECISION.GONE or decision == DECISION.REPLACED then
+        return receipt(req, kb_id, external_id, version, "deleted")
+    end
+    if decision == DECISION.UNKNOWN then
         local observed, observe_err = funcs.call(matcher, {kb_id = kb_id, external_id = external_id, publication_id = expected})
         if observe_err then return refuse(observe_err) end
         if type(observed) ~= "table" or type(observed.current) ~= "boolean" then
             return refuse("Knowledge engine did not identify the current publication")
         end
-        current = observed.current
+        if not observed.current then return fail(ENGINE_UPGRADE, "invalid_config", false, "item") end
     end
-    if not current then
-        return receipt(req, kb_id, external_id, version, "deleted")
-    end
+    if not head then return refuse(retired("Upload deletion has no retained Knowledge thread")) end
     -- The materializer checks the immutable publication again under its store
     -- lock. Reading it here only avoids appending already obsolete deletes.
     local appended, append_err = thread_ingest.delete_content(kb_id, {
@@ -240,7 +239,7 @@ function M.write(request: any): any
         return fail("Upload processing is in progress", "effect_pending", true)
     end
 
-    local delivery = { key = key, external_id = external_id, external_version = "delivery:" .. key, source_version = source_version }
+    local delivery = { key = key, external_id = external_id, external_version = base.delivery_version(key), source_version = source_version }
     local exec, exec_err = base.current_executor()
     if not exec then return refuse(exec_err) end
     local guard, guard_err = publication(exec, kb_id, delivery, upload_id, claim_seq)

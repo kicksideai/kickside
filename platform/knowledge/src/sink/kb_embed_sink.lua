@@ -14,9 +14,12 @@ local component = require("component")
 local stores = require("stores")
 local thread_ingest = require("thread_ingest")
 local writable_sink = require("writable_sink")
+local base = require("thread_ingest_base")
+local source_delete = require("source_delete")
 
 local trim, fail = writable_sink.trim, writable_sink.fail
 
+local DECISION = source_delete.DECISION
 local EMBEDDABLE_CONTRACT = "kickside.contract:embeddable"
 
 local function upsert_error(err: any, delivery_check: boolean?): any
@@ -105,7 +108,7 @@ local function upsert(kb_id: string, req: any, input: any, deps: any?): any
         if check_err then return upsert_error(check_err, true) end
         if exists then
             local ref = { kb_id = kb_id, external_id = external_id }
-            local version = "delivery:" .. delivery_key
+            local version = base.delivery_version(delivery_key)
             return { success = true, result = "noop", dest_ref = ref, dest_version = version,
                 dest_refs = { [resolve_map_slot(req)] = { dest_ref = ref, dest_version = version } } }
         end
@@ -116,7 +119,7 @@ local function upsert(kb_id: string, req: any, input: any, deps: any?): any
         content = content,
         content_type = input.content_type or "text/plain",
         external_id = external_id,
-        external_version = delivery_key ~= "" and ("delivery:" .. delivery_key) or nil,
+        external_version = delivery_key ~= "" and base.delivery_version(delivery_key) or nil,
         idempotency_key = delivery_key ~= "" and delivery_key or nil,
         metadata = metadata,
         trace_context = type(req.trace_context) == "table" and req.trace_context or nil,
@@ -146,12 +149,24 @@ local function upsert(kb_id: string, req: any, input: any, deps: any?): any
     }
 end
 
+local function delete_failure(err: any): any
+    if errors.is(err, errors.PERMISSION_DENIED) then
+        return fail("delete: " .. tostring(err), "permission_denied", false, "item")
+    end
+    if errors.is(err, errors.UNAVAILABLE) then
+        return fail("delete: " .. tostring(err), "provider_unavailable", true, "provider")
+    end
+    return fail("delete: " .. tostring(err), "provider_error", true, "provider")
+end
+
 -- delete: remove the document named by the request's identity_key. The key IS the
 -- document external_id (upsert projects it there), so a content.deleted event on the
 -- same knowledge ingest thread reconciles to that document and the injection worker
 -- cascades the subtree (chunks + embeddings). Mirrors the /content DELETE API and
 -- uploads deletion: one event-driven write path, no direct store call. Deleting an
 -- absent key is a clean queued no-op downstream, so the effect stays result=deleted.
+-- A document that no longer holds this source's delivery stays; an engine that
+-- does not name the version it holds reaps by identity.
 local function delete_document(kb_id: string, req: any, input: any): any
     local metadata = shallow_copy(input.metadata)
     local external_id = trim(req.identity_key)
@@ -172,32 +187,37 @@ local function delete_document(kb_id: string, req: any, input: any): any
             return fail(tostring(claim_err), "provider_error", true, "provider")
         end
     end
+    local ref = { kb_id = kb_id, external_id = external_id ~= "" and external_id or nil }
+    local function deleted(version: any): any
+        return {
+            success = true,
+            result = "deleted",
+            dest_ref = ref,
+            dest_version = version,
+            dest_refs = { [resolve_map_slot(req)] = { dest_ref = ref, dest_version = version } },
+        }
+    end
+    local head: integer? = nil
+    if external_id ~= "" then
+        local exec, exec_err = base.current_executor()
+        if not exec then return delete_failure(exec_err) end
+        local decision, decide_err, observed_head = source_delete.decide(exec, kb_id, external_id, trim(req.dest_version))
+        if decide_err or not decision then return delete_failure(decide_err) end
+        if decision == DECISION.CHANGED then return source_delete.kept() end
+        if decision == DECISION.REPLACED then
+            return deleted(delivery_key ~= "" and ("delete:" .. delivery_key) or nil)
+        end
+        if decision == DECISION.OWN then head = observed_head end
+    end
     local res, derr = thread_ingest.delete_content(kb_id, {
         external_id = external_id ~= "" and external_id or nil,
         external_version = delivery_key ~= "" and ("delete:" .. delivery_key) or nil,
         metadata = metadata,
         source_ref = source_ref,
         trace_context = type(req.trace_context) == "table" and req.trace_context or nil,
-    })
-    if derr or not res then
-        if derr and errors.is(derr, errors.PERMISSION_DENIED) then
-            return fail("delete: " .. tostring(derr), "permission_denied", false, "item")
-        end
-        if derr and errors.is(derr, errors.UNAVAILABLE) then
-            return fail("delete: " .. tostring(derr), "provider_unavailable", true, "provider")
-        end
-        return fail("delete: " .. tostring(derr), "provider_error", true, "provider")
-    end
-
-    local ref = { kb_id = kb_id, external_id = external_id ~= "" and external_id or nil }
-    local version = type(res) == "table" and res.external_version or nil
-    return {
-        success = true,
-        result = "deleted",
-        dest_ref = ref,
-        dest_version = version,
-        dest_refs = { [resolve_map_slot(req)] = { dest_ref = ref, dest_version = version } },
-    }
+    }, head)
+    if derr or not res then return delete_failure(derr) end
+    return deleted(type(res) == "table" and res.external_version or nil)
 end
 
 local function write(req: any, deps: any?): any

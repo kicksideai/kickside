@@ -7,6 +7,19 @@ namespace: kickside.knowledge.sink
 # composing form mounts it to choose the destination KB.
 
 entries:
+  - name: source_delete
+    kind: library.lua
+    meta:
+      private: true
+      comment: Decides whether a source's delete removes, leaves or refuses the document that holds its identity.
+    source: file://source_delete.lua
+    modules: [funcs, registry]
+    imports:
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
+      thread_ingest_status: kickside.knowledge.injection:thread_ingest_status
+      component: kickside.component:component
+      writable_sink: kickside.data:writable_sink
+
   - name: kb_upload_write
     kind: function.lua
     source: file://kb_upload_sink.lua
@@ -25,6 +38,7 @@ entries:
       attachment_ingest: kickside.uploads:attachment_ingest
       writable_sink: kickside.data:writable_sink
       component: kickside.component:component
+      source_delete: kickside.knowledge.sink:source_delete
 
   - name: kb_upload_sink
     kind: contract.binding
@@ -68,6 +82,8 @@ entries:
       component: kickside.component:component
       stores: kickside.knowledge:stores
       thread_ingest: kickside.knowledge.injection:thread_ingest
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
+      source_delete: kickside.knowledge.sink:source_delete
 
   - name: kb_embed_write
     kind: function.lua
@@ -83,6 +99,8 @@ entries:
       component: kickside.component:component
       stores: kickside.knowledge:stores
       thread_ingest: kickside.knowledge.injection:thread_ingest
+      thread_ingest_base: kickside.knowledge.injection:thread_ingest_base
+      source_delete: kickside.knowledge.sink:source_delete
 
   # The embed SINK. It implements kickside.data:writable; its published port (below)
   # makes it a sink the poller catalog offers. The write method IS the backing -- the

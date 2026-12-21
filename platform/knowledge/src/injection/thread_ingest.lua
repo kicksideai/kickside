@@ -118,7 +118,7 @@ function M.claim_delivery(kb_id: string, delivery_key: string, content: string, 
     if access_err then return false, access_err end
     local exec, exec_err = current_executor()
     if exec_err or not exec then return false, exec_err end
-    local external_id = "delivery:" .. delivery_key
+    local external_id = base.delivery_version(delivery_key)
     local query = { thread_id = kb_id, event_type = M.EVENT_DELIVERY_CLAIMED,
         external_source = EXTERNAL_SOURCE, external_id = external_id, external_version = "1" }
     local function existing_claim(): (any?, any?)
@@ -166,7 +166,7 @@ function M.claim_delivery(kb_id: string, delivery_key: string, content: string, 
         if previous then return check_claim(previous) end
         local published, publish_err = exec:find_event_by_external({
             thread_id = kb_id, event_type = M.EVENT_CONTENT_UPSERTED, external_source = EXTERNAL_SOURCE,
-            external_id = upload_document, external_version = "delivery:" .. delivery_key,
+            external_id = upload_document, external_version = base.delivery_version(delivery_key),
         })
         if publish_err then return false, publish_err end
         if published and published.event then
@@ -207,7 +207,7 @@ function M.check_delivery(kb_id: string, external_id: string, delivery_key: stri
     local found, find_err = exec:find_event_by_external({
         thread_id = kb_id, event_type = M.EVENT_CONTENT_UPSERTED,
         external_source = EXTERNAL_SOURCE, external_id = external_id,
-        external_version = "delivery:" .. delivery_key,
+        external_version = base.delivery_version(delivery_key),
     })
     if find_err then return false, find_err end
     local event = type(found) == "table" and found.event or nil
