@@ -62,7 +62,7 @@ return {run = test.run_cases(function()
             test.eq(after[1].token_value, before[1].token_value)
 
             local base = saved:match("^([^.]+)")
-            local unsigned, _, unsigned_err = store:validate(base)
+            local unsigned, _, unsigned_err = store:validate(assert(base))
             test.is_nil(unsigned)
             test.not_nil(unsigned_err)
 
