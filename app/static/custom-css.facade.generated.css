@@ -648,8 +648,9 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   font-size: 11px;
 }
 
-/* An inline artifact is a document in the conversation: the surface and border of a card. */
-.chat-message--artifact .chat-message__content.chat-message__content.chat-message__content.chat-message__content {
+/* An inline document (Markdown or HTML) has the surface and border of a card. An artifact that is a
+   component draws its own edge, so it is left as the Web Host places it. */
+.chat-message--artifact .chat-message__content.chat-message__content.chat-message__content:has(> .w-full > .w-artifact-content__markdown) {
   border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   background: var(--p-content-background);
