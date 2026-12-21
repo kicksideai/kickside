@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local http_address = require("http_address")
+local fs = require("fs")
 local sql = require("sql")
 local uuid = require("uuid")
 local json = require("json")
@@ -141,7 +142,10 @@ local function upload(user: string, original_only: boolean?, fixture: any?): str
     local metadata = { filename = filename, asr_error = fixture.asr_error }
     local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", metadata, "completed")
     test.is_nil(err, tostring(err))
-    if original_only then return id end
+    if original_only then
+        assert(assert(fs.get("app:uploads")):writefile(id .. ".txt", content))
+        return id
+    end
     local artifact, artifact_err = artifacts.create_artifact({
         upload_id = id, kind = fixture.kind or "text", role = "primary", mime_type = mime,
         content = content, storage_id = "app:uploads",
