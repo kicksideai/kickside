@@ -372,7 +372,7 @@ local function define_tests()
             local G1 = "app.security:user"
             local G2 = "app.security:admin"
             local G3 = "app.security:pgtest_a"
-            local PG_GROUP = "app.security:pgtest_group_" .. tostring(os.time())
+            local PG_GROUP = "app.security:pgtest_group"
             local U2 = "pgtest_u2_" .. tostring(os.time())
             local U3 = "pgtest_u3_" .. tostring(os.time())
 

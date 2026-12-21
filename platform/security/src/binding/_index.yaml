@@ -54,6 +54,8 @@ entries:
     source: file://list_scopes_func.lua
     method: list
     modules: [security, funcs]
+    security:
+      policies: [kickside.security.runtime:resolve_groups_call]
     imports:
       scope_catalog: kickside.security.api:scope_catalog
   - name: read_assignable_scopes
@@ -67,18 +69,24 @@ entries:
       policies:
       - kickside.security.service:group_set_registry_read
       - kickside.security.service:group_set_db
+      - kickside.security.runtime:resolve_groups_call
     imports:
       scope_catalog: kickside.security.api:scope_catalog
 
   - name: classify_membership_effect
     kind: function.lua
-    meta: {private: true}
+    meta:
+      private: true
+      comment: Classifies a membership change as a removal or an addition and refuses groups that are internal or unknown.
     source: file://classify_membership_effect.lua
     method: classify
+    security:
+      policies:
+      - kickside.security.service:group_set_registry_read
+      - kickside.security.service:group_set_db
     modules: [security, registry]
     imports:
-      error_envelope: kickside.contract:error_envelope
-      policy_coverage: kickside.security:policy_coverage
+      groups: kickside.security.runtime:groups
+      scope_store: kickside.security.persist:scope_store
+      security_consts: kickside.security:security_consts
       scope_catalog: kickside.security.api:scope_catalog
-      scope_key: kickside.security.projection:scope_key
-

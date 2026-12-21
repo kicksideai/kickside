@@ -4,7 +4,7 @@
 import { onBeforeUnmount, reactive, ref } from 'vue'
 import { api } from '@wippy-fe/proxy'
 import { errMsg } from '@kickside/ui-kit/errMsg'
-import { readAgentTokens, readIncludedComponents, readInstallRun, readInstalled, readModelReady, readPendingSetups } from './facts.ts'
+import { readAgentTokens, readInstallRun, readInstalled, readModelReady, readPendingSetups, readProfileComponents } from './facts.ts'
 import { openSetupPage } from './setupPage.ts'
 import type { Facts, InstallRunFact } from './items.ts'
 
@@ -44,6 +44,7 @@ export function useSetup() {
     modelReady: false,
     installed: new Set<string>(),
     included: [],
+    offered: [],
     pendingSetups: [],
     agentTokens: 0,
     modulesReviewed: false,
@@ -69,8 +70,8 @@ export function useSetup() {
     facts.installed = await readInstalled(api)
   }
 
-  async function refreshIncluded() {
-    facts.included = await readIncludedComponents(api)
+  async function refreshProfiles() {
+    Object.assign(facts, await readProfileComponents(api))
   }
 
   async function refreshSetups() {
@@ -126,7 +127,7 @@ export function useSetup() {
 
   // The rest of the facts, read once the workspace settings answered.
   async function loadFacts() {
-    await Promise.all([refreshModels(), refreshInstalled(), refreshIncluded(), refreshSetups(), refreshTokens(), refreshInstallRun()])
+    await Promise.all([refreshModels(), refreshInstalled(), refreshProfiles(), refreshSetups(), refreshTokens(), refreshInstallRun()])
   }
 
   async function boot() {

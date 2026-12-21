@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { installRunCounts, ITEMS, itemState, type Facts } from '../../src/wizard/items.ts'
+import { addedInstalled, installRunCounts, ITEMS, itemState, type Facts } from '../../src/wizard/items.ts'
 
 function facts(overrides: Partial<Facts> = {}): Facts {
   return {
@@ -8,6 +8,7 @@ function facts(overrides: Partial<Facts> = {}): Facts {
     modelReady: false,
     installed: new Set(),
     included: [],
+    offered: [],
     pendingSetups: [],
     agentTokens: 0,
     modulesReviewed: false,
@@ -63,6 +64,14 @@ describe('checklist items', () => {
     const failed = { state: 'failed' as const, modules: [modules[0], { component: 'acme/two', status: 'failed' }] }
     expect(itemState('instruments', facts({ ...reviewed, installRun: failed }))).toBe('attention')
     expect(installRunCounts(facts({ installRun: failed }))).toEqual({ total: 2, installed: 1, failed: 1 })
+  })
+
+  it('names the modules a person added: offered or picked from the catalog, installed, and not built in', () => {
+    const base = facts({ included: ['acme/agents'], offered: ['acme/crm', 'acme/mail'], installed: new Set(['acme/agents', 'acme/core', 'acme/crm', 'acme/picked']) })
+    expect(addedInstalled(base)).toEqual(['acme/crm'])
+    const modules = [{ component: 'acme/picked', status: 'installed' }, { component: 'acme/crm', status: 'installed' },
+      { component: 'acme/agents', status: 'installed' }, { component: 'acme/gone', status: 'failed' }]
+    expect(addedInstalled({ ...base, installRun: { state: 'completed', modules } })).toEqual(['acme/crm', 'acme/picked'])
   })
 
   it('counts a failed module installed since then as installed', () => {

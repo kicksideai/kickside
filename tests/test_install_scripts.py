@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 """The install scripts create the encryption key before the first start and are safe to run again.
+A folder that a sync service manages is refused for a new installation, never for one that is there.
 
 Each script runs against a stub `wippy` and a stub Wippy installer, under every shell that is
 installed here: sh and bash for install.sh, pwsh and Windows PowerShell for install.ps1.
@@ -24,8 +25,9 @@ ARGS = ['--set', 'vars.local_port=9090']
 DEFAULT_ARGS = ['run', 'kickside/kickside', '-c', '--profile', 'quickstart']
 
 STUB_PY = 'import os, sys\nout = os.environ["STUB_OUT"]\nopen(os.path.join(out, "cwd"), "w").write(os.getcwd())\n' \
-          'open(os.path.join(out, "args"), "w").write("\\n".join(sys.argv[1:]))\n'
-STUB_SH = '#!/bin/sh\npwd -P > "$STUB_OUT/cwd"\nprintf "%s\\n" "$@" > "$STUB_OUT/args"\n'
+          'open(os.path.join(out, "args"), "w").write("\\n".join(sys.argv[1:]))\n' \
+          'sys.exit(int(os.environ.get("STUB_EXIT", "0")))\n'
+STUB_SH = '#!/bin/sh\npwd -P > "$STUB_OUT/cwd"\nprintf "%s\\n" "$@" > "$STUB_OUT/args"\nexit "${STUB_EXIT:-0}"\n'
 
 
 def write_stub(directory):
@@ -38,6 +40,9 @@ def write_stub(directory):
         stub = directory / 'wippy'
         stub.write_text(STUB_SH)
         stub.chmod(0o755)
+
+
+PAGE = 'https://github.com/kicksideai/kickside/raw/main/'
 
 
 class Runner:
@@ -53,6 +58,14 @@ class Runner:
 
 
 class ShellRunner(Runner):
+    download = 'curl -fsSL ' + PAGE + 'install.sh'
+    new_install = 'cd ~ && ' + download + ' | bash'
+    new_install_with_args = new_install + ' -s -- --set vars.local_port=9090'
+    copy = 'cp -R'
+
+    def inline(self, command):
+        return [self.executable, '-c', command]
+
     def command(self, args):
         return [self.executable, str(ROOT / 'install.sh')] + args
 
@@ -63,6 +76,14 @@ class ShellRunner(Runner):
 
 
 class PowerShellRunner(Runner):
+    download = 'irm ' + PAGE + 'install.ps1'
+    new_install = 'cd $env:USERPROFILE; ' + download + ' | iex'
+    new_install_with_args = 'cd $env:USERPROFILE; & ([scriptblock]::Create((' + download + '))) --set vars.local_port=9090'
+    copy = 'Copy-Item'
+
+    def inline(self, command):
+        return [self.executable, '-NoProfile', '-NonInteractive', '-Command', command]
+
     def command(self, args):
         return [self.executable, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                 '-File', str(ROOT / 'install.ps1')] + args
@@ -94,6 +115,8 @@ ALL_RUNNERS = ['sh', 'bash', 'pwsh', 'powershell']
 
 def scratch_dir(case):
     path = Path(tempfile.mkdtemp())
+    if WINDOWS:
+        path = path.resolve()  # the long form of a short name such as RUNNER~1, as a person's folder has it
     case.addCleanup(shutil.rmtree, path, True)
     return path
 
@@ -118,6 +141,8 @@ class InstallCases:
                    USERPROFILE=str(self.base), WIPPY_HOME=str(self.base / 'wippy-home'))
         dirs = [d for d in env['PATH'].split(os.pathsep) if d and not shutil.which('wippy', path=d)]
         env['PATH'] = os.pathsep.join(([str(self.binary)] if with_stub else []) + dirs)
+        for name in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial'):
+            env.pop(name, None)
         env.update(extra or {})
         return env
 
@@ -129,6 +154,19 @@ class InstallCases:
         path = self.base / ('installer' + ('.ps1' if self.runner.script.endswith('.ps1') else '.sh'))
         path.write_text(self.runner.installer(self.payload, kind))
         return path.as_uri()
+
+    def pasted_line(self, output, start):
+        """The command a message tells the reader to paste."""
+        lines = [line.strip() for line in output.splitlines() if line.strip().startswith(start)]
+        self.assertEqual(len(lines), 1, output)
+        return lines[0]
+
+    def assertStopped(self, result, service):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.splitlines()[0],
+                         "This folder is synced by %s. KickSide's data cannot live there." % service, result.stdout)
+        self.assertEqual(self.pasted_line(result.stdout, 'cd '), self.runner.new_install)
+        self.assertFalse((self.out / 'args').exists())
 
     def env_file(self, folder=None):
         return (folder or self.work / 'kickside') / '.wippy' / '.env'
@@ -282,7 +320,108 @@ class InstallCases:
         self.assertEqual(list(self.work.iterdir()), [])
 
 
+    def test_synced_folder_stops_before_anything_is_made(self):
+        (self.work / '.dropbox.cache').mkdir()
+        below = self.work / 'my projects'
+        below.mkdir()
+        result = self.run_script(cwd=below, with_stub=False, extra={'WIPPY_INSTALL_URL': self.installer_url('ok')})
+        self.assertStopped(result, 'Dropbox')
+        self.assertEqual(list(below.iterdir()), [])
+        self.assertFalse((self.base / 'wippy-home').exists())
+
+    def test_synced_folder_message_keeps_the_arguments(self):
+        (self.work / '.dropbox.cache').mkdir()
+        result = self.run_script(args=ARGS)
+        self.assertEqual(self.pasted_line(result.stdout, 'cd '), self.runner.new_install_with_args)
+
+    def test_folder_beside_a_synced_folder_is_not_synced(self):
+        (self.work / 'Dropbox' / '.dropbox.cache').mkdir(parents=True)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.stub_args(), DEFAULT_ARGS)
+
+    def test_installation_in_a_synced_folder_starts_and_names_the_move(self):
+        self.run_script()
+        before = self.env_file().read_bytes()
+        (self.work / '.dropbox.cache').mkdir()
+        for cwd in (self.work, self.work / 'kickside'):
+            result = self.run_script(cwd=cwd, args=ARGS)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.stub_args(), DEFAULT_ARGS + ARGS)
+            self.assertSameFolder((self.out / 'cwd').read_text(), self.work / 'kickside')
+            self.assertEqual(self.env_file().read_bytes(), before)
+            self.pasted_line(result.stdout, self.runner.copy)
+
+    def test_failed_start_in_a_synced_folder_ends_with_the_move(self):
+        self.run_script()
+        (self.work / '.dropbox.cache').mkdir()
+        result = self.run_script(extra={'STUB_EXIT': '3'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((result.stdout + result.stderr).count(self.runner.copy), 2, result.stdout + result.stderr)
+
+    def test_named_copy_command_moves_the_installation(self):
+        self.work = self.base / "it's my work"
+        self.work.mkdir()
+        self.run_script()
+        before = self.env_file().read_bytes()
+        (self.work / '.dropbox.cache').mkdir()
+        (self.base / 'kickside').mkdir()
+        line = self.pasted_line(self.run_script().stdout, self.runner.copy)
+        copy_only = line.split(self.runner.download)[0].rstrip().rstrip('&;').rstrip()
+        result = subprocess.run(self.runner.inline(copy_only), cwd=self.base, env=self.env(), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.env_file(self.base / 'kickside-2').read_bytes(), before)
+        self.assertEqual(list((self.base / 'kickside').iterdir()), [])
+
+
 class ShellCases(InstallCases):
+    def mac(self, answer):
+        """Commands of a Mac: `osascript` answers whether the folder is under the control of a sync service."""
+        for name, text in (('uname', 'echo Darwin'), ('osascript', answer)):
+            (self.binary / name).write_text('#!/bin/sh\n%s\n' % text)
+            (self.binary / name).chmod(0o755)
+
+    def test_mac_folder_that_icloud_manages_stops(self):
+        self.mac('echo true')
+        result = self.run_script()
+        self.assertStopped(result, 'iCloud')
+        self.assertEqual(list(self.work.iterdir()), [])
+
+    def test_mac_folder_outside_icloud_installs(self):
+        for answer in ('echo false', 'exit 1', 'echo "not allowed" >&2; exit 1'):
+            self.mac(answer)
+            result = self.run_script()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.stub_args(), DEFAULT_ARGS)
+            self.assertNotIn('synced', result.stdout + result.stderr)
+
+    def test_mac_folders_of_sync_services_stop(self):
+        self.mac('echo false')
+        for path, service in (('Mobile Documents/com~apple~CloudDocs/work', 'iCloud'),
+                              ('CloudStorage/OneDrive-Personal/work', 'OneDrive'),
+                              ('CloudStorage/GoogleDrive-me@example.com/My Drive', 'Google Drive'),
+                              ('CloudStorage/Dropbox/work', 'Dropbox'),
+                              ('CloudStorage/Other-1/work', 'a cloud service')):
+            folder = self.base / 'Library' / path
+            folder.mkdir(parents=True)
+            self.assertStopped(self.run_script(cwd=folder), service)
+            self.assertEqual(list(folder.iterdir()), [])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the answer of macOS')
+    def test_macos_answers_for_a_folder(self):
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        script = self.base / 'install.sh'
+        text = (ROOT / 'install.sh').read_text()
+        self.assertEqual(text.count('NSURLIsUbiquitousItemKey'), 1)
+        script.write_text(text.replace('NSURLIsUbiquitousItemKey', 'NSURLIsDirectoryKey'))
+        other = self.base / 'other place'
+        other.mkdir()
+        (self.out / 'args').unlink()
+        result = subprocess.run([self.runner.executable, str(script)], cwd=other, env=self.env(),
+                                capture_output=True, text=True)
+        self.assertStopped(result, 'iCloud')
+
     def test_piped_into_bash_with_arguments(self):
         if not shutil.which('bash'):
             self.skipTest('bash is not installed')
@@ -307,6 +446,41 @@ class ShellCases(InstallCases):
 
 
 class PowerShellCases(InstallCases):
+    def test_onedrive_folder_stops(self):
+        desktop = self.base / 'OneDrive - Example' / 'Desktop'
+        desktop.mkdir(parents=True)
+        for name in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial'):
+            result = self.run_script(cwd=desktop, extra={name: str(desktop.parent.resolve())})
+            self.assertStopped(result, 'OneDrive')
+            self.assertEqual(list(desktop.iterdir()), [])
+
+    def test_folder_with_a_similar_name_is_not_in_onedrive(self):
+        (self.base / 'One').mkdir()
+        other = self.base / 'OneDrive files'
+        other.mkdir()
+        result = self.run_script(cwd=other, extra={'OneDrive': str(self.base / 'One')})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.stub_args(), DEFAULT_ARGS)
+
+    @unittest.skipUnless(WINDOWS, 'sync roots registered with Windows')
+    def test_registered_sync_root_stops(self):
+        import winreg
+        manager = r'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager'
+        name = 'iCloudDrive!S-1-5-21-1!KickSideInstallTest'
+        try:
+            with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, manager + '\\' + name + r'\UserSyncRoots', 0,
+                                    winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:
+                winreg.SetValueEx(key, 'S-1-5-21-1', 0, winreg.REG_SZ, str(self.work))
+        except PermissionError:
+            self.skipTest('needs an administrator')
+        try:
+            self.assertStopped(self.run_script(), 'iCloud')
+        finally:
+            for path in (r'\UserSyncRoots', ''):
+                winreg.DeleteKeyEx(winreg.HKEY_LOCAL_MACHINE, manager + '\\' + name + path, winreg.KEY_WOW64_64KEY, 0)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def powershell(self, command):
         return subprocess.run([self.runner.executable, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                                '-Command', command], cwd=self.work, env=self.env(), capture_output=True, text=True,
