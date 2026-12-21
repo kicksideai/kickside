@@ -7,6 +7,15 @@ namespace: kickside.security.service
 # which denies registry writes) so it may registry.apply.
 
 entries:
+  # A published policy id; an installation may hold it in a stored role.
+  - name: projection_transport
+    kind: security.policy
+    meta: {private: true, service_only: true, comment: Lets a Security service message a registered process.}
+    policy:
+      resources: "*"
+      actions: process.send
+      effect: allow
+
   # Scope administration reaches the custom role delete cleanup through
   # Security's own identity.
   - name: reconcile_request_access

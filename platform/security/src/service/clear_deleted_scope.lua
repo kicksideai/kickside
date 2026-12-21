@@ -25,7 +25,8 @@ local function clear(slug: any): (any?, error?)
         return nil, failure(errors.UNAVAILABLE, "host delegation fencer is unconfigured", true)
     end
     local group = consts.CUSTOM_SCOPE_NS .. ":" .. slug
-    local result, err = funcs.call(fencer, {deleted_group_ids = {group}, reason = "custom scope deleted"})
+    local result, err = funcs.call(fencer, {group_ids = {group}, deleted_group_ids = {group},
+        reason = "custom scope deleted"})
     if err then return nil, err end
     if type(result) ~= "table" or result.success ~= true then
         return nil, failure(errors.INTERNAL, "custom role assignments were not removed")

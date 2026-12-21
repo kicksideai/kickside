@@ -77,7 +77,8 @@ local function classify_membership_effect(before_groups, after_groups)
     local request = { before_groups = before_groups, after_groups = after_groups }
     local result, err = funcs.call(MEMBERSHIP_EFFECT, request)
     if err or type(result) ~= "table" then return nil, tostring(err or "membership effect unavailable") end
-    if result.effect ~= "unchanged" and result.effect ~= "reduction" then
+    -- Published Security releases also answer allow_only: access that only grows.
+    if result.effect ~= "unchanged" and result.effect ~= "allow_only" and result.effect ~= "reduction" then
         return nil, "membership effect unavailable"
     end
     if type(result.revision) ~= "string" or result.revision == "" then

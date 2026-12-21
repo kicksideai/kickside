@@ -179,6 +179,13 @@ local function run()
             if not ok then error(failure) end
         end)
 
+        test.it("keeps every published policy id an installation may hold in a stored role", function()
+            for _, id in ipairs({"projection_transport", "reconcile_request_access", "scope_projection_trust",
+                "group_set_registry_read", "group_set_db"}) do
+                test.eq(assert(registry.get("kickside.security.service:" .. id)).kind, "security.policy", id)
+            end
+        end)
+
         test.it("removes a deleted custom role's assignments, also on a repeated delete", function()
             local records = assert(storage.get("app:invalidation_records"))
             records:set("calls", {})
