@@ -136,5 +136,69 @@ return {run = test.run_cases(function()
             test.eq(spawned, 3, "retired slots never respawn")
             test.eq(assignments, 1)
         end)
+
+        test.it("logs configured loop counts at debug level", function()
+            local function ch() return {case_receive = function(self) return self end} end
+            local events_ch, registry_ch, idle_ch, wake_ch = ch(), ch(), ch(), ch()
+            local logged: { { level: string, message: string } } = {}
+            local function record(level: string)
+                return function(_, message: string)
+                    logged[#logged + 1] = { level = level, message = tostring(message) }
+                end
+            end
+            local gate = fixture.schema_gate()
+            local spawned = 0
+            local exited = 0
+            local pool = worker_pool.new({
+                logger = {
+                    debug = record("debug"),
+                    info = record("info"),
+                    warn = record("warn"),
+                    error = record("error"),
+                },
+                sql_get = function()
+                    return {type = function() return sql.type.POSTGRES end,
+                        query = function() return {}, nil end, release = function() end}, nil
+                end,
+                policy = function() return fixture.pool_policy({worker_count_postgres = 2, worker_awaited_slots = 0}), nil end,
+                retention_schedule = fixture.no_retention_schedule,
+                reclaim = {reclaim_expired = function() return 0 end, reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0 end},
+                claim = {due_backlog = function() return {count = 0}, nil end,
+                    claim_batch = function() return {}, nil end},
+                migrations_ready = function() return true, nil end, schema_channel = gate,
+                process = {
+                    event = process.event, pid = function() return "log-pool" end,
+                    events = function() return events_ch end, set_options = function() end,
+                    listen = function(topic) return topic == "kickside.core.jobs:worker_idle" and idle_ch or wake_ch end,
+                    unlisten = function() end, registry = fixture.process_registry("log-pool"),
+                    spawn_linked_monitored = function() spawned = spawned + 1; return "slot-" .. tostring(spawned) end,
+                    cancel = function() return true, nil end,
+                },
+                registry = {current_version = function() return {id = function() return "log-version" end}, nil end},
+                events = {subscribe = function() return {channel = function() return registry_ch end, close = function() end}, nil end},
+                time = {now = function() return {unix_nano = function() return 0 end} end,
+                    after = function() return ch() end},
+                channel = {select = function(cases)
+                    local gated = gate.deliver(cases); if gated then return gated end
+                    if cases.default then return {default = true} end
+                    if #cases == 3 then
+                        exited = exited + 1
+                        return {channel = events_ch, value = {kind = process.event.EXIT, from = "slot-" .. tostring(exited)}}
+                    end
+                    return {channel = events_ch, value = {kind = process.event.CANCEL}}
+                end},
+            })
+            local _, err = pool.main()
+            test.is_nil(err)
+            local levels: { string } = {}
+            for _, entry in ipairs(logged) do
+                if entry.message == "job_worker pool: configured loops 2" then
+                    levels[#levels + 1] = entry.level
+                end
+            end
+            test.eq(#levels, 1, "expected one configured loops log entry")
+            test.eq(levels[1], "debug", "configured loops must log at debug level")
+        end)
     end)
 end)}
