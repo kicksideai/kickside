@@ -1,7 +1,7 @@
 organization: kickside
 module: blocks
 type: plugin
-description: Typed executable Blocks for headless and visual Flow composition.
+description: "The ready-made steps that workflows and automations are built from."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

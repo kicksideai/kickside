@@ -1,7 +1,7 @@
 organization: kickside
 module: transfer
 type: plugin
-description: Exports and imports a user's own components and their backing data between environments.
+description: "Move your agents and other items to another workspace."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

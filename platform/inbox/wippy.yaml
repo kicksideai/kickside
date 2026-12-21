@@ -1,7 +1,7 @@
 organization: kickside
 module: inbox
 type: plugin
-description: KickSide inbox — central review/approval inbox with declarative, web-component-rendered item types and realtime updates.
+description: "One place for everything that waits for your review or approval."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
