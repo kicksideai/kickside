@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
+import Button from 'primevue/button'
 import Select from 'primevue/select'
 import { api } from '@wippy-fe/proxy'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import { useComponentProps, useComponentEvents } from '../constants.ts'
 import { parseSelectedId } from '../../app/pickerValue'
 
@@ -36,6 +38,7 @@ const placeholder = computed(() => props.value?.placeholder || `Select a ${noun.
 const items = ref<Item[]>([])
 const loaded = ref(false)
 const loading = ref(false)
+const loadError = ref('')
 const open = ref(false)
 const selectedId = ref('')
 
@@ -47,6 +50,7 @@ function str(v: unknown): string { return typeof v === 'string' ? v : (v == null
 async function load() {
   if (loading.value) return
   loading.value = true
+  loadError.value = ''
   try {
     const lists = providers.value.length ? providers.value : ['']
     const seen = new Set<string>()
@@ -67,17 +71,25 @@ async function load() {
     loaded.value = true
     emit('load', undefined)
   } catch (e) {
+    loadError.value = errMsg(e, 'Could not load connections.')
     emit('error', { message: 'failed to list connections', error: e })
   } finally {
     loading.value = false
   }
 }
 
+// True while the first load has not finished (either in flight or not yet started and not failed).
+const pending = computed(() => loading.value || (!loaded.value && !loadError.value))
+const emptyMessage = computed(() => {
+  if (pending.value) return 'Loading connections…'
+  return loadError.value || 'No connections.'
+})
+
 const selectedItem = computed(() => items.value.find(i => i.id === selectedId.value) || null)
 // A row not yet fetched (a seeded value ahead of the first load) is "hydrating";
 // a row fetched and still absent (deleted, or filtered out) is "unresolved". The
 // raw id is never the primary label in either state.
-const hydrating = computed(() => !!selectedId.value && !selectedItem.value && (loading.value || !loaded.value))
+const hydrating = computed(() => !!selectedId.value && !selectedItem.value && pending.value)
 
 function onPick(v: unknown) {
   const id = (v as string) ?? ''
@@ -111,6 +123,7 @@ watch(() => [props.value?.value, props.value?.config], () => {
 
 watch(() => [props.value?.source, props.value?.providers, props.value?.provider, props.value?.replyOnly], () => {
   loaded.value = false
+  loadError.value = ''
   items.value = []
   if (open.value) load()
   else hydrateSelectedLabel()
@@ -128,7 +141,8 @@ watch(() => [props.value?.source, props.value?.providers, props.value?.provider,
     filter
     checkmark
     :placeholder="placeholder"
-    :loading="loading"
+    :empty-message="emptyMessage"
+    :empty-filter-message="pending || loadError ? emptyMessage : undefined"
     @before-show="onShow"
     @hide="open = false"
     @update:model-value="onPick"
@@ -148,10 +162,17 @@ watch(() => [props.value?.source, props.value?.providers, props.value?.provider,
       <span v-if="option.provider" class="cn-opt-meta">{{ option.provider }}</span>
     </template>
     <template #empty>
-      <span class="cn-empty">
-        <template v-if="loading"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading connections…</template>
-        <template v-else>No connections.</template>
+      <span v-if="pending" class="cn-empty">
+        <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading connections…
       </span>
+      <span v-else-if="loadError" class="cn-empty cn-empty-error" role="alert">{{ loadError }}</span>
+      <span v-else class="cn-empty">No connections.</span>
+    </template>
+    <template v-if="loadError" #footer>
+      <div class="cn-footer">
+        <span v-if="items.length" class="cn-empty cn-empty-error" role="alert">{{ loadError }}</span>
+        <Button type="button" size="small" text label="Retry" @click.stop="load" />
+      </div>
     </template>
   </Select>
 </template>
