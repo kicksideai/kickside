@@ -117,6 +117,24 @@ return { run = test.run_cases(function()
             test.eq(verify_copy(fixture, version), path)
         end)
 
+        for _, code in ipairs({"transcriber_missing", "transcriber_unavailable"}) do
+            test.it("copies audio without text for a component after " .. code, function()
+                local fixture = component_copy_fixture()
+                local source, version = uuid.v4(), uuid.v4()
+                assert(fixture.storage:writefile(source, "bytes"))
+                assert(records.create(source, fixture.owner, 5, "audio/wav", "app:uploads", source,
+                    "kickside.uploads:types.generic", {filename = "call.wav", asr_error = code}, "completed",
+                    fixture.digest))
+                local copied, err = component_assets.copy_completed_upload({upload_id = source,
+                    component_id = fixture.component_id, version_id = version, owner_impl = types.IMPL,
+                    lease_ms = time.now():unix_nano() // 1000000 + 60000, max_bytes = 5},
+                    function() return true, nil end)
+                test.is_nil(err, tostring(err))
+                test.eq(copied.upload_id, version)
+                verify_copy(fixture, version)
+            end)
+        end
+
         test.it("re-adopts an expired stage at the same version and fences the stale writer", function()
             local fixture = component_copy_fixture()
             local active_ms = time.now():unix_nano() // 1000000 + 60000

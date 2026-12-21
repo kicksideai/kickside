@@ -138,7 +138,8 @@ local function upload(user: string, original_only: boolean?, fixture: any?): str
     local content = fixture.content or CONTENT
     local mime = fixture.mime or "text/plain"
     local filename = fixture.filename or "reference.txt"
-    local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", { filename = filename }, "completed")
+    local metadata = { filename = filename, asr_error = fixture.asr_error }
+    local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", metadata, "completed")
     test.is_nil(err, tostring(err))
     if original_only then return id end
     local artifact, artifact_err = artifacts.create_artifact({
@@ -300,6 +301,26 @@ local function define_tests()
             test.is_nil(result.result)
             test.contains(result.error, "thread head mismatch")
             test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
+        end)
+        test.it("delivers audio without text the same whatever the reason it has none", function()
+            local user = owner()
+            local id = target(user, "files")
+            local sink = assert(assert(contract.get("kickside.data:writable"))
+                :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
+                :open("kickside.knowledge.sink:kb_upload_sink"))
+            local function deliver(name: string, reason: string?)
+                local upload_id = upload(user, true, {mime = "audio/wav", filename = name .. ".wav", asr_error = reason})
+                return assert(sink:write({origin = "recordings", config = {kb_id = id}, sink_op = "upsert",
+                    identity_key = "recording:" .. name, idempotency_key = "recording-delivery:" .. name,
+                    input = {upload_id = upload_id, source_version = "1"}}))
+            end
+            local plain = deliver("plain", nil)
+            test.is_true(plain.success, tostring(plain.error and plain.error.message))
+            for _, code in ipairs({"transcriber_missing", "transcriber_unavailable"}) do
+                local outcome = deliver(code, code)
+                test.is_true(outcome.success, tostring(outcome.error and outcome.error.message))
+                test.eq(outcome.result, plain.result)
+            end
         end)
         test.it("publishes both files from a delivery batch after a head conflict", function()
             local user = owner()
