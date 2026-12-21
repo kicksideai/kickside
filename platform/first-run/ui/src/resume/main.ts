@@ -2,12 +2,16 @@
 // The welcome element that offers the checklist of unfinished setup items, as a
 // splash step. The splash host mounts it by tag and opens the path its navigate
 // event names.
-import { define } from '@wippy-fe/proxy'
+import { api, define } from '@wippy-fe/proxy'
 import tokens from '@kickside/ui-kit/kx-tokens.css?inline'
 import controls from '@kickside/ui-kit/kx-controls.css?inline'
 import focus from '@kickside/ui-kit/focus.css?inline'
 
 export const RESUME_PATH = '/setup/continue'
+const SETUP = '/api/v1/first-run/setup'
+
+// How the running KickSide says it is started again: the words of its startup banner.
+interface StartAgain { start: string; data?: string }
 
 const STYLE = `
 :host { display: block; }
@@ -27,7 +31,7 @@ export class FirstRunResumeElement extends HTMLElement {
 <section>
   <h2>Your workspace is ready</h2>
   <p>Name it, add a logo, connect an AI model, review the modules or connect an external agent. Every item is optional. This is offered at each sign-in until you finish or skip it.</p>
-  <p class="note">Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it. To start it again, run <code>wippy run kickside/kickside -c --profile quickstart</code> in the same folder.</p>
+  <p class="note">Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it.<span></span></p>
   <div class="actions">
     <button type="button" class="kx-btn kx-btn-primary lg kx-focus-outline" data-action="open">Open the checklist</button>
     <button type="button" class="kx-btn kx-btn-ghost lg kx-focus-outline" data-action="later">Later</button>
@@ -42,6 +46,24 @@ export class FirstRunResumeElement extends HTMLElement {
     root.querySelector('[data-action="later"]')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('done', { detail: { status: 'skipped' } }))
     })
+  }
+
+  async connectedCallback() {
+    try {
+      const { data } = await api.get<{ start_again: StartAgain }>(SETUP)
+      this.showStartAgain(data.start_again)
+    } catch (cause) {
+      console.warn('[first-run] how to start KickSide again could not be read', cause)
+    }
+  }
+
+  private showStartAgain({ start, data }: StartAgain) {
+    const note = this.shadowRoot!.querySelector('.note span')!
+    note.replaceChildren(` To start it again, ${start}.`)
+    if (!data) return
+    const folder = document.createElement('code')
+    folder.textContent = data
+    note.append(' Your data is in ', folder, '; keep it.')
   }
 }
 
