@@ -135,6 +135,37 @@ return { run = test.run_cases(function()
             end)
         end
 
+        for code, sentence in pairs({
+            transcriber_missing = "This audio has no text because no transcriber is installed. "
+                .. "An administrator can add one in System > Modules. Then upload the file again.",
+            transcriber_unavailable = "This audio has no text because the transcriber could not be started. "
+                .. "An administrator can check it in System > Modules. Then upload the file again.",
+        }) do
+            test.it("tells a reader why audio has no text after " .. code, function()
+                local fixture = component_copy_fixture()
+                local function audio(metadata)
+                    local id = uuid.v4()
+                    assert(fixture.storage:writefile(id, "bytes"))
+                    assert(records.create(id, fixture.owner, 5, "audio/wav", "app:uploads", id,
+                        "kickside.uploads:types.generic", metadata, "completed", fixture.digest))
+                    return id
+                end
+                local silent = audio({filename = "call.wav", asr_error = code})
+                local content = assert(run_as(fixture.owner, "kickside.uploads.binding:get_content_func", silent))
+                test.eq(content.content, "bytes")
+                test.eq(content.missing_text_reason, sentence)
+                local original = assert(run_as(fixture.owner, "kickside.uploads.binding:get_content_func", silent,
+                    {format = "raw"}))
+                test.is_nil(original.missing_text_reason)
+                local viewed = assert(run_as(fixture.owner, "kickside.uploads.traits:view_files", silent,
+                    {upload_ids = {silent}}))
+                test.eq(viewed.files[1].missing_text_reason, sentence)
+                local ordinary = assert(run_as(fixture.owner, "kickside.uploads.binding:get_content_func",
+                    audio({filename = "plain.wav"})))
+                test.is_nil(ordinary.missing_text_reason)
+            end)
+        end
+
         test.it("re-adopts an expired stage at the same version and fences the stale writer", function()
             local fixture = component_copy_fixture()
             local active_ms = time.now():unix_nano() // 1000000 + 60000
