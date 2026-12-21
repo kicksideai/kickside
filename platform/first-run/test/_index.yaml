@@ -27,6 +27,11 @@ entries:
     lifecycle:
       auto_start: true
 
+  - name: data_dir
+    kind: fs.directory
+    directory: ./.wippy
+    auto_init: true
+
   - name: uploads
     kind: fs.directory
     directory: ./.wippy/uploads
@@ -315,7 +320,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, http_client, json, registry, sql, time]
+    modules: [env, funcs, http_client, json, registry, sql, time]
     imports:
       test: wippy.test:test
       http_address: wippy.test:http_address
