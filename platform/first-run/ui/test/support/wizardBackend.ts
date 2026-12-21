@@ -34,6 +34,8 @@ export interface BackendState {
   keeperApplying: boolean
   // Element tags that cannot load.
   failingTags: string[]
+  // The Hub's latest module install run, as GET /hub/install-run answers it.
+  installRun: { success: true; status: string; id?: string; active?: boolean; modules?: { component: string; status: string; code?: string; detail?: string }[] }
 }
 
 export interface Call { method: string; url: string; body?: unknown }
@@ -57,6 +59,7 @@ function initialState(): BackendState {
     finishFails: false,
     keeperApplying: false,
     failingTags: [],
+    installRun: { success: true, status: 'none' },
   }
 }
 
@@ -162,6 +165,7 @@ function route(method: string, url: string, body?: unknown, params: Record<strin
       requirement, module: requirement.split(':')[0], descriptor: requirement, title: setup.title, ready: setup.ready, status: setup.ready ? 'ready' : 'pending',
     })) })
   }
+  if (url === '/api/v1/hub/install-run') return reply(s.installRun)
   if (url === '/api/v1/first-run/recommendations') return reply({ success: true, component_ids: ['example/crm'] })
   if (url === '/api/v1/keeper/hub/dependencies/uninstall') {
     if (s.keeperApplying) return refuse('Request failed with status code 500', 500, {

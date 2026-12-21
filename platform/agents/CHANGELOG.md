@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.37](https://github.com/kicksideai/kickside/compare/agents-v0.2.36...agents-v0.2.37) (2026-12-21)
+
+
+### Bug Fixes
+
+* **agents:** agents created with other capabilities keep the default ones ([#1379](https://github.com/kicksideai/kickside/issues/1379)) ([f310d60](https://github.com/kicksideai/kickside/commit/f310d600f1da4abed949b599d5929b93e0017d72))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
+## [0.2.36](https://github.com/kicksideai/kickside/compare/agents-v0.2.35...agents-v0.2.36) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** one create action per screen; empty states keep icon and text ([#1348](https://github.com/kicksideai/kickside/issues/1348)) ([93d1f5c](https://github.com/kicksideai/kickside/commit/93d1f5cb3aabb76ccb771e1a1dcdb752948e290d))
+
 ## [0.2.35](https://github.com/kicksideai/kickside/compare/agents-v0.2.34...agents-v0.2.35) (2026-12-19)
 
 

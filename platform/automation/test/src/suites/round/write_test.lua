@@ -17,6 +17,9 @@ local runtime_policy = require("runtime_policy")
 local drive = require("drive")
 local h = require("round_harness")
 local provenance = require("round_provenance")
+local round_abandon = require("round_abandon")
+local round_commit = require("round_commit")
+local round_claim = require("round_claim")
 
 type Map = { [string]: any }
 
@@ -383,6 +386,92 @@ local function define_tests()
             test.eq(changed.state, "failed")
             test.is_false(changed.error.retriable)
             test.eq(#query("SELECT id FROM round_fixture_log WHERE drive_key='sink' AND item_key=$1", { key }), 1)
+        end)
+
+        -- A delivery reserved by a round and sent, whose round never commits.
+        local function reserved_send(): (Map, string, string)
+            local held = stamped((uuid.v7()))
+            local id = tostring(held.automation_id)
+            exec("UPDATE kickside_automation_drive SET source_kind='collection',action_json=$1 WHERE automation_id=$2 AND drive_key='main'",
+                { '{"source_ref":"fixture:records"}', id })
+            local notify, sink_err = round_write.describe_sink(NOTIFY)
+            test.is_nil(sink_err, tostring(sink_err))
+            if not notify then error("notify sink is missing") end
+            local key = "abandoned-" .. id
+            local item = { item_key = key, dedup_key = key }
+            local request = { config = {}, sink_op = "upsert", input = { directive = "" },
+                identity_key = key, idempotency_key = key .. "@1" }
+            admit(held, request.idempotency_key, round_write.keys(held, item).idempotency_key)
+            test.eq(round_write.write(notify, request, held, item).state, "delivered")
+            return held, id, key
+        end
+        local function counts(id: string): (integer, integer)
+            local row = query("SELECT unresolved_count,uncertain_count FROM kickside_automation_drive WHERE automation_id=$1 AND drive_key='main'", { id })[1]
+            return tonumber(row.unresolved_count) :: integer, tonumber(row.uncertain_count) :: integer
+        end
+        local function events(id: string, key: string): { Map }
+            return query("SELECT state,round_token,source_port,error_json FROM kickside_automation_delivery_history WHERE automation_id=$1 AND item_key=$2", { id, key })
+        end
+        local function in_tx(fn: (any) -> any): any
+            local d, db_err = sql.get(DB)
+            if db_err or not d then error("database unavailable: " .. tostring(db_err)) end
+            local tx, tx_err = d:begin()
+            if tx_err or not tx then d:release(); error(tostring(tx_err)) end
+            local result, err = fn(tx)
+            if err then tx:rollback() else tx:commit() end
+            d:release()
+            test.is_nil(err, tostring(err))
+            return result
+        end
+
+        test.it("leaves the count and the history untouched for a reservation whose round is live", function()
+            local _, id, key = reserved_send()
+            test.eq(#events(id, key), 0)
+            local unresolved, uncertain = counts(id)
+            test.eq(unresolved, 1)
+            test.eq(uncertain, 0)
+        end)
+
+        test.it("records one uncertain event and one count when a command fences the round, and only once", function()
+            local _, id, key = reserved_send()
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1) end)
+            local recorded = events(id, key)
+            test.eq(#recorded, 1)
+            test.eq(recorded[1].state, "uncertain")
+            test.eq(recorded[1].round_token, "round-" .. id)
+            test.eq(recorded[1].source_port, "fixture:records")
+            test.contains(recorded[1].error_json, "result was not confirmed")
+            local unresolved, uncertain = counts(id)
+            test.eq(unresolved, 1)
+            test.eq(uncertain, 1)
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-2", 2) end)
+            test.eq(#events(id, key), 1)
+            local _, again = counts(id)
+            test.eq(again, 1)
+        end)
+
+        test.it("records one uncertain event and one count when a new round replaces an expired token", function()
+            local _, id, key = reserved_send()
+            exec("UPDATE kickside_automation_drive SET round_until=$1 WHERE automation_id=$2 AND drive_key='main'", { "2000-01-01T00:00:00Z", id })
+            in_tx(function(tx) return round_claim.stamp_tx(tx, id, "main", { token = "next-round" }, drive.utc_now()) end)
+            test.eq(#events(id, key), 1)
+            local _, uncertain = counts(id)
+            test.eq(uncertain, 1)
+        end)
+
+        test.it("changes nothing when the round's commit arrives after the fence", function()
+            local held, id, key = reserved_send()
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1) end)
+            local result = in_tx(function(tx)
+                return round_commit.commit_tx(tx, { automation_id = id, drive_key = "main", captured = held.fence,
+                    source_port = "fixture:records", now = drive.utc_now(), resolved_expires_at = drive.utc_now() },
+                    { outcomes = {}, receipts = {} })
+            end)
+            test.is_false(result.committed)
+            test.eq(#events(id, key), 1)
+            local unresolved, uncertain = counts(id)
+            test.eq(unresolved, 1)
+            test.eq(uncertain, 1)
         end)
 
         test.it("names the invoking automation on every write, apart from the sink input", function()

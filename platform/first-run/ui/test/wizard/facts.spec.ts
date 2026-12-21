@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { readAgentTokens, readIncludedComponents, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
+import { readAgentTokens, readIncludedComponents, readInstallRun, readModelReady, readPendingSetups } from '../../src/wizard/facts.ts'
 
 function api(answers: Record<string, unknown>) {
   return { get: async <T>(url: string) => ({ status: 200, data: answers[url] as T }) }
@@ -75,5 +75,16 @@ describe('setup facts', () => {
 
   it('rejects a token answer without a count', async () => {
     await expect(readAgentTokens(api({ '/api/v1/keeper/mcp/tokens': { success: true, tokens: [] } }))).rejects.toThrow('no count')
+  })
+
+  it("reads the Hub's install run, and a running run without its worker as stopped", async () => {
+    const modules = [{ component: 'Acme/One', status: 'installed' }, { component: 'acme/two', status: 'installing' }]
+    const read = (answer: unknown) => readInstallRun(api({ '/api/v1/hub/install-run': answer }))
+    expect(await read({ success: true, status: 'none' })).toEqual({ state: 'none', modules: [] })
+    expect(await read({ success: true, id: 'r', status: 'running', active: true, modules })).toEqual({ id: 'r', state: 'running',
+      modules: [{ component: 'acme/one', status: 'installed' }, { component: 'acme/two', status: 'installing' }] })
+    expect((await read({ success: true, id: 'r', status: 'running', active: false, modules })).state).toBe('interrupted')
+    expect((await read({ success: true, id: 'r', status: 'failed', active: false, modules })).state).toBe('failed')
+    await expect(read({ success: false, error: 'administrator access required' })).rejects.toThrow('administrator access required')
   })
 })

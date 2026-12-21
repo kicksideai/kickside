@@ -7,6 +7,7 @@ type Failure = {
     code: string?,
     retryable: boolean?,
     details: Details?,
+    message: string?,
 }
 
 local function identifier(value: unknown): string?
@@ -23,6 +24,7 @@ function M.inspect(value: unknown): Failure
             code = details and identifier(details.code) or nil,
             retryable = native:retryable(),
             details = details,
+            message = native:message(),
         }
     end
     if type(value) == "table" then
@@ -35,6 +37,8 @@ function M.inspect(value: unknown): Failure
             code = identifier(fields.code) or (details and identifier(details.code)),
             retryable = retryable,
             details = details,
+            message = type(fields.error) == "string" and fields.error :: string
+                or (type(fields.message) == "string" and fields.message :: string or nil),
         }
     end
     return {}
