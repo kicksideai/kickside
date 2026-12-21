@@ -232,6 +232,10 @@ local function run()
                 local result, err = classify(case.before, case.after)
                 test.is_nil(result, case.after[1])
                 test.is_true(errors.is(err, case.kind), tostring(err))
+                if case.kind == errors.NOT_FOUND then
+                    test.contains(tostring(err), "role app:am_unknown does not exist")
+                    test.contains(tostring(err), "choose a role listed in System, Security")
+                end
             end
         end)
     end)

@@ -190,6 +190,7 @@ entries:
       capability_context: kickside.agents.traits:capability_context
       list_tools: kickside.agents.api:list_tools
       tool_visibility: kickside.agents.registry:tool_visibility
+      agent_types: kickside.agents:types
     method: handler
 
   - name: list_traits.endpoint

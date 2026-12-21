@@ -42,7 +42,7 @@ const {
   uninstallDialogOpen, uninstallDep, uninstallPolicy, uninstallRunning,
   uninstallPreviewLoading, uninstallPreview, uninstallExecution, uninstallCode,
   uninstallError, uninstallRequiredBy, uninstallBlockedReason, uninstallActionBlockedReason,
-  uninstallPhase, uninstallElapsedSec,
+  uninstallPhase, uninstallElapsedSec, installRun, installsLocked,
   openUninstallDialog, previewUninstall, executionStepLabel, runUninstall,
 } = page
 
@@ -71,7 +71,7 @@ const anchorEl = ref<HTMLElement | null>(null)
 
       <!-- ───────────────────────── List view ───────────────────────── -->
       <div v-else class="km-list">
-        <FirstBootStatus />
+        <FirstBootStatus :run="installRun.run.value" :run-rows="installRun.rows.value" />
         <!-- Discovery: the tagged catalog. The System tab already titles this
              "Modules", so no in-component section title — just the toolbar. -->
         <section>
@@ -83,7 +83,7 @@ const anchorEl = ref<HTMLElement | null>(null)
               <Button size="small" severity="secondary" outlined :disabled="updateScanLoading || updateAllRunning || installedLoading || installedTotal === 0" @click="scanInstalledUpdates">
                 <Icon :icon="updateScanLoading ? 'tabler:loader-2' : 'tabler:refresh-dot'" :class="['km-i', updateScanLoading && 'spin']" aria-hidden="true" /> Scan updates
               </Button>
-              <Button size="small" :disabled="updateAllRunning || updateScanLoading || availableUpdates.length === 0" @click="updateAllAvailable">
+              <Button size="small" :disabled="installsLocked || updateAllRunning || updateScanLoading || availableUpdates.length === 0" @click="updateAllAvailable">
                 <Icon :icon="updateAllRunning ? 'tabler:loader-2' : 'tabler:download'" :class="['km-i', updateAllRunning && 'spin']" aria-hidden="true" /> Update all
                 <span v-if="availableUpdates.length" class="km-btn-count">{{ availableUpdates.length }}</span>
               </Button>
@@ -334,13 +334,13 @@ const anchorEl = ref<HTMLElement | null>(null)
                   <button
                     v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
                     class="km-icon-btn"
-                    :disabled="updateStatusBusy(dep) || updateAllRunning"
+                    :disabled="installsLocked || updateStatusBusy(dep) || updateAllRunning"
                     :aria-label="`Update ${dep.component}`"
                     @click.stop="updateInstalledDependency(dep)"
                   >
                     <Icon :icon="updateStatusIcon(dep)" :class="['km-i', updateStatusBusy(dep) && 'spin']" aria-hidden="true" />
                   </button>
-                  <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
+                  <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="installsLocked || updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
                   <button v-else class="km-icon-btn" disabled :title="installedUpdateDisabledReason(dep)" :aria-label="`Cannot update ${dep.component}: ${installedUpdateDisabledReason(dep)}`"><Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /></button>
                   <button v-if="installedCanUninstall(dep)" class="km-icon-btn km-danger" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
                   <button v-else class="km-icon-btn" disabled :title="installedUninstallDisabledReason(dep)" :aria-label="`Cannot uninstall ${dep.component}: ${installedUninstallDisabledReason(dep)}`"><Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /></button>

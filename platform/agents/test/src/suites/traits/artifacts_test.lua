@@ -69,6 +69,21 @@ local function define_tests()
             test.is_false(details[1].public)
         end)
 
+        test.it("the capability catalog marks the capabilities a new agent starts with", function()
+            local marked = {}
+            for _, id in ipairs({ TRAIT_ID, "kickside.uploads.traits:file_manager", "kickside.agents.traits:time_aware" }) do
+                local entry, err = registry.get(id)
+                test.is_nil(err)
+                local row, row_err = list_traits.describe(entry)
+                test.is_nil(row_err)
+                test.eq(row.id, id)
+                marked[id] = row.default
+            end
+            test.is_true(marked[TRAIT_ID])
+            test.is_true(marked["kickside.uploads.traits:file_manager"])
+            test.is_false(marked["kickside.agents.traits:time_aware"])
+        end)
+
         test.it("emits standalone artifact control data by default", function()
             local result, err = call_tool({
                 title = "Standalone notes",

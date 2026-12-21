@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.54](https://github.com/kicksideai/kickside/compare/sessions-v0.1.53...sessions-v0.1.54) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sessions, first-run, models, app:** Start chat keeps a click during a refresh; setup steps fit a phone ([#1389](https://github.com/kicksideai/kickside/issues/1389)) ([ef605e5](https://github.com/kicksideai/kickside/commit/ef605e5d1d9eb0950538af5dd808787326e315aa))
+* **sessions, hub:** chat note links look like links, the match notice follows the selection, the chat tab waits for an agent ([#1350](https://github.com/kicksideai/kickside/issues/1350)) ([df9d22a](https://github.com/kicksideai/kickside/commit/df9d22af58548f52284f47e1bb1f55ce5a28ba9b))
+* **ui:** long agent and model names stay on one line, and chat Markdown reads as a document ([#1380](https://github.com/kicksideai/kickside/issues/1380)) ([6f1a119](https://github.com/kicksideai/kickside/commit/6f1a1197e235fc8f71bf55cca3b6ce4fb8199bad))
+
 ## [0.1.53](https://github.com/kicksideai/kickside/compare/sessions-v0.1.52...sessions-v0.1.53) (2026-12-19)
 
 

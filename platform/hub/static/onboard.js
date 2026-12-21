@@ -1,5 +1,5 @@
 import { W as t, l as n, P as i } from "./wc-runtime-D9o8nEJ7.js";
-import { s as r } from "./styles-DQJCw1H2.js";
+import { s as r } from "./styles-DqaCvgKD.js";
 import { define as s } from "@wippy-fe/proxy";
 class e extends t {
   static get wippyConfig() {
@@ -10,7 +10,7 @@ class e extends t {
     };
   }
   static get vueConfig() {
-    return n(() => import("./OnboardRecommendations-BK-poD1l.js").then((o) => ({ rootComponent: o.default, plugins: [i] })), { surface: "compact", loading: "Loading module recommendations…", failed: "Could not load module recommendations. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./OnboardRecommendations-BAjg4C58.js").then((o) => ({ rootComponent: o.default, plugins: [i] })), { surface: "compact", loading: "Loading module recommendations…", failed: "Could not load module recommendations. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

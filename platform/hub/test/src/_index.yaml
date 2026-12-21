@@ -365,9 +365,8 @@ entries:
     imports:
       installer: app:first_boot_retry_fixture
       state: app:first_boot_retry_state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_retry_workspace_setup
       migrations: app:first_boot_retry_migrations
@@ -380,7 +379,7 @@ entries:
   - name: first_boot_retry_workspace_setup
     kind: library.lua
     source: |
-      return {ensure = function() return nil end}
+      return {ensure = function() return nil end, remove = function() return nil end}
 
   - name: first_boot_migrations_ok
     kind: library.lua
@@ -418,9 +417,8 @@ entries:
       migrations: app:first_boot_migrations_canceled
       installer: app:first_boot_migrations_installer
       state: kickside.hub.first_boot:state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_migrations_workspace
 
@@ -433,11 +431,39 @@ entries:
       migrations: app:first_boot_migrations_ok
       installer: app:first_boot_migrations_installer
       state: kickside.hub.first_boot:state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_migrations_workspace
+
+  - name: first_boot_unremovable_workspace
+    kind: library.lua
+    modules: [process]
+    source: |
+      local process = require("process")
+      return {
+          needed = function() return false, nil end,
+          ensure = function() return nil end,
+          ended = function() return true, nil end,
+          remove = function()
+              assert(process.send("app:first_boot_migrations_observer", "trace", "remove"))
+              return errors.new({kind = errors.CONFLICT, message = "another change is being applied"})
+          end,
+      }
+
+  - name: first_boot_unremovable_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_ok
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_unremovable_workspace
 
   - name: first_boot_migrations_failing_process
     kind: process.lua
@@ -448,9 +474,8 @@ entries:
       migrations: app:first_boot_migrations_failing
       installer: app:first_boot_migrations_installer
       state: kickside.hub.first_boot:state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: app:first_boot_migrations_workspace
 
@@ -496,3 +521,74 @@ entries:
       actor:
         id: app:first_boot_state_denied_probe
       policies: []
+
+  - name: install_run_fixture
+    kind: store.memory
+    lifecycle:
+      auto_start: true
+
+  - name: install_run_steps
+    kind: library.lua
+    meta:
+      comment: Keeper steps of the install run worker in this harness (see .wippy.yaml).
+    source: file://install_run_steps.lua
+    modules: [store, json, time]
+    imports:
+      state: kickside.hub.first_boot:state
+      installer: kickside.hub.first_boot:installer
+
+  - name: install_run_failing_state
+    kind: library.lua
+    source: file://install_run_failing_state.lua
+    imports:
+      state: kickside.hub.first_boot:state
+
+  - name: install_run_failing_worker
+    kind: process.lua
+    source: file://install_run_worker_source.lua
+    method: main
+    modules: [process, channel, security, time, logger]
+    imports:
+      installer: kickside.hub.first_boot:installer
+      state: app:install_run_failing_state
+      steps: app:install_run_steps
+      failure: kickside.hub.first_boot:failure
+      launch: kickside.hub.install_run:launch
+
+  - name: install_run_first_boot_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [env, time, logger, contract, channel, process]
+    imports:
+      migrations: app:first_boot_retry_migrations
+      installer: kickside.hub.first_boot:installer
+      state: kickside.hub.first_boot:state
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_retry_workspace_setup
+
+  - name: install_run_spawn_denied
+    kind: security.policy
+    policy:
+      resources: [kickside.hub.install_run:worker]
+      actions: [process.spawn]
+      effect: deny
+
+  - name: install_run_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_hub}
+    source: file://install_run_test.lua
+    method: run
+    modules: [env, json, http_client, process, security, time, channel]
+    security:
+      actor: {id: app:install_run_test}
+      policies: [app:admin]
+    imports:
+      test: wippy.test:test
+      http_address: wippy.test:http_address
+      state: kickside.hub.first_boot:state
+      installer: kickside.hub.first_boot:installer
+      launch: kickside.hub.install_run:launch
+      fixture: app:install_run_steps

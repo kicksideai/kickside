@@ -297,7 +297,8 @@ local function reserve_uncertain(d: Map, item: Map, request: Map, admission_key:
         if evidence == nil then return nil,internal("pre-send admission is missing",admission_key) end
         identity.bind(d, item)
         local decision, delta, record_err = ledger.reserve_uncertain_tx(tx, owner, tostring(d.ledger_port), item,
-            { key = request.idempotency_key, op = request.sink_op, hash = payload_hash }, drive.utc_now(),evidence_json)
+            { key = request.idempotency_key, op = request.sink_op, hash = payload_hash, round = (d.fence :: Map).round_token },
+            drive.utc_now(),evidence_json)
         if record_err then return nil, record_err end
         if delta ~= 0 then
             local _, count_err = drive.update_cas_tx(tx, owner, tostring(d.drive_key), {},

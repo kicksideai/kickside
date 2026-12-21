@@ -12,7 +12,7 @@ const {
   selectedModule, selectedIsPrivate, selectedCanUpdate, selectedUpdateDisabledReason,
   selectedCanUninstall, selectedUninstallBlockedReason, detailUpdate, detailUninstall, detailInstall,
   closeDetail, versionMeta, detailTab, detailReadme, detailLoading, detailVersions, envVars,
-  requirements, entryIcon, entryName, entryDesc, detailGroups,
+  requirements, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
 } = props.page
 const selected = computed(() => props.page.selected.value!)
 </script>
@@ -39,7 +39,7 @@ const selected = computed(() => props.page.selected.value!)
             <p v-if="selected.description" class="d-hero-desc">{{ selected.description }}</p>
             <div class="d-hero-actions">
               <template v-if="selected.installed">
-                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined @click="detailUpdate">
+                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailUpdate">
                   <Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /> Update
                 </Button>
                 <Button v-else size="small" severity="secondary" outlined disabled :title="selectedUpdateDisabledReason || undefined">
@@ -52,7 +52,7 @@ const selected = computed(() => props.page.selected.value!)
                   <Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /> Uninstall
                 </Button>
               </template>
-              <Button v-else size="small" @click="detailInstall">
+              <Button v-else size="small" :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailInstall">
                 <Icon icon="tabler:download" class="km-i" aria-hidden="true" /> Install
               </Button>
               <a v-if="selectedModule?.repository" :href="String(selectedModule.repository)" target="_blank" rel="noopener" class="d-link"><Icon icon="tabler:brand-github" class="km-i-sm" aria-hidden="true" /> Repository</a>

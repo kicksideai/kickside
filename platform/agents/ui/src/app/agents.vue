@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import type { ComponentDeletionState } from '@kickside/ui-kit/useComponentDeletion'
@@ -253,11 +254,11 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
           <div class="kx-card-head">
             <span class="kx-ficon"><Icon :icon="a.icon || 'tabler:robot'" aria-hidden="true" /></span>
             <div class="kx-card-id">
-              <div class="kx-card-name" :title="a.title || '(untitled)'">{{ a.title || '(untitled)' }}</div>
+              <div v-cut-title class="kx-card-name">{{ a.title || '(untitled)' }}</div>
               <div v-if="a.model" class="kx-card-meta">
-                <span class="kx-model" :title="a.model">
+                <span class="kx-model">
                   <Icon :icon="isClass(a.model) ? 'tabler:category' : 'tabler:cpu'" aria-hidden="true" />
-                  {{ modelLabel(a.model) }}
+                  <span v-cut-title class="kx-cut">{{ modelLabel(a.model) }}</span>
                 </span>
               </div>
               <div v-else-if="!a.deleting_at" class="kx-card-meta">
@@ -279,7 +280,7 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
               </Button>
             </div>
           </div>
-          <div class="kx-card-desc">{{ a.description || 'No description' }}</div>
+          <div v-cut-title class="kx-card-desc">{{ a.description || 'No description' }}</div>
           <button class="kx-card-chat" :disabled="!!a.deleting_at || (!a.start_token)" @click.stop="startChat(a)" :title="a.start_token ? 'Chat with this agent' : (a.model ? 'Chat unavailable' : 'Choose a model to chat with this agent')">
             <Icon icon="tabler:message" aria-hidden="true" /> Chat
           </button>
