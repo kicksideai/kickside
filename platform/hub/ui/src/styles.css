@@ -410,8 +410,8 @@ wippy-loading, wippy-error { height: 100%; }
 /* The controls of both toolbars share one height, radius and font size. */
 :is(.km-controls, .inst-toolbar) .km-sort { flex: 0 0 auto; width: 160px; height: var(--kx-control-height); align-items: center; border-radius: 8px; font-size: 13px; }
 :is(.km-controls, .inst-toolbar) .p-button { height: var(--kx-control-height); }
-.km-more .p-button { width: var(--kx-control-height); padding: 0; }
-.km-more .p-button svg { width: 18px; height: 18px; }
+.km-more .p-button.p-button-icon-only { width: var(--kx-control-height); padding: 0; }
+.km-more .p-button svg { flex: none; width: 18px; height: 18px; }
 
 /* Phones: every control is at least 40px high. */
 @media (max-width: 767px) {
