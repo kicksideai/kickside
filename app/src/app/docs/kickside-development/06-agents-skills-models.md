@@ -241,46 +241,71 @@ Current examples:
 Every KickSide agent carries native tool-call approval
 (`wippy.session.traits:tool_approval`, attached by the agent resolver in its
 default mode `require: marked`). A tool asks before it runs when its registry
-meta says so:
+meta declares it.
+
+What to tag: tools that destroy (delete, overwrite, revoke), send outward
+(mail, messages, posts, webhooks, other people's systems), change access
+(members, roles, sharing, connections), spend (paid calls, purchases, quotas)
+or run code. Leave reads and easily undone workspace writes untagged.
 
 ```yaml
     meta:
       type: tool
-      approval: required
+      title: Send mail
+      approval:
+        required: true
+        summary: "Send mail to {to}: {subject}"
+        note: "Mail leaves the workspace and cannot be recalled."
 ```
 
-Use the object form when one decision may cover the tool for the rest of the
-conversation:
+- `summary` is the card's line: a sentence with the call's own values.
+  `{name}` is a top-level argument, `{a.b}` and `{items.0}` walk objects and
+  arrays, `{{` `}}` are literal braces. Write it in the person's terms: who or
+  what the call affects, never ids or internal names. Values are escaped,
+  secret arguments (schema `writeOnly`, `meta.display.sensitive.arguments`)
+  show as `[hidden: sensitive]`, long values are cut.
+- `note` is a short reason shown with the card's details.
+- An action tool that mixes harmless and destructive actions behind one enum
+  argument asks only for the listed actions:
 
-```yaml
-      approval: { required: true, approve_all: true }
-```
+  ```yaml
+      approval:
+        required: true
+        when: { action: [delete_issue, delete_project] }
+        summary:
+          delete_issue: "Delete issue {id}"
+          delete_project: "Delete project {id}"
+        note: "Deleting cannot be undone."
+  ```
 
-The chat then shows a card before the call: Approve, Deny, "Deny and tell the
-assistant what to do instead", and Approve all when the tool allows it. The
-call runs only after an approval, under the person's own access.
+  The argument's input schema must declare the `enum`. A value that is not
+  exactly one of its members asks too. Keep `required: true` beside `when`:
+  an older Session ignores `when` and then asks for every action.
+- `approve_all: true` offers "Approve all for this tool" for the rest of the
+  conversation; without it every call asks.
 
-Mark the tools that destroy, reach other people or systems, change access, or
-spend; leave reads and easily undone workspace writes unmarked.
+What the person sees: in a chat, a card "Run Send mail?" with the sentence,
+"Asked by {agent}", Approve, Deny, "Deny and tell the assistant what to do
+instead", and the note under Details. In a bot, channel or automation
+conversation nobody watches a chat window: the request becomes an
+"Approve: Send mail" item in the session owner's Inbox with the sentence, who
+asks and a link to the conversation; the run waits until its deadline and
+continues after Approve, or reports that the tool did not run. A tool without
+`summary` shows its arguments instead.
 
 What authors get wrong:
 
-- **A private tool cannot be marked.** A tool with `meta.private: true` cannot
-  show a card, so a marked private tool never runs (the session logs
-  `private_approval_required`).
-- **Approve all shows only when the tool allows it.** Agents default to
-  `approve_all: off`; `approve_all: true` on the tool offers "this tool for the
-  rest of the conversation", and the person can revoke that grant.
 - **Approval is not access.** An approved call still runs under the person's
   roles; a call their roles refuse is refused after the approval.
-- **Only chat calls ask.** A bot or channel conversation has no window to
-  show the card, so a marked call there does not run
-  (`approval_ui_unavailable`). Automations, workflows and the tools of a
-  delegated agent run through Dataflow and are not checked.
-- **A malformed `approval` value asks.** An unknown short form is read as
-  `required`.
-- **Remote MCP tools share one entry.** Every tool of a remote MCP connection is
-  `kickside.mcp_client:invoke_tool`; a mark there would apply to all of them.
+- **A private tool cannot be tagged.** It cannot show a card, so a tagged
+  private tool never runs (the session logs `private_approval_required`).
+- **An agent step inside a workflow runs without asking.** The person who
+  built the workflow placed that step; Dataflow, automations and the tools of a
+  delegated agent are not checked.
+- **A malformed `approval` value asks.** Unknown forms read as `required`; a
+  `when` the schema does not back asks for every call.
+- **Remote MCP tools share one entry.** Every tool of a remote MCP connection
+  is `kickside.mcp_client:invoke_tool`; a tag there applies to all of them.
 
 ## Rich Artifacts
 

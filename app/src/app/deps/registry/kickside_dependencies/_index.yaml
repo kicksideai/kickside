@@ -44,7 +44,7 @@ entries:
     - name: kickside.identity:ui_server
       value: app:gateway
 
-  - version: ">=0.1.68"
+  - version: ">=0.1.92"
     name: kickside_inbox
     kind: ns.dependency
     meta: {}
@@ -126,7 +126,7 @@ entries:
         value: app:processes
 
   # app.deps:kickside_sessions
-  - version: ">=0.1.45"
+  - version: ">=0.1.56"
     name: kickside_sessions
     kind: ns.dependency
     meta: {}
